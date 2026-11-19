@@ -1,0 +1,70 @@
+# Client architecture
+
+Code rules: [CODE_GUIDELINES.md](CODE_GUIDELINES.md). Some folders below don't exist yet.
+
+## Folders
+
+```
+src/
+  index.ts          starts the game
+  Game/
+    Game.ts         creates everything, runs the frame loop
+    Core/           time, viewport, renderer, camera, input, physics
+    World/          scene content: terrain, water, grass, trees, sky, shrines
+    Entities/       things that act: player, wolves, pets, bats
+    Systems/        rules and modes: archery, boat, glider, inventory, region unlock
+    Sim/            logic the server also needs, no three.js
+    UI/             one folder per component (.ts, .html, .scss)
+    PostFx/         post-processing
+    Audio/          sfx, ambience, music
+    Save/           save read/write
+    Debug/          debug tools, only with ?mode=debug
+  Config/           data only
+  Shaders/
+    Chunks/         shared GLSL
+    Patches/        onBeforeCompile patches
+public/assets/      models, textures, audio, fonts
+```
+
+## The frame
+
+`Game` calls everything in this order:
+
+1. Time (delta capped at 50 ms, frame pacing)
+2. Physics, fixed 60 Hz steps
+3. Input, player, animals, systems
+4. Camera
+5. Things that need the new camera position (aim, occlusion, billboards)
+6. World visuals
+7. Render, then minimap
+
+Step 5 after step 4, or aim mode flickers.
+
+## Talking between parts
+
+Per-frame work and anything order-dependent: direct calls from `Game`. Occasional things (player hurt, shrine woken, item picked up): typed events.
+
+## Naming
+
+Code: folders and class files PascalCase (`Core/`, `Time.ts`), other files camelCase (`gameConfig.ts`, `terrain.frag`), docs UPPER_SNAKE (`ROADMAP.md`).
+
+Assets and references: lowercase snake_case only. macOS ignores case, the server doesn't.
+
+```
+models/animals/wolf/wolf_brown.glb
+textures/terrain/terrain_grass_albedo.ktx2
+audio/sfx/sfx_bow_release_01.ogg
+```
+
+- Order: subject, variant, kind.
+- Texture maps: `albedo`, `normal`, `roughness`, `metalness`, `ao`, `emissive`, `height`, `mask`.
+- Prefixes: `sfx_`, `music_`, `amb_`, `vo_`.
+- Two-digit numbers: `_01`.
+- No size suffix unless several sizes ship or code depends on it.
+
+## Also decided
+
+- GLSL in files, not strings.
+- No HTML or CSS strings in TypeScript.
+- Assets loaded by id; third-party ones credited in `CREDITS.md`.
+- World randomness is seeded.

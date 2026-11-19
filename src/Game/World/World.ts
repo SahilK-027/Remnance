@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Owns the game's environment, scene and everything in it. */
+/** Owns the scene and everything in it. */
 export default class World {
   private readonly cube: THREE.Mesh<
     THREE.BoxGeometry,

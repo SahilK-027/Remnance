@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Wraps THREE.PerspectiveCamera, for game's view rendering. */
+/** The camera the game is rendered from. */
 export default class Camera {
   public readonly instance: THREE.PerspectiveCamera;
 

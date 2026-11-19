@@ -3,15 +3,15 @@ import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import World from './World/World';
 
-/** Root of the game: Creates every system, wires them together and runs the frame loop. */
+/** Creates every system, wires them together and runs the frame loop. */
 export default class Game {
-  private readonly timer: Time;
+  private readonly time: Time;
   private readonly renderer: Renderer;
   private readonly camera: Camera;
   private readonly world: World;
 
   public constructor(canvas: HTMLCanvasElement) {
-    this.timer = new Time();
+    this.time = new Time();
     this.renderer = new Renderer(canvas);
     this.camera = new Camera();
     this.world = new World();
@@ -24,7 +24,7 @@ export default class Game {
   public destroy(): void {
     window.removeEventListener('resize', this.resize);
     this.world.destroy();
-    this.timer.destroy();
+    this.time.destroy();
     this.renderer.destroy();
   }
 
@@ -37,8 +37,8 @@ export default class Game {
   };
 
   private readonly update = (time: number): void => {
-    this.timer.update(time);
-    const delta = this.timer.delta;
+    this.time.update(time);
+    const delta = this.time.delta;
     this.world.update(delta);
     this.renderer.render(this.world.scene, this.camera.instance);
   };
