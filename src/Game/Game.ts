@@ -35,8 +35,8 @@ export default class Game {
     this.renderer.resize(width, height, dpr);
   };
 
-  private readonly update = (): void => {
-    if (!this.time.update()) return;
+  private readonly update = (timestamp: number): void => {
+    if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.world.update(delta);
     this.renderer.render(this.world.scene, this.camera.instance);

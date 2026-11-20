@@ -20,6 +20,7 @@ src/
     Save/           save read/write
     Debug/          debug tools, only with ?mode=debug
   Config/           data only
+  Types/            shared types and interfaces, one file per area (core.ts, world.ts)
   Shaders/
     Chunks/         shared GLSL
     Patches/        onBeforeCompile patches
@@ -46,7 +47,7 @@ Per-frame work and anything order-dependent: direct calls from `Game`. Occasiona
 
 ## Naming
 
-Code: folders and class files PascalCase (`Core/`, `Time.ts`), other files camelCase (`gameConfig.ts`, `terrain.frag`), docs UPPER_SNAKE (`ROADMAP.md`).
+Code: folders and class files PascalCase (`Core/`, `Time.ts`), other files camelCase (`player.ts`, `terrain.frag`), docs UPPER_SNAKE (`ROADMAP.md`).
 
 Assets and references: lowercase snake_case only. macOS ignores case, the server doesn't.
 
@@ -64,6 +65,7 @@ audio/sfx/sfx_bow_release_01.ogg
 
 ## Also decided
 
+- Exported types and interfaces live in `src/Types/`, imported with `import type`. Class files export only their class.
 - GLSL in files, not strings.
 - No HTML or CSS strings in TypeScript.
 - Assets loaded by id; third-party ones credited in `CREDITS.md`.

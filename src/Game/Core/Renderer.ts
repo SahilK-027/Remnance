@@ -19,8 +19,8 @@ export default class Renderer {
     this.instance.render(scene, camera);
   }
 
-  public resize(width: number, height: number, pixelRatio: number): void {
-    this.instance.setPixelRatio(pixelRatio);
+  public resize(width: number, height: number, dpr: number): void {
+    this.instance.setPixelRatio(dpr);
     this.instance.setSize(width, height);
   }
 
