@@ -1,4 +1,4 @@
-# Story
+# Game story
 
 The island is called Whitetide Isle, though hardly anyone remembers that now. Keepers of the island once looked after it. As time passed they left, and nobody came back.
 

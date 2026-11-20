@@ -16,6 +16,7 @@
 - Within public methods: getters/setters first, `update` -> `resize` -> `destroy` last.
 - The per-frame method is always `update`; resizing is `resize`; cleanup is `destroy`.
 - A field that depends on another field is assigned in the constructor, not inline.
+- Inside a class, read the field, not the getter that returns it. Call the getter within class code only when it computes something, so the formula lives in one place.
 - One class per file, export default, and the file name matches the class (`Time.ts`).
 - Whatever a class creates, its `destroy()` disposes of (geometry, materials, textures, render targets, event listeners, animation loops).
 - No singletons; pass dependencies into the constructor. Pass only what the class needs, never the whole `Game`. When there are many dependencies, use one typed object.

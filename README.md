@@ -22,9 +22,9 @@ npm run dev
 
 ## Docs
 
-- [Story](docs/STORY.md)
+- [Game story](docs/GAME_STORY.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [Architecture](docs/CLIENT_ARCHITECTURE.md)
 - [Code guidelines](docs/CODE_GUIDELINES.md)
 
 ## License
