@@ -1,9 +1,5 @@
 import type { FrameCap } from '../../Types/core';
 
-/**
- * Handles: capped delta, elapsed time, fixed 60 Hz physics steps and frame pacing.
- * How it works: docs/HOW_IT_WORKS/02_TIME.md
- */
 export default class Time {
   private static readonly MAX_DELTA = 0.05; // s, game never advances more than this per frame
   private static readonly FIXED_DELTA = 1 / 60; // s, how far physics steps forward each time it runs

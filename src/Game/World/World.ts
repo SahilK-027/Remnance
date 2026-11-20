@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-/** Owns the scene and everything in it. */
 export default class World {
   private readonly cube: THREE.Mesh<
     THREE.BoxGeometry,

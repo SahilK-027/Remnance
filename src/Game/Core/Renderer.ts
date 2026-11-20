@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-/** Renders the scene and runs the animation loop. */
 export default class Renderer {
   public readonly instance: THREE.WebGLRenderer;
 

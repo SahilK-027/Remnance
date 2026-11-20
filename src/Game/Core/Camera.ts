@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-/** The camera the game is rendered from. */
 export default class Camera {
   public readonly instance: THREE.PerspectiveCamera;
 
