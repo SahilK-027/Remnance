@@ -3,6 +3,7 @@ import Camera from './Core/Camera';
 import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
+import type Debug from './Debug/Debug';
 import World from './World/World';
 
 export default class Game {
@@ -11,6 +12,8 @@ export default class Game {
   private readonly renderer: Renderer;
   private readonly camera: Camera;
   private readonly world: World;
+  private debug: Debug | null;
+  private gameDestroyed: boolean;
 
   public constructor(canvas: HTMLCanvasElement) {
     this.time = new Time();
@@ -18,12 +21,17 @@ export default class Game {
     this.renderer = new Renderer(canvas);
     this.camera = new Camera();
     this.world = new World();
+    this.debug = null;
+    this.gameDestroyed = false;
 
     this.resize();
     this.renderer.setAnimationLoop(this.update);
+    this.setDebug();
   }
 
   public destroy(): void {
+    this.gameDestroyed = true;
+    this.debug?.destroy();
     this.viewport.destroy();
     this.world.destroy();
     this.renderer.destroy();
@@ -41,4 +49,16 @@ export default class Game {
     this.world.update(delta);
     this.renderer.render(this.world.scene, this.camera.instance);
   };
+
+  private setDebug(): void {
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    if (mode === 'debug') this.loadDebug().catch(console.error);
+  }
+
+  private async loadDebug(): Promise<void> {
+    const { default: Debug } = await import('./Debug/Debug');
+    if (this.gameDestroyed) return;
+
+    this.debug = new Debug({ time: this.time, renderer: this.renderer });
+  }
 }

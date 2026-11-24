@@ -15,6 +15,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@eslint/js": "^10.0.1",
+    "@tweakpane/core": "^2.0.5",
     "@types/three": "^0.182.0",
     "eslint": "^10.15.0",
     "husky": "^9.1.7",
@@ -26,6 +27,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",
-    "three": "^0.182.0"
+    "three": "^0.182.0",
+    "tweakpane": "^4.0.5"
   }
 }

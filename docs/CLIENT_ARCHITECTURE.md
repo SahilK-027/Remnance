@@ -70,3 +70,4 @@ audio/sfx/sfx_bow_release_01.ogg
 - No HTML or CSS strings in TypeScript.
 - Assets loaded by id; third-party ones credited in `CREDITS.md`.
 - World randomness is seeded.
+- Debug UI is Tweakpane, nested like `src/Game`: area, system, group (`World` > `Water` > `Ripples`), closed by default. One file per system (`Panels/World/waterPanel.ts`), added by its area (`Panels/World/worldPanels.ts`). Every control takes effect right away, and panels with controls have a reset.
