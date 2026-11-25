@@ -1,3 +1,4 @@
+import type Assets from '../Game/Core/Assets';
 import type Input from '../Game/Core/Input';
 import type Pause from '../Game/Core/Pause';
 import type Pointer from '../Game/Core/Pointer';
@@ -9,5 +10,6 @@ export interface DebugTargets {
   readonly input: Input;
   readonly pointer: Pointer;
   readonly pause: Pause;
+  readonly assets: Assets;
   readonly renderer: Renderer;
 }

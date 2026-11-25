@@ -1,0 +1,30 @@
+import type * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type { ASSETS } from '../Config/assets';
+
+export interface AssetTypes {
+  readonly model: GLTF;
+  readonly texture: THREE.Texture;
+}
+
+export type AssetKind = keyof AssetTypes;
+
+export interface AssetSource {
+  readonly kind: AssetKind;
+  readonly path: string;
+  readonly colorSpace?: THREE.ColorSpace;
+}
+
+export type AssetId = keyof typeof ASSETS;
+
+export type AssetOf<Id extends AssetId> =
+  AssetTypes[(typeof ASSETS)[Id]['kind']];
+
+export interface AssetProgress {
+  readonly loaded: number;
+  readonly total: number;
+}
+
+export interface AssetEvents {
+  progress: AssetProgress;
+}

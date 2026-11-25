@@ -1,5 +1,7 @@
+import { START_ASSETS } from '../Config/assets';
 import { KEY_BINDINGS } from '../Config/input';
 import { QUALITY_TIERS } from '../Config/quality';
+import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import Input from './Core/Input';
 import Pause from './Core/Pause';
@@ -17,6 +19,7 @@ export default class Game {
   private readonly pointer: Pointer;
   private readonly pause: Pause;
   private readonly renderer: Renderer;
+  private readonly assets: Assets;
   private readonly camera: Camera;
   private readonly world: World;
   private debug: Debug | null;
@@ -29,6 +32,7 @@ export default class Game {
     this.pointer = new Pointer(canvas);
     this.pause = new Pause();
     this.renderer = new Renderer(canvas);
+    this.assets = new Assets(this.renderer.instance);
     this.camera = new Camera();
     this.world = new World();
     this.debug = null;
@@ -37,6 +41,7 @@ export default class Game {
     this.resize();
     this.setPause();
     this.renderer.setAnimationLoop(this.update);
+    this.setAssets();
     this.setDebug();
   }
 
@@ -48,6 +53,7 @@ export default class Game {
     this.pointer.destroy();
     this.pause.destroy();
     this.world.destroy();
+    this.assets.destroy();
     this.renderer.destroy();
   }
 
@@ -82,6 +88,10 @@ export default class Game {
     });
   }
 
+  private setAssets(): void {
+    this.assets.load(START_ASSETS).catch(console.error);
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -96,6 +106,7 @@ export default class Game {
       input: this.input,
       pointer: this.pointer,
       pause: this.pause,
+      assets: this.assets,
       renderer: this.renderer,
     });
   }
