@@ -1,5 +1,7 @@
+import { KEY_BINDINGS } from '../Config/input';
 import { QUALITY_TIERS } from '../Config/quality';
 import Camera from './Core/Camera';
+import Input from './Core/Input';
 import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
@@ -9,6 +11,7 @@ import World from './World/World';
 export default class Game {
   private readonly time: Time;
   private readonly viewport: Viewport;
+  private readonly input: Input;
   private readonly renderer: Renderer;
   private readonly camera: Camera;
   private readonly world: World;
@@ -18,6 +21,7 @@ export default class Game {
   public constructor(canvas: HTMLCanvasElement) {
     this.time = new Time();
     this.viewport = new Viewport(this.resize, QUALITY_TIERS.high);
+    this.input = new Input(KEY_BINDINGS);
     this.renderer = new Renderer(canvas);
     this.camera = new Camera();
     this.world = new World();
@@ -33,6 +37,7 @@ export default class Game {
     this.gameDestroyed = true;
     this.debug?.destroy();
     this.viewport.destroy();
+    this.input.destroy();
     this.world.destroy();
     this.renderer.destroy();
   }
@@ -48,6 +53,7 @@ export default class Game {
     const delta = this.time.delta;
     this.world.update(delta);
     this.renderer.render(this.world.scene, this.camera.instance);
+    this.input.update();
   };
 
   private setDebug(): void {
@@ -59,6 +65,10 @@ export default class Game {
     const { default: Debug } = await import('./Debug/Debug');
     if (this.gameDestroyed) return;
 
-    this.debug = new Debug({ time: this.time, renderer: this.renderer });
+    this.debug = new Debug({
+      time: this.time,
+      input: this.input,
+      renderer: this.renderer,
+    });
   }
 }
