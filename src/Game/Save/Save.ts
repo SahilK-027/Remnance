@@ -1,0 +1,111 @@
+import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
+import type { SaveData, SaveFile, SaveSection } from '../../Types/save';
+
+export default class Save {
+  private static readonly KEY = 'remnance.save';
+  private static readonly BACKUP_KEY = 'remnance.save.backup'; // a save this build can't read is kept here, never deleted
+  private static readonly INTERVAL = 5; // s, changes wait at most this long
+
+  private data: SaveData;
+  private dirty: boolean;
+  private sinceWrite: number; // s
+
+  public constructor() {
+    this.data = this.read();
+    this.dirty = false;
+    this.sinceWrite = 0;
+
+    this.setListeners();
+  }
+
+  public get isDirty(): boolean {
+    return this.dirty;
+  }
+
+  public get<Section extends SaveSection>(section: Section): SaveData[Section] {
+    return this.data[section];
+  }
+
+  public set<Section extends SaveSection>(
+    section: Section,
+    changes: Partial<SaveData[Section]>,
+  ): void {
+    this.data = {
+      ...this.data,
+      [section]: { ...this.data[section], ...changes },
+    };
+    this.dirty = true;
+  }
+
+  public reset(): void {
+    this.data = { ...SAVE_DEFAULTS, settings: this.data.settings };
+    this.dirty = true;
+    this.write();
+  }
+
+  public update(delta: number): void {
+    this.sinceWrite += delta;
+    if (this.sinceWrite >= Save.INTERVAL) this.write();
+  }
+
+  public destroy(): void {
+    this.write();
+    window.removeEventListener('pagehide', this.write);
+    document.removeEventListener('visibilitychange', this.write);
+  }
+
+  private setListeners(): void {
+    window.addEventListener('pagehide', this.write);
+    document.addEventListener('visibilitychange', this.write);
+  }
+
+  private read(): SaveData {
+    const text = this.readText();
+    if (text === null) return SAVE_DEFAULTS;
+
+    const file = this.parse(text);
+    if (file) return this.withDefaults(file.data);
+
+    this.writeText(Save.BACKUP_KEY, text);
+    return SAVE_DEFAULTS;
+  }
+
+  private parse(text: string): SaveFile | null {
+    try {
+      const file = JSON.parse(text) as Partial<SaveFile> | null;
+      if (file?.version !== SAVE_VERSION) return null;
+      if (typeof file.data !== 'object') return null;
+      return { version: file.version, data: file.data ?? {} };
+    } catch {
+      return null;
+    }
+  }
+
+  private withDefaults(data: Partial<SaveData>): SaveData {
+    return { settings: { ...SAVE_DEFAULTS.settings, ...data.settings } };
+  }
+
+  private readText(): string | null {
+    try {
+      return localStorage.getItem(Save.KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  private writeText(key: string, text: string): boolean {
+    try {
+      localStorage.setItem(key, text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private readonly write = (): void => {
+    this.sinceWrite = 0;
+    if (!this.dirty) return;
+    const file: SaveFile = { version: SAVE_VERSION, data: this.data };
+    this.dirty = !this.writeText(Save.KEY, JSON.stringify(file));
+  };
+}

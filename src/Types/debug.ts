@@ -4,9 +4,11 @@ import type Pause from '../Game/Core/Pause';
 import type Pointer from '../Game/Core/Pointer';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
+import type Save from '../Game/Save/Save';
 
 export interface DebugTargets {
   readonly time: Time;
+  readonly save: Save;
   readonly input: Input;
   readonly pointer: Pointer;
   readonly pause: Pause;

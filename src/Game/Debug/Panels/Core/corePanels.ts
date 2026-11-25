@@ -4,11 +4,12 @@ import { addAssetsPanel } from './assetsPanel';
 import { addInputPanel } from './inputPanel';
 import { addPausePanel } from './pausePanel';
 import { addPointerPanel } from './pointerPanel';
+import { addSavePanel } from './savePanel';
 import { addTimePanel } from './timePanel';
 
 export function addCorePanels(
   pane: FolderApi,
-  { time, input, pointer, pause, assets }: DebugTargets,
+  { time, save, input, pointer, pause, assets }: DebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Core', expanded: false });
 
@@ -17,4 +18,5 @@ export function addCorePanels(
   addPointerPanel(folder, pointer);
   addPausePanel(folder, pause);
   addAssetsPanel(folder, assets);
+  addSavePanel(folder, save, pause);
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { ASSETS, BASIS_PATH, DRACO_PATH } from '../../Config/assets';
+import { ASSETS } from '../../Config/assets';
 import type {
   AssetEvents,
   AssetId,
@@ -13,6 +13,9 @@ import type {
 import EventEmitter from './EventEmitter';
 
 export default class Assets {
+  private static readonly DRACO_PATH = '/decoders/draco/';
+  private static readonly BASIS_PATH = '/decoders/basis/';
+
   private readonly dracoLoader: DRACOLoader;
   private readonly ktx2Loader: KTX2Loader;
   private readonly modelLoader: GLTFLoader;
@@ -73,8 +76,10 @@ export default class Assets {
   }
 
   private setLoaders(renderer: THREE.WebGLRenderer): void {
-    this.dracoLoader.setDecoderPath(DRACO_PATH);
-    this.ktx2Loader.setTranscoderPath(BASIS_PATH).detectSupport(renderer);
+    this.dracoLoader.setDecoderPath(Assets.DRACO_PATH);
+    this.ktx2Loader
+      .setTranscoderPath(Assets.BASIS_PATH)
+      .detectSupport(renderer);
     this.modelLoader.setDRACOLoader(this.dracoLoader);
     this.modelLoader.setKTX2Loader(this.ktx2Loader);
   }

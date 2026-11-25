@@ -10,10 +10,12 @@ import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
+import Save from './Save/Save';
 import World from './World/World';
 
 export default class Game {
   private readonly time: Time;
+  private readonly save: Save;
   private readonly viewport: Viewport;
   private readonly input: Input;
   private readonly pointer: Pointer;
@@ -27,6 +29,7 @@ export default class Game {
 
   public constructor(canvas: HTMLCanvasElement) {
     this.time = new Time();
+    this.save = new Save();
     this.viewport = new Viewport(this.resize, QUALITY_TIERS.high);
     this.input = new Input(KEY_BINDINGS);
     this.pointer = new Pointer(canvas);
@@ -48,6 +51,7 @@ export default class Game {
   public destroy(): void {
     this.gameDestroyed = true;
     this.debug?.destroy();
+    this.save.destroy();
     this.viewport.destroy();
     this.input.destroy();
     this.pointer.destroy();
@@ -68,6 +72,7 @@ export default class Game {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.world.update(delta);
+    this.save.update(delta);
     this.render();
     this.input.clear();
     this.pointer.clear();
@@ -78,6 +83,7 @@ export default class Game {
   }
 
   private setPause(): void {
+    this.pause.setPauseOnBlur(this.save.get('settings').pauseOnBlur);
     this.pause.events.on('paused', () => {
       this.time.pause();
     });
@@ -103,6 +109,7 @@ export default class Game {
 
     this.debug = new Debug({
       time: this.time,
+      save: this.save,
       input: this.input,
       pointer: this.pointer,
       pause: this.pause,
