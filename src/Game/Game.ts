@@ -2,6 +2,8 @@ import { KEY_BINDINGS } from '../Config/input';
 import { QUALITY_TIERS } from '../Config/quality';
 import Camera from './Core/Camera';
 import Input from './Core/Input';
+import Pause from './Core/Pause';
+import Pointer from './Core/Pointer';
 import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
@@ -12,6 +14,8 @@ export default class Game {
   private readonly time: Time;
   private readonly viewport: Viewport;
   private readonly input: Input;
+  private readonly pointer: Pointer;
+  private readonly pause: Pause;
   private readonly renderer: Renderer;
   private readonly camera: Camera;
   private readonly world: World;
@@ -22,6 +26,8 @@ export default class Game {
     this.time = new Time();
     this.viewport = new Viewport(this.resize, QUALITY_TIERS.high);
     this.input = new Input(KEY_BINDINGS);
+    this.pointer = new Pointer(canvas);
+    this.pause = new Pause();
     this.renderer = new Renderer(canvas);
     this.camera = new Camera();
     this.world = new World();
@@ -29,6 +35,7 @@ export default class Game {
     this.gameDestroyed = false;
 
     this.resize();
+    this.setPause();
     this.renderer.setAnimationLoop(this.update);
     this.setDebug();
   }
@@ -38,6 +45,8 @@ export default class Game {
     this.debug?.destroy();
     this.viewport.destroy();
     this.input.destroy();
+    this.pointer.destroy();
+    this.pause.destroy();
     this.world.destroy();
     this.renderer.destroy();
   }
@@ -46,15 +55,32 @@ export default class Game {
     const { width, height, dpr } = this.viewport;
     this.camera.resize(width, height);
     this.renderer.resize(width, height, dpr);
+    if (this.pause.isPaused) this.render();
   };
 
   private readonly update = (timestamp: number): void => {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.world.update(delta);
-    this.renderer.render(this.world.scene, this.camera.instance);
-    this.input.update();
+    this.render();
+    this.input.clear();
+    this.pointer.clear();
   };
+
+  private render(): void {
+    this.renderer.render(this.world.scene, this.camera.instance);
+  }
+
+  private setPause(): void {
+    this.pause.events.on('paused', () => {
+      this.time.pause();
+    });
+    this.pause.events.on('resumed', () => {
+      this.time.resume();
+      this.input.clear();
+      this.pointer.clear();
+    });
+  }
 
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
@@ -68,6 +94,8 @@ export default class Game {
     this.debug = new Debug({
       time: this.time,
       input: this.input,
+      pointer: this.pointer,
+      pause: this.pause,
       renderer: this.renderer,
     });
   }

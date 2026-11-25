@@ -1,9 +1,13 @@
 import type Input from '../Game/Core/Input';
+import type Pause from '../Game/Core/Pause';
+import type Pointer from '../Game/Core/Pointer';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
 
 export interface DebugTargets {
   readonly time: Time;
   readonly input: Input;
+  readonly pointer: Pointer;
+  readonly pause: Pause;
   readonly renderer: Renderer;
 }

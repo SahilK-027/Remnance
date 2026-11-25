@@ -7,3 +7,5 @@ export type Action =
   | 'jump';
 
 export type KeyBindings = Readonly<Record<Action, readonly string[]>>;
+
+export type PointerButton = 'left' | 'right' | 'middle';

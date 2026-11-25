@@ -27,7 +27,7 @@ export default class Input {
     return this.pressedActions.has(action);
   }
 
-  public update(): void {
+  public clear(): void {
     this.pressedActions.clear();
   }
 

@@ -21,6 +21,7 @@
 - Whatever a class creates, its `destroy()` disposes of (geometry, materials, textures, render targets, event listeners, animation loops).
 - No singletons; pass dependencies into the constructor. Pass only what the class needs, never the whole `Game`. When there are many dependencies, use one typed object.
 - Children never reach up to their parents; they emit events, and `Game` connects them.
+- Comments only on fields and constants a name can't explain (unit, range, reason for the value). None in method bodies.
 - A param uses the most general type that works (`THREE.Camera`, not `PerspectiveCamera`).
 
 ## Naming and structure
