@@ -12,12 +12,12 @@ interface Velocity {
 
 export default class PlayerSlide {
   private static readonly MIN_GRADIENT = 1e-4;
-  private static readonly DOWNHILL_INPUT = -0.3; // input · fall line below this pushes downhill
+  private static readonly DOWNHILL_INPUT = -0.3; // input · fall line
   private static readonly LATCHED_SLOPE_RELIEF = 6; // deg
   private static readonly GROUND_BAND_SCALE = 2;
   private static readonly LATCHED_GROUND_BAND_SCALE = 4;
   private static readonly STEEP_ENTRY_STEPS = 3;
-  private static readonly STEER_SHARE = 0.5; // of walk speed, across the fall line
+  private static readonly STEER_SHARE = 0.5; // of walk speed
   private static readonly SLIP_SLIDE_SPEED = 1; // m/s
   private static readonly STOP_SPEED = 0.05; // m/s
   private static readonly DRIFT_SMOOTHING = 6; // per s
@@ -38,7 +38,7 @@ export default class PlayerSlide {
   public isLatched: boolean;
   public isSlipping: boolean;
   public isClimbing: boolean;
-  public slideYaw: number; // rad, down the fall line
+  public slideYaw: number; // rad
 
   public constructor(heightField: HeightField) {
     this.heightField = heightField;

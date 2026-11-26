@@ -11,11 +11,12 @@ import type HeightField from '../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerGround from './PlayerGround';
 import PlayerSlide from './PlayerSlide';
+import PlayerSwim from './PlayerSwim';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
   private static readonly HIPS_BONE = 'mixamorigHips';
-  private static readonly MIN_JUMP_RISE = 0.001; // m per frame, smaller hip rises leave gravity in charge
+  private static readonly MIN_JUMP_RISE = 0.001; // m per frame
 
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
@@ -25,7 +26,8 @@ export default class Player {
   private readonly animation: PlayerAnimation;
   private readonly ground: PlayerGround;
   private readonly slide: PlayerSlide;
-  private readonly hips: THREE.Object3D; // jump clips lift the hips, so their rise drives the body up
+  private readonly swim: PlayerSwim;
+  private readonly hips: THREE.Object3D;
   private readonly hipsBefore: THREE.Vector3;
   private readonly hipsAfter: THREE.Vector3;
   private readonly body: InterpolatedBody;
@@ -63,6 +65,7 @@ export default class Player {
     this.hipsAfter = new THREE.Vector3();
 
     this.root = model.scene;
+    this.root.rotation.order = 'YXZ';
     this.root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       child.castShadow = true;
@@ -81,6 +84,7 @@ export default class Player {
     );
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
+    this.swim = new PlayerSwim();
 
     this.body = this.createBody(spawn);
     this.update(1, 0);
@@ -88,8 +92,11 @@ export default class Player {
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
     this.previousYaw = this.yaw;
-    this.ground.updateGrounded(this.body.body);
+    this.ground.sense(this.body.body);
+    this.swim.update(this.body.body, this.ground.hit, fixedDelta);
+    this.ground.updateGrounded(this.swim.isSwimming);
     this.updateJump();
+    const isSwimming = this.swim.isSwimming;
 
     const current = this.body.body.linvel();
     this.velocity.x = 0;
@@ -104,7 +111,7 @@ export default class Player {
     this.slide.beginStep();
     this.ground.updateFalling(
       this.body.body,
-      this.isJumping || this.slide.isLatched,
+      this.isJumping || this.slide.isLatched || isSwimming,
     );
 
     const inputX =
@@ -118,6 +125,7 @@ export default class Player {
 
     if (
       !this.isJumping &&
+      !isSwimming &&
       this.slide.slide(
         this.body.body,
         current,
@@ -138,6 +146,7 @@ export default class Player {
       const directionX = Math.sin(moveAngle);
       const directionZ = Math.cos(moveAngle);
       if (
+        isSwimming ||
         !this.slide.blockClimb(
           this.body.body,
           directionX,
@@ -146,12 +155,16 @@ export default class Player {
         )
       ) {
         const speed =
-          PLAYER.walkSpeed * (this.isSprinting ? PLAYER.sprintMultiplier : 1);
+          PLAYER.walkSpeed *
+          (this.isSprinting ? PLAYER.sprintMultiplier : 1) *
+          (isSwimming ? PLAYER.swim.speedMultiplier : 1);
         this.velocity.x = directionX * speed;
         this.velocity.z = directionZ * speed;
-        this.velocity.y = this.followDownhill(current.y, speed);
+        if (!isSwimming) {
+          this.velocity.y = this.followDownhill(current.y, speed);
+        }
       }
-    } else {
+    } else if (!isSwimming) {
       this.slide.coast(this.body.body, current, fixedDelta, this.velocity);
     }
 
@@ -168,6 +181,7 @@ export default class Player {
     this.root.position.copy(this.position);
     if (!this.isJumping) {
       this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+      this.root.rotation.x = this.swim.isSwimming ? PLAYER.swim.pitch : 0;
     }
 
     const next = this.clip();
@@ -190,6 +204,7 @@ export default class Player {
 
   private clip(): PlayerClip {
     if (this.isJumping && this.animation.current) return this.animation.current;
+    if (this.swim.isSwimming) return 'swim';
     if (this.ground.isFalling) return 'falling';
     if (this.slide.isSlipping) return 'slipping';
     if (!this.isMoving) return 'idle';
@@ -200,6 +215,7 @@ export default class Player {
     if (
       !this.input.isHeld('jump') ||
       this.isJumping ||
+      this.swim.isSwimming ||
       this.slide.isSlipping ||
       !this.ground.isGrounded
     ) {

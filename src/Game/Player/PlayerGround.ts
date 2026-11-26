@@ -12,8 +12,11 @@ export default class PlayerGround {
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly centre: THREE.Vector3;
-  private readonly hit: RayHit;
   private fallSteps: number;
+  private distance: number; // m
+  private verticalSpeed: number;
+
+  public readonly hit: RayHit;
 
   public isGrounded: boolean;
   public isFalling: boolean;
@@ -30,24 +33,33 @@ export default class PlayerGround {
       colliderHandle: null,
     };
     this.fallSteps = 0;
+    this.distance = Number.POSITIVE_INFINITY;
+    this.verticalSpeed = 0;
     this.isGrounded = false;
     this.isFalling = false;
   }
 
-  public updateGrounded(body: RAPIER.RigidBody): void {
+  public sense(body: RAPIER.RigidBody): void {
     const translation = body.translation();
-    const verticalSpeed = body.linvel().y;
+    this.verticalSpeed = body.linvel().y;
     this.centre.set(translation.x, translation.y, translation.z);
     const feetY = translation.y - PLAYER.height / 2;
 
     this.physics.castGround(this.centre, PlayerGround.RAY_LENGTH, this.hit);
-    const distance = this.hit.hit
+    this.distance = this.hit.hit
       ? feetY - this.hit.point.y
       : Number.POSITIVE_INFINITY;
+  }
+
+  public updateGrounded(isSwimming: boolean): void {
+    if (isSwimming) {
+      this.isGrounded = false;
+      return;
+    }
     this.isGrounded = this.isGrounded
-      ? distance < PLAYER.groundDistance * PlayerGround.STAY_GROUNDED_SCALE
-      : distance < PLAYER.groundDistance &&
-        Math.abs(verticalSpeed) < PLAYER.maxGroundingSpeed;
+      ? this.distance < PLAYER.groundDistance * PlayerGround.STAY_GROUNDED_SCALE
+      : this.distance < PLAYER.groundDistance &&
+        Math.abs(this.verticalSpeed) < PLAYER.maxGroundingSpeed;
   }
 
   public updateFalling(body: RAPIER.RigidBody, isJumping: boolean): void {

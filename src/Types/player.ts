@@ -1,3 +1,17 @@
+export interface SwimConfig {
+  readonly chestOffset: number;
+  readonly minDepth: number;
+  readonly hysteresis: number;
+  readonly switchDelay: number;
+  readonly speedMultiplier: number;
+  readonly pitch: number;
+  readonly buoyancyTargetDepth: number;
+  readonly buoyancyStrength: number;
+  readonly buoyancyDamping: number;
+  readonly buoyancyForceMin: number;
+  readonly buoyancyForceMax: number;
+}
+
 export interface PlayerConfig {
   readonly radius: number;
   readonly height: number;
@@ -22,6 +36,7 @@ export interface PlayerConfig {
   readonly fallMinClearance: number;
   readonly fallMinDownSpeed: number;
   readonly fallEnterSteps: number;
+  readonly swim: SwimConfig;
 }
 
 export type PlayerClip =
@@ -31,4 +46,5 @@ export type PlayerClip =
   | 'jumpInPlace'
   | 'jumpMoving'
   | 'falling'
-  | 'slipping';
+  | 'slipping'
+  | 'swim';

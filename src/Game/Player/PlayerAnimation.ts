@@ -11,6 +11,7 @@ export default class PlayerAnimation {
     jumpMoving: 'jump_while_run',
     falling: 'falling',
     slipping: 'slipping',
+    swim: 'swim',
   } as const satisfies Record<PlayerClip, string>;
   private static readonly ONE_SHOTS: ReadonlySet<PlayerClip> = new Set([
     'jumpInPlace',
