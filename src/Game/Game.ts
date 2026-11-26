@@ -10,6 +10,7 @@ import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
+import Physics from './Physics/Physics';
 import Save from './Save/Save';
 import World from './World/World';
 
@@ -23,6 +24,7 @@ export default class Game {
   private readonly renderer: Renderer;
   private readonly assets: Assets;
   private readonly camera: Camera;
+  private readonly physics: Physics;
   private readonly world: World;
   private debug: Debug | null;
   private gameDestroyed: boolean;
@@ -37,6 +39,7 @@ export default class Game {
     this.renderer = new Renderer(canvas);
     this.assets = new Assets(this.renderer.instance);
     this.camera = new Camera(canvas);
+    this.physics = new Physics();
     this.world = new World();
     this.debug = null;
     this.gameDestroyed = false;
@@ -58,6 +61,7 @@ export default class Game {
     this.pause.destroy();
     this.camera.destroy();
     this.world.destroy();
+    this.physics.destroy();
     this.assets.destroy();
     this.renderer.destroy();
   }
@@ -72,7 +76,8 @@ export default class Game {
   private readonly update = (timestamp: number): void => {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
-    this.world.update(delta);
+    this.physics.step(this.time.fixedSteps, this.time.fixedDelta);
+    this.world.update(this.time.alpha);
     this.camera.follow(this.world.focus);
     this.save.update(delta);
     this.render();
@@ -97,11 +102,10 @@ export default class Game {
   }
 
   private setAssets(): void {
-    this.assets
-      .load(START_ASSETS)
+    Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
-        this.world.setTerrain(this.assets.get('terrainHeights'));
+        this.world.setTerrain(this.assets.get('terrainHeights'), this.physics);
       })
       .catch(console.error);
   }

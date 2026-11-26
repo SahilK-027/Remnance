@@ -1,6 +1,12 @@
+import type * as THREE from 'three';
 import { TERRAIN } from '../../../Config/terrain';
+import type { RayHit } from '../../../Types/physics';
 
 export default class HeightField {
+  private static readonly MARCH_STEP = 1; // m, short enough not to skip a 2 to 4 m cliff lip
+  private static readonly BISECT_STEPS = 8;
+  private static readonly NORMAL_OFFSET = 0.5; // m, sample spacing for the hit normal
+
   private readonly vertices: Float32Array;
 
   public readonly size: number;
@@ -40,6 +46,67 @@ export default class HeightField {
       (topRight - bottomRight) * (1 - alongRow) +
       (bottomLeft - bottomRight) * (1 - alongCol)
     );
+  }
+
+  public raymarch(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    maxDistance: number,
+    result: RayHit,
+  ): RayHit {
+    result.hit = false;
+    result.distance = 0;
+    result.colliderHandle = null;
+    if (this.heightAbove(origin, direction, 0) <= 0) return result;
+
+    let previous = 0;
+    for (let distance = 0; distance < maxDistance; ) {
+      distance = Math.min(distance + HeightField.MARCH_STEP, maxDistance);
+      if (this.heightAbove(origin, direction, distance) <= 0) {
+        this.writeHit(origin, direction, previous, distance, result);
+        return result;
+      }
+      previous = distance;
+    }
+    return result;
+  }
+
+  private heightAbove(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    distance: number,
+  ): number {
+    const x = origin.x + direction.x * distance;
+    const z = origin.z + direction.z * distance;
+    return origin.y + direction.y * distance - this.getHeight(x, z);
+  }
+
+  private writeHit(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    above: number,
+    below: number,
+    result: RayHit,
+  ): void {
+    for (let i = 0; i < HeightField.BISECT_STEPS; i++) {
+      const middle = (above + below) / 2;
+      if (this.heightAbove(origin, direction, middle) > 0) above = middle;
+      else below = middle;
+    }
+
+    const distance = (above + below) / 2;
+    const offset = HeightField.NORMAL_OFFSET;
+    result.hit = true;
+    result.distance = distance;
+    result.point.copy(origin).addScaledVector(direction, distance);
+    const { x, z } = result.point;
+    const slopeX =
+      this.getHeight(x + offset, z) - this.getHeight(x - offset, z);
+    const slopeZ =
+      this.getHeight(x, z + offset) - this.getHeight(x, z - offset);
+    result.normal
+      .set(-slopeX / (2 * offset), 1, -slopeZ / (2 * offset))
+      .normalize();
   }
 
   private buildVertices(heights: Float32Array): Float32Array {

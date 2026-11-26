@@ -8,4 +8,7 @@ export function addTerrainPanel(pane: Pane, world: World): void {
   folder.addBinding(state, 'lodTint').on('change', ({ value }) => {
     world.terrain?.setDebugTint(value);
   });
+  folder.addButton({ title: 'Drop cube' }).on('click', () => {
+    world.dropCube();
+  });
 }
