@@ -9,12 +9,18 @@ export default class PlayerHealth {
   private regenTimer: number; // s
   private fallPeak: number | null; // m, highest feet height while airborne
   private lastFeetY: number | null; // m
+  private downTime: number | null; // s since going down
+  private wakeTime: number | null; // s since waking
+  private readonly onRespawn: () => void;
 
   public value: number; // hearts
   public gold: number; // hearts
   public isDowned: boolean;
 
-  public constructor() {
+  public constructor(onRespawn: () => void) {
+    this.onRespawn = onRespawn;
+    this.downTime = null;
+    this.wakeTime = null;
     this.sinceHit = Number.POSITIVE_INFINITY;
     this.regenTimer = 0;
     this.fallPeak = null;
@@ -33,7 +39,29 @@ export default class PlayerHealth {
     );
     this.sinceHit = 0;
     this.regenTimer = 0;
-    if (this.value <= 0) this.isDowned = true;
+    if (this.value <= 0 && !this.isDowned) {
+      this.isDowned = true;
+      this.downTime = 0;
+    }
+  }
+
+  public get darkness(): number {
+    const { health } = PLAYER;
+    if (this.downTime !== null) {
+      const fade = Math.min(1, this.downTime / health.deathFade);
+      return fade * fade;
+    }
+    if (this.wakeTime !== null) {
+      const fade = Math.max(0, 1 - this.wakeTime / health.wakeFade);
+      return fade * fade;
+    }
+    return 0;
+  }
+
+  public restore(): void {
+    this.value = PLAYER.health.max;
+    this.gold = 0;
+    this.regenTimer = 0;
   }
 
   public trackFall(feetY: number, isGrounded: boolean, isSafe: boolean): void {
@@ -63,6 +91,7 @@ export default class PlayerHealth {
 
   public update(delta: number): void {
     this.sinceHit += delta;
+    this.updateDeath(delta);
     if (this.isDowned || this.value >= PLAYER.health.max) return;
     if (this.sinceHit < PLAYER.health.regenDelay) return;
 
@@ -70,6 +99,26 @@ export default class PlayerHealth {
     if (this.regenTimer >= PLAYER.health.regenEvery) {
       this.regenTimer = 0;
       this.value = Math.min(PLAYER.health.max, this.value + 1);
+    }
+  }
+
+  private updateDeath(delta: number): void {
+    const { health } = PLAYER;
+    if (this.wakeTime !== null) {
+      this.wakeTime += delta;
+      if (this.wakeTime >= health.wakeFade) this.wakeTime = null;
+    }
+    if (this.downTime === null) return;
+
+    const before = this.downTime;
+    this.downTime += delta;
+    if (before < health.deathFade && this.downTime >= health.deathFade) {
+      this.onRespawn();
+    }
+    if (this.downTime >= health.deathFade + health.deathHold) {
+      this.isDowned = false;
+      this.downTime = null;
+      this.wakeTime = 0;
     }
   }
 

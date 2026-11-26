@@ -57,5 +57,8 @@ export const PLAYER = {
     fallMetresPerHeart: 4, // m
     regenDelay: 25, // s after the last hit
     regenEvery: 12, // s per heart
+    deathFade: 0.9, // s to black
+    deathHold: 0.7, // s of black before waking
+    wakeFade: 0.8, // s
   },
 } as const satisfies PlayerConfig;

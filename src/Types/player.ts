@@ -19,6 +19,9 @@ export interface HealthConfig {
   readonly fallMetresPerHeart: number;
   readonly regenDelay: number;
   readonly regenEvery: number;
+  readonly deathFade: number;
+  readonly deathHold: number;
+  readonly wakeFade: number;
 }
 
 export interface StaminaConfig {

@@ -12,6 +12,7 @@ import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
 import Physics from './Physics/Physics';
 import Save from './Save/Save';
+import Blackout from './UI/Blackout';
 import World from './World/World';
 
 export default class Game {
@@ -26,6 +27,7 @@ export default class Game {
   private readonly camera: Camera;
   private readonly physics: Physics;
   private readonly world: World;
+  private readonly blackout: Blackout;
   private debug: Debug | null;
   private gameDestroyed: boolean;
 
@@ -41,6 +43,7 @@ export default class Game {
     this.camera = new Camera(this.pointer);
     this.physics = new Physics();
     this.world = new World();
+    this.blackout = new Blackout();
     this.debug = null;
     this.gameDestroyed = false;
 
@@ -60,6 +63,7 @@ export default class Game {
     this.pointer.destroy();
     this.pause.destroy();
     this.world.destroy();
+    this.blackout.destroy();
     this.physics.destroy();
     this.assets.destroy();
     this.renderer.destroy();
@@ -82,6 +86,7 @@ export default class Game {
     this.world.update(this.time.alpha, delta);
     this.camera.update(delta, this.world.focus, this.world.heightField);
     this.save.update(delta);
+    this.blackout.update(this.world.darkness);
     this.render();
     this.input.clear();
     this.pointer.clear();

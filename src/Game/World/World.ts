@@ -32,6 +32,10 @@ export default class World {
     return this.player?.position ?? this.emptyFocus;
   }
 
+  public get darkness(): number {
+    return this.player?.darkness ?? 0;
+  }
+
   public load(
     heights: ArrayBuffer,
     playerModel: GLTF,

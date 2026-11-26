@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { PLAYER } from '../../Config/player';
+import type { Action } from '../../Types/input';
 import type { PlayerClip, StaminaUse } from '../../Types/player';
 import type Input from '../Core/Input';
 import type InterpolatedBody from '../Physics/InterpolatedBody';
@@ -36,6 +37,7 @@ export default class Player {
   private readonly hipsBefore: THREE.Vector3;
   private readonly hipsAfter: THREE.Vector3;
   private readonly body: InterpolatedBody;
+  private readonly spawn: THREE.Vector3;
   private readonly centre: THREE.Vector3; // interpolated capsule centre
   private readonly velocity: { x: number; y: number; z: number };
   private yaw: number; // rad, facing after the latest fixed step
@@ -63,6 +65,7 @@ export default class Player {
     this.yaw = 0;
     this.previousYaw = 0;
     this.position = spawn.clone();
+    this.spawn = spawn.clone();
     this.isMoving = false;
     this.isSprinting = false;
     this.isJumping = false;
@@ -91,7 +94,7 @@ export default class Player {
     this.slide = new PlayerSlide(heightField);
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
-    this.health = new PlayerHealth();
+    this.health = new PlayerHealth(this.respawn);
     this.staminaUse = {
       sprinting: false,
       climbing: false,
@@ -106,7 +109,11 @@ export default class Player {
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
     this.move(cameraYaw, fixedDelta);
-    this.updateStamina(fixedDelta);
+    if (!this.health.isDowned) this.updateStamina(fixedDelta);
+  }
+
+  public get darkness(): number {
+    return this.health.darkness;
   }
 
   public update(alpha: number, delta: number): void {
@@ -170,14 +177,12 @@ export default class Player {
       this.isJumping || this.slide.isLatched || isSwimming,
     );
 
-    const inputX =
-      Number(this.input.isHeld('left')) - Number(this.input.isHeld('right'));
+    const inputX = Number(this.isHeld('left')) - Number(this.isHeld('right'));
     const inputZ =
-      Number(this.input.isHeld('forward')) -
-      Number(this.input.isHeld('backward'));
+      Number(this.isHeld('forward')) - Number(this.isHeld('backward'));
     this.isMoving = inputX !== 0 || inputZ !== 0;
     this.isSprinting =
-      this.isMoving && this.input.isHeld('sprint') && this.stamina.canSprint;
+      this.isMoving && this.isHeld('sprint') && this.stamina.canSprint;
     const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
 
     if (
@@ -258,7 +263,7 @@ export default class Player {
 
   private updateJump(): void {
     if (
-      !this.input.isHeld('jump') ||
+      !this.isHeld('jump') ||
       this.isJumping ||
       this.swim.isSwimming ||
       this.slide.isSlipping ||
@@ -286,6 +291,25 @@ export default class Player {
     this.velocity.z = current.z;
     this.body.body.setLinvel(this.velocity, true);
   }
+
+  private isHeld(action: Action): boolean {
+    return !this.health.isDowned && this.input.isHeld(action);
+  }
+
+  private readonly respawn = (): void => {
+    const { spawn } = this;
+    this.body.body.setTranslation(
+      { x: spawn.x, y: spawn.y + PLAYER.height / 2, z: spawn.z },
+      true,
+    );
+    this.velocity.x = 0;
+    this.velocity.y = 0;
+    this.velocity.z = 0;
+    this.body.body.setLinvel(this.velocity, true);
+    this.body.snap();
+    this.position.copy(spawn);
+    this.health.restore();
+  };
 
   private findHips(): THREE.Object3D {
     const hips = this.root.getObjectByName(Player.HIPS_BONE);
