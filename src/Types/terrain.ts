@@ -1,8 +1,22 @@
+export interface TerrainLodConfig {
+  readonly steps: readonly number[];
+  readonly edgeBand: number;
+  readonly edgeHysteresis: number;
+  readonly skirtDepth: number;
+}
+
 export interface TerrainConfig {
   readonly width: number;
   readonly depth: number;
   readonly resolution: number;
   readonly segments: number;
-  readonly meshStep: number;
+  readonly tilesPerAxis: number;
+  readonly lod: TerrainLodConfig;
   readonly color: number;
+}
+
+export interface TileBounds {
+  readonly col0: number;
+  readonly row0: number;
+  readonly span: number;
 }

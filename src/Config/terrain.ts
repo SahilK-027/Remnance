@@ -5,6 +5,12 @@ export const TERRAIN = {
   depth: 1024,
   resolution: 1024,
   segments: 1024,
-  meshStep: 2, // vertex stride of the single mesh until tiles and LOD
+  tilesPerAxis: 8,
+  lod: {
+    steps: [1, 2, 4, 8, 16], // use every Nth vertex; index = tiles away from the nearest full-detail tile
+    edgeBand: 40, // metres from a neighbour tile before it turns full-res
+    edgeHysteresis: 12, // extra metres before it drops back
+    skirtDepth: 2, // metres the edge curtain hangs down to hide LOD cracks
+  },
   color: 0x7a8f55,
 } as const satisfies TerrainConfig;

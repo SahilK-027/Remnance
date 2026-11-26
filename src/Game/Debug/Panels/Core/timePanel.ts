@@ -5,10 +5,10 @@ import type Time from '../../../Core/Time';
 export function addTimePanel(parent: FolderApi, time: Time): void {
   const folder = parent.addFolder({ title: 'Time', expanded: false });
   const initial: FrameCap = time.frameCap;
-  const params = { frameCap: initial };
+  const state = { frameCap: initial };
 
   const frameCap = folder
-    .addBinding(params, 'frameCap', {
+    .addBinding(state, 'frameCap', {
       options: { auto: 'auto', off: 'off', half: 'half' },
     })
     .on('change', ({ value }) => {
@@ -17,7 +17,7 @@ export function addTimePanel(parent: FolderApi, time: Time): void {
   folder.addBinding(time, 'isCapped', { readonly: true });
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
-    params.frameCap = initial;
+    state.frameCap = initial;
     frameCap.refresh();
   });
 }

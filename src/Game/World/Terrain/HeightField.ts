@@ -16,20 +16,30 @@ export default class HeightField {
 
   public getHeight(x: number, z: number): number {
     const { segments, width, depth } = TERRAIN;
-    const gu = (x / width + 0.5) * segments;
-    const gv = (z / depth + 0.5) * segments;
-    const col = this.clamp(Math.floor(gu), 0, segments - 1);
-    const row = this.clamp(Math.floor(gv), 0, segments - 1);
-    const fu = this.clamp(gu - col, 0, 1);
-    const fv = this.clamp(gv - row, 0, 1);
+    const gridCol = (x / width + 0.5) * segments;
+    const gridRow = (z / depth + 0.5) * segments;
+    const col = this.clamp(Math.floor(gridCol), 0, segments - 1);
+    const row = this.clamp(Math.floor(gridRow), 0, segments - 1);
+    const alongCol = this.clamp(gridCol - col, 0, 1);
+    const alongRow = this.clamp(gridRow - row, 0, 1);
 
-    const a = this.vertex(col, row);
-    const b = this.vertex(col + 1, row);
-    const c = this.vertex(col, row + 1);
-    const d = this.vertex(col + 1, row + 1);
+    const topLeft = this.vertex(col, row);
+    const topRight = this.vertex(col + 1, row);
+    const bottomLeft = this.vertex(col, row + 1);
+    const bottomRight = this.vertex(col + 1, row + 1);
 
-    if (fu + fv <= 1) return a + (b - a) * fu + (c - a) * fv;
-    return d + (b - d) * (1 - fv) + (c - d) * (1 - fu);
+    if (alongCol + alongRow <= 1) {
+      return (
+        topLeft +
+        (topRight - topLeft) * alongCol +
+        (bottomLeft - topLeft) * alongRow
+      );
+    }
+    return (
+      bottomRight +
+      (topRight - bottomRight) * (1 - alongRow) +
+      (bottomLeft - bottomRight) * (1 - alongCol)
+    );
   }
 
   private buildVertices(heights: Float32Array): Float32Array {
@@ -38,35 +48,35 @@ export default class HeightField {
       throw new Error(`Height field has ${String(heights.length)} samples`);
     }
 
-    const out = new Float32Array(this.size * this.size);
+    const vertices = new Float32Array(this.size * this.size);
     const scale = (resolution - 1) / segments;
     for (let row = 0; row < this.size; row++) {
       for (let col = 0; col < this.size; col++) {
-        out[row * this.size + col] = this.sample(
+        vertices[row * this.size + col] = this.sample(
           heights,
           col * scale,
           row * scale,
         );
       }
     }
-    return out;
+    return vertices;
   }
 
-  private sample(heights: Float32Array, u: number, v: number): number {
-    const res = TERRAIN.resolution;
-    const u0 = this.clamp(Math.floor(u), 0, res - 2);
-    const v0 = this.clamp(Math.floor(v), 0, res - 2);
-    const fu = u - u0;
-    const fv = v - v0;
-    const i = v0 * res + u0;
+  private sample(heights: Float32Array, col: number, row: number): number {
+    const resolution = TERRAIN.resolution;
+    const leftCol = this.clamp(Math.floor(col), 0, resolution - 2);
+    const topRow = this.clamp(Math.floor(row), 0, resolution - 2);
+    const alongCol = col - leftCol;
+    const alongRow = row - topRow;
+    const topLeftIndex = topRow * resolution + leftCol;
 
-    const h00 = heights[i] ?? 0;
-    const h10 = heights[i + 1] ?? 0;
-    const h01 = heights[i + res] ?? 0;
-    const h11 = heights[i + res + 1] ?? 0;
-    return (
-      (h00 * (1 - fu) + h10 * fu) * (1 - fv) + (h01 * (1 - fu) + h11 * fu) * fv
-    );
+    const topLeft = heights[topLeftIndex] ?? 0;
+    const topRight = heights[topLeftIndex + 1] ?? 0;
+    const bottomLeft = heights[topLeftIndex + resolution] ?? 0;
+    const bottomRight = heights[topLeftIndex + resolution + 1] ?? 0;
+    const top = topLeft * (1 - alongCol) + topRight * alongCol;
+    const bottom = bottomLeft * (1 - alongCol) + bottomRight * alongCol;
+    return top * (1 - alongRow) + bottom * alongRow;
   }
 
   private clamp(value: number, min: number, max: number): number {

@@ -10,7 +10,7 @@ export default class World {
     THREE.BoxGeometry,
     THREE.MeshStandardMaterial
   >;
-  private terrain: Terrain | null;
+  public terrain: Terrain | null;
 
   public readonly scene: THREE.Scene;
   public readonly lighting: Lighting;
@@ -36,7 +36,7 @@ export default class World {
   public setTerrain(heights: ArrayBuffer): void {
     this.heightField = new HeightField(heights);
     this.terrain = new Terrain(this.heightField);
-    this.scene.add(this.terrain.mesh);
+    this.scene.add(this.terrain.group);
     this.cube.position.y = this.heightField.getHeight(0, 0) + 1;
   }
 
@@ -44,6 +44,7 @@ export default class World {
     this.cube.rotation.x += delta * 0.5;
     this.cube.rotation.y += delta * 0.7;
     this.lighting.update(this.cube.position, false);
+    this.terrain?.update(this.cube.position);
   }
 
   public destroy(): void {

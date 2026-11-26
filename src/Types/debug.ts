@@ -5,7 +5,7 @@ import type Pointer from '../Game/Core/Pointer';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
 import type Save from '../Game/Save/Save';
-import type Lighting from '../Game/World/Lighting';
+import type World from '../Game/World/World';
 
 export interface DebugTargets {
   readonly time: Time;
@@ -15,5 +15,5 @@ export interface DebugTargets {
   readonly pause: Pause;
   readonly assets: Assets;
   readonly renderer: Renderer;
-  readonly lighting: Lighting;
+  readonly world: World;
 }
