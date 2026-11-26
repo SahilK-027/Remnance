@@ -2,6 +2,8 @@ import type { PointerButton } from '../../Types/input';
 
 export default class Pointer {
   private static readonly BUTTON_BITS = { left: 1, right: 2, middle: 4 }; // bits of PointerEvent.buttons
+  private static readonly WHEEL_MODE_SCALE = [1, 16, 100]; // px per deltaMode unit: pixel, line, page
+  private static readonly PINCH_SCALE = 10; // trackpad pinch arrives as ctrl+wheel with small deltas
 
   private readonly element: HTMLElement;
   private buttons: number; // buttons held now, as bits
@@ -90,7 +92,10 @@ export default class Pointer {
 
   private readonly handleWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    this.wheelValue += event.deltaY;
+    const scale =
+      (Pointer.WHEEL_MODE_SCALE[event.deltaMode] ?? 1) *
+      (event.ctrlKey ? Pointer.PINCH_SCALE : 1);
+    this.wheelValue += event.deltaY * scale;
   };
 
   private readonly preventDefault = (event: Event): void => {

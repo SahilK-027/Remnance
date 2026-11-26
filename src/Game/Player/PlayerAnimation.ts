@@ -7,41 +7,56 @@ export default class PlayerAnimation {
     idle: 'idle',
     run: 'run',
     sprint: 'sprint',
-  } as const satisfies Record<PlayerClip, string>; // game name to clip name in the GLB
+    jumpInPlace: 'jump_in_place',
+    jumpMoving: 'jump_while_run',
+    falling: 'falling',
+  } as const satisfies Record<PlayerClip, string>;
+  private static readonly ONE_SHOTS: ReadonlySet<PlayerClip> = new Set([
+    'jumpInPlace',
+    'jumpMoving',
+  ]);
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<PlayerClip, THREE.AnimationAction>;
-  private current: PlayerClip | null;
+  private readonly clipByAction: Map<THREE.AnimationAction, PlayerClip>;
+  private readonly onFinished: (clip: PlayerClip) => void;
+
+  public current: PlayerClip | null;
 
   public constructor(
     model: THREE.Object3D,
-    clips: readonly THREE.AnimationClip[],
+    clips: THREE.AnimationClip[],
+    onFinished: (clip: PlayerClip) => void,
   ) {
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = new Map();
+    this.clipByAction = new Map();
+    this.onFinished = onFinished;
     this.current = null;
 
     for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
-      const clip = THREE.AnimationClip.findByName(
-        clips as THREE.AnimationClip[],
-        clipName,
-      );
+      const clip = THREE.AnimationClip.findByName(clips, clipName);
       if (!clip) throw new Error(`Inyo clip "${clipName}" is missing`);
-      this.actions.set(name as PlayerClip, this.mixer.clipAction(clip));
+      this.addAction(name as PlayerClip, clip);
     }
+    this.mixer.addEventListener('finished', this.handleFinished);
     this.play('idle');
     this.mixer.update(0);
   }
 
-  public play(name: PlayerClip): void {
-    if (name === this.current) return;
+  public play(
+    name: PlayerClip,
+    fadeTime: number = PLAYER.crossfadeTime,
+    restart = false,
+  ): void {
+    if (name === this.current && !restart) return;
     const next = this.actions.get(name);
     if (!next) return;
 
     next.reset().play();
-    if (this.current) {
-      this.actions.get(this.current)?.fadeOut(PLAYER.crossfadeTime);
-      next.fadeIn(PLAYER.crossfadeTime);
+    if (this.current && this.current !== name) {
+      this.actions.get(this.current)?.fadeOut(fadeTime);
+      next.fadeIn(fadeTime);
     }
     this.current = name;
   }
@@ -51,7 +66,25 @@ export default class PlayerAnimation {
   }
 
   public destroy(): void {
+    this.mixer.removeEventListener('finished', this.handleFinished);
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
   }
+
+  private addAction(name: PlayerClip, clip: THREE.AnimationClip): void {
+    const action = this.mixer.clipAction(clip);
+    if (PlayerAnimation.ONE_SHOTS.has(name)) {
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+    }
+    this.actions.set(name, action);
+    this.clipByAction.set(action, name);
+  }
+
+  private readonly handleFinished = (
+    event: THREE.AnimationMixerEventMap['finished'],
+  ): void => {
+    const clip = this.clipByAction.get(event.action);
+    if (clip) this.onFinished(clip);
+  };
 }

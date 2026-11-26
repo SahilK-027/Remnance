@@ -59,7 +59,7 @@ export default class World {
 
   public update(alpha: number, delta: number): void {
     this.player?.update(alpha, delta);
-    this.lighting.update(this.focus, this.player?.isMoving ?? false);
+    this.lighting.update(this.focus, this.player?.isBodyMoving ?? false);
     this.terrain?.update(this.focus);
   }
 

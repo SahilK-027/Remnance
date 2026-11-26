@@ -9,9 +9,13 @@ import type Physics from '../Physics/Physics';
 import { lerpAngle, shortestAngle } from '../Utils/angle';
 import type HeightField from '../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
+import PlayerGround from './PlayerGround';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
+  private static readonly STOP_SPEED = 0.05; // m/s
+  private static readonly HIPS_BONE = 'mixamorigHips';
+  private static readonly MIN_JUMP_RISE = 0.001; // m per frame, smaller hip rises leave gravity in charge
 
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
@@ -19,6 +23,10 @@ export default class Player {
   private readonly input: Input;
   private readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   private readonly animation: PlayerAnimation;
+  private readonly ground: PlayerGround;
+  private readonly hips: THREE.Object3D; // jump clips lift the hips, so their rise drives the body up
+  private readonly hipsBefore: THREE.Vector3;
+  private readonly hipsAfter: THREE.Vector3;
   private readonly body: InterpolatedBody;
   private readonly centre: THREE.Vector3; // interpolated capsule centre
   private readonly velocity: { x: number; y: number; z: number };
@@ -28,6 +36,7 @@ export default class Player {
   public readonly position: THREE.Vector3; // interpolated feet position
   public isMoving: boolean;
   public isSprinting: boolean;
+  public isJumping: boolean;
 
   public constructor(
     scene: THREE.Scene,
@@ -48,6 +57,9 @@ export default class Player {
     this.position = spawn.clone();
     this.isMoving = false;
     this.isSprinting = false;
+    this.isJumping = false;
+    this.hipsBefore = new THREE.Vector3();
+    this.hipsAfter = new THREE.Vector3();
 
     this.root = model.scene;
     this.root.traverse((child) => {
@@ -57,26 +69,42 @@ export default class Player {
       child.frustumCulled = false;
     });
     this.scene.add(this.root);
-    this.animation = new PlayerAnimation(this.root, model.animations);
+    this.hips = this.findHips();
+    this.animation = new PlayerAnimation(
+      this.root,
+      model.animations,
+      this.handleClipFinished,
+    );
+    this.ground = new PlayerGround(physics, heightField);
 
     this.body = this.createBody(spawn);
     this.update(1, 0);
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
+    this.previousYaw = this.yaw;
+    this.ground.updateGrounded(this.body.body);
+    this.updateJump();
+
+    const current = this.body.body.linvel();
+    this.velocity.x = 0;
+    this.velocity.y = current.y;
+    this.velocity.z = 0;
+
+    if (this.animation.current === 'jumpInPlace' && !this.isMoving) {
+      this.body.body.setLinvel(this.velocity, true);
+      return;
+    }
+
+    this.ground.updateFalling(this.body.body, this.isJumping);
+
     const inputX =
       Number(this.input.isHeld('left')) - Number(this.input.isHeld('right'));
     const inputZ =
       Number(this.input.isHeld('forward')) -
       Number(this.input.isHeld('backward'));
-    const current = this.body.body.linvel();
-
-    this.previousYaw = this.yaw;
     this.isMoving = inputX !== 0 || inputZ !== 0;
     this.isSprinting = this.isMoving && this.input.isHeld('sprint');
-    this.velocity.x = 0;
-    this.velocity.y = current.y;
-    this.velocity.z = 0;
 
     if (this.isMoving) {
       const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
@@ -86,9 +114,20 @@ export default class Player {
       this.velocity.z = Math.cos(moveAngle) * speed;
       this.velocity.y = this.followDownhill(current.y, speed);
       this.turnToward(moveAngle, fixedDelta);
+    } else {
+      this.coastToStop(current, fixedDelta);
     }
 
     this.body.body.setLinvel(this.velocity, true);
+  }
+
+  public get isBodyMoving(): boolean {
+    return (
+      this.isMoving ||
+      this.isJumping ||
+      this.ground.isFalling ||
+      !this.ground.isGrounded
+    );
   }
 
   public update(alpha: number, delta: number): void {
@@ -99,9 +138,20 @@ export default class Player {
       this.centre.z,
     );
     this.root.position.copy(this.position);
-    this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
-    this.animation.play(this.clip());
+    if (!this.isJumping) {
+      this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+    }
+
+    const next = this.clip();
+    const landing = this.animation.current === 'jumpInPlace' && next === 'idle';
+    this.animation.play(
+      next,
+      landing ? PLAYER.jumpLandingFadeTime : PLAYER.crossfadeTime,
+    );
+
+    if (this.isJumping) this.hips.getWorldPosition(this.hipsBefore);
     this.animation.update(delta);
+    if (this.isJumping && delta > 0) this.liftWithHips(delta);
   }
 
   public destroy(): void {
@@ -111,9 +161,63 @@ export default class Player {
   }
 
   private clip(): PlayerClip {
+    if (this.isJumping && this.animation.current) return this.animation.current;
+    if (this.ground.isFalling) return 'falling';
     if (!this.isMoving) return 'idle';
     return this.isSprinting ? 'sprint' : 'run';
   }
+
+  private updateJump(): void {
+    if (
+      !this.input.isHeld('jump') ||
+      this.isJumping ||
+      !this.ground.isGrounded
+    ) {
+      return;
+    }
+
+    this.isJumping = true;
+    this.animation.play(
+      this.isMoving ? 'jumpMoving' : 'jumpInPlace',
+      PLAYER.jumpFadeTime,
+      true,
+    );
+  }
+
+  private coastToStop(
+    current: { x: number; z: number },
+    fixedDelta: number,
+  ): void {
+    const decay = Math.max(0, 1 - PLAYER.stopRate * fixedDelta);
+    this.velocity.x = current.x * decay;
+    this.velocity.z = current.z * decay;
+    if (Math.hypot(this.velocity.x, this.velocity.z) < Player.STOP_SPEED) {
+      this.velocity.x = 0;
+      this.velocity.z = 0;
+    }
+  }
+
+  private liftWithHips(delta: number): void {
+    this.hips.getWorldPosition(this.hipsAfter);
+    const rise = this.hipsAfter.y - this.hipsBefore.y;
+    if (rise <= Player.MIN_JUMP_RISE) return;
+
+    const current = this.body.body.linvel();
+    this.velocity.x = current.x;
+    this.velocity.y = rise / delta;
+    this.velocity.z = current.z;
+    this.body.body.setLinvel(this.velocity, true);
+  }
+
+  private findHips(): THREE.Object3D {
+    const hips = this.root.getObjectByName(Player.HIPS_BONE);
+    if (!hips) throw new Error(`Inyo bone "${Player.HIPS_BONE}" is missing`);
+    return hips;
+  }
+
+  private readonly handleClipFinished = (clip: PlayerClip): void => {
+    if (clip === 'jumpInPlace' || clip === 'jumpMoving') this.isJumping = false;
+  };
 
   private createBody(spawn: THREE.Vector3): InterpolatedBody {
     const body = this.physics.addBody(

@@ -97,8 +97,11 @@ export default class Camera {
   }
 
   private zoom(): void {
-    if (this.pointer.wheel === 0) return;
-    const notches = this.pointer.wheel / Camera.WHEEL_STEP;
+    const dolly =
+      this.pointer.wheel +
+      (this.pointer.isHeld('middle') ? this.pointer.dragY : 0);
+    if (dolly === 0) return;
+    const notches = dolly / Camera.WHEEL_STEP;
     const scale = Camera.ZOOM_PER_NOTCH ** (-notches * CAMERA.zoomSpeed);
     this.offset.radius = THREE.MathUtils.clamp(
       this.offset.radius * scale,
