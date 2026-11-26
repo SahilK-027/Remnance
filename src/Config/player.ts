@@ -37,4 +37,17 @@ export const PLAYER = {
     buoyancyForceMin: -15, // m/s²
     buoyancyForceMax: 25, // m/s²
   },
+  stamina: {
+    max: 100,
+    sprintDrain: 15.4, // per s
+    climbDrain: 8.7, // per s
+    swimDrain: 4, // per s
+    swimSprintDrain: 15.4, // per s
+    treadRegenScale: 0.5, // floating still
+    tiredSpeed: 0.5, // land speed while exhausted
+    swimTiredSpeed: 0.6, // swim speed while exhausted
+    regenDelay: 0.5, // s
+    regenRate: 20, // per s
+    exhaustedRegenScale: 0.667,
+  },
 } as const satisfies PlayerConfig;

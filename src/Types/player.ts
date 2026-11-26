@@ -12,6 +12,28 @@ export interface SwimConfig {
   readonly buoyancyForceMax: number;
 }
 
+export interface StaminaConfig {
+  readonly max: number;
+  readonly sprintDrain: number;
+  readonly climbDrain: number;
+  readonly swimDrain: number;
+  readonly swimSprintDrain: number;
+  readonly treadRegenScale: number;
+  readonly tiredSpeed: number;
+  readonly swimTiredSpeed: number;
+  readonly regenDelay: number;
+  readonly regenRate: number;
+  readonly exhaustedRegenScale: number;
+}
+
+export interface StaminaUse {
+  sprinting: boolean;
+  climbing: boolean;
+  swimming: boolean;
+  swimSprinting: boolean;
+  treading: boolean;
+}
+
 export interface PlayerConfig {
   readonly radius: number;
   readonly height: number;
@@ -37,6 +59,7 @@ export interface PlayerConfig {
   readonly fallMinDownSpeed: number;
   readonly fallEnterSteps: number;
   readonly swim: SwimConfig;
+  readonly stamina: StaminaConfig;
 }
 
 export type PlayerClip =

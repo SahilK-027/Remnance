@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { PLAYER } from '../../Config/player';
-import type { PlayerClip } from '../../Types/player';
+import type { PlayerClip, StaminaUse } from '../../Types/player';
 import type Input from '../Core/Input';
 import type InterpolatedBody from '../Physics/InterpolatedBody';
 import type Physics from '../Physics/Physics';
@@ -11,6 +11,7 @@ import type HeightField from '../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerGround from './PlayerGround';
 import PlayerSlide from './PlayerSlide';
+import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
 
 export default class Player {
@@ -27,6 +28,8 @@ export default class Player {
   private readonly ground: PlayerGround;
   private readonly slide: PlayerSlide;
   private readonly swim: PlayerSwim;
+  private readonly stamina: PlayerStamina;
+  private readonly staminaUse: StaminaUse;
   private readonly hips: THREE.Object3D;
   private readonly hipsBefore: THREE.Vector3;
   private readonly hipsAfter: THREE.Vector3;
@@ -85,12 +88,56 @@ export default class Player {
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
     this.swim = new PlayerSwim();
+    this.stamina = new PlayerStamina();
+    this.staminaUse = {
+      sprinting: false,
+      climbing: false,
+      swimming: false,
+      swimSprinting: false,
+      treading: false,
+    };
 
     this.body = this.createBody(spawn);
     this.update(1, 0);
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
+    this.move(cameraYaw, fixedDelta);
+    this.updateStamina(fixedDelta);
+  }
+
+  public update(alpha: number, delta: number): void {
+    this.body.getPosition(alpha, this.centre);
+    this.position.set(
+      this.centre.x,
+      this.centre.y - PLAYER.height / 2,
+      this.centre.z,
+    );
+    this.root.position.copy(this.position);
+    if (!this.isJumping) {
+      this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+      this.root.rotation.x = this.swim.isSwimming ? PLAYER.swim.pitch : 0;
+    }
+
+    const next = this.clip();
+    const landing = this.animation.current === 'jumpInPlace' && next === 'idle';
+    this.animation.play(
+      next,
+      landing ? PLAYER.jumpLandingFadeTime : PLAYER.crossfadeTime,
+    );
+
+    if (this.isJumping) this.hips.getWorldPosition(this.hipsBefore);
+    this.animation.update(delta);
+    if (this.isJumping && delta > 0) this.liftWithHips(delta);
+  }
+
+  public destroy(): void {
+    this.physics.removeBody(this.body);
+    this.animation.destroy();
+    this.scene.remove(this.root);
+  }
+
+  private move(cameraYaw: number, fixedDelta: number): void {
     this.previousYaw = this.yaw;
     this.ground.sense(this.body.body);
     this.swim.update(this.body.body, this.ground.hit, fixedDelta);
@@ -120,7 +167,8 @@ export default class Player {
       Number(this.input.isHeld('forward')) -
       Number(this.input.isHeld('backward'));
     this.isMoving = inputX !== 0 || inputZ !== 0;
-    this.isSprinting = this.isMoving && this.input.isHeld('sprint');
+    this.isSprinting =
+      this.isMoving && this.input.isHeld('sprint') && this.stamina.canSprint;
     const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
 
     if (
@@ -157,6 +205,7 @@ export default class Player {
         const speed =
           PLAYER.walkSpeed *
           (this.isSprinting ? PLAYER.sprintMultiplier : 1) *
+          this.tiredMultiplier(isSwimming) *
           (isSwimming ? PLAYER.swim.speedMultiplier : 1);
         this.velocity.x = directionX * speed;
         this.velocity.z = directionZ * speed;
@@ -171,35 +220,22 @@ export default class Player {
     this.body.body.setLinvel(this.velocity, true);
   }
 
-  public update(alpha: number, delta: number): void {
-    this.body.getPosition(alpha, this.centre);
-    this.position.set(
-      this.centre.x,
-      this.centre.y - PLAYER.height / 2,
-      this.centre.z,
-    );
-    this.root.position.copy(this.position);
-    if (!this.isJumping) {
-      this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
-      this.root.rotation.x = this.swim.isSwimming ? PLAYER.swim.pitch : 0;
-    }
-
-    const next = this.clip();
-    const landing = this.animation.current === 'jumpInPlace' && next === 'idle';
-    this.animation.play(
-      next,
-      landing ? PLAYER.jumpLandingFadeTime : PLAYER.crossfadeTime,
-    );
-
-    if (this.isJumping) this.hips.getWorldPosition(this.hipsBefore);
-    this.animation.update(delta);
-    if (this.isJumping && delta > 0) this.liftWithHips(delta);
+  private tiredMultiplier(isSwimming: boolean): number {
+    if (!this.stamina.isExhausted) return 1;
+    return isSwimming
+      ? PLAYER.stamina.swimTiredSpeed
+      : PLAYER.stamina.tiredSpeed;
   }
 
-  public destroy(): void {
-    this.physics.removeBody(this.body);
-    this.animation.destroy();
-    this.scene.remove(this.root);
+  private updateStamina(fixedDelta: number): void {
+    const isSwimming = this.swim.isSwimming;
+    const use = this.staminaUse;
+    use.sprinting = this.isSprinting && !isSwimming;
+    use.climbing = this.slide.isClimbing && this.isMoving;
+    use.swimming = isSwimming && this.isMoving;
+    use.swimSprinting = isSwimming && this.isSprinting;
+    use.treading = isSwimming && !this.isMoving;
+    this.stamina.step(fixedDelta, use);
   }
 
   private clip(): PlayerClip {
