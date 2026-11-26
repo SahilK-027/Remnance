@@ -60,5 +60,7 @@ export const PLAYER = {
     deathFade: 0.9, // s to black
     deathHold: 0.7, // s of black before waking
     wakeFade: 0.8, // s
+    flashTime: 0.35, // s
+    flashColor: '#ff3d1f',
   },
 } as const satisfies PlayerConfig;

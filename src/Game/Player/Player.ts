@@ -12,6 +12,7 @@ import type HeightField from '../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerGround from './PlayerGround';
 import PlayerHealth from './PlayerHealth';
+import PlayerHurtFlash from './PlayerHurtFlash';
 import PlayerSlide from './PlayerSlide';
 import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
@@ -32,6 +33,7 @@ export default class Player {
   private readonly swim: PlayerSwim;
   private readonly stamina: PlayerStamina;
   private readonly health: PlayerHealth;
+  private readonly hurtFlash: PlayerHurtFlash;
   private readonly staminaUse: StaminaUse;
   private readonly hips: THREE.Object3D;
   private readonly hipsBefore: THREE.Vector3;
@@ -95,6 +97,7 @@ export default class Player {
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth(this.respawn);
+    this.hurtFlash = new PlayerHurtFlash(this.root);
     this.staminaUse = {
       sprinting: false,
       climbing: false,
@@ -118,6 +121,7 @@ export default class Player {
 
   public update(alpha: number, delta: number): void {
     this.health.update(delta);
+    this.hurtFlash.set(this.health.flash);
     this.body.getPosition(alpha, this.centre);
     this.position.set(
       this.centre.x,

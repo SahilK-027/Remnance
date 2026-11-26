@@ -4,6 +4,9 @@ export default class PlayerHealth {
   private static readonly ROUNDING = 1000;
   private static readonly TELEPORT_DISTANCE = 30; // m in one step
   private static readonly MIN_FALL_DAMAGE = 0.5; // hearts
+  private static readonly DOWNED_FLASH = 0.55;
+  private static readonly FLASH_ATTACK = 1.4;
+  private static readonly FLASH_PEAK = 0.85;
 
   private sinceHit: number; // s
   private regenTimer: number; // s
@@ -11,16 +14,20 @@ export default class PlayerHealth {
   private lastFeetY: number | null; // m
   private downTime: number | null; // s since going down
   private wakeTime: number | null; // s since waking
+  private hurtTime: number; // s of flash left
   private readonly onRespawn: () => void;
 
   public value: number; // hearts
   public gold: number; // hearts
   public isDowned: boolean;
+  public flash: number; // 0 to 1, red mix on Inyo
 
   public constructor(onRespawn: () => void) {
     this.onRespawn = onRespawn;
     this.downTime = null;
     this.wakeTime = null;
+    this.hurtTime = 0;
+    this.flash = 0;
     this.sinceHit = Number.POSITIVE_INFINITY;
     this.regenTimer = 0;
     this.fallPeak = null;
@@ -37,6 +44,7 @@ export default class PlayerHealth {
       0,
       PlayerHealth.round(this.value - (damage - fromGold)),
     );
+    this.hurtTime = PLAYER.health.flashTime;
     this.sinceHit = 0;
     this.regenTimer = 0;
     if (this.value <= 0 && !this.isDowned) {
@@ -90,6 +98,7 @@ export default class PlayerHealth {
   }
 
   public update(delta: number): void {
+    this.updateFlash(delta);
     this.sinceHit += delta;
     this.updateDeath(delta);
     if (this.isDowned || this.value >= PLAYER.health.max) return;
@@ -99,6 +108,21 @@ export default class PlayerHealth {
     if (this.regenTimer >= PLAYER.health.regenEvery) {
       this.regenTimer = 0;
       this.value = Math.min(PLAYER.health.max, this.value + 1);
+    }
+  }
+
+  private updateFlash(delta: number): void {
+    if (this.hurtTime > 0 || this.isDowned) {
+      this.hurtTime = Math.max(0, this.hurtTime - delta);
+      this.flash = this.isDowned
+        ? PlayerHealth.DOWNED_FLASH
+        : Math.min(
+            1,
+            (this.hurtTime / PLAYER.health.flashTime) *
+              PlayerHealth.FLASH_ATTACK,
+          ) * PlayerHealth.FLASH_PEAK;
+    } else {
+      this.flash = 0;
     }
   }
 
@@ -117,6 +141,7 @@ export default class PlayerHealth {
     }
     if (this.downTime >= health.deathFade + health.deathHold) {
       this.isDowned = false;
+      this.hurtTime = 0;
       this.downTime = null;
       this.wakeTime = 0;
     }

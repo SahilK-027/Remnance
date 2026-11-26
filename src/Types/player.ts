@@ -22,6 +22,8 @@ export interface HealthConfig {
   readonly deathFade: number;
   readonly deathHold: number;
   readonly wakeFade: number;
+  readonly flashTime: number;
+  readonly flashColor: string;
 }
 
 export interface StaminaConfig {
