@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { ASSETS } from '../../Config/assets';
 import type {
@@ -118,6 +118,8 @@ export default class Assets {
         return this.modelLoader.loadAsync(source.path);
       case 'texture':
         return this.loadTexture(source);
+      case 'binary':
+        return this.loadBinary(source);
     }
   }
 
@@ -131,7 +133,14 @@ export default class Assets {
     return texture;
   }
 
-  private dispose(item: GLTF | THREE.Texture): void {
+  private async loadBinary(source: AssetSource): Promise<ArrayBuffer> {
+    const response = await fetch(source.path);
+    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+    return response.arrayBuffer();
+  }
+
+  private dispose(item: AssetTypes[keyof AssetTypes]): void {
+    if (item instanceof ArrayBuffer) return;
     if (item instanceof THREE.Texture) item.dispose();
     else item.scene.traverse(this.disposeObject);
   }

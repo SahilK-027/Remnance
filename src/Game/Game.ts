@@ -36,7 +36,7 @@ export default class Game {
     this.pause = new Pause();
     this.renderer = new Renderer(canvas);
     this.assets = new Assets(this.renderer.instance);
-    this.camera = new Camera();
+    this.camera = new Camera(canvas);
     this.world = new World();
     this.debug = null;
     this.gameDestroyed = false;
@@ -56,6 +56,7 @@ export default class Game {
     this.input.destroy();
     this.pointer.destroy();
     this.pause.destroy();
+    this.camera.destroy();
     this.world.destroy();
     this.assets.destroy();
     this.renderer.destroy();
@@ -72,6 +73,7 @@ export default class Game {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.world.update(delta);
+    this.camera.follow(this.world.focus);
     this.save.update(delta);
     this.render();
     this.input.clear();
@@ -95,7 +97,13 @@ export default class Game {
   }
 
   private setAssets(): void {
-    this.assets.load(START_ASSETS).catch(console.error);
+    this.assets
+      .load(START_ASSETS)
+      .then(() => {
+        if (this.gameDestroyed) return;
+        this.world.setTerrain(this.assets.get('terrainHeights'));
+      })
+      .catch(console.error);
   }
 
   private setDebug(): void {

@@ -1,22 +1,20 @@
 import * as THREE from 'three';
 import Lighting from './Lighting';
+import HeightField from './Terrain/HeightField';
+import Terrain from './Terrain/Terrain';
 
 export default class World {
-  // Placeholder until we add sky
-  private static readonly SKY_COLOR = 0x87ceeb;
-  private static readonly GROUND_SIZE = 40;
+  private static readonly SKY_COLOR = 0x87ceeb; // placeholder until we add sky
 
   private readonly cube: THREE.Mesh<
     THREE.BoxGeometry,
     THREE.MeshStandardMaterial
   >;
-  private readonly ground: THREE.Mesh<
-    THREE.PlaneGeometry,
-    THREE.MeshStandardMaterial
-  >;
+  private terrain: Terrain | null;
 
   public readonly scene: THREE.Scene;
   public readonly lighting: Lighting;
+  public heightField: HeightField | null;
 
   public constructor() {
     this.scene = new THREE.Scene();
@@ -25,12 +23,21 @@ export default class World {
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.MeshStandardMaterial({ color: 0xc8b08a }),
     );
-    this.ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(World.GROUND_SIZE, World.GROUND_SIZE),
-      new THREE.MeshStandardMaterial({ color: 0x6b8a4e }),
-    );
+    this.terrain = null;
+    this.heightField = null;
 
     this.createWorld();
+  }
+
+  public get focus(): THREE.Vector3 {
+    return this.cube.position;
+  }
+
+  public setTerrain(heights: ArrayBuffer): void {
+    this.heightField = new HeightField(heights);
+    this.terrain = new Terrain(this.heightField);
+    this.scene.add(this.terrain.mesh);
+    this.cube.position.y = this.heightField.getHeight(0, 0) + 1;
   }
 
   public update(delta: number): void {
@@ -41,18 +48,15 @@ export default class World {
 
   public destroy(): void {
     this.lighting.destroy();
-    for (const mesh of [this.cube, this.ground]) {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    }
+    this.terrain?.destroy();
+    this.cube.geometry.dispose();
+    this.cube.material.dispose();
   }
 
   private createWorld(): void {
     this.scene.background = new THREE.Color(World.SKY_COLOR);
     this.cube.position.y = 1;
     this.cube.castShadow = true;
-    this.ground.rotation.x = -Math.PI / 2;
-    this.ground.receiveShadow = true;
-    this.scene.add(this.cube, this.ground);
+    this.scene.add(this.cube);
   }
 }

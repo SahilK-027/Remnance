@@ -5,6 +5,7 @@ import type { ASSETS } from '../Config/assets';
 export interface AssetTypes {
   readonly model: GLTF;
   readonly texture: THREE.Texture;
+  readonly binary: ArrayBuffer;
 }
 
 export type AssetKind = keyof AssetTypes;
