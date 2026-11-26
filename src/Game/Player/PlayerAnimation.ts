@@ -30,6 +30,7 @@ export default class PlayerAnimation {
       this.actions.set(name as PlayerClip, this.mixer.clipAction(clip));
     }
     this.play('idle');
+    this.mixer.update(0);
   }
 
   public play(name: PlayerClip): void {
@@ -37,9 +38,11 @@ export default class PlayerAnimation {
     const next = this.actions.get(name);
     if (!next) return;
 
-    if (this.current)
+    next.reset().play();
+    if (this.current) {
       this.actions.get(this.current)?.fadeOut(PLAYER.crossfadeTime);
-    next.reset().fadeIn(PLAYER.crossfadeTime).play();
+      next.fadeIn(PLAYER.crossfadeTime);
+    }
     this.current = name;
   }
 
