@@ -1,37 +1,120 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CAMERA } from '../../Config/camera';
+import type HeightField from '../World/Terrain/HeightField';
+import type Pointer from './Pointer';
 
 export default class Camera {
-  private readonly controls: OrbitControls;
-  private readonly direction: THREE.Vector3;
+  private static readonly WHEEL_STEP = 100; // px
+  private static readonly ZOOM_PER_NOTCH = 0.95;
+
+  private readonly pointer: Pointer;
+  private readonly target: THREE.Vector3;
+  private readonly idealTarget: THREE.Vector3;
+  private readonly offset: THREE.Spherical;
+  private pendingAzimuth: number; // rad
+  private pendingPolar: number; // rad
+  private viewportHeight: number; // px
+  private hasTarget: boolean;
 
   public readonly instance: THREE.PerspectiveCamera;
 
-  public constructor(canvas: HTMLCanvasElement) {
-    this.instance = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
-    this.instance.position.set(4, 3, 6);
-    this.controls = new OrbitControls(this.instance, canvas);
-    this.controls.enableDamping = true;
-    this.direction = new THREE.Vector3();
+  public constructor(pointer: Pointer) {
+    const lift = CAMERA.startHeight - CAMERA.lookAtHeight;
+    this.pointer = pointer;
+    this.target = new THREE.Vector3();
+    this.idealTarget = new THREE.Vector3();
+    this.offset = new THREE.Spherical(
+      Math.hypot(CAMERA.startDistance, lift),
+      Math.atan2(CAMERA.startDistance, lift),
+      Math.PI,
+    );
+    this.pendingAzimuth = 0;
+    this.pendingPolar = 0;
+    this.viewportHeight = 1;
+    this.hasTarget = false;
+    this.instance = new THREE.PerspectiveCamera(
+      CAMERA.fov,
+      1,
+      CAMERA.near,
+      CAMERA.far,
+    );
   }
 
   public get yaw(): number {
-    this.instance.getWorldDirection(this.direction);
-    return Math.atan2(this.direction.x, this.direction.z);
+    return this.offset.theta + Math.PI;
   }
 
-  public follow(target: THREE.Vector3): void {
-    this.instance.position.add(target).sub(this.controls.target);
-    this.controls.target.copy(target);
-    this.controls.update();
+  public update(
+    delta: number,
+    focus: THREE.Vector3,
+    heightField: HeightField | null,
+  ): void {
+    this.idealTarget.set(focus.x, focus.y + CAMERA.lookAtHeight, focus.z);
+    if (this.hasTarget) {
+      this.target.lerp(
+        this.idealTarget,
+        this.frameShare(CAMERA.followSmoothness, delta),
+      );
+    } else {
+      this.target.copy(this.idealTarget);
+      this.hasTarget = true;
+    }
+
+    this.orbit(delta);
+    this.zoom();
+
+    this.instance.position.setFromSpherical(this.offset).add(this.target);
+    if (heightField) this.liftAboveGround(heightField);
+    this.instance.lookAt(this.target);
   }
 
   public resize(width: number, height: number): void {
+    this.viewportHeight = height;
     this.instance.aspect = width / height;
     this.instance.updateProjectionMatrix();
   }
 
-  public destroy(): void {
-    this.controls.dispose();
+  private orbit(delta: number): void {
+    if (this.pointer.isHeld('left')) {
+      const radiansPerPixel =
+        (Math.PI * 2 * CAMERA.rotateSpeed) / this.viewportHeight;
+      this.pendingAzimuth -= this.pointer.dragX * radiansPerPixel;
+      this.pendingPolar -= this.pointer.dragY * radiansPerPixel;
+    }
+
+    const share = this.frameShare(CAMERA.orbitDamping, delta);
+    const azimuthStep = this.pendingAzimuth * share;
+    const polarStep = this.pendingPolar * share;
+    this.pendingAzimuth -= azimuthStep;
+    this.pendingPolar -= polarStep;
+
+    this.offset.theta += azimuthStep;
+    this.offset.phi = THREE.MathUtils.clamp(
+      this.offset.phi + polarStep,
+      CAMERA.minPolar,
+      CAMERA.maxPolar,
+    );
+  }
+
+  private zoom(): void {
+    if (this.pointer.wheel === 0) return;
+    const notches = this.pointer.wheel / Camera.WHEEL_STEP;
+    const scale = Camera.ZOOM_PER_NOTCH ** (-notches * CAMERA.zoomSpeed);
+    this.offset.radius = THREE.MathUtils.clamp(
+      this.offset.radius * scale,
+      CAMERA.minDistance,
+      CAMERA.maxDistance,
+    );
+  }
+
+  private liftAboveGround(heightField: HeightField): void {
+    const position = this.instance.position;
+    const floor =
+      heightField.getHeight(position.x, position.z) + CAMERA.groundClearance;
+    if (position.y < floor) position.y = floor;
+  }
+
+  private frameShare(sharePerFrame: number, delta: number): number {
+    return 1 - (1 - sharePerFrame) ** (delta * 60);
   }
 }

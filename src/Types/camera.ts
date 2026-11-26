@@ -1,0 +1,17 @@
+export interface CameraConfig {
+  readonly fov: number;
+  readonly near: number;
+  readonly far: number;
+  readonly startDistance: number;
+  readonly startHeight: number;
+  readonly lookAtHeight: number;
+  readonly minDistance: number;
+  readonly maxDistance: number;
+  readonly minPolar: number;
+  readonly maxPolar: number;
+  readonly rotateSpeed: number;
+  readonly zoomSpeed: number;
+  readonly orbitDamping: number;
+  readonly followSmoothness: number;
+  readonly groundClearance: number;
+}

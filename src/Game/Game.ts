@@ -38,7 +38,7 @@ export default class Game {
     this.pause = new Pause();
     this.renderer = new Renderer(canvas);
     this.assets = new Assets(this.renderer.instance);
-    this.camera = new Camera(canvas);
+    this.camera = new Camera(this.pointer);
     this.physics = new Physics();
     this.world = new World();
     this.debug = null;
@@ -59,7 +59,6 @@ export default class Game {
     this.input.destroy();
     this.pointer.destroy();
     this.pause.destroy();
-    this.camera.destroy();
     this.world.destroy();
     this.physics.destroy();
     this.assets.destroy();
@@ -81,7 +80,7 @@ export default class Game {
       this.physics.step(this.time.fixedDelta);
     }
     this.world.update(this.time.alpha, delta);
-    this.camera.follow(this.world.focus);
+    this.camera.update(delta, this.world.focus, this.world.heightField);
     this.save.update(delta);
     this.render();
     this.input.clear();
