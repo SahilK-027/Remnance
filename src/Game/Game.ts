@@ -80,7 +80,7 @@ export default class Game {
       this.world.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
     }
-    this.world.update(this.time.alpha);
+    this.world.update(this.time.alpha, delta);
     this.camera.follow(this.world.focus);
     this.save.update(delta);
     this.render();
@@ -110,6 +110,7 @@ export default class Game {
         if (this.gameDestroyed) return;
         this.world.load(
           this.assets.get('terrainHeights'),
+          this.assets.get('inyoModel'),
           this.physics,
           this.input,
         );

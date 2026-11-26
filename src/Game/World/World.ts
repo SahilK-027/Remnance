@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Input from '../Core/Input';
 import type Physics from '../Physics/Physics';
 import Player from '../Player/Player';
@@ -31,7 +32,12 @@ export default class World {
     return this.player?.position ?? this.emptyFocus;
   }
 
-  public load(heights: ArrayBuffer, physics: Physics, input: Input): void {
+  public load(
+    heights: ArrayBuffer,
+    playerModel: GLTF,
+    physics: Physics,
+    input: Input,
+  ): void {
     this.heightField = new HeightField(heights);
     this.terrain = new Terrain(this.heightField);
     this.scene.add(this.terrain.group);
@@ -42,6 +48,7 @@ export default class World {
       physics,
       this.heightField,
       input,
+      playerModel,
       spawn,
     );
   }
@@ -50,8 +57,8 @@ export default class World {
     this.player?.fixedUpdate(cameraYaw, fixedDelta);
   }
 
-  public update(alpha: number): void {
-    this.player?.update(alpha);
+  public update(alpha: number, delta: number): void {
+    this.player?.update(alpha, delta);
     this.lighting.update(this.focus, this.player?.isMoving ?? false);
     this.terrain?.update(this.focus);
   }

@@ -1,11 +1,14 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { PLAYER } from '../../Config/player';
+import type { PlayerClip } from '../../Types/player';
 import type Input from '../Core/Input';
 import type InterpolatedBody from '../Physics/InterpolatedBody';
 import type Physics from '../Physics/Physics';
 import { lerpAngle, shortestAngle } from '../Utils/angle';
 import type HeightField from '../World/Terrain/HeightField';
+import PlayerAnimation from './PlayerAnimation';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
@@ -14,10 +17,8 @@ export default class Player {
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly input: Input;
-  private readonly mesh: THREE.Mesh<
-    THREE.CapsuleGeometry,
-    THREE.MeshStandardMaterial
-  >;
+  private readonly root: THREE.Object3D; // feet at the origin, turned by yaw
+  private readonly animation: PlayerAnimation;
   private readonly body: InterpolatedBody;
   private readonly centre: THREE.Vector3; // interpolated capsule centre
   private readonly velocity: { x: number; y: number; z: number };
@@ -26,12 +27,14 @@ export default class Player {
 
   public readonly position: THREE.Vector3; // interpolated feet position
   public isMoving: boolean;
+  public isSprinting: boolean;
 
   public constructor(
     scene: THREE.Scene,
     physics: Physics,
     heightField: HeightField,
     input: Input,
+    model: GLTF,
     spawn: THREE.Vector3,
   ) {
     this.scene = scene;
@@ -44,19 +47,20 @@ export default class Player {
     this.previousYaw = 0;
     this.position = spawn.clone();
     this.isMoving = false;
+    this.isSprinting = false;
 
-    this.mesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(
-        PLAYER.radius,
-        PLAYER.height - PLAYER.radius * 2,
-      ),
-      new THREE.MeshStandardMaterial({ color: PLAYER.color }),
-    );
-    this.mesh.castShadow = true;
-    this.scene.add(this.mesh);
+    this.root = model.scene;
+    this.root.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.frustumCulled = false;
+    });
+    this.scene.add(this.root);
+    this.animation = new PlayerAnimation(this.root, model.animations);
 
     this.body = this.createBody(spawn);
-    this.update(1);
+    this.update(1, 0);
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
@@ -69,6 +73,7 @@ export default class Player {
 
     this.previousYaw = this.yaw;
     this.isMoving = inputX !== 0 || inputZ !== 0;
+    this.isSprinting = this.isMoving && this.input.isHeld('sprint');
     this.velocity.x = 0;
     this.velocity.y = current.y;
     this.velocity.z = 0;
@@ -76,8 +81,7 @@ export default class Player {
     if (this.isMoving) {
       const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
       const speed =
-        PLAYER.walkSpeed *
-        (this.input.isHeld('sprint') ? PLAYER.sprintMultiplier : 1);
+        PLAYER.walkSpeed * (this.isSprinting ? PLAYER.sprintMultiplier : 1);
       this.velocity.x = Math.sin(moveAngle) * speed;
       this.velocity.z = Math.cos(moveAngle) * speed;
       this.velocity.y = this.followDownhill(current.y, speed);
@@ -87,22 +91,28 @@ export default class Player {
     this.body.body.setLinvel(this.velocity, true);
   }
 
-  public update(alpha: number): void {
+  public update(alpha: number, delta: number): void {
     this.body.getPosition(alpha, this.centre);
     this.position.set(
       this.centre.x,
       this.centre.y - PLAYER.height / 2,
       this.centre.z,
     );
-    this.mesh.position.copy(this.centre);
-    this.mesh.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+    this.root.position.copy(this.position);
+    this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+    this.animation.play(this.clip());
+    this.animation.update(delta);
   }
 
   public destroy(): void {
     this.physics.removeBody(this.body);
-    this.scene.remove(this.mesh);
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    this.animation.destroy();
+    this.scene.remove(this.root);
+  }
+
+  private clip(): PlayerClip {
+    if (!this.isMoving) return 'idle';
+    return this.isSprinting ? 'sprint' : 'run';
   }
 
   private createBody(spawn: THREE.Vector3): InterpolatedBody {

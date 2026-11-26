@@ -8,5 +8,7 @@ export interface PlayerConfig {
   readonly friction: number;
   readonly density: number;
   readonly maxStepHeight: number;
-  readonly color: number;
+  readonly crossfadeTime: number;
 }
+
+export type PlayerClip = 'idle' | 'run' | 'sprint';
