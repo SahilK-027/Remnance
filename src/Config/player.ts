@@ -50,4 +50,12 @@ export const PLAYER = {
     regenRate: 20, // per s
     exhaustedRegenScale: 0.667,
   },
+  health: {
+    max: 6, // hearts
+    goldMax: 1, // hearts, lost first, never regenerates without special type of mushroom
+    fallSafeHeight: 8, // m
+    fallMetresPerHeart: 4, // m
+    regenDelay: 25, // s after the last hit
+    regenEvery: 12, // s per heart
+  },
 } as const satisfies PlayerConfig;

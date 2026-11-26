@@ -12,6 +12,15 @@ export interface SwimConfig {
   readonly buoyancyForceMax: number;
 }
 
+export interface HealthConfig {
+  readonly max: number;
+  readonly goldMax: number;
+  readonly fallSafeHeight: number;
+  readonly fallMetresPerHeart: number;
+  readonly regenDelay: number;
+  readonly regenEvery: number;
+}
+
 export interface StaminaConfig {
   readonly max: number;
   readonly sprintDrain: number;
@@ -60,6 +69,7 @@ export interface PlayerConfig {
   readonly fallEnterSteps: number;
   readonly swim: SwimConfig;
   readonly stamina: StaminaConfig;
+  readonly health: HealthConfig;
 }
 
 export type PlayerClip =

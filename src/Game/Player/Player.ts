@@ -10,6 +10,7 @@ import { lerpAngle, shortestAngle } from '../Utils/angle';
 import type HeightField from '../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerGround from './PlayerGround';
+import PlayerHealth from './PlayerHealth';
 import PlayerSlide from './PlayerSlide';
 import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
@@ -29,6 +30,7 @@ export default class Player {
   private readonly slide: PlayerSlide;
   private readonly swim: PlayerSwim;
   private readonly stamina: PlayerStamina;
+  private readonly health: PlayerHealth;
   private readonly staminaUse: StaminaUse;
   private readonly hips: THREE.Object3D;
   private readonly hipsBefore: THREE.Vector3;
@@ -89,6 +91,7 @@ export default class Player {
     this.slide = new PlayerSlide(heightField);
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
+    this.health = new PlayerHealth();
     this.staminaUse = {
       sprinting: false,
       climbing: false,
@@ -107,6 +110,7 @@ export default class Player {
   }
 
   public update(alpha: number, delta: number): void {
+    this.health.update(delta);
     this.body.getPosition(alpha, this.centre);
     this.position.set(
       this.centre.x,
@@ -142,6 +146,11 @@ export default class Player {
     this.ground.sense(this.body.body);
     this.swim.update(this.body.body, this.ground.hit, fixedDelta);
     this.ground.updateGrounded(this.swim.isSwimming);
+    this.health.trackFall(
+      this.position.y,
+      this.ground.isGrounded,
+      this.swim.isSwimming,
+    );
     this.updateJump();
     const isSwimming = this.swim.isSwimming;
 
