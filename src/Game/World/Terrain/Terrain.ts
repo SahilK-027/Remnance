@@ -84,7 +84,7 @@ export default class Terrain {
 
   private tileIndex(world: number, size: number): number {
     const index = Math.floor((world / size + 0.5) * TERRAIN.tilesPerAxis);
-    return Math.max(0, Math.min(TERRAIN.tilesPerAxis - 1, index));
+    return THREE.MathUtils.clamp(index, 0, TERRAIN.tilesPerAxis - 1);
   }
 
   private updateFullTiles(

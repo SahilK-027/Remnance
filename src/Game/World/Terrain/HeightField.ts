@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { TERRAIN } from '../../../Config/terrain';
 import type { RayHit } from '../../../Types/physics';
 
@@ -24,10 +24,10 @@ export default class HeightField {
     const { segments, width, depth } = TERRAIN;
     const gridCol = (x / width + 0.5) * segments;
     const gridRow = (z / depth + 0.5) * segments;
-    const col = this.clamp(Math.floor(gridCol), 0, segments - 1);
-    const row = this.clamp(Math.floor(gridRow), 0, segments - 1);
-    const alongCol = this.clamp(gridCol - col, 0, 1);
-    const alongRow = this.clamp(gridRow - row, 0, 1);
+    const col = THREE.MathUtils.clamp(Math.floor(gridCol), 0, segments - 1);
+    const row = THREE.MathUtils.clamp(Math.floor(gridRow), 0, segments - 1);
+    const alongCol = THREE.MathUtils.clamp(gridCol - col, 0, 1);
+    const alongRow = THREE.MathUtils.clamp(gridRow - row, 0, 1);
 
     const topLeft = this.vertex(col, row);
     const topRight = this.vertex(col + 1, row);
@@ -131,8 +131,8 @@ export default class HeightField {
 
   private sample(heights: Float32Array, col: number, row: number): number {
     const resolution = TERRAIN.resolution;
-    const leftCol = this.clamp(Math.floor(col), 0, resolution - 2);
-    const topRow = this.clamp(Math.floor(row), 0, resolution - 2);
+    const leftCol = THREE.MathUtils.clamp(Math.floor(col), 0, resolution - 2);
+    const topRow = THREE.MathUtils.clamp(Math.floor(row), 0, resolution - 2);
     const alongCol = col - leftCol;
     const alongRow = row - topRow;
     const topLeftIndex = topRow * resolution + leftCol;
@@ -144,9 +144,5 @@ export default class HeightField {
     const top = topLeft * (1 - alongCol) + topRight * alongCol;
     const bottom = bottomLeft * (1 - alongCol) + bottomRight * alongCol;
     return top * (1 - alongRow) + bottom * alongRow;
-  }
-
-  private clamp(value: number, min: number, max: number): number {
-    return Math.max(min, Math.min(max, value));
   }
 }
