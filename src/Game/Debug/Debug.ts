@@ -2,6 +2,7 @@ import { Pane } from 'tweakpane';
 import type { DebugTargets } from '../../Types/debug';
 import { addCorePanels } from './Panels/Core/corePanels';
 import { addStatsPanel } from './Panels/statsPanel';
+import { addLightingPanel } from './Panels/World/lightingPanel';
 
 export default class Debug {
   private readonly pane: Pane;
@@ -11,6 +12,7 @@ export default class Debug {
 
     addStatsPanel(this.pane, targets.time, targets.renderer);
     addCorePanels(this.pane, targets);
+    addLightingPanel(this.pane, targets.lighting);
   }
 
   public destroy(): void {

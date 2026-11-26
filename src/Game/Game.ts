@@ -115,6 +115,7 @@ export default class Game {
       pause: this.pause,
       assets: this.assets,
       renderer: this.renderer,
+      lighting: this.world.lighting,
     });
   }
 }

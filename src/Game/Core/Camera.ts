@@ -5,7 +5,8 @@ export default class Camera {
 
   public constructor() {
     this.instance = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-    this.instance.position.set(0, 0, 4);
+    this.instance.position.set(4, 3, 6);
+    this.instance.lookAt(0, 1, 0);
   }
 
   public resize(width: number, height: number): void {

@@ -8,6 +8,8 @@ export default class Renderer {
       canvas,
       antialias: true,
     });
+    this.instance.shadowMap.enabled = true;
+    this.instance.shadowMap.type = THREE.PCFShadowMap;
   }
 
   public setAnimationLoop(callback: XRFrameRequestCallback | null): void {
