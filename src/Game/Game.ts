@@ -76,7 +76,10 @@ export default class Game {
   private readonly update = (timestamp: number): void => {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
-    this.physics.step(this.time.fixedSteps, this.time.fixedDelta);
+    for (let i = 0; i < this.time.fixedSteps; i++) {
+      this.world.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
+      this.physics.step(this.time.fixedDelta);
+    }
     this.world.update(this.time.alpha);
     this.camera.follow(this.world.focus);
     this.save.update(delta);
@@ -105,7 +108,11 @@ export default class Game {
     Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
-        this.world.setTerrain(this.assets.get('terrainHeights'), this.physics);
+        this.world.load(
+          this.assets.get('terrainHeights'),
+          this.physics,
+          this.input,
+        );
       })
       .catch(console.error);
   }

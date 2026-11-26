@@ -16,7 +16,7 @@ export default class Physics {
 
   private readonly bodies: Set<InterpolatedBody>;
   private readonly patches: Map<InterpolatedBody, TerrainPatch>;
-  private ray: RAPIER.Ray | null; // reused for every cast, origin and direction set each time
+  private ray: RAPIER.Ray | null;
   private physicsDestroyed: boolean;
 
   public world: RAPIER.World | null;
@@ -71,16 +71,14 @@ export default class Physics {
     );
   }
 
-  public step(steps: number, fixedDelta: number): void {
-    if (!this.world || steps === 0) return;
+  public step(fixedDelta: number): void {
+    if (!this.world) return;
     this.world.timestep = fixedDelta;
 
-    for (let i = 0; i < steps; i++) {
-      for (const patch of this.patches.values()) patch.update();
-      for (const body of this.bodies) body.beforeStep();
-      this.world.step();
-      for (const body of this.bodies) body.afterStep();
-    }
+    for (const patch of this.patches.values()) patch.update();
+    for (const body of this.bodies) body.beforeStep();
+    this.world.step();
+    for (const body of this.bodies) body.afterStep();
   }
 
   public castRay(

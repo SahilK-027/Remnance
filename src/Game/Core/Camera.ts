@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export default class Camera {
   private readonly controls: OrbitControls;
+  private readonly direction: THREE.Vector3;
 
   public readonly instance: THREE.PerspectiveCamera;
 
@@ -11,6 +12,12 @@ export default class Camera {
     this.instance.position.set(4, 3, 6);
     this.controls = new OrbitControls(this.instance, canvas);
     this.controls.enableDamping = true;
+    this.direction = new THREE.Vector3();
+  }
+
+  public get yaw(): number {
+    this.instance.getWorldDirection(this.direction);
+    return Math.atan2(this.direction.x, this.direction.z);
   }
 
   public follow(target: THREE.Vector3): void {
