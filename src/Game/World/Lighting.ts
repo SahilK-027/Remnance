@@ -5,7 +5,6 @@ import type { Offset } from '../../Types/lighting';
 export default class Lighting {
   private readonly scene: THREE.Scene;
   private readonly groundTint: THREE.Color;
-  private shadowParity: number;
 
   public readonly key: THREE.DirectionalLight;
   public readonly fill: THREE.DirectionalLight;
@@ -16,7 +15,6 @@ export default class Lighting {
   public constructor(scene: THREE.Scene) {
     this.scene = scene;
     this.groundTint = new THREE.Color(LIGHTING.hemisphere.groundTint);
-    this.shadowParity = 0;
     this.orbit = {
       radius: LIGHTING.key.orbitRadius,
       height: LIGHTING.key.orbitHeight,
@@ -50,9 +48,8 @@ export default class Lighting {
     camera.updateProjectionMatrix();
   }
 
-  public update(target: THREE.Vector3, fullRate: boolean): void {
-    this.shadowParity ^= 1;
-    if (fullRate || this.shadowParity === 0) this.moveKey(target);
+  public update(target: THREE.Vector3): void {
+    this.moveKey(target);
 
     this.moveSide(this.fill, target, LIGHTING.fill.offset);
     this.moveSide(this.back, target, LIGHTING.back.offset);
@@ -79,8 +76,6 @@ export default class Lighting {
     shadow.normalBias = key.shadowNormalBias;
     shadow.camera.near = key.shadowCameraNear;
     shadow.camera.far = key.shadowCameraFar;
-    shadow.autoUpdate = false;
-    shadow.needsUpdate = true;
     this.setShadowSize(key.shadowCameraSize);
   }
 
@@ -100,7 +95,6 @@ export default class Lighting {
     );
     this.key.target.position.copy(target);
     this.key.target.updateMatrixWorld();
-    this.key.shadow.needsUpdate = true;
   }
 
   private moveSide(

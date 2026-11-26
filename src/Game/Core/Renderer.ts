@@ -6,7 +6,8 @@ export default class Renderer {
   public constructor(canvas: HTMLCanvasElement) {
     this.instance = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: false,
+      powerPreference: 'high-performance',
     });
     this.instance.shadowMap.enabled = true;
     this.instance.shadowMap.type = THREE.PCFShadowMap;

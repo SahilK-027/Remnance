@@ -10,10 +10,10 @@ import { lerpAngle, shortestAngle } from '../Utils/angle';
 import type HeightField from '../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerGround from './PlayerGround';
+import PlayerSlide from './PlayerSlide';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
-  private static readonly STOP_SPEED = 0.05; // m/s
   private static readonly HIPS_BONE = 'mixamorigHips';
   private static readonly MIN_JUMP_RISE = 0.001; // m per frame, smaller hip rises leave gravity in charge
 
@@ -24,6 +24,7 @@ export default class Player {
   private readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   private readonly animation: PlayerAnimation;
   private readonly ground: PlayerGround;
+  private readonly slide: PlayerSlide;
   private readonly hips: THREE.Object3D; // jump clips lift the hips, so their rise drives the body up
   private readonly hipsBefore: THREE.Vector3;
   private readonly hipsAfter: THREE.Vector3;
@@ -67,6 +68,9 @@ export default class Player {
       child.castShadow = true;
       child.receiveShadow = true;
       child.frustumCulled = false;
+      if (child.material instanceof THREE.MeshStandardMaterial) {
+        child.material.side = THREE.FrontSide;
+      }
     });
     this.scene.add(this.root);
     this.hips = this.findHips();
@@ -76,6 +80,7 @@ export default class Player {
       this.handleClipFinished,
     );
     this.ground = new PlayerGround(physics, heightField);
+    this.slide = new PlayerSlide(heightField);
 
     this.body = this.createBody(spawn);
     this.update(1, 0);
@@ -96,7 +101,11 @@ export default class Player {
       return;
     }
 
-    this.ground.updateFalling(this.body.body, this.isJumping);
+    this.slide.beginStep();
+    this.ground.updateFalling(
+      this.body.body,
+      this.isJumping || this.slide.isLatched,
+    );
 
     const inputX =
       Number(this.input.isHeld('left')) - Number(this.input.isHeld('right'));
@@ -105,29 +114,48 @@ export default class Player {
       Number(this.input.isHeld('backward'));
     this.isMoving = inputX !== 0 || inputZ !== 0;
     this.isSprinting = this.isMoving && this.input.isHeld('sprint');
+    const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
+
+    if (
+      !this.isJumping &&
+      this.slide.slide(
+        this.body.body,
+        current,
+        this.isMoving,
+        moveAngle,
+        fixedDelta,
+        this.velocity,
+      )
+    ) {
+      if (this.isMoving) this.turnToward(this.slide.slideYaw, fixedDelta);
+      this.body.body.setLinvel(this.velocity, true);
+      return;
+    }
 
     if (this.isMoving) {
-      const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
-      const speed =
-        PLAYER.walkSpeed * (this.isSprinting ? PLAYER.sprintMultiplier : 1);
-      this.velocity.x = Math.sin(moveAngle) * speed;
-      this.velocity.z = Math.cos(moveAngle) * speed;
-      this.velocity.y = this.followDownhill(current.y, speed);
+      this.slide.startWalking();
       this.turnToward(moveAngle, fixedDelta);
+      const directionX = Math.sin(moveAngle);
+      const directionZ = Math.cos(moveAngle);
+      if (
+        !this.slide.blockClimb(
+          this.body.body,
+          directionX,
+          directionZ,
+          this.velocity,
+        )
+      ) {
+        const speed =
+          PLAYER.walkSpeed * (this.isSprinting ? PLAYER.sprintMultiplier : 1);
+        this.velocity.x = directionX * speed;
+        this.velocity.z = directionZ * speed;
+        this.velocity.y = this.followDownhill(current.y, speed);
+      }
     } else {
-      this.coastToStop(current, fixedDelta);
+      this.slide.coast(this.body.body, current, fixedDelta, this.velocity);
     }
 
     this.body.body.setLinvel(this.velocity, true);
-  }
-
-  public get isBodyMoving(): boolean {
-    return (
-      this.isMoving ||
-      this.isJumping ||
-      this.ground.isFalling ||
-      !this.ground.isGrounded
-    );
   }
 
   public update(alpha: number, delta: number): void {
@@ -163,6 +191,7 @@ export default class Player {
   private clip(): PlayerClip {
     if (this.isJumping && this.animation.current) return this.animation.current;
     if (this.ground.isFalling) return 'falling';
+    if (this.slide.isSlipping) return 'slipping';
     if (!this.isMoving) return 'idle';
     return this.isSprinting ? 'sprint' : 'run';
   }
@@ -171,6 +200,7 @@ export default class Player {
     if (
       !this.input.isHeld('jump') ||
       this.isJumping ||
+      this.slide.isSlipping ||
       !this.ground.isGrounded
     ) {
       return;
@@ -182,19 +212,6 @@ export default class Player {
       PLAYER.jumpFadeTime,
       true,
     );
-  }
-
-  private coastToStop(
-    current: { x: number; z: number },
-    fixedDelta: number,
-  ): void {
-    const decay = Math.max(0, 1 - PLAYER.stopRate * fixedDelta);
-    this.velocity.x = current.x * decay;
-    this.velocity.z = current.z * decay;
-    if (Math.hypot(this.velocity.x, this.velocity.z) < Player.STOP_SPEED) {
-      this.velocity.x = 0;
-      this.velocity.z = 0;
-    }
   }
 
   private liftWithHips(delta: number): void {

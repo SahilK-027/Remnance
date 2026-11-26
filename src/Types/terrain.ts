@@ -13,6 +13,8 @@ export interface TerrainConfig {
   readonly tilesPerAxis: number;
   readonly lod: TerrainLodConfig;
   readonly color: number;
+  readonly rockSlopeStart: number;
+  readonly rockSlopeEnd: number;
 }
 
 export interface TileBounds {

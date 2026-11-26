@@ -5,6 +5,11 @@ export interface PlayerConfig {
   readonly sprintMultiplier: number;
   readonly turnSpeed: number;
   readonly stopRate: number;
+  readonly maxWalkableSlope: number;
+  readonly climbMinSlope: number;
+  readonly slideFriction: number;
+  readonly slideMaxSpeed: number;
+  readonly idleDriftSlipSpeed: number;
   readonly linearDamping: number;
   readonly friction: number;
   readonly density: number;
@@ -25,4 +30,5 @@ export type PlayerClip =
   | 'sprint'
   | 'jumpInPlace'
   | 'jumpMoving'
-  | 'falling';
+  | 'falling'
+  | 'slipping';

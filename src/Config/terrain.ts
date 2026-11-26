@@ -13,4 +13,6 @@ export const TERRAIN = {
     skirtDepth: 2, // metres the edge curtain hangs down to hide LOD cracks
   },
   color: 0x7a8f55,
+  rockSlopeStart: 0.16, // 1 - normal.y where rock starts blending in
+  rockSlopeEnd: 0.26, // 1 - normal.y where the face is fully rock
 } as const satisfies TerrainConfig;

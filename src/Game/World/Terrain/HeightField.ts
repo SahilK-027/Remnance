@@ -8,11 +8,13 @@ export default class HeightField {
   private static readonly NORMAL_OFFSET = 0.5; // m, sample spacing for the hit normal
 
   private readonly vertices: Float32Array;
+  private readonly gradient: { x: number; z: number };
 
   public readonly size: number;
 
   public constructor(buffer: ArrayBuffer) {
     this.size = TERRAIN.segments + 1;
+    this.gradient = { x: 0, z: 0 };
     this.vertices = this.buildVertices(new Float32Array(buffer));
   }
 
@@ -46,6 +48,24 @@ export default class HeightField {
       (topRight - bottomRight) * (1 - alongRow) +
       (bottomLeft - bottomRight) * (1 - alongCol)
     );
+  }
+
+  public getGradient(
+    x: number,
+    z: number,
+    offset: number,
+    gradient: { x: number; z: number },
+  ): void {
+    gradient.x = this.getHeight(x + offset, z) - this.getHeight(x - offset, z);
+    gradient.z = this.getHeight(x, z + offset) - this.getHeight(x, z - offset);
+  }
+
+  public isRockSlope(x: number, z: number): boolean {
+    const cellSize = TERRAIN.width / TERRAIN.segments;
+    this.getGradient(x, z, cellSize, this.gradient);
+    const rise = Math.hypot(this.gradient.x, this.gradient.z) / (2 * cellSize);
+    const steepness = 1 - 1 / Math.sqrt(1 + rise * rise);
+    return steepness > (TERRAIN.rockSlopeStart + TERRAIN.rockSlopeEnd) * 0.5;
   }
 
   public raymarch(

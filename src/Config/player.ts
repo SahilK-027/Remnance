@@ -7,6 +7,11 @@ export const PLAYER = {
   sprintMultiplier: 1.75,
   turnSpeed: 25, // rad/s
   stopRate: 8, // per s, share of leftover speed lost when input stops
+  maxWalkableSlope: 40, // deg
+  climbMinSlope: 28, // deg of uphill ground that counts as climbing
+  slideFriction: 0.5, // μ
+  slideMaxSpeed: 12, // m/s along the surface
+  idleDriftSlipSpeed: 0.25, // m/s of smoothed idle drift that reads as slipping
   linearDamping: 0.1,
   friction: 0.2,
   density: 1,
