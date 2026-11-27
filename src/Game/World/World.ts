@@ -1,9 +1,12 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { ROCKS } from '../../Config/rocks';
+import type Assets from '../Core/Assets';
 import type Input from '../Core/Input';
 import type Physics from '../Physics/Physics';
 import Player from '../Player/Player';
 import Lighting from './Lighting';
+import { parsePlacement } from './Placement/parsePlacement';
+import Rocks from './Rocks/Rocks';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
 
@@ -16,6 +19,7 @@ export default class World {
   public readonly scene: THREE.Scene;
   public readonly lighting: Lighting;
   public terrain: Terrain | null;
+  public rocks: Rocks | null;
   public heightField: HeightField | null;
 
   public constructor() {
@@ -25,6 +29,7 @@ export default class World {
     this.emptyFocus = new THREE.Vector3();
     this.player = null;
     this.terrain = null;
+    this.rocks = null;
     this.heightField = null;
   }
 
@@ -36,15 +41,17 @@ export default class World {
     return this.player?.darkness ?? 0;
   }
 
-  public load(
-    heights: ArrayBuffer,
-    playerModel: GLTF,
-    physics: Physics,
-    input: Input,
-  ): void {
-    this.heightField = new HeightField(heights);
+  public load(assets: Assets, physics: Physics, input: Input): void {
+    this.heightField = new HeightField(assets.get('terrainHeights'));
     this.terrain = new Terrain(this.heightField);
     this.scene.add(this.terrain.group);
+
+    this.rocks = new Rocks(
+      ROCKS.models.map((id) => assets.get(id)),
+      assets.get('rockTexture'),
+      parsePlacement(assets.get('rockPlacement')),
+    );
+    this.scene.add(this.rocks.group);
 
     const spawn = new THREE.Vector3(0, this.heightField.getHeight(0, 0), 0);
     this.player = new Player(
@@ -52,7 +59,7 @@ export default class World {
       physics,
       this.heightField,
       input,
-      playerModel,
+      assets.get('inyoModel'),
       spawn,
     );
   }
@@ -65,11 +72,13 @@ export default class World {
     this.player?.update(alpha, delta);
     this.lighting.update(this.focus);
     this.terrain?.update(this.focus);
+    this.rocks?.update(this.focus);
   }
 
   public destroy(): void {
     this.player?.destroy();
     this.lighting.destroy();
     this.terrain?.destroy();
+    this.rocks?.destroy();
   }
 }

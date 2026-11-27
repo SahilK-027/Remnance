@@ -112,12 +112,7 @@ export default class Game {
     Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
-        this.world.load(
-          this.assets.get('terrainHeights'),
-          this.assets.get('inyoModel'),
-          this.physics,
-          this.input,
-        );
+        this.world.load(this.assets, this.physics, this.input);
       })
       .catch(console.error);
   }

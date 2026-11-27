@@ -1,0 +1,49 @@
+# Placement
+
+## Concepts used
+
+> [!NOTE]
+> - **Baked placement**
+> - **Proximity streaming into an instanced mesh**
+> - **Uniform grid with packed cells**
+
+Rocks (and later trees, bushes, flowers) sit where the old game put them. `Placement/parsePlacement.ts` reads the baked file, `Placement/Scatter.ts` decides which instances are drawn.
+
+## 1. Baked placement
+
+The old game rolled every rock at start: seeded random, filters for height, slope, water and shrines, spatial hashes so rocks keep apart. Same seed, same terrain, same result every time, so it is run once offline (`tools/bake-placement` in the old repo) and the result is a file.
+
+`public/placement/rocks.bin`:
+
+```
+uint32  version
+uint32  typeCount
+uint32  fieldCount          (5)
+uint32  count[typeCount]    instances per type
+float32 rows                x, groundY, z, yaw, scale, type after type
+```
+
+1,301 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, so the old formula `ground + halfHeight × scale` is applied in the client.
+
+## 2. Streaming
+
+Drawing all 1,301 rocks every frame wastes vertex work on rocks far behind the fog. Each type is one `InstancedMesh` holding only the rocks within 80 m of Inyo.
+
+Each instance's matrix is built once at load. Loading a rock copies its 16 numbers into the next free slot. Unloading moves the last live slot into the hole, so live rocks always fill slots `0..count-1` and only that range is uploaded.
+
+```
+slots:  [A B C D]  count 4
+unload B → [A D C]  count 3  (D moved into B's slot)
+```
+
+A rock loads inside 80 m and unloads only past √(80² + 15²) ≈ 81.4 m. Without the gap, a rock right at 80 m would load and unload every step back and forth.
+
+The pass runs only after Inyo moves 0.5 m.
+
+## 3. Grid
+
+Checking every rock for loading would be 1,301 distance tests per pass. The island is cut into 40 m cells (half the radius), and only the 7 × 7 cells around Inyo are checked.
+
+The cells are packed into two flat arrays: `cellStart[cell]` says where the cell's entries begin, and the entries (type, instance) for each cell sit next to each other. No `Map`, no per-cell arrays, one lookup per cell.
+
+A pass takes about 2 µs.
