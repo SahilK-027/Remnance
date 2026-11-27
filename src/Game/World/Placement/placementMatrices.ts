@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PLACEMENT_FIELD } from '../../../Config/placement';
 
 const MATRIX_SIZE = 16;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -16,10 +17,12 @@ export function placementMatrices(
   const scale = new THREE.Vector3();
 
   for (let i = 0; i < count; i++) {
-    const [x = 0, groundY = 0, z = 0, yaw = 0, size = 1] = rows.subarray(
-      i * fieldCount,
-      i * fieldCount + fieldCount,
-    );
+    const row = i * fieldCount;
+    const x = rows[row + PLACEMENT_FIELD.x] ?? 0;
+    const groundY = rows[row + PLACEMENT_FIELD.groundY] ?? 0;
+    const z = rows[row + PLACEMENT_FIELD.z] ?? 0;
+    const yaw = rows[row + PLACEMENT_FIELD.yaw] ?? 0;
+    const size = rows[row + PLACEMENT_FIELD.scale] ?? 1;
     position.set(x, groundY + halfHeight * size, z);
     rotation.setFromAxisAngle(UP, yaw);
     scale.setScalar(size);
@@ -36,8 +39,8 @@ export function placementPositions(
   const count = rows.length / fieldCount;
   const positions = new Float32Array(count * 2);
   for (let i = 0; i < count; i++) {
-    positions[i * 2] = rows[i * fieldCount] ?? 0;
-    positions[i * 2 + 1] = rows[i * fieldCount + 2] ?? 0;
+    positions[i * 2] = rows[i * fieldCount + PLACEMENT_FIELD.x] ?? 0;
+    positions[i * 2 + 1] = rows[i * fieldCount + PLACEMENT_FIELD.z] ?? 0;
   }
   return positions;
 }

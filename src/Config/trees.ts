@@ -7,30 +7,35 @@ export const TREES = {
       texture: 'pineTreeTexture',
       leafEmitter: false,
       windStrengthMult: 0.25, // sway share of the wind angle
+      colliderWidth: 0.2, // trunk half width per unit of scale
     },
     {
       models: ['palmTreeModel', 'palmTreeLod1Model', 'palmTreeLod2Model'],
       texture: 'palmTreeTexture',
       leafEmitter: false,
       windStrengthMult: 0.25,
+      colliderWidth: 0.5,
     },
     {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
       texture: null,
       leafEmitter: true,
       windStrengthMult: 0.35,
+      colliderWidth: 0.08,
     },
     {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
       texture: null,
       leafEmitter: true,
       windStrengthMult: 0.35,
+      colliderWidth: 0.08,
     },
     {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
       texture: null,
       leafEmitter: true,
       windStrengthMult: 0.35,
+      colliderWidth: 0.08,
     },
   ],
   streaming: {
@@ -56,6 +61,14 @@ export const TREES = {
   },
   grow: {
     fadeDrop: 0.4, // s, the old level is removed once its 0.35 s fade ends
+  },
+  colliders: {
+    halfHeight: 1.2, // m, unscaled: only the trunk base blocks Inyo
+    unloadMargin: 20, // m past the ground load radius before colliders go
+    nearRadius: 30, // m, clusters this close skip the budget
+    budget: 3, // clusters built per frame, so a glide can't build a ring at once
+    friction: 1.2,
+    restitution: 0.05,
   },
   leafAlphaTest: 0.4, // for leaf cards whose model sets none
 } as const satisfies TreesConfig;

@@ -1,5 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type Physics from '../Game/Core/Physics/Physics';
+import type TreeClusters from '../Game/World/Trees/TreeClusters';
 import type { AssetId } from './assets';
 import type { PlacementSet } from './placement';
 
@@ -8,6 +10,7 @@ export interface TreeTypeConfig {
   readonly texture: AssetId | null;
   readonly leafEmitter: boolean;
   readonly windStrengthMult: number;
+  readonly colliderWidth: number;
 }
 
 export interface TreeStreamingConfig {
@@ -38,12 +41,22 @@ export interface TreeGrowConfig {
   readonly fadeDrop: number;
 }
 
+export interface TreeCollidersConfig {
+  readonly halfHeight: number;
+  readonly unloadMargin: number;
+  readonly nearRadius: number;
+  readonly budget: number;
+  readonly friction: number;
+  readonly restitution: number;
+}
+
 export interface TreesConfig {
   readonly types: readonly TreeTypeConfig[];
   readonly streaming: TreeStreamingConfig;
   readonly levels: TreeLevelsConfig;
   readonly wind: TreeWindConfig;
   readonly grow: TreeGrowConfig;
+  readonly colliders: TreeCollidersConfig;
   readonly leafAlphaTest: number;
 }
 
@@ -77,10 +90,19 @@ export interface TreeModelSetup {
 export interface TreeTypeSetup {
   readonly levels: readonly TreeModelSetup[]; // full, mid, far detail
   readonly windStrengthMult: number;
+  readonly colliderWidth: number;
 }
 
 export interface TreesSetup {
   readonly types: readonly TreeTypeSetup[];
   readonly placement: PlacementSet;
   readonly clusters: PlacementSet;
+  readonly physics: Physics;
+}
+
+export interface TreeCollidersSetup {
+  readonly physics: Physics;
+  readonly placement: PlacementSet;
+  readonly clusters: TreeClusters;
+  readonly widths: readonly number[]; // trunk half width per unit of scale, per type
 }

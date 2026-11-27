@@ -10,6 +10,7 @@ import InstanceBatch from '../Placement/InstanceBatch';
 import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
 import TreeClusters from './TreeClusters';
+import TreeColliders from './TreeColliders';
 import TreeModel from './TreeModel';
 
 export default class Trees {
@@ -24,6 +25,7 @@ export default class Trees {
   private readonly models: TreeModel[][]; // per type, per detail level
   private readonly batches: InstanceBatch[][]; // per type, per detail level
   private readonly clusters: TreeClusters;
+  private readonly colliders: TreeColliders;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
   private readonly spawnTimes: Float32Array[]; // per type, grow clock at proximity load
@@ -42,7 +44,7 @@ export default class Trees {
   public readonly params: TreesParams;
   public readonly group: THREE.Group;
 
-  public constructor({ types, placement, clusters }: TreesSetup) {
+  public constructor({ types, placement, clusters, physics }: TreesSetup) {
     if (placement.types.length !== types.length) {
       throw new Error('Tree placement and models have different type counts');
     }
@@ -56,6 +58,12 @@ export default class Trees {
       placement,
       this.models.map((levels) => Trees.firstLevel(levels)),
     );
+    this.colliders = new TreeColliders({
+      physics,
+      placement,
+      clusters: this.clusters,
+      widths: types.map((type) => type.colliderWidth),
+    });
     this.grid = new PointGrid(
       this.clusters.positions,
       TREES.streaming.cellSize,
@@ -98,6 +106,10 @@ export default class Trees {
     return this.loadedClusters.length;
   }
 
+  public get colliderCount(): number {
+    return this.colliders.count;
+  }
+
   public get loadRadius(): number {
     return this.radius;
   }
@@ -121,6 +133,13 @@ export default class Trees {
     this.updateRadius(position.y);
     this.stream(position.x, position.z);
     this.updateTargets(position.x, position.z);
+    this.colliders.update(
+      position.x,
+      position.z,
+      this.params.radiusGround,
+      this.loadedClusters,
+      this.warm ? TREES.colliders.budget : Infinity,
+    );
     this.cull(camera);
     this.resolveFades();
     for (const levels of this.batches) {
@@ -130,6 +149,7 @@ export default class Trees {
   }
 
   public destroy(): void {
+    this.colliders.destroy();
     for (const levels of this.batches) {
       for (const batch of levels) batch.destroy();
     }
@@ -217,6 +237,7 @@ export default class Trees {
       if (dx * dx + dz * dz > unloadSq) {
         loaded[cluster] = 0;
         this.show(cluster, Trees.HIDDEN);
+        this.colliders.remove(cluster);
       } else {
         this.loadedClusters[kept++] = cluster;
       }

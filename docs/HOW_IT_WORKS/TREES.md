@@ -10,6 +10,7 @@
 > - **Leaf cards lit as one mass**
 > - **Grow-in and screen-door cross-fade**
 > - **Vertex wind sway**
+> - **Budgeted collider streaming**
 
 `World/Trees/Trees.ts` draws the 2,313 trees placed by the old game (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
@@ -97,3 +98,15 @@ Full detail trees sway in the vertex shader. The bend grows with the cube of hei
 The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction, and the debug panel can change it. The wind clock wraps at 200π s so `sin` stays precise.
 
 The shadow pass draws trees without wind or grow, as in the old game.
+
+## 8. Colliders
+
+Each tree gets one box for its trunk base: 2.4 m tall whatever the tree's size, so Inyo bumps the trunk and never a crown. The half width is a per-species number times the tree's scale (pine 0.2, palm 0.5, birch, apple and cherry 0.08, since their models are short and scaled up a lot).
+
+Colliders live in `TreeColliders`, built and removed per cluster:
+
+- built when a loaded cluster's centre is inside the ground load radius (240 m), even when height has widened the drawn radius, since Inyo can't touch a tree from the air;
+- removed past 260 m, or when the cluster unloads;
+- at most 3 clusters built per frame, so gliding down can't build a whole ring at once. Clusters within 30 m skip the limit, so a trunk Inyo is about to hit is always there.
+
+The first update has no limit and builds everything in range at once (825 boxes, about 11 ms). The client has no loader yet to hide it.

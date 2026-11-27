@@ -1,10 +1,8 @@
+import { PLACEMENT_FIELD } from '../../../Config/placement';
 import type { PlacementSet } from '../../../Types/placement';
 import type TreeModel from './TreeModel';
 
 export default class TreeClusters {
-  private static readonly GROUND_FIELD = 1;
-  private static readonly SCALE_FIELD = 4;
-  private static readonly CLUSTER_FIELD = 5;
   private static readonly SPHERE_MARGIN = 2; // m, so a cluster on the frustum edge never pops
 
   private readonly memberStart: Uint32Array; // first member of each cluster, plus one end
@@ -72,7 +70,7 @@ export default class TreeClusters {
           instance++
         ) {
           visit(
-            rows[instance * fieldCount + TreeClusters.CLUSTER_FIELD] ?? 0,
+            rows[instance * fieldCount + PLACEMENT_FIELD.cluster] ?? 0,
             type,
             instance,
           );
@@ -112,10 +110,10 @@ export default class TreeClusters {
         const model = models[type];
         if (!rows || !model) return;
         const row = instance * fieldCount;
-        const ground = rows[row + TreeClusters.GROUND_FIELD] ?? 0;
-        const scale = rows[row + TreeClusters.SCALE_FIELD] ?? 1;
-        const dx = (rows[row] ?? 0) - centerX;
-        const dz = (rows[row + 2] ?? 0) - centerZ;
+        const ground = rows[row + PLACEMENT_FIELD.groundY] ?? 0;
+        const scale = rows[row + PLACEMENT_FIELD.scale] ?? 1;
+        const dx = (rows[row + PLACEMENT_FIELD.x] ?? 0) - centerX;
+        const dz = (rows[row + PLACEMENT_FIELD.z] ?? 0) - centerZ;
         bottom = Math.min(bottom, ground);
         top = Math.max(top, ground + model.halfHeight * scale * 2);
         reach = Math.max(reach, Math.hypot(dx, dz) + model.radius * scale);

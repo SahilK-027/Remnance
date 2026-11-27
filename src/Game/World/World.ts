@@ -55,9 +55,11 @@ export default class World {
           leafEmitter: type.leafEmitter,
         })),
         windStrengthMult: type.windStrengthMult,
+        colliderWidth: type.colliderWidth,
       })),
       placement: parsePlacement(assets.get('treePlacement')),
       clusters: parsePlacement(assets.get('treeClusters')),
+      physics,
     });
     this.scene.add(this.trees.group);
     this.events.emit('loaded');

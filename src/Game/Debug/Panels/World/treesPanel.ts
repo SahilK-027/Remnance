@@ -29,6 +29,7 @@ export function addTreesPanel(parent: FolderApi, trees: Trees): void {
 
   folder.addBinding(trees, 'totalCount', { readonly: true, format });
   folder.addBinding(trees, 'drawnCount', { readonly: true, format });
+  folder.addBinding(trees, 'colliderCount', { readonly: true, format });
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     trees.resetParams();
