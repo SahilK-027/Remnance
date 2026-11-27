@@ -1,5 +1,5 @@
-import { PLAYER } from '../../Config/player';
-import type { StaminaUse } from '../../Types/player';
+import { PLAYER } from '../../../Config/player';
+import type { StaminaUse } from '../../../Types/player';
 
 export default class PlayerStamina {
   private restTime: number; // s since the last drain

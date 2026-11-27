@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Input from '../Game/Core/Input';
-import type Physics from '../Game/Physics/Physics';
+import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
 
 export interface SwimConfig {

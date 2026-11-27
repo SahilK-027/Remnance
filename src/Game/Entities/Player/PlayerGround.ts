@@ -1,9 +1,9 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { PLAYER } from '../../Config/player';
-import type { RayHit } from '../../Types/physics';
-import type Physics from '../Physics/Physics';
-import type HeightField from '../World/Terrain/HeightField';
+import { PLAYER } from '../../../Config/player';
+import type { RayHit } from '../../../Types/physics';
+import type Physics from '../../Core/Physics/Physics';
+import type HeightField from '../../World/Terrain/HeightField';
 
 export default class PlayerGround {
   private static readonly RAY_LENGTH = 10; // m

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { PLAYER } from '../../Config/player';
-import fragment from '../../Shaders/Patches/HurtFlash/fragment.glsl';
-import fragmentPars from '../../Shaders/Patches/HurtFlash/fragmentPars.glsl';
+import { PLAYER } from '../../../Config/player';
+import fragment from '../../../Shaders/Patches/HurtFlash/fragment.glsl';
+import fragmentPars from '../../../Shaders/Patches/HurtFlash/fragmentPars.glsl';
 
 export default class PlayerHurtFlash {
   private readonly amount: THREE.IUniform<number>;

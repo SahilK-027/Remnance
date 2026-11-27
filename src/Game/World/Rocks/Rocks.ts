@@ -4,7 +4,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { ROCKS } from '../../../Config/rocks';
 import type { PlacementSet, ScatterType } from '../../../Types/placement';
 import type { RocksParams, RocksSetup } from '../../../Types/rocks';
-import type Physics from '../../Physics/Physics';
+import type Physics from '../../Core/Physics/Physics';
 import Scatter from '../Placement/Scatter';
 import RockMoss from './RockMoss';
 

@@ -1,8 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { PHYSICS } from '../../Config/physics';
-import { PLAYER } from '../../Config/player';
-import type HeightField from '../World/Terrain/HeightField';
+import { PHYSICS } from '../../../Config/physics';
+import { PLAYER } from '../../../Config/player';
+import type HeightField from '../../World/Terrain/HeightField';
 
 interface Velocity {
   x: number;

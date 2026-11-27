@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type * as THREE from 'three';
-import { PHYSICS } from '../../Config/physics';
-import type { RayHit } from '../../Types/physics';
-import type HeightField from '../World/Terrain/HeightField';
+import { PHYSICS } from '../../../Config/physics';
+import type { RayHit } from '../../../Types/physics';
+import type HeightField from '../../World/Terrain/HeightField';
 import InterpolatedBody from './InterpolatedBody';
 import TerrainPatch from './TerrainPatch';
 

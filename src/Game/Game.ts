@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { START_ASSETS } from '../Config/assets';
 import { KEY_BINDINGS } from '../Config/input';
 import { QUALITY_TIERS } from '../Config/quality';
@@ -5,12 +6,13 @@ import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import Input from './Core/Input';
 import Pause from './Core/Pause';
+import Physics from './Core/Physics/Physics';
 import Pointer from './Core/Pointer';
 import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
-import Physics from './Physics/Physics';
+import Player from './Entities/Player/Player';
 import Save from './Save/Save';
 import Blackout from './UI/Blackout/Blackout';
 import World from './World/World';
@@ -27,6 +29,8 @@ export default class Game {
   private readonly camera: Camera;
   private readonly physics: Physics;
   private readonly world: World;
+  private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
+  private player: Player | null;
   private readonly blackout: Blackout;
   private debug: Debug | null;
   private gameDestroyed: boolean;
@@ -43,6 +47,8 @@ export default class Game {
     this.camera = new Camera(this.pointer);
     this.physics = new Physics();
     this.world = new World();
+    this.emptyFocus = new THREE.Vector3();
+    this.player = null;
     this.blackout = new Blackout();
     this.debug = null;
     this.gameDestroyed = false;
@@ -62,6 +68,7 @@ export default class Game {
     this.input.destroy();
     this.pointer.destroy();
     this.pause.destroy();
+    this.player?.destroy();
     this.world.destroy();
     this.blackout.destroy();
     this.physics.destroy();
@@ -80,13 +87,15 @@ export default class Game {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     for (let i = 0; i < this.time.fixedSteps; i++) {
-      this.world.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
+      this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
     }
-    this.world.update(this.time.alpha, delta);
-    this.camera.update(delta, this.world.focus, this.world.heightField);
+    this.player?.update(this.time.alpha, delta);
+    const focus = this.player?.position ?? this.emptyFocus;
+    this.camera.update(delta, focus, this.world.heightField);
+    this.world.update(focus);
     this.save.update(delta);
-    this.blackout.update(this.world.darkness);
+    this.blackout.update(this.player?.darkness ?? 0);
     this.render();
     this.input.clear();
     this.pointer.clear();
@@ -112,9 +121,24 @@ export default class Game {
     Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
-        this.world.load(this.assets, this.physics, this.input);
+        this.world.load(this.assets, this.physics);
+        this.player = this.createPlayer();
       })
       .catch(console.error);
+  }
+
+  private createPlayer(): Player {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Inyo needs the loaded terrain');
+
+    return new Player({
+      scene: this.world.scene,
+      physics: this.physics,
+      heightField,
+      input: this.input,
+      model: this.assets.get('inyoModel'),
+      spawn: new THREE.Vector3(0, heightField.getHeight(0, 0), 0),
+    });
   }
 
   private setDebug(): void {

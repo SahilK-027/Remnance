@@ -24,7 +24,7 @@ src/
   Shaders/
     Chunks/         shared GLSL
     Patches/        onBeforeCompile patches
-public/assets/      models, textures, audio, fonts
+public/assets/      models, textures, audio, fonts, data (baked binaries)
 ```
 
 ## The frame

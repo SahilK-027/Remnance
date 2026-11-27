@@ -1,6 +1,6 @@
-import { PLAYER } from '../../Config/player';
-import type { PlayerHealthEvents } from '../../Types/player';
-import EventEmitter from '../Core/EventEmitter';
+import { PLAYER } from '../../../Config/player';
+import type { PlayerHealthEvents } from '../../../Types/player';
+import EventEmitter from '../../Core/EventEmitter';
 
 export default class PlayerHealth {
   private static readonly ROUNDING = 1000;

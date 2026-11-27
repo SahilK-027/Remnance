@@ -1,51 +1,65 @@
 import * as THREE from 'three';
 import { LIGHTING } from '../../Config/lighting';
-import type { Offset } from '../../Types/lighting';
+import type { LightingParams, LightParams, Offset } from '../../Types/lighting';
 
 export default class Lighting {
   private readonly scene: THREE.Scene;
   private readonly groundTint: THREE.Color;
+  private readonly key: THREE.DirectionalLight;
+  private readonly fill: THREE.DirectionalLight;
+  private readonly back: THREE.DirectionalLight;
+  private readonly hemisphere: THREE.HemisphereLight;
 
-  public readonly key: THREE.DirectionalLight;
-  public readonly fill: THREE.DirectionalLight;
-  public readonly back: THREE.DirectionalLight;
-  public readonly hemisphere: THREE.HemisphereLight;
-  public readonly orbit: { radius: number; height: number; angle: number };
+  public readonly params: LightingParams;
 
   public constructor(scene: THREE.Scene) {
     this.scene = scene;
     this.groundTint = new THREE.Color(LIGHTING.hemisphere.groundTint);
-    this.orbit = {
-      radius: LIGHTING.key.orbitRadius,
-      height: LIGHTING.key.orbitHeight,
-      angle: 0,
-    };
-
-    this.key = new THREE.DirectionalLight(
-      LIGHTING.key.color,
-      LIGHTING.key.intensity,
-    );
-    this.fill = new THREE.DirectionalLight(
-      LIGHTING.fill.color,
-      LIGHTING.fill.intensity,
-    );
-    this.back = new THREE.DirectionalLight(
-      LIGHTING.back.color,
-      LIGHTING.back.intensity,
-    );
+    this.key = new THREE.DirectionalLight();
+    this.fill = new THREE.DirectionalLight();
+    this.back = new THREE.DirectionalLight();
     this.hemisphere = new THREE.HemisphereLight();
+    this.params = Lighting.defaultParams();
 
     this.setShadow();
     this.addToScene();
+    this.applyParams();
   }
 
-  public setShadowSize(size: number): void {
-    const camera = this.key.shadow.camera;
-    camera.left = -size;
-    camera.right = size;
-    camera.top = size;
-    camera.bottom = -size;
+  public applyParams(): void {
+    const { key, shadow, fill, back } = this.params;
+    Lighting.applyLight(this.key, key);
+    Lighting.applyLight(this.fill, fill);
+    Lighting.applyLight(this.back, back);
+
+    const keyShadow = this.key.shadow;
+    keyShadow.bias = shadow.bias;
+    keyShadow.normalBias = shadow.normalBias;
+    keyShadow.radius = shadow.radius;
+    const camera = keyShadow.camera;
+    camera.left = -shadow.size;
+    camera.right = shadow.size;
+    camera.top = shadow.size;
+    camera.bottom = -shadow.size;
     camera.updateProjectionMatrix();
+  }
+
+  public resetParams(): void {
+    const defaults = Lighting.defaultParams();
+    const { key, shadow, fill, back } = this.params;
+    Object.assign(shadow, defaults.shadow);
+    for (const [target, source] of [
+      [key, defaults.key],
+      [fill, defaults.fill],
+      [back, defaults.back],
+    ] as const) {
+      target.color.copy(source.color);
+      target.intensity = source.intensity;
+    }
+    key.orbitAngle = defaults.key.orbitAngle;
+    key.orbitRadius = defaults.key.orbitRadius;
+    key.orbitHeight = defaults.key.orbitHeight;
+    this.applyParams();
   }
 
   public update(target: THREE.Vector3): void {
@@ -71,12 +85,8 @@ export default class Lighting {
 
     this.key.castShadow = true;
     shadow.mapSize.set(key.shadowMapSize, key.shadowMapSize);
-    shadow.radius = key.shadowRadius;
-    shadow.bias = key.shadowBias;
-    shadow.normalBias = key.shadowNormalBias;
     shadow.camera.near = key.shadowCameraNear;
     shadow.camera.far = key.shadowCameraFar;
-    this.setShadowSize(key.shadowCameraSize);
   }
 
   private addToScene(): void {
@@ -87,11 +97,11 @@ export default class Lighting {
   }
 
   private moveKey(target: THREE.Vector3): void {
-    const { radius, height, angle } = this.orbit;
+    const { orbitRadius, orbitHeight, orbitAngle } = this.params.key;
     this.key.position.set(
-      target.x + Math.sin(angle) * radius,
-      target.y + height,
-      target.z + Math.cos(angle) * radius,
+      target.x + Math.sin(orbitAngle) * orbitRadius,
+      target.y + orbitHeight,
+      target.z + Math.cos(orbitAngle) * orbitRadius,
     );
     this.key.target.position.copy(target);
     this.key.target.updateMatrixWorld();
@@ -116,5 +126,34 @@ export default class Lighting {
     this.hemisphere.groundColor.copy(this.fill.color).multiply(this.groundTint);
     this.hemisphere.intensity =
       this.fill.intensity * LIGHTING.hemisphere.intensityOfFill;
+  }
+
+  private static defaultParams(): LightingParams {
+    const { key, fill, back } = LIGHTING;
+    return {
+      key: {
+        color: new THREE.Color(key.color),
+        intensity: key.intensity,
+        orbitAngle: 0,
+        orbitRadius: key.orbitRadius,
+        orbitHeight: key.orbitHeight,
+      },
+      shadow: {
+        bias: key.shadowBias,
+        normalBias: key.shadowNormalBias,
+        radius: key.shadowRadius,
+        size: key.shadowCameraSize,
+      },
+      fill: { color: new THREE.Color(fill.color), intensity: fill.intensity },
+      back: { color: new THREE.Color(back.color), intensity: back.intensity },
+    };
+  }
+
+  private static applyLight(
+    light: THREE.DirectionalLight,
+    params: LightParams,
+  ): void {
+    light.color.copy(params.color);
+    light.intensity = params.intensity;
   }
 }

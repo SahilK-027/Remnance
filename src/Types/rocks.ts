@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import type Physics from '../Game/Physics/Physics';
+import type Physics from '../Game/Core/Physics/Physics';
 import type { AssetId } from './assets';
 import type { PlacementSet, ScatterConfig } from './placement';
 

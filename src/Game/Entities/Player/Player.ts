@@ -1,13 +1,17 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { PLAYER } from '../../Config/player';
-import type { Action } from '../../Types/input';
-import type { PlayerClip, PlayerSetup, StaminaUse } from '../../Types/player';
-import type Input from '../Core/Input';
-import type InterpolatedBody from '../Physics/InterpolatedBody';
-import type Physics from '../Physics/Physics';
-import { lerpAngle, shortestAngle } from '../Utils/angle';
-import type HeightField from '../World/Terrain/HeightField';
+import { PLAYER } from '../../../Config/player';
+import type { Action } from '../../../Types/input';
+import type {
+  PlayerClip,
+  PlayerSetup,
+  StaminaUse,
+} from '../../../Types/player';
+import type Input from '../../Core/Input';
+import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
+import type Physics from '../../Core/Physics/Physics';
+import { lerpAngle, shortestAngle } from '../../Utils/angle';
+import type HeightField from '../../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerGround from './PlayerGround';
 import PlayerHealth from './PlayerHealth';

@@ -3,9 +3,7 @@ import { ROCKS } from '../../Config/rocks';
 import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
-import type Input from '../Core/Input';
-import type Physics from '../Physics/Physics';
-import Player from '../Player/Player';
+import type Physics from '../Core/Physics/Physics';
 import Lighting from './Lighting';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
@@ -14,9 +12,6 @@ import Terrain from './Terrain/Terrain';
 
 export default class World {
   private static readonly SKY_COLOR = 0x87ceeb; // placeholder until we add sky
-
-  private readonly emptyFocus: THREE.Vector3; // camera and light target before the player exists
-  private player: Player | null;
 
   public readonly events: EventEmitter<WorldEvents>;
   public readonly scene: THREE.Scene;
@@ -30,22 +25,12 @@ export default class World {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(World.SKY_COLOR);
     this.lighting = new Lighting(this.scene);
-    this.emptyFocus = new THREE.Vector3();
-    this.player = null;
     this.terrain = null;
     this.rocks = null;
     this.heightField = null;
   }
 
-  public get focus(): THREE.Vector3 {
-    return this.player?.position ?? this.emptyFocus;
-  }
-
-  public get darkness(): number {
-    return this.player?.darkness ?? 0;
-  }
-
-  public load(assets: Assets, physics: Physics, input: Input): void {
+  public load(assets: Assets, physics: Physics): void {
     this.heightField = new HeightField(assets.get('terrainHeights'));
     this.terrain = new Terrain(this.heightField);
     this.scene.add(this.terrain.group);
@@ -57,32 +42,16 @@ export default class World {
       physics,
     });
     this.scene.add(this.rocks.group);
-
-    const spawn = new THREE.Vector3(0, this.heightField.getHeight(0, 0), 0);
-    this.player = new Player({
-      scene: this.scene,
-      physics,
-      heightField: this.heightField,
-      input,
-      model: assets.get('inyoModel'),
-      spawn,
-    });
     this.events.emit('loaded');
   }
 
-  public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
-    this.player?.fixedUpdate(cameraYaw, fixedDelta);
-  }
-
-  public update(alpha: number, delta: number): void {
-    this.player?.update(alpha, delta);
-    this.lighting.update(this.focus);
-    this.terrain?.update(this.focus);
-    this.rocks?.update(this.focus);
+  public update(focus: THREE.Vector3): void {
+    this.lighting.update(focus);
+    this.terrain?.update(focus);
+    this.rocks?.update(focus);
   }
 
   public destroy(): void {
-    this.player?.destroy();
     this.lighting.destroy();
     this.terrain?.destroy();
     this.rocks?.destroy();

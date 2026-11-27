@@ -1,3 +1,5 @@
+import type * as THREE from 'three';
+
 export interface Offset {
   readonly x: number;
   readonly y: number;
@@ -34,4 +36,29 @@ export interface LightingConfig {
   readonly fill: SideLightConfig;
   readonly back: SideLightConfig;
   readonly hemisphere: HemisphereConfig;
+}
+
+export interface LightParams {
+  readonly color: THREE.Color;
+  intensity: number;
+}
+
+export interface KeyLightParams extends LightParams {
+  orbitAngle: number; // rad
+  orbitRadius: number;
+  orbitHeight: number;
+}
+
+export interface ShadowParams {
+  bias: number;
+  normalBias: number;
+  radius: number;
+  size: number; // m, half the box side
+}
+
+export interface LightingParams {
+  readonly key: KeyLightParams;
+  readonly shadow: ShadowParams;
+  readonly fill: LightParams;
+  readonly back: LightParams;
 }

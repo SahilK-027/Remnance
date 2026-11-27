@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { PLAYER } from '../../Config/player';
-import type { PlayerAnimationEvents, PlayerClip } from '../../Types/player';
-import EventEmitter from '../Core/EventEmitter';
+import { PLAYER } from '../../../Config/player';
+import type { PlayerAnimationEvents, PlayerClip } from '../../../Types/player';
+import EventEmitter from '../../Core/EventEmitter';
 
 export default class PlayerAnimation {
   private static readonly CLIP_NAMES = {

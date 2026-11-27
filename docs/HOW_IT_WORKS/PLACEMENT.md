@@ -13,7 +13,7 @@ Rocks (and later trees, bushes, flowers) sit where the old game put them. `Place
 
 The old game rolled every rock at start: seeded random, filters for height, slope, water and shrines, spatial hashes so rocks keep apart. Same seed, same terrain, same result every time, so it is run once offline (`tools/bake-placement` in the old repo) and the result is a file.
 
-`public/placement/rocks.bin`:
+`public/assets/data/rocks_placement.bin`:
 
 ```
 uint32  version

@@ -7,7 +7,7 @@
 > - **Local collider patch**
 > - **Ray marching with bisection**
 
-`Physics/Physics.ts` owns the Rapier world. Game calls `step(fixedSteps, fixedDelta)` once per frame with the numbers Time worked out, then World reads smoothed positions for drawing.
+`Core/Physics/Physics.ts` owns the Rapier world. Game runs the fixed steps Time worked out: each step moves the player, then calls `step(fixedDelta)`. After the loop the player reads smoothed positions for drawing.
 
 Three parts:
 

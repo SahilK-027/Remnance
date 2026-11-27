@@ -1,8 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { PLAYER } from '../../Config/player';
-import { WATER } from '../../Config/water';
-import type { RayHit } from '../../Types/physics';
+import { PLAYER } from '../../../Config/player';
+import { WATER } from '../../../Config/water';
+import type { RayHit } from '../../../Types/physics';
 
 export default class PlayerSwim {
   private readonly velocity: { x: number; y: number; z: number };
