@@ -1,4 +1,6 @@
 import { PLAYER } from '../../Config/player';
+import type { PlayerHealthEvents } from '../../Types/player';
+import EventEmitter from '../Core/EventEmitter';
 
 export default class PlayerHealth {
   private static readonly ROUNDING = 1000;
@@ -15,26 +17,39 @@ export default class PlayerHealth {
   private downTime: number | null; // s since going down
   private wakeTime: number | null; // s since waking
   private hurtTime: number; // s of flash left
-  private readonly onRespawn: () => void;
 
+  public readonly events: EventEmitter<PlayerHealthEvents>;
   public value: number; // hearts
   public gold: number; // hearts
   public isDowned: boolean;
   public flash: number; // 0 to 1, red mix on Inyo
 
-  public constructor(onRespawn: () => void) {
-    this.onRespawn = onRespawn;
-    this.downTime = null;
-    this.wakeTime = null;
-    this.hurtTime = 0;
-    this.flash = 0;
+  public constructor() {
     this.sinceHit = Number.POSITIVE_INFINITY;
     this.regenTimer = 0;
     this.fallPeak = null;
     this.lastFeetY = null;
+    this.downTime = null;
+    this.wakeTime = null;
+    this.hurtTime = 0;
+    this.events = new EventEmitter();
     this.value = PLAYER.health.max;
     this.gold = 0;
     this.isDowned = false;
+    this.flash = 0;
+  }
+
+  public get darkness(): number {
+    const { health } = PLAYER;
+    if (this.downTime !== null) {
+      const fade = Math.min(1, this.downTime / health.deathFade);
+      return fade * fade;
+    }
+    if (this.wakeTime !== null) {
+      const fade = Math.max(0, 1 - this.wakeTime / health.wakeFade);
+      return fade * fade;
+    }
+    return 0;
   }
 
   public hurt(damage: number): void {
@@ -51,19 +66,6 @@ export default class PlayerHealth {
       this.isDowned = true;
       this.downTime = 0;
     }
-  }
-
-  public get darkness(): number {
-    const { health } = PLAYER;
-    if (this.downTime !== null) {
-      const fade = Math.min(1, this.downTime / health.deathFade);
-      return fade * fade;
-    }
-    if (this.wakeTime !== null) {
-      const fade = Math.max(0, 1 - this.wakeTime / health.wakeFade);
-      return fade * fade;
-    }
-    return 0;
   }
 
   public restore(): void {
@@ -111,6 +113,10 @@ export default class PlayerHealth {
     }
   }
 
+  public destroy(): void {
+    this.events.destroy();
+  }
+
   private updateFlash(delta: number): void {
     if (this.hurtTime > 0 || this.isDowned) {
       this.hurtTime = Math.max(0, this.hurtTime - delta);
@@ -137,7 +143,7 @@ export default class PlayerHealth {
     const before = this.downTime;
     this.downTime += delta;
     if (before < health.deathFade && this.downTime >= health.deathFade) {
-      this.onRespawn();
+      this.events.emit('respawn');
     }
     if (this.downTime >= health.deathFade + health.deathHold) {
       this.isDowned = false;

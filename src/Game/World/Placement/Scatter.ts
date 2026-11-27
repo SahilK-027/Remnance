@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TERRAIN } from '../../../Config/terrain';
 import type { ScatterConfig, ScatterType } from '../../../Types/placement';
 
-interface ScatterSlots {
+interface ScatterBatch {
   readonly mesh: THREE.InstancedMesh;
   readonly matrices: Float32Array;
   readonly positions: Float32Array;
@@ -18,7 +18,7 @@ export default class Scatter {
   private activeRadius: number; // m
   private readonly unloadMargin: number; // m
   private readonly minMove: number; // m
-  private readonly slots: ScatterSlots[];
+  private readonly batches: ScatterBatch[];
   private readonly cellSize: number; // m
   private readonly cellsPerAxis: number;
   private readonly cellStart: Uint32Array; // first entry of each cell, plus one end
@@ -40,35 +40,32 @@ export default class Scatter {
     this.lastZ = 0;
     this.hasUpdated = false;
 
-    this.slots = types.map((type) => {
-      const count = type.positions.length / 2;
-      const mesh = new THREE.InstancedMesh(type.geometry, type.material, count);
-      mesh.frustumCulled = false;
-      mesh.count = 0;
-      return {
-        mesh,
-        matrices: type.matrices,
-        positions: type.positions,
-        slotOf: new Int32Array(count).fill(-1),
-        instanceOf: new Int32Array(count),
-        activeCount: 0,
-        dirty: false,
-      };
-    });
-    this.meshes = this.slots.map((slots) => slots.mesh);
+    this.batches = types.map((type) => Scatter.createBatch(type));
+    this.meshes = this.batches.map((batch) => batch.mesh);
 
     const cellCount = this.cellsPerAxis * this.cellsPerAxis;
-    const total = this.slots.reduce((sum, s) => sum + s.slotOf.length, 0);
     this.cellStart = new Uint32Array(cellCount + 1);
-    this.cellType = new Uint16Array(total);
-    this.cellInstance = new Uint32Array(total);
-    this.buildGrid();
+    this.cellType = new Uint16Array(this.totalCount);
+    this.cellInstance = new Uint32Array(this.totalCount);
+    this.setGrid();
+  }
+
+  public get totalCount(): number {
+    return this.batches.reduce((sum, batch) => sum + batch.slotOf.length, 0);
+  }
+
+  public get activeCount(): number {
+    return this.batches.reduce((sum, batch) => sum + batch.activeCount, 0);
+  }
+
+  public setActiveRadius(radius: number): void {
+    this.activeRadius = radius;
   }
 
   public update(x: number, z: number): void {
     const moveX = x - this.lastX;
     const moveZ = z - this.lastZ;
-    const minMove = this.minMove;
+    const { minMove } = this;
     if (this.hasUpdated && moveX * moveX + moveZ * moveZ < minMove * minMove) {
       return;
     }
@@ -81,18 +78,6 @@ export default class Scatter {
     this.flush();
   }
 
-  public get totalCount(): number {
-    return this.slots.reduce((sum, slots) => sum + slots.slotOf.length, 0);
-  }
-
-  public get activeCount(): number {
-    return this.slots.reduce((sum, slots) => sum + slots.activeCount, 0);
-  }
-
-  public setActiveRadius(radius: number): void {
-    this.activeRadius = radius;
-  }
-
   public destroy(): void {
     for (const mesh of this.meshes) {
       mesh.removeFromParent();
@@ -100,7 +85,23 @@ export default class Scatter {
     }
   }
 
-  private buildGrid(): void {
+  private static createBatch(type: ScatterType): ScatterBatch {
+    const count = type.positions.length / 2;
+    const mesh = new THREE.InstancedMesh(type.geometry, type.material, count);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    return {
+      mesh,
+      matrices: type.matrices,
+      positions: type.positions,
+      slotOf: new Int32Array(count).fill(-1),
+      instanceOf: new Int32Array(count),
+      activeCount: 0,
+      dirty: false,
+    };
+  }
+
+  private setGrid(): void {
     const counts = new Uint32Array(this.cellStart.length);
     this.forEachInstance((cell) => {
       counts[cell + 1] = (counts[cell + 1] ?? 0) + 1;
@@ -121,10 +122,10 @@ export default class Scatter {
   private forEachInstance(
     visit: (cell: number, type: number, instance: number) => void,
   ): void {
-    this.slots.forEach((slots, type) => {
-      for (let instance = 0; instance < slots.slotOf.length; instance++) {
-        const x = slots.positions[instance * 2] ?? 0;
-        const z = slots.positions[instance * 2 + 1] ?? 0;
+    this.batches.forEach((batch, type) => {
+      for (let instance = 0; instance < batch.slotOf.length; instance++) {
+        const x = batch.positions[instance * 2] ?? 0;
+        const z = batch.positions[instance * 2 + 1] ?? 0;
         visit(
           this.cellOf(this.cellIndex(x), this.cellIndex(z)),
           type,
@@ -146,14 +147,14 @@ export default class Scatter {
   private unloadFar(x: number, z: number): void {
     const { activeRadius, unloadMargin } = this;
     const unloadSq = activeRadius * activeRadius + unloadMargin * unloadMargin;
-    for (const slots of this.slots) {
+    for (const batch of this.batches) {
       let slot = 0;
-      while (slot < slots.activeCount) {
-        const instance = slots.instanceOf[slot] ?? 0;
-        const dx = (slots.positions[instance * 2] ?? 0) - x;
-        const dz = (slots.positions[instance * 2 + 1] ?? 0) - z;
+      while (slot < batch.activeCount) {
+        const instance = batch.instanceOf[slot] ?? 0;
+        const dx = (batch.positions[instance * 2] ?? 0) - x;
+        const dz = (batch.positions[instance * 2 + 1] ?? 0) - z;
         if (dx * dx + dz * dz > unloadSq) {
-          this.unload(slots, instance);
+          this.unload(batch, instance);
         } else {
           slot++;
         }
@@ -177,62 +178,62 @@ export default class Scatter {
         const cell = this.cellOf(col, row);
         const end = this.cellStart[cell + 1] ?? 0;
         for (let entry = this.cellStart[cell] ?? 0; entry < end; entry++) {
-          const slots = this.slots[this.cellType[entry] ?? 0];
+          const batch = this.batches[this.cellType[entry] ?? 0];
           const instance = this.cellInstance[entry] ?? 0;
-          if (slots?.slotOf[instance] !== -1) continue;
-          const dx = (slots.positions[instance * 2] ?? 0) - x;
-          const dz = (slots.positions[instance * 2 + 1] ?? 0) - z;
-          if (dx * dx + dz * dz < activeSq) this.load(slots, instance);
+          if (batch?.slotOf[instance] !== -1) continue;
+          const dx = (batch.positions[instance * 2] ?? 0) - x;
+          const dz = (batch.positions[instance * 2 + 1] ?? 0) - z;
+          if (dx * dx + dz * dz < activeSq) this.load(batch, instance);
         }
       }
     }
   }
 
-  private load(slots: ScatterSlots, instance: number): void {
-    const slot = slots.activeCount;
-    this.copyMatrix(slots, instance, slot);
-    slots.slotOf[instance] = slot;
-    slots.instanceOf[slot] = instance;
-    slots.activeCount++;
-    slots.dirty = true;
+  private load(batch: ScatterBatch, instance: number): void {
+    const slot = batch.activeCount;
+    this.copyMatrix(batch, instance, slot);
+    batch.slotOf[instance] = slot;
+    batch.instanceOf[slot] = instance;
+    batch.activeCount++;
+    batch.dirty = true;
   }
 
-  private unload(slots: ScatterSlots, instance: number): void {
-    const slot = slots.slotOf[instance] ?? -1;
+  private unload(batch: ScatterBatch, instance: number): void {
+    const slot = batch.slotOf[instance] ?? -1;
     if (slot === -1) return;
 
-    const lastSlot = slots.activeCount - 1;
-    const lastInstance = slots.instanceOf[lastSlot] ?? 0;
+    const lastSlot = batch.activeCount - 1;
+    const lastInstance = batch.instanceOf[lastSlot] ?? 0;
     if (slot !== lastSlot) {
-      this.copyMatrix(slots, lastInstance, slot);
-      slots.slotOf[lastInstance] = slot;
-      slots.instanceOf[slot] = lastInstance;
+      this.copyMatrix(batch, lastInstance, slot);
+      batch.slotOf[lastInstance] = slot;
+      batch.instanceOf[slot] = lastInstance;
     }
-    slots.slotOf[instance] = -1;
-    slots.activeCount--;
-    slots.dirty = true;
+    batch.slotOf[instance] = -1;
+    batch.activeCount--;
+    batch.dirty = true;
   }
 
   private copyMatrix(
-    slots: ScatterSlots,
+    batch: ScatterBatch,
     instance: number,
     slot: number,
   ): void {
     const size = Scatter.MATRIX_SIZE;
-    slots.mesh.instanceMatrix.array.set(
-      slots.matrices.subarray(instance * size, instance * size + size),
+    batch.mesh.instanceMatrix.array.set(
+      batch.matrices.subarray(instance * size, instance * size + size),
       slot * size,
     );
   }
 
   private flush(): void {
-    for (const slots of this.slots) {
-      if (!slots.dirty) continue;
-      slots.dirty = false;
-      const buffer = slots.mesh.instanceMatrix;
-      slots.mesh.count = slots.activeCount;
+    for (const batch of this.batches) {
+      if (!batch.dirty) continue;
+      batch.dirty = false;
+      const buffer = batch.mesh.instanceMatrix;
+      batch.mesh.count = batch.activeCount;
       buffer.clearUpdateRanges();
-      buffer.addUpdateRange(0, slots.activeCount * Scatter.MATRIX_SIZE);
+      buffer.addUpdateRange(0, batch.activeCount * Scatter.MATRIX_SIZE);
       buffer.needsUpdate = true;
     }
   }

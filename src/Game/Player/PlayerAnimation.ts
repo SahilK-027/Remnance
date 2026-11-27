@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER } from '../../Config/player';
-import type { PlayerClip } from '../../Types/player';
+import type { PlayerAnimationEvents, PlayerClip } from '../../Types/player';
+import EventEmitter from '../Core/EventEmitter';
 
 export default class PlayerAnimation {
   private static readonly CLIP_NAMES = {
@@ -21,19 +22,14 @@ export default class PlayerAnimation {
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<PlayerClip, THREE.AnimationAction>;
   private readonly clipByAction: Map<THREE.AnimationAction, PlayerClip>;
-  private readonly onFinished: (clip: PlayerClip) => void;
-
+  public readonly events: EventEmitter<PlayerAnimationEvents>;
   public current: PlayerClip | null;
 
-  public constructor(
-    model: THREE.Object3D,
-    clips: THREE.AnimationClip[],
-    onFinished: (clip: PlayerClip) => void,
-  ) {
+  public constructor(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = new Map();
     this.clipByAction = new Map();
-    this.onFinished = onFinished;
+    this.events = new EventEmitter();
     this.current = null;
 
     for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
@@ -71,6 +67,7 @@ export default class PlayerAnimation {
     this.mixer.removeEventListener('finished', this.handleFinished);
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
+    this.events.destroy();
   }
 
   private addAction(name: PlayerClip, clip: THREE.AnimationClip): void {
@@ -87,6 +84,6 @@ export default class PlayerAnimation {
     event: THREE.AnimationMixerEventMap['finished'],
   ): void => {
     const clip = this.clipByAction.get(event.action);
-    if (clip) this.onFinished(clip);
+    if (clip) this.events.emit('finished', clip);
   };
 }

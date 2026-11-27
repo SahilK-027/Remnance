@@ -3,59 +3,45 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { ROCKS } from '../../../Config/rocks';
 import type { PlacementSet, ScatterType } from '../../../Types/placement';
+import type { RocksSetup } from '../../../Types/rocks';
 import type Physics from '../../Physics/Physics';
 import Scatter from '../Placement/Scatter';
 
-interface RockPart {
-  readonly geometry: THREE.BufferGeometry;
-  readonly material: THREE.Material;
-  readonly halfHeight: number; // m at scale 1
-}
-
 export default class Rocks {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
+  private static readonly MATRIX_SIZE = 16;
   private static readonly FRICTION = 1.2;
   private static readonly RESTITUTION = 0.05;
+  private static readonly FALLBACK_RADIUS = 0.5; // of scale, when the hull fails
   private static readonly COLLIDER_COLOR = 0x00ff00;
   private static readonly COLLIDER_OPACITY = 0.6;
-  private static readonly FALLBACK_RADIUS = 0.5; // of scale, when the hull fails
 
-  private readonly scatter: Scatter;
-  private readonly parts: RockPart[];
   private readonly physics: Physics;
-  private readonly bodies: RAPIER.RigidBody[];
   private readonly types: ScatterType[];
-  private colliderView: THREE.Group | null;
+  private readonly scatter: Scatter;
+  private readonly bodies: RAPIER.RigidBody[];
+  private colliderView: THREE.InstancedMesh[];
+  private colliderMaterial: THREE.MeshBasicMaterial | null;
 
   public readonly group: THREE.Group;
 
-  public constructor(
-    models: readonly GLTF[],
-    texture: THREE.Texture,
-    placement: PlacementSet,
-    physics: Physics,
-  ) {
-    this.physics = physics;
-    this.bodies = [];
-    this.parts = models.map((model) => Rocks.createPart(model, texture));
-    this.colliderView = null;
-    this.types = this.parts.map((part, i) =>
-      Rocks.createType(part, placement.types[i], placement.fieldCount),
-    );
-    this.parts.forEach((part, i) => {
-      this.createColliders(part, placement.types[i], placement.fieldCount);
-    });
-    this.scatter = new Scatter(this.types, ROCKS.scatter);
-    this.group = new THREE.Group();
-    for (const mesh of this.scatter.meshes) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
+  public constructor({ models, texture, placement, physics }: RocksSetup) {
+    if (placement.types.length !== models.length) {
+      throw new Error('Rock placement and models have different type counts');
     }
-  }
 
-  public update(position: THREE.Vector3): void {
-    this.scatter.update(position.x, position.z);
+    this.physics = physics;
+    this.types = models.map((model, i) =>
+      Rocks.createType(model, texture, placement, i),
+    );
+    this.scatter = new Scatter(this.types, ROCKS.scatter);
+    this.bodies = [];
+    this.colliderView = [];
+    this.colliderMaterial = null;
+    this.group = new THREE.Group();
+
+    this.setMeshes();
+    this.setColliders();
   }
 
   public get totalCount(): number {
@@ -71,42 +57,137 @@ export default class Rocks {
   }
 
   public showColliders(show: boolean): void {
-    if (show === (this.colliderView !== null)) return;
-    if (this.colliderView) {
-      this.disposeColliderView(this.colliderView);
-      this.colliderView = null;
-      return;
-    }
+    if (show) this.createColliderView();
+    else this.removeColliderView();
+  }
 
-    const material = new THREE.MeshBasicMaterial({
+  public update(position: THREE.Vector3): void {
+    this.scatter.update(position.x, position.z);
+  }
+
+  public destroy(): void {
+    for (const body of this.bodies) this.physics.world?.removeRigidBody(body);
+    this.removeColliderView();
+    this.scatter.destroy();
+    for (const type of this.types) {
+      type.geometry.dispose();
+      type.material.dispose();
+    }
+    this.group.removeFromParent();
+  }
+
+  private setMeshes(): void {
+    for (const mesh of this.scatter.meshes) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+    }
+  }
+
+  private setColliders(): void {
+    const world = this.physics.world;
+    if (!world) throw new Error('Rocks need a loaded physics world');
+
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const rotation = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    for (const type of this.types) {
+      const baseVertices = type.geometry.getAttribute('position')
+        .array as Float32Array;
+      let hullVertices = baseVertices;
+      for (let i = 0; i < type.positions.length / 2; i++) {
+        matrix.fromArray(type.matrices, i * Rocks.MATRIX_SIZE);
+        matrix.decompose(position, rotation, scale);
+        const body = world.createRigidBody(
+          RAPIER.RigidBodyDesc.fixed()
+            .setTranslation(position.x, position.y, position.z)
+            .setRotation(rotation),
+        );
+        const collider = world.createCollider(
+          Rocks.createShape(hullVertices, scale.x),
+          body,
+        );
+        if (hullVertices === baseVertices) {
+          hullVertices = collider.vertices().map((value) => value / scale.x);
+        }
+        this.bodies.push(body);
+      }
+    }
+  }
+
+  private createColliderView(): void {
+    if (this.colliderMaterial) return;
+
+    this.colliderMaterial = new THREE.MeshBasicMaterial({
       color: Rocks.COLLIDER_COLOR,
       wireframe: true,
       transparent: true,
       opacity: Rocks.COLLIDER_OPACITY,
     });
-    this.colliderView = new THREE.Group();
     for (const type of this.types) {
       const count = type.positions.length / 2;
-      const mesh = new THREE.InstancedMesh(type.geometry, material, count);
+      const mesh = new THREE.InstancedMesh(
+        type.geometry,
+        this.colliderMaterial,
+        count,
+      );
       mesh.instanceMatrix.array.set(type.matrices);
       mesh.frustumCulled = false;
-      this.colliderView.add(mesh);
+      this.colliderView.push(mesh);
+      this.group.add(mesh);
     }
-    this.group.add(this.colliderView);
   }
 
-  public destroy(): void {
-    if (this.colliderView) this.disposeColliderView(this.colliderView);
-    for (const body of this.bodies) this.physics.world?.removeRigidBody(body);
-    this.scatter.destroy();
-    for (const part of this.parts) {
-      part.geometry.dispose();
-      part.material.dispose();
+  private removeColliderView(): void {
+    for (const mesh of this.colliderView) {
+      mesh.removeFromParent();
+      mesh.dispose();
     }
-    this.group.removeFromParent();
+    this.colliderView = [];
+    this.colliderMaterial?.dispose();
+    this.colliderMaterial = null;
   }
 
-  private static createPart(model: GLTF, texture: THREE.Texture): RockPart {
+  private static createShape(
+    hullVertices: Float32Array,
+    size: number,
+  ): RAPIER.ColliderDesc {
+    const scaled = hullVertices.map((value) => value * size);
+    const shape =
+      RAPIER.ColliderDesc.convexHull(scaled) ??
+      RAPIER.ColliderDesc.ball(size * Rocks.FALLBACK_RADIUS);
+    return shape.setFriction(Rocks.FRICTION).setRestitution(Rocks.RESTITUTION);
+  }
+
+  private static createType(
+    model: GLTF,
+    texture: THREE.Texture,
+    placement: PlacementSet,
+    typeIndex: number,
+  ): ScatterType {
+    const mesh = Rocks.findMesh(model);
+    const geometry = mesh.geometry.clone();
+    geometry.applyMatrix4(mesh.matrixWorld);
+    geometry.center();
+    if (!geometry.hasAttribute('normal')) geometry.computeVertexNormals();
+
+    const material = (mesh.material as THREE.MeshStandardMaterial).clone();
+    material.side = THREE.FrontSide;
+    material.map = texture;
+
+    const size = new THREE.Vector3();
+    geometry.boundingBox?.getSize(size);
+    const rows = placement.types[typeIndex] ?? new Float32Array();
+    const { matrices, positions } = Rocks.placeInstances(
+      rows,
+      placement.fieldCount,
+      size.y / 2,
+    );
+    return { geometry, material, matrices, positions };
+  }
+
+  private static findMesh(model: GLTF): THREE.Mesh {
     const meshes: THREE.Mesh[] = [];
     model.scene.updateWorldMatrix(true, true);
     model.scene.traverse((child) => {
@@ -114,94 +195,18 @@ export default class Rocks {
     });
     const mesh = meshes.at(-1);
     if (!mesh || !(mesh.material instanceof THREE.MeshStandardMaterial)) {
-      throw new Error('Rock model has no mesh');
+      throw new Error('Rock model has no textured mesh');
     }
-
-    const rockGeometry = mesh.geometry.clone();
-    rockGeometry.applyMatrix4(mesh.matrixWorld);
-    const material = mesh.material.clone();
-    material.side = THREE.FrontSide;
-    material.map = texture;
-    rockGeometry.center();
-    if (!rockGeometry.hasAttribute('normal'))
-      rockGeometry.computeVertexNormals();
-    const size = new THREE.Vector3();
-    rockGeometry.boundingBox?.getSize(size);
-    return { geometry: rockGeometry, material, halfHeight: size.y / 2 };
+    return mesh;
   }
 
-  private disposeColliderView(view: THREE.Group): void {
-    const first = view.children[0];
-    if (first instanceof THREE.InstancedMesh) {
-      (first.material as THREE.Material).dispose();
-    }
-    for (const child of view.children) {
-      if (child instanceof THREE.InstancedMesh) child.dispose();
-    }
-    view.removeFromParent();
-  }
-
-  private static placeInstance(
-    part: RockPart,
-    rows: Float32Array | undefined,
-    row: number,
-    position: THREE.Vector3,
-    rotation: THREE.Quaternion,
-  ): number {
-    const size = rows?.[row + 4] ?? 1;
-    position.set(
-      rows?.[row] ?? 0,
-      (rows?.[row + 1] ?? 0) + part.halfHeight * size,
-      rows?.[row + 2] ?? 0,
-    );
-    rotation.setFromAxisAngle(Rocks.UP, rows?.[row + 3] ?? 0);
-    return size;
-  }
-
-  private createColliders(
-    part: RockPart,
-    rows: Float32Array | undefined,
+  private static placeInstances(
+    rows: Float32Array,
     fieldCount: number,
-  ): void {
-    const world = this.physics.world;
-    if (!world || !rows) return;
-
-    const baseVertices = part.geometry.getAttribute('position')
-      .array as Float32Array;
-    let hullVertices: Float32Array = baseVertices;
-    const position = new THREE.Vector3();
-    const rotation = new THREE.Quaternion();
-    for (let row = 0; row < rows.length; row += fieldCount) {
-      const size = Rocks.placeInstance(part, rows, row, position, rotation);
-      const scaled = new Float32Array(hullVertices.length);
-      for (let i = 0; i < hullVertices.length; i++) {
-        scaled[i] = (hullVertices[i] ?? 0) * size;
-      }
-      const shape =
-        RAPIER.ColliderDesc.convexHull(scaled) ??
-        RAPIER.ColliderDesc.ball(size * Rocks.FALLBACK_RADIUS);
-      shape.setFriction(Rocks.FRICTION).setRestitution(Rocks.RESTITUTION);
-
-      const body = world.createRigidBody(
-        RAPIER.RigidBodyDesc.fixed()
-          .setTranslation(position.x, position.y, position.z)
-          .setRotation(rotation),
-      );
-      const collider = world.createCollider(shape, body);
-      if (hullVertices === baseVertices) {
-        hullVertices = collider.vertices().map((value) => value / size);
-      }
-      this.bodies.push(body);
-    }
-  }
-
-  private static createType(
-    part: RockPart,
-    rows: Float32Array | undefined,
-    fieldCount: number,
-  ): ScatterType {
-    const count = rows ? rows.length / fieldCount : 0;
-    const matrices = new Float32Array(count * 16);
+    halfHeight: number,
+  ): { matrices: Float32Array; positions: Float32Array } {
+    const count = rows.length / fieldCount;
+    const matrices = new Float32Array(count * Rocks.MATRIX_SIZE);
     const positions = new Float32Array(count * 2);
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
@@ -209,21 +214,18 @@ export default class Rocks {
     const scale = new THREE.Vector3();
 
     for (let i = 0; i < count; i++) {
-      const x = rows?.[i * fieldCount] ?? 0;
-      const z = rows?.[i * fieldCount + 2] ?? 0;
-      scale.setScalar(
-        Rocks.placeInstance(part, rows, i * fieldCount, position, rotation),
+      const [x = 0, groundY = 0, z = 0, yaw = 0, size = 1] = rows.subarray(
+        i * fieldCount,
+        i * fieldCount + fieldCount,
       );
+      position.set(x, groundY + halfHeight * size, z);
+      rotation.setFromAxisAngle(Rocks.UP, yaw);
+      scale.setScalar(size);
       matrix.compose(position, rotation, scale);
-      matrix.toArray(matrices, i * 16);
+      matrix.toArray(matrices, i * Rocks.MATRIX_SIZE);
       positions[i * 2] = x;
       positions[i * 2 + 1] = z;
     }
-    return {
-      geometry: part.geometry,
-      material: part.material,
-      matrices,
-      positions,
-    };
+    return { matrices, positions };
   }
 }

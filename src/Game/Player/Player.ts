@@ -1,9 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { PLAYER } from '../../Config/player';
 import type { Action } from '../../Types/input';
-import type { PlayerClip, StaminaUse } from '../../Types/player';
+import type { PlayerClip, PlayerSetup, StaminaUse } from '../../Types/player';
 import type Input from '../Core/Input';
 import type InterpolatedBody from '../Physics/InterpolatedBody';
 import type Physics from '../Physics/Physics';
@@ -50,53 +49,25 @@ export default class Player {
   public isSprinting: boolean;
   public isJumping: boolean;
 
-  public constructor(
-    scene: THREE.Scene,
-    physics: Physics,
-    heightField: HeightField,
-    input: Input,
-    model: GLTF,
-    spawn: THREE.Vector3,
-  ) {
+  public constructor({
+    scene,
+    physics,
+    heightField,
+    input,
+    model,
+    spawn,
+  }: PlayerSetup) {
     this.scene = scene;
     this.physics = physics;
     this.heightField = heightField;
     this.input = input;
-    this.centre = new THREE.Vector3();
-    this.velocity = { x: 0, y: 0, z: 0 };
-    this.yaw = 0;
-    this.previousYaw = 0;
-    this.position = spawn.clone();
-    this.spawn = spawn.clone();
-    this.isMoving = false;
-    this.isSprinting = false;
-    this.isJumping = false;
-    this.hipsBefore = new THREE.Vector3();
-    this.hipsAfter = new THREE.Vector3();
-
     this.root = model.scene;
-    this.root.rotation.order = 'YXZ';
-    this.root.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      child.castShadow = true;
-      child.receiveShadow = true;
-      child.frustumCulled = false;
-      if (child.material instanceof THREE.MeshStandardMaterial) {
-        child.material.side = THREE.FrontSide;
-      }
-    });
-    this.scene.add(this.root);
-    this.hips = this.findHips();
-    this.animation = new PlayerAnimation(
-      this.root,
-      model.animations,
-      this.handleClipFinished,
-    );
+    this.animation = new PlayerAnimation(this.root, model.animations);
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
-    this.health = new PlayerHealth(this.respawn);
+    this.health = new PlayerHealth();
     this.hurtFlash = new PlayerHurtFlash(this.root);
     this.staminaUse = {
       sprinting: false,
@@ -105,18 +76,32 @@ export default class Player {
       swimSprinting: false,
       treading: false,
     };
-
+    this.hips = this.findHips();
+    this.hipsBefore = new THREE.Vector3();
+    this.hipsAfter = new THREE.Vector3();
+    this.spawn = spawn.clone();
+    this.position = spawn.clone();
     this.body = this.createBody(spawn);
+    this.centre = new THREE.Vector3();
+    this.velocity = { x: 0, y: 0, z: 0 };
+    this.yaw = 0;
+    this.previousYaw = 0;
+    this.isMoving = false;
+    this.isSprinting = false;
+    this.isJumping = false;
+
+    this.setModel();
+    this.setEvents();
     this.update(1, 0);
+  }
+
+  public get darkness(): number {
+    return this.health.darkness;
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
     this.move(cameraYaw, fixedDelta);
     if (!this.health.isDowned) this.updateStamina(fixedDelta);
-  }
-
-  public get darkness(): number {
-    return this.health.darkness;
   }
 
   public update(alpha: number, delta: number): void {
@@ -149,6 +134,7 @@ export default class Player {
   public destroy(): void {
     this.physics.removeBody(this.body);
     this.animation.destroy();
+    this.health.destroy();
     this.scene.remove(this.root);
   }
 
@@ -314,6 +300,25 @@ export default class Player {
     this.position.copy(spawn);
     this.health.restore();
   };
+
+  private setModel(): void {
+    this.root.rotation.order = 'YXZ';
+    this.root.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.frustumCulled = false;
+      if (child.material instanceof THREE.MeshStandardMaterial) {
+        child.material.side = THREE.FrontSide;
+      }
+    });
+    this.scene.add(this.root);
+  }
+
+  private setEvents(): void {
+    this.animation.events.on('finished', this.handleClipFinished);
+    this.health.events.on('respawn', this.respawn);
+  }
 
   private findHips(): THREE.Object3D {
     const hips = this.root.getObjectByName(Player.HIPS_BONE);

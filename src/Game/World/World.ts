@@ -46,23 +46,23 @@ export default class World {
     this.terrain = new Terrain(this.heightField);
     this.scene.add(this.terrain.group);
 
-    this.rocks = new Rocks(
-      ROCKS.models.map((id) => assets.get(id)),
-      assets.get('rockTexture'),
-      parsePlacement(assets.get('rockPlacement')),
+    this.rocks = new Rocks({
+      models: ROCKS.models.map((id) => assets.get(id)),
+      texture: assets.get('rockTexture'),
+      placement: parsePlacement(assets.get('rockPlacement')),
       physics,
-    );
+    });
     this.scene.add(this.rocks.group);
 
     const spawn = new THREE.Vector3(0, this.heightField.getHeight(0, 0), 0);
-    this.player = new Player(
-      this.scene,
+    this.player = new Player({
+      scene: this.scene,
       physics,
-      this.heightField,
+      heightField: this.heightField,
       input,
-      assets.get('inyoModel'),
+      model: assets.get('inyoModel'),
       spawn,
-    );
+    });
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {

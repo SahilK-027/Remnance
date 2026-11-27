@@ -1,3 +1,9 @@
+import type * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type Input from '../Game/Core/Input';
+import type Physics from '../Game/Physics/Physics';
+import type HeightField from '../Game/World/Terrain/HeightField';
+
 export interface SwimConfig {
   readonly chestOffset: number;
   readonly minDepth: number;
@@ -75,6 +81,23 @@ export interface PlayerConfig {
   readonly swim: SwimConfig;
   readonly stamina: StaminaConfig;
   readonly health: HealthConfig;
+}
+
+export interface PlayerSetup {
+  readonly scene: THREE.Scene;
+  readonly physics: Physics;
+  readonly heightField: HeightField;
+  readonly input: Input;
+  readonly model: GLTF;
+  readonly spawn: THREE.Vector3;
+}
+
+export interface PlayerAnimationEvents {
+  finished: PlayerClip;
+}
+
+export interface PlayerHealthEvents {
+  respawn: undefined;
 }
 
 export type PlayerClip =
