@@ -93,7 +93,7 @@ export default class Game {
     this.player?.update(this.time.alpha, delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
-    this.world.update(focus, this.camera.instance);
+    this.world.update(focus, this.camera.instance, delta);
     this.save.update(delta);
     this.blackout.update(this.player?.darkness ?? 0);
     this.render();

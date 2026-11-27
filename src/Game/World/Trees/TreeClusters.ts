@@ -17,6 +17,8 @@ export default class TreeClusters {
   public readonly loaded: Uint8Array;
   public readonly target: Int8Array; // detail level by distance
   public readonly shown: Int8Array; // detail level drawn, -1 when hidden
+  public readonly fadeFrom: Int8Array; // level fading out, -1 when none
+  public readonly fadeEnd: Float32Array; // s on the grow clock when fadeFrom is dropped
 
   public constructor(
     positions: Float32Array,
@@ -37,6 +39,8 @@ export default class TreeClusters {
     this.loaded = new Uint8Array(count);
     this.target = new Int8Array(count);
     this.shown = new Int8Array(count).fill(-1);
+    this.fadeFrom = new Int8Array(count).fill(-1);
+    this.fadeEnd = new Float32Array(count);
 
     this.setMembers(placement);
     this.setSpheres(placement, models);

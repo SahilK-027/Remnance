@@ -1,0 +1,10 @@
+float growT = clamp((uGrowTime - aSpawnT) / 0.6, 0.0, 1.0);
+growT = 1.0 - (1.0 - growT) * (1.0 - growT) * (1.0 - growT);
+transformed.xz *= growT;
+transformed.y = (transformed.y + uTreeHalfHeight) * growT - uTreeHalfHeight;
+
+float fadeIn = clamp((uGrowTime - aFadeInT) / 0.35, 0.0, 1.0);
+float fadeOut = aFadeOutT < -999.0
+  ? 1.0
+  : 1.0 - clamp((uGrowTime - aFadeOutT) / 0.35, 0.0, 1.0);
+vLodVisibility = min(fadeIn, fadeOut);

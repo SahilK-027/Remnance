@@ -8,6 +8,8 @@
 > - **Distance detail levels with hysteresis**
 > - **Per-cluster frustum culling**
 > - **Leaf cards lit as one mass**
+> - **Grow-in and screen-door cross-fade**
+> - **Vertex wind sway**
 
 `World/Trees/Trees.ts` draws the 2,313 trees placed by the old game (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
@@ -56,7 +58,7 @@ coming in:  mid → full at 78 m
 
 The level is placed at the full detail model's height, as the old game did, so the three models stand on the same ground.
 
-The old game cross-faded between levels. That fade comes with the grow-in shader (step 4); until then the swap is instant.
+Swapping between two drawn levels cross-fades (section 6).
 
 ## 4. Culling
 
@@ -71,3 +73,27 @@ At spawn, looking one way: 1,084 trees in range, 357 drawn, about 1.2 ms for the
 Leaf cards are flat quads with a cut-out texture, drawn from both sides. Three flips the normal on the back face, so a card turned away from the sun was lit by the dark ground half of the sky light and went black next to its neighbours.
 
 The patch in `Shaders/Patches/LeafCard` undoes the flip, leans the normal 60 % towards sky-up so the crown shades as one soft mass, then darkens cards seen from below by up to 40 %. "Below" comes from the true face normal (screen derivatives), since the card winding in the models is mixed.
+
+## 6. Grow-in and cross-fade
+
+Each batch carries three floats per slot, moved with the matrix when a slot is swap-removed: `aSpawnT`, `aFadeInT`, `aFadeOutT`, all times on one grow clock that is never wrapped.
+
+**Grow-in.** A cluster that loads by distance stamps its trees with the current time. Over 0.6 s the vertex shader scales them up from the base (cubic ease-out). Only the distance load stamps, never the frustum: turning the camera must not re-sprout trees. The first pass that fills the world stamps -1000 (long ago), so nothing grows at the start.
+
+**Cross-fade.** When a drawn cluster changes level, the new level is loaded with `aFadeInT = now` and the old one stays, stamped `aFadeOutT = now`. Over 0.35 s each fragment compares its visibility to a screen noise and is discarded below it (screen-door, no transparency sorting). After 0.4 s the old level is removed. If the cluster swaps back before then, the old level is kept and fades back in.
+
+Showing or hiding by culling or streaming is instant: a fade at the screen edge would leave ghosts while panning.
+
+```
+time    0     0.35   0.4
+full    ░░▒▒▓▓██████████     fades in
+mid     ██▓▓▒▒░░            fades out, removed at 0.4
+```
+
+## 7. Wind
+
+Full detail trees sway in the vertex shader. The bend grows with the cube of height, so the trunk base stays put. Three sine waves (slow sway, faster sway, top flutter above 55 % height) are phased by the tree's position so neighbours don't move in step. The top moves on an arc, so it dips as it leans.
+
+The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction, and the debug panel can change it. The wind clock wraps at 200π s so `sin` stays precise.
+
+The shadow pass draws trees without wind or grow, as in the old game.

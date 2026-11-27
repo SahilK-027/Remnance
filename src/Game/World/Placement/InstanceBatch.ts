@@ -6,6 +6,7 @@ export default class InstanceBatch {
   private readonly matrices: Float32Array; // 16 per instance
   private readonly slotOf: Int32Array; // instance to slot, -1 when unloaded
   private readonly instanceOf: Int32Array; // slot to instance
+  private readonly attributes: THREE.InstancedBufferAttribute[]; // one float per slot each
   private loadedCount: number;
   private dirty: boolean;
 
@@ -15,6 +16,7 @@ export default class InstanceBatch {
     geometry: THREE.BufferGeometry,
     material: THREE.Material | THREE.Material[],
     matrices: Float32Array,
+    attributeNames: readonly string[] = [],
   ) {
     const count = matrices.length / InstanceBatch.MATRIX_SIZE;
     this.matrices = matrices;
@@ -25,6 +27,14 @@ export default class InstanceBatch {
     this.mesh = new THREE.InstancedMesh(geometry, material, count);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
+    this.attributes = attributeNames.map((name) => {
+      const attribute = new THREE.InstancedBufferAttribute(
+        new Float32Array(count),
+        1,
+      );
+      geometry.setAttribute(name, attribute);
+      return attribute;
+    });
   }
 
   public get totalCount(): number {
@@ -41,6 +51,15 @@ export default class InstanceBatch {
 
   public instanceAt(slot: number): number {
     return this.instanceOf[slot] ?? 0;
+  }
+
+  public setValue(instance: number, attribute: number, value: number): void {
+    const slot = this.slotOf[instance] ?? -1;
+    const target = this.attributes[attribute];
+    if (slot === -1 || !target) return;
+
+    target.array[slot] = value;
+    this.dirty = true;
   }
 
   public load(instance: number): void {
@@ -62,6 +81,9 @@ export default class InstanceBatch {
     const lastInstance = this.instanceOf[lastSlot] ?? 0;
     if (slot !== lastSlot) {
       this.copyMatrix(lastInstance, slot);
+      for (const attribute of this.attributes) {
+        attribute.array[slot] = attribute.array[lastSlot] ?? 0;
+      }
       this.slotOf[lastInstance] = slot;
       this.instanceOf[slot] = lastInstance;
     }
@@ -79,6 +101,11 @@ export default class InstanceBatch {
     buffer.clearUpdateRanges();
     buffer.addUpdateRange(0, this.loadedCount * InstanceBatch.MATRIX_SIZE);
     buffer.needsUpdate = true;
+    for (const attribute of this.attributes) {
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0, this.loadedCount);
+      attribute.needsUpdate = true;
+    }
   }
 
   public destroy(): void {

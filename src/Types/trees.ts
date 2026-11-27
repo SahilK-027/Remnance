@@ -7,6 +7,7 @@ export interface TreeTypeConfig {
   readonly models: readonly [AssetId, AssetId, AssetId];
   readonly texture: AssetId | null;
   readonly leafEmitter: boolean;
+  readonly windStrengthMult: number;
 }
 
 export interface TreeStreamingConfig {
@@ -26,10 +27,23 @@ export interface TreeLevelsConfig {
   readonly cullMargin: number;
 }
 
+export interface TreeWindConfig {
+  readonly speed: number;
+  readonly direction: readonly [number, number];
+  readonly speedToAngle: number;
+  readonly timeWrap: number;
+}
+
+export interface TreeGrowConfig {
+  readonly fadeDrop: number;
+}
+
 export interface TreesConfig {
   readonly types: readonly TreeTypeConfig[];
   readonly streaming: TreeStreamingConfig;
   readonly levels: TreeLevelsConfig;
+  readonly wind: TreeWindConfig;
+  readonly grow: TreeGrowConfig;
   readonly leafAlphaTest: number;
 }
 
@@ -39,6 +53,19 @@ export interface TreesParams {
   near: number;
   far: number;
   cull: boolean;
+  windSpeed: number;
+}
+
+export interface TreeSharedUniforms {
+  readonly uGrowTime: THREE.IUniform<number>;
+  readonly uWindTime: THREE.IUniform<number>;
+  readonly uWindStrength: THREE.IUniform<number>;
+  readonly uWindDirection: THREE.IUniform<THREE.Vector2>;
+}
+
+export interface TreeShaderSetup {
+  readonly uniforms: TreeSharedUniforms;
+  readonly windStrengthMult: number | null; // null on levels that don't sway
 }
 
 export interface TreeModelSetup {
@@ -49,6 +76,7 @@ export interface TreeModelSetup {
 
 export interface TreeTypeSetup {
   readonly levels: readonly TreeModelSetup[]; // full, mid, far detail
+  readonly windStrengthMult: number;
 }
 
 export interface TreesSetup {

@@ -3,31 +3,39 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREES } from '../../../Config/trees';
 import leafCardNormal from '../../../Shaders/Patches/LeafCard/normal.glsl';
-import type { TreeModelSetup } from '../../../Types/trees';
+import growFragment from '../../../Shaders/Patches/TreeGrow/fragment.glsl';
+import growFragmentPars from '../../../Shaders/Patches/TreeGrow/fragmentPars.glsl';
+import growVertex from '../../../Shaders/Patches/TreeGrow/vertex.glsl';
+import growVertexPars from '../../../Shaders/Patches/TreeGrow/vertexPars.glsl';
+import windVertex from '../../../Shaders/Patches/TreeWind/vertex.glsl';
+import windVertexPars from '../../../Shaders/Patches/TreeWind/vertexPars.glsl';
+import type { TreeModelSetup, TreeShaderSetup } from '../../../Types/trees';
 
 export default class TreeModel {
   private static readonly LEAF_EMITTER_NAME = /^Leaves/i;
   private static readonly KEPT_ATTRIBUTES = ['position', 'normal', 'uv'];
-  private static readonly LEAF_CARD_CACHE_KEY = 'leaf-card';
 
   public readonly geometry: THREE.BufferGeometry;
   public readonly materials: THREE.MeshLambertMaterial[];
   public readonly halfHeight: number; // m at scale 1
   public readonly radius: number; // m at scale 1, widest horizontal half size
 
-  public constructor({ model, texture, leafEmitter }: TreeModelSetup) {
+  public constructor(
+    { model, texture, leafEmitter }: TreeModelSetup,
+    shader: TreeShaderSetup,
+  ) {
     const meshes = TreeModel.findMeshes(model, leafEmitter);
     const { sources, indices } = TreeModel.groupMaterials(meshes);
-
-    this.materials = sources.map((source) =>
-      TreeModel.createMaterial(source, texture),
-    );
     this.geometry = TreeModel.merge(meshes, indices);
 
     const size = new THREE.Vector3();
     this.geometry.boundingBox?.getSize(size);
     this.halfHeight = size.y / 2;
     this.radius = Math.max(size.x, size.z) / 2;
+
+    this.materials = sources.map((source) =>
+      TreeModel.createMaterial(source, texture, shader, this.halfHeight),
+    );
   }
 
   public destroy(): void {
@@ -63,29 +71,60 @@ export default class TreeModel {
   private static createMaterial(
     source: THREE.MeshStandardMaterial,
     texture: THREE.Texture | null,
+    shader: TreeShaderSetup,
+    halfHeight: number,
   ): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({
       map: texture ?? source.map,
       color: source.color,
       side: THREE.FrontSide,
     });
-    if (source.transparent || source.alphaTest > 0) {
+    const leafCard = source.transparent || source.alphaTest > 0;
+    if (leafCard) {
       material.alphaTest =
         source.alphaTest > 0 ? source.alphaTest : TREES.leafAlphaTest;
       material.side = THREE.DoubleSide;
-      TreeModel.applyLeafCard(material);
     }
+    TreeModel.patch(material, leafCard, shader, halfHeight);
     return material;
   }
 
-  private static applyLeafCard(material: THREE.Material): void {
+  private static patch(
+    material: THREE.Material,
+    leafCard: boolean,
+    { uniforms, windStrengthMult }: TreeShaderSetup,
+    halfHeight: number,
+  ): void {
+    const wind = windStrengthMult !== null;
     material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <normal_fragment_begin>',
-        `#include <normal_fragment_begin>\n${leafCardNormal}`,
-      );
+      Object.assign(shader.uniforms, uniforms, {
+        uTreeHalfHeight: { value: halfHeight },
+        uWindStrengthMult: { value: windStrengthMult ?? 0 },
+      });
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>\n${growVertexPars}\n${wind ? windVertexPars : ''}`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n${growVertex}\n${wind ? windVertex : ''}`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${growFragmentPars}`)
+        .replace(
+          '#include <alphatest_fragment>',
+          `#include <alphatest_fragment>\n${growFragment}`,
+        );
+      if (leafCard) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_begin>',
+          `#include <normal_fragment_begin>\n${leafCardNormal}`,
+        );
+      }
     };
-    material.customProgramCacheKey = () => TreeModel.LEAF_CARD_CACHE_KEY;
+    material.customProgramCacheKey = () =>
+      `tree_${String(leafCard)}_${String(wind)}`;
   }
 
   private static preparePart(mesh: THREE.Mesh): THREE.BufferGeometry {

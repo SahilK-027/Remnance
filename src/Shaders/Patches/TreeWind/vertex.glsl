@@ -1,0 +1,14 @@
+float normalizedH = clamp((transformed.y + uTreeHalfHeight) / (uTreeHalfHeight * 2.0), 0.0, 1.0);
+float bendCurve = normalizedH * normalizedH * normalizedH;
+float phase = instanceMatrix[3][0] * 1.6180339887 + instanceMatrix[3][2] * 2.3999632;
+float primary = sin(uWindTime * 0.52 + phase);
+float secondary = sin(uWindTime * 1.80 + phase * 1.37) * 0.28;
+float upperMask = max(0.0, (normalizedH - 0.55) * (1.0 / 0.45));
+float turbulence = sin(uWindTime * 6.00 + phase * 2.91) * 0.08 * upperMask;
+float swayAngle = (primary + secondary + turbulence) * uWindStrength * uWindStrengthMult * bendCurve;
+float distanceFromBase = normalizedH * uTreeHalfHeight * 2.0;
+float arcX = sin(swayAngle) * distanceFromBase;
+float arcY = (cos(swayAngle) - 1.0) * distanceFromBase;
+transformed.x += uWindDirection.x * arcX;
+transformed.z += uWindDirection.y * arcX;
+transformed.y += arcY;

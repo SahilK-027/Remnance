@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { TREES } from '../../../Config/trees';
 import type { PlacementSet } from '../../../Types/placement';
-import type { TreesParams, TreesSetup } from '../../../Types/trees';
+import type {
+  TreeSharedUniforms,
+  TreesParams,
+  TreesSetup,
+} from '../../../Types/trees';
 import InstanceBatch from '../Placement/InstanceBatch';
 import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
@@ -10,12 +14,20 @@ import TreeModel from './TreeModel';
 
 export default class Trees {
   private static readonly HIDDEN = -1;
+  private static readonly LONG_AGO = -1000; // s, grown and faded in at any grow time
+  private static readonly ATTRIBUTES = ['aSpawnT', 'aFadeInT', 'aFadeOutT'];
+  private static readonly SPAWN = 0;
+  private static readonly FADE_IN = 1;
+  private static readonly FADE_OUT = 2;
 
+  private readonly uniforms: TreeSharedUniforms;
   private readonly models: TreeModel[][]; // per type, per detail level
   private readonly batches: InstanceBatch[][]; // per type, per detail level
   private readonly clusters: TreeClusters;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
+  private readonly spawnTimes: Float32Array[]; // per type, grow clock at proximity load
+  private readonly pendingFades: number[]; // clusters with a level fading out
   private readonly frustum: THREE.Frustum;
   private readonly viewProjection: THREE.Matrix4;
   private readonly sphere: THREE.Sphere;
@@ -23,6 +35,9 @@ export default class Trees {
   private lastX: number;
   private lastZ: number;
   private hasUpdated: boolean;
+  private growTime: number; // s, never wrapped so spawn stamps stay valid
+  private windTime: number; // s, wrapped at TREES.wind.timeWrap
+  private warm: boolean; // false while the first pass fills the world, so nothing grows in
 
   public readonly params: TreesParams;
   public readonly group: THREE.Group;
@@ -32,9 +47,9 @@ export default class Trees {
       throw new Error('Tree placement and models have different type counts');
     }
 
-    this.models = types.map((type) =>
-      type.levels.map((level) => new TreeModel(level)),
-    );
+    this.params = Trees.defaultParams();
+    this.uniforms = Trees.createUniforms();
+    this.models = Trees.createModels(types, this.uniforms);
     this.batches = Trees.createBatches(this.models, placement);
     this.clusters = new TreeClusters(
       clusters.types[0] ?? new Float32Array(),
@@ -46,14 +61,18 @@ export default class Trees {
       TREES.streaming.cellSize,
     );
     this.loadedClusters = [];
+    this.spawnTimes = Trees.createSpawnTimes(placement);
+    this.pendingFades = [];
     this.frustum = new THREE.Frustum();
     this.viewProjection = new THREE.Matrix4();
     this.sphere = new THREE.Sphere();
-    this.params = Trees.defaultParams();
     this.radius = this.params.radiusGround;
     this.lastX = 0;
     this.lastZ = 0;
     this.hasUpdated = false;
+    this.growTime = 0;
+    this.windTime = 0;
+    this.warm = false;
     this.group = new THREE.Group();
 
     this.setMeshes();
@@ -93,14 +112,21 @@ export default class Trees {
     this.applyParams();
   }
 
-  public update(position: THREE.Vector3, camera: THREE.Camera): void {
+  public update(
+    position: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    this.updateClocks(delta);
     this.updateRadius(position.y);
     this.stream(position.x, position.z);
     this.updateTargets(position.x, position.z);
     this.cull(camera);
+    this.resolveFades();
     for (const levels of this.batches) {
       for (const batch of levels) batch.flush();
     }
+    this.warm = true;
   }
 
   public destroy(): void {
@@ -118,6 +144,11 @@ export default class Trees {
 
     this.clusters.loaded[cluster] = 1;
     this.loadedClusters.push(cluster);
+    const now = this.stampTime();
+    this.clusters.forEachMember(cluster, (type, instance) => {
+      const times = this.spawnTimes[type];
+      if (times) times[instance] = now;
+    });
   };
 
   private setMeshes(): void {
@@ -128,6 +159,19 @@ export default class Trees {
         this.group.add(batch.mesh);
       });
     }
+  }
+
+  private updateClocks(delta: number): void {
+    const { speedToAngle, timeWrap } = TREES.wind;
+    this.growTime += delta;
+    this.windTime = (this.windTime + delta) % timeWrap;
+    this.uniforms.uGrowTime.value = this.growTime;
+    this.uniforms.uWindTime.value = this.windTime;
+    this.uniforms.uWindStrength.value = this.params.windSpeed * speedToAngle;
+  }
+
+  private stampTime(): number {
+    return this.warm ? this.growTime : Trees.LONG_AGO;
   }
 
   private updateRadius(height: number): void {
@@ -228,15 +272,86 @@ export default class Trees {
   }
 
   private show(cluster: number, level: number): void {
-    const from = this.clusters.shown[cluster] ?? Trees.HIDDEN;
+    const { shown, fadeFrom, fadeEnd } = this.clusters;
+    const from = shown[cluster] ?? Trees.HIDDEN;
     if (from === level) return;
 
-    this.clusters.shown[cluster] = level;
+    shown[cluster] = level;
+    this.finishFade(cluster);
+    const crossFade = from !== Trees.HIDDEN && level !== Trees.HIDDEN;
+    const now = this.stampTime();
     this.clusters.forEachMember(cluster, (type, instance) => {
-      const levels = this.batches[type];
-      levels?.[from]?.unload(instance);
-      levels?.[level]?.load(instance);
+      const oldBatch = this.batches[type]?.[from];
+      const newBatch = this.batches[type]?.[level];
+      if (!crossFade) oldBatch?.unload(instance);
+      if (newBatch) this.loadTree(newBatch, type, instance);
+      if (!crossFade) return;
+      newBatch?.setValue(instance, Trees.FADE_IN, now);
+      oldBatch?.setValue(instance, Trees.FADE_OUT, now);
     });
+    if (!crossFade) return;
+
+    fadeFrom[cluster] = from;
+    fadeEnd[cluster] = now + TREES.grow.fadeDrop;
+    this.pendingFades.push(cluster);
+  }
+
+  private loadTree(batch: InstanceBatch, type: number, instance: number): void {
+    batch.load(instance);
+    batch.setValue(
+      instance,
+      Trees.SPAWN,
+      this.spawnTimes[type]?.[instance] ?? Trees.LONG_AGO,
+    );
+    batch.setValue(instance, Trees.FADE_IN, Trees.LONG_AGO);
+    batch.setValue(instance, Trees.FADE_OUT, Trees.LONG_AGO);
+  }
+
+  private finishFade(cluster: number): void {
+    const { shown, fadeFrom } = this.clusters;
+    const from = fadeFrom[cluster] ?? Trees.HIDDEN;
+    if (from === Trees.HIDDEN) return;
+
+    fadeFrom[cluster] = Trees.HIDDEN;
+    if (from === shown[cluster]) return;
+    this.clusters.forEachMember(cluster, (type, instance) => {
+      this.batches[type]?.[from]?.unload(instance);
+    });
+  }
+
+  private resolveFades(): void {
+    const { fadeFrom, fadeEnd } = this.clusters;
+    let kept = 0;
+    for (const cluster of this.pendingFades) {
+      if (fadeFrom[cluster] === Trees.HIDDEN) continue;
+      if (this.growTime >= (fadeEnd[cluster] ?? 0)) {
+        this.finishFade(cluster);
+      } else {
+        this.pendingFades[kept++] = cluster;
+      }
+    }
+    this.pendingFades.length = kept;
+  }
+
+  private static createModels(
+    types: TreesSetup['types'],
+    uniforms: TreeSharedUniforms,
+  ): TreeModel[][] {
+    return types.map((type) =>
+      type.levels.map(
+        (level, index) =>
+          new TreeModel(level, {
+            uniforms,
+            windStrengthMult: index === 0 ? type.windStrengthMult : null,
+          }),
+      ),
+    );
+  }
+
+  private static createSpawnTimes(placement: PlacementSet): Float32Array[] {
+    return placement.types.map(
+      (rows) => new Float32Array(rows.length / placement.fieldCount),
+    );
   }
 
   private static createBatches(
@@ -250,7 +365,13 @@ export default class Trees {
         Trees.firstLevel(levels).halfHeight,
       );
       return levels.map(
-        (model) => new InstanceBatch(model.geometry, model.materials, matrices),
+        (model) =>
+          new InstanceBatch(
+            model.geometry,
+            model.materials,
+            matrices,
+            Trees.ATTRIBUTES,
+          ),
       );
     });
   }
@@ -261,14 +382,25 @@ export default class Trees {
     return first;
   }
 
+  private static createUniforms(): TreeSharedUniforms {
+    const [x, z] = TREES.wind.direction;
+    return {
+      uGrowTime: { value: 0 },
+      uWindTime: { value: 0 },
+      uWindStrength: { value: 0 },
+      uWindDirection: { value: new THREE.Vector2(x, z) },
+    };
+  }
+
   private static defaultParams(): TreesParams {
-    const { streaming, levels } = TREES;
+    const { streaming, levels, wind } = TREES;
     return {
       radiusGround: streaming.radiusGround,
       radiusPeak: streaming.radiusPeak,
       near: levels.near,
       far: levels.far,
       cull: true,
+      windSpeed: wind.speed,
     };
   }
 }

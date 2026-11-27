@@ -6,26 +6,31 @@ export const TREES = {
       models: ['pineTreeModel', 'pineTreeLod1Model', 'pineTreeLod2Model'],
       texture: 'pineTreeTexture',
       leafEmitter: false,
+      windStrengthMult: 0.25, // sway share of the wind angle
     },
     {
       models: ['palmTreeModel', 'palmTreeLod1Model', 'palmTreeLod2Model'],
       texture: 'palmTreeTexture',
       leafEmitter: false,
+      windStrengthMult: 0.25,
     },
     {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
       texture: null,
       leafEmitter: true,
+      windStrengthMult: 0.35,
     },
     {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
       texture: null,
       leafEmitter: true,
+      windStrengthMult: 0.35,
     },
     {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
       texture: null,
       leafEmitter: true,
+      windStrengthMult: 0.35,
     },
   ],
   streaming: {
@@ -42,6 +47,15 @@ export const TREES = {
     far: 180, // m, far detail outside, mid detail between
     hysteresis: 12, // m past a boundary before a cluster switches back
     cullMargin: 8, // m a visible cluster's sphere grows by, so camera bob can't flicker it
+  },
+  wind: {
+    speed: 6, // m/s
+    direction: [-Math.SQRT1_2, Math.SQRT1_2], // x, z, normalised
+    speedToAngle: 0.025, // rad of sway per m/s
+    timeWrap: 200 * Math.PI, // s, keeps sin() precise; a multiple of every wave
+  },
+  grow: {
+    fadeDrop: 0.4, // s, the old level is removed once its 0.35 s fade ends
   },
   leafAlphaTest: 0.4, // for leaf cards whose model sets none
 } as const satisfies TreesConfig;

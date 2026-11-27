@@ -54,6 +54,7 @@ export default class World {
           texture: type.texture ? assets.get(type.texture) : null,
           leafEmitter: type.leafEmitter,
         })),
+        windStrengthMult: type.windStrengthMult,
       })),
       placement: parsePlacement(assets.get('treePlacement')),
       clusters: parsePlacement(assets.get('treeClusters')),
@@ -62,11 +63,15 @@ export default class World {
     this.events.emit('loaded');
   }
 
-  public update(focus: THREE.Vector3, camera: THREE.Camera): void {
+  public update(
+    focus: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
     this.lighting.update(focus);
     this.terrain?.update(focus);
     this.rocks?.update(focus);
-    this.trees?.update(focus, camera);
+    this.trees?.update(focus, camera, delta);
   }
 
   public destroy(): void {
