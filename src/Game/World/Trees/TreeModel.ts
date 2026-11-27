@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREES } from '../../../Config/trees';
 import leafCardNormal from '../../../Shaders/Patches/LeafCard/normal.glsl';
@@ -15,31 +16,13 @@ export default class TreeModel {
   public readonly radius: number; // m at scale 1, widest horizontal half size
 
   public constructor({ model, texture, leafEmitter }: TreeModelSetup) {
-    this.materials = [];
-    const materialIndices = new Map<string, number>();
-    const parts: THREE.BufferGeometry[] = [];
-    const partMaterials: number[] = [];
+    const meshes = TreeModel.findMeshes(model, leafEmitter);
+    const { sources, indices } = TreeModel.groupMaterials(meshes);
 
-    model.scene.updateWorldMatrix(true, true);
-    model.scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      if (leafEmitter && TreeModel.LEAF_EMITTER_NAME.test(child.name)) return;
-
-      const mesh = child as THREE.Mesh;
-      const source = mesh.material as THREE.MeshStandardMaterial;
-      const key = TreeModel.materialKey(source);
-      let index = materialIndices.get(key);
-      if (index === undefined) {
-        index = this.materials.length;
-        this.materials.push(TreeModel.createMaterial(source, texture));
-        materialIndices.set(key, index);
-      }
-      parts.push(TreeModel.preparePart(mesh));
-      partMaterials.push(index);
-    });
-
-    this.geometry = TreeModel.merge(parts, partMaterials);
-    for (const part of parts) part.dispose();
+    this.materials = sources.map((source) =>
+      TreeModel.createMaterial(source, texture),
+    );
+    this.geometry = TreeModel.merge(meshes, indices);
 
     const size = new THREE.Vector3();
     this.geometry.boundingBox?.getSize(size);
@@ -50,6 +33,25 @@ export default class TreeModel {
   public destroy(): void {
     this.geometry.dispose();
     for (const material of this.materials) material.dispose();
+  }
+
+  private static groupMaterials(meshes: readonly THREE.Mesh[]): {
+    sources: THREE.MeshStandardMaterial[];
+    indices: number[];
+  } {
+    const byKey = new Map<string, number>();
+    const sources: THREE.MeshStandardMaterial[] = [];
+    const indices = meshes.map((mesh) => {
+      const source = mesh.material as THREE.MeshStandardMaterial;
+      const key = TreeModel.materialKey(source);
+      let index = byKey.get(key);
+      if (index === undefined) {
+        index = sources.push(source) - 1;
+        byKey.set(key, index);
+      }
+      return index;
+    });
+    return { sources, indices };
   }
 
   private static materialKey(source: THREE.MeshStandardMaterial): string {
@@ -100,14 +102,27 @@ export default class TreeModel {
     return part;
   }
 
+  private static findMeshes(model: GLTF, leafEmitter: boolean): THREE.Mesh[] {
+    const meshes: THREE.Mesh[] = [];
+    model.scene.updateWorldMatrix(true, true);
+    model.scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      if (leafEmitter && TreeModel.LEAF_EMITTER_NAME.test(child.name)) return;
+      meshes.push(child as THREE.Mesh);
+    });
+    return meshes;
+  }
+
   private static merge(
-    parts: THREE.BufferGeometry[],
+    meshes: readonly THREE.Mesh[],
     partMaterials: readonly number[],
   ): THREE.BufferGeometry {
+    const parts = meshes.map((mesh) => TreeModel.preparePart(mesh));
     if (!parts.every((part) => part.hasAttribute('uv'))) {
       for (const part of parts) part.deleteAttribute('uv');
     }
     const merged = mergeGeometries(parts, true);
+    for (const part of parts) part.dispose();
 
     merged.groups.forEach((group, i) => {
       group.materialIndex = partMaterials[i] ?? 0;

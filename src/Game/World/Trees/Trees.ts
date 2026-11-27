@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TREES } from '../../../Config/trees';
+import type { PlacementSet } from '../../../Types/placement';
 import type { TreesParams, TreesSetup } from '../../../Types/trees';
 import InstanceBatch from '../Placement/InstanceBatch';
 import PointGrid from '../Placement/PointGrid';
@@ -34,21 +35,11 @@ export default class Trees {
     this.models = types.map((type) =>
       type.levels.map((level) => new TreeModel(level)),
     );
-    const fullDetail = this.models.map((levels) => Trees.firstLevel(levels));
-    this.batches = this.models.map((levels, type) => {
-      const matrices = placementMatrices(
-        placement.types[type] ?? new Float32Array(),
-        placement.fieldCount,
-        Trees.firstLevel(levels).halfHeight,
-      );
-      return levels.map(
-        (model) => new InstanceBatch(model.geometry, model.materials, matrices),
-      );
-    });
+    this.batches = Trees.createBatches(this.models, placement);
     this.clusters = new TreeClusters(
       clusters.types[0] ?? new Float32Array(),
       placement,
-      fullDetail,
+      this.models.map((levels) => Trees.firstLevel(levels)),
     );
     this.grid = new PointGrid(
       this.clusters.positions,
@@ -245,6 +236,22 @@ export default class Trees {
       const levels = this.batches[type];
       levels?.[from]?.unload(instance);
       levels?.[level]?.load(instance);
+    });
+  }
+
+  private static createBatches(
+    models: readonly (readonly TreeModel[])[],
+    placement: PlacementSet,
+  ): InstanceBatch[][] {
+    return models.map((levels, type) => {
+      const matrices = placementMatrices(
+        placement.types[type] ?? new Float32Array(),
+        placement.fieldCount,
+        Trees.firstLevel(levels).halfHeight,
+      );
+      return levels.map(
+        (model) => new InstanceBatch(model.geometry, model.materials, matrices),
+      );
     });
   }
 

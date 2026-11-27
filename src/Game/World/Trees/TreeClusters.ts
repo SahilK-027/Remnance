@@ -97,7 +97,7 @@ export default class TreeClusters {
     models: readonly TreeModel[],
   ): void {
     const { fieldCount } = placement;
-    for (let cluster = 0; cluster < this.count; cluster++) {
+    for (let cluster = 0; cluster < this.loaded.length; cluster++) {
       const centerX = this.positions[cluster * 2] ?? 0;
       const centerZ = this.positions[cluster * 2 + 1] ?? 0;
       let bottom = Infinity;

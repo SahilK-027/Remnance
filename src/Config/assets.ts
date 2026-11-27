@@ -36,43 +36,43 @@ export const ASSETS = {
   },
   pineTreeLod1Model: {
     kind: 'model',
-    path: '/assets/models/trees/pine_tree_lod_1.glb',
+    path: '/assets/models/trees/pine_tree_lod_01.glb',
   },
   pineTreeLod2Model: {
     kind: 'model',
-    path: '/assets/models/trees/pine_tree_lod_2.glb',
+    path: '/assets/models/trees/pine_tree_lod_02.glb',
   },
   palmTreeLod1Model: {
     kind: 'model',
-    path: '/assets/models/trees/palm_tree_lod_1.glb',
+    path: '/assets/models/trees/palm_tree_lod_01.glb',
   },
   palmTreeLod2Model: {
     kind: 'model',
-    path: '/assets/models/trees/palm_tree_lod_2.glb',
+    path: '/assets/models/trees/palm_tree_lod_02.glb',
   },
   birchTreeLod1Model: {
     kind: 'model',
-    path: '/assets/models/trees/birch_tree_lod_1.glb',
+    path: '/assets/models/trees/birch_tree_lod_01.glb',
   },
   birchTreeLod2Model: {
     kind: 'model',
-    path: '/assets/models/trees/birch_tree_lod_2.glb',
+    path: '/assets/models/trees/birch_tree_lod_02.glb',
   },
   appleTreeLod1Model: {
     kind: 'model',
-    path: '/assets/models/trees/apple_tree_lod_1.glb',
+    path: '/assets/models/trees/apple_tree_lod_01.glb',
   },
   appleTreeLod2Model: {
     kind: 'model',
-    path: '/assets/models/trees/apple_tree_lod_2.glb',
+    path: '/assets/models/trees/apple_tree_lod_02.glb',
   },
   cherryTreeLod1Model: {
     kind: 'model',
-    path: '/assets/models/trees/cherry_tree_lod_1.glb',
+    path: '/assets/models/trees/cherry_tree_lod_01.glb',
   },
   cherryTreeLod2Model: {
     kind: 'model',
-    path: '/assets/models/trees/cherry_tree_lod_2.glb',
+    path: '/assets/models/trees/cherry_tree_lod_02.glb',
   },
   pineTreeTexture: {
     kind: 'texture',
