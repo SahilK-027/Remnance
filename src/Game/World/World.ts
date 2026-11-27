@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { ROCKS } from '../../Config/rocks';
+import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
+import EventEmitter from '../Core/EventEmitter';
 import type Input from '../Core/Input';
 import type Physics from '../Physics/Physics';
 import Player from '../Player/Player';
@@ -16,6 +18,7 @@ export default class World {
   private readonly emptyFocus: THREE.Vector3; // camera and light target before the player exists
   private player: Player | null;
 
+  public readonly events: EventEmitter<WorldEvents>;
   public readonly scene: THREE.Scene;
   public readonly lighting: Lighting;
   public terrain: Terrain | null;
@@ -23,6 +26,7 @@ export default class World {
   public heightField: HeightField | null;
 
   public constructor() {
+    this.events = new EventEmitter();
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(World.SKY_COLOR);
     this.lighting = new Lighting(this.scene);
@@ -63,6 +67,7 @@ export default class World {
       model: assets.get('inyoModel'),
       spawn,
     });
+    this.events.emit('loaded');
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
@@ -81,5 +86,6 @@ export default class World {
     this.lighting.destroy();
     this.terrain?.destroy();
     this.rocks?.destroy();
+    this.events.destroy();
   }
 }

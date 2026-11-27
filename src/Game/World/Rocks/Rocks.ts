@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { ROCKS } from '../../../Config/rocks';
 import type { PlacementSet, ScatterType } from '../../../Types/placement';
-import type { RocksSetup } from '../../../Types/rocks';
+import type { RocksParams, RocksSetup } from '../../../Types/rocks';
 import type Physics from '../../Physics/Physics';
 import Scatter from '../Placement/Scatter';
+import RockMoss from './RockMoss';
 
 export default class Rocks {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
@@ -23,6 +24,8 @@ export default class Rocks {
   private colliderView: THREE.InstancedMesh[];
   private colliderMaterial: THREE.MeshBasicMaterial | null;
 
+  public readonly moss: RockMoss;
+  public readonly params: RocksParams;
   public readonly group: THREE.Group;
 
   public constructor({ models, texture, placement, physics }: RocksSetup) {
@@ -31,6 +34,8 @@ export default class Rocks {
     }
 
     this.physics = physics;
+    this.moss = new RockMoss();
+    this.params = Rocks.defaultParams();
     this.types = models.map((model, i) =>
       Rocks.createType(model, texture, placement, i),
     );
@@ -41,6 +46,7 @@ export default class Rocks {
     this.group = new THREE.Group();
 
     this.setMeshes();
+    this.setMoss();
     this.setColliders();
   }
 
@@ -52,8 +58,16 @@ export default class Rocks {
     return this.scatter.activeCount;
   }
 
-  public setActiveRadius(radius: number): void {
-    this.scatter.setActiveRadius(radius);
+  public applyParams(): void {
+    this.scatter.setActiveRadius(this.params.activeRadius);
+    this.moss.setParams(this.params.moss);
+  }
+
+  public resetParams(): void {
+    const defaults = Rocks.defaultParams();
+    this.params.activeRadius = defaults.activeRadius;
+    Object.assign(this.params.moss, defaults.moss);
+    this.applyParams();
   }
 
   public showColliders(show: boolean): void {
@@ -82,6 +96,10 @@ export default class Rocks {
       mesh.receiveShadow = true;
       this.group.add(mesh);
     }
+  }
+
+  private setMoss(): void {
+    for (const type of this.types) this.moss.apply(type.material);
   }
 
   private setColliders(): void {
@@ -147,6 +165,19 @@ export default class Rocks {
     this.colliderView = [];
     this.colliderMaterial?.dispose();
     this.colliderMaterial = null;
+  }
+
+  private static defaultParams(): RocksParams {
+    const { scatter, moss } = ROCKS;
+    return {
+      activeRadius: scatter.activeRadius,
+      moss: {
+        amount: moss.amount,
+        sharpness: moss.sharpness,
+        noiseScale: moss.noiseScale,
+        detailScale: moss.detailScale,
+      },
+    };
   }
 
   private static createShape(

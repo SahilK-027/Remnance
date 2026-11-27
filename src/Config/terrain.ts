@@ -15,4 +15,6 @@ export const TERRAIN = {
   color: 0x7a8f55,
   rockSlopeStart: 0.16, // 1 - normal.y
   rockSlopeEnd: 0.26, // 1 - normal.y
+  islandRadius: 450, // m, land extent
+  beachWidth: 55, // m, sand shelf inside the island radius
 } as const satisfies TerrainConfig;

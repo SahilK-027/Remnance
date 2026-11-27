@@ -1,31 +1,40 @@
 import type { FolderApi } from 'tweakpane';
-import { ROCKS } from '../../../../Config/rocks';
-import type World from '../../../World/World';
+import type Rocks from '../../../World/Rocks/Rocks';
 
-export function addRocksPanel(parent: FolderApi, world: World): void {
+export function addRocksPanel(parent: FolderApi, rocks: Rocks): void {
   const folder = parent.addFolder({ title: 'Rocks', expanded: false });
-  const state = {
-    activeRadius: ROCKS.scatter.activeRadius as number,
-    showColliders: false,
-  };
-  const counts = {
-    get total(): number {
-      return world.rocks?.totalCount ?? 0;
-    },
-    get active(): number {
-      return world.rocks?.activeCount ?? 0;
-    },
-  };
+  const view = { showColliders: false };
   const format = (value: number): string => value.toFixed(0);
+  const apply = (): void => {
+    rocks.applyParams();
+  };
 
   folder
-    .addBinding(state, 'activeRadius', { min: 30, max: 200, step: 5 })
-    .on('change', ({ value }) => {
-      world.rocks?.setActiveRadius(value);
-    });
-  folder.addBinding(state, 'showColliders').on('change', ({ value }) => {
-    world.rocks?.showColliders(value);
+    .addBinding(rocks.params, 'activeRadius', { min: 30, max: 200, step: 5 })
+    .on('change', apply);
+  folder.addBinding(view, 'showColliders').on('change', ({ value }) => {
+    rocks.showColliders(value);
   });
-  folder.addBinding(counts, 'total', { readonly: true, format });
-  folder.addBinding(counts, 'active', { readonly: true, format });
+  folder.addBinding(rocks, 'totalCount', { readonly: true, format });
+  folder.addBinding(rocks, 'activeCount', { readonly: true, format });
+
+  const moss = folder.addFolder({ title: 'Moss', expanded: false });
+  const { params } = rocks;
+  moss
+    .addBinding(params.moss, 'amount', { min: 0, max: 1, step: 0.01 })
+    .on('change', apply);
+  moss
+    .addBinding(params.moss, 'sharpness', { min: 0, max: 1, step: 0.01 })
+    .on('change', apply);
+  moss
+    .addBinding(params.moss, 'noiseScale', { min: 0.5, max: 8, step: 0.1 })
+    .on('change', apply);
+  moss
+    .addBinding(params.moss, 'detailScale', { min: 0.5, max: 6, step: 0.1 })
+    .on('change', apply);
+
+  folder.addButton({ title: 'Reset' }).on('click', () => {
+    rocks.resetParams();
+    folder.refresh();
+  });
 }

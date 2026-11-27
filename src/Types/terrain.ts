@@ -15,6 +15,8 @@ export interface TerrainConfig {
   readonly color: number;
   readonly rockSlopeStart: number;
   readonly rockSlopeEnd: number;
+  readonly islandRadius: number;
+  readonly beachWidth: number;
 }
 
 export interface TileBounds {

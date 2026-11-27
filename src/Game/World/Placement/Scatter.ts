@@ -60,6 +60,7 @@ export default class Scatter {
 
   public setActiveRadius(radius: number): void {
     this.activeRadius = radius;
+    this.hasUpdated = false;
   }
 
   public update(x: number, z: number): void {

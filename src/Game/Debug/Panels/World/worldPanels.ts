@@ -6,8 +6,12 @@ import { addTerrainPanel } from './terrainPanel';
 
 export function addWorldPanels(pane: FolderApi, world: World): void {
   const folder = pane.addFolder({ title: 'World', expanded: false });
+  const addLoadedPanels = (): void => {
+    if (world.terrain) addTerrainPanel(folder, world.terrain);
+    if (world.rocks) addRocksPanel(folder, world.rocks);
+  };
 
   addLightingPanel(folder, world.lighting);
-  addTerrainPanel(folder, world);
-  addRocksPanel(folder, world);
+  if (world.rocks) addLoadedPanels();
+  else world.events.on('loaded', addLoadedPanels);
 }

@@ -1,11 +1,11 @@
 import type { FolderApi } from 'tweakpane';
-import type World from '../../../World/World';
+import type Terrain from '../../../World/Terrain/Terrain';
 
-export function addTerrainPanel(parent: FolderApi, world: World): void {
+export function addTerrainPanel(parent: FolderApi, terrain: Terrain): void {
   const folder = parent.addFolder({ title: 'Terrain', expanded: false });
   const state = { lodTint: false };
 
   folder.addBinding(state, 'lodTint').on('change', ({ value }) => {
-    world.terrain?.setDebugTint(value);
+    terrain.setDebugTint(value);
   });
 }

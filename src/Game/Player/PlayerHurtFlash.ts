@@ -1,13 +1,9 @@
 import * as THREE from 'three';
 import { PLAYER } from '../../Config/player';
+import fragment from '../../Shaders/Patches/HurtFlash/fragment.glsl';
+import fragmentPars from '../../Shaders/Patches/HurtFlash/fragmentPars.glsl';
 
 export default class PlayerHurtFlash {
-  private static readonly FRAGMENT = `#include <opaque_fragment>
-  if (uHurt > 0.001) {
-    float hurtRim = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.0);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, uHurtColor * (0.8 + 0.7 * hurtRim), uHurt);
-  }`;
-
   private readonly amount: THREE.IUniform<number>;
   private readonly color: THREE.IUniform<THREE.Color>;
 
@@ -33,11 +29,11 @@ export default class PlayerHurtFlash {
       shader.uniforms.uHurt = this.amount;
       shader.uniforms.uHurtColor = this.color;
       shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', `${fragmentPars}\nvoid main() {`)
         .replace(
-          'void main() {',
-          'uniform float uHurt;\nuniform vec3 uHurtColor;\nvoid main() {',
-        )
-        .replace('#include <opaque_fragment>', PlayerHurtFlash.FRAGMENT);
+          '#include <opaque_fragment>',
+          `#include <opaque_fragment>\n${fragment}`,
+        );
     };
     material.customProgramCacheKey = () => 'hurt';
   }

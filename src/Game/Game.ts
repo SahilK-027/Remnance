@@ -12,7 +12,7 @@ import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
 import Physics from './Physics/Physics';
 import Save from './Save/Save';
-import Blackout from './UI/Blackout';
+import Blackout from './UI/Blackout/Blackout';
 import World from './World/World';
 
 export default class Game {
