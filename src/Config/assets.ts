@@ -34,6 +34,46 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/trees/cherry_tree.glb',
   },
+  pineTreeLod1Model: {
+    kind: 'model',
+    path: '/assets/models/trees/pine_tree_lod_1.glb',
+  },
+  pineTreeLod2Model: {
+    kind: 'model',
+    path: '/assets/models/trees/pine_tree_lod_2.glb',
+  },
+  palmTreeLod1Model: {
+    kind: 'model',
+    path: '/assets/models/trees/palm_tree_lod_1.glb',
+  },
+  palmTreeLod2Model: {
+    kind: 'model',
+    path: '/assets/models/trees/palm_tree_lod_2.glb',
+  },
+  birchTreeLod1Model: {
+    kind: 'model',
+    path: '/assets/models/trees/birch_tree_lod_1.glb',
+  },
+  birchTreeLod2Model: {
+    kind: 'model',
+    path: '/assets/models/trees/birch_tree_lod_2.glb',
+  },
+  appleTreeLod1Model: {
+    kind: 'model',
+    path: '/assets/models/trees/apple_tree_lod_1.glb',
+  },
+  appleTreeLod2Model: {
+    kind: 'model',
+    path: '/assets/models/trees/apple_tree_lod_2.glb',
+  },
+  cherryTreeLod1Model: {
+    kind: 'model',
+    path: '/assets/models/trees/cherry_tree_lod_1.glb',
+  },
+  cherryTreeLod2Model: {
+    kind: 'model',
+    path: '/assets/models/trees/cherry_tree_lod_2.glb',
+  },
   pineTreeTexture: {
     kind: 'texture',
     path: '/assets/textures/trees/pine_tree_spring_albedo.webp',
@@ -63,6 +103,16 @@ export const START_ASSETS: readonly AssetId[] = [
   'birchTreeModel',
   'appleTreeModel',
   'cherryTreeModel',
+  'pineTreeLod1Model',
+  'pineTreeLod2Model',
+  'palmTreeLod1Model',
+  'palmTreeLod2Model',
+  'birchTreeLod1Model',
+  'birchTreeLod2Model',
+  'appleTreeLod1Model',
+  'appleTreeLod2Model',
+  'cherryTreeLod1Model',
+  'cherryTreeLod2Model',
   'pineTreeTexture',
   'palmTreeTexture',
   'treePlacement',

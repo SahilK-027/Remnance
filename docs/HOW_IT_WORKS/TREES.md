@@ -5,9 +5,11 @@
 > [!NOTE]
 > - **Merged model with material groups**
 > - **Cluster streaming**
+> - **Distance detail levels with hysteresis**
+> - **Per-cluster frustum culling**
 > - **Leaf cards lit as one mass**
 
-`World/Trees/Trees.ts` draws the 2,313 trees placed by the old game (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry.
+`World/Trees/Trees.ts` draws the 2,313 trees placed by the old game (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
 ## 1. One geometry per species
 
@@ -26,9 +28,9 @@ Pine and palm use their spring colour texture instead of the model's map. The ot
 
 ## 2. Cluster streaming
 
-The old game grew trees in groves, and loads them a grove at a time: a cluster loads when its centre is within 240 m of Inyo and unloads past √(240² + 20²) m. All trees of a cluster come and go together, so a grove never shows half its trees.
+The old game grew trees in groves, and loads them a grove at a time: a cluster loads when its centre is within the load radius of Inyo and unloads past √(radius² + 20²) m. All trees of a cluster come and go together, so a grove never shows half its trees.
 
-Clusters sit in a `PointGrid` of 250 m cells, the same packed grid rocks use. Each cluster's trees are packed the same way: `memberStart[cluster]` says where its (type, instance) list begins. Loading a cluster loads each member into its species' `InstanceBatch`.
+Clusters sit in a `PointGrid` of 250 m cells, the same packed grid rocks use. `TreeClusters` packs each cluster's trees the same way: `memberStart[cluster]` says where its (type, instance) list begins.
 
 Loaded clusters are kept in a list. The unload pass walks only that list and compacts it in place.
 
@@ -37,11 +39,34 @@ loaded: [4 9 12 30]   9 is too far
 →       [4 12 30]
 ```
 
-The pass runs after Inyo moves 0.5 m: about 26 µs while walking, 0.9 ms for the first load at spawn (825 trees).
+The load radius grows with height, so a climber or glider sees the far forest: 240 m on the ground, 500 m once Inyo is 18 m up, starting at 3 m. It snaps to 20 m steps and moves only after the wanted radius is a full step away. Inyo bobs in water every frame; without the gap a whole ring of clusters would load and unload with each bob.
 
-For now every loaded tree is drawn at full detail. The distance levels (90 m, 180 m) and per-cluster camera culling are the next step.
+The load pass runs after Inyo moves 0.5 m or the radius changes.
 
-## 3. Leaf cards
+## 3. Detail levels
+
+Each species has three models: full, mid and far detail. Each level is its own `InstanceBatch` over the same instance matrices, so a tree moves between levels by unloading from one batch and loading into another. Only full detail casts shadows.
+
+A cluster's level comes from its centre's distance: full inside 90 m, far past 180 m, mid between. To switch back, a cluster must pass the boundary by 12 m:
+
+```
+going out:  full → mid at 102 m
+coming in:  mid → full at 78 m
+```
+
+The level is placed at the full detail model's height, as the old game did, so the three models stand on the same ground.
+
+The old game cross-faded between levels. That fade comes with the grow-in shader (step 4); until then the swap is instant.
+
+## 4. Culling
+
+Three.js tests one bounding sphere per instanced mesh, which for scattered trees is the whole island. Instead each cluster gets its own sphere, built once from its trees: their spread around the centre plus their crowns, and from the lowest ground to the highest top, plus 2 m.
+
+Every frame, after the camera moves (CLIENT_ARCHITECTURE, the frame), each loaded cluster is tested against the camera frustum. Off screen, its trees leave every batch; on screen, they go to their distance level. A cluster already on screen is tested with a sphere 8 m larger, so camera bob on the frustum edge cannot flicker it.
+
+At spawn, looking one way: 1,084 trees in range, 357 drawn, about 1.2 ms for the first frame and 45 µs per frame after.
+
+## 5. Leaf cards
 
 Leaf cards are flat quads with a cut-out texture, drawn from both sides. Three flips the normal on the back face, so a card turned away from the sun was lit by the dark ground half of the sky light and went black next to its neighbours.
 

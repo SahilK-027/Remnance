@@ -49,9 +49,11 @@ export default class World {
 
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
-        model: assets.get(type.model),
-        texture: type.texture ? assets.get(type.texture) : null,
-        leafEmitter: type.leafEmitter,
+        levels: type.models.map((model) => ({
+          model: assets.get(model),
+          texture: type.texture ? assets.get(type.texture) : null,
+          leafEmitter: type.leafEmitter,
+        })),
       })),
       placement: parsePlacement(assets.get('treePlacement')),
       clusters: parsePlacement(assets.get('treeClusters')),
@@ -60,11 +62,11 @@ export default class World {
     this.events.emit('loaded');
   }
 
-  public update(focus: THREE.Vector3): void {
+  public update(focus: THREE.Vector3, camera: THREE.Camera): void {
     this.lighting.update(focus);
     this.terrain?.update(focus);
     this.rocks?.update(focus);
-    this.trees?.update(focus);
+    this.trees?.update(focus, camera);
   }
 
   public destroy(): void {

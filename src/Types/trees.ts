@@ -4,26 +4,41 @@ import type { AssetId } from './assets';
 import type { PlacementSet } from './placement';
 
 export interface TreeTypeConfig {
-  readonly model: AssetId;
+  readonly models: readonly [AssetId, AssetId, AssetId];
   readonly texture: AssetId | null;
   readonly leafEmitter: boolean;
 }
 
 export interface TreeStreamingConfig {
-  readonly activeRadius: number;
+  readonly radiusGround: number;
+  readonly radiusPeak: number;
+  readonly revealHeight: readonly [number, number];
+  readonly radiusStep: number;
   readonly unloadMargin: number;
   readonly minMove: number;
   readonly cellSize: number;
 }
 
+export interface TreeLevelsConfig {
+  readonly near: number;
+  readonly far: number;
+  readonly hysteresis: number;
+  readonly cullMargin: number;
+}
+
 export interface TreesConfig {
   readonly types: readonly TreeTypeConfig[];
   readonly streaming: TreeStreamingConfig;
+  readonly levels: TreeLevelsConfig;
   readonly leafAlphaTest: number;
 }
 
 export interface TreesParams {
-  activeRadius: number;
+  radiusGround: number;
+  radiusPeak: number;
+  near: number;
+  far: number;
+  cull: boolean;
 }
 
 export interface TreeModelSetup {
@@ -32,8 +47,12 @@ export interface TreeModelSetup {
   readonly leafEmitter: boolean;
 }
 
+export interface TreeTypeSetup {
+  readonly levels: readonly TreeModelSetup[]; // full, mid, far detail
+}
+
 export interface TreesSetup {
-  readonly types: readonly TreeModelSetup[];
+  readonly types: readonly TreeTypeSetup[];
   readonly placement: PlacementSet;
   readonly clusters: PlacementSet;
 }

@@ -66,6 +66,7 @@ export default class Camera {
     this.instance.position.setFromSpherical(this.offset).add(this.target);
     if (heightField) this.liftAboveGround(heightField);
     this.instance.lookAt(this.target);
+    this.instance.updateMatrixWorld();
   }
 
   public resize(width: number, height: number): void {

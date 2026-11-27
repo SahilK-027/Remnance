@@ -4,14 +4,28 @@ import type Trees from '../../../World/Trees/Trees';
 export function addTreesPanel(parent: FolderApi, trees: Trees): void {
   const folder = parent.addFolder({ title: 'Trees', expanded: false });
   const format = (value: number): string => value.toFixed(0);
+  const apply = (): void => {
+    trees.applyParams();
+  };
+  const { params } = trees;
 
-  folder
-    .addBinding(trees.params, 'activeRadius', { min: 40, max: 500, step: 10 })
-    .on('change', () => {
-      trees.applyParams();
-    });
+  const loading = folder.addFolder({ title: 'Loading', expanded: false });
+  loading
+    .addBinding(params, 'radiusGround', { min: 40, max: 500, step: 10 })
+    .on('change', apply);
+  loading
+    .addBinding(params, 'radiusPeak', { min: 40, max: 600, step: 10 })
+    .on('change', apply);
+  loading.addBinding(trees, 'loadRadius', { readonly: true, format });
+  loading.addBinding(trees, 'loadedClusterCount', { readonly: true, format });
+
+  const detail = folder.addFolder({ title: 'Detail', expanded: false });
+  detail.addBinding(params, 'near', { min: 20, max: 300, step: 5 });
+  detail.addBinding(params, 'far', { min: 40, max: 500, step: 5 });
+  detail.addBinding(params, 'cull');
+
   folder.addBinding(trees, 'totalCount', { readonly: true, format });
-  folder.addBinding(trees, 'activeCount', { readonly: true, format });
+  folder.addBinding(trees, 'drawnCount', { readonly: true, format });
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     trees.resetParams();

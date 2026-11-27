@@ -1,24 +1,24 @@
 import * as THREE from 'three';
 import { TREES } from '../../../Config/trees';
-import type { PlacementSet } from '../../../Types/placement';
 import type { TreesParams, TreesSetup } from '../../../Types/trees';
 import InstanceBatch from '../Placement/InstanceBatch';
 import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
+import TreeClusters from './TreeClusters';
 import TreeModel from './TreeModel';
 
 export default class Trees {
-  private static readonly CLUSTER_FIELD = 5;
+  private static readonly HIDDEN = -1;
 
-  private readonly models: TreeModel[];
-  private readonly batches: InstanceBatch[];
-  private readonly clusterPositions: Float32Array; // centre x, z per cluster
-  private readonly memberStart: Uint32Array; // first member of each cluster, plus one end
-  private readonly memberType: Uint8Array;
-  private readonly memberInstance: Uint32Array;
-  private readonly clusterLoaded: Uint8Array;
-  private readonly loadedClusters: number[];
+  private readonly models: TreeModel[][]; // per type, per detail level
+  private readonly batches: InstanceBatch[][]; // per type, per detail level
+  private readonly clusters: TreeClusters;
   private readonly grid: PointGrid;
+  private readonly loadedClusters: number[];
+  private readonly frustum: THREE.Frustum;
+  private readonly viewProjection: THREE.Matrix4;
+  private readonly sphere: THREE.Sphere;
+  private radius: number; // m, current load radius
   private lastX: number;
   private lastZ: number;
   private hasUpdated: boolean;
@@ -31,46 +31,69 @@ export default class Trees {
       throw new Error('Tree placement and models have different type counts');
     }
 
-    this.models = types.map((type) => new TreeModel(type));
-    this.batches = this.models.map(
-      (model, i) =>
-        new InstanceBatch(
-          model.geometry,
-          model.materials,
-          placementMatrices(
-            placement.types[i] ?? new Float32Array(),
-            placement.fieldCount,
-            model.halfHeight,
-          ),
-        ),
+    this.models = types.map((type) =>
+      type.levels.map((level) => new TreeModel(level)),
     );
-    this.clusterPositions = clusters.types[0] ?? new Float32Array();
-    const clusterCount = this.clusterPositions.length / 2;
-    this.memberStart = new Uint32Array(clusterCount + 1);
-    this.memberType = new Uint8Array(this.totalCount);
-    this.memberInstance = new Uint32Array(this.totalCount);
-    this.clusterLoaded = new Uint8Array(clusterCount);
+    const fullDetail = this.models.map((levels) => Trees.firstLevel(levels));
+    this.batches = this.models.map((levels, type) => {
+      const matrices = placementMatrices(
+        placement.types[type] ?? new Float32Array(),
+        placement.fieldCount,
+        Trees.firstLevel(levels).halfHeight,
+      );
+      return levels.map(
+        (model) => new InstanceBatch(model.geometry, model.materials, matrices),
+      );
+    });
+    this.clusters = new TreeClusters(
+      clusters.types[0] ?? new Float32Array(),
+      placement,
+      fullDetail,
+    );
+    this.grid = new PointGrid(
+      this.clusters.positions,
+      TREES.streaming.cellSize,
+    );
     this.loadedClusters = [];
-    this.grid = new PointGrid(this.clusterPositions, TREES.streaming.cellSize);
+    this.frustum = new THREE.Frustum();
+    this.viewProjection = new THREE.Matrix4();
+    this.sphere = new THREE.Sphere();
+    this.params = Trees.defaultParams();
+    this.radius = this.params.radiusGround;
     this.lastX = 0;
     this.lastZ = 0;
     this.hasUpdated = false;
-    this.params = Trees.defaultParams();
     this.group = new THREE.Group();
 
-    this.setMembers(placement);
     this.setMeshes();
   }
 
   public get totalCount(): number {
-    return this.batches.reduce((sum, batch) => sum + batch.totalCount, 0);
+    return this.batches.reduce(
+      (sum, levels) => sum + Trees.firstLevel(levels).totalCount,
+      0,
+    );
   }
 
-  public get activeCount(): number {
-    return this.batches.reduce((sum, batch) => sum + batch.activeCount, 0);
+  public get drawnCount(): number {
+    return this.batches.reduce(
+      (sum, levels) =>
+        sum +
+        levels.reduce((levelSum, batch) => levelSum + batch.activeCount, 0),
+      0,
+    );
+  }
+
+  public get loadedClusterCount(): number {
+    return this.loadedClusters.length;
+  }
+
+  public get loadRadius(): number {
+    return this.radius;
   }
 
   public applyParams(): void {
+    this.radius = this.params.radiusGround;
     this.hasUpdated = false;
   }
 
@@ -79,8 +102,61 @@ export default class Trees {
     this.applyParams();
   }
 
-  public update(position: THREE.Vector3): void {
-    const { x, z } = position;
+  public update(position: THREE.Vector3, camera: THREE.Camera): void {
+    this.updateRadius(position.y);
+    this.stream(position.x, position.z);
+    this.updateTargets(position.x, position.z);
+    this.cull(camera);
+    for (const levels of this.batches) {
+      for (const batch of levels) batch.flush();
+    }
+  }
+
+  public destroy(): void {
+    for (const levels of this.batches) {
+      for (const batch of levels) batch.destroy();
+    }
+    for (const levels of this.models) {
+      for (const model of levels) model.destroy();
+    }
+    this.group.removeFromParent();
+  }
+
+  private readonly loadCluster = (cluster: number): void => {
+    if (this.clusters.loaded[cluster]) return;
+
+    this.clusters.loaded[cluster] = 1;
+    this.loadedClusters.push(cluster);
+  };
+
+  private setMeshes(): void {
+    for (const levels of this.batches) {
+      levels.forEach((batch, level) => {
+        batch.mesh.castShadow = level === 0;
+        batch.mesh.receiveShadow = false;
+        this.group.add(batch.mesh);
+      });
+    }
+  }
+
+  private updateRadius(height: number): void {
+    const { radiusGround, radiusPeak } = this.params;
+    const { revealHeight, radiusStep } = TREES.streaming;
+    const share = THREE.MathUtils.clamp(
+      (height - revealHeight[0]) / (revealHeight[1] - revealHeight[0]),
+      0,
+      1,
+    );
+    const wanted = THREE.MathUtils.lerp(radiusGround, radiusPeak, share);
+    if (Math.abs(wanted - this.radius) < radiusStep) return;
+
+    const snapped = Math.round(wanted / radiusStep) * radiusStep;
+    if (snapped === this.radius) return;
+    this.radius = snapped;
+    this.hasUpdated = false;
+  }
+
+  private stream(x: number, z: number): void {
     const moveX = x - this.lastX;
     const moveZ = z - this.lastZ;
     const { minMove } = TREES.streaming;
@@ -92,75 +168,20 @@ export default class Trees {
     this.lastZ = z;
 
     this.unloadFar(x, z);
-    this.grid.forEachNear(x, z, this.params.activeRadius, this.loadCluster);
-    for (const batch of this.batches) batch.flush();
-  }
-
-  public destroy(): void {
-    for (const batch of this.batches) batch.destroy();
-    for (const model of this.models) model.destroy();
-    this.group.removeFromParent();
-  }
-
-  private readonly loadCluster = (cluster: number): void => {
-    if (this.clusterLoaded[cluster]) return;
-
-    this.clusterLoaded[cluster] = 1;
-    this.loadedClusters.push(cluster);
-    this.forEachMember(cluster, (batch, instance) => {
-      batch.load(instance);
-    });
-  };
-
-  private setMembers(placement: PlacementSet): void {
-    const { fieldCount } = placement;
-    const clusterOf = (type: number, instance: number): number =>
-      placement.types[type]?.[instance * fieldCount + Trees.CLUSTER_FIELD] ?? 0;
-
-    this.batches.forEach((batch, type) => {
-      for (let instance = 0; instance < batch.totalCount; instance++) {
-        const cluster = clusterOf(type, instance);
-        this.memberStart[cluster + 1] =
-          (this.memberStart[cluster + 1] ?? 0) + 1;
-      }
-    });
-    for (let cluster = 1; cluster < this.memberStart.length; cluster++) {
-      this.memberStart[cluster] =
-        (this.memberStart[cluster] ?? 0) + (this.memberStart[cluster - 1] ?? 0);
-    }
-    const fill = this.memberStart.slice(0, -1);
-    this.batches.forEach((batch, type) => {
-      for (let instance = 0; instance < batch.totalCount; instance++) {
-        const cluster = clusterOf(type, instance);
-        const member = fill[cluster] ?? 0;
-        this.memberType[member] = type;
-        this.memberInstance[member] = instance;
-        fill[cluster] = member + 1;
-      }
-    });
-  }
-
-  private setMeshes(): void {
-    for (const batch of this.batches) {
-      batch.mesh.castShadow = true;
-      batch.mesh.receiveShadow = false;
-      this.group.add(batch.mesh);
-    }
+    this.grid.forEachNear(x, z, this.radius, this.loadCluster);
   }
 
   private unloadFar(x: number, z: number): void {
-    const { activeRadius } = this.params;
     const { unloadMargin } = TREES.streaming;
-    const unloadSq = activeRadius * activeRadius + unloadMargin * unloadMargin;
+    const unloadSq = this.radius * this.radius + unloadMargin * unloadMargin;
+    const { positions, loaded } = this.clusters;
     let kept = 0;
     for (const cluster of this.loadedClusters) {
-      const dx = (this.clusterPositions[cluster * 2] ?? 0) - x;
-      const dz = (this.clusterPositions[cluster * 2 + 1] ?? 0) - z;
+      const dx = (positions[cluster * 2] ?? 0) - x;
+      const dz = (positions[cluster * 2 + 1] ?? 0) - z;
       if (dx * dx + dz * dz > unloadSq) {
-        this.clusterLoaded[cluster] = 0;
-        this.forEachMember(cluster, (batch, instance) => {
-          batch.unload(instance);
-        });
+        loaded[cluster] = 0;
+        this.show(cluster, Trees.HIDDEN);
       } else {
         this.loadedClusters[kept++] = cluster;
       }
@@ -168,18 +189,79 @@ export default class Trees {
     this.loadedClusters.length = kept;
   }
 
-  private forEachMember(
-    cluster: number,
-    visit: (batch: InstanceBatch, instance: number) => void,
-  ): void {
-    const end = this.memberStart[cluster + 1] ?? 0;
-    for (let member = this.memberStart[cluster] ?? 0; member < end; member++) {
-      const batch = this.batches[this.memberType[member] ?? 0];
-      if (batch) visit(batch, this.memberInstance[member] ?? 0);
+  private updateTargets(x: number, z: number): void {
+    const { positions, target } = this.clusters;
+    for (const cluster of this.loadedClusters) {
+      const dx = (positions[cluster * 2] ?? 0) - x;
+      const dz = (positions[cluster * 2 + 1] ?? 0) - z;
+      target[cluster] = this.levelAt(dx * dx + dz * dz, target[cluster] ?? 0);
     }
   }
 
+  private levelAt(distanceSq: number, current: number): number {
+    const { near, far } = this.params;
+    const { hysteresis } = TREES.levels;
+    const nearEdge = current >= 1 ? near - hysteresis : near + hysteresis;
+    const farEdge = current >= 2 ? far - hysteresis : far + hysteresis;
+    if (distanceSq >= farEdge * farEdge) return 2;
+    if (distanceSq >= nearEdge * nearEdge) return 1;
+    return 0;
+  }
+
+  private cull(camera: THREE.Camera): void {
+    const { positions, sphereY, sphereRadius, target, shown } = this.clusters;
+    if (!this.params.cull) {
+      for (const cluster of this.loadedClusters) {
+        this.show(cluster, target[cluster] ?? 0);
+      }
+      return;
+    }
+
+    this.viewProjection
+      .copy(camera.matrixWorld)
+      .invert()
+      .premultiply(camera.projectionMatrix);
+    this.frustum.setFromProjectionMatrix(this.viewProjection);
+    for (const cluster of this.loadedClusters) {
+      const visible = shown[cluster] !== Trees.HIDDEN;
+      this.sphere.center.set(
+        positions[cluster * 2] ?? 0,
+        sphereY[cluster] ?? 0,
+        positions[cluster * 2 + 1] ?? 0,
+      );
+      this.sphere.radius =
+        (sphereRadius[cluster] ?? 0) + (visible ? TREES.levels.cullMargin : 0);
+      const inView = this.frustum.intersectsSphere(this.sphere);
+      this.show(cluster, inView ? (target[cluster] ?? 0) : Trees.HIDDEN);
+    }
+  }
+
+  private show(cluster: number, level: number): void {
+    const from = this.clusters.shown[cluster] ?? Trees.HIDDEN;
+    if (from === level) return;
+
+    this.clusters.shown[cluster] = level;
+    this.clusters.forEachMember(cluster, (type, instance) => {
+      const levels = this.batches[type];
+      levels?.[from]?.unload(instance);
+      levels?.[level]?.load(instance);
+    });
+  }
+
+  private static firstLevel<T>(levels: readonly T[]): T {
+    const first = levels[0];
+    if (first === undefined) throw new Error('Tree type has no models');
+    return first;
+  }
+
   private static defaultParams(): TreesParams {
-    return { activeRadius: TREES.streaming.activeRadius };
+    const { streaming, levels } = TREES;
+    return {
+      radiusGround: streaming.radiusGround,
+      radiusPeak: streaming.radiusPeak,
+      near: levels.near,
+      far: levels.far,
+      cull: true,
+    };
   }
 }
