@@ -50,6 +50,7 @@ export default class World {
       ROCKS.models.map((id) => assets.get(id)),
       assets.get('rockTexture'),
       parsePlacement(assets.get('rockPlacement')),
+      physics,
     );
     this.scene.add(this.rocks.group);
 

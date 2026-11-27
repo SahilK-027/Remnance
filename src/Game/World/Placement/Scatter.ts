@@ -15,7 +15,9 @@ interface ScatterSlots {
 export default class Scatter {
   private static readonly MATRIX_SIZE = 16;
 
-  private readonly config: ScatterConfig;
+  private activeRadius: number; // m
+  private readonly unloadMargin: number; // m
+  private readonly minMove: number; // m
   private readonly slots: ScatterSlots[];
   private readonly cellSize: number; // m
   private readonly cellsPerAxis: number;
@@ -29,7 +31,9 @@ export default class Scatter {
   public readonly meshes: THREE.InstancedMesh[];
 
   public constructor(types: readonly ScatterType[], config: ScatterConfig) {
-    this.config = config;
+    this.activeRadius = config.activeRadius;
+    this.unloadMargin = config.unloadMargin;
+    this.minMove = config.minMove;
     this.cellSize = Math.round(config.activeRadius * 0.5);
     this.cellsPerAxis = Math.ceil(TERRAIN.width / this.cellSize) + 1;
     this.lastX = 0;
@@ -64,7 +68,7 @@ export default class Scatter {
   public update(x: number, z: number): void {
     const moveX = x - this.lastX;
     const moveZ = z - this.lastZ;
-    const minMove = this.config.minMove;
+    const minMove = this.minMove;
     if (this.hasUpdated && moveX * moveX + moveZ * moveZ < minMove * minMove) {
       return;
     }
@@ -75,6 +79,18 @@ export default class Scatter {
     this.unloadFar(x, z);
     this.loadNear(x, z);
     this.flush();
+  }
+
+  public get totalCount(): number {
+    return this.slots.reduce((sum, slots) => sum + slots.slotOf.length, 0);
+  }
+
+  public get activeCount(): number {
+    return this.slots.reduce((sum, slots) => sum + slots.activeCount, 0);
+  }
+
+  public setActiveRadius(radius: number): void {
+    this.activeRadius = radius;
   }
 
   public destroy(): void {
@@ -128,7 +144,7 @@ export default class Scatter {
   }
 
   private unloadFar(x: number, z: number): void {
-    const { activeRadius, unloadMargin } = this.config;
+    const { activeRadius, unloadMargin } = this;
     const unloadSq = activeRadius * activeRadius + unloadMargin * unloadMargin;
     for (const slots of this.slots) {
       let slot = 0;
@@ -146,7 +162,7 @@ export default class Scatter {
   }
 
   private loadNear(x: number, z: number): void {
-    const { activeRadius } = this.config;
+    const { activeRadius } = this;
     const activeSq = activeRadius * activeRadius;
     const range = Math.ceil(activeRadius / this.cellSize) + 1;
     const playerCol = this.cellIndex(x);

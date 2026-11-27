@@ -1,8 +1,8 @@
-import type { Pane } from 'tweakpane';
+import type { FolderApi } from 'tweakpane';
 import type Lighting from '../../../World/Lighting';
 
-export function addLightingPanel(pane: Pane, lighting: Lighting): void {
-  const folder = pane.addFolder({ title: 'Lighting', expanded: false });
+export function addLightingPanel(parent: FolderApi, lighting: Lighting): void {
+  const folder = parent.addFolder({ title: 'Lighting', expanded: false });
   const shadow = lighting.key.shadow;
   const box = { size: shadow.camera.right };
 
