@@ -25,6 +25,18 @@ float32 rows                x, groundY, z, yaw, scale, type after type
 
 1,301 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, so the old formula `ground + halfHeight × scale` is applied in the client.
 
+Trees use the same format with two more fields. They can't be rolled in node: the old placement reads the grass mask the GPU bakes and the size of each tree model. So the running old game writes them out (`dumpTrees.js` in the same tool folder). Two loads gave the same bytes.
+
+`public/assets/data/trees_placement.bin`, fieldCount 7, types pine, palm, birch, apple, cherry:
+
+```
+x, groundY, z, yaw, scale, cluster, leafVariant
+```
+
+`cluster` indexes `trees_clusters.bin` (one type, rows `centerX, centerZ`). Trees stream by cluster, not one by one. `leafVariant` picks the leaf colours of birch, apple and cherry.
+
+2,313 trees in 777 clusters are 71 KB.
+
 ## 2. Streaming
 
 Drawing all 1,301 rocks every frame wastes vertex work on rocks far behind the fog. Each type is one `InstancedMesh` holding only the rocks within 80 m of Inyo.
