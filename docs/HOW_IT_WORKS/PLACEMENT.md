@@ -7,7 +7,7 @@
 > - **Proximity streaming into an instanced mesh**
 > - **Uniform grid with packed cells**
 
-Rocks (and later trees, bushes, flowers) sit where the old game put them. `Placement/parsePlacement.ts` reads the baked file, `Placement/Scatter.ts` decides which instances are drawn.
+Rocks (and later trees, bushes, flowers) sit where the old game put them. `Placement/parsePlacement.ts` reads the baked file, `Placement/Scatter.ts` decides which instances are drawn. Its two parts are shared: `InstanceBatch` keeps the live slots of one instanced mesh (section 2), `PointGrid` finds points near Inyo (section 3). Trees use both on their own terms (TREES.md).
 
 ## 1. Baked placement
 
@@ -56,6 +56,6 @@ The pass runs only after Inyo moves 0.5 m.
 
 Checking every rock for loading would be 1,301 distance tests per pass. The island is cut into 40 m cells (half the radius), and only the 7 × 7 cells around Inyo are checked.
 
-The cells are packed into two flat arrays: `cellStart[cell]` says where the cell's entries begin, and the entries (type, instance) for each cell sit next to each other. No `Map`, no per-cell arrays, one lookup per cell.
+The cells are packed into two flat arrays: `cellStart[cell]` says where the cell's entries begin, and the point indices for each cell sit next to each other. No `Map`, no per-cell arrays, one lookup per cell.
 
 A pass takes about 2 µs.

@@ -3,12 +3,14 @@ import type World from '../../../World/World';
 import { addLightingPanel } from './lightingPanel';
 import { addRocksPanel } from './rocksPanel';
 import { addTerrainPanel } from './terrainPanel';
+import { addTreesPanel } from './treesPanel';
 
 export function addWorldPanels(pane: FolderApi, world: World): void {
   const folder = pane.addFolder({ title: 'World', expanded: false });
   const addLoadedPanels = (): void => {
     if (world.terrain) addTerrainPanel(folder, world.terrain);
     if (world.rocks) addRocksPanel(folder, world.rocks);
+    if (world.trees) addTreesPanel(folder, world.trees);
   };
 
   addLightingPanel(folder, world.lighting);

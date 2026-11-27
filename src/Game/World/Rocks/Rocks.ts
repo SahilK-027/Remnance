@@ -5,11 +5,14 @@ import { ROCKS } from '../../../Config/rocks';
 import type { PlacementSet, ScatterType } from '../../../Types/placement';
 import type { RocksParams, RocksSetup } from '../../../Types/rocks';
 import type Physics from '../../Core/Physics/Physics';
+import {
+  placementMatrices,
+  placementPositions,
+} from '../Placement/placementMatrices';
 import Scatter from '../Placement/Scatter';
 import RockMoss from './RockMoss';
 
 export default class Rocks {
-  private static readonly UP = new THREE.Vector3(0, 1, 0);
   private static readonly MATRIX_SIZE = 16;
   private static readonly FRICTION = 1.2;
   private static readonly RESTITUTION = 0.05;
@@ -210,12 +213,13 @@ export default class Rocks {
     const size = new THREE.Vector3();
     geometry.boundingBox?.getSize(size);
     const rows = placement.types[typeIndex] ?? new Float32Array();
-    const { matrices, positions } = Rocks.placeInstances(
-      rows,
-      placement.fieldCount,
-      size.y / 2,
-    );
-    return { geometry, material, matrices, positions };
+    const { fieldCount } = placement;
+    return {
+      geometry,
+      material,
+      matrices: placementMatrices(rows, fieldCount, size.y / 2),
+      positions: placementPositions(rows, fieldCount),
+    };
   }
 
   private static findMesh(model: GLTF): THREE.Mesh {
@@ -229,34 +233,5 @@ export default class Rocks {
       throw new Error('Rock model has no textured mesh');
     }
     return mesh;
-  }
-
-  private static placeInstances(
-    rows: Float32Array,
-    fieldCount: number,
-    halfHeight: number,
-  ): { matrices: Float32Array; positions: Float32Array } {
-    const count = rows.length / fieldCount;
-    const matrices = new Float32Array(count * Rocks.MATRIX_SIZE);
-    const positions = new Float32Array(count * 2);
-    const matrix = new THREE.Matrix4();
-    const position = new THREE.Vector3();
-    const rotation = new THREE.Quaternion();
-    const scale = new THREE.Vector3();
-
-    for (let i = 0; i < count; i++) {
-      const [x = 0, groundY = 0, z = 0, yaw = 0, size = 1] = rows.subarray(
-        i * fieldCount,
-        i * fieldCount + fieldCount,
-      );
-      position.set(x, groundY + halfHeight * size, z);
-      rotation.setFromAxisAngle(Rocks.UP, yaw);
-      scale.setScalar(size);
-      matrix.compose(position, rotation, scale);
-      matrix.toArray(matrices, i * Rocks.MATRIX_SIZE);
-      positions[i * 2] = x;
-      positions[i * 2 + 1] = z;
-    }
-    return { matrices, positions };
   }
 }

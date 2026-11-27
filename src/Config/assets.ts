@@ -20,6 +20,32 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
+  pineTreeModel: { kind: 'model', path: '/assets/models/trees/pine_tree.glb' },
+  palmTreeModel: { kind: 'model', path: '/assets/models/trees/palm_tree.glb' },
+  birchTreeModel: {
+    kind: 'model',
+    path: '/assets/models/trees/birch_tree.glb',
+  },
+  appleTreeModel: {
+    kind: 'model',
+    path: '/assets/models/trees/apple_tree.glb',
+  },
+  cherryTreeModel: {
+    kind: 'model',
+    path: '/assets/models/trees/cherry_tree.glb',
+  },
+  pineTreeTexture: {
+    kind: 'texture',
+    path: '/assets/textures/trees/pine_tree_spring_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  palmTreeTexture: {
+    kind: 'texture',
+    path: '/assets/textures/trees/palm_tree_spring_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.bin' },
+  treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.bin' },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -32,4 +58,13 @@ export const START_ASSETS: readonly AssetId[] = [
   'rock5Model',
   'rockTexture',
   'rockPlacement',
+  'pineTreeModel',
+  'palmTreeModel',
+  'birchTreeModel',
+  'appleTreeModel',
+  'cherryTreeModel',
+  'pineTreeTexture',
+  'palmTreeTexture',
+  'treePlacement',
+  'treeClusters',
 ];

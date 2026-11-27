@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROCKS } from '../../Config/rocks';
+import { TREES } from '../../Config/trees';
 import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
@@ -9,6 +10,7 @@ import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
+import Trees from './Trees/Trees';
 
 export default class World {
   private static readonly SKY_COLOR = 0x87ceeb; // placeholder until we add sky
@@ -18,6 +20,7 @@ export default class World {
   public readonly lighting: Lighting;
   public terrain: Terrain | null;
   public rocks: Rocks | null;
+  public trees: Trees | null;
   public heightField: HeightField | null;
 
   public constructor() {
@@ -27,6 +30,7 @@ export default class World {
     this.lighting = new Lighting(this.scene);
     this.terrain = null;
     this.rocks = null;
+    this.trees = null;
     this.heightField = null;
   }
 
@@ -42,6 +46,17 @@ export default class World {
       physics,
     });
     this.scene.add(this.rocks.group);
+
+    this.trees = new Trees({
+      types: TREES.types.map((type) => ({
+        model: assets.get(type.model),
+        texture: type.texture ? assets.get(type.texture) : null,
+        leafEmitter: type.leafEmitter,
+      })),
+      placement: parsePlacement(assets.get('treePlacement')),
+      clusters: parsePlacement(assets.get('treeClusters')),
+    });
+    this.scene.add(this.trees.group);
     this.events.emit('loaded');
   }
 
@@ -49,12 +64,14 @@ export default class World {
     this.lighting.update(focus);
     this.terrain?.update(focus);
     this.rocks?.update(focus);
+    this.trees?.update(focus);
   }
 
   public destroy(): void {
     this.lighting.destroy();
     this.terrain?.destroy();
     this.rocks?.destroy();
+    this.trees?.destroy();
     this.events.destroy();
   }
 }
