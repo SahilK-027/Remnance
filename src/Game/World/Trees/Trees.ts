@@ -11,6 +11,7 @@ import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
 import TreeClusters from './TreeClusters';
 import TreeColliders from './TreeColliders';
+import TreeLevelRings from './TreeLevelRings';
 import TreeModel from './TreeModel';
 
 export default class Trees {
@@ -26,6 +27,7 @@ export default class Trees {
   private readonly batches: InstanceBatch[][]; // per type, per detail level
   private readonly clusters: TreeClusters;
   private readonly colliders: TreeColliders;
+  private readonly levelRings: TreeLevelRings;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
   private readonly spawnTimes: Float32Array[]; // per type, grow clock at proximity load
@@ -64,6 +66,7 @@ export default class Trees {
       clusters: this.clusters,
       widths: types.map((type) => type.colliderWidth),
     });
+    this.levelRings = new TreeLevelRings();
     this.grid = new PointGrid(
       this.clusters.positions,
       TREES.streaming.cellSize,
@@ -114,6 +117,14 @@ export default class Trees {
     return this.radius;
   }
 
+  public showColliders(show: boolean): void {
+    this.colliders.showView(show);
+  }
+
+  public showLevelRings(show: boolean): void {
+    this.levelRings.show(show);
+  }
+
   public applyParams(): void {
     this.radius = this.params.radiusGround;
     this.hasUpdated = false;
@@ -136,12 +147,17 @@ export default class Trees {
     this.colliders.update(
       position.x,
       position.z,
-      this.params.radiusGround,
+      TREES.colliders.radius,
       this.loadedClusters,
       this.warm ? TREES.colliders.budget : Infinity,
     );
     this.cull(camera);
     this.resolveFades();
+    this.levelRings.update(position.x, position.z, [
+      this.params.near,
+      this.params.far,
+      this.params.radiusPeak,
+    ]);
     for (const levels of this.batches) {
       for (const batch of levels) batch.flush();
     }
@@ -150,6 +166,7 @@ export default class Trees {
 
   public destroy(): void {
     this.colliders.destroy();
+    this.levelRings.destroy();
     for (const levels of this.batches) {
       for (const batch of levels) batch.destroy();
     }
@@ -179,6 +196,7 @@ export default class Trees {
         this.group.add(batch.mesh);
       });
     }
+    this.group.add(this.colliders.group, this.levelRings.group);
   }
 
   private updateClocks(delta: number): void {

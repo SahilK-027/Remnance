@@ -10,6 +10,7 @@ import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
+import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
 
 export default class World {
@@ -21,6 +22,7 @@ export default class World {
   public terrain: Terrain | null;
   public rocks: Rocks | null;
   public trees: Trees | null;
+  public forestCover: ForestCover | null;
   public heightField: HeightField | null;
 
   public constructor() {
@@ -31,6 +33,7 @@ export default class World {
     this.terrain = null;
     this.rocks = null;
     this.trees = null;
+    this.forestCover = null;
     this.heightField = null;
   }
 
@@ -62,6 +65,7 @@ export default class World {
       physics,
     });
     this.scene.add(this.trees.group);
+    this.forestCover = new ForestCover(assets.get('forestCover'));
     this.events.emit('loaded');
   }
 
@@ -81,6 +85,7 @@ export default class World {
     this.terrain?.destroy();
     this.rocks?.destroy();
     this.trees?.destroy();
+    this.forestCover?.destroy();
     this.events.destroy();
   }
 }

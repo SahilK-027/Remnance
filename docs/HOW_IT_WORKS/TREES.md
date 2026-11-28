@@ -11,6 +11,7 @@
 > - **Grow-in and screen-door cross-fade**
 > - **Vertex wind sway**
 > - **Budgeted collider streaming**
+> - **Baked forest-cover map**
 
 `World/Trees/Trees.ts` draws the 2,313 trees placed by the old game (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
@@ -105,8 +106,37 @@ Each tree gets one box for its trunk base: 2.4 m tall whatever the tree's size, 
 
 Colliders live in `TreeColliders`, built and removed per cluster:
 
-- built when a loaded cluster's centre is inside the ground load radius (240 m), even when height has widened the drawn radius, since Inyo can't touch a tree from the air;
-- removed past 260 m, or when the cluster unloads;
+- built when a loaded cluster's centre is within 100 m of Inyo. Arrows launch at 38 m/s under 22 m/s² gravity, so the longest shot lands about 66 m away on flat ground and 99 m away from 50 m above the target; 100 m keeps every trunk an arrow can reach solid. Height never widens it, since Inyo can't touch a tree from the air;
+- removed past 120 m, or when the cluster unloads;
 - at most 3 clusters built per frame, so gliding down can't build a whole ring at once. Clusters within 30 m skip the limit, so a trunk Inyo is about to hit is always there.
 
-The first update has no limit and builds everything in range at once (825 boxes, about 11 ms). The client has no loader yet to hide it.
+The first update has no limit and builds everything in range at once. The client has no loader yet to hide it.
+
+The old game built colliders out to the 240 m load radius. The crosshair ray (250 m) now passes trunks past 100 m and lands on the ground behind them; arrows can't reach that far, so only the aim point on very long shots changes.
+
+## 9. Forest cover
+
+Grass, flowers, animals and the forest fog need to know where the forest is. The old game drew every tree into a 256 × 256 map of the 1,024 m island (4 m cells) at start. It depends only on the tree placement, the terrain and the deep-forest noise, all fixed, so it is dumped from the running old game (`dumpForestCover.js`) like the trees. Two loads gave the same bytes.
+
+`public/assets/data/forest_cover.bin`:
+
+```
+uint32  version, width, height, channels (4)
+uint8   rgba rows
+```
+
+| Channel | Meaning                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| R       | canopy cover: full under a crown, soft edge out to 4.5 × crown radius + 7 m                         |
+| G       | tree nearness: full at a trunk, zero at 3.5 × crown radius + 14 m; grass reads 1 − G as open meadow |
+| B       | deep forest (ferns, fog and light)                                                                  |
+| A       | ground height / highest terrain                                                                     |
+
+Overlapping trees keep the larger value, so dense forest saturates. `ForestCover` keeps the bytes for lookups on the CPU and a linear-filtered texture for shaders. Nothing reads it yet; grass is the first.
+
+## 10. Debug
+
+Under World > Trees:
+
+- **showColliders**: an orange wireframe box per built trunk collider, at its real size, updated when clusters build or drop theirs.
+- **showLevelRings**: three flat rings around Inyo at the full detail (green), far detail (yellow) and peak load (red) radii, following the sliders. They sit 0.5 m above sea level, so on hills they disappear under the ground.

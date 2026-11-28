@@ -86,6 +86,7 @@ export const ASSETS = {
   },
   treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.bin' },
   treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.bin' },
+  forestCover: { kind: 'binary', path: '/assets/data/forest_cover.bin' },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -117,4 +118,5 @@ export const START_ASSETS: readonly AssetId[] = [
   'palmTreeTexture',
   'treePlacement',
   'treeClusters',
+  'forestCover',
 ];

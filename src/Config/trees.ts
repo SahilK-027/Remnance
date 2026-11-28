@@ -64,11 +64,20 @@ export const TREES = {
   },
   colliders: {
     halfHeight: 1.2, // m, unscaled: only the trunk base blocks Inyo
-    unloadMargin: 20, // m past the ground load radius before colliders go
+    radius: 100, // m, past the longest arrow shot (about 66 m flat, 99 m from 50 m up)
+    unloadMargin: 20, // m past the radius before colliders go
     nearRadius: 30, // m, clusters this close skip the budget
     budget: 3, // clusters built per frame, so a glide can't build a ring at once
     friction: 1.2,
     restitution: 0.05,
+    viewColor: 0xff6600,
+    viewOpacity: 0.7,
+  },
+  levelRings: {
+    colors: [0x33dd44, 0xffcc22, 0xff3322], // near, far, peak load radius
+    halfWidth: 0.6, // m
+    height: 0.5, // m above sea level, not the ground
+    opacity: 0.5,
   },
   leafAlphaTest: 0.4, // for leaf cards whose model sets none
 } as const satisfies TreesConfig;
