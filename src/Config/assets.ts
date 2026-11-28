@@ -101,6 +101,19 @@ export const ASSETS = {
   treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.bin' },
   treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.bin' },
   forestCover: { kind: 'binary', path: '/assets/data/forest_cover.bin' },
+  redFlowerModel: {
+    kind: 'model',
+    path: '/assets/models/flowers/flower_red.glb',
+  },
+  yellowFlowerModel: {
+    kind: 'model',
+    path: '/assets/models/flowers/flower_yellow.glb',
+  },
+  flowerPlacement: {
+    kind: 'binary',
+    path: '/assets/data/flowers_placement.bin',
+  },
+  flowerClusters: { kind: 'binary', path: '/assets/data/flowers_clusters.bin' },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -138,4 +151,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'treePlacement',
   'treeClusters',
   'forestCover',
+  'redFlowerModel',
+  'yellowFlowerModel',
+  'flowerPlacement',
+  'flowerClusters',
 ];

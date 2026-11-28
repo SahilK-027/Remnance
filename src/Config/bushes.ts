@@ -19,6 +19,6 @@ export const BUSHES = {
   push: {
     radius: 2, // m around Inyo that leaves lean away from
     strength: 0.175,
-    velocitySmoothing: 0.1, // share of the new speed taken each frame
+    velocitySmoothing: 0.1, // share of the new speed taken per 60 fps frame
   },
 } as const satisfies BushesConfig;

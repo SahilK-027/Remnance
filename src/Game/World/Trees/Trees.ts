@@ -42,7 +42,7 @@ export default class Trees {
   private lastZ: number;
   private hasUpdated: boolean;
   private growTime: number; // s, never wrapped so spawn stamps stay valid
-  private windTime: number; // s, wrapped at TREES.wind.timeWrap
+  private windTime: number; // s, wrapped at WIND.timeWrap
   private warm: boolean; // false while the first pass fills the world, so nothing grows in
 
   public readonly params: TreesParams;
@@ -202,12 +202,12 @@ export default class Trees {
   }
 
   private updateClocks(delta: number): void {
-    const { speedToAngle, timeWrap } = TREES.wind;
     this.growTime += delta;
-    this.windTime = (this.windTime + delta) % timeWrap;
+    this.windTime = (this.windTime + delta) % WIND.timeWrap;
     this.uniforms.uGrowTime.value = this.growTime;
     this.uniforms.uWindTime.value = this.windTime;
-    this.uniforms.uWindStrength.value = this.params.windSpeed * speedToAngle;
+    this.uniforms.uWindStrength.value =
+      this.params.windSpeed * TREES.wind.speedToAngle;
   }
 
   private stampTime(): number {

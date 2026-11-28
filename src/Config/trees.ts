@@ -55,7 +55,6 @@ export const TREES = {
   },
   wind: {
     speedToAngle: 0.025, // rad of sway per m/s
-    timeWrap: 200 * Math.PI, // s, keeps sin() precise; a multiple of every wave
   },
   grow: {
     fadeDrop: 0.4, // s, the old level is removed once its 0.35 s fade ends

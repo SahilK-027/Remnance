@@ -1,13 +1,12 @@
 import { PLACEMENT_FIELD } from '../../../Config/placement';
 import type { PlacementSet } from '../../../Types/placement';
+import ClusterMembers from '../Placement/ClusterMembers';
 import type TreeModel from './TreeModel';
 
 export default class TreeClusters {
   private static readonly SPHERE_MARGIN = 2; // m, so a cluster on the frustum edge never pops
 
-  private readonly memberStart: Uint32Array; // first member of each cluster, plus one end
-  private readonly memberType: Uint8Array;
-  private readonly memberInstance: Uint32Array;
+  private readonly members: ClusterMembers;
 
   public readonly positions: Float32Array; // centre x, z per cluster
   public readonly sphereY: Float32Array; // bounding sphere centre height
@@ -24,14 +23,8 @@ export default class TreeClusters {
     models: readonly TreeModel[],
   ) {
     const count = positions.length / 2;
-    const treeCount = placement.types.reduce(
-      (sum, rows) => sum + rows.length / placement.fieldCount,
-      0,
-    );
     this.positions = positions;
-    this.memberStart = new Uint32Array(count + 1);
-    this.memberType = new Uint8Array(treeCount);
-    this.memberInstance = new Uint32Array(treeCount);
+    this.members = new ClusterMembers(placement, count);
     this.sphereY = new Float32Array(count);
     this.sphereRadius = new Float32Array(count);
     this.loaded = new Uint8Array(count);
@@ -40,7 +33,6 @@ export default class TreeClusters {
     this.fadeFrom = new Int8Array(count).fill(-1);
     this.fadeEnd = new Float32Array(count);
 
-    this.setMembers(placement);
     this.setSpheres(placement, models);
   }
 
@@ -52,46 +44,7 @@ export default class TreeClusters {
     cluster: number,
     visit: (type: number, instance: number) => void,
   ): void {
-    const end = this.memberStart[cluster + 1] ?? 0;
-    for (let member = this.memberStart[cluster] ?? 0; member < end; member++) {
-      visit(this.memberType[member] ?? 0, this.memberInstance[member] ?? 0);
-    }
-  }
-
-  private setMembers(placement: PlacementSet): void {
-    const { fieldCount } = placement;
-    const forEachTree = (
-      visit: (cluster: number, type: number, instance: number) => void,
-    ): void => {
-      placement.types.forEach((rows, type) => {
-        for (
-          let instance = 0;
-          instance < rows.length / fieldCount;
-          instance++
-        ) {
-          visit(
-            rows[instance * fieldCount + PLACEMENT_FIELD.cluster] ?? 0,
-            type,
-            instance,
-          );
-        }
-      });
-    };
-
-    forEachTree((cluster) => {
-      this.memberStart[cluster + 1] = (this.memberStart[cluster + 1] ?? 0) + 1;
-    });
-    for (let cluster = 1; cluster < this.memberStart.length; cluster++) {
-      this.memberStart[cluster] =
-        (this.memberStart[cluster] ?? 0) + (this.memberStart[cluster - 1] ?? 0);
-    }
-    const fill = this.memberStart.slice(0, -1);
-    forEachTree((cluster, type, instance) => {
-      const member = fill[cluster] ?? 0;
-      this.memberType[member] = type;
-      this.memberInstance[member] = instance;
-      fill[cluster] = member + 1;
-    });
+    this.members.forEach(cluster, visit);
   }
 
   private setSpheres(

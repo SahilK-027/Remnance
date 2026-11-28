@@ -4,7 +4,7 @@ export const PLACEMENT_FIELD = {
   z: 2,
   yaw: 3,
   scale: 4,
-  cluster: 5, // trees only
+  cluster: 5, // trees and flowers
   leafVariant: 6, // trees only
 } as const;
 

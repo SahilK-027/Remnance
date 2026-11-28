@@ -1,0 +1,192 @@
+import * as THREE from 'three';
+import { FLOWERS } from '../../../Config/flowers';
+import { WIND } from '../../../Config/wind';
+import windVertex from '../../../Shaders/Patches/FlowerWind/vertex.glsl';
+import windVertexPars from '../../../Shaders/Patches/FlowerWind/vertexPars.glsl';
+import type {
+  FlowersParams,
+  FlowersSetup,
+  FlowerTypeSetup,
+  FlowerWindUniforms,
+} from '../../../Types/flowers';
+import ClusterMembers from '../Placement/ClusterMembers';
+import ClusterStreaming from '../Placement/ClusterStreaming';
+import InstanceBatch from '../Placement/InstanceBatch';
+import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
+import { placementMatrices } from '../Placement/placementMatrices';
+
+export default class Flowers {
+  private readonly uniforms: FlowerWindUniforms;
+  private readonly strengthUniforms: THREE.IUniform<number>[]; // per type
+  private readonly materials: THREE.MeshLambertMaterial[][]; // per type
+  private readonly batches: InstanceBatch[];
+  private readonly members: ClusterMembers;
+  private readonly streaming: ClusterStreaming;
+  private windTime: number; // s, wrapped at WIND.timeWrap
+
+  public readonly params: FlowersParams;
+  public readonly group: THREE.Group;
+
+  public constructor({ types, placement, clusters }: FlowersSetup) {
+    const centers = clusters.types[0] ?? new Float32Array();
+    this.params = Flowers.defaultParams();
+    this.uniforms = Flowers.createUniforms();
+    this.strengthUniforms = types.map(() => ({ value: 0 }));
+    this.materials = [];
+    this.batches = types.map((type, index) =>
+      this.createBatch(type, index, placement),
+    );
+    this.members = new ClusterMembers(placement, centers.length / 2);
+    this.streaming = new ClusterStreaming({
+      centers,
+      cellSize: FLOWERS.gridCellSize,
+      unloadMargin: FLOWERS.unloadMargin,
+      minMove: FLOWERS.minMove,
+      onLoad: this.loadCluster,
+      onUnload: this.unloadCluster,
+    });
+    this.windTime = 0;
+    this.group = new THREE.Group();
+    for (const batch of this.batches) this.group.add(batch.mesh);
+    this.applyParams();
+  }
+
+  public get clusterCount(): number {
+    return this.streaming.count;
+  }
+
+  public get loadedClusterCount(): number {
+    return this.streaming.loadedClusters.length;
+  }
+
+  public get totalCount(): number {
+    return this.batches.reduce((sum, batch) => sum + batch.totalCount, 0);
+  }
+
+  public get drawnCount(): number {
+    return this.batches.reduce((sum, batch) => sum + batch.activeCount, 0);
+  }
+
+  public applyParams(): void {
+    this.strengthUniforms.forEach((uniform, type) => {
+      uniform.value = this.params.windStrengthMults[type] ?? 0;
+    });
+    this.streaming.refresh();
+  }
+
+  public resetParams(): void {
+    const defaults = Flowers.defaultParams();
+    this.params.activeRadius = defaults.activeRadius;
+    this.params.windSpeed = defaults.windSpeed;
+    this.params.windStrengthMults.splice(
+      0,
+      Infinity,
+      ...defaults.windStrengthMults,
+    );
+    this.applyParams();
+  }
+
+  public update(focus: THREE.Vector3, delta: number): void {
+    this.windTime = (this.windTime + delta) % WIND.timeWrap;
+    this.uniforms.uWindTime.value = this.windTime;
+    this.uniforms.uWindStrength.value =
+      this.params.windSpeed * FLOWERS.speedToAngle;
+
+    const { activeRadius } = this.params;
+    if (!this.streaming.update(focus.x, focus.z, activeRadius)) return;
+    for (const batch of this.batches) batch.flush();
+  }
+
+  public destroy(): void {
+    for (const batch of this.batches) {
+      batch.mesh.geometry.dispose();
+      batch.destroy();
+    }
+    for (const material of this.materials.flat()) material.dispose();
+    this.group.removeFromParent();
+  }
+
+  private readonly loadCluster = (cluster: number): void => {
+    this.members.forEach(cluster, (type, instance) => {
+      this.batches[type]?.load(instance);
+    });
+  };
+
+  private readonly unloadCluster = (cluster: number): void => {
+    this.members.forEach(cluster, (type, instance) => {
+      this.batches[type]?.unload(instance);
+    });
+  };
+
+  private createBatch(
+    type: FlowerTypeSetup,
+    index: number,
+    placement: FlowersSetup['placement'],
+  ): InstanceBatch {
+    const meshes = collectMeshes(type.model);
+    const maps = [...new Set(meshes.map((mesh) => Flowers.mapOf(mesh)))];
+    const geometry = mergeCentered(
+      meshes,
+      meshes.map((mesh) => maps.indexOf(Flowers.mapOf(mesh))),
+    );
+    const size = new THREE.Vector3();
+    geometry.boundingBox?.getSize(size);
+    const halfHeight = size.y / 2;
+    const strength = this.strengthUniforms[index] ?? { value: 0 };
+    const materials = maps.map((map) =>
+      this.createMaterial(map, halfHeight, strength),
+    );
+    this.materials.push(materials);
+
+    const rows = placement.types[index] ?? new Float32Array();
+    const matrices = placementMatrices(rows, placement.fieldCount, 0);
+    return new InstanceBatch(geometry, materials, matrices);
+  }
+
+  private createMaterial(
+    map: THREE.Texture | null,
+    halfHeight: number,
+    strength: THREE.IUniform<number>,
+  ): THREE.MeshLambertMaterial {
+    const material = new THREE.MeshLambertMaterial({
+      map,
+      side: THREE.FrontSide,
+    });
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms, {
+        uWindStrengthMult: strength,
+        uFlowerHalfHeight: { value: halfHeight },
+      });
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${windVertexPars}`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n${windVertex}`,
+        );
+    };
+    material.customProgramCacheKey = () => 'flowerWind';
+    return material;
+  }
+
+  private static mapOf(mesh: THREE.Mesh): THREE.Texture | null {
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    return material.map;
+  }
+
+  private static createUniforms(): FlowerWindUniforms {
+    const [x, z] = WIND.direction;
+    return {
+      uWindTime: { value: 0 },
+      uWindStrength: { value: 0 },
+      uWindDirection: { value: new THREE.Vector2(x, z) },
+    };
+  }
+
+  private static defaultParams(): FlowersParams {
+    return {
+      activeRadius: FLOWERS.activeRadius,
+      windSpeed: WIND.speed,
+      windStrengthMults: FLOWERS.types.map((type) => type.windStrengthMult),
+    };
+  }
+}

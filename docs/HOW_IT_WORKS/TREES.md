@@ -34,7 +34,7 @@ Pine and palm use their spring colour texture instead of the model's map. The ot
 
 The old game grew trees in groves, and loads them a grove at a time: a cluster loads when its centre is within the load radius of Inyo and unloads past √(radius² + 20²) m. All trees of a cluster come and go together, so a grove never shows half its trees.
 
-Clusters sit in a `PointGrid` of 250 m cells, the same packed grid rocks use. `TreeClusters` packs each cluster's trees the same way: `memberStart[cluster]` says where its (type, instance) list begins.
+Clusters sit in a `PointGrid` of 250 m cells, the same packed grid rocks use. Each cluster's trees are packed the same way by `ClusterMembers` (PLACEMENT.md section 4): `memberStart[cluster]` says where its (type, instance) list begins.
 
 Loaded clusters are kept in a list. The unload pass walks only that list and compacts it in place.
 
@@ -96,7 +96,7 @@ mid     ██▓▓▒▒░░            fades out, removed at 0.4
 
 Full detail trees sway in the vertex shader. The bend grows with the cube of height, so the trunk base stays put. Three sine waves (slow sway, faster sway, top flutter above 55 % height) are phased by the tree's position so neighbours don't move in step. The top moves on an arc, so it dips as it leans.
 
-The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction (`Config/wind.ts`, shared with bushes), and the debug panel can change it. The wind clock wraps at 200π s so `sin` stays precise.
+The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction (`Config/wind.ts`, shared with bushes), and the debug panel can change it. The wind clock wraps at 200π s (`WIND.timeWrap`) so `sin` stays precise.
 
 The shadow pass draws trees without wind or grow, as in the old game.
 

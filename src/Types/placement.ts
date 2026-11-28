@@ -17,3 +17,12 @@ export interface ScatterType {
   readonly matrices: Float32Array; // 16 per instance
   readonly positions: Float32Array; // x, z per instance
 }
+
+export interface ClusterStreamingSetup {
+  readonly centers: Float32Array; // x, z per cluster
+  readonly cellSize: number; // m
+  readonly unloadMargin: number; // m
+  readonly minMove: number; // m
+  readonly onLoad: (cluster: number) => void;
+  readonly onUnload?: (cluster: number) => void;
+}

@@ -3,7 +3,7 @@ import { BUSHES } from '../../../Config/bushes';
 import { BUSH_FIELD, LEAF_FIELD } from '../../../Config/placement';
 import type { BushesParams, BushesSetup } from '../../../Types/bushes';
 import type { PlacementSet } from '../../../Types/placement';
-import PointGrid from '../Placement/PointGrid';
+import ClusterStreaming from '../Placement/ClusterStreaming';
 import BushLeafMaterial from './BushLeafMaterial';
 
 export default class Bushes {
@@ -14,11 +14,8 @@ export default class Bushes {
 
   private readonly centers: Float32Array; // x, z per cluster
   private readonly leafStart: Uint32Array; // first leaf of each cluster, plus one end
-  private readonly grid: PointGrid;
-  private readonly loaded: Uint8Array;
-  private readonly loadedClusters: number[];
+  private readonly streaming: ClusterStreaming;
   private readonly spawnTimes: Float32Array; // s on the grow clock, per cluster
-  private readonly lastFocus: THREE.Vector2;
   private readonly leafTexture: THREE.DataTexture;
   private readonly leafIndices: THREE.InstancedBufferAttribute; // leaf drawn by each slot
   private readonly leafSpawnTimes: THREE.InstancedBufferAttribute; // grow-in stamp of each slot
@@ -41,11 +38,14 @@ export default class Bushes {
       this.centers.length / 2,
       leafCount,
     );
-    this.grid = new PointGrid(this.centers, BUSHES.gridCellSize);
-    this.loaded = new Uint8Array(this.centers.length / 2);
-    this.loadedClusters = [];
+    this.streaming = new ClusterStreaming({
+      centers: this.centers,
+      cellSize: BUSHES.gridCellSize,
+      unloadMargin: BUSHES.unloadMargin,
+      minMove: BUSHES.minMove,
+      onLoad: this.stampCluster,
+    });
     this.spawnTimes = new Float32Array(this.centers.length / 2);
-    this.lastFocus = new THREE.Vector2(Infinity, Infinity);
     this.leafTexture = Bushes.createLeafTexture(leafRows, leaves.fieldCount);
     this.leafIndices = new THREE.InstancedBufferAttribute(
       new Float32Array(leafCount),
@@ -70,11 +70,11 @@ export default class Bushes {
   }
 
   public get clusterCount(): number {
-    return this.loaded.length;
+    return this.streaming.count;
   }
 
   public get loadedClusterCount(): number {
-    return this.loadedClusters.length;
+    return this.streaming.loadedClusters.length;
   }
 
   public get drawnLeafCount(): number {
@@ -83,7 +83,7 @@ export default class Bushes {
 
   public applyParams(): void {
     this.leafMaterial.applyParams();
-    this.lastFocus.set(Infinity, Infinity);
+    this.streaming.refresh();
   }
 
   public resetParams(): void {
@@ -98,16 +98,8 @@ export default class Bushes {
 
   public update(focus: THREE.Vector3, delta: number): void {
     this.leafMaterial.update(focus, delta);
-    if (
-      this.lastFocus.distanceTo({ x: focus.x, y: focus.z }) < BUSHES.minMove
-    ) {
-      return;
-    }
-
-    this.lastFocus.set(focus.x, focus.z);
-    const unloaded = this.unloadFar(focus.x, focus.z);
-    const loaded = this.loadNear(focus.x, focus.z);
-    if (unloaded || loaded) this.fillSlots();
+    const { activeRadius } = this.params;
+    if (this.streaming.update(focus.x, focus.z, activeRadius)) this.fillSlots();
     this.warm = true;
   }
 
@@ -118,34 +110,11 @@ export default class Bushes {
     this.leafTexture.dispose();
   }
 
-  private unloadFar(x: number, z: number): boolean {
-    const { activeRadius } = this.params;
-    const unloadSq = activeRadius ** 2 + BUSHES.unloadMargin ** 2;
-    const before = this.loadedClusters.length;
-    for (let slot = this.loadedClusters.length - 1; slot >= 0; slot--) {
-      const cluster = this.loadedClusters[slot] ?? 0;
-      const dx = (this.centers[cluster * 2] ?? 0) - x;
-      const dz = (this.centers[cluster * 2 + 1] ?? 0) - z;
-      if (dx * dx + dz * dz <= unloadSq) continue;
-
-      this.loaded[cluster] = 0;
-      this.loadedClusters[slot] = this.loadedClusters.at(-1) ?? 0;
-      this.loadedClusters.pop();
-    }
-    return this.loadedClusters.length !== before;
-  }
-
-  private loadNear(x: number, z: number): boolean {
-    const before = this.loadedClusters.length;
-    const now = this.warm ? this.leafMaterial.growTime : Bushes.LONG_AGO;
-    this.grid.forEachNear(x, z, this.params.activeRadius, (cluster) => {
-      if (this.loaded[cluster]) return;
-      this.loaded[cluster] = 1;
-      this.spawnTimes[cluster] = now;
-      this.loadedClusters.push(cluster);
-    });
-    return this.loadedClusters.length !== before;
-  }
+  private readonly stampCluster = (cluster: number): void => {
+    this.spawnTimes[cluster] = this.warm
+      ? this.leafMaterial.growTime
+      : Bushes.LONG_AGO;
+  };
 
   private createMesh(): THREE.Mesh {
     const mesh = new THREE.Mesh(this.geometry, this.leafMaterial.material);
@@ -159,7 +128,7 @@ export default class Bushes {
     const indices = this.leafIndices.array;
     const spawnTimes = this.leafSpawnTimes.array;
     let slot = 0;
-    for (const cluster of this.loadedClusters) {
+    for (const cluster of this.streaming.loadedClusters) {
       const spawnTime = this.spawnTimes[cluster] ?? Bushes.LONG_AGO;
       const end = this.leafStart[cluster + 1] ?? 0;
       for (let leaf = this.leafStart[cluster] ?? 0; leaf < end; leaf++) {

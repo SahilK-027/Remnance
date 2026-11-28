@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREES } from '../../../Config/trees';
 import leafCardNormal from '../../../Shaders/Patches/LeafCard/normal.glsl';
 import growFragment from '../../../Shaders/Patches/TreeGrow/fragment.glsl';
@@ -10,10 +8,10 @@ import growVertexPars from '../../../Shaders/Patches/TreeGrow/vertexPars.glsl';
 import windVertex from '../../../Shaders/Patches/TreeWind/vertex.glsl';
 import windVertexPars from '../../../Shaders/Patches/TreeWind/vertexPars.glsl';
 import type { TreeModelSetup, TreeShaderSetup } from '../../../Types/trees';
+import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 
 export default class TreeModel {
   private static readonly LEAF_EMITTER_NAME = /^Leaves/i;
-  private static readonly KEPT_ATTRIBUTES = ['position', 'normal', 'uv'];
 
   public readonly geometry: THREE.BufferGeometry;
   public readonly materials: THREE.MeshLambertMaterial[];
@@ -24,9 +22,12 @@ export default class TreeModel {
     { model, texture, leafEmitter }: TreeModelSetup,
     shader: TreeShaderSetup,
   ) {
-    const meshes = TreeModel.findMeshes(model, leafEmitter);
+    const meshes = collectMeshes(
+      model,
+      leafEmitter ? TreeModel.LEAF_EMITTER_NAME : undefined,
+    );
     const { sources, indices } = TreeModel.groupMaterials(meshes);
-    this.geometry = TreeModel.merge(meshes, indices);
+    this.geometry = mergeCentered(meshes, indices);
 
     const size = new THREE.Vector3();
     this.geometry.boundingBox?.getSize(size);
@@ -125,52 +126,5 @@ export default class TreeModel {
     };
     material.customProgramCacheKey = () =>
       `tree_${String(leafCard)}_${String(wind)}`;
-  }
-
-  private static preparePart(mesh: THREE.Mesh): THREE.BufferGeometry {
-    const part = mesh.geometry.clone();
-    part.applyMatrix4(mesh.matrixWorld);
-    for (const name of Object.keys(part.attributes)) {
-      if (!TreeModel.KEPT_ATTRIBUTES.includes(name)) part.deleteAttribute(name);
-    }
-    if (!part.index) {
-      const count = part.getAttribute('position').count;
-      part.setIndex([...Array(count).keys()]);
-    }
-    if (!part.hasAttribute('normal')) part.computeVertexNormals();
-    return part;
-  }
-
-  private static findMeshes(model: GLTF, leafEmitter: boolean): THREE.Mesh[] {
-    const meshes: THREE.Mesh[] = [];
-    model.scene.updateWorldMatrix(true, true);
-    model.scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      if (leafEmitter && TreeModel.LEAF_EMITTER_NAME.test(child.name)) return;
-      meshes.push(child as THREE.Mesh);
-    });
-    return meshes;
-  }
-
-  private static merge(
-    meshes: readonly THREE.Mesh[],
-    partMaterials: readonly number[],
-  ): THREE.BufferGeometry {
-    const parts = meshes.map((mesh) => TreeModel.preparePart(mesh));
-    if (!parts.every((part) => part.hasAttribute('uv'))) {
-      for (const part of parts) part.deleteAttribute('uv');
-    }
-    const merged = mergeGeometries(parts, true);
-    for (const part of parts) part.dispose();
-
-    merged.groups.forEach((group, i) => {
-      group.materialIndex = partMaterials[i] ?? 0;
-    });
-    merged.computeBoundingBox();
-    const center = new THREE.Vector3();
-    merged.boundingBox?.getCenter(center);
-    merged.translate(0, -center.y, 0);
-    merged.computeBoundingBox();
-    return merged;
   }
 }

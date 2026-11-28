@@ -61,3 +61,15 @@ The cells are packed into two flat arrays: `cellStart[cell]` says where the cell
 A pass takes about 2 µs.
 
 Rock colliders use their own `PointGrid` per type with 20 m cells over the 100 m collider radius (PHYSICS.md section 3). A rock's convex hull is built from the model's vertices once per type; later rocks of that type hull those few dozen corners instead of the whole mesh. At most 8 hulls are built per frame, except rocks within 15 m, which never wait.
+
+## 4. Cluster streaming
+
+Bushes and flowers load whole clusters, not single items, so a patch never shows half its plants. `ClusterStreaming` does it for both:
+
+- cluster centres sit in a `PointGrid`;
+- a cluster loads when its centre is nearer than the radius and unloads past √(radius² + margin²);
+- loaded clusters are kept in a list; the unload pass walks only that list and swaps the last entry into each hole;
+- `onLoad` and `onUnload` tell the owner which cluster changed, and `update` says whether any did, so the owner refills its buffers only then;
+- `refresh()` forces the next pass, for a new radius from the debug panel.
+
+`ClusterMembers` answers "which items are in this cluster" from the placement rows' cluster column, with the same packed layout as the grid: `memberStart[cluster]` and a flat (type, instance) list. Trees use it too.

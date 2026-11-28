@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FLOWERS } from '../../Config/flowers';
 import { ROCKS } from '../../Config/rocks';
 import { TREES } from '../../Config/trees';
 import type { WorldEvents } from '../../Types/world';
@@ -6,6 +7,7 @@ import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
 import Bushes from './Bushes/Bushes';
+import Flowers from './Flowers/Flowers';
 import Lighting from './Lighting';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
@@ -23,6 +25,7 @@ export default class World {
   public terrain: Terrain | null;
   public rocks: Rocks | null;
   public bushes: Bushes | null;
+  public flowers: Flowers | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
@@ -35,6 +38,7 @@ export default class World {
     this.terrain = null;
     this.rocks = null;
     this.bushes = null;
+    this.flowers = null;
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
@@ -62,6 +66,16 @@ export default class World {
       lightDirection: this.lighting.keyDirection,
     });
     this.scene.add(this.bushes.mesh);
+
+    this.flowers = new Flowers({
+      types: FLOWERS.types.map((type) => ({
+        model: assets.get(type.model),
+        windStrengthMult: type.windStrengthMult,
+      })),
+      placement: parsePlacement(assets.get('flowerPlacement')),
+      clusters: parsePlacement(assets.get('flowerClusters')),
+    });
+    this.scene.add(this.flowers.group);
 
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
@@ -91,6 +105,7 @@ export default class World {
     this.terrain?.update(focus);
     this.rocks?.update(focus);
     this.bushes?.update(focus, delta);
+    this.flowers?.update(focus, delta);
     this.trees?.update(focus, camera, delta);
   }
 
@@ -99,6 +114,7 @@ export default class World {
     this.terrain?.destroy();
     this.rocks?.destroy();
     this.bushes?.destroy();
+    this.flowers?.destroy();
     this.trees?.destroy();
     this.forestCover?.destroy();
     this.events.destroy();

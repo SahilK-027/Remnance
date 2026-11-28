@@ -1,0 +1,13 @@
+float normalizedH = clamp((transformed.y + uFlowerHalfHeight) / (uFlowerHalfHeight * 2.0), 0.0, 1.0);
+float bendCurve = normalizedH * normalizedH;
+float phase = instanceMatrix[3][0] * 1.6180339887 + instanceMatrix[3][2] * 2.3999632;
+float primary = sin(uWindTime * 0.8 + phase);
+float secondary = sin(uWindTime * 2.2 + phase * 1.37) * 0.35;
+float flutter = sin(uWindTime * 8.0 + phase * 2.91) * 0.12 * normalizedH;
+float swayAngle = (primary + secondary + flutter) * uWindStrength * uWindStrengthMult * bendCurve;
+float distanceFromBase = normalizedH * uFlowerHalfHeight * 2.0;
+float arcX = sin(swayAngle) * distanceFromBase;
+float arcY = (cos(swayAngle) - 1.0) * distanceFromBase;
+transformed.x += uWindDirection.x * arcX;
+transformed.z += uWindDirection.y * arcX;
+transformed.y += arcY;

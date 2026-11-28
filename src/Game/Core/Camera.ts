@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CAMERA } from '../../Config/camera';
+import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
 import type Pointer from './Pointer';
 
@@ -53,7 +54,7 @@ export default class Camera {
     if (this.hasTarget) {
       this.target.lerp(
         this.idealTarget,
-        this.frameShare(CAMERA.followSmoothness, delta),
+        frameShare(CAMERA.followSmoothness, delta),
       );
     } else {
       this.target.copy(this.idealTarget);
@@ -83,7 +84,7 @@ export default class Camera {
       this.pendingPolar -= this.pointer.dragY * radiansPerPixel;
     }
 
-    const share = this.frameShare(CAMERA.orbitDamping, delta);
+    const share = frameShare(CAMERA.orbitDamping, delta);
     const azimuthStep = this.pendingAzimuth * share;
     const polarStep = this.pendingPolar * share;
     this.pendingAzimuth -= azimuthStep;
@@ -116,9 +117,5 @@ export default class Camera {
     const floor =
       heightField.getHeight(position.x, position.z) + CAMERA.groundClearance;
     if (position.y < floor) position.y = floor;
-  }
-
-  private frameShare(sharePerFrame: number, delta: number): number {
-    return 1 - (1 - sharePerFrame) ** (delta * 60);
   }
 }

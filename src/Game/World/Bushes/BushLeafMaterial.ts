@@ -13,6 +13,7 @@ import type {
   BushLeafMaterialSetup,
   BushLeafUniforms,
 } from '../../../Types/bushes';
+import { frameShare } from '../../Utils/smoothing';
 
 export default class BushLeafMaterial {
   private readonly params: BushesParams;
@@ -66,7 +67,7 @@ export default class BushLeafMaterial {
   private updatePlayerVelocity(focus: THREE.Vector3, delta: number): void {
     if (this.hasFocus && delta > 0) {
       const velocity = this.uniforms.uPlayerVelocity.value;
-      const smoothing = this.params.velocitySmoothing;
+      const smoothing = frameShare(this.params.velocitySmoothing, delta);
       const rawX = (focus.x - this.lastFocus.x) / delta;
       const rawZ = (focus.z - this.lastFocus.y) / delta;
       velocity.x += (rawX - velocity.x) * smoothing;

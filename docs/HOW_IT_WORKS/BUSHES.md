@@ -48,7 +48,7 @@ When clusters load or unload, the index list is rewritten from the loaded cluste
 
 ## 3. Streaming
 
-Clusters load when their centre is within 70 m of Inyo and unload past √(70² + 20²) ≈ 72.8 m, as in the old game. `PointGrid` (PLACEMENT.md) finds clusters near Inyo; nothing runs until she has moved 0.5 m.
+Clusters load when their centre is within 70 m of Inyo and unload past √(70² + 20²) ≈ 72.8 m, as in the old game. `ClusterStreaming` (PLACEMENT.md section 4) loads and unloads them; nothing runs until she has moved 0.5 m.
 
 ## 4. Look
 
@@ -71,7 +71,7 @@ Both scroll with the wind phase, the running sum of speed × time, so a change o
 
 ## 6. Inyo pushing through
 
-Within 2 m of Inyo, the tops of the cards lean away from her, more the closer they are and the faster she moves, and more on the side she is walking into. Her speed is smoothed: each frame takes 10 % of the new value, as in the old game. That share is per frame, so the smoothing is quicker at higher frame rates.
+Within 2 m of Inyo, the tops of the cards lean away from her, more the closer they are and the faster she moves, and more on the side she is walking into. Her speed is smoothed: each 60 fps frame takes 10 % of the new value, as in the old game. The old game took that share every frame, so it smoothed faster at higher frame rates; here the share is scaled by frame time (`Utils/smoothing.ts`), so 60 fps feels the same and 120 fps no longer reacts twice as fast.
 
 ## 7. Grow-in
 
