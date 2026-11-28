@@ -1,8 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
 import type { RayHit } from '../../../Types/physics';
 import type HeightField from '../../World/Terrain/HeightField';
+import { createColliderViewMaterial } from './colliderViewMaterial';
 import InterpolatedBody from './InterpolatedBody';
 import TerrainPatch from './TerrainPatch';
 
@@ -18,15 +19,27 @@ export default class Physics {
   private readonly patches: Map<InterpolatedBody, TerrainPatch>;
   private ray: RAPIER.Ray | null;
   private physicsDestroyed: boolean;
+  private patchViewMaterial: THREE.MeshBasicMaterial | null; // set while the patch view shows
 
   public world: RAPIER.World | null;
+  public readonly group: THREE.Group;
 
   public constructor() {
     this.bodies = new Set();
     this.patches = new Map();
     this.ray = null;
     this.physicsDestroyed = false;
+    this.patchViewMaterial = null;
     this.world = null;
+    this.group = new THREE.Group();
+  }
+
+  public get colliderCount(): number {
+    return this.world?.colliders.len() ?? 0;
+  }
+
+  public get bodyCount(): number {
+    return this.world?.bodies.len() ?? 0;
   }
 
   public static init(): Promise<void> {
@@ -35,6 +48,17 @@ export default class Physics {
       throw error;
     });
     return Physics.initPromise;
+  }
+
+  public showTerrainPatches(show: boolean): void {
+    if (show && !this.patchViewMaterial) {
+      this.patchViewMaterial = createColliderViewMaterial();
+      for (const patch of this.patches.values()) this.addPatchView(patch);
+    } else if (!show && this.patchViewMaterial) {
+      for (const patch of this.patches.values()) patch.removeView();
+      this.patchViewMaterial.dispose();
+      this.patchViewMaterial = null;
+    }
   }
 
   public async load(): Promise<void> {
@@ -65,10 +89,9 @@ export default class Physics {
     target: THREE.Vector3,
   ): void {
     if (!this.world || this.patches.has(body)) return;
-    this.patches.set(
-      body,
-      new TerrainPatch(this.world, heightField, target, body.body),
-    );
+    const patch = new TerrainPatch(this.world, heightField, target, body.body);
+    this.patches.set(body, patch);
+    if (this.patchViewMaterial) this.addPatchView(patch);
   }
 
   public step(fixedDelta: number): void {
@@ -151,12 +174,20 @@ export default class Physics {
 
   public destroy(): void {
     this.physicsDestroyed = true;
+    this.showTerrainPatches(false);
+    this.group.removeFromParent();
     for (const patch of this.patches.values()) patch.destroy();
     this.patches.clear();
     this.bodies.clear();
     this.ray = null;
     this.world?.free();
     this.world = null;
+  }
+
+  private addPatchView(patch: TerrainPatch): void {
+    if (this.patchViewMaterial) {
+      this.group.add(patch.createView(this.patchViewMaterial));
+    }
   }
 
   private setRay(

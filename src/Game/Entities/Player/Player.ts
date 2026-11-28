@@ -13,6 +13,7 @@ import type Physics from '../../Core/Physics/Physics';
 import { lerpAngle, shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
+import PlayerColliderView from './PlayerColliderView';
 import PlayerGround from './PlayerGround';
 import PlayerHealth from './PlayerHealth';
 import PlayerHurtFlash from './PlayerHurtFlash';
@@ -37,6 +38,7 @@ export default class Player {
   private readonly stamina: PlayerStamina;
   private readonly health: PlayerHealth;
   private readonly hurtFlash: PlayerHurtFlash;
+  private readonly colliderView: PlayerColliderView;
   private readonly staminaUse: StaminaUse;
   private readonly hips: THREE.Object3D;
   private readonly hipsBefore: THREE.Vector3;
@@ -73,6 +75,7 @@ export default class Player {
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth();
     this.hurtFlash = new PlayerHurtFlash(this.root);
+    this.colliderView = new PlayerColliderView(scene);
     this.staminaUse = {
       sprinting: false,
       climbing: false,
@@ -103,6 +106,18 @@ export default class Player {
     return this.health.darkness;
   }
 
+  public get hearts(): number {
+    return this.health.value;
+  }
+
+  public get staminaFraction(): number {
+    return this.stamina.fraction;
+  }
+
+  public showCollider(show: boolean): void {
+    this.colliderView.show(show);
+  }
+
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
     this.move(cameraYaw, fixedDelta);
     if (!this.health.isDowned) this.updateStamina(fixedDelta);
@@ -112,6 +127,7 @@ export default class Player {
     this.health.update(delta);
     this.hurtFlash.set(this.health.flash);
     this.body.getPosition(alpha, this.centre);
+    this.colliderView.update(this.centre);
     this.position.set(
       this.centre.x,
       this.centre.y - PLAYER.height / 2,
@@ -139,6 +155,7 @@ export default class Player {
     this.physics.removeBody(this.body);
     this.animation.destroy();
     this.health.destroy();
+    this.colliderView.destroy();
     this.scene.remove(this.root);
   }
 

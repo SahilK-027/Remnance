@@ -17,6 +17,7 @@ export function addRocksPanel(parent: FolderApi, rocks: Rocks): void {
   });
   folder.addBinding(rocks, 'totalCount', { readonly: true, format });
   folder.addBinding(rocks, 'activeCount', { readonly: true, format });
+  folder.addBinding(rocks, 'colliderCount', { readonly: true, format });
 
   const moss = folder.addFolder({ title: 'Moss', expanded: false });
   const { params } = rocks;
@@ -35,6 +36,7 @@ export function addRocksPanel(parent: FolderApi, rocks: Rocks): void {
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     rocks.resetParams();
+    view.showColliders = false;
     folder.refresh();
   });
 }

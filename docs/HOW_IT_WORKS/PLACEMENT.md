@@ -59,3 +59,5 @@ Checking every rock for loading would be 1,301 distance tests per pass. The isla
 The cells are packed into two flat arrays: `cellStart[cell]` says where the cell's entries begin, and the point indices for each cell sit next to each other. No `Map`, no per-cell arrays, one lookup per cell.
 
 A pass takes about 2 µs.
+
+Rock colliders use their own `PointGrid` per type with 20 m cells over the 100 m collider radius (PHYSICS.md section 3). A rock's convex hull is built from the model's vertices once per type; later rocks of that type hull those few dozen corners instead of the whole mesh. At most 8 hulls are built per frame, except rocks within 15 m, which never wait.

@@ -1,6 +1,9 @@
+import './debug.scss';
 import { Pane } from 'tweakpane';
 import type { DebugTargets } from '../../Types/debug';
+import type Player from '../Entities/Player/Player';
 import { addCorePanels } from './Panels/Core/corePanels';
+import { addEntitiesPanels } from './Panels/Entities/entitiesPanels';
 import { addStatsPanel } from './Panels/statsPanel';
 import { addWorldPanels } from './Panels/World/worldPanels';
 
@@ -13,6 +16,10 @@ export default class Debug {
     addStatsPanel(this.pane, targets.time, targets.renderer);
     addCorePanels(this.pane, targets);
     addWorldPanels(this.pane, targets.world);
+  }
+
+  public addPlayer(player: Player): void {
+    addEntitiesPanels(this.pane, player);
   }
 
   public destroy(): void {

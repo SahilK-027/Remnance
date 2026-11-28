@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
 import type HeightField from '../../World/Terrain/HeightField';
 
@@ -12,6 +12,7 @@ export default class TerrainPatch {
   private readonly indices: Uint32Array;
   private centreX: number;
   private centreZ: number;
+  private view: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null;
 
   public body: RAPIER.RigidBody | null;
 
@@ -30,6 +31,7 @@ export default class TerrainPatch {
     this.indices = this.buildIndices(side);
     this.centreX = 0;
     this.centreZ = 0;
+    this.view = null;
     this.body = null;
 
     this.centreOn(target.x, target.z);
@@ -54,7 +56,30 @@ export default class TerrainPatch {
     this.centreOn(centreX, centreZ);
   }
 
+  public createView(material: THREE.Material): THREE.Mesh {
+    if (this.view) return this.view;
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(this.vertices, 3),
+    );
+    geometry.setIndex(new THREE.BufferAttribute(this.indices, 1));
+    this.view = new THREE.Mesh(geometry, material);
+    this.view.frustumCulled = false;
+    return this.view;
+  }
+
+  public removeView(): void {
+    if (!this.view) return;
+
+    this.view.removeFromParent();
+    this.view.geometry.dispose();
+    this.view = null;
+  }
+
   public destroy(): void {
+    this.removeView();
     if (this.body) this.world.removeRigidBody(this.body);
     this.body = null;
   }
@@ -63,6 +88,8 @@ export default class TerrainPatch {
     this.centreX = centreX;
     this.centreZ = centreZ;
     this.sampleHeights();
+    if (this.view)
+      this.view.geometry.getAttribute('position').needsUpdate = true;
 
     const collider = RAPIER.ColliderDesc.trimesh(this.vertices, this.indices)
       .setFriction(PHYSICS.terrainPatch.friction)

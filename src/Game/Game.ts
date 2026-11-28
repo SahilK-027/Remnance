@@ -122,7 +122,9 @@ export default class Game {
       .then(() => {
         if (this.gameDestroyed) return;
         this.world.load(this.assets, this.physics);
+        this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
+        this.debug?.addPlayer(this.player);
       })
       .catch(console.error);
   }
@@ -158,7 +160,9 @@ export default class Game {
       pause: this.pause,
       assets: this.assets,
       renderer: this.renderer,
+      physics: this.physics,
       world: this.world,
     });
+    if (this.player) this.debug.addPlayer(this.player);
   }
 }

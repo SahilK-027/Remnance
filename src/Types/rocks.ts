@@ -17,7 +17,17 @@ export interface MossConfig {
 export interface RocksConfig {
   readonly models: readonly AssetId[];
   readonly scatter: ScatterConfig;
+  readonly colliders: RockCollidersConfig;
   readonly moss: MossConfig;
+}
+
+export interface RockCollidersConfig {
+  readonly cellSize: number;
+  readonly nearRadius: number;
+  readonly budget: number;
+  readonly friction: number;
+  readonly restitution: number;
+  readonly fallbackRadius: number;
 }
 
 export interface MossParams {

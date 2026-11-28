@@ -61,7 +61,26 @@ The new patch is created before the old one is removed, so there is never a step
 
 The patch sits 1.5 cm above the drawn ground (`heightPadding`) so feet don't sink into the mesh where the coarse patch cuts under a bump.
 
-## 3. Rays
+## 3. Streamed colliders
+
+Rocks and tree trunks only get colliders within 100 m of Inyo (`PHYSICS.colliderStreaming`), and lose them past 120 m. Arrows launch at 38 m/s under 22 m/s² gravity, so the longest shot lands about 66 m away on flat ground and 99 m away from 50 m above the target. Nothing else needs far colliders: wolves and Kiro avoid rocks with their own nav data, not physics.
+
+The old game built trunk colliders out to the 240 m tree load radius, and a convex hull for all 1,301 rocks at start, kept for the whole session. With 100 m about 70 trunks and 70 rocks are built, so loading does less work and fewer colliders sit in Rapier's search tree.
+
+## 4. Debug views
+
+Every collider view is an orange wireframe from one shared material (`colliderViewMaterial.ts`), shown by the panel of the class that builds the colliders:
+
+| Colliders     | Panel             |
+| ------------- | ----------------- |
+| Terrain patch | Core > Physics    |
+| Rock hulls    | World > Rocks     |
+| Tree trunks   | World > Trees     |
+| Inyo capsule  | Entities > Player |
+
+The patch view draws the patch's own vertex array, so it shows exactly the triangles Rapier collides against, and is refreshed on each rebuild.
+
+## 5. Rays
 
 ### Physics rays
 

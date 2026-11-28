@@ -9,8 +9,20 @@ export interface TerrainPatchConfig {
   readonly friction: number;
 }
 
+export interface ColliderViewConfig {
+  readonly color: number;
+  readonly opacity: number;
+}
+
+export interface ColliderStreamingConfig {
+  readonly radius: number;
+  readonly unloadMargin: number;
+}
+
 export interface PhysicsConfig {
   readonly gravity: number;
+  readonly colliderView: ColliderViewConfig;
+  readonly colliderStreaming: ColliderStreamingConfig;
   readonly terrainPatch: TerrainPatchConfig;
 }
 

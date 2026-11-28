@@ -8,4 +8,9 @@ export function addTerrainPanel(parent: FolderApi, terrain: Terrain): void {
   folder.addBinding(state, 'lodTint').on('change', ({ value }) => {
     terrain.setDebugTint(value);
   });
+
+  folder.addButton({ title: 'Reset' }).on('click', () => {
+    state.lodTint = false;
+    folder.refresh();
+  });
 }

@@ -40,6 +40,8 @@ export function addTreesPanel(parent: FolderApi, trees: Trees): void {
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     trees.resetParams();
+    view.showColliders = false;
+    view.showLevelRings = false;
     folder.refresh();
   });
 }

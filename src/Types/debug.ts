@@ -1,6 +1,7 @@
 import type Assets from '../Game/Core/Assets';
 import type Input from '../Game/Core/Input';
 import type Pause from '../Game/Core/Pause';
+import type Physics from '../Game/Core/Physics/Physics';
 import type Pointer from '../Game/Core/Pointer';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
@@ -15,5 +16,6 @@ export interface DebugTargets {
   readonly pause: Pause;
   readonly assets: Assets;
   readonly renderer: Renderer;
+  readonly physics: Physics;
   readonly world: World;
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PHYSICS } from '../../../Config/physics';
 import { TREES } from '../../../Config/trees';
 import type { PlacementSet } from '../../../Types/placement';
 import type {
@@ -147,7 +148,7 @@ export default class Trees {
     this.colliders.update(
       position.x,
       position.z,
-      TREES.colliders.radius,
+      PHYSICS.colliderStreaming.radius,
       this.loadedClusters,
       this.warm ? TREES.colliders.budget : Infinity,
     );

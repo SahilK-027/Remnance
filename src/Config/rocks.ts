@@ -13,6 +13,14 @@ export const ROCKS = {
     unloadMargin: 15, // m, unloads past sqrt(activeRadius² + unloadMargin²)
     minMove: 0.5, // m before the next pass
   },
+  colliders: {
+    cellSize: 20, // m, grid cell for finding rocks in range
+    nearRadius: 15, // m, rocks this close skip the budget
+    budget: 8, // hulls built per frame, so a glide can't build a ring at once
+    friction: 1.2,
+    restitution: 0.05,
+    fallbackRadius: 0.5, // share of scale, ball radius when the hull fails
+  },
   moss: {
     amount: 0.15, // 0 to 1, how far down from the top the cap reaches
     sharpness: 0.5, // 0 to 1, ragged cap edge

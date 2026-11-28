@@ -43,14 +43,10 @@ export interface TreeGrowConfig {
 
 export interface TreeCollidersConfig {
   readonly halfHeight: number;
-  readonly radius: number;
-  readonly unloadMargin: number;
   readonly nearRadius: number;
   readonly budget: number;
   readonly friction: number;
   readonly restitution: number;
-  readonly viewColor: number;
-  readonly viewOpacity: number;
 }
 
 export interface TreeLevelRingsConfig {

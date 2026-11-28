@@ -1,9 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { PHYSICS } from '../../../Config/physics';
 import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { TREES } from '../../../Config/trees';
 import type { PlacementSet } from '../../../Types/placement';
 import type { TreeCollidersSetup } from '../../../Types/trees';
+import { createColliderViewMaterial } from '../../Core/Physics/colliderViewMaterial';
 import type Physics from '../../Core/Physics/Physics';
 import type TreeClusters from './TreeClusters';
 
@@ -69,7 +71,8 @@ export default class TreeColliders {
     loadedClusters: readonly number[],
     budget: number,
   ): void {
-    const { unloadMargin, nearRadius } = TREES.colliders;
+    const { unloadMargin } = PHYSICS.colliderStreaming;
+    const { nearRadius } = TREES.colliders;
     const inSq = radius * radius;
     const outSq = (radius + unloadMargin) ** 2;
     const nearSq = nearRadius * nearRadius;
@@ -130,19 +133,13 @@ export default class TreeColliders {
   private createView(): void {
     if (this.view) return;
 
-    const { viewColor, viewOpacity } = TREES.colliders;
     const capacity = this.placement.types.reduce(
       (sum, rows) => sum + rows.length / this.placement.fieldCount,
       0,
     );
     this.view = new THREE.InstancedMesh(
       new THREE.BoxGeometry(),
-      new THREE.MeshBasicMaterial({
-        color: viewColor,
-        wireframe: true,
-        transparent: true,
-        opacity: viewOpacity,
-      }),
+      createColliderViewMaterial(),
       capacity,
     );
     this.view.frustumCulled = false;

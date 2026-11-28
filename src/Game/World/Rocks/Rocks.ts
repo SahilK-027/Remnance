@@ -1,31 +1,20 @@
-import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { ROCKS } from '../../../Config/rocks';
 import type { PlacementSet, ScatterType } from '../../../Types/placement';
 import type { RocksParams, RocksSetup } from '../../../Types/rocks';
-import type Physics from '../../Core/Physics/Physics';
 import {
   placementMatrices,
   placementPositions,
 } from '../Placement/placementMatrices';
 import Scatter from '../Placement/Scatter';
+import RockColliders from './RockColliders';
 import RockMoss from './RockMoss';
 
 export default class Rocks {
-  private static readonly MATRIX_SIZE = 16;
-  private static readonly FRICTION = 1.2;
-  private static readonly RESTITUTION = 0.05;
-  private static readonly FALLBACK_RADIUS = 0.5; // of scale, when the hull fails
-  private static readonly COLLIDER_COLOR = 0x00ff00;
-  private static readonly COLLIDER_OPACITY = 0.6;
-
-  private readonly physics: Physics;
   private readonly types: ScatterType[];
   private readonly scatter: Scatter;
-  private readonly bodies: RAPIER.RigidBody[];
-  private colliderView: THREE.InstancedMesh[];
-  private colliderMaterial: THREE.MeshBasicMaterial | null;
+  private readonly colliders: RockColliders;
 
   public readonly moss: RockMoss;
   public readonly params: RocksParams;
@@ -36,21 +25,17 @@ export default class Rocks {
       throw new Error('Rock placement and models have different type counts');
     }
 
-    this.physics = physics;
     this.moss = new RockMoss();
     this.params = Rocks.defaultParams();
     this.types = models.map((model, i) =>
       Rocks.createType(model, texture, placement, i),
     );
     this.scatter = new Scatter(this.types, ROCKS.scatter);
-    this.bodies = [];
-    this.colliderView = [];
-    this.colliderMaterial = null;
+    this.colliders = new RockColliders(physics, this.types);
     this.group = new THREE.Group();
 
     this.setMeshes();
     this.setMoss();
-    this.setColliders();
   }
 
   public get totalCount(): number {
@@ -59,6 +44,10 @@ export default class Rocks {
 
   public get activeCount(): number {
     return this.scatter.activeCount;
+  }
+
+  public get colliderCount(): number {
+    return this.colliders.count;
   }
 
   public applyParams(): void {
@@ -74,17 +63,16 @@ export default class Rocks {
   }
 
   public showColliders(show: boolean): void {
-    if (show) this.createColliderView();
-    else this.removeColliderView();
+    this.colliders.showView(show);
   }
 
   public update(position: THREE.Vector3): void {
     this.scatter.update(position.x, position.z);
+    this.colliders.update(position.x, position.z);
   }
 
   public destroy(): void {
-    for (const body of this.bodies) this.physics.world?.removeRigidBody(body);
-    this.removeColliderView();
+    this.colliders.destroy();
     this.scatter.destroy();
     for (const type of this.types) {
       type.geometry.dispose();
@@ -99,75 +87,11 @@ export default class Rocks {
       mesh.receiveShadow = true;
       this.group.add(mesh);
     }
+    this.group.add(this.colliders.group);
   }
 
   private setMoss(): void {
     for (const type of this.types) this.moss.apply(type.material);
-  }
-
-  private setColliders(): void {
-    const world = this.physics.world;
-    if (!world) throw new Error('Rocks need a loaded physics world');
-
-    const matrix = new THREE.Matrix4();
-    const position = new THREE.Vector3();
-    const rotation = new THREE.Quaternion();
-    const scale = new THREE.Vector3();
-    for (const type of this.types) {
-      const baseVertices = type.geometry.getAttribute('position')
-        .array as Float32Array;
-      let hullVertices = baseVertices;
-      for (let i = 0; i < type.positions.length / 2; i++) {
-        matrix.fromArray(type.matrices, i * Rocks.MATRIX_SIZE);
-        matrix.decompose(position, rotation, scale);
-        const body = world.createRigidBody(
-          RAPIER.RigidBodyDesc.fixed()
-            .setTranslation(position.x, position.y, position.z)
-            .setRotation(rotation),
-        );
-        const collider = world.createCollider(
-          Rocks.createShape(hullVertices, scale.x),
-          body,
-        );
-        if (hullVertices === baseVertices) {
-          hullVertices = collider.vertices().map((value) => value / scale.x);
-        }
-        this.bodies.push(body);
-      }
-    }
-  }
-
-  private createColliderView(): void {
-    if (this.colliderMaterial) return;
-
-    this.colliderMaterial = new THREE.MeshBasicMaterial({
-      color: Rocks.COLLIDER_COLOR,
-      wireframe: true,
-      transparent: true,
-      opacity: Rocks.COLLIDER_OPACITY,
-    });
-    for (const type of this.types) {
-      const count = type.positions.length / 2;
-      const mesh = new THREE.InstancedMesh(
-        type.geometry,
-        this.colliderMaterial,
-        count,
-      );
-      mesh.instanceMatrix.array.set(type.matrices);
-      mesh.frustumCulled = false;
-      this.colliderView.push(mesh);
-      this.group.add(mesh);
-    }
-  }
-
-  private removeColliderView(): void {
-    for (const mesh of this.colliderView) {
-      mesh.removeFromParent();
-      mesh.dispose();
-    }
-    this.colliderView = [];
-    this.colliderMaterial?.dispose();
-    this.colliderMaterial = null;
   }
 
   private static defaultParams(): RocksParams {
@@ -181,17 +105,6 @@ export default class Rocks {
         detailScale: moss.detailScale,
       },
     };
-  }
-
-  private static createShape(
-    hullVertices: Float32Array,
-    size: number,
-  ): RAPIER.ColliderDesc {
-    const scaled = hullVertices.map((value) => value * size);
-    const shape =
-      RAPIER.ColliderDesc.convexHull(scaled) ??
-      RAPIER.ColliderDesc.ball(size * Rocks.FALLBACK_RADIUS);
-    return shape.setFriction(Rocks.FRICTION).setRestitution(Rocks.RESTITUTION);
   }
 
   private static createType(
