@@ -9,6 +9,7 @@ import type Physics from '../Core/Physics/Physics';
 import Bushes from './Bushes/Bushes';
 import Flowers from './Flowers/Flowers';
 import Lighting from './Lighting';
+import Lilies from './Lilies/Lilies';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
 import HeightField from './Terrain/HeightField';
@@ -26,6 +27,7 @@ export default class World {
   public rocks: Rocks | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
+  public lilies: Lilies | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
@@ -39,6 +41,7 @@ export default class World {
     this.rocks = null;
     this.bushes = null;
     this.flowers = null;
+    this.lilies = null;
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
@@ -77,6 +80,15 @@ export default class World {
     });
     this.scene.add(this.flowers.group);
 
+    this.lilies = new Lilies({
+      padModel: assets.get('lilyPadModel'),
+      flowerModel: assets.get('lilyFlowerModel'),
+      padPlacement: parsePlacement(assets.get('lilyPadPlacement')),
+      flowerPlacement: parsePlacement(assets.get('lilyFlowerPlacement')),
+      clusters: parsePlacement(assets.get('lilyPadClusters')),
+    });
+    this.scene.add(this.lilies.group);
+
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
         levels: type.models.map((model) => ({
@@ -106,6 +118,7 @@ export default class World {
     this.rocks?.update(focus);
     this.bushes?.update(focus, delta);
     this.flowers?.update(focus, delta);
+    this.lilies?.update(focus, delta);
     this.trees?.update(focus, camera, delta);
   }
 
@@ -115,6 +128,7 @@ export default class World {
     this.rocks?.destroy();
     this.bushes?.destroy();
     this.flowers?.destroy();
+    this.lilies?.destroy();
     this.trees?.destroy();
     this.forestCover?.destroy();
     this.events.destroy();

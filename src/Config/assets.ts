@@ -114,6 +114,23 @@ export const ASSETS = {
     path: '/assets/data/flowers_placement.bin',
   },
   flowerClusters: { kind: 'binary', path: '/assets/data/flowers_clusters.bin' },
+  lilyPadModel: { kind: 'model', path: '/assets/models/lily/lily_pad.glb' },
+  lilyFlowerModel: {
+    kind: 'model',
+    path: '/assets/models/lily/lily_flower.glb',
+  },
+  lilyPadPlacement: {
+    kind: 'binary',
+    path: '/assets/data/lily_pads_placement.bin',
+  },
+  lilyPadClusters: {
+    kind: 'binary',
+    path: '/assets/data/lily_pads_clusters.bin',
+  },
+  lilyFlowerPlacement: {
+    kind: 'binary',
+    path: '/assets/data/lily_flowers_placement.bin',
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -155,4 +172,9 @@ export const START_ASSETS: readonly AssetId[] = [
   'yellowFlowerModel',
   'flowerPlacement',
   'flowerClusters',
+  'lilyPadModel',
+  'lilyFlowerModel',
+  'lilyPadPlacement',
+  'lilyPadClusters',
+  'lilyFlowerPlacement',
 ];

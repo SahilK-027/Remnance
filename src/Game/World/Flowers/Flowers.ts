@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FLOWERS } from '../../../Config/flowers';
+import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { WIND } from '../../../Config/wind';
 import windVertex from '../../../Shaders/Patches/FlowerWind/vertex.glsl';
 import windVertexPars from '../../../Shaders/Patches/FlowerWind/vertexPars.glsl';
@@ -36,7 +37,11 @@ export default class Flowers {
     this.batches = types.map((type, index) =>
       this.createBatch(type, index, placement),
     );
-    this.members = new ClusterMembers(placement, centers.length / 2);
+    this.members = new ClusterMembers(
+      placement,
+      centers.length / 2,
+      PLACEMENT_FIELD.cluster,
+    );
     this.streaming = new ClusterStreaming({
       centers,
       cellSize: FLOWERS.gridCellSize,

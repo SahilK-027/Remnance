@@ -24,7 +24,11 @@ export default class TreeClusters {
   ) {
     const count = positions.length / 2;
     this.positions = positions;
-    this.members = new ClusterMembers(placement, count);
+    this.members = new ClusterMembers(
+      placement,
+      count,
+      PLACEMENT_FIELD.cluster,
+    );
     this.sphereY = new Float32Array(count);
     this.sphereRadius = new Float32Array(count);
     this.loaded = new Uint8Array(count);
