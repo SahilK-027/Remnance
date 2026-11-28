@@ -30,6 +30,14 @@
 - Short, plain names: `width`, `delta`, `elapsed`. Add a suffix (`Count`, `Time`, `Ms`) only when the name would be ambiguous without it.
 - When a constructor does more than assign fields, split the setup into `setX()` methods (`setResize()`) so the constructor reads like a table of contents.
 
+## Materials
+
+- Lambert: anything mass-instanced or large on screen (terrain, water, vegetation, snow, ground decals).
+- Standard: models that need roughness or metalness (wet, shiny, metal). A matte Standard (roughness near 1, no metalness) looks like Lambert and costs more, so use Lambert there.
+- ShaderMaterial: effects, sky and overlays only. Lit surfaces patch Lambert or Standard with `onBeforeCompile`, so they keep fog, shadows and lights.
+- Basic: unlit things (sun, glow, masks, debug helpers).
+- Each world panel has a `material` dropdown (`Debug/Panels/materialBinding.ts`, `Utils/shading.ts`) that switches the system between Lambert, Phong and Standard at run time, to compare look and frame rate before choosing. It starts on the system's real type; Reset restores it. Every lit game object gets this dropdown when it is ported.
+
 ## Tooling
 
 - `npm run lint` runs ESLint (rules above, type-aware) and Biome (format, import order); `npm run lint:fix` applies safe fixes.

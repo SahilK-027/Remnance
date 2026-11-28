@@ -75,6 +75,14 @@ export default class Lilies {
     this.applyParams();
   }
 
+  public get padMesh(): THREE.Object3D {
+    return this.pads.mesh;
+  }
+
+  public get flowerMesh(): THREE.Object3D {
+    return this.flowers.mesh;
+  }
+
   public get clusterCount(): number {
     return this.streaming.count;
   }
@@ -176,7 +184,7 @@ export default class Lilies {
 
   private createFlowers({ flowerModel }: LiliesSetup): InstanceBatch {
     const source = Lilies.firstMesh(flowerModel);
-    const material = new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshLambertMaterial({
       vertexColors: true,
       side: THREE.FrontSide,
     });

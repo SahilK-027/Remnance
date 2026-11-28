@@ -8,6 +8,7 @@ import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
 import Bushes from './Bushes/Bushes';
 import Flowers from './Flowers/Flowers';
+import Grass from './Grass/Grass';
 import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import { parsePlacement } from './Placement/parsePlacement';
@@ -27,6 +28,7 @@ export default class World {
   public rocks: Rocks | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
+  public grass: Grass | null;
   public lilies: Lilies | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
@@ -41,6 +43,7 @@ export default class World {
     this.rocks = null;
     this.bushes = null;
     this.flowers = null;
+    this.grass = null;
     this.lilies = null;
     this.trees = null;
     this.forestCover = null;
@@ -105,6 +108,18 @@ export default class World {
     });
     this.scene.add(this.trees.group);
     this.forestCover = new ForestCover(assets.get('forestCover'));
+
+    this.grass = new Grass({
+      distribution:
+        parsePlacement(assets.get('grassDistribution')).types[0] ??
+        new Float32Array(),
+      heights: this.heightField.vertexHeights,
+      heightSize: this.heightField.size,
+      noiseHeight: assets.get('grassNoiseHeight'),
+      noiseNormal: assets.get('grassNoiseNormal'),
+      forestCover: this.forestCover.texture,
+    });
+    this.scene.add(this.grass.group);
     this.events.emit('loaded');
   }
 
@@ -120,6 +135,11 @@ export default class World {
     this.flowers?.update(focus, delta);
     this.lilies?.update(focus, delta);
     this.trees?.update(focus, camera, delta);
+    this.grass?.update(focus, camera, delta);
+  }
+
+  public prepareRender(renderer: THREE.WebGLRenderer): void {
+    this.grass?.prepareRender(renderer);
   }
 
   public destroy(): void {
@@ -130,6 +150,7 @@ export default class World {
     this.flowers?.destroy();
     this.lilies?.destroy();
     this.trees?.destroy();
+    this.grass?.destroy();
     this.forestCover?.destroy();
     this.events.destroy();
   }

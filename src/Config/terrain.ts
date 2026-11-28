@@ -17,4 +17,7 @@ export const TERRAIN = {
   rockSlopeEnd: 0.26, // 1 - normal.y
   islandRadius: 450, // m, land extent
   beachWidth: 55, // m, sand shelf inside the island radius
+  beachSandHeight: 1.8, // m above water the sand shelf reaches
+  beachGrassCut: 0.25, // sand share past which grass is cut
+  rockBreakup: 0.03, // noise added to the slope before the rock test
 } as const satisfies TerrainConfig;

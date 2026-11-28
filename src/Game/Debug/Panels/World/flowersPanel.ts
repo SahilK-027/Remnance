@@ -1,6 +1,7 @@
 import type { FolderApi } from 'tweakpane';
 import { FLOWERS } from '../../../../Config/flowers';
 import type Flowers from '../../../World/Flowers/Flowers';
+import { addMaterialBinding } from '../materialBinding';
 
 export function addFlowersPanel(parent: FolderApi, flowers: Flowers): void {
   const folder = parent.addFolder({ title: 'Flowers', expanded: false });
@@ -31,8 +32,11 @@ export function addFlowersPanel(parent: FolderApi, flowers: Flowers): void {
       .on('change', apply);
   });
 
+  const resetMaterial = addMaterialBinding(folder, flowers.group);
+
   folder.addButton({ title: 'Reset' }).on('click', () => {
     flowers.resetParams();
+    resetMaterial();
     folder.refresh();
   });
 }

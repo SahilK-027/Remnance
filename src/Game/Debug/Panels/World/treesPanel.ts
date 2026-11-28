@@ -1,5 +1,6 @@
 import type { FolderApi } from 'tweakpane';
 import type Trees from '../../../World/Trees/Trees';
+import { addMaterialBinding } from '../materialBinding';
 
 export function addTreesPanel(parent: FolderApi, trees: Trees): void {
   const folder = parent.addFolder({ title: 'Trees', expanded: false });
@@ -38,8 +39,11 @@ export function addTreesPanel(parent: FolderApi, trees: Trees): void {
   });
   folder.addBinding(trees, 'colliderCount', { readonly: true, format });
 
+  const resetMaterial = addMaterialBinding(folder, trees.group);
+
   folder.addButton({ title: 'Reset' }).on('click', () => {
     trees.resetParams();
+    resetMaterial();
     view.showColliders = false;
     view.showLevelRings = false;
     folder.refresh();

@@ -102,6 +102,7 @@ export default class Game {
   };
 
   private render(): void {
+    this.world.prepareRender(this.renderer.instance);
     this.renderer.render(this.world.scene, this.camera.instance);
   }
 

@@ -1,6 +1,7 @@
 import type { FolderApi } from 'tweakpane';
 import type { LilyKindParams } from '../../../../Types/lilies';
 import type Lilies from '../../../World/Lilies/Lilies';
+import { addMaterialBinding } from '../materialBinding';
 
 export function addLiliesPanel(parent: FolderApi, lilies: Lilies): void {
   const folder = parent.addFolder({ title: 'Lilies', expanded: false });
@@ -29,8 +30,17 @@ export function addLiliesPanel(parent: FolderApi, lilies: Lilies): void {
   addPush('Pad push', params.pads);
   addPush('Flower push', params.flowers);
 
+  const resetPads = addMaterialBinding(folder, lilies.padMesh, 'padMaterial');
+  const resetFlowers = addMaterialBinding(
+    folder,
+    lilies.flowerMesh,
+    'flowerMaterial',
+  );
+
   folder.addButton({ title: 'Reset' }).on('click', () => {
     lilies.resetParams();
+    resetPads();
+    resetFlowers();
     folder.refresh();
   });
 }

@@ -18,6 +18,10 @@ export default class HeightField {
     this.vertices = this.buildVertices(new Float32Array(buffer));
   }
 
+  public get vertexHeights(): Float32Array {
+    return this.vertices;
+  }
+
   public vertex(col: number, row: number): number {
     return this.vertices[row * this.size + col] ?? 0;
   }

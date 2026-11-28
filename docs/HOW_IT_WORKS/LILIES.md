@@ -23,7 +23,7 @@ Heights aren't stored: pads float 0.04 m above the water level, flowers' stem ba
 
 ## 2. Models
 
-The old game centred each model at load and, for the lily flower, painted each of its four parts' material colour into vertex colours and merged them. Both are now done once into the GLBs (exported from the running old game; same vertices and bounds), so the code only loads them. Pads are lit with Lambert and tinted `0xeade6d`; flowers use their vertex colours.
+The old game centred each model at load and, for the lily flower, painted each of its four parts' material colour into vertex colours and merged them. Both are now done once into the GLBs (exported from the running old game; same vertices and bounds), so the code only loads them. Pads are lit with Lambert and tinted `0xeade6d`; flowers use their vertex colours, also with Lambert. The old game drew flowers with a matte Standard (roughness 1, no metalness), which looks the same and costs more per pixel.
 
 ## 3. Streaming
 

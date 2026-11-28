@@ -1,5 +1,6 @@
 import type { FolderApi } from 'tweakpane';
 import type Rocks from '../../../World/Rocks/Rocks';
+import { addMaterialBinding } from '../materialBinding';
 
 export function addRocksPanel(parent: FolderApi, rocks: Rocks): void {
   const folder = parent.addFolder({ title: 'Rocks', expanded: false });
@@ -34,8 +35,11 @@ export function addRocksPanel(parent: FolderApi, rocks: Rocks): void {
     .addBinding(params.moss, 'detailScale', { min: 0.5, max: 6, step: 0.1 })
     .on('change', apply);
 
+  const resetMaterial = addMaterialBinding(folder, rocks.group);
+
   folder.addButton({ title: 'Reset' }).on('click', () => {
     rocks.resetParams();
+    resetMaterial();
     view.showColliders = false;
     folder.refresh();
   });

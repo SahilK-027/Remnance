@@ -131,6 +131,22 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/lily_flowers_placement.bin',
   },
+  grassDistribution: {
+    kind: 'binary',
+    path: '/assets/data/grass_distribution.bin',
+  },
+  grassNoiseHeight: {
+    kind: 'texture',
+    path: '/assets/textures/grass/grass_noise_height.webp',
+    flipY: true,
+    repeat: true,
+  },
+  grassNoiseNormal: {
+    kind: 'texture',
+    path: '/assets/textures/grass/grass_noise_normal.webp',
+    flipY: true,
+    repeat: true,
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -177,4 +193,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'lilyPadPlacement',
   'lilyPadClusters',
   'lilyFlowerPlacement',
+  'grassDistribution',
+  'grassNoiseHeight',
+  'grassNoiseNormal',
 ];
