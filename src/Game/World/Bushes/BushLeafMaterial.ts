@@ -1,0 +1,153 @@
+import * as THREE from 'three';
+import { TERRAIN } from '../../../Config/terrain';
+import { WIND } from '../../../Config/wind';
+import leafFragment from '../../../Shaders/Bushes/leaf.frag';
+import leafVertex from '../../../Shaders/Bushes/leaf.vert';
+import bushLeaf from '../../../Shaders/Chunks/bushLeaf.glsl';
+import shadowFragment from '../../../Shaders/Patches/BushLeafShadow/fragment.glsl';
+import shadowFragmentPars from '../../../Shaders/Patches/BushLeafShadow/fragmentPars.glsl';
+import shadowVertex from '../../../Shaders/Patches/BushLeafShadow/vertex.glsl';
+import shadowVertexPars from '../../../Shaders/Patches/BushLeafShadow/vertexPars.glsl';
+import type {
+  BushesParams,
+  BushLeafMaterialSetup,
+  BushLeafUniforms,
+} from '../../../Types/bushes';
+
+export default class BushLeafMaterial {
+  private readonly params: BushesParams;
+  private readonly uniforms: BushLeafUniforms;
+  private readonly lastFocus: THREE.Vector2;
+  private hasFocus: boolean;
+
+  public readonly material: THREE.ShaderMaterial;
+  public readonly depthMaterial: THREE.MeshDepthMaterial;
+
+  public constructor(setup: BushLeafMaterialSetup) {
+    this.params = setup.params;
+    this.uniforms = BushLeafMaterial.createUniforms(setup);
+    this.lastFocus = new THREE.Vector2();
+    this.hasFocus = false;
+    this.material = this.createMaterial(setup.leavesPerRow);
+    this.depthMaterial = this.createDepthMaterial(setup.leavesPerRow);
+    this.applyParams();
+  }
+
+  public get growTime(): number {
+    return this.uniforms.uGrowTime.value;
+  }
+
+  public applyParams(): void {
+    const { colors } = this.params;
+    const uniforms = this.uniforms;
+    uniforms.uShadowColor.value.copy(colors.shadow);
+    uniforms.uMidColor.value.copy(colors.mid);
+    uniforms.uHighlightColor.value.copy(colors.highlight);
+    uniforms.uColorVariation.value = this.params.colorVariation;
+    uniforms.uVariationTiling.value = this.params.variationTiling;
+    uniforms.uBreezeScale.value = this.params.breezeScale;
+    uniforms.uSquallScale.value = this.params.squallScale;
+    uniforms.uPlayerRadius.value = this.params.pushRadius;
+    uniforms.uPlayerBendStrength.value = this.params.pushStrength;
+  }
+
+  public update(focus: THREE.Vector3, delta: number): void {
+    this.uniforms.uGrowTime.value += delta;
+    this.uniforms.uWindPhase.value += WIND.speed * delta;
+    this.uniforms.uPlayerPosition.value.copy(focus);
+    this.updatePlayerVelocity(focus, delta);
+  }
+
+  public destroy(): void {
+    this.material.dispose();
+    this.depthMaterial.dispose();
+  }
+
+  private updatePlayerVelocity(focus: THREE.Vector3, delta: number): void {
+    if (this.hasFocus && delta > 0) {
+      const velocity = this.uniforms.uPlayerVelocity.value;
+      const smoothing = this.params.velocitySmoothing;
+      const rawX = (focus.x - this.lastFocus.x) / delta;
+      const rawZ = (focus.z - this.lastFocus.y) / delta;
+      velocity.x += (rawX - velocity.x) * smoothing;
+      velocity.y += (rawZ - velocity.y) * smoothing;
+    }
+    this.lastFocus.set(focus.x, focus.z);
+    this.hasFocus = true;
+  }
+
+  private createMaterial(leavesPerRow: number): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      vertexShader: `${bushLeaf}\n${leafVertex}`,
+      fragmentShader: leafFragment,
+      defines: { LEAVES_PER_ROW: leavesPerRow },
+      uniforms: {
+        ...THREE.UniformsUtils.merge([
+          THREE.UniformsLib.lights,
+          THREE.UniformsLib.fog,
+        ]),
+        ...this.uniforms,
+      },
+      side: THREE.DoubleSide,
+      lights: true,
+      fog: true,
+    });
+  }
+
+  private createDepthMaterial(leavesPerRow: number): THREE.MeshDepthMaterial {
+    const material = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+    material.defines = { LEAVES_PER_ROW: leavesPerRow };
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>\n${bushLeaf}\n${shadowVertexPars}`,
+        )
+        .replace('#include <project_vertex>', shadowVertex);
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>\n${shadowFragmentPars}`,
+        )
+        .replace(
+          '#include <alphatest_fragment>',
+          `#include <alphatest_fragment>\n${shadowFragment}`,
+        );
+    };
+    material.customProgramCacheKey = () => 'bushLeafShadow';
+    return material;
+  }
+
+  private static createUniforms({
+    leafTexture,
+    leafMask,
+    variationMask,
+    lightDirection,
+  }: BushLeafMaterialSetup): BushLeafUniforms {
+    const [windX, windZ] = WIND.direction;
+    return {
+      uLeaves: { value: leafTexture },
+      uGrowTime: { value: 0 },
+      uLeafMask: { value: leafMask },
+      uVariationMask: { value: variationMask },
+      uTerrainSize: { value: TERRAIN.width },
+      uVariationTiling: { value: 0 },
+      uColorVariation: { value: 0 },
+      uLightDirection: { value: lightDirection },
+      uShadowColor: { value: new THREE.Color() },
+      uMidColor: { value: new THREE.Color() },
+      uHighlightColor: { value: new THREE.Color() },
+      uWindDirection: { value: new THREE.Vector2(windX, windZ) },
+      uWindSpeed: { value: WIND.speed },
+      uWindPhase: { value: 0 },
+      uWindGust: { value: WIND.gust },
+      uBreezeScale: { value: 0 },
+      uSquallScale: { value: 0 },
+      uPlayerPosition: { value: new THREE.Vector3() },
+      uPlayerVelocity: { value: new THREE.Vector2() },
+      uPlayerRadius: { value: 0 },
+      uPlayerBendStrength: { value: 0 },
+    };
+  }
+}

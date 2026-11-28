@@ -12,4 +12,13 @@ export const BUSHES = {
   },
   colorVariation: 0.15, // ± share of brightness from the variation mask
   variationTiling: 50, // times the mask repeats across the island
+  wind: {
+    breezeScale: 1.2, // fine flutter noise frequency
+    squallScale: 0.3, // slow sway noise frequency
+  },
+  push: {
+    radius: 2, // m around Inyo that leaves lean away from
+    strength: 0.175,
+    velocitySmoothing: 0.1, // share of the new speed taken each frame
+  },
 } as const satisfies BushesConfig;

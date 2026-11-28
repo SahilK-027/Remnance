@@ -31,8 +31,6 @@ export interface TreeLevelsConfig {
 }
 
 export interface TreeWindConfig {
-  readonly speed: number;
-  readonly direction: readonly [number, number];
   readonly speedToAngle: number;
   readonly timeWrap: number;
 }

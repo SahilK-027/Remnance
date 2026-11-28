@@ -8,6 +8,10 @@
 > - **Cluster streaming**
 > - **Camera-facing billboards**
 > - **Three-colour ramp lit by the leaf's own normal**
+> - **Noise wind on a scrolling phase**
+> - **Smoothed push away from Inyo**
+> - **Grow-in stamps per cluster**
+> - **Light-facing shadow cards**
 
 `World/Bushes/Bushes.ts` draws the 3,482 ground bushes of the old game. A bush is 20 small leaf cards that always face the camera; there is no bush model.
 
@@ -56,4 +60,29 @@ Each card is turned to face the camera, so the baked roll never shows. Colour:
 
 The old game used the key light's world position as its direction. The key light follows Inyo, so leaf shading changed with where she stood. The port uses the real direction from the light's target to the light (`Lighting.keyDirection`).
 
-Wind, Inyo pushing leaves aside, grow-in, fade-out and shadows come next.
+## 5. Wind
+
+Two value-noise layers sway each card along the wind, the top of the card most:
+
+- breeze: fine flutter, scale 1.2, scaled by wind speed / 10;
+- squall: slow sway, scale 0.3, scaled by gust strength.
+
+Both scroll with the wind phase, the running sum of speed × time, so a change of speed never makes the leaves jump. `Config/wind.ts` holds the speed (6 m/s), direction and gust (0) shared with the trees until the wind system replaces it; with no gusts only the breeze moves.
+
+## 6. Inyo pushing through
+
+Within 2 m of Inyo, the tops of the cards lean away from her, more the closer they are and the faster she moves, and more on the side she is walking into. Her speed is smoothed: each frame takes 10 % of the new value, as in the old game. That share is per frame, so the smoothing is quicker at higher frame rates.
+
+## 7. Grow-in
+
+When a cluster loads, its leaves grow from nothing to full size over 0.6 s (ease-out cubic), stamped per cluster on the bushes' own clock. The first pass at load stamps nothing, so the island starts grown. Unloading is instant, as in the old game; it happens past 72.8 m, so it is far from Inyo.
+
+## 8. Shadows
+
+Leaf cards cast shadows through a patched `MeshDepthMaterial` (`Shaders/Patches/BushLeafShadow`): the same leaf from the texture, grown the same way, but turned to face the light instead of the camera and cut by the leaf mask at 0.45. Wind and push don't reach the shadow, as in the old game.
+
+The leaf lookup and growth curve live in `Shaders/Chunks/bushLeaf.glsl`, shared by both shaders.
+
+## 9. Debug
+
+`World` > `Bushes` (`Debug/Panels/World/bushesPanel.ts`): active radius, cluster and leaf counts, the three colours, variation, wind scales and push. Every slider writes `bushes.params`; `applyParams()` copies them into the uniforms and forces a streaming pass, so a new radius loads or unloads clusters at once. Smoothing is read each frame. Reset restores `Config/bushes.ts`.

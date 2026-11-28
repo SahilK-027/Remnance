@@ -2,35 +2,86 @@
 #include <fog_pars_vertex>
 
 attribute float leafIndex;
+attribute float leafSpawnT;
 
-uniform sampler2D uLeaves;
 uniform sampler2D uVariationMask;
 uniform float uTerrainSize;
 uniform float uVariationTiling;
 uniform float uColorVariation;
+uniform vec2 uWindDirection;
+uniform float uWindSpeed;
+uniform float uWindPhase;
+uniform float uWindGust;
+uniform float uBreezeScale;
+uniform float uSquallScale;
+uniform vec3 uPlayerPosition;
+uniform vec2 uPlayerVelocity;
+uniform float uPlayerRadius;
+uniform float uPlayerBendStrength;
 
 varying vec2 vUv;
 varying vec3 vLeafNormal;
 varying float vBrightness;
 
+float hash(vec2 point) {
+  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 local = fract(point);
+  local = local * local * (3.0 - 2.0 * local);
+  return mix(
+    mix(hash(cell), hash(cell + vec2(1.0, 0.0)), local.x),
+    mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), local.x),
+    local.y
+  );
+}
+
+vec2 playerPush(vec3 center) {
+  vec2 toPlayer = uPlayerPosition.xz - center.xz;
+  float distance = length(toPlayer);
+  if (distance >= uPlayerRadius) return vec2(0.0);
+
+  float falloff = 1.0 - smoothstep(0.0, uPlayerRadius, distance);
+  falloff *= falloff;
+  vec2 away = distance > 0.001 ? -toPlayer / distance : vec2(0.0, 1.0);
+  float speed = length(uPlayerVelocity);
+  vec2 heading = speed > 0.001 ? uPlayerVelocity / speed : vec2(0.0);
+  float ahead = clamp(dot(away, heading) * 0.5 + 0.5, 0.2, 1.0);
+  float strength = max(speed * 0.8, 0.25);
+  return away * falloff * ahead * strength * uPlayerBendStrength;
+}
+
 void main() {
-  int index = int(leafIndex);
-  ivec2 texel = ivec2((index % LEAVES_PER_ROW) * 2, index / LEAVES_PER_ROW);
-  vec4 placement = texelFetch(uLeaves, texel, 0);
-  vec3 center = placement.xyz;
-  float size = placement.w;
+  BushLeaf leaf = readLeaf(leafIndex);
+  float size = leaf.size * leafGrowth(leafSpawnT);
 
   vec3 cameraRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 cameraUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-  vec3 worldPosition = center + (cameraRight * position.x + cameraUp * position.y) * size;
+
+  float lift = clamp(position.y + 0.5, 0.0, 1.0);
+  float heightMask = pow(lift, 1.5);
+  vec2 windPosition = leaf.center.xz + position.xz;
+  float breeze = (noise(windPosition * uBreezeScale + uWindPhase * 0.2) - 0.5) * uWindSpeed / 10.0;
+  float squall = (noise(windPosition * uSquallScale + uWindPhase * 0.04) - 0.5) * uWindGust;
+  float sway = (breeze * 0.7 + squall * 0.3) * heightMask;
+  vec3 windOffset = vec3(uWindDirection.x, 0.0, uWindDirection.y) * sway * 0.5
+    + cameraUp * abs(sway) * 0.1;
+
+  vec2 push = playerPush(leaf.center) * lift * lift * heightMask;
+  vec3 worldPosition = leaf.center
+    + (cameraRight * position.x + cameraUp * position.y) * size
+    + windOffset
+    + vec3(push.x, 0.0, push.y);
 
   vec4 mvPosition = viewMatrix * vec4(worldPosition, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 
-  vec2 variationUv = (center.xz / uTerrainSize + 0.5) * uVariationTiling;
+  vec2 variationUv = (leaf.center.xz / uTerrainSize + 0.5) * uVariationTiling;
   float variation = smoothstep(0.4, 0.7, texture2D(uVariationMask, variationUv).r);
   vBrightness = 1.0 - uColorVariation + variation * uColorVariation * 2.0;
-  vLeafNormal = texelFetch(uLeaves, texel + ivec2(1, 0), 0).xyz;
+  vLeafNormal = leaf.normal;
   vUv = uv;
 
   #include <fog_vertex>

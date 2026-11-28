@@ -96,7 +96,7 @@ mid     ██▓▓▒▒░░            fades out, removed at 0.4
 
 Full detail trees sway in the vertex shader. The bend grows with the cube of height, so the trunk base stays put. Three sine waves (slow sway, faster sway, top flutter above 55 % height) are phased by the tree's position so neighbours don't move in step. The top moves on an arc, so it dips as it leans.
 
-The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction, and the debug panel can change it. The wind clock wraps at 200π s so `sin` stays precise.
+The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction (`Config/wind.ts`, shared with bushes), and the debug panel can change it. The wind clock wraps at 200π s so `sin` stays precise.
 
 The shadow pass draws trees without wind or grow, as in the old game.
 

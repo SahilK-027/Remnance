@@ -54,8 +54,6 @@ export const TREES = {
     cullMargin: 8, // m a visible cluster's sphere grows by, so camera bob can't flicker it
   },
   wind: {
-    speed: 6, // m/s
-    direction: [-Math.SQRT1_2, Math.SQRT1_2], // x, z, normalised
     speedToAngle: 0.025, // rad of sway per m/s
     timeWrap: 200 * Math.PI, // s, keeps sin() precise; a multiple of every wave
   },

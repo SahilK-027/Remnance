@@ -1,36 +1,40 @@
 import * as THREE from 'three';
 import { BUSHES } from '../../../Config/bushes';
 import { BUSH_FIELD, LEAF_FIELD } from '../../../Config/placement';
-import { TERRAIN } from '../../../Config/terrain';
-import leafFragment from '../../../Shaders/Bushes/leaf.frag';
-import leafVertex from '../../../Shaders/Bushes/leaf.vert';
-import type { BushesSetup } from '../../../Types/bushes';
+import type { BushesParams, BushesSetup } from '../../../Types/bushes';
 import type { PlacementSet } from '../../../Types/placement';
 import PointGrid from '../Placement/PointGrid';
+import BushLeafMaterial from './BushLeafMaterial';
 
 export default class Bushes {
   private static readonly LEAVES_PER_ROW = 512; // leaf texture is 1024 texels wide, two per leaf
   private static readonly TEXELS_PER_LEAF = 2;
   private static readonly CHANNELS = 4;
+  private static readonly LONG_AGO = -1000; // s, spawn stamp for clusters that never grow in
 
   private readonly centers: Float32Array; // x, z per cluster
   private readonly leafStart: Uint32Array; // first leaf of each cluster, plus one end
   private readonly grid: PointGrid;
   private readonly loaded: Uint8Array;
   private readonly loadedClusters: number[];
+  private readonly spawnTimes: Float32Array; // s on the grow clock, per cluster
   private readonly lastFocus: THREE.Vector2;
   private readonly leafTexture: THREE.DataTexture;
   private readonly leafIndices: THREE.InstancedBufferAttribute; // leaf drawn by each slot
+  private readonly leafSpawnTimes: THREE.InstancedBufferAttribute; // grow-in stamp of each slot
   private readonly geometry: THREE.InstancedBufferGeometry;
-  private readonly material: THREE.ShaderMaterial;
+  private readonly leafMaterial: BushLeafMaterial;
+  private warm: boolean; // false until the first streaming pass, which skips the grow-in
 
+  public readonly params: BushesParams;
   public readonly mesh: THREE.Mesh;
 
   public constructor(setup: BushesSetup) {
-    const { placement, clusters, leaves } = setup;
+    const { placement, clusters, leaves, ...textures } = setup;
     const leafRows = leaves.types[0] ?? new Float32Array();
     const leafCount = leafRows.length / leaves.fieldCount;
 
+    this.params = Bushes.defaultParams();
     this.centers = clusters.types[0] ?? new Float32Array();
     this.leafStart = Bushes.findLeafStarts(
       placement,
@@ -40,16 +44,29 @@ export default class Bushes {
     this.grid = new PointGrid(this.centers, BUSHES.gridCellSize);
     this.loaded = new Uint8Array(this.centers.length / 2);
     this.loadedClusters = [];
+    this.spawnTimes = new Float32Array(this.centers.length / 2);
     this.lastFocus = new THREE.Vector2(Infinity, Infinity);
     this.leafTexture = Bushes.createLeafTexture(leafRows, leaves.fieldCount);
     this.leafIndices = new THREE.InstancedBufferAttribute(
       new Float32Array(leafCount),
       1,
     );
-    this.geometry = Bushes.createGeometry(this.leafIndices);
-    this.material = Bushes.createMaterial(setup, this.leafTexture);
-    this.mesh = new THREE.Mesh(this.geometry, this.material);
-    this.mesh.frustumCulled = false;
+    this.leafSpawnTimes = new THREE.InstancedBufferAttribute(
+      new Float32Array(leafCount),
+      1,
+    );
+    this.geometry = Bushes.createGeometry(
+      this.leafIndices,
+      this.leafSpawnTimes,
+    );
+    this.leafMaterial = new BushLeafMaterial({
+      ...textures,
+      params: this.params,
+      leafTexture: this.leafTexture,
+      leavesPerRow: Bushes.LEAVES_PER_ROW,
+    });
+    this.mesh = this.createMesh();
+    this.warm = false;
   }
 
   public get clusterCount(): number {
@@ -64,7 +81,23 @@ export default class Bushes {
     return this.geometry.instanceCount;
   }
 
-  public update(focus: THREE.Vector3): void {
+  public applyParams(): void {
+    this.leafMaterial.applyParams();
+    this.lastFocus.set(Infinity, Infinity);
+  }
+
+  public resetParams(): void {
+    const defaults = Bushes.defaultParams();
+    const { colors } = this.params;
+    Object.assign(this.params, { ...defaults, colors });
+    colors.shadow.copy(defaults.colors.shadow);
+    colors.mid.copy(defaults.colors.mid);
+    colors.highlight.copy(defaults.colors.highlight);
+    this.applyParams();
+  }
+
+  public update(focus: THREE.Vector3, delta: number): void {
+    this.leafMaterial.update(focus, delta);
     if (
       this.lastFocus.distanceTo({ x: focus.x, y: focus.z }) < BUSHES.minMove
     ) {
@@ -74,19 +107,20 @@ export default class Bushes {
     this.lastFocus.set(focus.x, focus.z);
     const unloaded = this.unloadFar(focus.x, focus.z);
     const loaded = this.loadNear(focus.x, focus.z);
-    if (unloaded || loaded) this.fillLeafIndices();
+    if (unloaded || loaded) this.fillSlots();
+    this.warm = true;
   }
 
   public destroy(): void {
     this.mesh.removeFromParent();
     this.geometry.dispose();
-    this.material.dispose();
+    this.leafMaterial.destroy();
     this.leafTexture.dispose();
   }
 
   private unloadFar(x: number, z: number): boolean {
-    const { activeRadius, unloadMargin } = BUSHES;
-    const unloadSq = activeRadius ** 2 + unloadMargin ** 2;
+    const { activeRadius } = this.params;
+    const unloadSq = activeRadius ** 2 + BUSHES.unloadMargin ** 2;
     const before = this.loadedClusters.length;
     for (let slot = this.loadedClusters.length - 1; slot >= 0; slot--) {
       const cluster = this.loadedClusters[slot] ?? 0;
@@ -103,27 +137,43 @@ export default class Bushes {
 
   private loadNear(x: number, z: number): boolean {
     const before = this.loadedClusters.length;
-    this.grid.forEachNear(x, z, BUSHES.activeRadius, (cluster) => {
+    const now = this.warm ? this.leafMaterial.growTime : Bushes.LONG_AGO;
+    this.grid.forEachNear(x, z, this.params.activeRadius, (cluster) => {
       if (this.loaded[cluster]) return;
       this.loaded[cluster] = 1;
+      this.spawnTimes[cluster] = now;
       this.loadedClusters.push(cluster);
     });
     return this.loadedClusters.length !== before;
   }
 
-  private fillLeafIndices(): void {
+  private createMesh(): THREE.Mesh {
+    const mesh = new THREE.Mesh(this.geometry, this.leafMaterial.material);
+    mesh.customDepthMaterial = this.leafMaterial.depthMaterial;
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  private fillSlots(): void {
     const indices = this.leafIndices.array;
+    const spawnTimes = this.leafSpawnTimes.array;
     let slot = 0;
     for (const cluster of this.loadedClusters) {
+      const spawnTime = this.spawnTimes[cluster] ?? Bushes.LONG_AGO;
       const end = this.leafStart[cluster + 1] ?? 0;
       for (let leaf = this.leafStart[cluster] ?? 0; leaf < end; leaf++) {
-        indices[slot++] = leaf;
+        indices[slot] = leaf;
+        spawnTimes[slot] = spawnTime;
+        slot++;
       }
     }
     this.geometry.instanceCount = slot;
-    this.leafIndices.clearUpdateRanges();
-    this.leafIndices.addUpdateRange(0, slot);
-    this.leafIndices.needsUpdate = true;
+    for (const attribute of [this.leafIndices, this.leafSpawnTimes]) {
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0, slot);
+      attribute.needsUpdate = true;
+    }
   }
 
   private static findLeafStarts(
@@ -187,6 +237,7 @@ export default class Bushes {
 
   private static createGeometry(
     leafIndices: THREE.InstancedBufferAttribute,
+    leafSpawnTimes: THREE.InstancedBufferAttribute,
   ): THREE.InstancedBufferGeometry {
     const plane = new THREE.PlaneGeometry(1, 1);
     const geometry = new THREE.InstancedBufferGeometry();
@@ -194,39 +245,35 @@ export default class Bushes {
     geometry.setAttribute('position', plane.getAttribute('position'));
     geometry.setAttribute('uv', plane.getAttribute('uv'));
     geometry.setAttribute('leafIndex', leafIndices);
+    geometry.setAttribute('leafSpawnT', leafSpawnTimes);
     plane.dispose();
     geometry.instanceCount = 0;
     return geometry;
   }
 
-  private static createMaterial(
-    { leafMask, variationMask, lightDirection }: BushesSetup,
-    leafTexture: THREE.DataTexture,
-  ): THREE.ShaderMaterial {
-    const { colors, colorVariation, variationTiling } = BUSHES;
-    return new THREE.ShaderMaterial({
-      vertexShader: leafVertex,
-      fragmentShader: leafFragment,
-      defines: { LEAVES_PER_ROW: Bushes.LEAVES_PER_ROW },
-      uniforms: {
-        ...THREE.UniformsUtils.merge([
-          THREE.UniformsLib.lights,
-          THREE.UniformsLib.fog,
-        ]),
-        uLeaves: { value: leafTexture },
-        uLeafMask: { value: leafMask },
-        uVariationMask: { value: variationMask },
-        uTerrainSize: { value: TERRAIN.width },
-        uVariationTiling: { value: variationTiling },
-        uColorVariation: { value: colorVariation },
-        uLightDirection: { value: lightDirection },
-        uShadowColor: { value: new THREE.Color(colors.shadow) },
-        uMidColor: { value: new THREE.Color(colors.mid) },
-        uHighlightColor: { value: new THREE.Color(colors.highlight) },
+  private static defaultParams(): BushesParams {
+    const {
+      activeRadius,
+      colors,
+      colorVariation,
+      variationTiling,
+      wind,
+      push,
+    } = BUSHES;
+    return {
+      activeRadius,
+      colors: {
+        shadow: new THREE.Color(colors.shadow),
+        mid: new THREE.Color(colors.mid),
+        highlight: new THREE.Color(colors.highlight),
       },
-      side: THREE.DoubleSide,
-      lights: true,
-      fog: true,
-    });
+      colorVariation,
+      variationTiling,
+      breezeScale: wind.breezeScale,
+      squallScale: wind.squallScale,
+      pushRadius: push.radius,
+      pushStrength: push.strength,
+      velocitySmoothing: push.velocitySmoothing,
+    };
   }
 }

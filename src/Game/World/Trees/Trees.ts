@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
 import { TREES } from '../../../Config/trees';
+import { WIND } from '../../../Config/wind';
 import type { PlacementSet } from '../../../Types/placement';
 import type {
   TreeSharedUniforms,
@@ -423,7 +424,7 @@ export default class Trees {
   }
 
   private static createUniforms(): TreeSharedUniforms {
-    const [x, z] = TREES.wind.direction;
+    const [x, z] = WIND.direction;
     return {
       uGrowTime: { value: 0 },
       uWindTime: { value: 0 },
@@ -433,14 +434,14 @@ export default class Trees {
   }
 
   private static defaultParams(): TreesParams {
-    const { streaming, levels, wind } = TREES;
+    const { streaming, levels } = TREES;
     return {
       radiusGround: streaming.radiusGround,
       radiusPeak: streaming.radiusPeak,
       near: levels.near,
       far: levels.far,
       cull: true,
-      windSpeed: wind.speed,
+      windSpeed: WIND.speed,
     };
   }
 }

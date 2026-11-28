@@ -90,7 +90,7 @@ export default class World {
     this.lighting.update(focus);
     this.terrain?.update(focus);
     this.rocks?.update(focus);
-    this.bushes?.update(focus);
+    this.bushes?.update(focus, delta);
     this.trees?.update(focus, camera, delta);
   }
 
