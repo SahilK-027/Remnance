@@ -21,7 +21,7 @@ export default class GrassMaterial {
 
   private readonly params: GrassParams;
   private readonly forestCover: THREE.Texture;
-  private readonly noForest: THREE.DataTexture; // black, what the old game read
+  private readonly noForest: THREE.DataTexture; // black, stands in for forest cover while it is off
   private readonly distribution: THREE.DataTexture;
   private readonly heights: THREE.DataTexture;
 

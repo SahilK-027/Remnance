@@ -13,7 +13,7 @@ The island's ground is a grid of heights loaded from a file. `Terrain/HeightFiel
 
 ## 1. Height field
 
-`public/assets/data/terrain_heights.bin` holds 1024 × 1024 heights, one per metre of island, as raw 32-bit floats. The old game generated them from noise at every start (seed 127). Now they are generated once, offline, and loaded. Same numbers, no noise code in the game, nothing to compute at load.
+`public/assets/data/terrain_heights.bin` holds 1024 × 1024 heights, one per metre of island, as raw 32-bit floats. They are generated once from noise (seed 127), offline, and loaded. No noise code in the game, nothing to compute at load.
 
 Sample (col, row) sits at x = col − 512, z = row − 512. Heights go from −4 m (sea floor) to 24.5 m.
 

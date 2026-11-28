@@ -36,7 +36,7 @@
 - Standard: models that need roughness or metalness (wet, shiny, metal). A matte Standard (roughness near 1, no metalness) looks like Lambert and costs more, so use Lambert there.
 - ShaderMaterial: effects, sky and overlays only. Lit surfaces patch Lambert or Standard with `onBeforeCompile`, so they keep fog, shadows and lights.
 - Basic: unlit things (sun, glow, masks, debug helpers).
-- Each world panel has a `material` dropdown (`Debug/Panels/materialBinding.ts`, `Utils/shading.ts`) that switches the system between Lambert, Phong and Standard at run time, to compare look and frame rate before choosing. It starts on the system's real type; Reset restores it. Every lit game object gets this dropdown when it is ported.
+- Each world panel has a `material` dropdown (`Debug/Panels/materialBinding.ts`, `Utils/shading.ts`) that switches the system between Lambert, Phong and Standard at run time, to compare look and frame rate before choosing. It starts on the system's real type; Reset restores it. Every lit game object has this dropdown.
 
 ## Tooling
 

@@ -65,7 +65,7 @@ The patch sits 1.5 cm above the drawn ground (`heightPadding`) so feet don't sin
 
 Rocks and tree trunks only get colliders within 100 m of Inyo (`PHYSICS.colliderStreaming`), and lose them past 120 m. Arrows launch at 38 m/s under 22 m/s² gravity, so the longest shot lands about 66 m away on flat ground and 99 m away from 50 m above the target. Nothing else needs far colliders: wolves and Kiro avoid rocks with their own nav data, not physics.
 
-The old game built trunk colliders out to the 240 m tree load radius, and a convex hull for all 1,301 rocks at start, kept for the whole session. With 100 m about 70 trunks and 70 rocks are built, so loading does less work and fewer colliders sit in Rapier's search tree.
+Colliders stream within 100 m, not the 240 m tree load radius or all 1,301 rocks at start. About 70 trunks and 70 rocks are built, so loading does less work and fewer colliders sit in Rapier's search tree.
 
 ## 4. Debug views
 

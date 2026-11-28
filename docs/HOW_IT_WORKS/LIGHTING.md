@@ -13,6 +13,6 @@ The picture only covers a 14 × 14 m box around Inyo (`shadowCameraSize` 7, half
 
 ### Why every frame
 
-The old game redrew the shadow only every second frame to save the caster pass (about 7 ms with a forest in view). The light then had to stand still between redraws, and Inyo's own shadow lagged one frame behind the pose. Running, landing or blending from run to idle, the shadow on the body visibly stepped. The old game's textures and colour grade hid most of it; with plain lighting it reads as stutter.
+Redrawing the shadow only every second frame would save half the caster pass (about 7 ms with a forest in view), but the light would have to stand still between redraws and Inyo's own shadow would lag one frame behind the pose. Running, landing or blending from run to idle, the shadow on the body visibly steps; it reads as stutter.
 
 So the shadow is redrawn every frame. The saving goes elsewhere: the box is small, so when vegetation lands, casters outside it are skipped instead of drawn into the shadow pass.

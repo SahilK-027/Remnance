@@ -7,11 +7,11 @@
 > - **Proximity streaming into an instanced mesh**
 > - **Uniform grid with packed cells**
 
-Rocks (and later trees, bushes, flowers) sit where the old game put them. `Placement/parsePlacement.ts` reads the baked file, `Placement/Scatter.ts` decides which instances are drawn. Its two parts are shared: `InstanceBatch` keeps the live slots of one instanced mesh (section 2), `PointGrid` finds points near Inyo (section 3). Trees use both on their own terms (TREES.md).
+Rocks (and later trees, bushes, flowers) sit at baked positions. `Placement/parsePlacement.ts` reads the baked file, `Placement/Scatter.ts` decides which instances are drawn. Its two parts are shared: `InstanceBatch` keeps the live slots of one instanced mesh (section 2), `PointGrid` finds points near Inyo (section 3). Trees use both on their own terms (TREES.md).
 
 ## 1. Baked placement
 
-The old game rolled every rock at start: seeded random, filters for height, slope, water and shrines, spatial hashes so rocks keep apart. Same seed, same terrain, same result every time, so it is run once offline (`tools/bake-placement` in the old repo) and the result is a file.
+Rocks are rolled with seeded random, filters for height, slope, water and shrines, and spatial hashes so they keep apart. Same seed, same terrain, same result every time, so it is run once offline and the result is a file.
 
 `public/assets/data/rocks_placement.bin`:
 
@@ -25,7 +25,7 @@ float32 rows                x, groundY, z, yaw, scale, type after type
 
 1,301 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, so the old formula `ground + halfHeight × scale` is applied in the client.
 
-Trees use the same format with two more fields. They can't be rolled in node: the old placement reads the grass mask the GPU bakes and the size of each tree model. So the running old game writes them out (`dumpTrees.js` in the same tool folder). Two loads gave the same bytes.
+Trees use the same format with two more fields. They can't be rolled in node: placement reads the grass mask the GPU bakes and the size of each tree model, so they are baked in a browser. Two bakes give the same bytes.
 
 `public/assets/data/trees_placement.bin`, fieldCount 7, types pine, palm, birch, apple, cherry:
 

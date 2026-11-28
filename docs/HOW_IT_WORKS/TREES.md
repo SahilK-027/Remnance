@@ -13,7 +13,7 @@
 > - **Budgeted collider streaming**
 > - **Baked forest-cover map**
 
-`World/Trees/Trees.ts` draws the 2,313 trees placed by the old game (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
+`World/Trees/Trees.ts` draws the island's 2,313 trees (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
 ## 1. One geometry per species
 
@@ -26,13 +26,13 @@ pine.glb: trunk (bark), card A (needles), card B (needles)
 
 The geometry is moved so its vertical centre is at 0. A tree stands at `ground + halfHeight × scale`, the old formula.
 
-Birch, apple and cherry carry `Leaves*` spheres. They are not drawn: the old game turned them into leaf bushes, which come with the bushes step. Until then those three are bare.
+Birch, apple and cherry carry `Leaves*` spheres. They are not drawn: they anchor leaf bushes (BUSHES.md).
 
 Pine and palm use their spring colour texture instead of the model's map. The other seasons come with the seasons system.
 
 ## 2. Cluster streaming
 
-The old game grew trees in groves, and loads them a grove at a time: a cluster loads when its centre is within the load radius of Inyo and unloads past √(radius² + 20²) m. All trees of a cluster come and go together, so a grove never shows half its trees.
+Trees grow in groves and load a grove at a time: a cluster loads when its centre is within the load radius of Inyo and unloads past √(radius² + 20²) m. All trees of a cluster come and go together, so a grove never shows half its trees.
 
 Clusters sit in a `PointGrid` of 250 m cells, the same packed grid rocks use. Each cluster's trees are packed the same way by `ClusterMembers` (PLACEMENT.md section 4): `memberStart[cluster]` says where its (type, instance) list begins.
 
@@ -58,7 +58,7 @@ going out:  full → mid at 102 m
 coming in:  mid → full at 78 m
 ```
 
-The level is placed at the full detail model's height, as the old game did, so the three models stand on the same ground.
+The level is placed at the full detail model's height, so the three models stand on the same ground.
 
 Swapping between two drawn levels cross-fades (section 6).
 
@@ -98,7 +98,7 @@ Full detail trees sway in the vertex shader. The bend grows with the cube of hei
 
 The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is the old default 6 m/s from the old prevailing direction (`Config/wind.ts`, shared with bushes), and the debug panel can change it. The wind clock wraps at 200π s (`WIND.timeWrap`) so `sin` stays precise.
 
-The shadow pass draws trees without wind or grow, as in the old game.
+The shadow pass draws trees without wind or grow.
 
 ## 8. Colliders
 
@@ -112,11 +112,11 @@ Colliders live in `TreeColliders`, built and removed per cluster:
 
 The first update has no limit and builds everything in range at once. The client has no loader yet to hide it.
 
-The old game built colliders out to the 240 m load radius. The crosshair ray (250 m) now passes trunks past 100 m and lands on the ground behind them; arrows can't reach that far, so only the aim point on very long shots changes.
+Colliders stream within 100 m, not the 240 m load radius. The crosshair ray (250 m) passes trunks past 100 m and lands on the ground behind them; arrows can't reach that far, so only the aim point on very long shots changes.
 
 ## 9. Forest cover
 
-Grass, flowers, animals and the forest fog need to know where the forest is. The old game drew every tree into a 256 × 256 map of the 1,024 m island (4 m cells) at start. It depends only on the tree placement, the terrain and the deep-forest noise, all fixed, so it is dumped from the running old game (`dumpForestCover.js`) like the trees. Two loads gave the same bytes.
+Grass, flowers, animals and the forest fog need to know where the forest is. Every tree is drawn into a 256 × 256 map of the 1,024 m island (4 m cells). It depends only on the tree placement, the terrain and the deep-forest noise, all fixed, so it is baked like the trees. Two bakes give the same bytes.
 
 `public/assets/data/forest_cover.bin`:
 

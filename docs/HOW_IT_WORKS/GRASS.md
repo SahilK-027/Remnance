@@ -15,7 +15,7 @@
 
 ## 1. The tile
 
-Blades sit on a grid, 6.8 cm apart, grouped in 3 × 3 tufts (`GrassBlades.ts`). A tuft has one jittered root, a shared height and its own spread; its blades fan out from the root. A few tufts are big hero clumps. The old game rolled them with `Math.random`, so every start was different; here they come from `seededRandom(GRASS.seed)`, so two loads give the same tile.
+Blades sit on a grid, 6.8 cm apart, grouped in 3 × 3 tufts (`GrassBlades.ts`). A tuft has one jittered root, a shared height and its own spread; its blades fan out from the root. A few tufts are big hero clumps. They come from `seededRandom(GRASS.seed)`, so two loads give the same tile.
 
 Each blade is a 9-vertex ribbon (4 pairs and a tip, 7 triangles). The far LOD indexes 5 of those vertices (3 triangles) from the same buffers.
 
@@ -23,7 +23,7 @@ The shader wraps every blade into the 34 m square around the grass centre (`wrap
 
 ## 2. The grass centre
 
-The centre is Inyo plus a bias along the camera's flat forward, so blades are spent where the camera looks and the wrap seam sits behind her. The bias is 20 m in config, clamped to 0.6 × the 16 m reach, so 9.6 m. Only the bias is smoothed (60 % per 60 fps frame, frame-rate independent); Inyo's own move is applied at once. While aiming the bow (`setAiming`), the bias shrinks to 0.6 and eases over 0.35 s, as in the old game.
+The centre is Inyo plus a bias along the camera's flat forward, so blades are spent where the camera looks and the wrap seam sits behind her. The bias is 20 m in config, clamped to 0.6 × the 16 m reach, so 9.6 m. Only the bias is smoothed (60 % per 60 fps frame, frame-rate independent); Inyo's own move is applied at once. While aiming the bow (`setAiming`), the bias shrinks to 0.6 and eases over 0.35 s.
 
 Visible grass is a disc of 16 m around the centre; blades fade to nothing from 9.6 to 16 m.
 
@@ -46,7 +46,7 @@ The pass renders from `World.prepareRender`, right before the main render, and p
 
 ## 4. Inputs
 
-- `grass_distribution.bin`: the old game's 512² distribution, dumped (noise A, noise B, meadow, drift). Stored as bytes on the GPU, like the old render target.
+- `grass_distribution.bin`: the 512² distribution, baked (noise A, noise B, meadow, drift). Stored as bytes on the GPU.
 - Terrain heights: the client height field as a float texture, sampled with the mesh's own triangle split, so blades sit on the drawn surface.
 - `grass_noise_height.webp`, `grass_noise_normal.webp`: palette, clumps, tufts, lean, beach edge and ground normal.
 - Forest cover: see section 7.
@@ -63,7 +63,7 @@ Inyo pushes blades within 2.6 m, harder on the side she walks into. Her speed is
 
 ## 7. Old bug: forest cover never reached grass
 
-Trees publish `terrain.forestCoverTexture`; the old grass read `terrainGenerator.forestCoverTexture`, which is never set. So the old grass always sampled a black 1 × 1 texture: forest shade and the open-field boost did nothing. The port keeps that (`useForestCover: false`); the debug toggle wires the real cover in.
+Grass samples a black 1 × 1 texture in place of the forest cover (`useForestCover: false`), so forest shade and the open-field boost are off. The debug toggle wires the real cover in.
 
 ## 8. Clearings
 

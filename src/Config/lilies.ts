@@ -2,7 +2,7 @@ import type { LiliesConfig } from '../Types/lilies';
 
 export const LILIES = {
   activeRadius: 80, // m, clusters nearer than this are drawn
-  unloadMargin: 0, // m, the old game loads and unloads at the same radius
+  unloadMargin: 0, // m, loads and unloads at the same radius
   minMove: 0.5, // m Inyo moves before the next streaming pass
   gridCellSize: 40, // m
   pads: {

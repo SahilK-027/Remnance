@@ -7,11 +7,11 @@
 > - **Float motion in the vertex shader**
 > - **Push away from Inyo**
 
-`World/Lilies/Lilies.ts` draws the old game's 500 lily pads and 155 lily flowers on the inland water, one `InstancedMesh` each.
+`World/Lilies/Lilies.ts` draws the island's 500 lily pads and 155 lily flowers on the inland water, one `InstancedMesh` each.
 
 ## 1. Baked placement
 
-Both come from the same dump as the flowers (FLOWERS.md). Lily flowers were placed inside the pad clusters, so both use the pads' 70 cluster centres.
+Both come from the same bake as the flowers (FLOWERS.md). Lily flowers were placed inside the pad clusters, so both use the pads' 70 cluster centres.
 
 | File                         | Row                                                    | Rows |
 | ---------------------------- | ------------------------------------------------------ | ---- |
@@ -23,11 +23,11 @@ Heights aren't stored: pads float 0.04 m above the water level, flowers' stem ba
 
 ## 2. Models
 
-The old game centred each model at load and, for the lily flower, painted each of its four parts' material colour into vertex colours and merged them. Both are now done once into the GLBs (exported from the running old game; same vertices and bounds), so the code only loads them. Pads are lit with Lambert and tinted `0xeade6d`; flowers use their vertex colours, also with Lambert. The old game drew flowers with a matte Standard (roughness 1, no metalness), which looks the same and costs more per pixel.
+Both models are centred in their GLBs, and the lily flower's four parts are merged with their colours as vertex colours, so the code only loads them. Pads are lit with Lambert and tinted `0xeade6d`; flowers use their vertex colours, also with Lambert. A matte Standard (roughness 1, no metalness) looks the same and costs more per pixel.
 
 ## 3. Streaming
 
-`ClusterStreaming` (PLACEMENT.md section 4) with 40 m cells. Clusters load and unload at 80 m with no margin, as in the old game. The old game tested all 70 clusters every frame; here the pass runs after Inyo moves 0.5 m.
+`ClusterStreaming` (PLACEMENT.md section 4) with 40 m cells. Clusters load and unload at 80 m with no margin. The pass runs after Inyo moves 0.5 m, not every frame.
 
 ## 4. Float
 
@@ -41,7 +41,7 @@ Within 1.8 m of Inyo (1.5 m for flowers) the whole item slides away from her, up
 
 ## 5. Not yet
 
-The old game also cut toon contact ripples around each drawn pad and hid the parts above water when the camera was under it. Both need the water and come with it (section 5 of the build order).
+Toon contact ripples around each drawn pad, and hiding the parts above water when the camera is under it, need the water and come with it.
 
 ## 6. Debug
 
