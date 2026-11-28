@@ -79,9 +79,9 @@ export default class RockColliders {
   }
 
   public destroy(): void {
-    this.types.forEach((_, type) => {
-      for (const index of this.built[type] ?? []) this.remove(type, index);
-      (this.built[type] ?? []).length = 0;
+    this.built.forEach((indices, type) => {
+      for (const index of indices) this.remove(type, index);
+      indices.length = 0;
     });
     this.removeView();
     for (const geometry of this.hullGeometries) geometry?.dispose();

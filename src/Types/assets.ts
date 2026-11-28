@@ -14,6 +14,8 @@ export interface AssetSource {
   readonly kind: AssetKind;
   readonly path: string;
   readonly colorSpace?: THREE.ColorSpace;
+  readonly flipY?: boolean; // true for textures on plain geometry, glTF ones are not flipped
+  readonly repeat?: boolean; // tiles past 0 to 1 instead of clamping
 }
 
 export type AssetId = keyof typeof ASSETS;

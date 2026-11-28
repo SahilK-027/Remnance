@@ -5,6 +5,7 @@ import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
+import Bushes from './Bushes/Bushes';
 import Lighting from './Lighting';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
@@ -21,6 +22,7 @@ export default class World {
   public readonly lighting: Lighting;
   public terrain: Terrain | null;
   public rocks: Rocks | null;
+  public bushes: Bushes | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
@@ -32,6 +34,7 @@ export default class World {
     this.lighting = new Lighting(this.scene);
     this.terrain = null;
     this.rocks = null;
+    this.bushes = null;
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
@@ -49,6 +52,16 @@ export default class World {
       physics,
     });
     this.scene.add(this.rocks.group);
+
+    this.bushes = new Bushes({
+      placement: parsePlacement(assets.get('bushPlacement')),
+      clusters: parsePlacement(assets.get('bushClusters')),
+      leaves: parsePlacement(assets.get('bushLeaves')),
+      leafMask: assets.get('bushLeafMask'),
+      variationMask: assets.get('terrainVariationMask'),
+      lightDirection: this.lighting.keyDirection,
+    });
+    this.scene.add(this.bushes.mesh);
 
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
@@ -77,6 +90,7 @@ export default class World {
     this.lighting.update(focus);
     this.terrain?.update(focus);
     this.rocks?.update(focus);
+    this.bushes?.update(focus);
     this.trees?.update(focus, camera, delta);
   }
 
@@ -84,6 +98,7 @@ export default class World {
     this.lighting.destroy();
     this.terrain?.destroy();
     this.rocks?.destroy();
+    this.bushes?.destroy();
     this.trees?.destroy();
     this.forestCover?.destroy();
     this.events.destroy();

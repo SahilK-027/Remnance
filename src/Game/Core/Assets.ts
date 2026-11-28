@@ -128,7 +128,11 @@ export default class Assets {
       ? this.ktx2Loader
       : this.textureLoader;
     const texture: THREE.Texture = await loader.loadAsync(source.path);
-    texture.flipY = false;
+    texture.flipY = source.flipY ?? false;
+    if (source.repeat) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+    }
     texture.colorSpace = source.colorSpace ?? THREE.NoColorSpace;
     return texture;
   }

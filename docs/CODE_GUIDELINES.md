@@ -9,6 +9,7 @@
 - No `any`, no `@ts-ignore`.
 - Every promise is awaited or handled with `.catch`.
 - `switch` over a union or enum handles every case.
+- No leading or trailing underscore on any name, `_` alone included. `private` marks private members; when a callback doesn't need a parameter, loop over something that gives only what it does need.
 
 ## Checked in review
 

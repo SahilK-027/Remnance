@@ -24,6 +24,7 @@ src/
   Shaders/
     Chunks/         shared GLSL
     Patches/        onBeforeCompile patches
+    <System>/       full shaders of a system's own material (Bushes/leaf.vert)
 public/assets/      models, textures, audio, fonts, data (baked binaries)
 ```
 

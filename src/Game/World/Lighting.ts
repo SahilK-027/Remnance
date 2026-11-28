@@ -11,6 +11,7 @@ export default class Lighting {
   private readonly hemisphere: THREE.HemisphereLight;
 
   public readonly params: LightingParams;
+  public readonly keyDirection: THREE.Vector3; // unit vector from the key light's target to the light
 
   public constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -20,6 +21,7 @@ export default class Lighting {
     this.back = new THREE.DirectionalLight();
     this.hemisphere = new THREE.HemisphereLight();
     this.params = Lighting.defaultParams();
+    this.keyDirection = new THREE.Vector3();
 
     this.setShadow();
     this.addToScene();
@@ -105,6 +107,7 @@ export default class Lighting {
     );
     this.key.target.position.copy(target);
     this.key.target.updateMatrixWorld();
+    this.keyDirection.subVectors(this.key.position, target).normalize();
   }
 
   private moveSide(
