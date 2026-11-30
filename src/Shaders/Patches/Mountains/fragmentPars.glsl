@@ -1,0 +1,25 @@
+varying vec3 vMountainWorldPosition;
+varying vec3 vMountainWorldNormal;
+uniform float uSnowCover;
+uniform float uSnowSharpness;
+uniform float uSnowNoiseScale;
+uniform float uSnowDetailRatio;
+uniform vec3 uSnowColor;
+uniform vec3 uSnowShadowColor;
+uniform vec3 uRockColor;
+uniform vec3 uRockDarkColor;
+uniform vec3 uHazeColor;
+uniform float uHazeNear;
+uniform float uHazeFar;
+uniform float uHazeStrength;
+uniform float uHazeDesaturate;
+uniform float uHazeFlatten;
+uniform vec3 uHazeWarmColor;
+uniform vec3 uHazeSunDirection;
+uniform float uHazeWarmth;
+uniform float uHazeBandLow;
+uniform float uHazeBandHigh;
+uniform float uHazeBandStrength;
+uniform sampler3D uSnowNoise;
+
+const vec3 MOUNTAIN_LUMA = vec3(0.2126, 0.7152, 0.0722);

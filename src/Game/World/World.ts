@@ -16,6 +16,7 @@ import Grass from './Grass/Grass';
 import GroundCover from './GroundCover/GroundCover';
 import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
+import Mountains from './Mountains/Mountains';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
 import Shallows from './Shallows/Shallows';
@@ -43,6 +44,7 @@ export default class World {
   public terrain: Terrain | null;
   public terrainMaterial: TerrainMaterial | null;
   public rocks: Rocks | null;
+  public mountains: Mountains | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
   public grass: Grass | null;
@@ -69,6 +71,7 @@ export default class World {
     this.terrain = null;
     this.terrainMaterial = null;
     this.rocks = null;
+    this.mountains = null;
     this.bushes = null;
     this.flowers = null;
     this.grass = null;
@@ -149,6 +152,13 @@ export default class World {
     });
     this.scene.add(this.rocks.group);
     this.water.reflection.tag(this.rocks.group);
+
+    this.mountains = new Mountains({
+      model: assets.get('mountainsModel'),
+      noise: assets.get('mountainNoise'),
+    });
+    this.scene.add(this.mountains.group);
+    this.water.reflection.tag(this.mountains.group);
 
     this.bushes = new Bushes({
       placement: parsePlacement(assets.get('bushPlacement')),
@@ -312,6 +322,7 @@ export default class World {
     this.terrainMaterial?.destroy();
     this.water?.destroy();
     this.rocks?.destroy();
+    this.mountains?.destroy();
     this.bushes?.destroy();
     this.flowers?.destroy();
     this.lilies?.destroy();
@@ -349,5 +360,10 @@ export default class World {
     });
     this.lighting.applyDayNight(dayNight.current, this.fog.interior);
     this.lighting.update(focus, dayNight.hour);
+    this.mountains?.update({
+      sunDirection: sky.sun.direction,
+      fogColor: this.fog.fog.color,
+      horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
+    });
   }
 }
