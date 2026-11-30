@@ -59,7 +59,11 @@ export function addSkyPanel(
       .on('change', invalidate);
     const fog = phaseFolder.addFolder({ title: 'Fog', expanded: false });
     fog
-      .addBinding(preset, 'fogScatterDensity', { min: 0, max: 0.6, step: 0.005 })
+      .addBinding(preset, 'fogScatterDensity', {
+        min: 0,
+        max: 0.6,
+        step: 0.005,
+      })
       .on('change', invalidate);
     fog
       .addBinding(preset, 'fogExtinctionDensity', {
@@ -69,7 +73,11 @@ export function addSkyPanel(
       })
       .on('change', invalidate);
     fog
-      .addBinding(preset, 'fogScatterFalloff', { min: 0.02, max: 0.8, step: 0.01 })
+      .addBinding(preset, 'fogScatterFalloff', {
+        min: 0.02,
+        max: 0.8,
+        step: 0.01,
+      })
       .on('change', invalidate);
     fog
       .addBinding(preset, 'fogExtinctionFalloff', {
@@ -82,7 +90,11 @@ export function addSkyPanel(
       .addBinding(preset, 'fogStartDistance', { min: 0, max: 120, step: 1 })
       .on('change', invalidate);
     fog
-      .addBinding(preset, 'fogInscatterStrength', { min: 0, max: 2, step: 0.02 })
+      .addBinding(preset, 'fogInscatterStrength', {
+        min: 0,
+        max: 2,
+        step: 0.02,
+      })
       .on('change', invalidate);
     fog
       .addBinding(preset, 'fogCeiling', { min: 0, max: 400, step: 5 })

@@ -30,14 +30,24 @@ export default class ForestCover {
     const size = this.size;
     const cell = TERRAIN.width / size;
     const half = TERRAIN.width / 2;
-    const gridX = THREE.MathUtils.clamp((x + half) / cell - 0.5, 0, size - 1.001);
-    const gridZ = THREE.MathUtils.clamp((z + half) / cell - 0.5, 0, size - 1.001);
+    const gridX = THREE.MathUtils.clamp(
+      (x + half) / cell - 0.5,
+      0,
+      size - 1.001,
+    );
+    const gridZ = THREE.MathUtils.clamp(
+      (z + half) / cell - 0.5,
+      0,
+      size - 1.001,
+    );
     const col = Math.floor(gridX);
     const row = Math.floor(gridZ);
     const alongX = gridX - col;
     const alongZ = gridZ - row;
     const at = (c: number, r: number): number =>
-      this.data[(r * size + c) * ForestCover.CHANNELS + ForestCover.DEEP_CHANNEL] ?? 0;
+      this.data[
+        (r * size + c) * ForestCover.CHANNELS + ForestCover.DEEP_CHANNEL
+      ] ?? 0;
     const top = THREE.MathUtils.lerp(at(col, row), at(col + 1, row), alongX);
     const bottom = THREE.MathUtils.lerp(
       at(col, row + 1),

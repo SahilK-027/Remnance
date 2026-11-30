@@ -15,6 +15,7 @@ export function nightFade(
     return THREE.MathUtils.smoothstep(hour, inStart, inEnd);
   }
   if (hour >= inEnd || hour < outStart) return 1;
-  if (hour < outEnd) return 1 - THREE.MathUtils.smoothstep(hour, outStart, outEnd);
+  if (hour < outEnd)
+    return 1 - THREE.MathUtils.smoothstep(hour, outStart, outEnd);
   return 0;
 }

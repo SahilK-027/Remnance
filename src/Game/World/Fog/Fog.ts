@@ -146,7 +146,8 @@ export default class Fog {
     values.fogScatterFalloff = source.fogScatterFalloff / stretch;
     values.fogExtinctionFalloff = source.fogExtinctionFalloff / stretch;
     values.fogStartDistance =
-      source.fogStartDistance * (1 + (interior.fogStartMul - 1) * this.interior);
+      source.fogStartDistance *
+      (1 + (interior.fogStartMul - 1) * this.interior);
     values.fogInscatterStrength = source.fogInscatterStrength;
     values.fogCeiling = source.fogCeiling;
     values.fogCeilingFade = source.fogCeilingFade;
@@ -228,9 +229,11 @@ export default class Fog {
     let target = forestCover.sampleDeep(focus.x, focus.z);
     if (target > 0) {
       const [full, none] = aboveGround;
-      target *= 1 - THREE.MathUtils.smoothstep(focus.y - groundHeight, full, none);
+      target *=
+        1 - THREE.MathUtils.smoothstep(focus.y - groundHeight, full, none);
     }
-    this.interior += (target - this.interior) * (1 - Math.exp(-delta * response));
+    this.interior +=
+      (target - this.interior) * (1 - Math.exp(-delta * response));
   }
 
   private updateCanopy(input: FogUpdate): void {
@@ -248,7 +251,8 @@ export default class Fog {
       );
     }
     const target = near >= canopy.nearThreshold ? 1 : 0;
-    this.canopy += (target - this.canopy) * (1 - Math.exp(-delta * canopy.fadeResponse));
+    this.canopy +=
+      (target - this.canopy) * (1 - Math.exp(-delta * canopy.fadeResponse));
     this.setUniform('uCanopyAmount', this.canopy);
     const sunUp = THREE.MathUtils.smoothstep(sunDirection.y, 0, 0.3);
     this.setUniform('uCanopyFleck', canopy.fleck * sunUp);

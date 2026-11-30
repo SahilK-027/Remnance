@@ -40,7 +40,12 @@ export const TERRAIN = {
     rockColorDark: 0x6f675a,
     rockColorLight: 0xaa9d87,
     shoreRockCut: 0.08, // m above water before rock may show
-    cliff: { tiling: 0.11, colorStrength: 0.85, normalStrength: 1, aoStrength: 0.7 },
+    cliff: {
+      tiling: 0.11,
+      colorStrength: 0.85,
+      normalStrength: 1,
+      aoStrength: 0.7,
+    },
     sandColorDark: 0xe4d8b0,
     sandColorLight: 0xf3ebd0,
     sand: {

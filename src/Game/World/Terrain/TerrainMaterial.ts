@@ -42,7 +42,11 @@ export default class TerrainMaterial {
     this.shoreDistance = TerrainMaterial.createShoreDistance(
       setup.shoreDistance,
     );
-    for (const texture of [setup.cliffAlbedo, setup.cliffNormal, setup.cliffAo]) {
+    for (const texture of [
+      setup.cliffAlbedo,
+      setup.cliffNormal,
+      setup.cliffAo,
+    ]) {
       texture.anisotropy = 4;
     }
     for (const texture of [setup.sandAlbedo, setup.sandNormal, setup.sandAo]) {
@@ -57,8 +61,7 @@ export default class TerrainMaterial {
     const time = this.uniforms.uBedTime;
     if (time) {
       time.value =
-        ((time.value as number) + delta * TERRAIN.material.bed.timeRate) %
-        1000;
+        ((time.value as number) + delta * TERRAIN.material.bed.timeRate) % 1000;
     }
   }
 
