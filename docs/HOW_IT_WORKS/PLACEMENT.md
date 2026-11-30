@@ -35,7 +35,7 @@ x, groundY, z, yaw, scale, cluster, leafVariant
 
 `cluster` indexes `trees_clusters.bin` (one type, rows `centerX, centerZ`). Trees stream by cluster, not one by one. `leafVariant` picks the leaf colours of birch, apple and cherry.
 
-2,313 trees in 777 clusters are 71 KB.
+2,363 trees in 782 clusters are 66 KB.
 
 ## 2. Streaming
 

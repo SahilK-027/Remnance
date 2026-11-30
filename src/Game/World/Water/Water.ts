@@ -15,6 +15,8 @@ import type {
   WaterUpdate,
 } from '../../../Types/water';
 import { frameShare } from '../../Utils/smoothing';
+import ToonRipples from './ToonRipples';
+import Waterline from './Waterline';
 import WaterReflection from './WaterReflection';
 
 export default class Water {
@@ -28,6 +30,8 @@ export default class Water {
   private readonly moonColor: THREE.Color;
 
   public readonly reflection: WaterReflection;
+  public readonly toonRipples: ToonRipples;
+  public readonly waterline: Waterline;
   public readonly uniforms: Record<string, THREE.IUniform>;
   public readonly glitter: WaterGlitterParams;
   public readonly material: THREE.MeshLambertMaterial;
@@ -43,6 +47,11 @@ export default class Water {
     this.moonColor = new THREE.Color();
     this.glitter = { intensity: 0, moonIntensity: 0 };
     this.reflection = new WaterReflection(setup.reflection);
+    this.toonRipples = new ToonRipples({
+      scene: setup.reflection.scene,
+      noise: setup.noise,
+    });
+    this.waterline = new Waterline();
     this.uniforms = this.createUniforms(setup);
     this.applyDefaults();
     this.material = this.createMaterial();
@@ -52,12 +61,15 @@ export default class Water {
   public update(input: WaterUpdate): void {
     this.followFocus(input);
     this.updateGlitter(input);
+    this.toonRipples.update(input.focus, input.delta);
+    this.waterline.update(input.delta);
   }
 
   public prepareRender(
     renderer: THREE.WebGLRenderer,
     camera: THREE.PerspectiveCamera,
   ): void {
+    this.toonRipples.render(renderer);
     if (this.mesh.visible) this.reflection.render(renderer, camera);
   }
 
@@ -72,6 +84,8 @@ export default class Water {
   public applyDefaults(): void {
     const { detail, surface, reflection, normals, glitter, ripples } = WATER;
     const { splashes, ice } = WATER;
+    this.toonRipples.applyDefaults();
+    this.waterline.applyDefaults();
     this.color('uWaterColor', WATER.color);
     this.set('uWaterOpacity', WATER.opacity);
     this.color('uWaterColorDeep', WATER.colorDeep);
@@ -159,6 +173,7 @@ export default class Water {
 
   public destroy(): void {
     this.reflection.destroy();
+    this.toonRipples.destroy();
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.mesh.removeFromParent();
@@ -227,8 +242,8 @@ export default class Water {
       uRippleOpacity: { value: 0 },
       uShoreMaskThreshold: { value: 0 },
       uDiscardThreshold: { value: 0 },
-      uContactField: { value: null },
-      uContactRegion: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uContactField: this.toonRipples.field,
+      uContactRegion: { value: this.toonRipples.region },
       uContactShore: { value: new THREE.Vector2() },
       uSplashesRatio: { value: 0 },
       uSplashesNoiseFrequency: { value: 0 },

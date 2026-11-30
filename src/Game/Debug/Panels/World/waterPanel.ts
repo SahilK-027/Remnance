@@ -60,19 +60,55 @@ const SPLASHES: readonly Slider[] = [
   ['uSplashesEdgeAttenuationHigh', 'edgeHigh', 0, 1, 0.01],
 ];
 
+const TOON_RIPPLES: readonly Slider[] = [
+  ['uOpacity', 'opacity', 0, 1, 0.01],
+  ['uContactOffset', 'contactOffset', 0, 0.2, 0.005],
+  ['uContactWidth', 'contactWidth', 0, 0.2, 0.005],
+  ['uContactTravel', 'contactTravel', 0, 0.5, 0.01],
+  ['uContactSpeed', 'contactSpeed', 0, 2, 0.05],
+  ['uContactBreak', 'contactBreak', 0, 1, 0.01],
+  ['uRingCount', 'ringCount', 0, 6, 0.1],
+  ['uSpeed', 'speed', 0, 2, 0.05],
+  ['uRingWidth', 'ringWidth', 0, 0.5, 0.01],
+  ['uBreakupThreshold', 'breakupThreshold', 0, 1, 0.01],
+  ['uBreakupScale', 'breakupScale', 0.1, 6, 0.1],
+  ['uFleckOpacity', 'fleckOpacity', 0, 1, 0.05],
+];
+
+const WATERLINE: readonly Slider[] = [
+  ['uWaterlineWidth', 'width', 0, 0.2, 0.005],
+  ['uWaterlineIntensity', 'intensity', 0, 5, 0.1],
+  ['uWaterlineGlow', 'glow', 0, 0.5, 0.01],
+  ['uWobbleAmplitude', 'wobbleAmplitude', 0, 0.5, 0.01],
+  ['uWobbleFrequency', 'wobbleFrequency', 0, 10, 0.1],
+  ['uWobbleSpeed', 'wobbleSpeed', 0, 5, 0.1],
+  ['uFoamSharpness', 'foamSharpness', 0, 1, 0.05],
+  ['uUnderwaterDarkness', 'underwaterDarkness', 0, 1, 0.05],
+  ['uUnderwaterTransition', 'underwaterTransition', 0.01, 1, 0.01],
+];
+
 export function addWaterPanel(parent: FolderApi, water: Water): void {
   const folder = parent.addFolder({ title: 'Water', expanded: false });
   const { uniforms } = water;
   const color = { color: { type: 'float' } } as const;
-  const addSliders = (target: FolderApi, sliders: readonly Slider[]): void => {
+  const addSliders = (
+    target: FolderApi,
+    sliders: readonly Slider[],
+    source: Record<string, THREE.IUniform> = uniforms,
+  ): void => {
     for (const [name, label, min, max, step] of sliders) {
-      const uniform = uniforms[name];
+      const uniform = source[name];
       if (uniform)
         target.addBinding(uniform, 'value', { label, min, max, step });
     }
   };
-  const addColor = (target: FolderApi, name: string, label: string): void => {
-    const uniform = uniforms[name];
+  const addColor = (
+    target: FolderApi,
+    name: string,
+    label: string,
+    source: Record<string, THREE.IUniform> = uniforms,
+  ): void => {
+    const uniform = source[name];
     if (uniform) target.addBinding(uniform, 'value', { label, ...color });
   };
   const addVector = (
@@ -150,6 +186,31 @@ export function addWaterPanel(parent: FolderApi, water: Water): void {
     ['x', 'contactPart', 0, 1, 0.01],
     ['y', 'contactLag', 0, 0.1, 0.001],
   ]);
+
+  const toon = folder.addFolder({ title: 'Toon ripples', expanded: false });
+  const { toonRipples } = water;
+  toon.addBinding(toonRipples.params, 'waveSpeed', {
+    min: 0.1,
+    max: 3,
+    step: 0.05,
+  });
+  toon.addBinding(toonRipples.params, 'rippleLife', {
+    min: 0.2,
+    max: 5,
+    step: 0.1,
+  });
+  addSliders(toon, TOON_RIPPLES, toonRipples.uniforms);
+  addColor(toon, 'uColor', 'color', toonRipples.uniforms);
+
+  const waterline = folder.addFolder({ title: 'Waterline', expanded: false });
+  addSliders(waterline, WATERLINE, water.waterline.uniforms);
+  addColor(waterline, 'uWaterlineColor', 'color', water.waterline.uniforms);
+  addColor(
+    waterline,
+    'uUnderwaterTint',
+    'underwaterTint',
+    water.waterline.uniforms,
+  );
 
   const detail = folder.addFolder({ title: 'Surface detail', expanded: false });
   addSliders(detail, DETAIL);

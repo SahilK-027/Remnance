@@ -81,6 +81,26 @@ Dashes thinner than a pixel fade by footprint; far off, a soft sheen carries the
 
 Sun and moon crossfade: the sun's weight is its rise smoothstep, the moon's is its own rise × its opacity × (1 − sun weight). Intensity is the weighted sum, and direction and colour blend by the sun's share, so the glitter never pops at dusk or dawn.
 
+## Contact ripples
+
+Toon strokes take the shape of whatever stands in the water. Three passes run in a 32 m square that follows the focus, snapped to whole field texels so the field never smears when it moves:
+
+1. **Mask.** An orthographic camera looks straight down at the main scene with only the `ripple` layer on. Its near and far planes sit `sliceBand` above and below the surface, so only the slice through the waterline lands in the 512² target, white on black.
+2. **Age field.** A ping-pong pass in half floats keeps a ripple age per texel: 0 on the outline, 1 in still water. Each texel takes the cheapest of its 3×3 neighbours plus the travel cost, then ages by the frame delta. Diagonals cost √2, so fronts stay round. Ages live in the world, so a moving caster leaves a trail.
+3. **Draw.** A Lambert quad 0.12 m over the water replaces its diffuse colour with the strokes, so they take the same light, fog and night as the water. Two layers: thin contact strokes that lap off the outline and pinch to points with noise, and sparse flecks that drift outward and thin with age.
+
+A caster brings its own mask mesh on the `ripple` layer only. Lily pads and flowers share their geometry and instance matrices with a white unlit copy that carries the same float patch, so the cut follows the pads as they drift. Nothing is moved between scenes.
+
+The water reads the same field through `uContactField` and `uContactRegion` to bend shore rings around casters.
+
+## Waterline
+
+Inyo gets a lapping band where the body meets the surface. The level wobbles by two sine octaves, and `foamSharpness` blends a soft gradient into a crisp toon edge. The band is laid into the diffuse colour with its normal bent to straight up, so it is lit like the water.
+
+Below the surface, the final colour is tinted and darkened over `transition` metres. Lilies get the tint alone. World height comes from `modelMatrix × instanceMatrix`, so instanced meshes tint at their real height.
+
+Patches chain onto a material's existing `onBeforeCompile` through `extendShader` and add a suffix to its program key, so they stack on the hurt flash and the lily float.
+
 ## Panel
 
-Colours and opacities, mirror pass settings (on/off, scale, update interval, max distance, whether it drew this frame), mirror look and glitter, shore rings, surface detail (wavelets and streaks), rain splashes and ice, a wireframe toggle and the `material` dropdown. Reset restores every value, clears rain and ice and turns wireframe off.
+Colours and opacities, mirror pass settings (on/off, scale, update interval, max distance, whether it drew this frame), mirror look and glitter, shore rings, contact ripples, waterline and underwater tint, surface detail (wavelets and streaks), rain splashes and ice, a wireframe toggle and the `material` dropdown. Reset restores every value, clears rain and ice and turns wireframe off.

@@ -79,6 +79,44 @@ export interface WaterRipplesConfig {
   readonly contactLag: number;
 }
 
+export interface WaterToonRipplesConfig {
+  readonly regionSize: number;
+  readonly targetSize: number;
+  readonly waveSpeed: number;
+  readonly rippleLife: number;
+  readonly sliceBand: number;
+  readonly contactOffset: number;
+  readonly contactWidth: number;
+  readonly contactTravel: number;
+  readonly contactSpeed: number;
+  readonly contactBreak: number;
+  readonly ringCount: number;
+  readonly speed: number;
+  readonly ringWidth: number;
+  readonly breakupThreshold: number;
+  readonly breakupScale: number;
+  readonly fleckOpacity: number;
+  readonly opacity: number;
+  readonly color: number;
+}
+
+export interface WaterlineConfig {
+  readonly color: number;
+  readonly width: number;
+  readonly intensity: number;
+  readonly glow: number;
+  readonly wobbleAmplitude: number;
+  readonly wobbleFrequency: number;
+  readonly wobbleSpeed: number;
+  readonly foamSharpness: number;
+}
+
+export interface UnderwaterConfig {
+  readonly tint: number;
+  readonly darkness: number;
+  readonly transition: number;
+}
+
 export interface WaterSplashesConfig {
   readonly noiseFrequency: number;
   readonly timeFrequency: number;
@@ -112,6 +150,9 @@ export interface WaterConfig {
   readonly normals: WaterNormalsConfig;
   readonly glitter: WaterGlitterConfig;
   readonly ripples: WaterRipplesConfig;
+  readonly toonRipples: WaterToonRipplesConfig;
+  readonly waterline: WaterlineConfig;
+  readonly underwater: UnderwaterConfig;
   readonly splashes: WaterSplashesConfig;
   readonly ice: WaterIceConfig;
 }
@@ -119,6 +160,11 @@ export interface WaterConfig {
 export interface WaterGlitterParams {
   intensity: number;
   moonIntensity: number;
+}
+
+export interface ToonRippleParams {
+  waveSpeed: number;
+  rippleLife: number;
 }
 
 export interface WaterReflectionParams {
@@ -136,6 +182,11 @@ export interface WaterReflectionSetup {
   readonly starsOpacity: THREE.IUniform<number>;
   readonly fogViewInverse: THREE.Matrix4;
   readonly horizonColor: THREE.Color;
+}
+
+export interface ToonRipplesSetup {
+  readonly scene: THREE.Scene;
+  readonly noise: THREE.Texture;
 }
 
 export interface WaterSetup {

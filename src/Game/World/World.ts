@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FLOWERS } from '../../Config/flowers';
 import { GROUND_COVER } from '../../Config/groundCover';
 import { ROCKS } from '../../Config/rocks';
+import { SHALLOWS } from '../../Config/shallows';
 import { TREES } from '../../Config/trees';
 import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
@@ -16,6 +17,7 @@ import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
+import Shallows from './Shallows/Shallows';
 import DayNight from './Sky/DayNight';
 import Sky from './Sky/Sky';
 import HeightField from './Terrain/HeightField';
@@ -42,6 +44,7 @@ export default class World {
   public grass: Grass | null;
   public groundCover: GroundCover | null;
   public lilies: Lilies | null;
+  public shallows: Shallows | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
@@ -64,6 +67,7 @@ export default class World {
     this.grass = null;
     this.groundCover = null;
     this.lilies = null;
+    this.shallows = null;
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
@@ -123,7 +127,7 @@ export default class World {
         horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
       },
     });
-    this.scene.add(this.water.mesh);
+    this.scene.add(this.water.mesh, this.water.toonRipples.mesh);
     this.water.reflection.tag(this.sky.group);
     this.water.reflection.tag(this.terrain.group);
 
@@ -164,6 +168,21 @@ export default class World {
       clusters: parsePlacement(assets.get('lilyPadClusters')),
     });
     this.scene.add(this.lilies.group);
+    this.water.waterline.attachUnderwater(this.lilies.padMesh);
+    this.water.waterline.attachUnderwater(this.lilies.flowerMesh);
+
+    this.shallows = new Shallows({
+      stoneModels: SHALLOWS.stoneModels.map((id) => assets.get(id)),
+      rockTexture: assets.get('rockTexture'),
+      weedsModel: assets.get('weedsModel'),
+      stonePlacement: parsePlacement(assets.get('shallowStonePlacement')),
+      weedPlacement: parsePlacement(assets.get('shallowWeedPlacement')),
+      waterTime: this.terrainMaterial.uniforms
+        .uBedTime as THREE.IUniform<number>,
+    });
+    this.scene.add(this.shallows.group);
+    this.water.waterline.attachUnderwater(this.shallows.stones);
+    this.water.waterline.attachUnderwater(this.shallows.weeds);
 
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
@@ -227,6 +246,7 @@ export default class World {
     this.bushes?.update(focus, delta, wind);
     this.flowers?.update(focus, delta, wind);
     this.lilies?.update(focus, delta);
+    this.shallows?.update(focus);
     this.trees?.update(focus, camera, delta, wind);
     this.grass?.update(focus, camera, delta, wind);
     if (this.grass)
@@ -251,6 +271,7 @@ export default class World {
     this.bushes?.destroy();
     this.flowers?.destroy();
     this.lilies?.destroy();
+    this.shallows?.destroy();
     this.trees?.destroy();
     this.grass?.destroy();
     this.groundCover?.destroy();

@@ -3,6 +3,7 @@
 ## Concepts used
 
 > [!NOTE]
+>
 > - **Baked leaf cards**
 > - **Leaf data in a texture, one index per drawn leaf**
 > - **Cluster streaming**
@@ -13,7 +14,7 @@
 > - **Grow-in stamps per cluster**
 > - **Light-facing shadow cards**
 
-`World/Bushes/Bushes.ts` draws the island's 3,482 ground bushes. A bush is 20 small leaf cards that always face the camera; there is no bush model.
+`World/Bushes/Bushes.ts` draws the island's 3,339 ground bushes. A bush is 20 small leaf cards that always face the camera; there is no bush model.
 
 ## 1. Baked bushes and leaves
 
@@ -26,9 +27,9 @@ So both are baked to files, with the grid centred on (0, 0) and leaves seeded on
 
 | File                   | Row                                   | Rows   |
 | ---------------------- | ------------------------------------- | ------ |
-| `bushes_placement.bin` | x, groundY, z, scale x, y, z, cluster | 3,482  |
-| `bushes_clusters.bin`  | centre x, z                           | 1,089  |
-| `bushes_leaves.bin`    | x, y, z, normal x, y, z, roll, size   | 69,640 |
+| `bushes_placement.bin` | x, groundY, z, scale x, y, z, cluster | 3,339  |
+| `bushes_clusters.bin`  | centre x, z                           | 1,057  |
+| `bushes_leaves.bin`    | x, y, z, normal x, y, z, roll, size   | 66,780 |
 
 Bushes are written cluster after cluster, so each cluster's leaves are one unbroken run. `leafStart[cluster]` is where that run begins.
 

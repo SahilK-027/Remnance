@@ -115,6 +115,15 @@ export const ASSETS = {
   },
   flowerClusters: { kind: 'binary', path: '/assets/data/flowers_clusters.bin' },
   lilyPadModel: { kind: 'model', path: '/assets/models/lily/lily_pad.glb' },
+  weedsModel: { kind: 'model', path: '/assets/models/shallows/weeds.glb' },
+  shallowStonePlacement: {
+    kind: 'binary',
+    path: '/assets/data/shallow_stones_placement.bin',
+  },
+  shallowWeedPlacement: {
+    kind: 'binary',
+    path: '/assets/data/shallow_weeds_placement.bin',
+  },
   lilyFlowerModel: {
     kind: 'model',
     path: '/assets/models/lily/lily_flower.glb',
@@ -267,6 +276,9 @@ export const START_ASSETS: readonly AssetId[] = [
   'lilyPadPlacement',
   'lilyPadClusters',
   'lilyFlowerPlacement',
+  'weedsModel',
+  'shallowStonePlacement',
+  'shallowWeedPlacement',
   'grassDistribution',
   'grassNoiseHeight',
   'grassNoiseNormal',

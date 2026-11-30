@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAYERS } from '../../../Config/layers';
 import { LILIES } from '../../../Config/lilies';
 import { LILY_FIELD } from '../../../Config/placement';
 import { WATER } from '../../../Config/water';
@@ -36,6 +37,8 @@ export default class Lilies {
   private readonly flowerUniforms: LilyUniforms;
   private readonly pads: InstanceBatch;
   private readonly flowers: InstanceBatch;
+  private readonly padMask: THREE.InstancedMesh; // white cut for the toon ripple mask
+  private readonly flowerMask: THREE.InstancedMesh;
   private readonly padRows: Float32Array;
   private readonly flowerRows: Float32Array;
   private readonly fieldCount: number;
@@ -60,6 +63,18 @@ export default class Lilies {
     this.flowerRows = flowerPlacement.types[0] ?? new Float32Array();
     this.pads = this.createPads(setup);
     this.flowers = this.createFlowers(setup);
+    this.padMask = this.createMask(
+      this.pads,
+      this.padUniforms,
+      floatPad,
+      'lilyPadMask',
+    );
+    this.flowerMask = this.createMask(
+      this.flowers,
+      this.flowerUniforms,
+      floatFlower,
+      'lilyFlowerMask',
+    );
     this.padMembers = Lilies.members(padPlacement, clusterCount);
     this.flowerMembers = Lilies.members(flowerPlacement, clusterCount);
     this.streaming = new ClusterStreaming({
@@ -71,7 +86,12 @@ export default class Lilies {
       onUnload: this.unloadCluster,
     });
     this.group = new THREE.Group();
-    this.group.add(this.pads.mesh, this.flowers.mesh);
+    this.group.add(
+      this.pads.mesh,
+      this.flowers.mesh,
+      this.padMask,
+      this.flowerMask,
+    );
     this.applyParams();
   }
 
@@ -121,6 +141,8 @@ export default class Lilies {
     if (!this.streaming.update(focus.x, focus.z, activeRadius)) return;
     this.pads.flush();
     this.flowers.flush();
+    this.padMask.count = this.pads.mesh.count;
+    this.flowerMask.count = this.flowers.mesh.count;
   }
 
   public destroy(): void {
@@ -128,6 +150,9 @@ export default class Lilies {
       batch.mesh.geometry.dispose();
       (batch.mesh.material as THREE.Material).dispose();
       batch.destroy();
+    }
+    for (const mask of [this.padMask, this.flowerMask]) {
+      (mask.material as THREE.Material).dispose();
     }
     this.group.removeFromParent();
   }
@@ -213,6 +238,25 @@ export default class Lilies {
     batch.mesh.castShadow = false;
     batch.mesh.receiveShadow = true;
     return batch;
+  }
+
+  private createMask(
+    batch: InstanceBatch,
+    uniforms: LilyUniforms,
+    vertex: string,
+    cacheKey: string,
+  ): THREE.InstancedMesh {
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      fog: false,
+      side: THREE.DoubleSide,
+    });
+    this.patch(material, uniforms, vertex, cacheKey);
+    const mask = new THREE.InstancedMesh(batch.mesh.geometry, material, 0);
+    mask.instanceMatrix = batch.mesh.instanceMatrix;
+    mask.frustumCulled = false;
+    mask.layers.set(LAYERS.ripple);
+    return mask;
   }
 
   private patch(

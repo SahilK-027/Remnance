@@ -13,7 +13,7 @@
 > - **Budgeted collider streaming**
 > - **Baked forest-cover map**
 
-`World/Trees/Trees.ts` draws the island's 2,313 trees (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
+`World/Trees/Trees.ts` draws the island's 2,363 trees (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
 ## 1. One geometry per species
 

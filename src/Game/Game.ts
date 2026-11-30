@@ -126,6 +126,7 @@ export default class Game {
         this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
         this.world.water?.reflection.tag(this.player.root);
+        this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
         this.debug?.addPlayer(this.player);
       })

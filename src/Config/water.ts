@@ -81,6 +81,41 @@ export const WATER = {
     contactPart: 0.3, // contact age inside which shore rings fade out
     contactLag: 0.014, // how far a ring bends offshore around an object
   },
+  toonRipples: {
+    regionSize: 32, // m, square that follows the focus; texel size must stay well under a ripple's reach
+    targetSize: 512, // texels per side of the mask and the age field
+    waveSpeed: 0.65, // m/s the wavefront travels
+    rippleLife: 1.4, // s until an emitted ripple is dead
+    sliceBand: 0.4, // m above and below the surface cut into the mask
+    contactOffset: 0.03, // age units, 1 = waveSpeed × rippleLife from the outline
+    contactWidth: 0.04, // age units, widest stroke
+    contactTravel: 0.16, // age units a stroke laps out before it is gone
+    contactSpeed: 0.45, // laps per s
+    contactBreak: 0.5, // noise cut; higher gives longer gaps
+    ringCount: 1.5, // fleck rows over a ripple's life
+    speed: 0.25, // fleck drift
+    ringWidth: 0.14, // share of one row cycle
+    breakupThreshold: 0.55, // noise cut; higher gives fewer flecks
+    breakupScale: 1.5,
+    fleckOpacity: 0.6, // relative to the contact strokes
+    opacity: 0.8,
+    color: 0xffffff,
+  },
+  waterline: {
+    color: 0xfbfeff,
+    width: 0.01, // m
+    intensity: 2,
+    glow: 0, // m of soft band past the width
+    wobbleAmplitude: 0.1, // m
+    wobbleFrequency: 2, // per m
+    wobbleSpeed: 1.2,
+    foamSharpness: 0.6, // 0 soft gradient, 1 crisp band
+  },
+  underwater: {
+    tint: 0x68c3ef,
+    darkness: 0.4,
+    transition: 0.1, // m over which the tint fades in at the surface
+  },
   splashes: {
     noiseFrequency: 0.4,
     timeFrequency: 1,

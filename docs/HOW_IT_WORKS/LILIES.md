@@ -39,10 +39,14 @@ Everything happens in the vertex shader (`Shaders/Patches/LilyFloat`), on a cloc
 
 Within 1.8 m of Inyo (1.5 m for flowers) the whole item slides away from her, up to 1.3 m (1.2 m) at her feet, with a cubic falloff.
 
-## 5. Not yet
+## 5. Ripples and tint
 
-Toon contact ripples around each drawn pad, and hiding the parts above water when the camera is under it, need the water and come with it.
+Each batch has a white mask copy on the `ripple` layer that shares geometry, instance matrices and the float patch; its count follows the batch. Pads and flowers take the underwater tint. See [WATER.md](WATER.md).
 
-## 6. Debug
+## 6. Not yet
+
+Hiding the parts above water when the camera is under it.
+
+## 7. Debug
 
 `World` > `Lilies`: active radius (forces a streaming pass), counts, push radius and strength for pads and flowers, reset.
