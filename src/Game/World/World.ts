@@ -27,6 +27,7 @@ import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
 import Water from './Water/Water';
 import Wind from './Wind/Wind';
+import WindLines from './WindLines/WindLines';
 
 export default class World {
   public readonly events: EventEmitter<WorldEvents>;
@@ -45,6 +46,7 @@ export default class World {
   public groundCover: GroundCover | null;
   public lilies: Lilies | null;
   public shallows: Shallows | null;
+  public windLines: WindLines | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
@@ -68,6 +70,7 @@ export default class World {
     this.groundCover = null;
     this.lilies = null;
     this.shallows = null;
+    this.windLines = null;
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
@@ -184,6 +187,9 @@ export default class World {
     this.water.waterline.attachUnderwater(this.shallows.stones);
     this.water.waterline.attachUnderwater(this.shallows.weeds);
 
+    this.windLines = new WindLines(this.wind, this.heightField);
+    this.scene.add(this.windLines.group);
+
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
         levels: type.models.map((model) => ({
@@ -247,6 +253,7 @@ export default class World {
     this.flowers?.update(focus, delta, wind);
     this.lilies?.update(focus, delta);
     this.shallows?.update(focus);
+    this.windLines?.update(focus, this.dayNight.current, delta);
     this.trees?.update(focus, camera, delta, wind);
     this.grass?.update(focus, camera, delta, wind);
     if (this.grass)
@@ -272,6 +279,7 @@ export default class World {
     this.flowers?.destroy();
     this.lilies?.destroy();
     this.shallows?.destroy();
+    this.windLines?.destroy();
     this.trees?.destroy();
     this.grass?.destroy();
     this.groundCover?.destroy();

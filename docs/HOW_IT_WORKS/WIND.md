@@ -40,12 +40,13 @@ speed     = sustained × (1 + gust × 1.3) × (1 − lull)
 
 ## Consumers
 
-| System              | Reads                                                                          |
-| ------------------- | ------------------------------------------------------------------------------ |
-| Grass, ground cover | `phase`, `scroll` and speed at 0.3 ×, `direction`; amplitude 0.6 + 0.4 × speed |
-| Bushes              | `direction`, `speed`, `phase`, `gust`                                          |
-| Trees, flowers      | `speed` (sway angle), `direction`                                              |
-| Clouds              | `prevailingDirection`; drift rate × (1 + (sustained / base − 1) × 0.5)         |
+| System              | Reads                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| Grass, ground cover | `phase`, `scroll` and speed at 0.3 ×, `direction`; amplitude 0.6 + 0.4 × speed            |
+| Bushes              | `direction`, `speed`, `phase`, `gust`                                                     |
+| Trees, flowers      | `speed` (sway angle), `direction`                                                         |
+| Clouds              | `prevailingDirection`; drift rate × (1 + (sustained / base − 1) × 0.5)                    |
+| Wind lines          | `speed`, `sustainedSpeed`, `gust`, `direction`, `season` ([WIND_LINES.md](WIND_LINES.md)) |
 
 ## Debug
 
