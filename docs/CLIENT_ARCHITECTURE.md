@@ -32,7 +32,7 @@ public/assets/      models, textures, audio, fonts, data (baked binaries)
 
 `Game` calls everything in this order:
 
-1. Time (delta capped at 50 ms, frame pacing)
+1. Time (delta capped at 50 ms, fixed steps)
 2. Physics, fixed 60 Hz steps
 3. Input, player, animals, systems
 4. Camera

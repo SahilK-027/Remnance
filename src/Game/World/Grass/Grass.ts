@@ -12,13 +12,17 @@ import GrassBladePass from './GrassBladePass';
 import GrassBlades from './GrassBlades';
 import GrassMaterial from './GrassMaterial';
 
+function nearFirst(first: { z: number }, second: { z: number }): number {
+  return first.z - second.z;
+}
+
 export default class Grass {
-  private static readonly RENDER_ORDER_START = -3; // below the -1 sand and snow patches
+  private static readonly RENDER_ORDER = -3; // below the -1 sand and snow patches
   private static readonly SPRING_SLOTS = 4;
 
   private readonly grassMaterial: GrassMaterial;
-  private readonly blades: GrassBlades;
-  private readonly bladePass: GrassBladePass;
+  private blades: GrassBlades;
+  private bladePass: GrassBladePass;
   private readonly frustum: THREE.Frustum;
   private readonly projectionView: THREE.Matrix4;
   private readonly box: THREE.Box3;
@@ -28,6 +32,7 @@ export default class Grass {
   private readonly wrappedX: Float32Array; // up to two wrapped [min, max] intervals
   private readonly wrappedZ: Float32Array;
   private readonly visibleChunks: GrassChunk[];
+  private chunkAtStart: Map<number, GrassChunk>;
   private readonly springSlotDistances: Float32Array;
   private readonly springSlotIndices: Int32Array;
   private springs: Float32Array; // x, z per spring pad
@@ -41,19 +46,11 @@ export default class Grass {
   public constructor(setup: GrassSetup) {
     this.params = Grass.defaultParams();
     this.grassMaterial = new GrassMaterial(setup, this.params);
-    this.blades = new GrassBlades(this.grassMaterial.material);
-    const uniforms = this.grassMaterial.uniforms;
-    this.bladePass = new GrassBladePass(
-      this.blades.inputs,
-      this.blades.bladesPerAxis,
-      this.blades.chunks,
-      uniforms,
-    );
-    this.bladePass.outputs.forEach((texture, i) => {
-      uniforms[`uBladeOut${String(i)}`] = { value: texture };
-    });
     this.group = new THREE.Group();
-    for (const chunk of this.blades.chunks) this.group.add(chunk.mesh);
+    this.blades = this.createBlades();
+    this.bladePass = this.createBladePass();
+    this.chunkAtStart = this.mapChunks();
+    this.setMesh();
 
     this.frustum = new THREE.Frustum();
     this.projectionView = new THREE.Matrix4();
@@ -74,6 +71,10 @@ export default class Grass {
 
   public get uniforms(): GrassUniforms {
     return this.grassMaterial.uniforms;
+  }
+
+  public get bladeCount(): number {
+    return this.blades.bladesPerAxis * this.blades.bladesPerAxis;
   }
 
   public get chunkCount(): number {
@@ -105,9 +106,15 @@ export default class Grass {
 
   public applyParams(): void {
     const params = this.params;
-    params.fadeRadius = Math.min(params.fadeRadius, GRASS.tileSize * 0.48);
+    params.fadeRadius = Math.min(params.fadeRadius, params.tileSize * 0.48);
     params.forwardBias = Math.min(params.forwardBias, params.fadeRadius * 0.6);
     this.grassMaterial.applyParams();
+    if (
+      Grass.bladesPerAxisFor(params) !== this.blades.bladesPerAxis ||
+      params.tileSize !== this.blades.tileSize
+    ) {
+      this.rebuild();
+    }
   }
 
   public resetParams(): void {
@@ -146,6 +153,66 @@ export default class Grass {
     this.bladePass.destroy();
     this.grassMaterial.destroy();
   }
+
+  private createBlades(): GrassBlades {
+    return new GrassBlades(
+      this.grassMaterial.material,
+      this.params.tileSize,
+      Grass.bladesPerAxisFor(this.params),
+    );
+  }
+
+  private createBladePass(): GrassBladePass {
+    const uniforms = this.grassMaterial.uniforms;
+    const pass = new GrassBladePass(
+      this.blades.inputs,
+      this.blades.bladesPerAxis,
+      this.blades.chunks,
+      uniforms,
+    );
+    pass.outputs.forEach((texture, i) => {
+      const name = `uBladeOut${String(i)}`;
+      const uniform = uniforms[name];
+      if (uniform) uniform.value = texture;
+      else uniforms[name] = { value: texture };
+    });
+    return pass;
+  }
+
+  private mapChunks(): Map<number, GrassChunk> {
+    return new Map(this.blades.chunks.map((chunk) => [chunk.start, chunk]));
+  }
+
+  private rebuild(): void {
+    this.blades.destroy();
+    this.bladePass.destroy();
+    this.visibleChunks.length = 0;
+    this.blades = this.createBlades();
+    this.bladePass = this.createBladePass();
+    this.chunkAtStart = this.mapChunks();
+    this.setMesh();
+  }
+
+  private setMesh(): void {
+    const { mesh } = this.blades;
+    mesh.renderOrder = Grass.RENDER_ORDER;
+    mesh.customSort = this.sortDraws;
+    this.group.add(mesh);
+  }
+
+  private readonly sortDraws = (
+    list: { start: number; count: number; z: number }[],
+  ): void => {
+    for (const item of list) {
+      const chunk = this.chunkAtStart.get(item.start);
+      if (!chunk) continue;
+      item.z = chunk.cameraDistanceSq;
+      if (!chunk.useLod) continue;
+      item.start = chunk.lodStart;
+      item.count = chunk.lodCount;
+    }
+    list.sort(nearFirst);
+  };
 
   private updateCenter(
     focus: THREE.Vector3,
@@ -251,7 +318,7 @@ export default class Grass {
 
     const center = this.grassMaterial.uniforms.uGrassCenter
       ?.value as THREE.Vector2;
-    const tileSize = GRASS.tileSize;
+    const tileSize = this.blades.tileSize;
     const reach = this.params.fadeRadius + GRASS.cullRadiusMargin;
     const reachSq = reach * reach;
     const lodSq = this.params.lodDistance * this.params.lodDistance;
@@ -298,10 +365,9 @@ export default class Grass {
           chunk.cameraDistanceSq = nearX * nearX + nearZ * nearZ;
         }
       }
-      chunk.mesh.visible = inView;
+      this.blades.mesh.setVisibleAt(chunk.instance, inView);
       if (!inView) continue;
-      chunk.mesh.geometry =
-        chunk.cameraDistanceSq > lodSq ? chunk.lodGeometry : chunk.geometry;
+      chunk.useLod = chunk.cameraDistanceSq > lodSq;
       let k = visible.length;
       visible.push(chunk);
       while (
@@ -313,11 +379,6 @@ export default class Grass {
       }
       visible[k] = chunk;
     }
-
-    const count = visible.length;
-    visible.forEach((chunk, i) => {
-      chunk.mesh.renderOrder = Grass.RENDER_ORDER_START + i / count;
-    });
   }
 
   private static wrapIntervals(
@@ -343,10 +404,20 @@ export default class Grass {
     return 2;
   }
 
+  private static bladesPerAxisFor(params: GrassParams): number {
+    const perMetre = Math.sqrt(params.density) / GrassBlades.configSpacing();
+    return Math.min(
+      GRASS.maxBladesPerAxis,
+      Math.round(params.tileSize * perMetre),
+    );
+  }
+
   private static defaultParams(): GrassParams {
     const { colors, season, presence, wind, push } = GRASS;
     const fadeRadius = Math.min(GRASS.fadeRadius, GRASS.tileSize * 0.48);
     return {
+      tileSize: GRASS.tileSize,
+      density: 1,
       fadeRadius,
       lodDistance: GRASS.lodDistance,
       forwardBias: Math.min(GRASS.forwardBias, fadeRadius * 0.6),

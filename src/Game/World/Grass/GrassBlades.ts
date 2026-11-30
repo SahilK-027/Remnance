@@ -19,36 +19,61 @@ export default class GrassBlades {
   private readonly trianglesPerBlade: number;
   private readonly bladeHalfWidth: number; // m at the root
 
+  public readonly tileSize: number; // m
   public readonly bladesPerAxis: number;
   public readonly spacing: number; // m between blade cells
   public readonly inputs: GrassBladeInputs;
+  public readonly mesh: THREE.BatchedMesh;
   public readonly chunks: GrassChunk[];
 
-  public constructor(material: THREE.Material) {
+  public constructor(
+    material: THREE.Material,
+    tileSize: number,
+    bladesPerAxis: number,
+  ) {
     this.random = seededRandom(GRASS.seed);
     this.levelCount = GRASS.blade.levels.length;
     this.verticesPerBlade = this.levelCount * 2 + 1;
     this.trianglesPerBlade = (this.levelCount - 1) * 2 + 1;
-    this.bladesPerAxis = GRASS.bladesPerAxis;
-    this.spacing = GRASS.tileSize / this.bladesPerAxis;
-    this.bladeHalfWidth = this.spacing * GRASS.blade.widthRatio * 0.5;
+    this.tileSize = tileSize;
+    this.bladesPerAxis = bladesPerAxis;
+    this.spacing = tileSize / bladesPerAxis;
+    this.bladeHalfWidth =
+      GrassBlades.configSpacing() * GRASS.blade.widthRatio * 0.5;
     const cellCount = this.bladesPerAxis * this.bladesPerAxis;
     this.inputs = {
       centers: new Float32Array(cellCount * 4),
       heights: new Float32Array(cellCount),
     };
-    this.chunks = this.createChunks(material);
+    this.mesh = this.createMesh(material);
+    this.chunks = this.createChunks();
   }
 
   public destroy(): void {
-    for (const chunk of this.chunks) {
-      chunk.mesh.removeFromParent();
-      chunk.geometry.dispose();
-      chunk.lodGeometry.dispose();
-    }
+    this.mesh.removeFromParent();
+    this.mesh.dispose();
   }
 
-  private createChunks(material: THREE.Material): GrassChunk[] {
+  public static configSpacing(): number {
+    return GRASS.tileSize / GRASS.bladesPerAxis;
+  }
+
+  private createMesh(material: THREE.Material): THREE.BatchedMesh {
+    const count = GRASS.chunksPerAxis;
+    const bladeCount = this.bladesPerAxis * this.bladesPerAxis;
+    const mesh = new THREE.BatchedMesh(
+      count * count,
+      bladeCount * this.verticesPerBlade,
+      bladeCount * (this.trianglesPerBlade + GrassBlades.LOD_TRIANGLES) * 3,
+      material,
+    );
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.perObjectFrustumCulled = false;
+    return mesh;
+  }
+
+  private createChunks(): GrassChunk[] {
     const count = GRASS.chunksPerAxis;
     const cells = GRASS.tuft.cells;
     const margin = this.spacing * cells;
@@ -57,7 +82,7 @@ export default class GrassBlades {
         ? this.bladesPerAxis
         : Math.round((i * this.bladesPerAxis) / count / cells) * cells;
     const toTile = (cell: number): number =>
-      (cell / this.bladesPerAxis - 0.5) * GRASS.tileSize;
+      (cell / this.bladesPerAxis - 0.5) * this.tileSize;
 
     const chunks: GrassChunk[] = [];
     for (let chunkX = 0; chunkX < count; chunkX++) {
@@ -69,14 +94,8 @@ export default class GrassBlades {
           z1: edge(chunkZ + 1),
         };
         if (range.x1 <= range.x0 || range.z1 <= range.z0) continue;
-        const { geometry, lodGeometry } = this.createGeometry(range);
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.receiveShadow = true;
-        mesh.frustumCulled = false;
         chunks.push({
-          mesh,
-          geometry,
-          lodGeometry,
+          ...this.addChunk(range),
           cells: range,
           bounds: {
             minX: toTile(range.x0) - margin,
@@ -85,17 +104,49 @@ export default class GrassBlades {
             maxZ: toTile(range.z1) + margin,
           },
           cameraDistanceSq: 0,
+          useLod: false,
         });
       }
     }
     return chunks;
   }
 
+  private addChunk(
+    range: CellRange,
+  ): Pick<
+    GrassChunk,
+    'instance' | 'start' | 'count' | 'lodStart' | 'lodCount'
+  > {
+    const { geometry, lodIndices } = this.createGeometry(range);
+    const count = geometry.getIndex()?.count ?? 0;
+    const lodCount = lodIndices.length;
+    const geometryId = this.mesh.addGeometry(geometry, -1, count + lodCount);
+    geometry.dispose();
+    const { vertexStart, indexStart } = this.mesh.getGeometryRangeAt(
+      geometryId,
+    ) ?? { vertexStart: 0, indexStart: 0 };
+    const index = this.mesh.geometry.getIndex();
+    if (index) {
+      for (let i = 0; i < lodCount; i++) {
+        index.setX(indexStart + count + i, vertexStart + (lodIndices[i] ?? 0));
+      }
+    }
+    return {
+      instance: this.mesh.addInstance(geometryId),
+      start: indexStart,
+      count,
+      lodStart: indexStart + count,
+      lodCount,
+    };
+  }
+
   private createGeometry(range: CellRange): {
     geometry: THREE.BufferGeometry;
-    lodGeometry: THREE.BufferGeometry;
+    lodIndices: Uint32Array;
   } {
-    const { tileSize, blade, tuft } = GRASS;
+    const { blade, tuft } = GRASS;
+    const { tileSize } = this;
+    const bladeSpacing = GrassBlades.configSpacing();
     const random = this.random;
     const perBlade = this.verticesPerBlade;
     const bladeCount = (range.x1 - range.x0) * (range.z1 - range.z0);
@@ -151,7 +202,7 @@ export default class GrassBlades {
             const offsetX = Math.cos(angle) * radius;
             const offsetZ = Math.sin(angle) * radius;
             const height =
-              spacing *
+              bladeSpacing *
               blade.heightRatio *
               tuftHeight *
               (1 - blade.heightRandomness + random() * blade.heightRandomness);
@@ -192,13 +243,7 @@ export default class GrassBlades {
     geometry.setAttribute('tuft', new THREE.BufferAttribute(tufts, 2));
     geometry.setAttribute('bladeCell', new THREE.BufferAttribute(cells, 2));
     geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-
-    const lodGeometry = new THREE.BufferGeometry();
-    for (const [name, attribute] of Object.entries(geometry.attributes)) {
-      lodGeometry.setAttribute(name, attribute);
-    }
-    lodGeometry.setIndex(new THREE.BufferAttribute(lodIndices, 1));
-    return { geometry, lodGeometry };
+    return { geometry, lodIndices };
   }
 
   private writeInputs(

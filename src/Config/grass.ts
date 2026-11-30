@@ -4,6 +4,7 @@ export const GRASS = {
   bladesPerAxis: 501,
   tileSize: 34, // m, blade tile wrapped around the grass centre
   chunksPerAxis: 12,
+  maxBladesPerAxis: 900, // debug density and tile size never build more than this
   fadeRadius: 16, // m, visible disc around the grass centre, at most tileSize * 0.48
   lodDistance: 12, // m from the camera, chunks past it draw the 5 vertex blade
   forwardBias: 20, // m the disc centre sits ahead along the view, at most fadeRadius * 0.6

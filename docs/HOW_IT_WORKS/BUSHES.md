@@ -19,8 +19,8 @@
 
 Bushes are placed by patches, clusters and filters for height, slope, water, beach and grass. Leaves are sampled from a sphere-like emitter model, tilted and sized by random numbers. Rolled at run time, two habits would make every start different:
 
-- the patch grid was centred on Inyo's load spot, not the island;
-- leaves drew from random streams shared with the rest of the game, so any change elsewhere reshuffled them.
+- the patch grid would be centred on Inyo's load spot, not the island;
+- leaves would draw from random streams shared with the rest of the game, so any change elsewhere would reshuffle them.
 
 So both are baked to files, with the grid centred on (0, 0) and leaves seeded on their own. Two bakes give the same bytes.
 

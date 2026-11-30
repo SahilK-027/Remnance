@@ -7,7 +7,7 @@
 > - **Forward-biased disc**
 > - **Per-blade pre-pass into float targets**
 > - **Chunk culling in wrapped space**
-> - **Near-to-far draw order for early depth reject**
+> - **One batched multi-draw, near to far, for early depth reject**
 > - **Two blade LODs over one vertex buffer**
 > - **Seeded tufts**
 
@@ -38,7 +38,7 @@ Everything constant over a blade is worked out once per frame, not on each of it
 | 2      | lean angle     | beach sand             | raw meadow        | drift  |
 | 3      | palette sample | terrain normal x       | y                 | z      |
 
-Culls, in order: disc, below the beach level, outer sand shelf (dithered per blade), rock slope (same band and breakup as the terrain paint), then density from the grass distribution, tufts, patches and meadow. Only quads of visible chunks are drawn into the targets. Reads are pinned to mip 0, as the old per-vertex reads were.
+Culls, in order: disc, below the beach level, outer sand shelf (dithered per blade), rock slope (same band and breakup as the terrain paint), then density from the grass distribution, tufts, patches and meadow. Only quads of visible chunks are drawn into the targets. Reads are pinned to mip 0.
 
 The vertex shader (`Shaders/Patches/Grass`) reads its blade's texels with `texelFetch`, faces the blade to the camera, applies height, lean, tuft fan, wind and push. A culled blade collapses to a point under the ground, so there is no `discard` and early depth stays on.
 
@@ -51,9 +51,15 @@ The pass renders from `World.prepareRender`, right before the main render, and p
 - `grass_noise_height.webp`, `grass_noise_normal.webp`: palette, clumps, tufts, lean, beach edge and ground normal.
 - Forest cover: see section 7.
 
-## 5. Culling and order
+## 5. Culling, order and the single draw
 
-Each chunk's tile bounds are split into the 1 or 2 wrapped intervals they land on, tested against the disc and the camera frustum (built from `matrixWorld`, after the camera update). Visible chunks are sorted near to far and given render order -3 to -2, so near grass hides the terrain and far blades before they are shaded. Chunks past 12 m from the camera use the far LOD.
+All 144 chunks live in one `THREE.BatchedMesh` (`GrassBlades.ts`), each chunk added once. Each chunk reserves index room for both LODs: its full blades, then the far LOD indices pointing at the same vertices, so there is one vertex copy.
+
+Each chunk's tile bounds are split into the 1 or 2 wrapped intervals they land on, tested against the disc and the camera frustum (built from `matrixWorld`, after the camera update). Hidden chunks are switched off with `setVisibleAt`. Chunks past 12 m from the camera use the far LOD.
+
+The batched mesh's `customSort` swaps each visible chunk to its full or far index range and sorts near to far, so the whole grass is one multi-draw call. Near grass hides the terrain and far blades before they are shaded. Render order is -3.
+
+About 138 of the 144 chunks are in view on flat ground: the 18.5 m cull reach covers almost the whole 34 m tile, so only the wrapped corners fail the disc test, and the chunk boxes span 40 m above and below Inyo, so the tilted side planes of the frustum rarely reject them. Boxes 5 m tall would drop it to about 125, almost all far LOD chunks.
 
 ## 6. Wind and push
 
@@ -61,9 +67,9 @@ Wind is two scrolling value-noise layers along `WIND.direction`, at 0.3 × wind 
 
 Inyo pushes blades within 2.6 m, harder on the side she walks into. Her speed is smoothed 20 % per 60 fps frame, scaled by frame time like bushes.
 
-## 7. Old bug: forest cover never reached grass
+## 7. Forest cover
 
-Grass samples a black 1 × 1 texture in place of the forest cover (`useForestCover: false`), so forest shade and the open-field boost are off. The debug toggle wires the real cover in.
+Grass samples a black 1 × 1 texture in place of the forest cover by default (`useForestCover: false`), so forest shade and the open-field boost are off. The debug toggle switches to the real cover.
 
 ## 8. Clearings
 
@@ -71,4 +77,6 @@ Shrines (3 slots) and spring pads (the 4 nearest Inyo, re-picked every 0.5 s wit
 
 ## 9. Debug
 
-`World` > `Grass` (`Debug/Panels/World/grassPanel.ts`): reach, LOD, bias and chunk counts; colours, height, lean, presence and forest cover toggle; season values; wind strengths; push. Every control writes `grass.params` and `applyParams()` copies it to the uniforms. Reset restores `Config/grass.ts`.
+`World` > `Grass` (`Debug/Panels/World/grassPanel.ts`): tile size and density, reach, LOD, bias and chunk counts; colours, height, lean, presence and forest cover toggle; season values; wind strengths; push. Every control writes `grass.params` and `applyParams()` copies it to the uniforms. Reset restores `Config/grass.ts`.
+
+Tile size (20 to 60 m) and density (0.5 to 2.5 × blades per m²) rebuild the batched mesh and the blade pass when the slider is released (about 0.7 s at density 2, 2 s at the largest tile). Blade height and width keep the config spacing, so denser grass is not shorter or thinner. Blades per axis stop at `maxBladesPerAxis` (900). A larger tile allows a larger reach: reach is clamped to 0.48 × the tile.

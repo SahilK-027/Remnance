@@ -23,7 +23,7 @@ uint32  count[typeCount]    instances per type
 float32 rows                x, groundY, z, yaw, scale, type after type
 ```
 
-1,301 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, so the old formula `ground + halfHeight × scale` is applied in the client.
+1,301 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, and the rock stands at `ground + halfHeight × scale`.
 
 Trees use the same format with two more fields. They can't be rolled in node: placement reads the grass mask the GPU bakes and the size of each tree model, so they are baked in a browser. Two bakes give the same bytes.
 

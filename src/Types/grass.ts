@@ -61,6 +61,7 @@ export interface GrassConfig {
   readonly bladesPerAxis: number;
   readonly tileSize: number;
   readonly chunksPerAxis: number;
+  readonly maxBladesPerAxis: number;
   readonly fadeRadius: number;
   readonly lodDistance: number;
   readonly forwardBias: number;
@@ -122,6 +123,8 @@ export interface GrassColors {
 }
 
 export interface GrassParams {
+  tileSize: number; // m, rebuilds the blade tile when changed
+  density: number; // blades per m² as a share of the config spacing, rebuilds the tile
   fadeRadius: number; // m
   lodDistance: number; // m
   forwardBias: number; // m
@@ -145,9 +148,11 @@ export interface GrassParams {
 }
 
 export interface GrassChunk {
-  readonly mesh: THREE.Mesh;
-  readonly geometry: THREE.BufferGeometry;
-  readonly lodGeometry: THREE.BufferGeometry;
+  readonly instance: number; // id in the batched mesh
+  readonly start: number; // first index of the full blades in the batched index buffer
+  readonly count: number; // indices of the full blades
+  readonly lodStart: number; // first index of the far blades, same vertices
+  readonly lodCount: number;
   readonly cells: {
     readonly x0: number;
     readonly x1: number;
@@ -161,6 +166,7 @@ export interface GrassChunk {
     readonly maxZ: number;
   };
   cameraDistanceSq: number;
+  useLod: boolean;
 }
 
 export interface GrassBladeInputs {

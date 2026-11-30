@@ -25,7 +25,18 @@ export function addGrassPanel(parent: FolderApi, grass: Grass): void {
   const resetMaterial = addMaterialBinding(folder, grass.group);
 
   const reach = folder.addFolder({ title: 'Reach', expanded: false });
-  slider(reach, 'fadeRadius', 4, 16, 0.1);
+  reach
+    .addBinding(params, 'tileSize', { min: 20, max: 60, step: 1 })
+    .on('change', (event) => {
+      if (event.last) apply();
+    });
+  reach
+    .addBinding(params, 'density', { min: 0.5, max: 2.5, step: 0.05 })
+    .on('change', (event) => {
+      if (event.last) apply();
+    });
+  reach.addBinding(grass, 'bladeCount', { readonly: true, format });
+  slider(reach, 'fadeRadius', 4, 28.8, 0.1);
   slider(reach, 'lodDistance', 0, 30, 0.5);
   slider(reach, 'forwardBias', 0, 10, 0.1);
   reach.addBinding(grass, 'chunkCount', { readonly: true, format });

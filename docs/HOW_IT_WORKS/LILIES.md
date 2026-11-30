@@ -11,7 +11,7 @@
 
 ## 1. Baked placement
 
-Both come from the same bake as the flowers (FLOWERS.md). Lily flowers were placed inside the pad clusters, so both use the pads' 70 cluster centres.
+Both come from the same bake as the flowers (FLOWERS.md). Lily flowers sit inside the pad clusters, so both use the pads' 70 cluster centres.
 
 | File                         | Row                                                    | Rows |
 | ---------------------------- | ------------------------------------------------------ | ---- |

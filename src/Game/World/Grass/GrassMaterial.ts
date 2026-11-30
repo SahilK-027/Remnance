@@ -60,6 +60,7 @@ export default class GrassMaterial {
     copy('uGrassColorLight', params.colors.light);
     copy('uPaintColor1', params.colors.paintDark);
     copy('uPaintColor2', params.colors.paintLight);
+    set('uGrassDistance', params.tileSize);
     set('uGrassFadeRadius', params.fadeRadius);
     set('uGrassHeight', params.height);
     set('uGrassNoiseThreshold', params.presenceThreshold);
@@ -119,7 +120,7 @@ export default class GrassMaterial {
     return {
       uPlayerPosition: { value: new THREE.Vector3() },
       uGrassCenter: { value: new THREE.Vector2() },
-      uGrassDistance: { value: GRASS.tileSize },
+      uGrassDistance: { value: 0 },
       uGrassFadeRadius: { value: 0 },
       uGrassColorDark: { value: new THREE.Color() },
       uGrassColorLight: { value: new THREE.Color() },

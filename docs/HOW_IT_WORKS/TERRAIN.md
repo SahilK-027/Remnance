@@ -93,7 +93,7 @@ Each normal is the sum of the surrounding triangles' face directions, longer for
 
 ## Details
 
-- The cube (later Inyo) passes its position to `Terrain.update` every frame. Tiles don't know about the player.
+- Inyo passes her position to `Terrain.update` every frame. Tiles don't know about the player.
 - Tile ids are `row × 8 + col`, so the full-tile set holds plain numbers and needs no allocation per frame.
 - The debug Terrain folder has `lodTint`: each tile drawn in a colour by step (red 1, yellow 2, green 4, blue 8, magenta 16).
 - UVs are already in every tile, for the ground painting later.
