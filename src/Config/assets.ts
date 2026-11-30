@@ -230,6 +230,25 @@ export const ASSETS = {
     flipY: true,
     repeat: true,
   },
+  snowAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/snow/snow_albedo.webp',
+    colorSpace: 'srgb',
+    flipY: true,
+    repeat: true,
+  },
+  snowNormal: {
+    kind: 'texture',
+    path: '/assets/textures/snow/snow_normal.webp',
+    flipY: true,
+    repeat: true,
+  },
+  snowAo: {
+    kind: 'texture',
+    path: '/assets/textures/snow/snow_ao.webp',
+    flipY: true,
+    repeat: true,
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -299,4 +318,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'sandAlbedo',
   'sandNormal',
   'sandAo',
+  'snowAlbedo',
+  'snowNormal',
+  'snowAo',
 ];

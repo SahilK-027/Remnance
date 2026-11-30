@@ -103,7 +103,7 @@ Each normal is the sum of the surrounding triangles' face directions, longer for
 
 `Terrain/TerrainMaterial.ts` is a Lambert material with shader patches in `Shaders/Patches/Terrain/`.
 
-It shares the grass uniform objects (paint colours, meadow and season tints, slope and beach thresholds, the baked height map). The ground under the grass and the grass itself read the same values and chunks (`groundTint.glsl`, `groundSlope.glsl`), so where grass ends the ground colour matches.
+It shares the grass uniform objects (paint colours, meadow and season tints, slope and beach thresholds, the baked height map). The ground under the grass and the grass itself read the same values and chunks (`groundTint.glsl`, `groundSlope.glsl`, `beachSand.glsl`), so where grass ends the ground colour matches.
 
 Steep slopes blend to cliff (albedo, normal, AO textures); the beach ring blends to sand. Below the water line the ground fades to underwater colours by depth, with moving stones on the bed. The bed's clock, `uBedTime`, is shared with the water surface so both move together ([WATER.md](WATER.md#clock)).
 

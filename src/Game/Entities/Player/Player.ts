@@ -114,6 +114,10 @@ export default class Player {
     return this.stamina.fraction;
   }
 
+  public get isGrounded(): boolean {
+    return this.ground.isGrounded;
+  }
+
   public showCollider(show: boolean): void {
     this.colliderView.show(show);
   }

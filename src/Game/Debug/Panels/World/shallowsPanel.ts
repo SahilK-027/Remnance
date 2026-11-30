@@ -6,13 +6,17 @@ import { addMaterialBinding } from '../materialBinding';
 export function addShallowsPanel(parent: FolderApi, shallows: Shallows): void {
   const folder = parent.addFolder({ title: 'Shallows', expanded: false });
   const format = (value: number): string => value.toFixed(0);
-  const visible = { stones: true, weeds: true };
+  const visible = { stones: true, weeds: true, showColliders: false };
   folder.addBinding(visible, 'stones').on('change', ({ value }) => {
     shallows.stones.visible = value;
   });
   folder.addBinding(visible, 'weeds').on('change', ({ value }) => {
     shallows.weeds.visible = value;
   });
+  folder.addBinding(visible, 'showColliders').on('change', ({ value }) => {
+    shallows.showColliders(value);
+  });
+  folder.addBinding(shallows, 'colliderCount', { readonly: true, format });
   folder.addBinding(shallows, 'stoneCount', { readonly: true, format });
   folder.addBinding(shallows, 'weedCount', { readonly: true, format });
   folder.addBinding(shallows, 'drawnStoneCount', { readonly: true, format });
@@ -72,6 +76,8 @@ export function addShallowsPanel(parent: FolderApi, shallows: Shallows): void {
     shallows.applyDefaults();
     visible.stones = true;
     visible.weeds = true;
+    visible.showColliders = false;
+    shallows.showColliders(false);
     shallows.stones.visible = true;
     shallows.weeds.visible = true;
     resetStones();

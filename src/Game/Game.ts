@@ -94,6 +94,14 @@ export default class Game {
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
     this.world.update(focus, this.camera.instance, delta);
+    if (this.player) {
+      this.world.trackFeet(
+        focus,
+        this.camera.instance,
+        this.player.isGrounded && this.player.isMoving,
+        delta,
+      );
+    }
     this.save.update(delta);
     this.blackout.update(this.player?.darkness ?? 0);
     this.render();

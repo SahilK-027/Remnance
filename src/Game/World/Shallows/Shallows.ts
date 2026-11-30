@@ -10,11 +10,13 @@ import tint from '../../../Shaders/Patches/Shallows/tint.glsl';
 import vertexPars from '../../../Shaders/Patches/Shallows/vertexPars.glsl';
 import weed from '../../../Shaders/Patches/Shallows/weed.glsl';
 import weedPars from '../../../Shaders/Patches/Shallows/weedPars.glsl';
-import type { PlacementSet } from '../../../Types/placement';
+import weedTint from '../../../Shaders/Patches/Shallows/weedTint.glsl';
+import type { ColliderType, PlacementSet } from '../../../Types/placement';
 import type { ChunkGrid, ShallowsSetup } from '../../../Types/shallows';
 import type { ShaderSource } from '../../Utils/shaderPatch';
 import ChunkWindow from '../Placement/ChunkWindow';
 import { collectMeshes } from '../Placement/modelGeometry';
+import RockColliders from '../Rocks/RockColliders';
 
 export default class Shallows {
   private static readonly MATRIX_SIZE = 16;
@@ -26,6 +28,8 @@ export default class Shallows {
   private readonly casterWindows: ChunkWindow[]; // white cuts for the toon ripple mask
   private readonly weedWindows: ChunkWindow[];
   private readonly casterMaterial: THREE.MeshBasicMaterial;
+  private readonly colliders: RockColliders;
+  private readonly weedDepthMaterial: THREE.MeshDepthMaterial; // sways like the weeds, so shadows follow
 
   public readonly fade: THREE.IUniform<THREE.Vector2>; // m, shrink start and end
   public readonly weedUniforms: Record<string, THREE.IUniform>;
@@ -49,6 +53,7 @@ export default class Shallows {
     this.applyDefaults();
     this.stoneMaterial = this.createStoneMaterial(setup.rockTexture);
     this.weedMaterial = this.createWeedMaterial();
+    this.weedDepthMaterial = this.createWeedDepthMaterial();
     this.casterMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       fog: false,
@@ -61,13 +66,17 @@ export default class Shallows {
 
     this.stoneWindows = [];
     this.casterWindows = [];
+    const colliderTypes: ColliderType[] = [];
     setup.stoneModels.forEach((model, type) => {
       const geometry = Shallows.stoneGeometry(model);
-      const { all, breaking } = Shallows.splitStones(
+      const { all, breaking, solid } = Shallows.splitStones(
         setup.stonePlacement,
         type,
+        geometry,
       );
+      colliderTypes.push(Shallows.colliderType(geometry, solid));
       const stones = new ChunkWindow(geometry, this.stoneMaterial, all, grid);
+      stones.mesh.castShadow = true;
       this.stoneWindows.push(stones);
       this.stones.add(stones.mesh);
       if (breaking.length === 0) return;
@@ -83,6 +92,9 @@ export default class Shallows {
       this.group.add(caster.mesh);
     });
 
+    this.colliders = new RockColliders(setup.physics, colliderTypes);
+    this.group.add(this.colliders.group);
+
     this.weedWindows = Shallows.weedGeometries(setup.weedsModel).map(
       (geometry, variant) => {
         const matrices =
@@ -93,6 +105,8 @@ export default class Shallows {
           matrices,
           grid,
         );
+        weeds.mesh.castShadow = true;
+        weeds.mesh.customDepthMaterial = this.weedDepthMaterial;
         this.weeds.add(weeds.mesh);
         return weeds;
       },
@@ -115,8 +129,17 @@ export default class Shallows {
     return Shallows.sum(this.weedWindows, (window) => window.mesh.count);
   }
 
+  public get colliderCount(): number {
+    return this.colliders.count;
+  }
+
+  public showColliders(show: boolean): void {
+    this.colliders.showView(show);
+  }
+
   public update(focus: THREE.Vector3): void {
     this.center.value.copy(focus);
+    this.colliders.update(focus.x, focus.z);
     for (const windows of [
       this.stoneWindows,
       this.casterWindows,
@@ -160,7 +183,9 @@ export default class Shallows {
     for (const geometry of geometries) geometry.dispose();
     this.stoneMaterial.dispose();
     this.weedMaterial.dispose();
+    this.weedDepthMaterial.dispose();
     this.casterMaterial.dispose();
+    this.colliders.destroy();
     this.group.removeFromParent();
   }
 
@@ -195,12 +220,30 @@ export default class Shallows {
       Object.assign(shader.uniforms, this.weedUniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${weedPars}`)
+        .replace(tint, `${tint}\n${weedTint}`)
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>\n${weed}\n${fade}`,
         );
     };
     material.customProgramCacheKey = (): string => 'shallowWeed';
+    return material;
+  }
+
+  private createWeedDepthMaterial(): THREE.MeshDepthMaterial {
+    const material = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+    });
+    material.onBeforeCompile = (shader): void => {
+      Object.assign(shader.uniforms, this.weedUniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${weedPars}`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\nvec2 shallowOrigin = instanceMatrix[3].xz;\n${weed}`,
+        );
+    };
+    material.customProgramCacheKey = (): string => 'shallowWeedDepth';
     return material;
   }
 
@@ -267,24 +310,54 @@ export default class Shallows {
   private static splitStones(
     placement: PlacementSet,
     type: number,
-  ): { all: Float32Array; breaking: Float32Array } {
+    geometry: THREE.BufferGeometry,
+  ): { all: Float32Array; breaking: Float32Array; solid: Float32Array } {
     const rows = placement.types[type] ?? new Float32Array();
     const fields = Shallows.STONE_FIELDS;
     const size = Shallows.MATRIX_SIZE;
     const count = rows.length / fields;
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox ?? new THREE.Box3();
+    const halfWidth =
+      Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
     const breaks = (row: number): boolean =>
       (rows[row * fields + size] ?? 0) > 0.5;
-    let breakingCount = 0;
-    for (let i = 0; i < count; i++) if (breaks(i)) breakingCount++;
+    const isSolid = (row: number): boolean =>
+      breaks(row) ||
+      Math.hypot(
+        rows[row * fields] ?? 0,
+        rows[row * fields + 1] ?? 0,
+        rows[row * fields + 2] ?? 0,
+      ) *
+        halfWidth >=
+        SHALLOWS.colliderMinRadius;
     const all = new Float32Array(count * size);
-    const breaking = new Float32Array(breakingCount * size);
-    let next = 0;
+    const breaking: number[] = [];
+    const solid: number[] = [];
     for (let i = 0; i < count; i++) {
       const matrix = rows.subarray(i * fields, i * fields + size);
       all.set(matrix, i * size);
-      if (breaks(i)) breaking.set(matrix, next++ * size);
+      if (breaks(i)) breaking.push(...matrix);
+      if (isSolid(i)) solid.push(...matrix);
     }
-    return { all, breaking };
+    return {
+      all,
+      breaking: new Float32Array(breaking),
+      solid: new Float32Array(solid),
+    };
+  }
+
+  private static colliderType(
+    geometry: THREE.BufferGeometry,
+    matrices: Float32Array,
+  ): ColliderType {
+    const count = matrices.length / Shallows.MATRIX_SIZE;
+    const positions = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      positions[i * 2] = matrices[i * Shallows.MATRIX_SIZE + 12] ?? 0;
+      positions[i * 2 + 1] = matrices[i * Shallows.MATRIX_SIZE + 14] ?? 0;
+    }
+    return { geometry, matrices, positions };
   }
 
   private static sum(

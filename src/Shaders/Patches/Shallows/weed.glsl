@@ -1,4 +1,3 @@
-vShallowTint *= mix(uWeedBase, uWeedTip, pow(aBend, uWeedGradient));
 float weedPhase = shallowOrigin.x * 1.7 + shallowOrigin.y * 1.3;
 float weedBend = aBend * aBend;
 float weedClock = uWeedTime * uWeedSway.y;

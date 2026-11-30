@@ -3,6 +3,7 @@ import { FLOWERS } from '../../Config/flowers';
 import { GROUND_COVER } from '../../Config/groundCover';
 import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
+import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
 import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
@@ -23,6 +24,8 @@ import Sky from './Sky/Sky';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
 import TerrainMaterial from './Terrain/TerrainMaterial';
+import SandPrints from './Trails/SandPrints';
+import SnowCover from './Trails/SnowCover';
 import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
 import Water from './Water/Water';
@@ -47,6 +50,8 @@ export default class World {
   public lilies: Lilies | null;
   public shallows: Shallows | null;
   public windLines: WindLines | null;
+  public sandPrints: SandPrints | null;
+  public snowCover: SnowCover | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
@@ -71,6 +76,8 @@ export default class World {
     this.lilies = null;
     this.shallows = null;
     this.windLines = null;
+    this.sandPrints = null;
+    this.snowCover = null;
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
@@ -182,6 +189,7 @@ export default class World {
       weedPlacement: parsePlacement(assets.get('shallowWeedPlacement')),
       waterTime: this.terrainMaterial.uniforms
         .uBedTime as THREE.IUniform<number>,
+      physics,
     });
     this.scene.add(this.shallows.group);
     this.water.waterline.attachUnderwater(this.shallows.stones);
@@ -189,6 +197,25 @@ export default class World {
 
     this.windLines = new WindLines(this.wind, this.heightField);
     this.scene.add(this.windLines.group);
+
+    this.sandPrints = new SandPrints({
+      heightField: this.heightField,
+      terrainUniforms: {
+        ...this.grass.uniforms,
+        ...this.terrainMaterial.uniforms,
+      },
+    });
+    this.snowCover = new SnowCover({
+      heightField: this.heightField,
+      heights: this.grass.uniforms.uBakedHeightMap?.value as THREE.Texture,
+      heightSize: this.heightField.size,
+      terrainSize: TERRAIN.width,
+      noise: assets.get('perlinNoise'),
+      albedo: assets.get('snowAlbedo'),
+      normal: assets.get('snowNormal'),
+      ao: assets.get('snowAo'),
+    });
+    this.scene.add(this.sandPrints.mesh, this.snowCover.mesh);
 
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
@@ -260,6 +287,16 @@ export default class World {
       this.groundCover?.update(delta, this.grass.params.useForestCover, wind);
   }
 
+  public trackFeet(
+    position: THREE.Vector3,
+    camera: THREE.Camera,
+    walking: boolean,
+    delta: number,
+  ): void {
+    this.sandPrints?.update(position, walking, delta);
+    this.snowCover?.update(position, camera, walking, delta);
+  }
+
   public prepareRender(
     renderer: THREE.WebGLRenderer,
     camera: THREE.PerspectiveCamera,
@@ -280,6 +317,8 @@ export default class World {
     this.lilies?.destroy();
     this.shallows?.destroy();
     this.windLines?.destroy();
+    this.sandPrints?.destroy();
+    this.snowCover?.destroy();
     this.trees?.destroy();
     this.grass?.destroy();
     this.groundCover?.destroy();

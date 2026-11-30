@@ -50,17 +50,12 @@
   float heightBand = 1.0 - smoothstep(uBeachSandHeight - 0.6, uBeachSandHeight, aboveWater + beachEdgeNoise(position.xz));
   float depthFade = 1.0 - smoothstep(0.0, uSandDepthFade, -aboveWater);
   float sandBand = nearRim * beachFlat * heightBand * depthFade;
-  float sandBroad = texture2D(uDisplacementMap, position.xz * 0.05).r;
-  float sandFine = texture2D(uDisplacementMap, position.xz * 0.9).g;
-  vec3 sandColor = mix(uSandColor1, uSandColor2, clamp(sandBroad * 0.65 + sandFine * 0.35, 0.0, 1.0));
+  vec3 sandColor = sandBaseColor(position.xz);
   if (sandBand > 0.001) {
     vec2 radialDir = position.xz / max(radial, 1e-3);
     vec2 tangentDir = vec2(-radialDir.y, radialDir.x);
-    vec2 sandUV = vec2(atan(position.z, position.x) * uIslandRadius, radial) * uSandTiling;
-    vec3 photoSand = mix(texture2D(uSandColorMap, sandUV).rgb, texture2D(uSandColorMap, sandUV * 0.23 + vec2(0.37, 0.71)).rgb, 0.35);
-    float sandAo = mix(1.0, texture2D(uSandAoMap, sandUV).r, 0.7);
-    sandColor = mix(sandColor, photoSand, uSandColorStrength);
-    sandColor *= mix(1.0, sandAo, uSandAoStrength);
+    vec2 sandUV = sandTextureUv(position.xz);
+    sandColor = sandPhotoColor(sandColor, sandUV);
     vec3 tangentNormal = texture2D(uSandNormalMap, sandUV).xyz * 2.0 - 1.0;
     gSandNormal = normalize(
       vec3(tangentDir.x, 0.0, tangentDir.y) * (tangentNormal.x * uSandNormalStrength) +
@@ -70,12 +65,7 @@
     gSandAmount = sandBand;
   }
   float shoreDistance = texture2D(uShoreDistanceMap, terrainUV).r * uShoreDistanceRange;
-  float wet = 1.0 - smoothstep(0.0, 3.0, shoreDistance);
-  vec3 wetSand = sandColor * 0.3;
-  wetSand = mix(wetSand, vec3(dot(wetSand, vec3(0.299, 0.587, 0.114))), 0.25);
-  sandColor = mix(sandColor, wetSand, wet);
-  float swash = smoothstep(0.55, 0.25, abs(shoreDistance - 1.6));
-  sandColor = mix(sandColor, sandColor * 1.06, swash * 0.35);
+  sandColor = sandWetColor(sandColor, shoreDistance);
   gSandPaint = smoothstep(uBeachGrassCut - 0.30, uBeachGrassCut + 0.30, sandBand);
   surface = mix(surface, sandColor, gSandPaint);
 

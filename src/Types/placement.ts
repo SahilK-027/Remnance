@@ -18,6 +18,11 @@ export interface ScatterType {
   readonly positions: Float32Array; // x, z per instance
 }
 
+export type ColliderType = Pick<
+  ScatterType,
+  'geometry' | 'matrices' | 'positions'
+>;
+
 export interface ClusterStreamingSetup {
   readonly centers: Float32Array; // x, z per cluster
   readonly cellSize: number; // m

@@ -62,37 +62,17 @@ uniform vec4 uShrines[3]; // xy world xz, z falloff radius, w active
 uniform vec4 uSprings[4]; // same layout, the 4 spring pads nearest Inyo
 uniform float uShrineMinHeight;
 uniform sampler2D uGrassDistributionMap;
-uniform sampler2D uBakedHeightMap;
-uniform float uBakedHeightSize; // texels per side, one per mesh vertex
 
 #ifdef USE_SNOW
 uniform float uSnowGrass;
 uniform sampler2D uPerlinNoise;
-uniform vec2 uSnowMask;
-
-float snowCoverage(vec2 worldXZ) {
-  float noise = texture2D(uPerlinNoise, worldXZ * uSnowMask.x).r * 0.6
-              + texture2D(uPerlinNoise, worldXZ * uSnowMask.x * 3.7 + vec2(0.31, 0.67)).g * 0.4;
-  return smoothstep(uSnowMask.y - 0.1, uSnowMask.y + 0.12, noise);
-}
+#include "../Chunks/snowCoverage.glsl"
 #endif
 
+#include "../Chunks/meshHeight.glsl"
 #include "../Chunks/groundTint.glsl"
 #include "../Chunks/groundSlope.glsl"
 
-float bakedMeshHeight(vec2 uv) {
-  float size = uBakedHeightSize;
-  float segments = size - 1.0;
-  vec2 grid = clamp(uv, 0.0, 1.0) * segments;
-  vec2 cell = clamp(floor(grid), 0.0, segments - 1.0);
-  vec2 local = clamp(grid - cell, 0.0, 1.0);
-  float heightA = texture2D(uBakedHeightMap, (cell + vec2(0.5, 0.5)) / size).r;
-  float heightB = texture2D(uBakedHeightMap, (cell + vec2(1.5, 0.5)) / size).r;
-  float heightC = texture2D(uBakedHeightMap, (cell + vec2(0.5, 1.5)) / size).r;
-  float heightD = texture2D(uBakedHeightMap, (cell + vec2(1.5, 1.5)) / size).r;
-  if (local.x + local.y <= 1.0) return heightA + (heightB - heightA) * local.x + (heightC - heightA) * local.y;
-  return heightD + (heightB - heightD) * (1.0 - local.y) + (heightC - heightD) * (1.0 - local.x);
-}
 
 vec2 rotateUV(vec2 uv, float angle, vec2 pivot) {
   float s = sin(angle);

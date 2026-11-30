@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
 import { ROCKS } from '../../../Config/rocks';
-import type { ScatterType } from '../../../Types/placement';
+import type { ColliderType } from '../../../Types/placement';
 import { createColliderViewMaterial } from '../../Core/Physics/colliderViewMaterial';
 import type Physics from '../../Core/Physics/Physics';
 import PointGrid from '../Placement/PointGrid';
@@ -11,7 +11,7 @@ export default class RockColliders {
   private static readonly MATRIX_SIZE = 16;
 
   private readonly physics: Physics;
-  private readonly types: readonly ScatterType[];
+  private readonly types: readonly ColliderType[];
   private readonly grids: PointGrid[];
   private readonly bodies: (RAPIER.RigidBody | undefined)[][]; // per type, per rock
   private readonly built: number[][]; // rock indices with a body, per type
@@ -30,7 +30,7 @@ export default class RockColliders {
 
   public readonly group: THREE.Group;
 
-  public constructor(physics: Physics, types: readonly ScatterType[]) {
+  public constructor(physics: Physics, types: readonly ColliderType[]) {
     this.physics = physics;
     this.types = types;
     this.grids = types.map(
@@ -141,10 +141,12 @@ export default class RockColliders {
     const corners =
       this.hulls[type] ??
       (scatterType.geometry.getAttribute('position').array as Float32Array);
+    const axes = [this.scale.x, this.scale.y, this.scale.z];
     const { friction, restitution, fallbackRadius } = ROCKS.colliders;
     const shape = (
-      RAPIER.ColliderDesc.convexHull(corners.map((value) => value * size)) ??
-      RAPIER.ColliderDesc.ball(size * fallbackRadius)
+      RAPIER.ColliderDesc.convexHull(
+        corners.map((value, i) => value * (axes[i % 3] ?? size)),
+      ) ?? RAPIER.ColliderDesc.ball(size * fallbackRadius)
     )
       .setFriction(friction)
       .setRestitution(restitution);
@@ -158,15 +160,21 @@ export default class RockColliders {
       !this.hulls[type] &&
       collider.shapeType() === RAPIER.ShapeType.ConvexPolyhedron
     ) {
-      this.setHull(type, collider, size);
+      this.setHull(type, collider, axes);
     }
     (this.bodies[type] ?? [])[index] = body;
     this.built[type]?.push(index);
     this.viewDirty = true;
   }
 
-  private setHull(type: number, collider: RAPIER.Collider, size: number): void {
-    const corners = collider.vertices().map((value) => value / size);
+  private setHull(
+    type: number,
+    collider: RAPIER.Collider,
+    axes: readonly number[],
+  ): void {
+    const corners = collider
+      .vertices()
+      .map((value, i) => value / (axes[i % 3] ?? 1));
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(corners, 3));
     geometry.setIndex(Array.from(collider.indices() ?? []));

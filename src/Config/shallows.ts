@@ -5,6 +5,7 @@ export const SHALLOWS = {
   chunkSize: 24, // m per streaming chunk
   chunkReach: 2, // chunks loaded on each side of the focus chunk
   fadeEnd: 44, // m where instances have fully shrunk away
+  colliderMinRadius: 0.3, // m; smaller stones stay walk-through unless they break the surface
   fadeStart: 0.7, // share of fadeEnd where shrinking starts
   stones: {
     color: 0xc9cdc6, // over the rock texture
