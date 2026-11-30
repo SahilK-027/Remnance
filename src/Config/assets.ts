@@ -147,6 +147,18 @@ export const ASSETS = {
     flipY: true,
     repeat: true,
   },
+  daisyModel: { kind: 'model', path: '/assets/models/ground_cover/daisy.glb' },
+  carpetModel: {
+    kind: 'model',
+    path: '/assets/models/ground_cover/carpet.glb',
+  },
+  herbModel: { kind: 'model', path: '/assets/models/ground_cover/herb.glb' },
+  leafyModel: { kind: 'model', path: '/assets/models/ground_cover/leafy.glb' },
+  fernModel: { kind: 'model', path: '/assets/models/ground_cover/fern.glb' },
+  groundCoverPlacement: {
+    kind: 'binary',
+    path: '/assets/data/ground_cover_placement.bin',
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -196,4 +208,10 @@ export const START_ASSETS: readonly AssetId[] = [
   'grassDistribution',
   'grassNoiseHeight',
   'grassNoiseNormal',
+  'daisyModel',
+  'carpetModel',
+  'herbModel',
+  'leafyModel',
+  'fernModel',
+  'groundCoverPlacement',
 ];

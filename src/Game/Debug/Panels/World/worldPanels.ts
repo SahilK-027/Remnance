@@ -3,6 +3,7 @@ import type World from '../../../World/World';
 import { addBushesPanel } from './bushesPanel';
 import { addFlowersPanel } from './flowersPanel';
 import { addGrassPanel } from './grassPanel';
+import { addGroundCoverPanel } from './groundCoverPanel';
 import { addLightingPanel } from './lightingPanel';
 import { addLiliesPanel } from './liliesPanel';
 import { addRocksPanel } from './rocksPanel';
@@ -19,6 +20,7 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
     if (world.lilies) addLiliesPanel(folder, world.lilies);
     if (world.trees) addTreesPanel(folder, world.trees);
     if (world.grass) addGrassPanel(folder, world.grass);
+    if (world.groundCover) addGroundCoverPanel(folder, world.groundCover);
   };
 
   addLightingPanel(folder, world.lighting);

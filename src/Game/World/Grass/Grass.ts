@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
 import { WIND } from '../../../Config/wind';
-import type { GrassChunk, GrassParams, GrassSetup } from '../../../Types/grass';
+import type {
+  GrassChunk,
+  GrassParams,
+  GrassSetup,
+  GrassUniforms,
+} from '../../../Types/grass';
 import { frameShare } from '../../Utils/smoothing';
 import GrassBladePass from './GrassBladePass';
 import GrassBlades from './GrassBlades';
@@ -65,6 +70,10 @@ export default class Grass {
     this.springPickTimer = 0;
     this.hasFocus = false;
     this.aiming = false;
+  }
+
+  public get uniforms(): GrassUniforms {
+    return this.grassMaterial.uniforms;
   }
 
   public get chunkCount(): number {

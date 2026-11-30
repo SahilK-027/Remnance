@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FLOWERS } from '../../Config/flowers';
+import { GROUND_COVER } from '../../Config/groundCover';
 import { ROCKS } from '../../Config/rocks';
 import { TREES } from '../../Config/trees';
 import type { WorldEvents } from '../../Types/world';
@@ -9,6 +10,7 @@ import type Physics from '../Core/Physics/Physics';
 import Bushes from './Bushes/Bushes';
 import Flowers from './Flowers/Flowers';
 import Grass from './Grass/Grass';
+import GroundCover from './GroundCover/GroundCover';
 import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import { parsePlacement } from './Placement/parsePlacement';
@@ -29,6 +31,7 @@ export default class World {
   public bushes: Bushes | null;
   public flowers: Flowers | null;
   public grass: Grass | null;
+  public groundCover: GroundCover | null;
   public lilies: Lilies | null;
   public trees: Trees | null;
   public forestCover: ForestCover | null;
@@ -44,6 +47,7 @@ export default class World {
     this.bushes = null;
     this.flowers = null;
     this.grass = null;
+    this.groundCover = null;
     this.lilies = null;
     this.trees = null;
     this.forestCover = null;
@@ -120,6 +124,21 @@ export default class World {
       forestCover: this.forestCover.texture,
     });
     this.scene.add(this.grass.group);
+
+    this.groundCover = new GroundCover({
+      models: {
+        daisy: assets.get(GROUND_COVER.kinds.daisy.model),
+        carpet: assets.get(GROUND_COVER.kinds.carpet.model),
+        herb: assets.get(GROUND_COVER.kinds.herb.model),
+        leafy: assets.get(GROUND_COVER.kinds.leafy.model),
+        fern: assets.get(GROUND_COVER.kinds.fern.model),
+      },
+      placement: parsePlacement(assets.get('groundCoverPlacement')),
+      grassUniforms: this.grass.uniforms,
+      forestCover: this.forestCover.data,
+      forestCoverSize: this.forestCover.size,
+    });
+    this.scene.add(this.groundCover.group);
     this.events.emit('loaded');
   }
 
@@ -136,6 +155,8 @@ export default class World {
     this.lilies?.update(focus, delta);
     this.trees?.update(focus, camera, delta);
     this.grass?.update(focus, camera, delta);
+    if (this.grass)
+      this.groundCover?.update(delta, this.grass.params.useForestCover);
   }
 
   public prepareRender(renderer: THREE.WebGLRenderer): void {
@@ -151,6 +172,7 @@ export default class World {
     this.lilies?.destroy();
     this.trees?.destroy();
     this.grass?.destroy();
+    this.groundCover?.destroy();
     this.forestCover?.destroy();
     this.events.destroy();
   }

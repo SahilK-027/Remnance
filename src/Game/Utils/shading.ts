@@ -9,6 +9,8 @@ type LitMaterial =
 
 export const SHADINGS: readonly Shading[] = ['lambert', 'phong', 'standard'];
 
+const SHADER_DEFINES = new Set(['STANDARD', 'PHYSICAL']); // set by three per material type, not copied
+
 function isLit(material: THREE.Material): material is LitMaterial {
   return (
     material instanceof THREE.MeshLambertMaterial ||
@@ -46,6 +48,10 @@ function convert(source: LitMaterial, shading: Shading): LitMaterial {
   material.depthWrite = source.depthWrite;
   material.flatShading = source.flatShading;
   material.fog = source.fog;
+  for (const [name, value] of Object.entries(source.defines ?? {})) {
+    if (!SHADER_DEFINES.has(name))
+      material.defines = { ...material.defines, [name]: value };
+  }
   material.onBeforeCompile = (shader, renderer) => {
     source.onBeforeCompile(shader, renderer);
   };
