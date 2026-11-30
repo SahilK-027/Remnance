@@ -1,5 +1,7 @@
 # Remnance: The Lost Woods
 
+![img](/thumbnail.webp)
+
 An open world browser game.
 
 Built with Three.js and TypeScript. Work in progress.
