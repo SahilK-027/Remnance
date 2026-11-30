@@ -30,18 +30,14 @@ vEdge = smoothstep(uGrassFadeRadius * 0.5, uGrassFadeRadius, discDistance);
 if (bladeVisible) {
   vec3 bladeColor = mix(uGrassColorDark, uGrassColorLight, field3.x);
   vec3 paintColor = mix(uPaintColor1, uPaintColor2, field3.x);
-  vec3 driftWarm = mix(vec3(1.10, 1.04, 0.80), vec3(1.12, 0.80, 0.66), uDriftRusset);
-  vec3 driftCool = mix(vec3(0.88, 1.0, 1.08), vec3(0.86, 1.06, 0.74), uDriftRusset);
-  float driftAmount = uDriftStrength * mix(uSeasonTint, 1.0, uDriftRusset);
-  vec3 meadowTint = mix(vec3(1.0), mix(vec3(1.10, 1.04, 0.80), vec3(0.93, 0.98, 0.95), rawMeadow), uMeadowTint * uSeasonTint);
-  vec3 driftTint = mix(vec3(1.0), mix(driftWarm, driftCool, drift), driftAmount);
-  vPaintColor = paintColor * meadowTint * driftTint;
+  vec3 groundTint = meadowTint(rawMeadow) * driftTint(drift);
+  vPaintColor = paintColor * groundTint;
   bladeColor *= 0.86 + 0.28 * bladeVariation;
   float dryPick = step(1.0 - uSeasonDry, fract(bladeVariation * 13.7));
   bladeColor *= mix(vec3(1.0), vec3(1.22, 1.04, 0.58), dryPick * 0.6);
   bladeColor *= 0.92 + sheen * 0.2;
   vBladeColor = bladeColor;
-  vBladeTint = meadowTint * driftTint;
+  vBladeTint = groundTint;
 }
 
 if (!bladeVisible) {

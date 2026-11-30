@@ -85,6 +85,7 @@ export default class TreeModel {
       material.alphaTest =
         source.alphaTest > 0 ? source.alphaTest : TREES.leafAlphaTest;
       material.side = THREE.DoubleSide;
+      material.defines = { FOG_PER_VERTEX: '' };
     }
     TreeModel.patch(material, leafCard, shader, halfHeight);
     return material;

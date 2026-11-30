@@ -8,6 +8,7 @@ import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
 import Bushes from './Bushes/Bushes';
+import Fog from './Fog/Fog';
 import Flowers from './Flowers/Flowers';
 import Grass from './Grass/Grass';
 import GroundCover from './GroundCover/GroundCover';
@@ -15,18 +16,23 @@ import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
+import DayNight from './Sky/DayNight';
+import Sky from './Sky/Sky';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
+import TerrainMaterial from './Terrain/TerrainMaterial';
 import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
 
 export default class World {
-  private static readonly SKY_COLOR = 0x87ceeb; // placeholder until we add sky
-
   public readonly events: EventEmitter<WorldEvents>;
   public readonly scene: THREE.Scene;
   public readonly lighting: Lighting;
+  public readonly dayNight: DayNight;
+  public readonly fog: Fog;
+  public sky: Sky | null;
   public terrain: Terrain | null;
+  public terrainMaterial: TerrainMaterial | null;
   public rocks: Rocks | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
@@ -40,9 +46,13 @@ export default class World {
   public constructor() {
     this.events = new EventEmitter();
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(World.SKY_COLOR);
     this.lighting = new Lighting(this.scene);
+    this.dayNight = new DayNight();
+    this.fog = new Fog();
+    this.scene.fog = this.fog.fog;
+    this.sky = null;
     this.terrain = null;
+    this.terrainMaterial = null;
     this.rocks = null;
     this.bushes = null;
     this.flowers = null;
@@ -56,7 +66,38 @@ export default class World {
 
   public load(assets: Assets, physics: Physics): void {
     this.heightField = new HeightField(assets.get('terrainHeights'));
-    this.terrain = new Terrain(this.heightField);
+    this.forestCover = new ForestCover(assets.get('forestCover'));
+    this.fog.setForestCover(this.forestCover.texture);
+    this.lighting.setEnvironment(assets.get('environmentMap'));
+
+    this.sky = new Sky({
+      moonTexture: assets.get('moonAlpha'),
+      cloudNoise: assets.get('skyCloudsNoise'),
+    });
+    this.scene.add(this.sky.group);
+
+    this.grass = new Grass({
+      distribution:
+        parsePlacement(assets.get('grassDistribution')).types[0] ??
+        new Float32Array(),
+      heights: this.heightField.vertexHeights,
+      heightSize: this.heightField.size,
+      noiseHeight: assets.get('grassNoiseHeight'),
+      noiseNormal: assets.get('grassNoiseNormal'),
+      forestCover: this.forestCover.texture,
+    });
+
+    this.terrainMaterial = new TerrainMaterial({
+      grassUniforms: this.grass.uniforms,
+      cliffAlbedo: assets.get('cliffAlbedo'),
+      cliffNormal: assets.get('cliffNormal'),
+      cliffAo: assets.get('cliffAo'),
+      sandAlbedo: assets.get('sandAlbedo'),
+      sandNormal: assets.get('sandNormal'),
+      sandAo: assets.get('sandAo'),
+      shoreDistance: assets.get('terrainShoreDistance'),
+    });
+    this.terrain = new Terrain(this.heightField, this.terrainMaterial.material);
     this.scene.add(this.terrain.group);
 
     this.rocks = new Rocks({
@@ -111,18 +152,6 @@ export default class World {
       physics,
     });
     this.scene.add(this.trees.group);
-    this.forestCover = new ForestCover(assets.get('forestCover'));
-
-    this.grass = new Grass({
-      distribution:
-        parsePlacement(assets.get('grassDistribution')).types[0] ??
-        new Float32Array(),
-      heights: this.heightField.vertexHeights,
-      heightSize: this.heightField.size,
-      noiseHeight: assets.get('grassNoiseHeight'),
-      noiseNormal: assets.get('grassNoiseNormal'),
-      forestCover: this.forestCover.texture,
-    });
     this.scene.add(this.grass.group);
 
     this.groundCover = new GroundCover({
@@ -142,13 +171,18 @@ export default class World {
     this.events.emit('loaded');
   }
 
+  public attachFog(): void {
+    this.fog.attach(this.scene);
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
   ): void {
-    this.lighting.update(focus);
+    this.updateAtmosphere(focus, camera, delta);
     this.terrain?.update(focus);
+    this.terrainMaterial?.update(delta);
     this.rocks?.update(focus);
     this.bushes?.update(focus, delta);
     this.flowers?.update(focus, delta);
@@ -165,7 +199,9 @@ export default class World {
 
   public destroy(): void {
     this.lighting.destroy();
+    this.sky?.destroy();
     this.terrain?.destroy();
+    this.terrainMaterial?.destroy();
     this.rocks?.destroy();
     this.bushes?.destroy();
     this.flowers?.destroy();
@@ -175,5 +211,33 @@ export default class World {
     this.groundCover?.destroy();
     this.forestCover?.destroy();
     this.events.destroy();
+  }
+
+  private updateAtmosphere(
+    focus: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    const { sky, forestCover, heightField, dayNight } = this;
+    if (!sky || !forestCover || !heightField) return;
+    dayNight.update(delta);
+    sky.update(camera.position, dayNight, delta);
+    camera.updateMatrixWorld();
+    this.fog.update({
+      current: dayNight.current,
+      camera,
+      focus,
+      groundHeight: heightField.getHeight(focus.x, focus.z),
+      sunDirection: sky.sun.direction,
+      sunGlow: sky.sun.glowColor,
+      forestCover,
+      delta,
+    });
+    this.lighting.applyDayNight(dayNight.current, this.fog.interior);
+    this.lighting.update(focus, {
+      sunDirection: sky.sun.direction,
+      sunVisible: sky.sun.uniforms.uSunVisible.value > 0,
+      moonDirection: sky.moon.direction,
+    });
   }
 }

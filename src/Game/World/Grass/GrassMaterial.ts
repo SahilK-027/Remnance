@@ -91,6 +91,7 @@ export default class GrassMaterial {
 
   private createMaterial(): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({ side: THREE.FrontSide });
+    material.defines = { FOG_PER_VERTEX: '' };
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader

@@ -7,10 +7,8 @@ export interface Offset {
 }
 
 export interface KeyLightConfig {
-  readonly color: number;
-  readonly intensity: number;
-  readonly orbitRadius: number;
-  readonly orbitHeight: number;
+  readonly distance: number;
+  readonly minElevation: number;
   readonly shadowMapSize: number;
   readonly shadowRadius: number;
   readonly shadowCameraSize: number;
@@ -18,11 +16,11 @@ export interface KeyLightConfig {
   readonly shadowCameraFar: number;
   readonly shadowBias: number;
   readonly shadowNormalBias: number;
+  readonly shadowFloor: number;
+  readonly shadowStrengthMin: number;
 }
 
 export interface SideLightConfig {
-  readonly color: number;
-  readonly intensity: number;
   readonly offset: Offset;
 }
 
@@ -38,27 +36,26 @@ export interface LightingConfig {
   readonly hemisphere: HemisphereConfig;
 }
 
-export interface LightParams {
-  readonly color: THREE.Color;
-  intensity: number;
-}
-
-export interface KeyLightParams extends LightParams {
-  orbitAngle: number; // rad
-  orbitRadius: number;
-  orbitHeight: number;
-}
-
 export interface ShadowParams {
   bias: number;
   normalBias: number;
   radius: number;
   size: number; // m, half the box side
+  floor: number;
+}
+
+export interface KeyParams {
+  distance: number;
+  minElevation: number;
 }
 
 export interface LightingParams {
-  readonly key: KeyLightParams;
+  readonly key: KeyParams;
   readonly shadow: ShadowParams;
-  readonly fill: LightParams;
-  readonly back: LightParams;
+}
+
+export interface LightingUpdate {
+  readonly sunDirection: THREE.Vector3;
+  readonly sunVisible: boolean;
+  readonly moonDirection: THREE.Vector3;
 }

@@ -15,11 +15,13 @@ import EventEmitter from './EventEmitter';
 export default class Assets {
   private static readonly DRACO_PATH = '/decoders/draco/';
   private static readonly BASIS_PATH = '/decoders/basis/';
+  private static readonly CUBE_FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
 
   private readonly dracoLoader: DRACOLoader;
   private readonly ktx2Loader: KTX2Loader;
   private readonly modelLoader: GLTFLoader;
   private readonly textureLoader: THREE.TextureLoader;
+  private readonly cubeTextureLoader: THREE.CubeTextureLoader;
   private readonly items: Map<AssetId, AssetTypes[keyof AssetTypes]>;
   private readonly requests: Map<AssetId, Promise<void>>; // in flight or done, failed ones are removed so they can be retried
   private assetsDestroyed: boolean;
@@ -31,6 +33,7 @@ export default class Assets {
     this.ktx2Loader = new KTX2Loader();
     this.modelLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
+    this.cubeTextureLoader = new THREE.CubeTextureLoader();
     this.items = new Map();
     this.requests = new Map();
     this.assetsDestroyed = false;
@@ -118,6 +121,8 @@ export default class Assets {
         return this.modelLoader.loadAsync(source.path);
       case 'texture':
         return this.loadTexture(source);
+      case 'cubeTexture':
+        return this.loadCubeTexture(source);
       case 'binary':
         return this.loadBinary(source);
     }
@@ -133,6 +138,16 @@ export default class Assets {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
     }
+    texture.colorSpace = source.colorSpace ?? THREE.NoColorSpace;
+    return texture;
+  }
+
+  private async loadCubeTexture(
+    source: AssetSource,
+  ): Promise<THREE.CubeTexture> {
+    const texture = await this.cubeTextureLoader.loadAsync(
+      Assets.CUBE_FACES.map((face) => `${source.path}_${face}.webp`),
+    );
     texture.colorSpace = source.colorSpace ?? THREE.NoColorSpace;
     return texture;
   }

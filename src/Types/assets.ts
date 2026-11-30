@@ -5,6 +5,7 @@ import type { ASSETS } from '../Config/assets';
 export interface AssetTypes {
   readonly model: GLTF;
   readonly texture: THREE.Texture;
+  readonly cubeTexture: THREE.CubeTexture;
   readonly binary: ArrayBuffer;
 }
 
@@ -12,7 +13,7 @@ export type AssetKind = keyof AssetTypes;
 
 export interface AssetSource {
   readonly kind: AssetKind;
-  readonly path: string;
+  readonly path: string; // cube textures: prefix, the loader adds _px.webp and the other faces
   readonly colorSpace?: THREE.ColorSpace;
   readonly flipY?: boolean; // true for textures on plain geometry, glTF ones are not flipped
   readonly repeat?: boolean; // tiles past 0 to 1 instead of clamping

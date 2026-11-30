@@ -7,7 +7,7 @@ export default class Terrain {
   private static readonly REBUILDS_PER_FRAME = 2; // finest first, so the player's tile is never late
 
   private readonly tiles: TerrainTile[];
-  private readonly material: THREE.MeshStandardMaterial;
+  private readonly material: THREE.Material;
   private readonly tints: Map<number, THREE.MeshBasicMaterial>; // LOD debug colour per step
   private readonly fullTiles: Set<number>; // tile ids (row * tilesPerAxis + col) at step 1
   private readonly pending: Map<number, number>; // tile id to the step it still needs
@@ -17,12 +17,12 @@ export default class Terrain {
 
   public readonly group: THREE.Group;
 
-  public constructor(heightField: HeightField) {
+  public constructor(heightField: HeightField, material: THREE.Material) {
     const { tilesPerAxis, segments, lod } = TERRAIN;
     const span = segments / tilesPerAxis;
     const coarsest = lod.steps[lod.steps.length - 1] ?? 1;
 
-    this.material = new THREE.MeshStandardMaterial({ color: TERRAIN.color });
+    this.material = material;
     this.fullTiles = new Set();
     this.tints = new Map();
     this.pending = new Map();
@@ -67,7 +67,6 @@ export default class Terrain {
 
   public destroy(): void {
     for (const tile of this.tiles) tile.destroy();
-    this.material.dispose();
     for (const tint of this.tints.values()) tint.dispose();
   }
 
@@ -76,6 +75,7 @@ export default class Terrain {
     if (!tint) {
       tint = new THREE.MeshBasicMaterial({
         color: new THREE.Color().setHSL(Math.log2(step) / 5, 0.7, 0.5),
+        fog: false,
       });
       this.tints.set(step, tint);
     }

@@ -77,6 +77,9 @@ float snowCoverage(vec2 worldXZ) {
 }
 #endif
 
+#include "../Chunks/groundTint.glsl"
+#include "../Chunks/groundSlope.glsl"
+
 float bakedMeshHeight(vec2 uv) {
   float size = uBakedHeightSize;
   float segments = size - 1.0;

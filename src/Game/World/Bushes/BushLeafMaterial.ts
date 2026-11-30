@@ -81,7 +81,7 @@ export default class BushLeafMaterial {
     return new THREE.ShaderMaterial({
       vertexShader: `${bushLeaf}\n${leafVertex}`,
       fragmentShader: leafFragment,
-      defines: { LEAVES_PER_ROW: leavesPerRow },
+      defines: { LEAVES_PER_ROW: leavesPerRow, FOG_PER_VERTEX: '' },
       uniforms: {
         ...THREE.UniformsUtils.merge([
           THREE.UniformsLib.lights,

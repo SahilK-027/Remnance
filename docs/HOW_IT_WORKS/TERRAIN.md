@@ -98,3 +98,15 @@ Each normal is the sum of the surrounding triangles' face directions, longer for
 - The debug Terrain folder has `lodTint`: each tile drawn in a colour by step (red 1, yellow 2, green 4, blue 8, magenta 16).
 - UVs are already in every tile, for the ground painting later.
 - Hiding tiles beyond the draw distance comes with the fog. Without fog, hidden tiles would show as holes.
+
+## Ground material
+
+`Terrain/TerrainMaterial.ts` is a Lambert material with shader patches in `Shaders/Patches/Terrain/`.
+
+It shares the grass uniform objects (paint colours, meadow and season tints, slope and beach thresholds, the baked height map). The ground under the grass and the grass itself read the same values and chunks (`groundTint.glsl`, `groundSlope.glsl`), so where grass ends the ground colour matches.
+
+Steep slopes blend to cliff (albedo, normal, AO textures); the beach ring blends to sand. Below the water line the ground fades to underwater colours by depth, with moving stones on the bed.
+
+`terrain_shore_distance.bin` stores each cell's distance to the shore (0.1 m per step, up to 25.5 m). The shader uses it to wet the sand near water.
+
+`setRain(intensity)` darkens and wets the ground. Wet specular is computed in view space.

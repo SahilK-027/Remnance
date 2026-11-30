@@ -32,8 +32,7 @@ void main() {
   if (visible > 0.5) {
     float rimDistance = length(centerWorld.xz);
     float nearRim = smoothstep(uIslandRadius - uBeachRingWidth * 1.6, uIslandRadius - uBeachRingWidth, rimDistance);
-    float beachEdgeNoise = (texture2D(uDisplacementMap, centerWorld.xz * 0.012).r - 0.5) * 0.45;
-    float aboveWaterEdge = terrainHeight - uWaterLevel + beachEdgeNoise;
+    float aboveWaterEdge = terrainHeight - uWaterLevel + beachEdgeNoise(centerWorld.xz);
     float heightBand = 1.0 - smoothstep(uBeachSandHeight - 0.6, uBeachSandHeight, aboveWaterEdge);
     float beachFactor = smoothstep(uBeachGrassCut - 0.30, uBeachGrassCut + 0.30, nearRim * heightBand);
     float beachRandom = fract(sin(bladeHeight * 91.17) * 24634.6345);
@@ -42,15 +41,9 @@ void main() {
   }
 
   if (visible > 0.5) {
-    float slopeStep = 1.0 / 512.0;
-    float heightPX = texture2D(uBakedHeightMap, terrainUV + vec2(slopeStep, 0.0)).r;
-    float heightNX = texture2D(uBakedHeightMap, terrainUV - vec2(slopeStep, 0.0)).r;
-    float heightPZ = texture2D(uBakedHeightMap, terrainUV + vec2(0.0, slopeStep)).r;
-    float heightNZ = texture2D(uBakedHeightMap, terrainUV - vec2(0.0, slopeStep)).r;
-    float gradient = length(vec2(heightPX - heightNX, heightPZ - heightNZ)) / (uTerrainSize * slopeStep * 2.0);
-    float slope = 1.0 - inversesqrt(1.0 + gradient * gradient);
+    float slope = terrainSlope(terrainUV);
     groundSlope = slope;
-    float slopeNoise = (texture2D(uDisplacementMap, centerWorld.xz * uRockNoiseUvScale).g - 0.5) * uRockBreakup;
+    float slopeNoise = rockSlopeNoise(centerWorld.xz);
     if (slope + slopeNoise > mix(uRockSlopeStart, uRockSlopeEnd, 0.5)) visible = 0.0;
   }
 

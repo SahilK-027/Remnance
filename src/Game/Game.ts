@@ -125,6 +125,7 @@ export default class Game {
         this.world.load(this.assets, this.physics);
         this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
+        this.world.attachFog();
         this.debug?.addPlayer(this.player);
       })
       .catch(console.error);

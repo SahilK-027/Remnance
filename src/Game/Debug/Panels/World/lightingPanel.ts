@@ -3,20 +3,18 @@ import type Lighting from '../../../World/Lighting';
 
 export function addLightingPanel(parent: FolderApi, lighting: Lighting): void {
   const folder = parent.addFolder({ title: 'Lighting', expanded: false });
-  const { key, shadow, fill, back } = lighting.params;
+  const { key, shadow } = lighting.params;
   const apply = (): void => {
     lighting.applyParams();
   };
-  const color = { color: { type: 'float' } } as const;
 
   const keyFolder = folder.addFolder({ title: 'Key', expanded: false });
-  keyFolder
-    .addBinding(key, 'intensity', { min: 0, max: 20, step: 0.1 })
-    .on('change', apply);
-  keyFolder.addBinding(key, 'color', color).on('change', apply);
-  keyFolder.addBinding(key, 'orbitAngle', { min: -Math.PI, max: Math.PI });
-  keyFolder.addBinding(key, 'orbitRadius', { min: 1, max: 20, step: 0.1 });
-  keyFolder.addBinding(key, 'orbitHeight', { min: 1, max: 20, step: 0.1 });
+  keyFolder.addBinding(key, 'distance', { min: 1, max: 30, step: 0.1 });
+  keyFolder.addBinding(key, 'minElevation', {
+    min: 0.05,
+    max: Math.PI / 2,
+    step: 0.01,
+  });
 
   const shadowFolder = folder.addFolder({ title: 'Shadow', expanded: false });
   shadowFolder
@@ -31,17 +29,7 @@ export function addLightingPanel(parent: FolderApi, lighting: Lighting): void {
   shadowFolder
     .addBinding(shadow, 'size', { min: 2, max: 50, step: 1 })
     .on('change', apply);
-
-  for (const [title, light] of [
-    ['Fill', fill],
-    ['Back', back],
-  ] as const) {
-    const side = folder.addFolder({ title, expanded: false });
-    side
-      .addBinding(light, 'intensity', { min: 0, max: 5, step: 0.1 })
-      .on('change', apply);
-    side.addBinding(light, 'color', color).on('change', apply);
-  }
+  shadowFolder.addBinding(shadow, 'floor', { min: 0, max: 1, step: 0.01 });
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     lighting.resetParams();

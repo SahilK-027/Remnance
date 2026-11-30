@@ -159,6 +159,62 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/ground_cover_placement.bin',
   },
+  environmentMap: {
+    kind: 'cubeTexture',
+    path: '/assets/textures/sky/environment',
+    colorSpace: 'srgb',
+  },
+  skyCloudsNoise: {
+    kind: 'binary',
+    path: '/assets/data/sky_clouds_noise.bin',
+  },
+  terrainShoreDistance: {
+    kind: 'binary',
+    path: '/assets/data/terrain_shore_distance.bin',
+  },
+  moonAlpha: {
+    kind: 'texture',
+    path: '/assets/textures/moon/moon_alpha.webp',
+    flipY: true,
+  },
+  cliffAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/terrain/cliff_albedo.webp',
+    colorSpace: 'srgb',
+    flipY: true,
+    repeat: true,
+  },
+  cliffNormal: {
+    kind: 'texture',
+    path: '/assets/textures/terrain/cliff_normal.webp',
+    flipY: true,
+    repeat: true,
+  },
+  cliffAo: {
+    kind: 'texture',
+    path: '/assets/textures/terrain/cliff_ao.webp',
+    flipY: true,
+    repeat: true,
+  },
+  sandAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/terrain/sand_albedo.webp',
+    colorSpace: 'srgb',
+    flipY: true,
+    repeat: true,
+  },
+  sandNormal: {
+    kind: 'texture',
+    path: '/assets/textures/terrain/sand_normal.webp',
+    flipY: true,
+    repeat: true,
+  },
+  sandAo: {
+    kind: 'texture',
+    path: '/assets/textures/terrain/sand_ao.webp',
+    flipY: true,
+    repeat: true,
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
@@ -214,4 +270,14 @@ export const START_ASSETS: readonly AssetId[] = [
   'leafyModel',
   'fernModel',
   'groundCoverPlacement',
+  'environmentMap',
+  'moonAlpha',
+  'skyCloudsNoise',
+  'terrainShoreDistance',
+  'cliffAlbedo',
+  'cliffNormal',
+  'cliffAo',
+  'sandAlbedo',
+  'sandNormal',
+  'sandAo',
 ];

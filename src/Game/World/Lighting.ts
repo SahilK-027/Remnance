@@ -1,8 +1,16 @@
 import * as THREE from 'three';
+import { FOG } from '../../Config/fog';
 import { LIGHTING } from '../../Config/lighting';
-import type { LightingParams, LightParams, Offset } from '../../Types/lighting';
+import type { DayPreset } from '../../Types/dayNight';
+import type {
+  LightingParams,
+  LightingUpdate,
+  Offset,
+} from '../../Types/lighting';
 
 export default class Lighting {
+  private static readonly SUN_HANDOVER = [-0.1, 0.1] as const; // sun y over which the key turns from moon to sun
+
   private readonly scene: THREE.Scene;
   private readonly groundTint: THREE.Color;
   private readonly key: THREE.DirectionalLight;
@@ -21,19 +29,19 @@ export default class Lighting {
     this.back = new THREE.DirectionalLight();
     this.hemisphere = new THREE.HemisphereLight();
     this.params = Lighting.defaultParams();
-    this.keyDirection = new THREE.Vector3();
+    this.keyDirection = new THREE.Vector3(0, 1, 0);
 
     this.setShadow();
     this.addToScene();
     this.applyParams();
   }
 
-  public applyParams(): void {
-    const { key, shadow, fill, back } = this.params;
-    Lighting.applyLight(this.key, key);
-    Lighting.applyLight(this.fill, fill);
-    Lighting.applyLight(this.back, back);
+  public setEnvironment(environment: THREE.CubeTexture): void {
+    this.scene.environment = environment;
+  }
 
+  public applyParams(): void {
+    const { shadow } = this.params;
     const keyShadow = this.key.shadow;
     keyShadow.bias = shadow.bias;
     keyShadow.normalBias = shadow.normalBias;
@@ -48,25 +56,28 @@ export default class Lighting {
 
   public resetParams(): void {
     const defaults = Lighting.defaultParams();
-    const { key, shadow, fill, back } = this.params;
-    Object.assign(shadow, defaults.shadow);
-    for (const [target, source] of [
-      [key, defaults.key],
-      [fill, defaults.fill],
-      [back, defaults.back],
-    ] as const) {
-      target.color.copy(source.color);
-      target.intensity = source.intensity;
-    }
-    key.orbitAngle = defaults.key.orbitAngle;
-    key.orbitRadius = defaults.key.orbitRadius;
-    key.orbitHeight = defaults.key.orbitHeight;
+    Object.assign(this.params.shadow, defaults.shadow);
+    Object.assign(this.params.key, defaults.key);
     this.applyParams();
   }
 
-  public update(target: THREE.Vector3): void {
-    this.moveKey(target);
+  public applyDayNight(current: DayPreset, interior: number): void {
+    const { keyLightMul, fillLightMul } = FOG.interior;
+    this.key.color.copy(current.keyLightColor);
+    this.key.intensity =
+      current.keyLightIntensity * (1 + (keyLightMul - 1) * interior);
+    this.fill.color.copy(current.fillLightColor);
+    this.fill.intensity =
+      current.fillLightIntensity * (1 + (fillLightMul - 1) * interior);
+    this.back.color.copy(current.backLightColor);
+    this.back.intensity = current.backLightIntensity;
+    this.scene.environmentIntensity = current.environmentIntensity;
+    this.key.shadow.intensity = this.shadowStrength(current);
+  }
 
+  public update(target: THREE.Vector3, sky: LightingUpdate): void {
+    this.aimKey(sky);
+    this.moveKey(target);
     this.moveSide(this.fill, target, LIGHTING.fill.offset);
     this.moveSide(this.back, target, LIGHTING.back.offset);
     this.updateHemisphere();
@@ -79,6 +90,7 @@ export default class Lighting {
     }
     this.scene.remove(this.hemisphere);
     this.hemisphere.dispose();
+    this.scene.environment = null;
   }
 
   private setShadow(): void {
@@ -98,16 +110,41 @@ export default class Lighting {
     this.scene.add(this.hemisphere);
   }
 
-  private moveKey(target: THREE.Vector3): void {
-    const { orbitRadius, orbitHeight, orbitAngle } = this.params.key;
-    this.key.position.set(
-      target.x + Math.sin(orbitAngle) * orbitRadius,
-      target.y + orbitHeight,
-      target.z + Math.cos(orbitAngle) * orbitRadius,
+  private shadowStrength(current: DayPreset): number {
+    const key = current.keyLightIntensity;
+    if (key <= 0) return 1;
+    const lit = key + current.fillLightIntensity;
+    return THREE.MathUtils.clamp(
+      ((1 - this.params.shadow.floor) * lit) / key,
+      LIGHTING.key.shadowStrengthMin,
+      1,
     );
+  }
+
+  private aimKey(sky: LightingUpdate): void {
+    const [low, high] = Lighting.SUN_HANDOVER;
+    const sunShare = sky.sunVisible
+      ? THREE.MathUtils.smoothstep(sky.sunDirection.y, low, high)
+      : 0;
+    const direction = this.keyDirection
+      .copy(sky.moonDirection)
+      .lerp(sky.sunDirection, sunShare)
+      .normalize();
+    const { minElevation } = this.params.key;
+    const minY = Math.sin(minElevation);
+    if (direction.y < minY) {
+      const horizontal = Math.hypot(direction.x, direction.z) || 1;
+      const scale = Math.cos(minElevation) / horizontal;
+      direction.set(direction.x * scale, minY, direction.z * scale);
+    }
+  }
+
+  private moveKey(target: THREE.Vector3): void {
+    this.key.position
+      .copy(target)
+      .addScaledVector(this.keyDirection, this.params.key.distance);
     this.key.target.position.copy(target);
     this.key.target.updateMatrixWorld();
-    this.keyDirection.subVectors(this.key.position, target).normalize();
   }
 
   private moveSide(
@@ -132,31 +169,16 @@ export default class Lighting {
   }
 
   private static defaultParams(): LightingParams {
-    const { key, fill, back } = LIGHTING;
+    const { key } = LIGHTING;
     return {
-      key: {
-        color: new THREE.Color(key.color),
-        intensity: key.intensity,
-        orbitAngle: 0,
-        orbitRadius: key.orbitRadius,
-        orbitHeight: key.orbitHeight,
-      },
+      key: { distance: key.distance, minElevation: key.minElevation },
       shadow: {
         bias: key.shadowBias,
         normalBias: key.shadowNormalBias,
         radius: key.shadowRadius,
         size: key.shadowCameraSize,
+        floor: key.shadowFloor,
       },
-      fill: { color: new THREE.Color(fill.color), intensity: fill.intensity },
-      back: { color: new THREE.Color(back.color), intensity: back.intensity },
     };
-  }
-
-  private static applyLight(
-    light: THREE.DirectionalLight,
-    params: LightParams,
-  ): void {
-    light.color.copy(params.color);
-    light.intensity = params.intensity;
   }
 }
