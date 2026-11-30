@@ -8,3 +8,4 @@ float fadeOut = aFadeOutT < -999.0
   ? 1.0
   : 1.0 - clamp((uGrowTime - aFadeOutT) / 0.35, 0.0, 1.0);
 vLodVisibility = min(fadeIn, fadeOut);
+vLodFadingOut = aFadeOutT < -999.0 ? 0.0 : 1.0;

@@ -70,7 +70,6 @@ export interface TreesParams {
   near: number;
   far: number;
   cull: boolean;
-  windSpeed: number;
 }
 
 export interface TreeSharedUniforms {

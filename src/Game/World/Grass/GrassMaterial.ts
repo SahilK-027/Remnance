@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
 import { TERRAIN } from '../../../Config/terrain';
 import { WATER } from '../../../Config/water';
-import { WIND } from '../../../Config/wind';
 import field from '../../../Shaders/Grass/field.glsl';
 import begin from '../../../Shaders/Patches/Grass/begin.glsl';
 import beginNormal from '../../../Shaders/Patches/Grass/beginNormal.glsl';
@@ -111,7 +110,6 @@ export default class GrassMaterial {
 
   private createUniforms(setup: GrassSetup): GrassUniforms {
     const { meadow, ground, wind, push, clearings } = GRASS;
-    const [windX, windZ] = WIND.direction;
     const slots = (count: number): THREE.Vector4[] =>
       Array.from({ length: count }, () => new THREE.Vector4());
     for (const texture of [setup.noiseHeight, setup.noiseNormal]) {
@@ -136,12 +134,10 @@ export default class GrassMaterial {
       uTerrainNormalMap: { value: setup.noiseNormal },
       uNormalStrength: { value: ground.normalStrength },
       uTerrainNormalScale: { value: ground.normalScale },
-      uWindDirection: { value: new THREE.Vector2(windX, windZ) },
+      uWindDirection: { value: new THREE.Vector2(1, 0) },
       uWindPhase: { value: 0 },
       uWindScroll: { value: new THREE.Vector2() },
-      uWindAmplitude: {
-        value: wind.amplitudeMin + WIND.speed * wind.amplitudePerSpeed,
-      },
+      uWindAmplitude: { value: wind.amplitudeMin },
       uWindWaveTiling: { value: wind.waveTiling },
       uWindWaveStrength: { value: 0 },
       uWindBaseTiling: { value: wind.baseTiling },

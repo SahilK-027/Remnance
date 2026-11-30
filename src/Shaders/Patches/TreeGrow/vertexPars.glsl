@@ -4,3 +4,4 @@ attribute float aFadeOutT;
 uniform float uGrowTime;
 uniform float uTreeHalfHeight;
 varying float vLodVisibility;
+varying float vLodFadingOut;

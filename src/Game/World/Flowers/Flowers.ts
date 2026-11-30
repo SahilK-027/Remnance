@@ -10,6 +10,7 @@ import type {
   FlowerTypeSetup,
   FlowerWindUniforms,
 } from '../../../Types/flowers';
+import type { WindState } from '../../../Types/wind';
 import ClusterMembers from '../Placement/ClusterMembers';
 import ClusterStreaming from '../Placement/ClusterStreaming';
 import InstanceBatch from '../Placement/InstanceBatch';
@@ -82,7 +83,6 @@ export default class Flowers {
   public resetParams(): void {
     const defaults = Flowers.defaultParams();
     this.params.activeRadius = defaults.activeRadius;
-    this.params.windSpeed = defaults.windSpeed;
     this.params.windStrengthMults.splice(
       0,
       Infinity,
@@ -91,11 +91,11 @@ export default class Flowers {
     this.applyParams();
   }
 
-  public update(focus: THREE.Vector3, delta: number): void {
+  public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
     this.windTime = (this.windTime + delta) % WIND.timeWrap;
     this.uniforms.uWindTime.value = this.windTime;
-    this.uniforms.uWindStrength.value =
-      this.params.windSpeed * FLOWERS.speedToAngle;
+    this.uniforms.uWindStrength.value = wind.speed * FLOWERS.speedToAngle;
+    this.uniforms.uWindDirection.value.copy(wind.direction);
 
     const { activeRadius } = this.params;
     if (!this.streaming.update(focus.x, focus.z, activeRadius)) return;
@@ -179,18 +179,16 @@ export default class Flowers {
   }
 
   private static createUniforms(): FlowerWindUniforms {
-    const [x, z] = WIND.direction;
     return {
       uWindTime: { value: 0 },
       uWindStrength: { value: 0 },
-      uWindDirection: { value: new THREE.Vector2(x, z) },
+      uWindDirection: { value: new THREE.Vector2(1, 0) },
     };
   }
 
   private static defaultParams(): FlowersParams {
     return {
       activeRadius: FLOWERS.activeRadius,
-      windSpeed: WIND.speed,
       windStrengthMults: FLOWERS.types.map((type) => type.windStrengthMult),
     };
   }

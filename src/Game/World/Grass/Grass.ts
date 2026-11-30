@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
-import { WIND } from '../../../Config/wind';
 import type {
   GrassChunk,
   GrassParams,
   GrassSetup,
   GrassUniforms,
 } from '../../../Types/grass';
+import type { WindState } from '../../../Types/wind';
 import { frameShare } from '../../Utils/smoothing';
 import GrassBladePass from './GrassBladePass';
 import GrassBlades from './GrassBlades';
@@ -132,12 +132,13 @@ export default class Grass {
     focus: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
+    wind: WindState,
   ): void {
     const uniforms = this.grassMaterial.uniforms;
     (uniforms.uPlayerPosition?.value as THREE.Vector3).copy(focus);
     this.updateCenter(focus, camera, delta);
     this.updateVelocity(focus, delta);
-    this.updateWind(delta);
+    this.updateWind(wind);
     this.updateSprings(focus, delta);
     this.cullChunks(focus, camera);
   }
@@ -256,17 +257,18 @@ export default class Grass {
     this.hasFocus = true;
   }
 
-  private updateWind(delta: number): void {
+  private updateWind(wind: WindState): void {
     const uniforms = this.grassMaterial.uniforms;
-    const speed = WIND.speed * GRASS.wind.speedScale;
+    const { speedScale, amplitudeMin, amplitudePerSpeed } = GRASS.wind;
     const phase = uniforms.uWindPhase;
-    if (phase)
-      phase.value = ((phase.value as number) + speed * delta) % WIND.timeWrap;
-    const [directionX, directionZ] = WIND.direction;
-    (uniforms.uWindScroll?.value as THREE.Vector2).x +=
-      directionX * speed * delta;
-    (uniforms.uWindScroll?.value as THREE.Vector2).y +=
-      directionZ * speed * delta;
+    if (phase) phase.value = wind.phase * speedScale;
+    const amplitude = uniforms.uWindAmplitude;
+    if (amplitude)
+      amplitude.value = amplitudeMin + wind.speed * amplitudePerSpeed;
+    (uniforms.uWindScroll?.value as THREE.Vector2)
+      .copy(wind.scroll)
+      .multiplyScalar(speedScale);
+    (uniforms.uWindDirection?.value as THREE.Vector2).copy(wind.direction);
   }
 
   private updateSprings(focus: THREE.Vector3, delta: number): void {

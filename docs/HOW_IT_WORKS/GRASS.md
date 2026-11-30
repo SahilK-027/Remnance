@@ -63,7 +63,7 @@ About 138 of the 144 chunks are in view on flat ground: the 18.5 m cull reach co
 
 ## 6. Wind and push
 
-Wind is two scrolling value-noise layers along `WIND.direction`, at 0.3 × wind speed, amplitude 0.6 + 0.4 × speed. The client integrates phase and scroll itself until the wind system exists.
+Wind is two scrolling value-noise layers along the wind direction, driven by the wind's `phase` and `scroll` at 0.3 × speed, amplitude 0.6 + 0.4 × speed ([WIND.md](WIND.md)).
 
 Inyo pushes blades within 2.6 m, harder on the side she walks into. Her speed is smoothed 20 % per 60 fps frame, scaled by frame time like bushes.
 

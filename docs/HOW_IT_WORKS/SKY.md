@@ -32,4 +32,4 @@ The clouds dome sits at 0.82 of the camera far plane (`depthShare`), inside the 
 
 Cloud shapes come from `sky_clouds_noise.bin`: a 512 × 512 RG texture of tiling fractal noise, period 8. R is 5 octaves (body), G is 3 octaves (warp). One texture read replaces 8 noise calls per pixel. Coverage, scale and floor are uniforms.
 
-Clouds drift with the `WIND` config. Drift wraps every 2 tiles, because the warp is read at half scale and would jump at one.
+Clouds drift along the prevailing wind, faster as the sustained wind rises ([WIND.md](WIND.md)). Drift wraps every 2 tiles, because the warp is read at half scale and would jump at one.

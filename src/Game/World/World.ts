@@ -23,6 +23,7 @@ import Terrain from './Terrain/Terrain';
 import TerrainMaterial from './Terrain/TerrainMaterial';
 import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
+import Wind from './Wind/Wind';
 
 export default class World {
   public readonly events: EventEmitter<WorldEvents>;
@@ -30,6 +31,7 @@ export default class World {
   public readonly lighting: Lighting;
   public readonly dayNight: DayNight;
   public readonly fog: Fog;
+  public readonly wind: Wind;
   public sky: Sky | null;
   public terrain: Terrain | null;
   public terrainMaterial: TerrainMaterial | null;
@@ -49,6 +51,7 @@ export default class World {
     this.lighting = new Lighting(this.scene);
     this.dayNight = new DayNight();
     this.fog = new Fog();
+    this.wind = new Wind();
     this.scene.fog = this.fog.fog;
     this.sky = null;
     this.terrain = null;
@@ -184,13 +187,14 @@ export default class World {
     this.terrain?.update(focus);
     this.terrainMaterial?.update(delta);
     this.rocks?.update(focus);
-    this.bushes?.update(focus, delta);
-    this.flowers?.update(focus, delta);
+    const wind = this.wind;
+    this.bushes?.update(focus, delta, wind);
+    this.flowers?.update(focus, delta, wind);
     this.lilies?.update(focus, delta);
-    this.trees?.update(focus, camera, delta);
-    this.grass?.update(focus, camera, delta);
+    this.trees?.update(focus, camera, delta, wind);
+    this.grass?.update(focus, camera, delta, wind);
     if (this.grass)
-      this.groundCover?.update(delta, this.grass.params.useForestCover);
+      this.groundCover?.update(delta, this.grass.params.useForestCover, wind);
   }
 
   public prepareRender(renderer: THREE.WebGLRenderer): void {
@@ -221,7 +225,8 @@ export default class World {
     const { sky, forestCover, heightField, dayNight } = this;
     if (!sky || !forestCover || !heightField) return;
     dayNight.update(delta);
-    sky.update(camera.position, dayNight, delta);
+    this.wind.update(delta, dayNight.hour, dayNight.dayCount);
+    sky.update(camera.position, dayNight, delta, this.wind);
     camera.updateMatrixWorld();
     this.fog.update({
       current: dayNight.current,

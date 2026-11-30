@@ -30,7 +30,6 @@ export interface FlowersSetup {
 
 export interface FlowersParams {
   activeRadius: number; // m
-  windSpeed: number; // m/s
   readonly windStrengthMults: number[]; // per type
 }
 

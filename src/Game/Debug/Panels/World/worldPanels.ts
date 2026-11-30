@@ -11,6 +11,7 @@ import { addRocksPanel } from './rocksPanel';
 import { addSkyPanel } from './skyPanel';
 import { addTerrainPanel } from './terrainPanel';
 import { addTreesPanel } from './treesPanel';
+import { addWindPanel } from './windPanel';
 
 export function addWorldPanels(pane: FolderApi, world: World): void {
   const folder = pane.addFolder({ title: 'World', expanded: false });
@@ -30,6 +31,7 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
 
   addLightingPanel(folder, world.lighting);
   addFogPanel(folder, world.fog, world.dayNight);
+  addWindPanel(folder, world.wind);
   if (world.rocks) addLoadedPanels();
   else world.events.on('loaded', addLoadedPanels);
 }

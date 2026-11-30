@@ -3,6 +3,7 @@ import { SKY } from '../../../Config/sky';
 import fragmentShader from '../../../Shaders/Sky/sky.frag';
 import vertexShader from '../../../Shaders/Sky/sky.vert';
 import type { SkySetup } from '../../../Types/sky';
+import type { WindState } from '../../../Types/wind';
 import Clouds from './Clouds';
 import type DayNight from './DayNight';
 import Moon from './Moon';
@@ -74,6 +75,7 @@ export default class Sky {
     cameraPosition: THREE.Vector3,
     dayNight: DayNight,
     delta: number,
+    wind: WindState,
   ): void {
     this.time += delta;
     this.rotation =
@@ -91,7 +93,7 @@ export default class Sky {
     this.sun.update(hour, timing);
     this.moon.update(hour, timing, dayCount, this.rotation);
     this.stars.update(hour, timing);
-    this.clouds.update(this.time, delta, this.rotation);
+    this.clouds.update(this.time, delta, this.rotation, wind);
   }
 
   public reset(): void {

@@ -1,8 +1,82 @@
 import type { WindConfig } from '../Types/wind';
 
 export const WIND = {
-  speed: 6, // m/s, constant until the wind system
-  direction: [-Math.SQRT1_2, Math.SQRT1_2], // x, z, normalised
-  gust: 0, // 0 to 1, no gusts until the wind system
-  timeWrap: 200 * Math.PI, // s, keeps sin() precise; a multiple of every sway wave
+  baseSpeed: 6,
+  baseAngle: 135,
+  gustStrength: 0.95,
+  gustFrequency: 0.35,
+  gustThreshold: 0.22, // envelope below this is no gust, so gusts are events
+  gustSpeedBoost: 1.3, // share of sustained speed a full gust adds
+  gustSwing: 45,
+  lullDepth: 0.45, // speed dip between gusts, times gustiness
+  turbulence: 0.3,
+  turbulenceMax: 22,
+  turbulenceRate: 0.9,
+  dayVariation: 0.2,
+  wanderPeriodHours: 9,
+  veerPeakHour: 15,
+  responseSeconds: 0.35,
+  seasonBlendSeconds: 8,
+  weatherBlendSeconds: 6,
+  rain: { speed: 0.55, gust: 0.35, turbulence: 0.35 },
+  snow: { speed: 0.3, gust: 0.2, turbulence: 0.3 },
+  maxDelta: 0.1,
+  diurnal: [
+    [0, 0.5, 0.3],
+    [3.5, 0.42, 0.25],
+    [5.5, 0.2, 0.08],
+    [6.5, 0.22, 0.1],
+    [8.5, 0.55, 0.35],
+    [11, 0.78, 0.6],
+    [13.5, 0.95, 0.9],
+    [15.5, 1, 1],
+    [17, 0.92, 0.7],
+    [18.5, 0.85, 0.4],
+    [20, 0.78, 0.32],
+    [22, 0.62, 0.3],
+  ],
+  seasons: {
+    spring: {
+      speed: 1,
+      gust: 0.9,
+      gustRate: 1,
+      swing: 1,
+      calmBias: 1,
+      prevailing: 135,
+      veer: 60,
+      wander: 50,
+    },
+    rain: {
+      speed: 0.85,
+      gust: 0.9,
+      gustRate: 0.85,
+      swing: 0.8,
+      calmBias: 1.25,
+      prevailing: 200,
+      veer: 45,
+      wander: 35,
+    },
+    autumn: {
+      speed: 0.75,
+      gust: 1.3,
+      gustRate: 1.25,
+      swing: 1.3,
+      calmBias: 0.85,
+      prevailing: 115,
+      veer: 70,
+      wander: 60,
+    },
+    winter: {
+      speed: 0.83,
+      gust: 1.35,
+      gustRate: 1.1,
+      swing: 1.15,
+      calmBias: 0.75,
+      prevailing: 80,
+      veer: 55,
+      wander: 55,
+    },
+  },
+  cloudSpeedCoupling: 0.5,
+  timeWrap: 200 * Math.PI,
 } as const satisfies WindConfig;

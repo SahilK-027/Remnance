@@ -4,6 +4,7 @@ import { SKY } from '../../../Config/sky';
 import { WIND } from '../../../Config/wind';
 import fragmentShader from '../../../Shaders/Clouds/clouds.frag';
 import vertexShader from '../../../Shaders/Clouds/clouds.vert';
+import type { WindState } from '../../../Types/wind';
 import type { MoonUniforms } from './Moon';
 import type { SunUniforms } from './Sun';
 
@@ -73,11 +74,21 @@ export default class Clouds {
     this.reset();
   }
 
-  public update(time: number, delta: number, rotation: number): void {
+  public update(
+    time: number,
+    delta: number,
+    rotation: number,
+    wind: WindState,
+  ): void {
     const uniforms = this.uniforms;
     uniforms.uTime.value = time;
-    const [windX, windZ] = WIND.direction;
-    const rate = uniforms.uCloudSpeed.value * SKY.clouds.driftRate * delta;
+    const { x: windX, y: windZ } = wind.prevailingDirection;
+    const speedRatio = wind.sustainedSpeed / WIND.baseSpeed;
+    const rate =
+      uniforms.uCloudSpeed.value *
+      SKY.clouds.driftRate *
+      (1 + (speedRatio - 1) * WIND.cloudSpeedCoupling) *
+      delta;
     const cos = Math.cos(rotation);
     const sin = Math.sin(rotation);
     uniforms.uCloudDrift.value.x += (windX * cos - windZ * sin) * rate;

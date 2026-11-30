@@ -67,7 +67,7 @@ Two value-noise layers sway each card along the wind, the top of the card most:
 - breeze: fine flutter, scale 1.2, scaled by wind speed / 10;
 - squall: slow sway, scale 0.3, scaled by gust strength.
 
-Both scroll with the wind phase, the running sum of speed × time, so a change of speed never makes the leaves jump. `Config/wind.ts` holds the speed (6 m/s), direction and gust (0) shared with the trees until the wind system replaces it; with no gusts only the breeze moves.
+Both scroll with the wind phase, the running sum of speed × time, so a change of speed never makes the leaves jump. Speed, direction, phase and gust come from the wind ([WIND.md](WIND.md)); between gusts only the breeze moves.
 
 ## 6. Inyo pushing through
 

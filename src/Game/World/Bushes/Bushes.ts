@@ -3,6 +3,7 @@ import { BUSHES } from '../../../Config/bushes';
 import { BUSH_FIELD, LEAF_FIELD } from '../../../Config/placement';
 import type { BushesParams, BushesSetup } from '../../../Types/bushes';
 import type { PlacementSet } from '../../../Types/placement';
+import type { WindState } from '../../../Types/wind';
 import ClusterStreaming from '../Placement/ClusterStreaming';
 import BushLeafMaterial from './BushLeafMaterial';
 
@@ -96,8 +97,8 @@ export default class Bushes {
     this.applyParams();
   }
 
-  public update(focus: THREE.Vector3, delta: number): void {
-    this.leafMaterial.update(focus, delta);
+  public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
+    this.leafMaterial.update(focus, delta, wind);
     const { activeRadius } = this.params;
     if (this.streaming.update(focus.x, focus.z, activeRadius)) this.fillSlots();
     this.warm = true;

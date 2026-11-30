@@ -29,9 +29,6 @@ export function addTreesPanel(parent: FolderApi, trees: Trees): void {
     trees.showLevelRings(value);
   });
 
-  const wind = folder.addFolder({ title: 'Wind', expanded: false });
-  wind.addBinding(params, 'windSpeed', { min: 0, max: 30, step: 0.5 });
-
   folder.addBinding(trees, 'totalCount', { readonly: true, format });
   folder.addBinding(trees, 'drawnCount', { readonly: true, format });
   folder.addBinding(view, 'showColliders').on('change', ({ value }) => {

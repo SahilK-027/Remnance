@@ -34,4 +34,4 @@ Flowers cast and receive no shadows.
 
 ## 4. Debug
 
-`World` > `Flowers`: active radius (forces a streaming pass), counts, wind speed (read each frame), sway share per kind, reset.
+`World` > `Flowers`: active radius (forces a streaming pass), counts, sway share per kind, reset.

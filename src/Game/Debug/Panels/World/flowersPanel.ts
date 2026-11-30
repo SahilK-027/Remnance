@@ -20,7 +20,6 @@ export function addFlowersPanel(parent: FolderApi, flowers: Flowers): void {
   folder.addBinding(flowers, 'drawnCount', { readonly: true, format });
 
   const wind = folder.addFolder({ title: 'Wind', expanded: false });
-  wind.addBinding(params, 'windSpeed', { min: 0, max: 30, step: 0.5 });
   FLOWERS.types.forEach((type, index) => {
     wind
       .addBinding(params.windStrengthMults, index, {

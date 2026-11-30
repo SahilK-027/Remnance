@@ -28,6 +28,8 @@ interface GroundCoverKind {
   readonly deepOnly: boolean;
 }
 
+import type { WindState } from '../../../Types/wind';
+
 export default class GroundCover {
   private static readonly FIELD_COUNT = 6; // offset x, z, seed x, y, z, w
   private static readonly SEED_FIELD = 2;
@@ -47,7 +49,7 @@ export default class GroundCover {
     this.grassUniforms = setup.grassUniforms;
     this.sharedUniforms = {
       uCoverTime: { value: 0 },
-      uCoverWindSpeed: { value: WIND.speed * GRASS.wind.speedScale },
+      uCoverWindSpeed: { value: 0 },
       uGrassBaseHeight: { value: GroundCover.grassBaseHeight() },
     };
     this.params = GroundCover.defaultParams();
@@ -124,10 +126,12 @@ export default class GroundCover {
     this.applyParams();
   }
 
-  public update(delta: number, forestOn: boolean): void {
+  public update(delta: number, forestOn: boolean, wind: WindState): void {
     this.coverTime = (this.coverTime + delta) % WIND.timeWrap;
     (this.sharedUniforms.uCoverTime as THREE.IUniform<number>).value =
       this.coverTime;
+    (this.sharedUniforms.uCoverWindSpeed as THREE.IUniform<number>).value =
+      wind.speed * GRASS.wind.speedScale;
 
     const center = this.grassUniforms.uGrassCenter?.value as THREE.Vector2;
     const deepNear = this.deepGate.isNear(center.x, center.y);

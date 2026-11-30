@@ -8,6 +8,7 @@ import type {
   TreesParams,
   TreesSetup,
 } from '../../../Types/trees';
+import type { WindState } from '../../../Types/wind';
 import InstanceBatch from '../Placement/InstanceBatch';
 import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
@@ -141,8 +142,9 @@ export default class Trees {
     position: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
+    wind: WindState,
   ): void {
-    this.updateClocks(delta);
+    this.updateClocks(delta, wind);
     this.updateRadius(position.y);
     this.stream(position.x, position.z);
     this.updateTargets(position.x, position.z);
@@ -201,13 +203,13 @@ export default class Trees {
     this.group.add(this.colliders.group, this.levelRings.group);
   }
 
-  private updateClocks(delta: number): void {
+  private updateClocks(delta: number, wind: WindState): void {
     this.growTime += delta;
     this.windTime = (this.windTime + delta) % WIND.timeWrap;
     this.uniforms.uGrowTime.value = this.growTime;
     this.uniforms.uWindTime.value = this.windTime;
-    this.uniforms.uWindStrength.value =
-      this.params.windSpeed * TREES.wind.speedToAngle;
+    this.uniforms.uWindStrength.value = wind.speed * TREES.wind.speedToAngle;
+    this.uniforms.uWindDirection.value.copy(wind.direction);
   }
 
   private stampTime(): number {
@@ -424,12 +426,11 @@ export default class Trees {
   }
 
   private static createUniforms(): TreeSharedUniforms {
-    const [x, z] = WIND.direction;
     return {
       uGrowTime: { value: 0 },
       uWindTime: { value: 0 },
       uWindStrength: { value: 0 },
-      uWindDirection: { value: new THREE.Vector2(x, z) },
+      uWindDirection: { value: new THREE.Vector2(1, 0) },
     };
   }
 
@@ -441,7 +442,6 @@ export default class Trees {
       near: levels.near,
       far: levels.far,
       cull: true,
-      windSpeed: WIND.speed,
     };
   }
 }

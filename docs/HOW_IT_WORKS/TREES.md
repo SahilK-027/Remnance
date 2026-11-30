@@ -82,7 +82,7 @@ Each batch carries three floats per slot, moved with the matrix when a slot is s
 
 **Grow-in.** A cluster that loads by distance stamps its trees with the current time. Over 0.6 s the vertex shader scales them up from the base (cubic ease-out). Only the distance load stamps, never the frustum: turning the camera must not re-sprout trees. The first pass that fills the world stamps -1000 (long ago), so nothing grows at the start.
 
-**Cross-fade.** When a drawn cluster changes level, the new level is loaded with `aFadeInT = now` and the old one stays, stamped `aFadeOutT = now`. Over 0.35 s each fragment compares its visibility to a screen noise and is discarded below it (screen-door, no transparency sorting). After 0.4 s the old level is removed. If the cluster swaps back before then, the old level is kept and fades back in.
+**Cross-fade.** When a drawn cluster changes level, the new level is loaded with `aFadeInT = now` and the old one stays, stamped `aFadeOutT = now`. Over 0.35 s each fragment compares its visibility to a screen noise and is discarded below it (screen-door, no transparency sorting). The fading-out level compares against `1 − noise`, so it keeps exactly the pixels the incoming level leaves and the tree stays solid throughout; with the same noise on both, half the pixels would show neither level mid-fade. After 0.4 s the old level is removed. If the cluster swaps back before then, the old level is kept and fades back in.
 
 Showing or hiding by culling or streaming is instant: a fade at the screen edge would leave ghosts while panning.
 
@@ -96,7 +96,7 @@ mid     ██▓▓▒▒░░            fades out, removed at 0.4
 
 Full detail trees sway in the vertex shader. The bend grows with the cube of height, so the trunk base stays put. Three sine waves (slow sway, faster sway, top flutter above 55 % height) are phased by the tree's position so neighbours don't move in step. The top moves on an arc, so it dips as it leans.
 
-The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). The client has no wind system yet, so the speed is a fixed 6 m/s from the prevailing direction (`Config/wind.ts`, shared with bushes), and the debug panel can change it. The wind clock wraps at 200π s (`WIND.timeWrap`) so `sin` stays precise.
+The sway angle is wind speed × 0.025 rad, times a share per species (pine and palm 0.25, the leafy ones 0.35). Speed and direction come from the wind ([WIND.md](WIND.md)). The wind clock wraps at 200π s (`WIND.timeWrap`) so `sin` stays precise.
 
 The shadow pass draws trees without wind or grow.
 

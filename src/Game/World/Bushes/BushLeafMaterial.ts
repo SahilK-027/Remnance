@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { TERRAIN } from '../../../Config/terrain';
-import { WIND } from '../../../Config/wind';
 import leafFragment from '../../../Shaders/Bushes/leaf.frag';
 import leafVertex from '../../../Shaders/Bushes/leaf.vert';
 import bushLeaf from '../../../Shaders/Chunks/bushLeaf.glsl';
@@ -13,6 +12,7 @@ import type {
   BushLeafMaterialSetup,
   BushLeafUniforms,
 } from '../../../Types/bushes';
+import type { WindState } from '../../../Types/wind';
 import { frameShare } from '../../Utils/smoothing';
 
 export default class BushLeafMaterial {
@@ -52,9 +52,13 @@ export default class BushLeafMaterial {
     uniforms.uPlayerBendStrength.value = this.params.pushStrength;
   }
 
-  public update(focus: THREE.Vector3, delta: number): void {
-    this.uniforms.uGrowTime.value += delta;
-    this.uniforms.uWindPhase.value += WIND.speed * delta;
+  public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
+    const uniforms = this.uniforms;
+    uniforms.uGrowTime.value += delta;
+    uniforms.uWindDirection.value.copy(wind.direction);
+    uniforms.uWindSpeed.value = wind.speed;
+    uniforms.uWindPhase.value = wind.phase;
+    uniforms.uWindGust.value = wind.gust;
     this.uniforms.uPlayerPosition.value.copy(focus);
     this.updatePlayerVelocity(focus, delta);
   }
@@ -126,7 +130,6 @@ export default class BushLeafMaterial {
     variationMask,
     lightDirection,
   }: BushLeafMaterialSetup): BushLeafUniforms {
-    const [windX, windZ] = WIND.direction;
     return {
       uLeaves: { value: leafTexture },
       uGrowTime: { value: 0 },
@@ -139,10 +142,10 @@ export default class BushLeafMaterial {
       uShadowColor: { value: new THREE.Color() },
       uMidColor: { value: new THREE.Color() },
       uHighlightColor: { value: new THREE.Color() },
-      uWindDirection: { value: new THREE.Vector2(windX, windZ) },
-      uWindSpeed: { value: WIND.speed },
+      uWindDirection: { value: new THREE.Vector2(0, 1) },
+      uWindSpeed: { value: 0 },
       uWindPhase: { value: 0 },
-      uWindGust: { value: WIND.gust },
+      uWindGust: { value: 0 },
       uBreezeScale: { value: 0 },
       uSquallScale: { value: 0 },
       uPlayerPosition: { value: new THREE.Vector3() },
