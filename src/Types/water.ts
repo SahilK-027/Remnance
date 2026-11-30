@@ -1,3 +1,158 @@
+import type * as THREE from 'three';
+
+export interface WaterDetailConfig {
+  readonly size: number;
+  readonly segments: number;
+  readonly amplitude: number;
+  readonly noiseScale: number;
+  readonly speed: number;
+  readonly fadeStart: number;
+  readonly fadeEnd: number;
+  readonly forwardBias: number;
+  readonly forwardBiasSmoothing: number;
+}
+
+export interface WaterSurfaceConfig {
+  readonly ratio: number;
+  readonly scale: number;
+  readonly speed: number;
+  readonly threshold: number;
+  readonly width: number;
+  readonly opacity: number;
+  readonly color: number;
+}
+
+export interface WaterReflectionConfig {
+  readonly enabled: boolean;
+  readonly scale: number;
+  readonly minCssScale: number;
+  readonly samples: number;
+  readonly updateEvery: number;
+  readonly maxDistance: number;
+  readonly clipBias: number;
+  readonly maskCells: number;
+  readonly viewMargin: number;
+  readonly strength: number;
+  readonly fresnelPower: number;
+  readonly fresnelMin: number;
+  readonly distortion: number;
+  readonly shoreFade: number;
+}
+
+export interface WaterNormalsConfig {
+  readonly scale: number;
+  readonly speed: number;
+  readonly strength: number;
+}
+
+export interface WaterGlitterConfig {
+  readonly intensity: number;
+  readonly moonIntensity: number;
+  readonly threshold: number;
+  readonly softness: number;
+  readonly sheen: number;
+  readonly sunColor: number;
+  readonly moonColor: number;
+  readonly riseStart: number;
+  readonly riseEnd: number;
+}
+
+export interface WaterRipplesConfig {
+  readonly ratio: number;
+  readonly noiseScale1: number;
+  readonly noiseScale2: number;
+  readonly noiseSpeed1: number;
+  readonly noiseSpeed2: number;
+  readonly noiseMix1: number;
+  readonly noiseMix2: number;
+  readonly noiseDepthInfluence: number;
+  readonly frequency: number;
+  readonly innerEdge: number;
+  readonly outerEdge: number;
+  readonly breakupMin: number;
+  readonly breakupMax: number;
+  readonly depthFade: number;
+  readonly opacity: number;
+  readonly shoreMaskThreshold: number;
+  readonly discardThreshold: number;
+  readonly contactPart: number;
+  readonly contactLag: number;
+}
+
+export interface WaterSplashesConfig {
+  readonly noiseFrequency: number;
+  readonly timeFrequency: number;
+  readonly edgeAttenuationLow: number;
+  readonly edgeAttenuationHigh: number;
+  readonly thickness: number;
+}
+
+export interface WaterIceConfig {
+  readonly color: number;
+  readonly rimColor: number;
+  readonly rimWidth: number;
+  readonly mottle: number;
+  readonly cellSize: number;
+  readonly shelfDepth: number;
+  readonly floeReach: number;
+  readonly density: number;
+}
+
 export interface WaterConfig {
   readonly level: number;
+  readonly seaFloor: number;
+  readonly color: number;
+  readonly opacity: number;
+  readonly colorDeep: number;
+  readonly opacityDeep: number;
+  readonly colorDepthMax: number;
+  readonly detail: WaterDetailConfig;
+  readonly surface: WaterSurfaceConfig;
+  readonly reflection: WaterReflectionConfig;
+  readonly normals: WaterNormalsConfig;
+  readonly glitter: WaterGlitterConfig;
+  readonly ripples: WaterRipplesConfig;
+  readonly splashes: WaterSplashesConfig;
+  readonly ice: WaterIceConfig;
+}
+
+export interface WaterGlitterParams {
+  intensity: number;
+  moonIntensity: number;
+}
+
+export interface WaterReflectionParams {
+  enabled: boolean;
+  scale: number;
+  minCssScale: number;
+  updateEvery: number;
+  maxDistance: number;
+}
+
+export interface WaterReflectionSetup {
+  readonly scene: THREE.Scene;
+  readonly heights: Float32Array; // world height per terrain mesh vertex
+  readonly heightSize: number; // vertices per side
+  readonly starsOpacity: THREE.IUniform<number>;
+  readonly fogViewInverse: THREE.Matrix4;
+  readonly horizonColor: THREE.Color;
+}
+
+export interface WaterSetup {
+  readonly noise: THREE.Texture;
+  readonly heights: THREE.Texture; // world height per terrain mesh vertex
+  readonly heightSize: number; // texels per side
+  readonly reflection: WaterReflectionSetup;
+  readonly time: THREE.IUniform<number>; // shared with the lakebed
+  readonly skyColor: THREE.Color;
+  readonly horizonColor: THREE.Color;
+}
+
+export interface WaterUpdate {
+  readonly focus: THREE.Vector3;
+  readonly camera: THREE.Camera;
+  readonly delta: number;
+  readonly sunDirection: THREE.Vector3;
+  readonly moonDirection: THREE.Vector3;
+  readonly moonOpacity: number;
 }

@@ -1,5 +1,3 @@
-import type * as THREE from 'three';
-
 export interface Offset {
   readonly x: number;
   readonly y: number;
@@ -7,8 +5,8 @@ export interface Offset {
 }
 
 export interface KeyLightConfig {
-  readonly distance: number;
-  readonly minElevation: number;
+  readonly orbitRadius: number;
+  readonly orbitHeight: number;
   readonly shadowMapSize: number;
   readonly shadowRadius: number;
   readonly shadowCameraSize: number;
@@ -45,17 +43,11 @@ export interface ShadowParams {
 }
 
 export interface KeyParams {
-  distance: number;
-  minElevation: number;
+  orbitRadius: number;
+  orbitHeight: number;
 }
 
 export interface LightingParams {
   readonly key: KeyParams;
   readonly shadow: ShadowParams;
-}
-
-export interface LightingUpdate {
-  readonly sunDirection: THREE.Vector3;
-  readonly sunVisible: boolean;
-  readonly moonDirection: THREE.Vector3;
 }

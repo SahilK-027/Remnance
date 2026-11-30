@@ -23,6 +23,7 @@ import Terrain from './Terrain/Terrain';
 import TerrainMaterial from './Terrain/TerrainMaterial';
 import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
+import Water from './Water/Water';
 import Wind from './Wind/Wind';
 
 export default class World {
@@ -44,6 +45,7 @@ export default class World {
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
+  public water: Water | null;
 
   public constructor() {
     this.events = new EventEmitter();
@@ -65,6 +67,7 @@ export default class World {
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
+    this.water = null;
   }
 
   public load(assets: Assets, physics: Physics): void {
@@ -103,6 +106,27 @@ export default class World {
     this.terrain = new Terrain(this.heightField, this.terrainMaterial.material);
     this.scene.add(this.terrain.group);
 
+    this.water = new Water({
+      noise: assets.get('perlinNoise'),
+      heights: this.grass.uniforms.uBakedHeightMap?.value as THREE.Texture,
+      heightSize: this.heightField.size,
+      time: this.terrainMaterial.uniforms.uBedTime as THREE.IUniform<number>,
+      skyColor: this.fog.uniforms.uFogSkyColor?.value as THREE.Color,
+      horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
+      reflection: {
+        scene: this.scene,
+        heights: this.heightField.vertexHeights,
+        heightSize: this.heightField.size,
+        starsOpacity: this.sky.stars.uniforms.uStarsOpacity,
+        fogViewInverse: this.fog.uniforms.uFogViewInverse
+          ?.value as THREE.Matrix4,
+        horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
+      },
+    });
+    this.scene.add(this.water.mesh);
+    this.water.reflection.tag(this.sky.group);
+    this.water.reflection.tag(this.terrain.group);
+
     this.rocks = new Rocks({
       models: ROCKS.models.map((id) => assets.get(id)),
       texture: assets.get('rockTexture'),
@@ -110,6 +134,7 @@ export default class World {
       physics,
     });
     this.scene.add(this.rocks.group);
+    this.water.reflection.tag(this.rocks.group);
 
     this.bushes = new Bushes({
       placement: parsePlacement(assets.get('bushPlacement')),
@@ -155,6 +180,7 @@ export default class World {
       physics,
     });
     this.scene.add(this.trees.group);
+    this.water.reflection.tag(this.trees.group);
     this.scene.add(this.grass.group);
 
     this.groundCover = new GroundCover({
@@ -186,6 +212,16 @@ export default class World {
     this.updateAtmosphere(focus, camera, delta);
     this.terrain?.update(focus);
     this.terrainMaterial?.update(delta);
+    if (this.sky) {
+      this.water?.update({
+        focus,
+        camera,
+        delta,
+        sunDirection: this.sky.sun.direction,
+        moonDirection: this.sky.moon.direction,
+        moonOpacity: this.sky.moon.opacity,
+      });
+    }
     this.rocks?.update(focus);
     const wind = this.wind;
     this.bushes?.update(focus, delta, wind);
@@ -197,8 +233,12 @@ export default class World {
       this.groundCover?.update(delta, this.grass.params.useForestCover, wind);
   }
 
-  public prepareRender(renderer: THREE.WebGLRenderer): void {
+  public prepareRender(
+    renderer: THREE.WebGLRenderer,
+    camera: THREE.PerspectiveCamera,
+  ): void {
     this.grass?.prepareRender(renderer);
+    this.water?.prepareRender(renderer, camera);
   }
 
   public destroy(): void {
@@ -206,6 +246,7 @@ export default class World {
     this.sky?.destroy();
     this.terrain?.destroy();
     this.terrainMaterial?.destroy();
+    this.water?.destroy();
     this.rocks?.destroy();
     this.bushes?.destroy();
     this.flowers?.destroy();
@@ -239,10 +280,6 @@ export default class World {
       delta,
     });
     this.lighting.applyDayNight(dayNight.current, this.fog.interior);
-    this.lighting.update(focus, {
-      sunDirection: sky.sun.direction,
-      sunVisible: sky.sun.uniforms.uSunVisible.value > 0,
-      moonDirection: sky.moon.direction,
-    });
+    this.lighting.update(focus, dayNight.hour);
   }
 }

@@ -11,6 +11,7 @@ import { addRocksPanel } from './rocksPanel';
 import { addSkyPanel } from './skyPanel';
 import { addTerrainPanel } from './terrainPanel';
 import { addTreesPanel } from './treesPanel';
+import { addWaterPanel } from './waterPanel';
 import { addWindPanel } from './windPanel';
 
 export function addWorldPanels(pane: FolderApi, world: World): void {
@@ -20,6 +21,7 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
     if (world.terrain && world.terrainMaterial) {
       addTerrainPanel(folder, world.terrain, world.terrainMaterial);
     }
+    if (world.water) addWaterPanel(folder, world.water);
     if (world.rocks) addRocksPanel(folder, world.rocks);
     if (world.bushes) addBushesPanel(folder, world.bushes);
     if (world.flowers) addFlowersPanel(folder, world.flowers);

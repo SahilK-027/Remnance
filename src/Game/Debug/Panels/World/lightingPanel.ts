@@ -9,12 +9,8 @@ export function addLightingPanel(parent: FolderApi, lighting: Lighting): void {
   };
 
   const keyFolder = folder.addFolder({ title: 'Key', expanded: false });
-  keyFolder.addBinding(key, 'distance', { min: 1, max: 30, step: 0.1 });
-  keyFolder.addBinding(key, 'minElevation', {
-    min: 0.05,
-    max: Math.PI / 2,
-    step: 0.01,
-  });
+  keyFolder.addBinding(key, 'orbitRadius', { min: 1, max: 20, step: 0.1 });
+  keyFolder.addBinding(key, 'orbitHeight', { min: 1, max: 20, step: 0.1 });
 
   const shadowFolder = folder.addFolder({ title: 'Shadow', expanded: false });
   shadowFolder

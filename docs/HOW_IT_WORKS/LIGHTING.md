@@ -17,10 +17,8 @@ Redrawing the shadow only every second frame would save half the caster pass (ab
 
 So the shadow is redrawn every frame. The saving goes elsewhere: the box is small, so when vegetation lands, casters outside it are skipped instead of drawn into the shadow pass.
 
-## Key light follows the sun
+## Key light orbits with the hour
 
-The key light points from the sun by day and from the moon by night. Around sunrise and sunset (sun height −0.1 to 0.1) it turns smoothly from one to the other.
-
-Its elevation never drops below `minElevation` (0.35 rad), so low sun never stretches shadows across the whole box. It sits `distance` (7.07 m) from Inyo along that direction.
+The key light circles Inyo once per in-game day, `orbitRadius` (5 m) out and `orbitHeight` (5 m) up. Its angle is `-(hour / 24) · 2π`, so shadows turn steadily through the day and keep the same length at every hour. The orbit is independent of where the sun and moon sit in the sky.
 
 The shadow floor keeps shadowed ground from going darker than the fill light allows.

@@ -172,6 +172,12 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/terrain_shore_distance.bin',
   },
+  perlinNoise: {
+    kind: 'texture',
+    path: '/assets/textures/noise/perlin_noise.webp',
+    flipY: true,
+    repeat: true,
+  },
   moonAlpha: {
     kind: 'texture',
     path: '/assets/textures/moon/moon_alpha.webp',
@@ -264,6 +270,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'grassDistribution',
   'grassNoiseHeight',
   'grassNoiseNormal',
+  'perlinNoise',
   'daisyModel',
   'carpetModel',
   'herbModel',

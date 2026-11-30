@@ -1,0 +1,86 @@
+# Water
+
+`World/Water/Water.ts`, config in `Config/water.ts`, shaders in `Shaders/Patches/Water/`, panel `World` > `Water`.
+
+One transparent Lambert plane at `WATER.level` (3 m) covers every lake, river and the sea. It draws the base colour, shore rings, rain splashes, winter ice, the mirror and the sun or moon glitter in a single pass, so open water costs one full-screen layer.
+
+## Mesh
+
+| Part        | Size                               | Purpose                       |
+| ----------- | ---------------------------------- | ----------------------------- |
+| Dense patch | 100 m, 192 × 192 segments (~0.5 m) | vertex wavelets near Inyo     |
+| Four skirts | out to the terrain width (1024 m)  | flat far water, one quad each |
+
+The mesh follows Inyo, snapped to the grid step so vertices never slide through the noise. The patch is pushed 27 m ahead along the camera's view, eased at `forwardBiasSmoothing`, so the detail sits where the player looks. The bias is capped at `fadeStart × 0.75`, which keeps Inyo inside the full detail radius mid-turn.
+
+Wavelets fade to flat between `fadeStart` (36 m) and `fadeEnd` (48 m), before the patch edge, so the skirts meet a flat border and the T-junctions never crack.
+
+The surface receives no shadow. It is see-through, so a shadow on it would double the one on the lakebed below.
+
+## Clock
+
+The water and the lakebed share one clock, `uBedTime` on the terrain material, advanced by `delta × bed.timeRate` (0.03 per second). Rings, wavelets, splashes, glitter and the bed refraction all move together at any frame rate.
+
+## Depth
+
+The terrain height texture (one texel per mesh vertex) gives the bed height under every pixel. `depth = level − height`; on land the depth is negative and only the base colour draws, which the terrain hides.
+
+- **Colour:** shore colour and opacity blend to the deep ones by absolute depth, full at `colorDepthMax` (3.25 m). This is below river centre depth, so rivers darken too, not only the sea.
+- **Rings:** use depth normalised over the whole column, from the level down to `seaFloor` (−4 m).
+
+## Shore rings
+
+Rings are iso-lines of depth, travelling toward the shore:
+
+```
+ring = fract((depth + noise × influence + time) × frequency)
+```
+
+- Depth here is a bicubic B-spline sample. Bilinear depth kinks the rings at texel corners.
+- Rings draw only where the bed slopes. On a flat bed one depth covers a whole patch, and the band would flood it white.
+- Two noise taps break the rings into strokes and fade the ones that sit in flat noise.
+- Everything is skipped past `shoreMaskThreshold`, so open water pays nothing.
+- The contact ripple age field bends rings offshore around anything standing in the water and parts them before they touch it.
+
+Below `discardThreshold`, effect alpha is dropped to zero and only the base colour shows.
+
+## Rain splashes and ice
+
+- **Splashes** (`setRain`): Voronoi rings with per-cell timing; the share of live cells follows rain intensity.
+- **Ice** (`setIce`): a solid shelf fused to the bank, angular floes that thin out with depth, and small chips between them. Depth under each floe's centre decides the whole floe, so a slab is never cut in half. Each floe grows in at its own moment as coverage rises. The camera-facing rim draws wider, so slabs read as raised blocks.
+
+## Mirror
+
+Fresnel uses a nearly flat normal; the full ripple normal would swing reflectivity patch by patch and read as an oil slick. Ripples only bend the mirror image and place the glints. The mirror fades in over `shoreFade` of depth and is held back under foam and ice. Without a mirror image (pass skipped or off), the reflection is the sky gradient along the reflected ray.
+
+The mirror lookup uses the flat plane position, not the displaced one. A 0.3 m lift at grazing angles would move the image by metres in smooth sheets.
+
+## Mirror pass
+
+`World/Water/WaterReflection.ts` renders a low-resolution mirror image before the main pass, from a camera reflected in the water plane.
+
+- **What it draws:** only objects tagged with `reflection.tag()`, which puts them on `LAYERS.reflection`: terrain, sky and clouds, rocks, trees and Inyo. Grass, bushes, flowers and the water never draw. Lights sit on every layer, so the mirror sees the same lights as the main pass and every material keeps one program.
+- **Size:** `scale` (0.25) of the drawing buffer per axis, never below `minCssScale` (0.35) of the CSS size, so pixel ratio 1 stays usable. 4× MSAA keeps ridges and trunks from shimmering as the camera turns; on a target this small it costs little.
+- **Clip:** the near plane is tilted onto the water surface (three's oblique clip), lowered by `clipBias` (0.1 m) so the bank just under the waterline still mirrors.
+- **Skip:** no redraw when the camera is under 5 cm above the surface, or when no water cell lies inside the horizontal view wedge within `maxDistance` (320 m). The wedge test reads a 64 × 64 water mask built once from the height field. While skipped, the water falls back to the sky gradient.
+- **Fog:** the fog rebuilds world position from `uFogViewInverse`, so the pass swaps in the mirror camera's matrix and restores it after. Camera height fog attenuation keeps the real camera's value; from below the surface the height integral would read several times too dense.
+- **Stars:** off during the pass. At this resolution each star is one bright texel that ripple distortion would smear into a crawling sparkle.
+- **Shadows:** the main pass's maps are reused, never redrawn.
+
+The water samples the target with the same 4-tap B-spline as the depth, which hides the magnified texel grid.
+
+## Glitter
+
+A narrow path of short dashes runs from under the sun or moon toward the camera:
+
+- **Column:** a bearing window around the light's direction.
+- **Reach:** a loose flat mirror highlight, so the path stretches along the view.
+- **Dashes:** noise stretched across the light bearing, sampled with explicit gradients so the mip choice stays stable inside branches.
+
+Dashes thinner than a pixel fade by footprint; far off, a soft sheen carries the path.
+
+Sun and moon crossfade: the sun's weight is its rise smoothstep, the moon's is its own rise × its opacity × (1 − sun weight). Intensity is the weighted sum, and direction and colour blend by the sun's share, so the glitter never pops at dusk or dawn.
+
+## Panel
+
+Colours and opacities, mirror pass settings (on/off, scale, update interval, max distance, whether it drew this frame), mirror look and glitter, shore rings, surface detail (wavelets and streaks), rain splashes and ice, a wireframe toggle and the `material` dropdown. Reset restores every value, clears rain and ice and turns wireframe off.

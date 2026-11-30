@@ -105,7 +105,7 @@ Each normal is the sum of the surrounding triangles' face directions, longer for
 
 It shares the grass uniform objects (paint colours, meadow and season tints, slope and beach thresholds, the baked height map). The ground under the grass and the grass itself read the same values and chunks (`groundTint.glsl`, `groundSlope.glsl`), so where grass ends the ground colour matches.
 
-Steep slopes blend to cliff (albedo, normal, AO textures); the beach ring blends to sand. Below the water line the ground fades to underwater colours by depth, with moving stones on the bed.
+Steep slopes blend to cliff (albedo, normal, AO textures); the beach ring blends to sand. Below the water line the ground fades to underwater colours by depth, with moving stones on the bed. The bed's clock, `uBedTime`, is shared with the water surface so both move together ([WATER.md](WATER.md#clock)).
 
 `terrain_shore_distance.bin` stores each cell's distance to the shore (0.1 m per step, up to 25.5 m). The shader uses it to wet the sand near water.
 

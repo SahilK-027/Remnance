@@ -30,7 +30,6 @@ export default class Player {
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly input: Input;
-  private readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   private readonly animation: PlayerAnimation;
   private readonly ground: PlayerGround;
   private readonly slide: PlayerSlide;
@@ -50,6 +49,7 @@ export default class Player {
   private yaw: number; // rad, facing after the latest fixed step
   private previousYaw: number; // rad, facing before the latest fixed step
 
+  public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
   public isMoving: boolean;
   public isSprinting: boolean;

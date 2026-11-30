@@ -34,8 +34,8 @@ export const GRASS = {
   colors: {
     dark: 0x003f0c,
     light: 0x68820e,
-    paintDark: 0x395624, // ground paint the roots and disc edge blend into
-    paintLight: 0x4d690d,
+    paintDark: 0x365224, // ground paint the roots and disc edge blend into
+    paintLight: 0x4b660d,
   },
   season: {
     height: 1.08,

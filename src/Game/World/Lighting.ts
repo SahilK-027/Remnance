@@ -2,15 +2,9 @@ import * as THREE from 'three';
 import { FOG } from '../../Config/fog';
 import { LIGHTING } from '../../Config/lighting';
 import type { DayPreset } from '../../Types/dayNight';
-import type {
-  LightingParams,
-  LightingUpdate,
-  Offset,
-} from '../../Types/lighting';
+import type { LightingParams, Offset } from '../../Types/lighting';
 
 export default class Lighting {
-  private static readonly SUN_HANDOVER = [-0.1, 0.1] as const; // sun y over which the key turns from moon to sun
-
   private readonly scene: THREE.Scene;
   private readonly groundTint: THREE.Color;
   private readonly key: THREE.DirectionalLight;
@@ -75,9 +69,8 @@ export default class Lighting {
     this.key.shadow.intensity = this.shadowStrength(current);
   }
 
-  public update(target: THREE.Vector3, sky: LightingUpdate): void {
-    this.aimKey(sky);
-    this.moveKey(target);
+  public update(target: THREE.Vector3, hour: number): void {
+    this.orbitKey(target, hour);
     this.moveSide(this.fill, target, LIGHTING.fill.offset);
     this.moveSide(this.back, target, LIGHTING.back.offset);
     this.updateHemisphere();
@@ -104,6 +97,9 @@ export default class Lighting {
   }
 
   private addToScene(): void {
+    for (const light of [this.key, this.fill, this.back, this.hemisphere]) {
+      light.layers.enableAll();
+    }
     for (const light of [this.key, this.fill, this.back]) {
       this.scene.add(light, light.target);
     }
@@ -121,30 +117,17 @@ export default class Lighting {
     );
   }
 
-  private aimKey(sky: LightingUpdate): void {
-    const [low, high] = Lighting.SUN_HANDOVER;
-    const sunShare = sky.sunVisible
-      ? THREE.MathUtils.smoothstep(sky.sunDirection.y, low, high)
-      : 0;
-    const direction = this.keyDirection
-      .copy(sky.moonDirection)
-      .lerp(sky.sunDirection, sunShare)
-      .normalize();
-    const { minElevation } = this.params.key;
-    const minY = Math.sin(minElevation);
-    if (direction.y < minY) {
-      const horizontal = Math.hypot(direction.x, direction.z) || 1;
-      const scale = Math.cos(minElevation) / horizontal;
-      direction.set(direction.x * scale, minY, direction.z * scale);
-    }
-  }
-
-  private moveKey(target: THREE.Vector3): void {
-    this.key.position
-      .copy(target)
-      .addScaledVector(this.keyDirection, this.params.key.distance);
+  private orbitKey(target: THREE.Vector3, hour: number): void {
+    const { orbitRadius, orbitHeight } = this.params.key;
+    const angle = -(hour / 24) * Math.PI * 2;
+    this.key.position.set(
+      target.x + Math.sin(angle) * orbitRadius,
+      target.y + orbitHeight,
+      target.z + Math.cos(angle) * orbitRadius,
+    );
     this.key.target.position.copy(target);
     this.key.target.updateMatrixWorld();
+    this.keyDirection.subVectors(this.key.position, target).normalize();
   }
 
   private moveSide(
@@ -171,7 +154,7 @@ export default class Lighting {
   private static defaultParams(): LightingParams {
     const { key } = LIGHTING;
     return {
-      key: { distance: key.distance, minElevation: key.minElevation },
+      key: { orbitRadius: key.orbitRadius, orbitHeight: key.orbitHeight },
       shadow: {
         bias: key.shadowBias,
         normalBias: key.shadowNormalBias,

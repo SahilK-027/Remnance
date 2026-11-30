@@ -102,7 +102,7 @@ export default class Game {
   };
 
   private render(): void {
-    this.world.prepareRender(this.renderer.instance);
+    this.world.prepareRender(this.renderer.instance, this.camera.instance);
     this.renderer.render(this.world.scene, this.camera.instance);
   }
 
@@ -125,6 +125,7 @@ export default class Game {
         this.world.load(this.assets, this.physics);
         this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
+        this.world.water?.reflection.tag(this.player.root);
         this.world.attachFog();
         this.debug?.addPlayer(this.player);
       })

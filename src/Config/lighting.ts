@@ -2,8 +2,8 @@ import type { LightingConfig } from '../Types/lighting';
 
 export const LIGHTING = {
   key: {
-    distance: 7.07, // m from the focus along the light direction
-    minElevation: 0.35, // rad, shadows never stretch past this
+    orbitRadius: 5, // m, horizontal distance from the focus; one full turn per day
+    orbitHeight: 5, // m above the focus
     shadowMapSize: 1024,
     shadowRadius: 1.2,
     shadowCameraSize: 7,
