@@ -14,6 +14,13 @@ export default class Renderer {
     this.instance.info.autoReset = false;
   }
 
+  public get context(): WebGL2RenderingContext {
+    const context = this.instance.getContext();
+    if (!(context instanceof WebGL2RenderingContext))
+      throw new Error('The renderer needs WebGL 2');
+    return context;
+  }
+
   public setAnimationLoop(callback: XRFrameRequestCallback | null): void {
     this.instance.setAnimationLoop(callback);
   }

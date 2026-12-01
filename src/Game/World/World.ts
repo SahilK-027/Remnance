@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { FLOWERS } from '../../Config/flowers';
+import { GRASS } from '../../Config/grass';
 import { GROUND_COVER } from '../../Config/groundCover';
 import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
 import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
+import type { FoliageReachConfig } from '../../Types/quality';
 import type { TimeSave } from '../../Types/save';
 import type { SeasonLook } from '../../Types/seasons';
 import type {
@@ -382,6 +384,13 @@ export default class World {
       this.calendar.season,
       this.dayNight.phase,
       this.weatherFrame.focus,
+    );
+  }
+
+  public setFoliage(reach: FoliageReachConfig): void {
+    this.grass?.setReach(reach);
+    this.groundCover?.setReachScale(
+      Math.min(1, reach.reach / GRASS.fadeRadius),
     );
   }
 

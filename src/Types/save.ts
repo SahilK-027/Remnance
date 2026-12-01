@@ -1,6 +1,13 @@
+import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RainbowSave } from './weather';
 
-export interface SettingsSave {
+export interface QualitySave {
+  readonly quality: QualityChoice;
+  readonly measuredQuality: QualityTier | null; // where Auto settled in play, null when not on Auto
+  readonly foliage: FoliageChoice;
+}
+
+export interface SettingsSave extends QualitySave {
   readonly pauseOnBlur: boolean;
 }
 

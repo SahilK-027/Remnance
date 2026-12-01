@@ -42,6 +42,7 @@ export default class GroundCover {
   private coverTime: number; // s, wrapped at WIND.timeWrap
   private forestOn: boolean;
   private deepNear: boolean;
+  private reachScale: number; // fade radius over the config one, follows the grass reach
 
   public readonly params: GroundCoverParams;
   public readonly group: THREE.Group;
@@ -66,6 +67,7 @@ export default class GroundCover {
     this.coverTime = 0;
     this.forestOn = true;
     this.deepNear = true;
+    this.reachScale = 1;
     this.applyParams();
   }
 
@@ -131,9 +133,15 @@ export default class GroundCover {
     this.applyParams();
   }
 
+  public setReachScale(scale: number): void {
+    this.reachScale = scale;
+    this.params.fadeRadius = GroundCover.baseFadeRadius() * scale;
+    this.applyParams();
+  }
+
   public resetParams(): void {
     const defaults = GroundCover.defaultParams();
-    this.params.fadeRadius = defaults.fadeRadius;
+    this.params.fadeRadius = defaults.fadeRadius * this.reachScale;
     this.params.pushRadius = defaults.pushRadius;
     for (const kind of this.kinds) {
       const target = this.params.kinds[kind.name];
@@ -345,6 +353,10 @@ export default class GroundCover {
     };
   }
 
+  private static baseFadeRadius(): number {
+    return Math.min(GROUND_COVER.fadeRadius, GROUND_COVER.tileSize * 0.48);
+  }
+
   private static defaultParams(): GroundCoverParams {
     const names = Object.keys(GROUND_COVER.kinds) as GroundCoverKindName[];
     const kinds = Object.fromEntries(
@@ -368,10 +380,7 @@ export default class GroundCover {
       }),
     ) as GroundCoverParams['kinds'];
     return {
-      fadeRadius: Math.min(
-        GROUND_COVER.fadeRadius,
-        GROUND_COVER.tileSize * 0.48,
-      ),
+      fadeRadius: GroundCover.baseFadeRadius(),
       pushRadius: GROUND_COVER.pushRadius,
       kinds,
     };

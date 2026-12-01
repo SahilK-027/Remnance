@@ -14,7 +14,7 @@ export default class Debug {
   public constructor(targets: DebugTargets) {
     this.pane = new Pane({ title: 'Debug' });
 
-    addStatsPanel(this.pane, targets.time, targets.renderer);
+    addStatsPanel(this.pane, targets.time, targets.renderer, targets.gpuTimer);
     addCorePanels(this.pane, targets);
     addWorldPanels(this.pane, targets.world);
     addPostFxPanel(this.pane, targets.postFx);

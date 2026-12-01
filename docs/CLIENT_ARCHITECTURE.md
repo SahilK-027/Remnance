@@ -9,7 +9,7 @@ src/
   index.ts          starts the game
   Game/
     Game.ts         creates everything, runs the frame loop
-    Core/           time, viewport, renderer, camera, input, physics
+    Core/           time, viewport, quality, renderer, camera, input, physics
     World/          scene content: terrain, water, grass, trees, sky, shrines
     Entities/       things that act: player, wolves, pets, bats
     Systems/        rules and modes: archery, boat, glider, inventory, region unlock

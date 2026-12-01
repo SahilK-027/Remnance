@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { START_ASSETS } from '../Config/assets';
 import { KEY_BINDINGS } from '../Config/input';
-import { QUALITY_TIERS } from '../Config/quality';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
+import GpuTimer from './Core/GpuTimer';
 import Input from './Core/Input';
 import Pause from './Core/Pause';
 import Physics from './Core/Physics/Physics';
 import Pointer from './Core/Pointer';
+import Quality from './Core/Quality';
 import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
@@ -23,11 +24,12 @@ export default class Game {
 
   private readonly time: Time;
   private readonly save: Save;
+  private readonly renderer: Renderer;
+  private readonly quality: Quality;
   private readonly viewport: Viewport;
   private readonly input: Input;
   private readonly pointer: Pointer;
   private readonly pause: Pause;
-  private readonly renderer: Renderer;
   private readonly assets: Assets;
   private readonly camera: Camera;
   private readonly physics: Physics;
@@ -37,17 +39,22 @@ export default class Game {
   private player: Player | null;
   private readonly blackout: Blackout;
   private debug: Debug | null;
+  private gpuTimer: GpuTimer | null; // debug only
   private gameDestroyed: boolean;
   private sinceTimeSave: number; // s since world time was handed to the save
 
   public constructor(canvas: HTMLCanvasElement) {
     this.time = new Time();
     this.save = new Save();
-    this.viewport = new Viewport(this.resize, QUALITY_TIERS.high);
+    this.renderer = new Renderer(canvas);
+    this.quality = new Quality(
+      this.renderer.context,
+      this.save.get('settings'),
+    );
+    this.viewport = new Viewport(this.resize, this.quality.tierConfig);
     this.input = new Input(KEY_BINDINGS);
     this.pointer = new Pointer(canvas);
     this.pause = new Pause();
-    this.renderer = new Renderer(canvas);
     this.assets = new Assets(this.renderer.instance);
     this.camera = new Camera(this.pointer);
     this.physics = new Physics();
@@ -61,12 +68,14 @@ export default class Game {
     this.player = null;
     this.blackout = new Blackout();
     this.debug = null;
+    this.gpuTimer = null;
     this.gameDestroyed = false;
     this.sinceTimeSave = 0;
     this.world.restoreTime(this.save.get('time'));
 
     this.resize();
     this.setPause();
+    this.setQuality();
     this.renderer.setAnimationLoop(this.update);
     this.setAssets();
     this.setDebug();
@@ -85,6 +94,7 @@ export default class Game {
     this.world.destroy();
     this.postFx.destroy();
     this.blackout.destroy();
+    this.gpuTimer?.destroy();
     this.physics.destroy();
     this.assets.destroy();
     this.renderer.destroy();
@@ -99,7 +109,17 @@ export default class Game {
     if (this.pause.isPaused) this.render();
   };
 
+  private readonly applyQuality = (): void => {
+    this.viewport.setDprLimit(this.quality.tierConfig);
+    this.world.setFoliage(this.quality.foliage);
+    this.save.set('settings', this.quality.snapshot);
+  };
+
   private readonly update = (timestamp: number): void => {
+    this.quality.update(
+      timestamp,
+      this.player !== null && !this.pause.isPaused && !document.hidden,
+    );
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     for (let i = 0; i < this.time.fixedSteps; i++) {
@@ -145,9 +165,11 @@ export default class Game {
   }
 
   private render(): void {
+    this.gpuTimer?.begin();
     this.renderer.beginFrame();
     this.world.prepareRender(this.renderer.instance, this.camera.instance);
     this.postFx.render(this.time.delta);
+    this.gpuTimer?.end();
   }
 
   private setPause(): void {
@@ -162,11 +184,16 @@ export default class Game {
     });
   }
 
+  private setQuality(): void {
+    this.quality.events.on('changed', this.applyQuality);
+  }
+
   private setAssets(): void {
     Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
         this.world.load(this.assets, this.physics);
+        this.world.setFoliage(this.quality.foliage);
         this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
         this.world.water?.reflection.tag(this.player.root);
@@ -201,9 +228,13 @@ export default class Game {
     const { default: Debug } = await import('./Debug/Debug');
     if (this.gameDestroyed) return;
 
+    this.gpuTimer = new GpuTimer(this.renderer.context);
     this.debug = new Debug({
       time: this.time,
       save: this.save,
+      quality: this.quality,
+      viewport: this.viewport,
+      gpuTimer: this.gpuTimer,
       input: this.input,
       pointer: this.pointer,
       pause: this.pause,

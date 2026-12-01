@@ -5,14 +5,25 @@ import { addInputPanel } from './inputPanel';
 import { addPausePanel } from './pausePanel';
 import { addPhysicsPanel } from './physicsPanel';
 import { addPointerPanel } from './pointerPanel';
+import { addQualityPanel } from './qualityPanel';
 import { addSavePanel } from './savePanel';
 
 export function addCorePanels(
   pane: FolderApi,
-  { save, input, pointer, pause, assets, physics }: DebugTargets,
+  {
+    save,
+    quality,
+    viewport,
+    input,
+    pointer,
+    pause,
+    assets,
+    physics,
+  }: DebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Core', expanded: false });
 
+  addQualityPanel(folder, quality, viewport);
   addInputPanel(folder, input);
   addPointerPanel(folder, pointer);
   addPausePanel(folder, pause);

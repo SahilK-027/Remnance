@@ -25,7 +25,7 @@ The shader wraps every blade into the 34 m square around the grass centre (`wrap
 
 The centre is Inyo plus a bias along the camera's flat forward, so blades are spent where the camera looks and the wrap seam sits behind her. The bias is 20 m in config, clamped to 0.6 × the 16 m reach, so 9.6 m. Only the bias is smoothed (60 % per 60 fps frame, frame-rate independent); Inyo's own move is applied at once. While aiming the bow (`setAiming`), the bias shrinks to 0.6 and eases over 0.35 s.
 
-Visible grass is a disc of 16 m around the centre; blades fade to nothing from 9.6 to 16 m.
+Visible grass is a disc of 16 m around the centre; blades fade to nothing from 9.6 to 16 m. The quality tier changes the disc, LOD distance and tile size ([QUALITY.md](QUALITY.md)); these numbers are the far reach.
 
 ## 3. The blade pass
 

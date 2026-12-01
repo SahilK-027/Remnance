@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
+import { FOLIAGE_REACHES } from '../../../Config/quality';
 import type {
   GrassChunk,
   GrassParams,
   GrassSetup,
   GrassUniforms,
 } from '../../../Types/grass';
+import type { FoliageReachConfig } from '../../../Types/quality';
 import type { GrassPaint, SeasonGrassConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import { frameShare } from '../../Utils/smoothing';
@@ -40,12 +42,14 @@ export default class Grass {
   private springPickTimer: number;
   private hasFocus: boolean;
   private aiming: boolean;
+  private reach: FoliageReachConfig;
 
   public readonly params: GrassParams;
   public readonly group: THREE.Group;
 
   public constructor(setup: GrassSetup) {
     this.params = Grass.defaultParams();
+    this.reach = FOLIAGE_REACHES.far;
     this.grassMaterial = new GrassMaterial(setup, this.params);
     this.group = new THREE.Group();
     this.blades = this.createBlades();
@@ -105,6 +109,12 @@ export default class Grass {
     this.springPickTimer = 0;
   }
 
+  public setReach(reach: FoliageReachConfig): void {
+    this.reach = reach;
+    this.applyReach();
+    this.applyParams();
+  }
+
   public applyParams(): void {
     const params = this.params;
     params.fadeRadius = Math.min(params.fadeRadius, params.tileSize * 0.48);
@@ -142,6 +152,7 @@ export default class Grass {
     colors.light.copy(defaults.colors.light);
     colors.paintDark.copy(defaults.colors.paintDark);
     colors.paintLight.copy(defaults.colors.paintLight);
+    this.applyReach();
     this.applyParams();
   }
 
@@ -398,6 +409,14 @@ export default class Grass {
       }
       visible[k] = chunk;
     }
+  }
+
+  private applyReach(): void {
+    const { params, reach } = this;
+    params.tileSize = GRASS.tileSize * reach.tileScale;
+    params.fadeRadius = reach.reach;
+    params.lodDistance = reach.lodDistance;
+    params.forwardBias = GRASS.forwardBias;
   }
 
   private static wrapIntervals(
