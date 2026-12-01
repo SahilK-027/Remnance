@@ -108,4 +108,14 @@ export type PlayerClip =
   | 'jumpMoving'
   | 'falling'
   | 'slipping'
-  | 'swim';
+  | 'swim'
+  | 'arrowIdle'
+  | 'arrowWalk'
+  | 'arrowRun'
+  | 'arrowDraw'
+  | 'arrowRecoil'
+  | 'arrowAimIdle'
+  | 'arrowAimForward'
+  | 'arrowAimBackward'
+  | 'arrowAimLeft'
+  | 'arrowAimRight';

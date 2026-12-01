@@ -13,10 +13,22 @@ export default class PlayerAnimation {
     falling: 'falling',
     slipping: 'slipping',
     swim: 'swim',
+    arrowIdle: 'arrow_idle',
+    arrowWalk: 'arrow_walk',
+    arrowRun: 'arrow_run',
+    arrowDraw: 'arrow_draw',
+    arrowRecoil: 'arrow_aim_recoil',
+    arrowAimIdle: 'arrow_aim_idle',
+    arrowAimForward: 'arrow_aim_walk_forward',
+    arrowAimBackward: 'arrow_aim_walk_back',
+    arrowAimLeft: 'arrow_aim_walk_left',
+    arrowAimRight: 'arrow_aim_walk_right',
   } as const satisfies Record<PlayerClip, string>;
   private static readonly ONE_SHOTS: ReadonlySet<PlayerClip> = new Set([
     'jumpInPlace',
     'jumpMoving',
+    'arrowDraw',
+    'arrowRecoil',
   ]);
 
   private readonly mixer: THREE.AnimationMixer;

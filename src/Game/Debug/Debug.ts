@@ -2,9 +2,11 @@ import './debug.scss';
 import { Pane } from 'tweakpane';
 import type { DebugTargets } from '../../Types/debug';
 import type Player from '../Entities/Player/Player';
+import type Archery from '../Systems/Archery/Archery';
 import { addCorePanels } from './Panels/Core/corePanels';
 import { addEntitiesPanels } from './Panels/Entities/entitiesPanels';
 import { addPostFxPanel } from './Panels/PostFx/postFxPanel';
+import { addSystemsPanels } from './Panels/Systems/systemsPanels';
 import { addStatsPanel } from './Panels/statsPanel';
 import { addWorldPanels } from './Panels/World/worldPanels';
 
@@ -20,8 +22,9 @@ export default class Debug {
     addPostFxPanel(this.pane, targets.postFx);
   }
 
-  public addPlayer(player: Player): void {
+  public addPlayer(player: Player, archery: Archery): void {
     addEntitiesPanels(this.pane, player);
+    addSystemsPanels(this.pane, archery);
   }
 
   public destroy(): void {

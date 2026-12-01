@@ -18,6 +18,7 @@ export function collectMeshes(model: GLTF, skip?: RegExp): THREE.Mesh[] {
 export function mergeCentered(
   meshes: readonly THREE.Mesh[],
   materialIndices: readonly number[],
+  shift?: THREE.Vector3,
 ): THREE.BufferGeometry {
   const parts = meshes.map((mesh) => preparePart(mesh));
   if (!parts.every((part) => part.hasAttribute('uv'))) {
@@ -33,6 +34,7 @@ export function mergeCentered(
   const center = new THREE.Vector3();
   merged.boundingBox?.getCenter(center);
   merged.translate(0, -center.y, 0);
+  shift?.set(0, -center.y, 0);
   merged.computeBoundingBox();
   return merged;
 }

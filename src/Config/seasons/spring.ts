@@ -140,7 +140,7 @@ export const SPRING = {
     underwaterShallowColor: 0x107570,
     underwaterDeepColor: 0x082739,
   },
-  water: { color: 0x1e90ff, opacity: 0.1 },
+  water: { surfaceColor: 0x1e90ff, opacity: 0.1 },
   bush: { shadowColor: 0x011c01, midColor: 0x254207, highlightColor: 0x47660a },
   mist: {
     night: { enabled: true, opacity: 0.18, maxCount: 80, radius: 58 },

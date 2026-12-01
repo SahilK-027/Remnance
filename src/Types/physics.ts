@@ -19,8 +19,14 @@ export interface ColliderStreamingConfig {
   readonly unloadMargin: number;
 }
 
+export interface CollisionGroupsConfig {
+  readonly trees: number;
+  readonly skipTrees: number;
+}
+
 export interface PhysicsConfig {
   readonly gravity: number;
+  readonly groups: CollisionGroupsConfig;
   readonly colliderView: ColliderViewConfig;
   readonly colliderStreaming: ColliderStreamingConfig;
   readonly terrainPatch: TerrainPatchConfig;

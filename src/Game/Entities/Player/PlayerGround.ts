@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PLAYER } from '../../../Config/player';
 import type { RayHit } from '../../../Types/physics';
-import type Physics from '../../Core/Physics/Physics';
+import Physics from '../../Core/Physics/Physics';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class PlayerGround {
@@ -25,13 +25,7 @@ export default class PlayerGround {
     this.physics = physics;
     this.heightField = heightField;
     this.centre = new THREE.Vector3();
-    this.hit = {
-      hit: false,
-      distance: 0,
-      point: new THREE.Vector3(),
-      normal: new THREE.Vector3(),
-      colliderHandle: null,
-    };
+    this.hit = Physics.createRayHit();
     this.fallSteps = 0;
     this.distance = Number.POSITIVE_INFINITY;
     this.verticalSpeed = 0;

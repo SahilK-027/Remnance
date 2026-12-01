@@ -140,7 +140,7 @@ export const AUTUMN = {
     underwaterShallowColor: 0x107570,
     underwaterDeepColor: 0x082739,
   },
-  water: { color: 0x1e90ff, opacity: 0.1 },
+  water: { surfaceColor: 0x1e90ff, opacity: 0.1 },
   bush: { shadowColor: 0xd0701f, midColor: 0xa8481a, highlightColor: 0x84301a },
   mist: {
     night: { enabled: true, opacity: 0.14, maxCount: 55, radius: 58 },

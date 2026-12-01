@@ -1,4 +1,5 @@
 import './blackout.scss';
+import { elementFromTemplate } from '../../Utils/template';
 import template from './blackout.html?raw';
 
 export default class Blackout {
@@ -6,7 +7,7 @@ export default class Blackout {
   private darkness: number;
 
   public constructor() {
-    this.element = Blackout.createElement();
+    this.element = elementFromTemplate(template, 'Blackout');
     this.darkness = 0;
     document.body.appendChild(this.element);
   }
@@ -19,15 +20,5 @@ export default class Blackout {
 
   public destroy(): void {
     this.element.remove();
-  }
-
-  private static createElement(): HTMLElement {
-    const host = document.createElement('template');
-    host.innerHTML = template.trim();
-    const element = host.content.firstElementChild;
-    if (!(element instanceof HTMLElement)) {
-      throw new Error('Blackout template has no element');
-    }
-    return element;
   }
 }

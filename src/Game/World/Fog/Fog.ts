@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ARCHERY } from '../../../Config/archery';
 import { FOG } from '../../../Config/fog';
 import { TERRAIN } from '../../../Config/terrain';
 import fogCommon from '../../../Shaders/Fog/fogCommon.glsl';
@@ -15,6 +16,7 @@ export default class Fog {
   private static readonly ATTACHED = new WeakSet<THREE.Material>();
   private static readonly WHITE = new THREE.Color(1, 1, 1);
   private static readonly RING_SAMPLES = 8;
+  private static readonly MAX_POISON_ZONES = 4; // matches MAX_POISON_ZONES in fogParsFragment.glsl
   private static installed = false;
 
   private readonly glowTarget: THREE.Color;
@@ -33,6 +35,8 @@ export default class Fog {
   public readonly fog: THREE.Fog;
   public readonly uniforms: FogUniforms;
   public readonly override: FogOverride; // debug: when enabled, wins over the day/night preset
+  public readonly poisonCenters: THREE.Vector4[]; // xyz centre, w radius in m
+  public readonly poisonStrengths: Float32Array;
   public interior: number; // 0 outside deep woods, eases to 1 in their heart
   public canopy: number;
 
@@ -54,6 +58,11 @@ export default class Fog {
     this.interior = 0;
     this.canopy = 0;
     this.canopyTime = 0;
+    this.poisonCenters = Array.from(
+      { length: Fog.MAX_POISON_ZONES },
+      () => new THREE.Vector4(),
+    );
+    this.poisonStrengths = new Float32Array(Fog.MAX_POISON_ZONES);
     this.uniforms = {
       fogScatterDensity: { value: 0 },
       fogExtinctionDensity: { value: 0 },
@@ -87,7 +96,15 @@ export default class Fog {
       uCanopyDim: { value: 1 },
       uCanopyFleckScale: { value: FOG.canopy.fleckScale },
       uCanopyTime: { value: 0 },
+      uPoisonZoneCount: { value: 0 },
+      uPoisonZones: { value: this.poisonCenters },
+      uPoisonZoneStrength: { value: this.poisonStrengths },
+      uPoisonTint: { value: new THREE.Color(ARCHERY.vfx.poisonTintColor) },
     };
+  }
+
+  public setPoisonZoneCount(count: number): void {
+    this.setUniform('uPoisonZoneCount', count);
   }
 
   public setForestCover(texture: THREE.Texture): void {

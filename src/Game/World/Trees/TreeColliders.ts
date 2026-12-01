@@ -123,6 +123,7 @@ export default class TreeColliders {
         halfWidth,
       )
         .setTranslation(x, groundY + halfHeight, z)
+        .setCollisionGroups(PHYSICS.groups.trees)
         .setFriction(friction)
         .setRestitution(restitution);
       colliders.push(world.createCollider(description));

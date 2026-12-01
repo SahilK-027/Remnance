@@ -7,4 +7,6 @@ export const KEY_BINDINGS = {
   right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
+  archery: ['KeyB'],
+  aim: ['KeyQ'],
 } as const satisfies KeyBindings;

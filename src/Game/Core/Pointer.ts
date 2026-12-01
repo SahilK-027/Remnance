@@ -4,6 +4,7 @@ export default class Pointer {
   private static readonly BUTTON_BITS = { left: 1, right: 2, middle: 4 }; // bits of PointerEvent.buttons
   private static readonly WHEEL_MODE_SCALE = [1, 16, 100]; // px per deltaMode unit
   private static readonly PINCH_SCALE = 10; // trackpad pinch is ctrl+wheel
+  private static readonly CLICK_SLOP = 6; // px a press may travel and still count as a click
 
   private readonly element: HTMLElement;
   private buttons: number; // buttons held now, as bits
@@ -12,6 +13,8 @@ export default class Pointer {
   private dragXValue: number; // px dragged since the last drawn frame
   private dragYValue: number; // px dragged since the last drawn frame
   private wheelValue: number; // px scrolled since the last drawn frame
+  private clicked: number; // mouse buttons pressed and let go without dragging since the last drawn frame, as bits
+  private pressTravel: number; // px moved since the last press
 
   public constructor(element: HTMLElement) {
     this.element = element;
@@ -21,6 +24,8 @@ export default class Pointer {
     this.dragXValue = 0;
     this.dragYValue = 0;
     this.wheelValue = 0;
+    this.clicked = 0;
+    this.pressTravel = 0;
 
     this.setListeners();
   }
@@ -41,8 +46,13 @@ export default class Pointer {
     return (this.buttons & Pointer.BUTTON_BITS[button]) !== 0;
   }
 
+  public wasClicked(button: PointerButton): boolean {
+    return (this.clicked & Pointer.BUTTON_BITS[button]) !== 0;
+  }
+
   public clear(): void {
     this.dragXValue = this.dragYValue = this.wheelValue = 0;
+    this.clicked = 0;
   }
 
   public destroy(): void {
@@ -72,6 +82,7 @@ export default class Pointer {
 
     this.element.setPointerCapture(event.pointerId);
     this.buttons = event.buttons;
+    this.pressTravel = 0;
     this.lastX = event.clientX;
     this.lastY = event.clientY;
   };
@@ -82,12 +93,23 @@ export default class Pointer {
     this.buttons = event.buttons;
     this.dragXValue += event.clientX - this.lastX;
     this.dragYValue += event.clientY - this.lastY;
+    this.pressTravel += Math.hypot(
+      event.clientX - this.lastX,
+      event.clientY - this.lastY,
+    );
     this.lastX = event.clientX;
     this.lastY = event.clientY;
   };
 
   private readonly handleUp = (event: PointerEvent): void => {
-    if (event.isPrimary) this.buttons = event.buttons;
+    if (!event.isPrimary) return;
+    if (
+      event.pointerType !== 'touch' &&
+      this.pressTravel <= Pointer.CLICK_SLOP
+    ) {
+      this.clicked |= this.buttons & ~event.buttons;
+    }
+    this.buttons = event.buttons;
   };
 
   private readonly handleWheel = (event: WheelEvent): void => {

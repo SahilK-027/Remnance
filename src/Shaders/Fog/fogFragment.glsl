@@ -1,5 +1,19 @@
 #ifdef USE_FOG
 {
+  if (uPoisonZoneCount > 0) {
+    float poison = 0.0;
+    for (int i = 0; i < MAX_POISON_ZONES; i++) {
+      if (i >= uPoisonZoneCount) break;
+      vec4 zone = uPoisonZones[i];
+      float distanceToZone = distance(vFogWorldPosition, zone.xyz);
+      poison = max(poison, uPoisonZoneStrength[i] * (1.0 - smoothstep(zone.w * 0.3, zone.w, distanceToZone)));
+    }
+    if (poison > 0.001) {
+      float poisonLuminance = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, uPoisonTint * (poisonLuminance + 0.12), poison);
+    }
+  }
+
   if (uCanopyAmount > 0.001) {
     vec4 cover = texture2D(uCanopyTex, vFogWorldPosition.xz / (uCanopyHalf * 2.0) + 0.5);
     float roof = smoothstep(0.2, 0.65, cover.b) * smoothstep(0.25, 0.7, cover.r) * uCanopyAmount;

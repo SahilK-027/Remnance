@@ -66,6 +66,10 @@ export default class WindLines {
     );
   }
 
+  public get wetness(): number {
+    return THREE.MathUtils.clamp(Math.max(this.rain, this.snow * 0.6), 0, 1);
+  }
+
   public setWeather(rain: number, snow: number): void {
     this.rain = THREE.MathUtils.clamp(rain, 0, 1);
     this.snow = THREE.MathUtils.clamp(snow, 0, 1);
@@ -183,7 +187,7 @@ export default class WindLines {
     for (const line of this.pool) {
       if (line.available) continue;
       if (!tinted) {
-        this.airTint.update(preset, this.wetness());
+        this.airTint.update(preset, this.wetness);
         const night = 1 - this.airTint.day;
         envMix = THREE.MathUtils.lerp(config.envMix, config.envMixNight, night);
         airScale = Math.max(this.airTint.opacity, config.nightOpacity * night);
@@ -275,10 +279,6 @@ export default class WindLines {
     const winter =
       this.wind.season === 'winter' ? WIND_LINES.winterRoughness : 0;
     return THREE.MathUtils.clamp(Math.max(this.rain, this.snow, winter), 0, 1);
-  }
-
-  private wetness(): number {
-    return THREE.MathUtils.clamp(Math.max(this.rain, this.snow * 0.6), 0, 1);
   }
 
   private resize(size: number): void {

@@ -4,7 +4,9 @@ export type Action =
   | 'left'
   | 'right'
   | 'sprint'
-  | 'jump';
+  | 'jump'
+  | 'archery'
+  | 'aim';
 
 export type KeyBindings = Readonly<Record<Action, readonly string[]>>;
 

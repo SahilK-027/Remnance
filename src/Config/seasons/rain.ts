@@ -140,7 +140,7 @@ export const RAIN = {
     underwaterShallowColor: 0x184e6e,
     underwaterDeepColor: 0x0a2a4a,
   },
-  water: { color: 0x184e6e, opacity: 0.18 },
+  water: { surfaceColor: 0x184e6e, opacity: 0.18 },
   bush: { shadowColor: 0x0f2417, midColor: 0x2a4220, highlightColor: 0x52693a },
   mist: {
     night: { enabled: true, opacity: 0.26, maxCount: 64, radius: 75 },

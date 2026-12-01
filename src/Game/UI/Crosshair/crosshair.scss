@@ -1,0 +1,52 @@
+$spoke-length: 12px;
+$spoke-gap: 8px; // from the centre to the spoke's inner end
+$spoke-width: 2px;
+$color: rgba(255, 255, 255, 0.95);
+$shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+
+.crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+
+  &.visible {
+    opacity: 1;
+  }
+}
+
+.crosshair-spoke {
+  position: absolute;
+  left: -$spoke-width * 0.5;
+  bottom: $spoke-gap;
+  width: $spoke-width;
+  height: $spoke-length;
+  border-radius: 1px;
+  background: $color;
+  box-shadow: $shadow;
+  transform-origin: 50% calc(100% + #{$spoke-gap});
+
+  &:nth-child(2) {
+    transform: rotate(120deg);
+  }
+
+  &:nth-child(3) {
+    transform: rotate(240deg);
+  }
+}
+
+.crosshair-dot {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: $color;
+  box-shadow: $shadow;
+}

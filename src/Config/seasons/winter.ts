@@ -132,7 +132,7 @@ export const WINTER = {
     underwaterShallowColor: 0xcae4ff,
     underwaterDeepColor: 0x112f4c,
   },
-  water: { color: 0x65c8ef, opacity: 0.5 },
+  water: { surfaceColor: 0x65c8ef, opacity: 0.5 },
   bush: { shadowColor: 0x56654f, midColor: 0x95a58f, highlightColor: 0xdbe4d6 },
   mist: {
     night: { enabled: true, opacity: 0.14, maxCount: 78, radius: 70 },

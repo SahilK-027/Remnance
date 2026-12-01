@@ -26,6 +26,7 @@ export default class TreeModel {
   public readonly materials: THREE.MeshLambertMaterial[];
   public readonly halfHeight: number; // m at scale 1
   public readonly radius: number; // m at scale 1, widest horizontal half size
+  public readonly shift: THREE.Vector3; // added to the source model to centre it
 
   public constructor(
     { model, textures, leafEmitter }: TreeModelSetup,
@@ -41,7 +42,8 @@ export default class TreeModel {
       leafEmitter ? TreeModel.LEAF_EMITTER_NAME : undefined,
     );
     const { sources, indices } = TreeModel.groupMaterials(meshes);
-    this.geometry = mergeCentered(meshes, indices);
+    this.shift = new THREE.Vector3();
+    this.geometry = mergeCentered(meshes, indices, this.shift);
 
     const size = new THREE.Vector3();
     this.geometry.boundingBox?.getSize(size);

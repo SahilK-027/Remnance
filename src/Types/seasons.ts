@@ -55,7 +55,7 @@ export interface SeasonTerrainConfig {
 }
 
 export interface SeasonWaterConfig {
-  readonly color: number;
+  readonly surfaceColor: number;
   readonly opacity: number;
 }
 

@@ -1,0 +1,755 @@
+import * as THREE from 'three';
+import { ARCHERY } from '../../../Config/archery';
+import emberFragmentShader from '../../../Shaders/Archery/ember.frag';
+import emberVertexShader from '../../../Shaders/Archery/ember.vert';
+import particleFragmentShader from '../../../Shaders/Archery/particle.frag';
+import particleVertexShader from '../../../Shaders/Archery/particle.vert';
+import ringFragmentShader from '../../../Shaders/Archery/ring.frag';
+import ringVertexShader from '../../../Shaders/Archery/ring.vert';
+import skullFragmentShader from '../../../Shaders/Archery/skull.frag';
+import skullVertexShader from '../../../Shaders/Archery/skull.vert';
+import sparkleFragmentShader from '../../../Shaders/Archery/sparkle.frag';
+import sparkleVertexShader from '../../../Shaders/Archery/sparkle.vert';
+import zapFragmentShader from '../../../Shaders/Archery/zap.frag';
+import zapVertexShader from '../../../Shaders/Archery/zap.vert';
+import type { ArrowKind } from '../../../Types/archery';
+import { randomConeDirection } from '../../Utils/random';
+import FireBlasts from './FireBlasts';
+import ImpactCracks from './ImpactCracks';
+import ParticlePool from './ParticlePool';
+
+interface Burst {
+  readonly count: number;
+  readonly color: number;
+  readonly speed: number; // m/s
+  readonly spread: number; // 0 along the direction, 1 any direction
+  readonly life: number; // s
+  readonly size: number;
+  readonly gravity: number; // m/s², negative rises
+  readonly colorJitter?: number;
+}
+
+interface Spray {
+  readonly count: number;
+  readonly speed: number; // m/s
+  readonly spread: number;
+  readonly life: number; // s
+  readonly size: number;
+}
+
+interface SprayPool {
+  readonly pool: ParticlePool;
+  readonly positions: Float32Array;
+  readonly velocities: Float32Array;
+  readonly births: Float32Array;
+  readonly lives: Float32Array;
+  readonly sizes: Float32Array;
+  readonly seeds: Float32Array | null;
+  readonly speedMin: number; // share of the burst speed
+  readonly speedRange: number;
+}
+
+interface PoisonZone {
+  readonly center: THREE.Vector3;
+  active: boolean;
+  elapsed: number; // s
+}
+
+interface Ring {
+  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  active: boolean;
+  elapsed: number; // s
+  duration: number; // s
+  size: number; // m
+}
+
+export default class ArrowVfx {
+  private static readonly COLOR_JITTER = 0.15;
+  private static readonly RING_LIFT = 0.02; // m off the surface
+  private static readonly RING_START_SCALE = 0.2;
+  private static readonly DUST_SPREAD = 0.85;
+  private static readonly DUST_GRAVITY = 6; // m/s²
+  private static readonly BUBBLE_SPREAD = 0.5;
+  private static readonly BUBBLE_GRAVITY = -1.2; // m/s², bubbles speed up as they rise
+  private static readonly SPLASH_SPREAD = 0.45;
+  private static readonly CROWN_SPREAD = 0.2;
+  private static readonly CROWN_SHARE = 0.4;
+  private static readonly CROWN_SPEED = 1.5;
+  private static readonly CROWN_LIFE = 0.7;
+  private static readonly CROWN_SIZE = 0.7;
+  private static readonly WATER_GRAVITY = 9.8; // m/s²
+  private static readonly SMOKE_COLOR = 0x5a5450;
+  private static readonly BLAST_SMOKE_COLOR = 0x4c4642;
+  private static readonly FIRE_RING_COLOR = 0xff5a12;
+  private static readonly LIGHTNING_RING_COLOR = 0x3fc8ff;
+  private static readonly POISON_FADE_IN = 0.15; // of the pool duration
+  private static readonly POISON_FADE_OUT = 0.3; // of the pool duration
+  private static readonly MAX_POISON_ZONES = 4; // matches MAX_POISON_ZONES in the fog shader
+  private static readonly UP = new THREE.Vector3(0, 1, 0);
+  private static readonly PLANE_NORMAL = new THREE.Vector3(0, 0, 1);
+
+  private readonly root: THREE.Group;
+  private readonly particles: ParticlePool;
+  private readonly positions: Float32Array;
+  private readonly velocities: Float32Array;
+  private readonly colors: Float32Array;
+  private readonly births: Float32Array;
+  private readonly lives: Float32Array;
+  private readonly sizes: Float32Array;
+  private readonly gravities: Float32Array;
+  private readonly ringGeometry: THREE.PlaneGeometry;
+  private readonly rings: Ring[];
+  private readonly embers: SprayPool;
+  private readonly sparkles: SprayPool;
+  private readonly zaps: SprayPool;
+  private readonly skulls: SprayPool;
+  private readonly blasts: FireBlasts;
+  private readonly cracks: ImpactCracks;
+  private readonly poisonZones: PoisonZone[];
+  private readonly wakePoint: THREE.Vector3;
+  private readonly color: THREE.Color;
+  private readonly direction: THREE.Vector3;
+  private readonly cone: THREE.Vector3;
+  private readonly quaternion: THREE.Quaternion;
+  private time: number; // s, drives the particle shader
+
+  public constructor(scene: THREE.Scene, skullTexture: THREE.Texture) {
+    this.root = new THREE.Group();
+    this.root.name = 'ArrowVfx';
+    scene.add(this.root);
+    this.particles = new ParticlePool(
+      this.root,
+      ARCHERY.vfx.maxParticles,
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: particleVertexShader,
+        fragmentShader: particleFragmentShader,
+        transparent: true,
+        depthWrite: false,
+      }),
+      { aColor: 3, aGravity: 1 },
+    );
+    this.positions = this.particles.array('position');
+    this.velocities = this.particles.array('aVelocity');
+    this.colors = this.particles.array('aColor');
+    this.births = this.particles.array('aBirth');
+    this.lives = this.particles.array('aLife');
+    this.sizes = this.particles.array('aSize');
+    this.gravities = this.particles.array('aGravity');
+    this.ringGeometry = new THREE.PlaneGeometry(1, 1);
+    this.rings = [];
+    this.color = new THREE.Color();
+    this.direction = new THREE.Vector3();
+    this.cone = new THREE.Vector3();
+    this.quaternion = new THREE.Quaternion();
+    this.time = 0;
+    this.wakePoint = new THREE.Vector3();
+
+    this.setRings();
+    const config = ARCHERY.vfx;
+    this.embers = this.createSprayPool(
+      config.maxEmbers,
+      ArrowVfx.additiveMaterial(emberVertexShader, emberFragmentShader, {
+        uGravity: { value: config.emberGravity },
+      }),
+      false,
+      0.35,
+      0.9,
+    );
+    this.sparkles = this.createSprayPool(
+      config.maxSparkles,
+      ArrowVfx.additiveMaterial(sparkleVertexShader, sparkleFragmentShader, {
+        uColor: { value: new THREE.Color(config.sparkleColor) },
+      }),
+      true,
+      1,
+      0,
+    );
+    this.zaps = this.createSprayPool(
+      config.maxZaps,
+      ArrowVfx.additiveMaterial(zapVertexShader, zapFragmentShader, {
+        uColor: { value: new THREE.Color(config.zapColor) },
+      }),
+      true,
+      0.4,
+      0.9,
+    );
+    this.skulls = this.createSprayPool(
+      config.maxSkulls,
+      ArrowVfx.additiveMaterial(skullVertexShader, skullFragmentShader, {
+        uMap: { value: skullTexture },
+        uColor: { value: new THREE.Color(config.poisonColor) },
+        uCoreColor: { value: new THREE.Color(config.poisonCoreColor) },
+      }),
+      true,
+      1,
+      0,
+      999,
+    );
+    this.blasts = new FireBlasts(this.root, config.blastPoolSize);
+    this.cracks = new ImpactCracks(this.root, config.crackPoolSize);
+    this.poisonZones = Array.from(
+      { length: ArrowVfx.MAX_POISON_ZONES },
+      () => ({
+        center: new THREE.Vector3(),
+        active: false,
+        elapsed: 0,
+      }),
+    );
+  }
+
+  public shedWake(
+    kind: ArrowKind,
+    start: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    carry: number,
+  ): number {
+    const rates = ARCHERY.wakes[kind];
+    const total =
+      rates.sparkles +
+      rates.zaps +
+      rates.embers +
+      rates.smoke +
+      rates.drips +
+      rates.fumes;
+    if (total <= 0) return 0;
+    let owed = carry + length * total;
+    while (owed >= 1) {
+      owed -= 1;
+      const point = this.wakePoint
+        .copy(start)
+        .addScaledVector(direction, Math.random() * length);
+      let roll = Math.random() * total;
+      if ((roll -= rates.sparkles) < 0) this.emitSparkle(point, direction);
+      else if ((roll -= rates.zaps) < 0) this.emitZap(point, direction);
+      else if ((roll -= rates.embers) < 0) this.emitEmber(point, direction);
+      else if ((roll -= rates.smoke) < 0) this.emitSmoke(point);
+      else if (roll < rates.drips) this.emitDrip(point, direction);
+      else this.emitFume(point);
+    }
+    return owed;
+  }
+
+  public writePoisonZones(
+    centers: readonly THREE.Vector4[],
+    strengths: Float32Array,
+  ): number {
+    const config = ARCHERY.vfx;
+    let count = 0;
+    for (const zone of this.poisonZones) {
+      if (!zone.active) continue;
+      const center = centers[count];
+      if (!center) break;
+      const progress = zone.elapsed / config.poisonPoolDuration;
+      center.set(
+        zone.center.x,
+        zone.center.y,
+        zone.center.z,
+        config.poisonTintRadius,
+      );
+      strengths[count] =
+        config.poisonTintStrength *
+        Math.min(1, progress / ArrowVfx.POISON_FADE_IN) *
+        Math.min(1, (1 - progress) / ArrowVfx.POISON_FADE_OUT);
+      count++;
+    }
+    return count;
+  }
+
+  public spawnImpact(
+    point: THREE.Vector3,
+    normal: THREE.Vector3,
+    underwater: boolean,
+    kind: ArrowKind,
+  ): void {
+    const config = ARCHERY.vfx;
+    if (underwater) {
+      this.burst(point, ArrowVfx.UP, {
+        count: config.bubbleCount,
+        color: config.bubbleColor,
+        speed: config.bubbleSpeed,
+        spread: ArrowVfx.BUBBLE_SPREAD,
+        life: config.bubbleLife,
+        size: config.bubbleSize,
+        gravity: ArrowVfx.BUBBLE_GRAVITY,
+      });
+      return;
+    }
+
+    const direction = this.direction.copy(normal).normalize();
+    this.burst(point, direction, {
+      count: config.impactCount,
+      color: config.impactColor,
+      speed: config.impactSpeed,
+      spread: ArrowVfx.DUST_SPREAD,
+      life: config.impactLife,
+      size: config.impactSize,
+      gravity: ArrowVfx.DUST_GRAVITY,
+    });
+    if (kind === 'fire') this.fireImpact(point, direction);
+    else if (kind === 'lightning') this.lightningImpact(point, direction);
+    else if (kind === 'poison') this.poisonImpact(point);
+    else {
+      this.ring(
+        point,
+        direction,
+        config.impactRingColor,
+        config.impactRingDuration * 0.8,
+        config.impactRingSize * 0.8,
+        config.impactRingOpacity * 0.5,
+      );
+    }
+  }
+
+  public spawnSplash(point: THREE.Vector3): void {
+    const config = ARCHERY.vfx;
+    this.burst(point, ArrowVfx.UP, {
+      count: config.splashCount,
+      color: config.splashColor,
+      speed: config.splashSpeed,
+      spread: ArrowVfx.SPLASH_SPREAD,
+      life: config.splashLife,
+      size: config.splashSize,
+      gravity: ArrowVfx.WATER_GRAVITY,
+    });
+    this.burst(point, ArrowVfx.UP, {
+      count: Math.ceil(config.splashCount * ArrowVfx.CROWN_SHARE),
+      color: 0xffffff,
+      speed: config.splashSpeed * ArrowVfx.CROWN_SPEED,
+      spread: ArrowVfx.CROWN_SPREAD,
+      life: config.splashLife * ArrowVfx.CROWN_LIFE,
+      size: config.splashSize * ArrowVfx.CROWN_SIZE,
+      gravity: ArrowVfx.WATER_GRAVITY,
+    });
+    this.ring(
+      point,
+      ArrowVfx.UP,
+      config.splashRingColor,
+      config.splashRingDuration,
+      config.splashRingSize,
+      config.splashRingOpacity,
+    );
+  }
+
+  public clear(): void {
+    this.particles.clear();
+    for (const spray of [this.embers, this.sparkles, this.zaps, this.skulls]) {
+      spray.pool.clear();
+    }
+    this.blasts.clear();
+    this.cracks.clear();
+    for (const zone of this.poisonZones) zone.active = false;
+    for (const ring of this.rings) {
+      ring.active = false;
+      ring.mesh.visible = false;
+    }
+  }
+
+  public update(delta: number): void {
+    this.time += delta;
+    this.particles.setTime(this.time);
+    this.embers.pool.setTime(this.time);
+    this.sparkles.pool.setTime(this.time);
+    this.zaps.pool.setTime(this.time);
+    this.skulls.pool.setTime(this.time);
+    this.blasts.update(delta);
+    this.cracks.update(delta);
+    for (const zone of this.poisonZones) {
+      if (!zone.active) continue;
+      zone.elapsed += delta;
+      if (zone.elapsed >= ARCHERY.vfx.poisonPoolDuration) zone.active = false;
+    }
+
+    for (const ring of this.rings) {
+      if (!ring.active) continue;
+      ring.elapsed += delta;
+      const progress = ring.elapsed / ring.duration;
+      if (progress >= 1) {
+        ring.active = false;
+        ring.mesh.visible = false;
+        continue;
+      }
+      const uniform = ring.mesh.material.uniforms.uProgress;
+      if (uniform) uniform.value = progress;
+      const eased = 1 - (1 - progress) * (1 - progress);
+      ring.mesh.scale.setScalar(
+        ring.size *
+          (ArrowVfx.RING_START_SCALE + (1 - ArrowVfx.RING_START_SCALE) * eased),
+      );
+    }
+  }
+
+  public destroy(): void {
+    this.particles.destroy();
+    for (const spray of [this.embers, this.sparkles, this.zaps, this.skulls]) {
+      spray.pool.destroy();
+    }
+    this.blasts.destroy();
+    this.cracks.destroy();
+    for (const ring of this.rings) ring.mesh.material.dispose();
+    this.ringGeometry.dispose();
+    this.root.removeFromParent();
+  }
+
+  private fireImpact(point: THREE.Vector3, normal: THREE.Vector3): void {
+    const config = ARCHERY.vfx;
+    this.blasts.spawn(point, normal);
+    this.spray(this.embers, point, normal, {
+      count: config.emberCount * 2,
+      speed: config.emberSpeed * 3,
+      spread: 0.95,
+      life: config.emberLife * 0.7,
+      size: config.emberSize,
+    });
+    this.spray(this.embers, point, normal, {
+      count: config.emberCount * 2,
+      speed: config.emberSpeed * 1.2,
+      spread: 0.7,
+      life: config.emberLife * 1.6,
+      size: config.emberSize * 1.3,
+    });
+    this.burst(point, ArrowVfx.UP, {
+      count: 16,
+      color: ArrowVfx.BLAST_SMOKE_COLOR,
+      speed: 1.1,
+      spread: 0.8,
+      life: 1.8,
+      size: 0.7,
+      gravity: -0.9,
+      colorJitter: 0.3,
+    });
+    this.ring(
+      point,
+      normal,
+      ArrowVfx.FIRE_RING_COLOR,
+      config.impactRingDuration * 1.2,
+      config.impactRingSize * 1.8,
+      0.75,
+    );
+  }
+
+  private lightningImpact(point: THREE.Vector3, normal: THREE.Vector3): void {
+    const config = ARCHERY.vfx;
+    this.cracks.spawn(point, normal);
+    this.spray(this.zaps, point, normal, {
+      count: config.emberCount,
+      speed: config.emberSpeed * 0.8,
+      spread: 0.85,
+      life: 0.5,
+      size: 0.6,
+    });
+    this.ring(
+      point,
+      normal,
+      0xffffff,
+      config.impactRingDuration * 0.8,
+      config.impactRingSize * 0.8,
+      0.9,
+    );
+    this.ring(
+      point,
+      normal,
+      ArrowVfx.LIGHTNING_RING_COLOR,
+      config.impactRingDuration * 1.8,
+      config.impactRingSize * 1.3,
+      0.45,
+    );
+  }
+
+  private poisonImpact(point: THREE.Vector3): void {
+    const config = ARCHERY.vfx;
+    let zone = this.poisonZones.find((candidate) => !candidate.active);
+    zone ??= this.poisonZones.reduce((oldest, candidate) =>
+      candidate.elapsed > oldest.elapsed ? candidate : oldest,
+    );
+    zone.center.copy(point);
+    zone.elapsed = 0;
+    zone.active = true;
+
+    const { positions, velocities, births, lives, sizes, seeds, pool } =
+      this.skulls;
+    const count = config.poisonSkullCount;
+    const stagger = config.poisonPoolDuration - config.poisonSkullLife;
+    for (let i = 0; i < count; i++) {
+      const index = pool.next();
+      const offset = index * 3;
+      positions[offset] = point.x + (Math.random() * 2 - 1) * 0.25;
+      positions[offset + 1] = point.y + 0.15;
+      positions[offset + 2] = point.z + (Math.random() * 2 - 1) * 0.25;
+      velocities[offset] = (Math.random() * 2 - 1) * 0.15;
+      velocities[offset + 1] =
+        config.poisonSkullRise * (0.75 + Math.random() * 0.5);
+      velocities[offset + 2] = (Math.random() * 2 - 1) * 0.15;
+      births[index] = this.time + (i / count) * stagger + Math.random() * 0.2;
+      lives[index] = config.poisonSkullLife * (0.75 + Math.random() * 0.5);
+      sizes[index] = config.poisonSkullSize * (0.7 + Math.random() * 0.6);
+      if (seeds) seeds[index] = Math.random();
+    }
+    pool.flush();
+  }
+
+  private emitSparkle(point: THREE.Vector3, direction: THREE.Vector3): void {
+    const config = ARCHERY.vfx;
+    const { positions, velocities, births, lives, sizes, seeds, pool } =
+      this.sparkles;
+    const index = pool.next();
+    const offset = index * 3;
+    const scatter = config.sparkleScatter;
+    const drift = config.sparkleDrift;
+    positions[offset] = point.x + (Math.random() * 2 - 1) * scatter;
+    positions[offset + 1] = point.y + (Math.random() * 2 - 1) * scatter;
+    positions[offset + 2] = point.z + (Math.random() * 2 - 1) * scatter;
+    velocities[offset] =
+      (Math.random() * 2 - 1) * drift - direction.x * drift * 0.5;
+    velocities[offset + 1] =
+      (Math.random() * 2 - 1) * drift - direction.y * drift * 0.5;
+    velocities[offset + 2] =
+      (Math.random() * 2 - 1) * drift - direction.z * drift * 0.5;
+    births[index] = this.time;
+    lives[index] = config.sparkleLife * (0.6 + Math.random() * 0.8);
+    sizes[index] = config.sparkleSize * (0.5 + Math.random());
+    if (seeds) seeds[index] = Math.random();
+    pool.flush();
+  }
+
+  private emitZap(point: THREE.Vector3, direction: THREE.Vector3): void {
+    this.direction.set(
+      -direction.x * 0.3 + (Math.random() * 2 - 1),
+      (Math.random() * 2 - 1) * 0.8,
+      -direction.z * 0.3 + (Math.random() * 2 - 1),
+    );
+    this.spray(this.zaps, point, this.direction, {
+      count: 1,
+      speed: 0.9,
+      spread: 0.9,
+      life: 0.35,
+      size: 0.5,
+    });
+  }
+
+  private emitEmber(point: THREE.Vector3, direction: THREE.Vector3): void {
+    this.direction.set(
+      -direction.x * 0.4 + (Math.random() * 2 - 1) * 0.6,
+      0.35 + Math.random() * 0.4,
+      -direction.z * 0.4 + (Math.random() * 2 - 1) * 0.6,
+    );
+    this.spray(this.embers, point, this.direction, {
+      count: 1,
+      speed: 1.4,
+      spread: 0.8,
+      life: 0.65,
+      size: 0.3,
+    });
+  }
+
+  private emitSmoke(point: THREE.Vector3): void {
+    this.burst(point, ArrowVfx.UP, {
+      count: 1,
+      color: ArrowVfx.SMOKE_COLOR,
+      speed: 0.5,
+      spread: 0.9,
+      life: 1,
+      size: 0.5,
+      gravity: -0.6,
+      colorJitter: 0.25,
+    });
+  }
+
+  private emitDrip(point: THREE.Vector3, direction: THREE.Vector3): void {
+    this.direction.set(
+      -direction.x * 0.3 + (Math.random() * 2 - 1) * 0.4,
+      -0.4 - Math.random() * 0.4,
+      -direction.z * 0.3 + (Math.random() * 2 - 1) * 0.4,
+    );
+    this.burst(point, this.direction, {
+      count: 1,
+      color: ARCHERY.vfx.poisonColor,
+      speed: 1,
+      spread: 0.5,
+      life: 0.6,
+      size: 0.22,
+      gravity: 5,
+      colorJitter: 0.2,
+    });
+  }
+
+  private emitFume(point: THREE.Vector3): void {
+    this.burst(point, ArrowVfx.UP, {
+      count: 1,
+      color: ARCHERY.vfx.poisonFumeColor,
+      speed: 0.45,
+      spread: 0.9,
+      life: 1.1,
+      size: 0.5,
+      gravity: -0.5,
+      colorJitter: 0.3,
+    });
+  }
+
+  private spray(
+    target: SprayPool,
+    point: THREE.Vector3,
+    direction: THREE.Vector3,
+    spray: Spray,
+  ): void {
+    const { positions, velocities, births, lives, sizes, seeds, pool } = target;
+    for (let i = 0; i < spray.count; i++) {
+      const index = pool.next();
+      const offset = index * 3;
+      positions[offset] = point.x;
+      positions[offset + 1] = point.y;
+      positions[offset + 2] = point.z;
+      const cone = randomConeDirection(direction, spray.spread, this.cone);
+      const speed =
+        spray.speed * (target.speedMin + Math.random() * target.speedRange);
+      velocities[offset] = cone.x * speed;
+      velocities[offset + 1] = cone.y * speed;
+      velocities[offset + 2] = cone.z * speed;
+      births[index] = this.time;
+      lives[index] = spray.life * (0.6 + Math.random() * 0.8);
+      sizes[index] = spray.size * (0.6 + Math.random() * 0.8);
+      if (seeds) seeds[index] = Math.random();
+    }
+    pool.flush();
+  }
+
+  private createSprayPool(
+    max: number,
+    material: THREE.ShaderMaterial,
+    seeded: boolean,
+    speedMin: number,
+    speedRange: number,
+    renderOrder?: number,
+  ): SprayPool {
+    const pool = new ParticlePool(
+      this.root,
+      max,
+      material,
+      seeded ? { aSeed: 1 } : {},
+      renderOrder,
+    );
+    return {
+      pool,
+      positions: pool.array('position'),
+      velocities: pool.array('aVelocity'),
+      births: pool.array('aBirth'),
+      lives: pool.array('aLife'),
+      sizes: pool.array('aSize'),
+      seeds: seeded ? pool.array('aSeed') : null,
+      speedMin,
+      speedRange,
+    };
+  }
+
+  private static additiveMaterial(
+    vertexShader: string,
+    fragmentShader: string,
+    uniforms: Record<string, THREE.IUniform>,
+  ): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, ...uniforms },
+      vertexShader,
+      fragmentShader,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }
+
+  private setRings(): void {
+    for (let i = 0; i < ARCHERY.vfx.ringPoolSize; i++) {
+      const mesh = new THREE.Mesh(
+        this.ringGeometry,
+        new THREE.ShaderMaterial({
+          uniforms: {
+            uProgress: { value: 1 },
+            uColor: { value: new THREE.Color(0xffffff) },
+            uOpacity: { value: 1 },
+          },
+          vertexShader: ringVertexShader,
+          fragmentShader: ringFragmentShader,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      mesh.visible = false;
+      mesh.renderOrder = 998;
+      this.root.add(mesh);
+      this.rings.push({
+        mesh,
+        active: false,
+        elapsed: 0,
+        duration: 1,
+        size: 1,
+      });
+    }
+  }
+
+  private burst(
+    point: THREE.Vector3,
+    direction: THREE.Vector3,
+    burst: Burst,
+  ): void {
+    const color = this.color.set(burst.color);
+    for (let i = 0; i < burst.count; i++) {
+      const index = this.particles.next();
+      const offset = index * 3;
+      this.positions[offset] = point.x;
+      this.positions[offset + 1] = point.y;
+      this.positions[offset + 2] = point.z;
+
+      const cone = randomConeDirection(direction, burst.spread, this.cone);
+      const speed = burst.speed * (0.5 + Math.random() * 0.7);
+      this.velocities[offset] = cone.x * speed;
+      this.velocities[offset + 1] = cone.y * speed;
+      this.velocities[offset + 2] = cone.z * speed;
+
+      const jitter =
+        1 +
+        (Math.random() * 2 - 1) * (burst.colorJitter ?? ArrowVfx.COLOR_JITTER);
+      this.colors[offset] = Math.min(1, color.r * jitter);
+      this.colors[offset + 1] = Math.min(1, color.g * jitter);
+      this.colors[offset + 2] = Math.min(1, color.b * jitter);
+
+      this.births[index] = this.time;
+      this.lives[index] = burst.life * (0.7 + Math.random() * 0.6);
+      this.sizes[index] = burst.size * (0.7 + Math.random() * 0.6);
+      this.gravities[index] = burst.gravity;
+    }
+    this.particles.flush();
+  }
+
+  private ring(
+    point: THREE.Vector3,
+    normal: THREE.Vector3,
+    color: number,
+    duration: number,
+    size: number,
+    opacity: number,
+  ): void {
+    let ring = this.rings.find((candidate) => !candidate.active);
+    ring ??= this.rings.reduce((most, candidate) =>
+      most.elapsed / most.duration > candidate.elapsed / candidate.duration
+        ? most
+        : candidate,
+    );
+    ring.active = true;
+    ring.elapsed = 0;
+    ring.duration = duration;
+    ring.size = size;
+
+    const mesh = ring.mesh;
+    mesh.position.copy(point).addScaledVector(normal, ArrowVfx.RING_LIFT);
+    mesh.quaternion.copy(
+      this.quaternion.setFromUnitVectors(ArrowVfx.PLANE_NORMAL, normal),
+    );
+    mesh.scale.setScalar(size * ArrowVfx.RING_START_SCALE);
+    const { uniforms } = mesh.material;
+    (uniforms.uColor?.value as THREE.Color | undefined)?.set(color);
+    if (uniforms.uOpacity) uniforms.uOpacity.value = opacity;
+    if (uniforms.uProgress) uniforms.uProgress.value = 0;
+    mesh.visible = true;
+  }
+}

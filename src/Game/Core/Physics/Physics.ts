@@ -23,6 +23,7 @@ export default class Physics {
 
   public world: RAPIER.World | null;
   public readonly group: THREE.Group;
+  public readonly deflectingColliders: Set<number>; // handles arrows bounce off instead of sticking in
 
   public constructor() {
     this.bodies = new Set();
@@ -32,6 +33,7 @@ export default class Physics {
     this.patchViewMaterial = null;
     this.world = null;
     this.group = new THREE.Group();
+    this.deflectingColliders = new Set();
   }
 
   public get colliderCount(): number {
@@ -40,6 +42,16 @@ export default class Physics {
 
   public get bodyCount(): number {
     return this.world?.bodies.len() ?? 0;
+  }
+
+  public static createRayHit(): RayHit {
+    return {
+      hit: false,
+      distance: 0,
+      point: new THREE.Vector3(),
+      normal: new THREE.Vector3(),
+      colliderHandle: null,
+    };
   }
 
   public static init(): Promise<void> {
@@ -110,6 +122,7 @@ export default class Physics {
     maxDistance: number,
     result: RayHit,
     excludeTerrainPatchOf?: InterpolatedBody,
+    groups?: number,
   ): RayHit {
     result.hit = false;
     result.distance = 0;
@@ -125,7 +138,7 @@ export default class Physics {
       maxDistance,
       true,
       Physics.STATIC_ONLY,
-      undefined,
+      groups,
       undefined,
       excluded,
     );
@@ -179,6 +192,7 @@ export default class Physics {
     for (const patch of this.patches.values()) patch.destroy();
     this.patches.clear();
     this.bodies.clear();
+    this.deflectingColliders.clear();
     this.ray = null;
     this.world?.free();
     this.world = null;

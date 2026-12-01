@@ -5,6 +5,29 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/player/inyo.glb',
   },
+  bowModel: { kind: 'model', path: '/assets/models/archery/bow.glb' },
+  arrowModel: { kind: 'model', path: '/assets/models/archery/arrow.glb' },
+  quiverModel: { kind: 'model', path: '/assets/models/archery/quiver.glb' },
+  arrowGlowLightning: {
+    kind: 'texture',
+    path: '/assets/textures/archery/arrow_glow_lightning.webp',
+    colorSpace: 'srgb',
+  },
+  arrowGlowFire: {
+    kind: 'texture',
+    path: '/assets/textures/archery/arrow_glow_fire.webp',
+    colorSpace: 'srgb',
+  },
+  poisonSkull: {
+    kind: 'texture',
+    path: '/assets/textures/archery/poison_skull.webp',
+    colorSpace: 'srgb',
+  },
+  arrowGlowPoison: {
+    kind: 'texture',
+    path: '/assets/textures/archery/arrow_glow_poison.webp',
+    colorSpace: 'srgb',
+  },
   terrainHeights: {
     kind: 'binary',
     path: '/assets/data/terrain_heights.bin',
@@ -299,6 +322,13 @@ export const ASSETS = {
 
 export const START_ASSETS: readonly AssetId[] = [
   'inyoModel',
+  'bowModel',
+  'arrowModel',
+  'quiverModel',
+  'arrowGlowLightning',
+  'arrowGlowFire',
+  'arrowGlowPoison',
+  'poisonSkull',
   'terrainHeights',
   'rock1Model',
   'rock2Model',

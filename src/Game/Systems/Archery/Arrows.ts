@@ -1,0 +1,512 @@
+import * as THREE from 'three';
+import { ARCHERY } from '../../../Config/archery';
+import { PHYSICS } from '../../../Config/physics';
+import { WATER } from '../../../Config/water';
+import trailVertexShader from '../../../Shaders/Archery/trail.vert';
+import trailBasicFragmentShader from '../../../Shaders/Archery/trailBasic.frag';
+import trailFireFragmentShader from '../../../Shaders/Archery/trailFire.frag';
+import trailLightningFragmentShader from '../../../Shaders/Archery/trailLightning.frag';
+import trailPoisonFragmentShader from '../../../Shaders/Archery/trailPoison.frag';
+import type {
+  ArcheryEvents,
+  ArcheryTuning,
+  ArrowKind,
+  ArrowsSetup,
+  GlowingArrowKind,
+  Huntable,
+  TrunkRaycaster,
+} from '../../../Types/archery';
+import type { RayHit } from '../../../Types/physics';
+import EventEmitter from '../../Core/EventEmitter';
+import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
+import Physics from '../../Core/Physics/Physics';
+import type HeightField from '../../World/Terrain/HeightField';
+import ArrowTrail from './ArrowTrail';
+import type ArrowVfx from './ArrowVfx';
+import type Huntables from './Huntables';
+
+interface Arrow {
+  readonly mesh: THREE.Object3D;
+  readonly trail: ArrowTrail;
+  readonly glow: THREE.Sprite; // tip flare, shown in flight for glowing kinds
+  readonly velocity: THREE.Vector3; // m/s
+  readonly localPosition: THREE.Vector3; // in the hit body's frame, unscaled
+  readonly localQuaternion: THREE.Quaternion; // in the hit body's frame
+  alive: boolean;
+  stuck: boolean;
+  launchIndex: number; // order of launch, lowest is recycled first
+  kind: ArrowKind;
+  wakeCarry: number; // wake particles owed from the distance flown so far
+  huntable: Huntable | null; // body the arrow rides in
+  huntIndex: number;
+}
+
+export default class Arrows {
+  private readonly scene: THREE.Scene;
+  private readonly physics: Physics;
+  private readonly heightField: HeightField;
+  private readonly playerBody: InterpolatedBody;
+  private readonly trunks: TrunkRaycaster | null;
+  private readonly trunkHit: RayHit;
+  private readonly vfx: ArrowVfx;
+  private readonly huntables: Huntables;
+  private readonly materials: Record<ArrowKind, THREE.ShaderMaterial>;
+  private readonly glowMaterials: Record<
+    GlowingArrowKind,
+    THREE.SpriteMaterial
+  >;
+  private readonly arrows: Arrow[];
+  private readonly axis: THREE.Vector3;
+  private readonly tipDistance: number; // m, origin to tip along the axis after scale
+  private readonly rayHit: RayHit;
+  private readonly terrainHit: RayHit;
+  private readonly previous: THREE.Vector3;
+  private readonly segment: THREE.Vector3;
+  private readonly hitPoint: THREE.Vector3;
+  private readonly hitNormal: THREE.Vector3;
+  private readonly splashPoint: THREE.Vector3;
+  private readonly heading: THREE.Vector3;
+  private readonly bodyPosition: THREE.Vector3;
+  private readonly bodyQuaternion: THREE.Quaternion;
+  private readonly inverseQuaternion: THREE.Quaternion;
+  private launchCount: number;
+  private time: number; // s, drives the trail noise
+
+  public readonly events: EventEmitter<Pick<ArcheryEvents, 'impact'>>;
+
+  public constructor(setup: ArrowsSetup) {
+    this.scene = setup.scene;
+    this.physics = setup.physics;
+    this.heightField = setup.heightField;
+    this.playerBody = setup.playerBody;
+    this.trunks = setup.trunks;
+    this.trunkHit = Physics.createRayHit();
+    this.vfx = setup.vfx;
+    this.huntables = setup.huntables;
+    this.axis = new THREE.Vector3(...ARCHERY.arrowForwardAxis).normalize();
+    this.tipDistance =
+      Arrows.measureTip(setup.model, this.axis) * ARCHERY.arrowScale;
+    this.materials = Arrows.createMaterials();
+    this.glowMaterials = Arrows.createGlowMaterials(setup.glowTextures);
+    this.arrows = [];
+    this.rayHit = Physics.createRayHit();
+    this.terrainHit = Physics.createRayHit();
+    this.previous = new THREE.Vector3();
+    this.segment = new THREE.Vector3();
+    this.hitPoint = new THREE.Vector3();
+    this.hitNormal = new THREE.Vector3();
+    this.splashPoint = new THREE.Vector3();
+    this.heading = new THREE.Vector3();
+    this.bodyPosition = new THREE.Vector3();
+    this.bodyQuaternion = new THREE.Quaternion();
+    this.inverseQuaternion = new THREE.Quaternion();
+    this.launchCount = 0;
+    this.time = 0;
+    this.events = new EventEmitter();
+
+    this.setPool(setup.model);
+  }
+
+  public get flying(): number {
+    let count = 0;
+    for (const arrow of this.arrows) if (arrow.alive && !arrow.stuck) count++;
+    return count;
+  }
+
+  public get stuckCount(): number {
+    let count = 0;
+    for (const arrow of this.arrows) if (arrow.alive && arrow.stuck) count++;
+    return count;
+  }
+
+  public launch(
+    origin: THREE.Vector3,
+    velocity: THREE.Vector3,
+    kind: ArrowKind,
+  ): void {
+    const arrow = this.acquire();
+    arrow.mesh.position.copy(origin);
+    arrow.velocity.copy(velocity);
+    this.orient(arrow.mesh, velocity);
+    arrow.mesh.visible = true;
+    arrow.alive = true;
+    arrow.stuck = false;
+    arrow.launchIndex = ++this.launchCount;
+    arrow.kind = kind;
+    arrow.wakeCarry = 0;
+    arrow.huntable = null;
+    arrow.huntIndex = -1;
+    arrow.trail.mesh.material = this.materials[kind];
+    arrow.trail.reset();
+    this.showGlow(arrow, kind);
+  }
+
+  public setAirTint(color: THREE.Color, opacity: number): void {
+    const { uniforms } = this.materials.basic;
+    (uniforms.uColor?.value as THREE.Color | undefined)?.copy(color);
+    if (uniforms.uOpacity) {
+      uniforms.uOpacity.value = ARCHERY.trails.basic.opacity * opacity;
+    }
+  }
+
+  public clear(): void {
+    for (const arrow of this.arrows) this.retire(arrow);
+  }
+
+  public update(
+    delta: number,
+    tuning: Readonly<ArcheryTuning>,
+    cameraPosition: THREE.Vector3,
+  ): void {
+    this.time += delta;
+    for (const material of Object.values(this.materials)) {
+      if (material.uniforms.uTime) material.uniforms.uTime.value = this.time;
+    }
+    for (const arrow of this.arrows) {
+      if (!arrow.alive) continue;
+      if (arrow.stuck) this.ride(arrow);
+      else this.fly(arrow, delta, tuning.gravity, cameraPosition);
+    }
+  }
+
+  public destroy(): void {
+    for (const arrow of this.arrows) {
+      arrow.mesh.removeFromParent();
+      arrow.trail.destroy();
+    }
+    for (const material of Object.values(this.materials)) material.dispose();
+    for (const material of Object.values(this.glowMaterials))
+      material.dispose();
+    this.events.destroy();
+  }
+
+  private setPool(model: THREE.Object3D): void {
+    for (let i = 0; i < ARCHERY.poolSize; i++) {
+      const mesh = model.clone(true);
+      mesh.scale.setScalar(ARCHERY.arrowScale);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      const trail = new ArrowTrail(this.materials[ARCHERY.defaultKind]);
+      this.scene.add(trail.mesh);
+      const glow = new THREE.Sprite(this.glowMaterials.lightning);
+      glow.position
+        .copy(this.axis)
+        .multiplyScalar(
+          (this.tipDistance / ARCHERY.arrowScale) * ARCHERY.glowTipShare,
+        );
+      glow.visible = false;
+      mesh.add(glow);
+      this.arrows.push({
+        mesh,
+        trail,
+        glow,
+        velocity: new THREE.Vector3(),
+        localPosition: new THREE.Vector3(),
+        localQuaternion: new THREE.Quaternion(),
+        alive: false,
+        stuck: false,
+        launchIndex: 0,
+        wakeCarry: 0,
+        kind: ARCHERY.defaultKind,
+        huntable: null,
+        huntIndex: -1,
+      });
+    }
+  }
+
+  private acquire(): Arrow {
+    let oldest: Arrow | null = null;
+    for (const arrow of this.arrows) {
+      if (!arrow.alive) return arrow;
+      if (!oldest || arrow.launchIndex < oldest.launchIndex) oldest = arrow;
+    }
+    if (!oldest) throw new Error('Arrow pool is empty');
+    return oldest;
+  }
+
+  private retire(arrow: Arrow): void {
+    arrow.alive = false;
+    arrow.stuck = false;
+    arrow.huntable = null;
+    arrow.huntIndex = -1;
+    arrow.mesh.visible = false;
+    arrow.glow.visible = false;
+    arrow.trail.reset();
+  }
+
+  private showGlow(arrow: Arrow, kind: ArrowKind): void {
+    if (kind === 'basic') {
+      arrow.glow.visible = false;
+      return;
+    }
+    arrow.glow.material = this.glowMaterials[kind];
+    arrow.glow.scale.setScalar(ARCHERY.glows[kind].size / ARCHERY.arrowScale);
+    arrow.glow.visible = true;
+  }
+
+  private ride(arrow: Arrow): void {
+    if (!arrow.huntable) return;
+    const scale = arrow.huntable.getPose(
+      arrow.huntIndex,
+      this.bodyPosition,
+      this.bodyQuaternion,
+    );
+    if (scale < 0) {
+      this.retire(arrow);
+      return;
+    }
+    arrow.mesh.position
+      .copy(arrow.localPosition)
+      .multiplyScalar(scale)
+      .applyQuaternion(this.bodyQuaternion)
+      .add(this.bodyPosition);
+    arrow.mesh.quaternion
+      .copy(this.bodyQuaternion)
+      .multiply(arrow.localQuaternion);
+  }
+
+  private fly(
+    arrow: Arrow,
+    delta: number,
+    gravity: number,
+    cameraPosition: THREE.Vector3,
+  ): void {
+    const previous = this.previous.copy(arrow.mesh.position);
+    arrow.velocity.y -= gravity * delta;
+    arrow.mesh.position.addScaledVector(arrow.velocity, delta);
+    this.orient(arrow.mesh, arrow.velocity);
+    arrow.trail.record(arrow.mesh.position);
+    arrow.trail.update(cameraPosition, ARCHERY.trails[arrow.kind].width);
+
+    const segment = this.segment.copy(arrow.mesh.position).sub(previous);
+    const length = segment.length();
+    if (length < 1e-6) return;
+    segment.divideScalar(length);
+    arrow.wakeCarry = this.vfx.shedWake(
+      arrow.kind,
+      previous,
+      segment,
+      length,
+      arrow.wakeCarry,
+    );
+
+    let hitDistance = Infinity;
+    let collider: number | null = null;
+    const ray = this.physics.castRay(
+      previous,
+      segment,
+      length,
+      this.rayHit,
+      this.playerBody,
+      PHYSICS.groups.skipTrees,
+    );
+    if (ray.hit) {
+      hitDistance = ray.distance;
+      this.hitPoint.copy(ray.point);
+      this.hitNormal.copy(ray.normal);
+      collider = ray.colliderHandle;
+    }
+    const terrain = this.heightField.raymarch(
+      previous,
+      segment,
+      length,
+      this.terrainHit,
+    );
+    if (terrain.hit && terrain.distance < hitDistance) {
+      hitDistance = terrain.distance;
+      this.hitPoint.copy(terrain.point);
+      this.hitNormal.copy(terrain.normal);
+      collider = null;
+    }
+    const trunk = this.trunks?.raycastTrunks(
+      previous,
+      segment,
+      length,
+      this.trunkHit,
+    );
+    if (trunk?.hit && trunk.distance < hitDistance) {
+      hitDistance = trunk.distance;
+      this.hitPoint.copy(trunk.point);
+      this.hitNormal.copy(trunk.normal);
+      collider = null;
+    }
+    let huntable: Huntable | null = null;
+    let huntIndex = -1;
+    if (
+      this.huntables.raycast(previous, segment, length) &&
+      this.huntables.hit.distance < hitDistance
+    ) {
+      hitDistance = this.huntables.hit.distance;
+      this.hitPoint.copy(this.huntables.hit.point);
+      huntable = this.huntables.target;
+      huntIndex = this.huntables.hit.index;
+      huntable?.kill(huntIndex, arrow.kind);
+    }
+
+    this.splashIfEntering(
+      previous,
+      arrow.mesh.position,
+      segment,
+      length,
+      hitDistance,
+    );
+    if (hitDistance === Infinity) return;
+
+    const deflected =
+      !huntable &&
+      collider !== null &&
+      this.physics.deflectingColliders.has(collider);
+    if (!huntable) {
+      this.vfx.spawnImpact(
+        this.hitPoint,
+        this.hitNormal,
+        this.hitPoint.y < WATER.level,
+        deflected ? 'basic' : arrow.kind,
+      );
+    }
+    if (deflected) {
+      this.deflect(arrow);
+      return;
+    }
+
+    arrow.mesh.position
+      .copy(this.hitPoint)
+      .addScaledVector(segment, ARCHERY.embedDepth - this.tipDistance);
+    arrow.velocity.set(0, 0, 0);
+    arrow.stuck = true;
+    arrow.glow.visible = false;
+    arrow.trail.reset();
+    if (huntable) this.seat(arrow, huntable, huntIndex, segment);
+    else this.events.emit('impact', this.hitPoint);
+  }
+
+  private splashIfEntering(
+    previous: THREE.Vector3,
+    current: THREE.Vector3,
+    segment: THREE.Vector3,
+    length: number,
+    hitDistance: number,
+  ): void {
+    const level = WATER.level;
+    if (previous.y <= level || current.y > level) return;
+    const crossing = ((previous.y - level) / (previous.y - current.y)) * length;
+    if (crossing >= hitDistance) return;
+    this.splashPoint.copy(previous).addScaledVector(segment, crossing);
+    this.splashPoint.y = level;
+    this.vfx.spawnSplash(this.splashPoint);
+  }
+
+  private deflect(arrow: Arrow): void {
+    arrow.mesh.position
+      .copy(this.hitPoint)
+      .addScaledVector(this.hitNormal, ARCHERY.deflectLift);
+    const into = arrow.velocity.dot(this.hitNormal);
+    arrow.velocity
+      .addScaledVector(this.hitNormal, -2 * into)
+      .multiplyScalar(ARCHERY.deflectDamping);
+  }
+
+  private seat(
+    arrow: Arrow,
+    huntable: Huntable,
+    huntIndex: number,
+    segment: THREE.Vector3,
+  ): void {
+    const scale = huntable.getPose(
+      huntIndex,
+      this.bodyPosition,
+      this.bodyQuaternion,
+    );
+    if (scale <= 0) return;
+    arrow.huntable = huntable;
+    arrow.huntIndex = huntIndex;
+    const depth = huntable.arrowSeatDepth ?? ARCHERY.embedDepth;
+    arrow.mesh.position
+      .copy(huntable.seatAtHitPoint ? this.hitPoint : this.bodyPosition)
+      .addScaledVector(segment, depth - this.tipDistance);
+    this.inverseQuaternion.copy(this.bodyQuaternion).invert();
+    arrow.localPosition
+      .copy(arrow.mesh.position)
+      .sub(this.bodyPosition)
+      .applyQuaternion(this.inverseQuaternion)
+      .divideScalar(scale);
+    arrow.localQuaternion
+      .copy(this.inverseQuaternion)
+      .multiply(arrow.mesh.quaternion);
+  }
+
+  private orient(mesh: THREE.Object3D, velocity: THREE.Vector3): void {
+    if (velocity.lengthSq() < 1e-6) return;
+    this.heading.copy(velocity).normalize();
+    mesh.quaternion.setFromUnitVectors(this.axis, this.heading);
+  }
+
+  private static createMaterials(): Record<ArrowKind, THREE.ShaderMaterial> {
+    const fragmentShaders: Record<ArrowKind, string> = {
+      basic: trailBasicFragmentShader,
+      lightning: trailLightningFragmentShader,
+      fire: trailFireFragmentShader,
+      poison: trailPoisonFragmentShader,
+    };
+    const materials = {} as Record<ArrowKind, THREE.ShaderMaterial>;
+    for (const kind of ARCHERY.kinds) {
+      const style = ARCHERY.trails[kind];
+      materials[kind] = new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(style.color) },
+          uCoreColor: { value: new THREE.Color(style.coreColor) },
+          uOpacity: { value: style.opacity },
+          uTime: { value: 0 },
+        },
+        vertexShader: trailVertexShader,
+        fragmentShader: fragmentShaders[kind],
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: style.additive
+          ? THREE.AdditiveBlending
+          : THREE.NormalBlending,
+      });
+    }
+    return materials;
+  }
+
+  private static createGlowMaterials(
+    textures: Readonly<Record<GlowingArrowKind, THREE.Texture>>,
+  ): Record<GlowingArrowKind, THREE.SpriteMaterial> {
+    const create = (kind: GlowingArrowKind): THREE.SpriteMaterial => {
+      const style = ARCHERY.glows[kind];
+      return new THREE.SpriteMaterial({
+        map: textures[kind],
+        color: style.color,
+        opacity: style.opacity,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      });
+    };
+    return {
+      lightning: create('lightning'),
+      fire: create('fire'),
+      poison: create('poison'),
+    };
+  }
+
+  private static measureTip(
+    model: THREE.Object3D,
+    axis: THREE.Vector3,
+  ): number {
+    const box = new THREE.Box3().setFromObject(model);
+    const corner = new THREE.Vector3();
+    let furthest = 0;
+    for (let i = 0; i < 8; i++) {
+      corner.set(
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z,
+      );
+      furthest = Math.max(furthest, corner.dot(axis));
+    }
+    return furthest;
+  }
+}

@@ -83,7 +83,7 @@ export default class Water {
   }
 
   public applySeason(water: SeasonWaterConfig): void {
-    this.color('uWaterColor', water.color);
+    this.color('uWaterColor', water.surfaceColor);
     this.set('uWaterOpacity', water.opacity);
   }
 

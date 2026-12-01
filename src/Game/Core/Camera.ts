@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ARCHERY } from '../../Config/archery';
 import { CAMERA } from '../../Config/camera';
 import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
@@ -15,8 +16,16 @@ export default class Camera {
   private readonly offset: THREE.Spherical;
   private pendingAzimuth: number; // rad
   private pendingPolar: number; // rad
+  private readonly aimForward: THREE.Vector3;
+  private readonly aimRight: THREE.Vector3;
+  private readonly aimPivot: THREE.Vector3;
+  private readonly aimPose: THREE.Vector3;
+  private readonly aimLook: THREE.Vector3;
+  private readonly viewDirection: THREE.Vector3;
   private viewportHeight: number; // px
   private hasTarget: boolean;
+  private aimTarget: number; // 1 while aiming, else 0
+  private aimAmount: number; // eases toward aimTarget, 0 orbit to 1 over the shoulder
 
   public readonly instance: THREE.PerspectiveCamera;
 
@@ -32,8 +41,16 @@ export default class Camera {
     );
     this.pendingAzimuth = 0;
     this.pendingPolar = 0;
+    this.aimForward = new THREE.Vector3();
+    this.aimRight = new THREE.Vector3();
+    this.aimPivot = new THREE.Vector3();
+    this.aimPose = new THREE.Vector3();
+    this.aimLook = new THREE.Vector3();
+    this.viewDirection = new THREE.Vector3();
     this.viewportHeight = 1;
     this.hasTarget = false;
+    this.aimTarget = 0;
+    this.aimAmount = 0;
     this.instance = new THREE.PerspectiveCamera(
       CAMERA.fov,
       1,
@@ -44,6 +61,15 @@ export default class Camera {
 
   public get yaw(): number {
     return this.offset.theta + Math.PI;
+  }
+
+  public get pitch(): number {
+    const direction = this.instance.getWorldDirection(this.viewDirection);
+    return Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1));
+  }
+
+  public setAiming(aiming: boolean): void {
+    this.aimTarget = aiming ? 1 : 0;
   }
 
   public setFovBoost(boost: number): void {
@@ -69,12 +95,17 @@ export default class Camera {
       this.hasTarget = true;
     }
 
+    this.aimAmount +=
+      (this.aimTarget - this.aimAmount) *
+      (1 - Math.exp(-ARCHERY.aimCamera.blendSpeed * delta));
     this.orbit(delta);
     this.zoom();
+    this.clampDistance();
 
     this.instance.position.setFromSpherical(this.offset).add(this.target);
+    const look = this.aimOverShoulder(focus);
     if (heightField) this.liftAboveGround(heightField);
-    this.instance.lookAt(this.target);
+    this.instance.lookAt(look);
     this.instance.updateMatrixWorld();
   }
 
@@ -99,11 +130,49 @@ export default class Camera {
     this.pendingPolar -= polarStep;
 
     this.offset.theta += azimuthStep;
-    this.offset.phi = THREE.MathUtils.clamp(
+    const { lerp, clamp } = THREE.MathUtils;
+    const aim = ARCHERY.aimCamera;
+    const amount = this.aimAmount;
+    this.offset.phi = clamp(
       this.offset.phi + polarStep,
-      CAMERA.minPolar,
-      CAMERA.maxPolar,
+      lerp(CAMERA.minPolar, aim.minPolar, amount),
+      lerp(CAMERA.maxPolar, aim.maxPolar, amount),
     );
+  }
+
+  private clampDistance(): void {
+    const { lerp, clamp } = THREE.MathUtils;
+    const aim = ARCHERY.aimCamera;
+    const amount = this.aimAmount;
+    this.offset.radius = clamp(
+      this.offset.radius,
+      lerp(CAMERA.minDistance, aim.distance - aim.distanceMargin, amount),
+      lerp(CAMERA.maxDistance, aim.distance + aim.distanceMargin, amount),
+    );
+  }
+
+  private aimOverShoulder(focus: THREE.Vector3): THREE.Vector3 {
+    const amount = this.aimAmount;
+    if (amount <= 0.001) return this.target;
+
+    const aim = ARCHERY.aimCamera;
+    const position = this.instance.position;
+    const forward = this.aimForward.copy(this.target).sub(position).normalize();
+    const right = this.aimRight
+      .crossVectors(forward, this.instance.up)
+      .normalize();
+    const pivot = this.aimPivot.set(focus.x, focus.y + aim.height, focus.z);
+    this.aimPose
+      .copy(pivot)
+      .addScaledVector(forward, -aim.distance)
+      .addScaledVector(right, aim.shoulderOffset);
+    position.lerp(this.aimPose, amount);
+    return this.aimLook
+      .copy(pivot)
+      .addScaledVector(right, aim.shoulderOffset)
+      .sub(this.target)
+      .multiplyScalar(amount)
+      .add(this.target);
   }
 
   private zoom(): void {
@@ -113,11 +182,7 @@ export default class Camera {
     if (dolly === 0) return;
     const notches = dolly / Camera.WHEEL_STEP;
     const scale = Camera.ZOOM_PER_NOTCH ** (-notches * CAMERA.zoomSpeed);
-    this.offset.radius = THREE.MathUtils.clamp(
-      this.offset.radius * scale,
-      CAMERA.minDistance,
-      CAMERA.maxDistance,
-    );
+    this.offset.radius *= scale;
   }
 
   private liftAboveGround(heightField: HeightField): void {

@@ -16,7 +16,9 @@ import type Debug from './Debug/Debug';
 import Player from './Entities/Player/Player';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
+import Archery from './Systems/Archery/Archery';
 import Blackout from './UI/Blackout/Blackout';
+import Crosshair from './UI/Crosshair/Crosshair';
 import World from './World/World';
 
 export default class Game {
@@ -37,7 +39,9 @@ export default class Game {
   private readonly postFx: PostFx;
   private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
   private player: Player | null;
+  private archery: Archery | null;
   private readonly blackout: Blackout;
+  private readonly crosshair: Crosshair;
   private debug: Debug | null;
   private gpuTimer: GpuTimer | null; // debug only
   private gameDestroyed: boolean;
@@ -66,7 +70,9 @@ export default class Game {
     );
     this.emptyFocus = new THREE.Vector3();
     this.player = null;
+    this.archery = null;
     this.blackout = new Blackout();
+    this.crosshair = new Crosshair();
     this.debug = null;
     this.gpuTimer = null;
     this.gameDestroyed = false;
@@ -90,10 +96,12 @@ export default class Game {
     this.input.destroy();
     this.pointer.destroy();
     this.pause.destroy();
+    this.archery?.destroy();
     this.player?.destroy();
     this.world.destroy();
     this.postFx.destroy();
     this.blackout.destroy();
+    this.crosshair.destroy();
     this.gpuTimer?.destroy();
     this.physics.destroy();
     this.assets.destroy();
@@ -122,13 +130,16 @@ export default class Game {
     );
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
+    this.handleArcheryInput();
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
     }
     this.player?.update(this.time.alpha, delta);
+    this.updateArchery(delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
+    this.aim();
     this.world.update(focus, this.camera.instance, delta);
     if (this.player) {
       this.world.trackFeet(
@@ -143,10 +154,47 @@ export default class Game {
     this.saveTime(delta);
     this.save.update(delta);
     this.blackout.update(this.player?.darkness ?? 0);
+    this.crosshair.update(this.archery?.wantsAimCamera ?? false);
     this.render();
     this.input.clear();
     this.pointer.clear();
   };
+
+  private handleArcheryInput(): void {
+    const archery = this.archery;
+    if (!archery) return;
+    if (this.input.wasPressed('archery')) archery.toggle();
+    archery.setAimHeld(this.input.isHeld('aim'));
+    if (this.pointer.wasClicked('left')) archery.release();
+  }
+
+  private updateArchery(delta: number): void {
+    if (!this.archery) return;
+    this.archery.update(
+      delta,
+      this.camera.instance.position,
+      this.world.dayNight.current,
+      this.world.windLines?.wetness ?? 0,
+    );
+    this.camera.setAiming(this.archery.wantsAimCamera);
+    const { fog } = this.world;
+    fog.setPoisonZoneCount(
+      this.archery.writePoisonZones(fog.poisonCenters, fog.poisonStrengths),
+    );
+  }
+
+  private aim(): void {
+    const { archery, player } = this;
+    if (!archery || !player) return;
+    const camera = this.camera.instance;
+    archery.updateAimPoint(camera);
+    player.syncAimFacing(
+      archery.aimPointValid ? archery.aimPoint : null,
+      this.camera.yaw,
+      this.camera.pitch,
+    );
+    archery.launch(camera);
+  }
 
   private updatePostFx(delta: number): void {
     this.postFx.update(
@@ -196,11 +244,12 @@ export default class Game {
         this.world.setFoliage(this.quality.foliage);
         this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
+        this.archery = this.createArchery(this.player);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
-        this.debug?.addPlayer(this.player);
+        this.debug?.addPlayer(this.player, this.archery);
       })
       .catch(console.error);
   }
@@ -216,6 +265,28 @@ export default class Game {
       input: this.input,
       model: this.assets.get('inyoModel'),
       spawn: new THREE.Vector3(0, heightField.getHeight(0, 0), 0),
+    });
+  }
+
+  private createArchery(player: Player): Archery {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Archery needs the loaded terrain');
+
+    return new Archery({
+      scene: this.world.scene,
+      physics: this.physics,
+      heightField,
+      player,
+      trunks: this.world.trees,
+      bow: this.assets.get('bowModel'),
+      quiver: this.assets.get('quiverModel'),
+      arrow: this.assets.get('arrowModel'),
+      glowTextures: {
+        lightning: this.assets.get('arrowGlowLightning'),
+        fire: this.assets.get('arrowGlowFire'),
+        poison: this.assets.get('arrowGlowPoison'),
+      },
+      skullTexture: this.assets.get('poisonSkull'),
     });
   }
 
@@ -244,6 +315,8 @@ export default class Game {
       physics: this.physics,
       world: this.world,
     });
-    if (this.player) this.debug.addPlayer(this.player);
+    if (this.player && this.archery) {
+      this.debug.addPlayer(this.player, this.archery);
+    }
   }
 }

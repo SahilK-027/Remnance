@@ -3,6 +3,7 @@ import { PHYSICS } from '../../../Config/physics';
 import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { TREES } from '../../../Config/trees';
 import { WIND } from '../../../Config/wind';
+import type { RayHit } from '../../../Types/physics';
 import type { PlacementSet } from '../../../Types/placement';
 import type { Season } from '../../../Types/seasons';
 import type {
@@ -18,6 +19,7 @@ import TreeClusters from './TreeClusters';
 import TreeColliders from './TreeColliders';
 import TreeLevelRings from './TreeLevelRings';
 import TreeModel from './TreeModel';
+import TreeTrunks from './TreeTrunks';
 
 export default class Trees {
   private static readonly HIDDEN = -1;
@@ -33,6 +35,7 @@ export default class Trees {
   private readonly batches: InstanceBatch[][]; // per type, per detail level
   private readonly clusters: TreeClusters;
   private readonly colliders: TreeColliders;
+  private readonly trunks: TreeTrunks;
   private readonly levelRings: TreeLevelRings;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
@@ -84,6 +87,16 @@ export default class Trees {
       clusters: this.clusters,
       widths: types.map((type) => type.colliderWidth),
     });
+    this.trunks = new TreeTrunks(
+      types.map((type) => {
+        const first = type.levels[0];
+        if (!first) throw new Error('Tree type has no models');
+        return first.model;
+      }),
+      this.models.map((levels) => Trees.firstLevel(levels)),
+      placement,
+      this.clusters,
+    );
     this.levelRings = new TreeLevelRings();
     this.grid = new PointGrid(
       this.clusters.positions,
@@ -147,6 +160,15 @@ export default class Trees {
 
   public get loadRadius(): number {
     return this.radius;
+  }
+
+  public raycastTrunks(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    result: RayHit,
+  ): RayHit {
+    return this.trunks.raycast(origin, direction, length, result);
   }
 
   public showColliders(show: boolean): void {

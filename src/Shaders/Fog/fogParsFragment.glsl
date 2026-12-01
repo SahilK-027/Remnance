@@ -23,6 +23,12 @@ uniform float uCanopyDim; // forest light dim, caps flecks at open air brightnes
 uniform float uCanopyFleckScale; // 1/m
 uniform float uCanopyTime;
 
+#define MAX_POISON_ZONES 4
+uniform int uPoisonZoneCount;
+uniform vec4 uPoisonZones[MAX_POISON_ZONES]; // xyz centre, w radius in m
+uniform float uPoisonZoneStrength[MAX_POISON_ZONES];
+uniform vec3 uPoisonTint;
+
 float canopyHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }

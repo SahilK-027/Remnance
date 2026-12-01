@@ -1,6 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { ARCHERY } from '../../../Config/archery';
 import { PLAYER } from '../../../Config/player';
+import type { ArcheryTuning } from '../../../Types/archery';
 import type { Action } from '../../../Types/input';
 import type {
   PlayerClip,
@@ -46,14 +48,25 @@ export default class Player {
   private readonly spawn: THREE.Vector3;
   private readonly centre: THREE.Vector3; // interpolated capsule centre
   private readonly velocity: { x: number; y: number; z: number };
+  private readonly spineBones: readonly THREE.Object3D[];
+  private readonly chestPosition: THREE.Vector3; // aim pivot over the feet, fixed to the body so turning cannot move it
+  private readonly bendAxis: THREE.Vector3;
+  private readonly bendRotation: THREE.Quaternion;
+  private readonly parentRotation: THREE.Quaternion;
+  private readonly localBend: THREE.Quaternion;
   private yaw: number; // rad, facing after the latest fixed step
   private previousYaw: number; // rad, facing before the latest fixed step
+  private inputX: number; // left minus right, -1 to 1
+  private inputZ: number; // forward minus backward, -1 to 1
+  private archeryTuning: Readonly<ArcheryTuning> | null; // set while the bow is out
+  private aimFacingLock: boolean; // aiming turns the body to the crosshair
 
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
   public isMoving: boolean;
   public isSprinting: boolean;
   public isJumping: boolean;
+  public isAiming: boolean;
 
   public constructor({
     scene,
@@ -83,7 +96,13 @@ export default class Player {
       swimSprinting: false,
       treading: false,
     };
-    this.hips = this.findHips();
+    this.hips = this.bone(Player.HIPS_BONE);
+    this.spineBones = ARCHERY.bones.spine.map((name) => this.bone(name));
+    this.chestPosition = new THREE.Vector3();
+    this.bendAxis = new THREE.Vector3();
+    this.bendRotation = new THREE.Quaternion();
+    this.parentRotation = new THREE.Quaternion();
+    this.localBend = new THREE.Quaternion();
     this.hipsBefore = new THREE.Vector3();
     this.hipsAfter = new THREE.Vector3();
     this.spawn = spawn.clone();
@@ -93,9 +112,14 @@ export default class Player {
     this.velocity = { x: 0, y: 0, z: 0 };
     this.yaw = 0;
     this.previousYaw = 0;
+    this.inputX = 0;
+    this.inputZ = 0;
+    this.archeryTuning = null;
+    this.aimFacingLock = true;
     this.isMoving = false;
     this.isSprinting = false;
     this.isJumping = false;
+    this.isAiming = false;
 
     this.setModel();
     this.setEvents();
@@ -122,6 +146,78 @@ export default class Player {
     return this.ground.isGrounded;
   }
 
+  public get isSwimming(): boolean {
+    return this.swim.isSwimming;
+  }
+
+  public get rigidBody(): InterpolatedBody {
+    return this.body;
+  }
+
+  public get isDrawComplete(): boolean {
+    return this.isAiming && this.animation.current !== 'arrowDraw';
+  }
+
+  public bone(name: string): THREE.Object3D {
+    const bone = this.root.getObjectByName(name);
+    if (!bone) throw new Error(`Inyo bone "${name}" is missing`);
+    return bone;
+  }
+
+  public setArcheryMode(tuning: Readonly<ArcheryTuning> | null): void {
+    this.archeryTuning = tuning;
+    if (!tuning) this.isAiming = false;
+  }
+
+  public setAiming(aiming: boolean): void {
+    this.isAiming = aiming;
+  }
+
+  public setAimFacingLock(locked: boolean): void {
+    this.aimFacingLock = locked;
+  }
+
+  public playDraw(): void {
+    this.animation.play('arrowDraw', ARCHERY.drawFadeTime, true);
+  }
+
+  public playRecoil(): void {
+    this.animation.play('arrowRecoil', ARCHERY.recoilFadeTime, true);
+  }
+
+  public cancelDraw(): void {
+    if (this.animation.current !== 'arrowDraw') return;
+    this.animation.play(this.restingClip());
+  }
+
+  public syncAimFacing(
+    point: THREE.Vector3 | null,
+    cameraYaw: number,
+    cameraPitch: number,
+  ): void {
+    const tuning = this.archeryTuning;
+    if (this.isJumping || !tuning || !this.isFacingAim()) return;
+
+    let aimYaw = cameraYaw + tuning.aimYawOffset;
+    let aimPitch = cameraPitch;
+    if (point) {
+      const chest = this.chestPosition.set(
+        this.position.x,
+        this.position.y + ARCHERY.aimCamera.height,
+        this.position.z,
+      );
+      const dx = point.x - chest.x;
+      const dz = point.z - chest.z;
+      aimYaw = Math.atan2(dx, dz) + tuning.aimYawOffset;
+      aimPitch = Math.atan2(point.y - chest.y, Math.hypot(dx, dz));
+    }
+
+    this.root.rotation.y = aimYaw;
+    this.yaw = aimYaw;
+    this.previousYaw = aimYaw;
+    this.bendSpine(aimPitch + tuning.aimPitchOffset, aimYaw, tuning);
+  }
+
   public showCollider(show: boolean): void {
     this.colliderView.show(show);
   }
@@ -143,7 +239,9 @@ export default class Player {
     );
     this.root.position.copy(this.position);
     if (!this.isJumping) {
-      this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+      if (!this.isFacingAim()) {
+        this.root.rotation.y = lerpAngle(this.previousYaw, this.yaw, alpha);
+      }
       this.root.rotation.x = this.swim.isSwimming ? PLAYER.swim.pitch : 0;
     }
 
@@ -199,10 +297,16 @@ export default class Player {
     const inputX = Number(this.isHeld('left')) - Number(this.isHeld('right'));
     const inputZ =
       Number(this.isHeld('forward')) - Number(this.isHeld('backward'));
+    this.inputX = inputX;
+    this.inputZ = inputZ;
     this.isMoving = inputX !== 0 || inputZ !== 0;
     this.isSprinting =
       this.isMoving && this.isHeld('sprint') && this.stamina.canSprint;
     const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
+    const facingAim = this.isFacingAim();
+    if (facingAim && this.archeryTuning) {
+      this.turnToward(cameraYaw + this.archeryTuning.aimYawOffset, fixedDelta);
+    }
 
     if (
       !this.isJumping &&
@@ -216,14 +320,16 @@ export default class Player {
         this.velocity,
       )
     ) {
-      if (this.isMoving) this.turnToward(this.slide.slideYaw, fixedDelta);
+      if (this.isMoving && !facingAim) {
+        this.turnToward(this.slide.slideYaw, fixedDelta);
+      }
       this.body.body.setLinvel(this.velocity, true);
       return;
     }
 
     if (this.isMoving) {
       this.slide.startWalking();
-      this.turnToward(moveAngle, fixedDelta);
+      if (!facingAim) this.turnToward(moveAngle, fixedDelta);
       const directionX = Math.sin(moveAngle);
       const directionZ = Math.cos(moveAngle);
       if (
@@ -237,7 +343,7 @@ export default class Player {
       ) {
         const speed =
           PLAYER.walkSpeed *
-          (this.isSprinting ? PLAYER.sprintMultiplier : 1) *
+          this.gaitMultiplier() *
           this.tiredMultiplier(isSwimming) *
           (isSwimming ? PLAYER.swim.speedMultiplier : 1);
         this.velocity.x = directionX * speed;
@@ -251,6 +357,19 @@ export default class Player {
     }
 
     this.body.body.setLinvel(this.velocity, true);
+  }
+
+  private gaitMultiplier(): number {
+    const tuning = this.archeryTuning;
+    if (!tuning) return this.isSprinting ? PLAYER.sprintMultiplier : 1;
+    const gait = this.isSprinting
+      ? ARCHERY.sprintMultiplier
+      : ARCHERY.walkMultiplier;
+    return this.isAiming ? gait * tuning.aimMoveSpeedMultiplier : gait;
+  }
+
+  private isFacingAim(): boolean {
+    return this.isAiming && this.aimFacingLock;
   }
 
   private tiredMultiplier(isSwimming: boolean): number {
@@ -272,17 +391,65 @@ export default class Player {
   }
 
   private clip(): PlayerClip {
-    if (this.isJumping && this.animation.current) return this.animation.current;
+    const current = this.animation.current;
+    if (this.isJumping && current) return current;
     if (this.swim.isSwimming) return 'swim';
+    if (current === 'arrowDraw' || current === 'arrowRecoil') return current;
+    const archery = this.archeryTuning !== null;
+    if (archery && this.isAiming) {
+      return this.isMoving ? this.aimWalkClip() : 'arrowAimIdle';
+    }
     if (this.ground.isFalling) return 'falling';
     if (this.slide.isSlipping) return 'slipping';
-    if (!this.isMoving) return 'idle';
+    if (!this.isMoving) return archery ? 'arrowIdle' : 'idle';
+    if (archery) return this.isSprinting ? 'arrowRun' : 'arrowWalk';
     return this.isSprinting ? 'sprint' : 'run';
+  }
+
+  private aimWalkClip(): PlayerClip {
+    if (Math.abs(this.inputZ) >= Math.abs(this.inputX)) {
+      return this.inputZ >= 0 ? 'arrowAimForward' : 'arrowAimBackward';
+    }
+    return this.inputX > 0 ? 'arrowAimLeft' : 'arrowAimRight';
+  }
+
+  private restingClip(): PlayerClip {
+    if (this.swim.isSwimming) return 'swim';
+    return this.archeryTuning ? 'arrowIdle' : 'idle';
+  }
+
+  private bendSpine(
+    pitch: number,
+    yaw: number,
+    tuning: Readonly<ArcheryTuning>,
+  ): void {
+    const max = tuning.aimBendMaxAngle;
+    const total = THREE.MathUtils.clamp(
+      pitch * tuning.aimBendStrength,
+      -max,
+      max,
+    );
+    this.bendAxis.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    this.bendRotation.setFromAxisAngle(
+      this.bendAxis,
+      -total / this.spineBones.length,
+    );
+    for (const bone of this.spineBones) {
+      if (!bone.parent) continue;
+      bone.parent.getWorldQuaternion(this.parentRotation);
+      this.localBend
+        .copy(this.parentRotation)
+        .invert()
+        .multiply(this.bendRotation)
+        .multiply(this.parentRotation);
+      bone.quaternion.premultiply(this.localBend);
+    }
   }
 
   private updateJump(): void {
     if (
       !this.isHeld('jump') ||
+      this.archeryTuning ||
       this.isJumping ||
       this.swim.isSwimming ||
       this.slide.isSlipping ||
@@ -349,14 +516,17 @@ export default class Player {
     this.health.events.on('respawn', this.respawn);
   }
 
-  private findHips(): THREE.Object3D {
-    const hips = this.root.getObjectByName(Player.HIPS_BONE);
-    if (!hips) throw new Error(`Inyo bone "${Player.HIPS_BONE}" is missing`);
-    return hips;
-  }
-
   private readonly handleClipFinished = (clip: PlayerClip): void => {
     if (clip === 'jumpInPlace' || clip === 'jumpMoving') this.isJumping = false;
+    if (clip === 'arrowDraw' || clip === 'arrowRecoil') {
+      this.animation.play(
+        this.swim.isSwimming
+          ? 'swim'
+          : this.isAiming
+            ? 'arrowAimIdle'
+            : 'arrowIdle',
+      );
+    }
   };
 
   private createBody(spawn: THREE.Vector3): InterpolatedBody {
