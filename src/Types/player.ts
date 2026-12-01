@@ -115,6 +115,7 @@ export type PlayerClip =
   | 'swim'
   | 'paddle'
   | 'sittingIdle'
+  | 'hanging'
   | 'arrowIdle'
   | 'arrowWalk'
   | 'arrowRun'

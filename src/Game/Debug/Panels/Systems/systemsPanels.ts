@@ -1,18 +1,16 @@
 import type { FolderApi } from 'tweakpane';
-import type Player from '../../../Entities/Player/Player';
-import type Archery from '../../../Systems/Archery/Archery';
-import type Boat from '../../../Systems/Boat/Boat';
+import type { PlayerDebugTargets } from '../../../../Types/debug';
 import { addArcheryPanel } from './archeryPanel';
 import { addBoatPanel } from './boatPanel';
+import { addGliderPanel } from './gliderPanel';
 
 export function addSystemsPanels(
   pane: FolderApi,
-  player: Player,
-  archery: Archery,
-  boat: Boat,
+  { player, archery, boat, glider }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
 
   addArcheryPanel(folder, archery);
   addBoatPanel(folder, boat, player);
+  addGliderPanel(folder, glider);
 }

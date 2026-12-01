@@ -18,6 +18,7 @@ import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
+import Glider from './Systems/Glider/Glider';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
 import World from './World/World';
@@ -42,6 +43,7 @@ export default class Game {
   private player: Player | null;
   private archery: Archery | null;
   private boat: Boat | null;
+  private glider: Glider | null;
   private readonly blackout: Blackout;
   private readonly crosshair: Crosshair;
   private debug: Debug | null;
@@ -74,6 +76,7 @@ export default class Game {
     this.player = null;
     this.archery = null;
     this.boat = null;
+    this.glider = null;
     this.blackout = new Blackout();
     this.crosshair = new Crosshair();
     this.debug = null;
@@ -100,6 +103,7 @@ export default class Game {
     this.pointer.destroy();
     this.pause.destroy();
     this.archery?.destroy();
+    this.glider?.destroy();
     this.boat?.destroy();
     this.player?.destroy();
     this.world.destroy();
@@ -135,13 +139,21 @@ export default class Game {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.handleArcheryInput();
-    if (this.input.wasPressed('interact')) this.boat?.interact();
+    if (this.input.wasPressed('interact') && !this.glider?.isGliding) {
+      this.boat?.interact();
+    }
+    if (this.input.wasPressed('glide')) this.glider?.toggle();
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
     }
     this.player?.update(this.time.alpha, delta);
     this.boat?.update(delta);
+    this.glider?.update(
+      delta,
+      this.world.dayNight.current,
+      this.world.windLines?.wetness ?? 0,
+    );
     this.updateArchery(delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
@@ -169,7 +181,11 @@ export default class Game {
   private handleArcheryInput(): void {
     const archery = this.archery;
     if (!archery) return;
-    if (this.input.wasPressed('archery') && !this.boat?.isRiding) {
+    if (
+      this.input.wasPressed('archery') &&
+      !this.boat?.isRiding &&
+      !this.glider?.isGliding
+    ) {
       archery.toggle();
     }
     archery.setAimHeld(this.input.isHeld('aim'));
@@ -260,11 +276,17 @@ export default class Game {
         this.player = this.createPlayer();
         this.archery = this.createArchery(this.player);
         this.boat = this.createBoat(this.player, this.archery);
+        this.glider = this.createGlider(this.player);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
-        this.debug?.addPlayer(this.player, this.archery, this.boat);
+        this.debug?.addPlayer({
+          player: this.player,
+          archery: this.archery,
+          boat: this.boat,
+          glider: this.glider,
+        });
       })
       .catch(console.error);
   }
@@ -326,6 +348,20 @@ export default class Game {
     return boat;
   }
 
+  private createGlider(player: Player): Glider {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('The glider needs the loaded terrain');
+
+    return new Glider({
+      scene: this.world.scene,
+      input: this.input,
+      player,
+      heightField,
+      camera: this.camera.instance,
+      model: this.assets.get('gliderModel'),
+    });
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -351,8 +387,13 @@ export default class Game {
       physics: this.physics,
       world: this.world,
     });
-    if (this.player && this.archery && this.boat) {
-      this.debug.addPlayer(this.player, this.archery, this.boat);
+    if (this.player && this.archery && this.boat && this.glider) {
+      this.debug.addPlayer({
+        player: this.player,
+        archery: this.archery,
+        boat: this.boat,
+        glider: this.glider,
+      });
     }
   }
 }

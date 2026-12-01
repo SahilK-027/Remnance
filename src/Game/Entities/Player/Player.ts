@@ -61,6 +61,7 @@ export default class Player {
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
+  private gliding: boolean; // the glider owns velocity and heading
 
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
@@ -119,6 +120,7 @@ export default class Player {
     this.archeryParams = null;
     this.aimFacingLock = true;
     this.inBoat = false;
+    this.gliding = false;
     this.isMoving = false;
     this.isSprinting = false;
     this.isJumping = false;
@@ -159,6 +161,23 @@ export default class Player {
 
   public get isInBoat(): boolean {
     return this.inBoat;
+  }
+
+  public get isGliding(): boolean {
+    return this.gliding;
+  }
+
+  public get isBowOut(): boolean {
+    return this.archeryParams !== null;
+  }
+
+  public get feetClearance(): number {
+    const centre = this.body.body.translation();
+    return (
+      centre.y -
+      PLAYER.height / 2 -
+      this.heightField.getHeight(centre.x, centre.z)
+    );
   }
 
   public get clipName(): PlayerClip | null {
@@ -300,12 +319,44 @@ export default class Player {
     if (intoDeepWater) this.swim.expectSplashEntry();
   }
 
+  public startGliding(yaw: number): void {
+    this.gliding = true;
+    this.isJumping = false;
+    this.isMoving = false;
+    this.isSprinting = false;
+    this.ground.resetFall();
+    this.slide.release();
+    this.root.rotation.x = 0;
+    this.steerGlide(yaw);
+    this.animation.play('hanging');
+  }
+
+  public steerGlide(yaw: number): void {
+    this.yaw = yaw;
+    this.previousYaw = yaw;
+    this.root.rotation.y = yaw;
+  }
+
+  public bankGlide(roll: number): void {
+    this.root.rotation.z = roll;
+  }
+
+  public stopGliding(): void {
+    this.gliding = false;
+    this.previousYaw = this.yaw;
+    this.root.rotation.z = 0;
+  }
+
   public showCollider(show: boolean): void {
     this.colliderView.show(show);
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
     if (this.inBoat) return;
+    if (this.gliding) {
+      this.senseWhileGliding(fixedDelta);
+      return;
+    }
     this.move(cameraYaw, fixedDelta);
     if (!this.health.isDowned) this.updateStamina(fixedDelta);
   }
@@ -350,6 +401,14 @@ export default class Player {
     this.health.destroy();
     this.colliderView.destroy();
     this.scene.remove(this.root);
+  }
+
+  private senseWhileGliding(fixedDelta: number): void {
+    this.previousYaw = this.yaw;
+    this.ground.sense(this.body.body);
+    this.swim.update(this.body.body, this.ground.hit, fixedDelta);
+    this.ground.updateGrounded(this.swim.isSwimming);
+    this.health.trackFall(this.position.y, this.ground.isGrounded, true);
   }
 
   private move(cameraYaw: number, fixedDelta: number): void {
@@ -479,6 +538,7 @@ export default class Player {
 
   private clip(): PlayerClip {
     const current = this.animation.current;
+    if (this.gliding) return 'hanging';
     if (this.isJumping && current) return current;
     if (this.swim.isSwimming) return 'swim';
     if (current === 'arrowDraw' || current === 'arrowRecoil') return current;

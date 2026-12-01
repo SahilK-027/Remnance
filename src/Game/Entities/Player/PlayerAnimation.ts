@@ -15,6 +15,7 @@ export default class PlayerAnimation {
     swim: 'swim',
     paddle: 'paddle',
     sittingIdle: 'sitting_idle',
+    hanging: 'hanging',
     arrowIdle: 'arrow_idle',
     arrowWalk: 'arrow_walk',
     arrowRun: 'arrow_run',

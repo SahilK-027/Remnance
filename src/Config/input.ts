@@ -10,4 +10,5 @@ export const KEY_BINDINGS = {
   archery: ['KeyB'],
   aim: ['KeyQ'],
   interact: ['KeyE'],
+  glide: ['KeyG'],
 } as const satisfies KeyBindings;

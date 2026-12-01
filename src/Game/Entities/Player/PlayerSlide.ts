@@ -56,6 +56,11 @@ export default class PlayerSlide {
     this.slideYaw = 0;
   }
 
+  public release(): void {
+    this.isLatched = false;
+    this.isSlipping = false;
+  }
+
   public beginStep(): void {
     this.isSlipping = false;
     this.isClimbing = false;

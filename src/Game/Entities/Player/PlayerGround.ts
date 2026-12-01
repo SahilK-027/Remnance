@@ -33,6 +33,11 @@ export default class PlayerGround {
     this.isFalling = false;
   }
 
+  public resetFall(): void {
+    this.isFalling = false;
+    this.fallSteps = 0;
+  }
+
   public sense(body: RAPIER.RigidBody): void {
     const translation = body.translation();
     this.verticalSpeed = body.linvel().y;

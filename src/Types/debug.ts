@@ -8,8 +8,12 @@ import type Quality from '../Game/Core/Quality';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
 import type Viewport from '../Game/Core/Viewport';
+import type Player from '../Game/Entities/Player/Player';
 import type PostFx from '../Game/PostFx/PostFx';
 import type Save from '../Game/Save/Save';
+import type Archery from '../Game/Systems/Archery/Archery';
+import type Boat from '../Game/Systems/Boat/Boat';
+import type Glider from '../Game/Systems/Glider/Glider';
 import type World from '../Game/World/World';
 
 export interface DebugTargets {
@@ -26,4 +30,11 @@ export interface DebugTargets {
   readonly postFx: PostFx;
   readonly physics: Physics;
   readonly world: World;
+}
+
+export interface PlayerDebugTargets {
+  player: Player;
+  archery: Archery;
+  boat: Boat;
+  glider: Glider;
 }

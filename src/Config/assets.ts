@@ -10,6 +10,7 @@ export const ASSETS = {
   quiverModel: { kind: 'model', path: '/assets/models/archery/quiver.glb' },
   boatModel: { kind: 'model', path: '/assets/models/boat/boat.glb' },
   oarModel: { kind: 'model', path: '/assets/models/boat/oar.glb' },
+  gliderModel: { kind: 'model', path: '/assets/models/glider/glider.glb' },
   arrowGlowLightning: {
     kind: 'texture',
     path: '/assets/textures/archery/arrow_glow_lightning.webp',
@@ -329,6 +330,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'quiverModel',
   'boatModel',
   'oarModel',
+  'gliderModel',
   'arrowGlowLightning',
   'arrowGlowFire',
   'arrowGlowPoison',
