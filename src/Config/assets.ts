@@ -46,6 +46,22 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
+  springPadModel: {
+    kind: 'model',
+    path: '/assets/models/spring_pad/spring_pad.glb',
+  },
+  springPadCoilModel: {
+    kind: 'model',
+    path: '/assets/models/spring_pad/spring_pad_coil.glb',
+  },
+  springPadPlacement: {
+    kind: 'binary',
+    path: '/assets/data/spring_pads_placement.bin',
+  },
+  springPadStones: {
+    kind: 'binary',
+    path: '/assets/data/spring_pads_stones.bin',
+  },
   mountainsModel: {
     kind: 'model',
     path: '/assets/models/mountains/mountains.glb',
@@ -343,6 +359,10 @@ export const START_ASSETS: readonly AssetId[] = [
   'rock5Model',
   'rockTexture',
   'rockPlacement',
+  'springPadModel',
+  'springPadCoilModel',
+  'springPadPlacement',
+  'springPadStones',
   'mountainsModel',
   'mountainNoise',
   'bushPlacement',

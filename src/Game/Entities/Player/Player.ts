@@ -319,6 +319,11 @@ export default class Player {
     if (intoDeepWater) this.swim.expectSplashEntry();
   }
 
+  public launch(velocity: { x: number; y: number; z: number }): void {
+    this.body.body.setLinvel(velocity, true);
+    this.ground.beginAirLaunch();
+  }
+
   public startGliding(yaw: number): void {
     this.gliding = true;
     this.isJumping = false;
@@ -498,6 +503,9 @@ export default class Player {
           this.velocity.y = this.followDownhill(current.y, speed);
         }
       }
+    } else if (this.ground.isLaunched && !isSwimming) {
+      this.velocity.x = current.x;
+      this.velocity.z = current.z;
     } else if (!isSwimming) {
       this.slide.coast(this.body.body, current, fixedDelta, this.velocity);
     }

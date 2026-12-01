@@ -78,15 +78,19 @@ export class ShadingSwap {
 
   public readonly initial: Shading; // kind of the first lit material found
 
-  public constructor(root: THREE.Object3D) {
+  public constructor(roots: THREE.Object3D | readonly THREE.Object3D[]) {
     this.originals = new Map();
     this.converted = new Map();
-    root.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        const mesh = child as THREE.Mesh;
-        this.originals.set(mesh, mesh.material);
-      }
-    });
+    const list: readonly THREE.Object3D[] =
+      roots instanceof THREE.Object3D ? [roots] : roots;
+    for (const root of list) {
+      root.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          const mesh = child as THREE.Mesh;
+          this.originals.set(mesh, mesh.material);
+        }
+      });
+    }
     const lit = [...this.originals.values()].flat().find(isLit);
     this.initial = lit ? kindOf(lit) : 'lambert';
   }

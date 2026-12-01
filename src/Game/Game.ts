@@ -19,8 +19,10 @@ import Save from './Save/Save';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
+import SpringPads from './Systems/SpringPads/SpringPads';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
+import { parsePlacement } from './World/Placement/parsePlacement';
 import World from './World/World';
 
 export default class Game {
@@ -44,6 +46,7 @@ export default class Game {
   private archery: Archery | null;
   private boat: Boat | null;
   private glider: Glider | null;
+  private springPads: SpringPads | null;
   private readonly blackout: Blackout;
   private readonly crosshair: Crosshair;
   private debug: Debug | null;
@@ -77,6 +80,7 @@ export default class Game {
     this.archery = null;
     this.boat = null;
     this.glider = null;
+    this.springPads = null;
     this.blackout = new Blackout();
     this.crosshair = new Crosshair();
     this.debug = null;
@@ -104,6 +108,7 @@ export default class Game {
     this.pause.destroy();
     this.archery?.destroy();
     this.glider?.destroy();
+    this.springPads?.destroy();
     this.boat?.destroy();
     this.player?.destroy();
     this.world.destroy();
@@ -139,7 +144,11 @@ export default class Game {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.handleArcheryInput();
-    if (this.input.wasPressed('interact') && !this.glider?.isGliding) {
+    if (
+      this.input.wasPressed('interact') &&
+      !this.glider?.isGliding &&
+      !this.springPads?.tryLaunch()
+    ) {
       this.boat?.interact();
     }
     if (this.input.wasPressed('glide')) this.glider?.toggle();
@@ -149,6 +158,7 @@ export default class Game {
     }
     this.player?.update(this.time.alpha, delta);
     this.boat?.update(delta);
+    this.springPads?.update(delta);
     this.glider?.update(
       delta,
       this.world.dayNight.current,
@@ -277,6 +287,7 @@ export default class Game {
         this.archery = this.createArchery(this.player);
         this.boat = this.createBoat(this.player, this.archery);
         this.glider = this.createGlider(this.player);
+        this.springPads = this.createSpringPads(this.player);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
@@ -286,6 +297,7 @@ export default class Game {
           archery: this.archery,
           boat: this.boat,
           glider: this.glider,
+          springPads: this.springPads,
         });
       })
       .catch(console.error);
@@ -362,6 +374,28 @@ export default class Game {
     });
   }
 
+  private createSpringPads(player: Player): SpringPads {
+    const springPads = new SpringPads({
+      scene: this.world.scene,
+      physics: this.physics,
+      player,
+      placement: parsePlacement(this.assets.get('springPadPlacement')),
+      stones: parsePlacement(this.assets.get('springPadStones')),
+      rockModels: [
+        this.assets.get('rock1Model'),
+        this.assets.get('rock2Model'),
+        this.assets.get('rock3Model'),
+        this.assets.get('rock4Model'),
+        this.assets.get('rock5Model'),
+      ],
+      rockTexture: this.assets.get('rockTexture'),
+      plate: this.assets.get('springPadModel'),
+      coil: this.assets.get('springPadCoilModel'),
+    });
+    this.world.grass?.setSprings(springPads.positions);
+    return springPads;
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -387,12 +421,19 @@ export default class Game {
       physics: this.physics,
       world: this.world,
     });
-    if (this.player && this.archery && this.boat && this.glider) {
+    if (
+      this.player &&
+      this.archery &&
+      this.boat &&
+      this.glider &&
+      this.springPads
+    ) {
       this.debug.addPlayer({
         player: this.player,
         archery: this.archery,
         boat: this.boat,
         glider: this.glider,
+        springPads: this.springPads,
       });
     }
   }

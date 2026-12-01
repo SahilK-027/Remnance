@@ -4,10 +4,10 @@ import { SHADINGS, ShadingSwap } from '../../Utils/shading';
 
 export function addMaterialBinding(
   folder: FolderApi,
-  root: THREE.Object3D,
+  roots: THREE.Object3D | readonly THREE.Object3D[],
   label = 'material',
 ): () => void {
-  const swap = new ShadingSwap(root);
+  const swap = new ShadingSwap(roots);
   const state = { material: swap.initial };
   const options = Object.fromEntries(SHADINGS.map((kind) => [kind, kind]));
   folder

@@ -8,11 +8,13 @@ import type HeightField from '../../World/Terrain/HeightField';
 export default class PlayerGround {
   private static readonly RAY_LENGTH = 10; // m
   private static readonly STAY_GROUNDED_SCALE = 1.5;
+  private static readonly AIR_LAUNCH_STEPS = 20; // about 0.33 s at 60 Hz
 
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly centre: THREE.Vector3;
   private fallSteps: number;
+  private airLaunchSteps: number; // fixed steps after a launch before landing may end the fall
   private distance: number; // m
   private verticalSpeed: number;
 
@@ -20,6 +22,7 @@ export default class PlayerGround {
 
   public isGrounded: boolean;
   public isFalling: boolean;
+  public isLaunched: boolean; // thrown by a launch and not yet landed, keeps its sideways speed
 
   public constructor(physics: Physics, heightField: HeightField) {
     this.physics = physics;
@@ -27,15 +30,25 @@ export default class PlayerGround {
     this.centre = new THREE.Vector3();
     this.hit = Physics.createRayHit();
     this.fallSteps = 0;
+    this.airLaunchSteps = 0;
     this.distance = Number.POSITIVE_INFINITY;
     this.verticalSpeed = 0;
     this.isGrounded = false;
     this.isFalling = false;
+    this.isLaunched = false;
   }
 
   public resetFall(): void {
     this.isFalling = false;
+    this.isLaunched = false;
     this.fallSteps = 0;
+  }
+
+  public beginAirLaunch(): void {
+    this.isFalling = true;
+    this.fallSteps = PLAYER.fallEnterSteps;
+    this.airLaunchSteps = PlayerGround.AIR_LAUNCH_STEPS;
+    this.isLaunched = true;
   }
 
   public sense(body: RAPIER.RigidBody): void {
@@ -53,17 +66,20 @@ export default class PlayerGround {
   public updateGrounded(isSwimming: boolean): void {
     if (isSwimming) {
       this.isGrounded = false;
+      this.isLaunched = false;
       return;
     }
     this.isGrounded = this.isGrounded
       ? this.distance < PLAYER.groundDistance * PlayerGround.STAY_GROUNDED_SCALE
       : this.distance < PLAYER.groundDistance &&
         Math.abs(this.verticalSpeed) < PLAYER.maxGroundingSpeed;
+    if (this.isGrounded && this.airLaunchSteps === 0) this.isLaunched = false;
   }
 
   public updateFalling(body: RAPIER.RigidBody, isJumping: boolean): void {
     if (isJumping) {
       this.isFalling = false;
+      this.isLaunched = false;
       this.fallSteps = 0;
       return;
     }
@@ -78,9 +94,13 @@ export default class PlayerGround {
       clearance > PLAYER.fallMinClearance &&
       verticalSpeed < -PLAYER.fallMinDownSpeed;
     this.fallSteps = dropping ? this.fallSteps + 1 : 0;
+    if (this.airLaunchSteps > 0) this.airLaunchSteps--;
 
     if (this.isFalling) {
-      if (clearance < PLAYER.maxStepHeight) this.isFalling = false;
+      if (clearance < PLAYER.maxStepHeight && this.airLaunchSteps === 0) {
+        this.isFalling = false;
+        this.isLaunched = false;
+      }
     } else if (this.fallSteps >= PLAYER.fallEnterSteps) {
       this.isFalling = true;
     }

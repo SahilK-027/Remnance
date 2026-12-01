@@ -14,6 +14,7 @@ import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
 import type Boat from '../Game/Systems/Boat/Boat';
 import type Glider from '../Game/Systems/Glider/Glider';
+import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
 import type World from '../Game/World/World';
 
 export interface DebugTargets {
@@ -37,4 +38,5 @@ export interface PlayerDebugTargets {
   archery: Archery;
   boat: Boat;
   glider: Glider;
+  springPads: SpringPads;
 }
