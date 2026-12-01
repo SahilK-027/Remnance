@@ -208,6 +208,15 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/butterflies_placement.bin',
   },
+  beeModel: { kind: 'model', path: '/assets/models/bee/bee.glb' },
+  beehiveModel: {
+    kind: 'model',
+    path: '/assets/models/beehive/beehive.glb',
+  },
+  beehivePlacement: {
+    kind: 'binary',
+    path: '/assets/data/beehives_placement.bin',
+  },
   lilyPadModel: { kind: 'model', path: '/assets/models/lily/lily_pad.glb' },
   weedsModel: { kind: 'model', path: '/assets/models/shallows/weeds.glb' },
   shallowStonePlacement: {
@@ -422,6 +431,9 @@ export const START_ASSETS: readonly AssetId[] = [
   'butterflyPlacement',
   'fireflyModel',
   'fireflyPlacement',
+  'beeModel',
+  'beehiveModel',
+  'beehivePlacement',
   'lilyPadModel',
   'lilyFlowerModel',
   'lilyPadPlacement',

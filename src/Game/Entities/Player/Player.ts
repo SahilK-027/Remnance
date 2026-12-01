@@ -202,6 +202,10 @@ export default class Player {
     return bone;
   }
 
+  public hurt(damage: number): void {
+    if (!this.health.isDowned) this.health.hurt(damage);
+  }
+
   public setArcheryMode(params: Readonly<ArcheryParams> | null): void {
     this.archeryParams = params;
     if (!params) this.isAiming = false;

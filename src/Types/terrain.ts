@@ -5,6 +5,7 @@ export interface TerrainLodConfig {
   readonly edgeBand: number;
   readonly edgeHysteresis: number;
   readonly skirtDepth: number;
+  readonly reflectionStep: number;
 }
 
 export interface TerrainMaterialConfig {

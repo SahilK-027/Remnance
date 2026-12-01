@@ -25,6 +25,7 @@ export interface SwarmConfig {
 
 export interface ButterfliesConfig extends SwarmConfig {
   readonly flapAngle: number; // rad
+  readonly lift: number; // share of its own colour added as glow, keeps shaded sides bright
   readonly hiddenSeasons: readonly Season[];
   readonly whiteSeasons: readonly Season[];
   readonly palettes: readonly Palette[];

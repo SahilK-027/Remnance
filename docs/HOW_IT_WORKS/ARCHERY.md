@@ -89,7 +89,7 @@ The three energy kinds blend additively and carry a glow sprite at 0.9 of the ti
 
 ## 11. Flight and impact effects
 
-`ArrowVfx` owns every effect. All particles are pooled `THREE.Points` replayed on the GPU from birth, velocity and life, so the CPU writes a slot only when it spawns. Pools: dust, smoke and droplets (normal blending), embers, sparkles, zaps and poison skulls (additive).
+`ArrowVfx` owns every effect. All particles are pooled `THREE.Points` replayed on the GPU from birth, velocity and life, so the CPU writes a slot only when it spawns. A pool hides its `Points` once its last particle has died, so idle pools cost no draw. Pools: dust, smoke and droplets (normal blending), embers, sparkles, zaps and poison skulls (additive).
 
 **Wake.** Each arrow sheds wake particles by distance flown, not by frame, so speed and frame rate never change the density. `ARCHERY.wakes` holds per-metre rates per kind. Every metre owed, a weighted roll picks one particle and places it at a random point on this frame's segment:
 

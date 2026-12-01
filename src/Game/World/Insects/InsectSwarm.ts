@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import liftEmissive from '../../../Shaders/Patches/InsectLift/emissive.glsl';
+import liftFragmentPars from '../../../Shaders/Patches/InsectLift/fragmentPars.glsl';
 import type {
   SwarmAttribute,
   SwarmConfig,
@@ -93,6 +95,15 @@ export default class InsectSwarm {
       uScareHeight: { value: 0 },
       uScareDistance: { value: 0 },
     };
+  }
+
+  public static addLift(fragmentShader: string): string {
+    return fragmentShader
+      .replace('#include <common>', `#include <common>\n${liftFragmentPars}`)
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\n${liftEmissive}`,
+      );
   }
 
   public static maskedGeometry(mesh: THREE.Mesh): THREE.BufferGeometry {

@@ -62,14 +62,14 @@ export interface SpringPad {
   readonly index: number;
   readonly group: THREE.Group; // ground position and yaw
   readonly plate: THREE.Group; // moves with the squash
-  readonly coil: THREE.Mesh;
-  readonly glyphMaterial: THREE.MeshBasicMaterial;
+  readonly coil: THREE.Object3D; // coil instance transform
   readonly slabCentre: THREE.Vector3; // world
   readonly slabInverse: THREE.Quaternion; // world to slab frame
   readonly launchDirection: THREE.Vector3; // flat, toward the open edge
   readonly slabOffset: THREE.Vector3; // slab centre in the pad group
   readonly slabLocal: THREE.Quaternion; // slab rotation in the pad group
   readonly yaw: number;
+  glow: number; // glyph opacity
   time: number; // s since the launch, negative when idle
   cooldown: number; // s
 }

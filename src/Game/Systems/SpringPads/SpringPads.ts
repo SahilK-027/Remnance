@@ -4,6 +4,10 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHYSICS } from '../../../Config/physics';
 import { SPRING_PADS } from '../../../Config/springPads';
+import opacityFragment from '../../../Shaders/Patches/InstanceOpacity/fragment.glsl';
+import opacityFragmentPars from '../../../Shaders/Patches/InstanceOpacity/fragmentPars.glsl';
+import opacityVertex from '../../../Shaders/Patches/InstanceOpacity/vertex.glsl';
+import opacityVertexPars from '../../../Shaders/Patches/InstanceOpacity/vertexPars.glsl';
 import type { PlacementSet } from '../../../Types/placement';
 import type {
   SpringPad,
@@ -38,7 +42,10 @@ export default class SpringPads {
   private readonly bodies: InterpolatedBody[];
   private readonly feet: THREE.Vector3;
   private readonly fx: SpringPadsFx;
-  private readonly glyphMaterials: THREE.MeshBasicMaterial[];
+  private readonly glyphMaterial: THREE.MeshBasicMaterial;
+  private readonly glyphOpacity: THREE.InstancedBufferAttribute;
+  private readonly plateParts: THREE.Matrix4[]; // part transform inside the plate, per plate instanced mesh
+  private readonly instanceMatrix: THREE.Matrix4;
   private readonly ownedGeometries: THREE.BufferGeometry[];
   private standing: SpringPad | null; // the plate under Inyo's feet
   private time: number; // s
@@ -46,8 +53,8 @@ export default class SpringPads {
   public readonly params: SpringPadsParams;
   public readonly group: THREE.Group;
   public readonly stones: THREE.Mesh[];
-  public readonly plates: THREE.Object3D[];
-  public readonly coils: THREE.Mesh[];
+  public readonly plates: THREE.InstancedMesh[];
+  public readonly coils: THREE.InstancedMesh[];
   public readonly positions: Float32Array; // x, z per pad
 
   public constructor(setup: SpringPadsSetup) {
@@ -74,7 +81,6 @@ export default class SpringPads {
     this.bodies = [];
     this.feet = new THREE.Vector3();
     this.fx = new SpringPadsFx();
-    this.glyphMaterials = [];
     this.ownedGeometries = [];
     this.standing = null;
     this.time = 0;
@@ -82,6 +88,8 @@ export default class SpringPads {
     this.stones = [];
     this.plates = [];
     this.coils = [];
+    this.plateParts = [];
+    this.instanceMatrix = new THREE.Matrix4();
 
     const padRows = setup.placement.types[0] ?? new Float32Array();
     const padCount = padRows.length / setup.placement.fieldCount;
@@ -97,6 +105,21 @@ export default class SpringPads {
     );
     const plateModel = SpringPads.preparePlate(setup.plate);
     const coilMesh = SpringPads.findMesh(setup.coil);
+    this.glyphOpacity = new THREE.InstancedBufferAttribute(
+      new Float32Array(Math.max(padCount, 1)).fill(SpringPads.GLYPH_OPACITY),
+      1,
+    );
+    this.glyphMaterial = this.createGlyphMaterial(plateModel);
+    this.createPlateMeshes(plateModel, padCount);
+    this.coils.push(
+      SpringPads.instanced(
+        coilMesh.geometry,
+        coilMesh.material as THREE.Material,
+        padCount,
+        true,
+        false,
+      ),
+    );
 
     for (let index = 0; index < padCount; index++) {
       const row = index * setup.placement.fieldCount;
@@ -106,17 +129,19 @@ export default class SpringPads {
         position: new THREE.Vector3(field(x), field(y), field(z)),
         yaw: field(yaw),
         alpha: field(alpha),
-        stones: stoneGeometries[index] ?? null,
-        stoneMaterial,
-        plateModel,
-        coilMesh,
       });
       this.positions[index * 2] = pad.group.position.x;
       this.positions[index * 2 + 1] = pad.group.position.z;
       this.pads.push(pad);
     }
+    this.createStones(stoneGeometries, stoneMaterial);
     this.createColliders(hulls);
-    this.group.add(this.fx.group);
+    this.group.add(
+      ...this.stones,
+      ...this.plates,
+      ...this.coils,
+      this.fx.group,
+    );
     setup.scene.add(this.group);
   }
 
@@ -150,13 +175,12 @@ export default class SpringPads {
     const focus = this.player.position;
     const canLaunch = this.canLaunch();
     this.standing = null;
+    let drawn = 0;
     for (const pad of this.pads) {
       const dx = focus.x - pad.group.position.x;
       const dz = focus.z - pad.group.position.z;
       const distanceSquared = dx * dx + dz * dz;
-      const visible = distanceSquared < cullDistance * cullDistance;
-      pad.group.visible = visible;
-      if (!visible) continue;
+      if (distanceSquared >= cullDistance * cullDistance) continue;
       if (pad.cooldown > 0) pad.cooldown -= delta;
       if (
         canLaunch &&
@@ -167,7 +191,13 @@ export default class SpringPads {
       }
       if (distanceSquared < animateDistance * animateDistance)
         this.animate(pad, delta);
+      this.writeInstances(pad, drawn++);
     }
+    for (const mesh of [...this.plates, ...this.coils]) {
+      mesh.count = drawn;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    this.glyphOpacity.needsUpdate = true;
     this.fx.update(delta);
   }
 
@@ -176,7 +206,8 @@ export default class SpringPads {
     this.group.removeFromParent();
     this.fx.destroy();
     for (const geometry of this.ownedGeometries) geometry.dispose();
-    for (const material of this.glyphMaterials) material.dispose();
+    this.glyphMaterial.dispose();
+    for (const mesh of [...this.plates, ...this.coils]) mesh.dispose();
   }
 
   private canLaunch(): boolean {
@@ -238,7 +269,88 @@ export default class SpringPads {
       }
     }
     this.setTop(pad, top);
-    pad.glyphMaterial.opacity = Math.min(1, glow);
+    pad.glow = Math.min(1, glow);
+  }
+
+  private writeInstances(pad: SpringPad, slot: number): void {
+    pad.group.updateMatrixWorld(true);
+    this.plates.forEach((mesh, part) => {
+      const local = this.plateParts[part];
+      if (!local) return;
+      this.instanceMatrix.multiplyMatrices(pad.plate.matrixWorld, local);
+      mesh.setMatrixAt(slot, this.instanceMatrix);
+    });
+    for (const coil of this.coils) coil.setMatrixAt(slot, pad.coil.matrixWorld);
+    this.glyphOpacity.setX(slot, pad.glow * SpringPads.GLYPH_OPACITY);
+  }
+
+  private createPlateMeshes(
+    plateModel: THREE.Object3D,
+    padCount: number,
+  ): void {
+    plateModel.updateMatrixWorld(true);
+    plateModel.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const part = child as THREE.Mesh;
+      const isGlyph = part.name === 'glyph';
+      const geometry = isGlyph ? part.geometry.clone() : part.geometry;
+      if (isGlyph) {
+        geometry.setAttribute('aOpacity', this.glyphOpacity);
+        this.ownedGeometries.push(geometry);
+      }
+      const mesh = SpringPads.instanced(
+        geometry,
+        isGlyph ? this.glyphMaterial : (part.material as THREE.Material),
+        padCount,
+        part.castShadow,
+        part.receiveShadow,
+      );
+      mesh.name = part.name;
+      if (isGlyph) mesh.renderOrder = SpringPads.GLYPH_RENDER_ORDER;
+      this.plates.push(mesh);
+      this.plateParts.push(part.matrixWorld.clone());
+    });
+  }
+
+  private createStones(
+    geometries: readonly (THREE.BufferGeometry | null)[],
+    material: THREE.Material,
+  ): void {
+    const placed: THREE.BufferGeometry[] = [];
+    this.pads.forEach((pad, index) => {
+      const geometry = geometries[index];
+      if (!geometry) return;
+      pad.group.updateMatrix();
+      placed.push(geometry.clone().applyMatrix4(pad.group.matrix));
+    });
+    if (placed.length === 0) return;
+    const merged = mergeGeometries(placed, false);
+    for (const geometry of placed) geometry.dispose();
+    this.ownedGeometries.push(merged);
+    const stones = new THREE.Mesh(merged, material);
+    stones.castShadow = true;
+    stones.receiveShadow = true;
+    this.stones.push(stones);
+  }
+
+  private static instanced(
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    count: number,
+    castShadow: boolean,
+    receiveShadow: boolean,
+  ): THREE.InstancedMesh {
+    const mesh = new THREE.InstancedMesh(
+      geometry,
+      material,
+      Math.max(count, 1),
+    );
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
+    mesh.count = 0;
+    return mesh;
   }
 
   private setTop(pad: SpringPad, top: number): void {
@@ -249,30 +361,13 @@ export default class SpringPads {
 
   private createPad(
     index: number,
-    parts: {
-      position: THREE.Vector3;
-      yaw: number;
-      alpha: number;
-      stones: THREE.BufferGeometry | null;
-      stoneMaterial: THREE.Material;
-      plateModel: THREE.Object3D;
-      coilMesh: THREE.Mesh;
-    },
+    parts: { position: THREE.Vector3; yaw: number; alpha: number },
   ): SpringPad {
     const { scale, tilt, padTurn, coilFoot } = SPRING_PADS;
     const { position, yaw, alpha } = parts;
     const group = new THREE.Group();
     group.position.copy(position);
     group.rotation.y = yaw;
-    this.group.add(group);
-
-    if (parts.stones) {
-      const stones = new THREE.Mesh(parts.stones, parts.stoneMaterial);
-      stones.castShadow = true;
-      stones.receiveShadow = true;
-      group.add(stones);
-      this.stones.push(stones);
-    }
 
     const rig = new THREE.Group();
     rig.scale.setScalar(scale);
@@ -280,23 +375,14 @@ export default class SpringPads {
     rig.rotation.set(0, padTurn, alpha);
     group.add(rig);
 
-    const coil = new THREE.Mesh(
-      parts.coilMesh.geometry,
-      parts.coilMesh.material,
-    );
-    coil.castShadow = true;
+    const coil = new THREE.Object3D();
     coil.position.y = coilFoot;
     coil.rotation.z = -alpha;
     rig.add(coil);
-    this.coils.push(coil);
 
     const plate = new THREE.Group();
     plate.rotation.z = tilt;
-    const model = parts.plateModel.clone();
-    const glyphMaterial = this.createGlyphMaterial(model);
-    plate.add(model);
     rig.add(plate);
-    this.plates.push(model);
 
     const rigEuler = new THREE.Euler(0, padTurn, alpha, 'YXZ');
     const slabLocal = new THREE.Quaternion().setFromEuler(
@@ -321,7 +407,7 @@ export default class SpringPads {
       group,
       plate,
       coil,
-      glyphMaterial,
+      glow: 1,
       slabCentre: slabOffset.clone().applyQuaternion(yawRotation).add(position),
       slabInverse: slabRotation.clone().invert(),
       launchDirection,
@@ -345,16 +431,28 @@ export default class SpringPads {
       map: source?.map ?? null,
       transparent: true,
       depthWrite: false,
-      opacity: SpringPads.GLYPH_OPACITY,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-    if (glyph instanceof THREE.Mesh) {
-      glyph.material = material;
-      glyph.renderOrder = SpringPads.GLYPH_RENDER_ORDER;
-      glyph.castShadow = false;
-    }
-    this.glyphMaterials.push(material);
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${opacityVertexPars}`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n${opacityVertex}`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>\n${opacityFragmentPars}`,
+        )
+        .replace(
+          '#include <alphamap_fragment>',
+          `#include <alphamap_fragment>\n${opacityFragment}`,
+        );
+    };
+    material.customProgramCacheKey = () => 'instanceOpacity';
+    if (glyph instanceof THREE.Mesh) glyph.castShadow = false;
     return material;
   }
 

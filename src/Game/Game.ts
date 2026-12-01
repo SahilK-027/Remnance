@@ -13,6 +13,7 @@ import Renderer from './Core/Renderer';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
+import Bees from './Entities/Bees/Bees';
 import Player from './Entities/Player/Player';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
@@ -44,6 +45,7 @@ export default class Game {
   private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
   private player: Player | null;
   private archery: Archery | null;
+  private bees: Bees | null;
   private boat: Boat | null;
   private glider: Glider | null;
   private springPads: SpringPads | null;
@@ -78,6 +80,7 @@ export default class Game {
     this.emptyFocus = new THREE.Vector3();
     this.player = null;
     this.archery = null;
+    this.bees = null;
     this.boat = null;
     this.glider = null;
     this.springPads = null;
@@ -107,6 +110,7 @@ export default class Game {
     this.pointer.destroy();
     this.pause.destroy();
     this.archery?.destroy();
+    this.bees?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
     this.boat?.destroy();
@@ -147,6 +151,7 @@ export default class Game {
     if (
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
+      !this.bees?.tryPickUp() &&
       !this.springPads?.tryLaunch()
     ) {
       this.boat?.interact();
@@ -165,6 +170,11 @@ export default class Game {
       this.world.windLines?.wetness ?? 0,
     );
     this.updateArchery(delta);
+    this.bees?.update(
+      delta,
+      this.world.dayNight.hour,
+      this.world.calendar.season,
+    );
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
     this.aim();
@@ -288,6 +298,7 @@ export default class Game {
         this.boat = this.createBoat(this.player, this.archery);
         this.glider = this.createGlider(this.player);
         this.springPads = this.createSpringPads(this.player);
+        this.bees = this.createBees(this.player, this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
@@ -298,6 +309,7 @@ export default class Game {
           boat: this.boat,
           glider: this.glider,
           springPads: this.springPads,
+          bees: this.bees,
         });
       })
       .catch(console.error);
@@ -396,6 +408,26 @@ export default class Game {
     return springPads;
   }
 
+  private createBees(player: Player, archery: Archery): Bees {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Bees need the loaded terrain');
+
+    const bees = new Bees({
+      scene: this.world.scene,
+      player,
+      heightField,
+      placement: parsePlacement(this.assets.get('beehivePlacement')),
+      bee: this.assets.get('beeModel'),
+      hive: this.assets.get('beehiveModel'),
+    });
+    archery.addHuntable(bees.hives);
+    archery.addHuntable(bees.swarm);
+    bees.events.on('sting', (damage) => {
+      player.hurt(damage);
+    });
+    return bees;
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -426,7 +458,8 @@ export default class Game {
       this.archery &&
       this.boat &&
       this.glider &&
-      this.springPads
+      this.springPads &&
+      this.bees
     ) {
       this.debug.addPlayer({
         player: this.player,
@@ -434,6 +467,7 @@ export default class Game {
         boat: this.boat,
         glider: this.glider,
         springPads: this.springPads,
+        bees: this.bees,
       });
     }
   }

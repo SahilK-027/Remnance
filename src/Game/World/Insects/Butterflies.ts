@@ -48,10 +48,12 @@ export default class Butterflies {
 
   public readonly params: SwarmParams;
   public readonly mesh: THREE.InstancedMesh;
+  public readonly lift: THREE.IUniform<number>;
 
   public constructor({ model, placement, clusters }: ButterfliesSetup) {
     this.swarmUniforms = InsectSwarm.createUniforms();
     this.uniforms = Butterflies.createUniforms();
+    this.lift = { value: BUTTERFLIES.lift };
     this.material = this.createMaterial();
     this.swarm = new InsectSwarm({
       geometry: Butterflies.wingGeometry(model),
@@ -81,6 +83,7 @@ export default class Butterflies {
   }
 
   public resetParams(): void {
+    this.lift.value = BUTTERFLIES.lift;
     this.swarm.resetParams();
   }
 
@@ -125,7 +128,9 @@ export default class Butterflies {
     });
     material.defines = { PALETTE_COUNT: BUTTERFLIES.palettes.length };
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.swarmUniforms, this.uniforms);
+      Object.assign(shader.uniforms, this.swarmUniforms, this.uniforms, {
+        uInsectLift: this.lift,
+      });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${flightVertexPars}`)
         .replace(
@@ -142,6 +147,7 @@ export default class Butterflies {
           '#include <color_fragment>',
           `#include <color_fragment>\n${wingsColor}`,
         );
+      shader.fragmentShader = InsectSwarm.addLift(shader.fragmentShader);
     };
     material.customProgramCacheKey = () => 'butterflies';
     return material;

@@ -21,7 +21,7 @@ export default class Debug {
   }
 
   public addPlayer(targets: PlayerDebugTargets): void {
-    addEntitiesPanels(this.pane, targets.player);
+    addEntitiesPanels(this.pane, targets);
     addSystemsPanels(this.pane, targets);
   }
 

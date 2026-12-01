@@ -213,7 +213,8 @@ export default class World {
     this.scene.add(this.water.mesh, this.water.toonRipples.mesh);
     this.water.reflection.tag(this.sky.mesh);
     this.water.reflection.tag(this.sky.clouds.mesh);
-    this.water.reflection.tag(this.terrain.group);
+    this.water.reflection.tagOnly(this.terrain.mirrorMesh);
+    this.scene.add(this.terrain.mirrorMesh);
 
     this.rocks = new Rocks({
       models: ROCKS.models.map((id) => assets.get(id)),

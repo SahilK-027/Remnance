@@ -7,6 +7,7 @@ export default class Terrain {
   private static readonly REBUILDS_PER_FRAME = 2; // finest first, so the player's tile is never late
 
   private readonly tiles: TerrainTile[];
+  private readonly mirrorTile: TerrainTile; // whole map in one mesh for the water mirror
   private readonly material: THREE.Material;
   private readonly tints: Map<number, THREE.MeshBasicMaterial>; // LOD debug colour per step
   private readonly fullTiles: Set<number>; // tile ids (row * tilesPerAxis + col) at step 1
@@ -16,6 +17,7 @@ export default class Terrain {
   private lodRow: number;
 
   public readonly group: THREE.Group;
+  public readonly mirrorMesh: THREE.Mesh; // drawn only on the reflection layer
 
   public constructor(heightField: HeightField, material: THREE.Material) {
     const { tilesPerAxis, segments, lod } = TERRAIN;
@@ -45,6 +47,14 @@ export default class Terrain {
         this.group.add(tile.mesh);
       }
     }
+    this.mirrorTile = new TerrainTile(
+      heightField,
+      { col0: 0, row0: 0, span: segments },
+      this.material,
+      lod.reflectionStep,
+    );
+    this.mirrorMesh = this.mirrorTile.mesh;
+    this.mirrorMesh.receiveShadow = false;
   }
 
   public update(position: THREE.Vector3): void {
@@ -67,6 +77,7 @@ export default class Terrain {
 
   public destroy(): void {
     for (const tile of this.tiles) tile.destroy();
+    this.mirrorTile.destroy();
     for (const tint of this.tints.values()) tint.dispose();
   }
 

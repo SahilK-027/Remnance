@@ -14,6 +14,12 @@ export function addButterfliesPanel(
   };
 
   folder.addBinding(params, 'visible');
+  folder.addBinding(butterflies.lift, 'value', {
+    label: 'lift',
+    min: 0,
+    max: 1,
+    step: 0.01,
+  });
   folder
     .addBinding(params, 'activeRadius', { min: 20, max: 150, step: 5 })
     .on('change', apply);

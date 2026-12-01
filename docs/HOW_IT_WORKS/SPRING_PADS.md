@@ -5,7 +5,7 @@ Nine spring pads sit in low ground around the island. Inyo runs and jumps onto a
 ## Concepts used
 
 - **Baked seating**: `spring_pads_placement.bin` holds each pad's centre, ground height, yaw and slope tilt, fitted to the terrain offline. `spring_pads_stones.bin` holds 24 stones per pad (rock model, collides flag, position, rotation, size) in the pad's yaw frame.
-- **Unit rocks**: each rock model is centred and scaled to a 1 m box, so a stone's size is its true extent. A pad's stones merge into one mesh.
+- **Unit rocks**: each rock model is centred and scaled to a 1 m box, so a stone's size is its true extent. Every pad's stones merge into one mesh. Coil, planks, rope, trim and glyph are one `InstancedMesh` each; each frame the pads within the cull distance pack their transforms into the first slots, and the glyph glow rides a per-instance `aOpacity` attribute.
 - **Slab frame test**: standing is checked by moving Inyo's feet into the tilted plate's own frame, with no physics query.
 
 ## 1. Model

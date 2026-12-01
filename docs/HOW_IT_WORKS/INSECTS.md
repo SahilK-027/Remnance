@@ -32,6 +32,8 @@ Insect models carry a wing mask in `COLOR_0`: `r` is how much a vertex beats wit
 
 The loader names the attribute `color`; `InsectSwarm.maskedGeometry` copies its r and g into a float `aWingMask` (Draco stores it as normalised integers), so `vertexColors` stays off and the mask never tints the colour. The same chunk holds the flee direction both kinds share.
 
+**Lift.** Small double-sided bodies turned from the sun read near black under plain Lambert. `InsectSwarm.addLift` adds `diffuseColor × uInsectLift` to the emissive after the emissive map, so each insect keeps a share of its own colour on every side. Butterflies and bees use 0.35; fireflies use their night body lift.
+
 ## 4. Butterflies
 
 1,542 butterflies, baked to `butterflies_placement.bin` around the 454 flower clusters: 3 or 4 per cluster, within 5 m of its centre, at least 3 m apart (16 tries each), 1 to 1.8 m above the ground. Where clusters crowd each other a few get only 2. Fields: centre x, y, z, flight phase, flight speed, flight radius, vertical amplitude, flap phase, flap frequency, palette, colour variation, cluster.
@@ -50,33 +52,17 @@ Butterflies show by day: they fade in from dawn start to dawn end and out from d
 
 ## 5. Fireflies
 
-3,912 fireflies, baked to `fireflies_placement.bin` around the flower clusters: 7 to 10 per cluster, within 7 m of its centre, at least 1.2 m apart, 0.4 to 2 m above the ground. Fields: centre x, y, z, drift phase, drift speed, drift radius, vertical amplitude, flap phase, flash period, flash phase, brightness, cluster.
+2,284 fireflies, baked to `fireflies_placement.bin` around the flower clusters: 4 to 6 per cluster, within 2.5 m of its centre, at least 0.6 m apart, drifting 1.2 to 2.4 m at 0.45 to 0.75 rad/s and 0.4 to 0.9 m up and down, 0.4 to 2 m above the ground. Fields: centre x, y, z, drift phase, drift speed, drift radius, vertical amplitude, flap phase, flash period, flash phase, brightness, cluster.
 
 Each firefly is the 278-triangle model at 10 % scale (about 13 cm, storybook size so the body reads in play), drawn in one `InstancedMesh` as three geometry groups:
 
-| Group | Material                  | What it is                                                                                           |
-| ----- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
-| body  | Lambert                   | the model; its tail lights with the model's glow map                                                 |
-| shell | additive `ShaderMaterial` | the lantern's triangles again (mask `b`), pushed 0.033 m out from the lantern centre                 |
-| halo  | additive `ShaderMaterial` | one camera-facing 0.38 m quad on the lantern, a radial gradient, so far fireflies still show a spark |
+| Group | Material                  | What it is                                                                                                                         |
+| ----- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| body  | Lambert                   | the model; its tail lights with the model's glow map                                                                               |
+| shell | additive `ShaderMaterial` | the lantern's triangles again (mask `b`), pushed 0.018 m out from the lantern centre                                               |
+| halo  | additive `ShaderMaterial` | one camera-facing 0.28 m quad on the lantern, a small bright core inside a wide soft gradient, so far fireflies still show a spark |
 
 The shell makes the light come off the tail: it keeps the lantern's shape, brightest where it faces the camera and fading to its rim (facing^1.6), so it reads as bloom without a bloom pass. All three read the same motion from `Shaders/Fireflies/motion.glsl`. The glow is mango yellow (`0xffc43d`), and so is the lantern in the model.
-
-| Motion    | Formula (t = time × speed + phase)                             |
-| --------- | -------------------------------------------------------------- |
-| x         | sin t · r + sin 2.73t · 0.25r                                  |
-| z         | cos(1.31 × time × speed + 0.7 phase) · 0.7r + cos 1.47t · 0.2r |
-| y         | sin 1.3t · v + sin 0.7t · 0.4v                                 |
-| heading   | toward the path point 0.05 rad ahead                           |
-| wing beat | sin(time × 18.85 to 22 rad/s + flap phase) × 0.8 rad           |
-
-The wings are coloured in the fragment shader: one of 15 palettes (wing and marking colour in HSL), lightness shifted by ±0.04 by colour variation, and one of 5 patterns picked by palette index: eye spot, veins and dots, border with spots, bands, shimmer. A dark stripe runs down the body and the wing edges fade out. In winter the palettes are white; switching season rewrites the palette uniforms, so every butterfly changes at once.
-
-Butterflies show by day: they fade in from dawn start to dawn end and out from dusk start to dusk end. They hide in the rain season. Lambert, double sided, transparent, no depth write, no shadows.
-
-## 5. Fireflies
-
-3,912 fireflies, baked to `fireflies_placement.bin` around the flower clusters: 7 to 10 per cluster, within 7 m of its centre, at least 1.2 m apart, 0.4 to 2 m above the ground. Fields: centre x, y, z, drift phase, drift speed, drift radius, vertical amplitude, flap phase, flash period, flash phase, brightness, cluster.
 
 | Motion  | How                                                                                                           |
 | ------- | ------------------------------------------------------------------------------------------------------------- |

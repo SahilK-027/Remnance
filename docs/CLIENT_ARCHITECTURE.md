@@ -11,7 +11,7 @@ src/
     Game.ts         creates everything, runs the frame loop
     Core/           time, viewport, quality, renderer, camera, input, physics
     World/          scene content: terrain, water, grass, trees, sky, shrines
-    Entities/       things that act: player, wolves, pets, bats
+    Entities/       things that act: player, bees, wolves, pets, bats
     Systems/        rules and modes: archery, boat, glider, inventory, region unlock
     Sim/            logic the server also needs, no three.js
     UI/             one folder per component (.ts, .html, .scss)

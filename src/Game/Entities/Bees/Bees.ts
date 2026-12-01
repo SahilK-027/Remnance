@@ -1,0 +1,238 @@
+import * as THREE from 'three';
+import { BEES, HIVE_MOOD, HIVE_STATE } from '../../../Config/bees';
+import { DAY_NIGHT } from '../../../Config/dayNight';
+import type { ArrowKind } from '../../../Types/archery';
+import type {
+  BeesEvents,
+  BeesParams,
+  BeesSetup,
+  Hive,
+} from '../../../Types/bees';
+import type { Season } from '../../../Types/seasons';
+import EventEmitter from '../../Core/EventEmitter';
+import type Player from '../Player/Player';
+import Beehives from './Beehives';
+import BeeSwarm from './BeeSwarm';
+
+export default class Bees {
+  private readonly player: Player;
+  private readonly chest: THREE.Vector3;
+  private stingWait: number; // s until the next sting is allowed
+  private isOutside: boolean; // bees fly outside their hives
+
+  public readonly events: EventEmitter<BeesEvents>;
+  public readonly params: BeesParams;
+  public readonly group: THREE.Group;
+  public readonly hives: Beehives;
+  public readonly swarm: BeeSwarm;
+
+  public constructor(setup: BeesSetup) {
+    this.player = setup.player;
+    this.chest = new THREE.Vector3();
+    this.stingWait = 0;
+    this.isOutside = true;
+    this.events = new EventEmitter();
+    this.params = Bees.defaultParams();
+    this.hives = new Beehives(setup.placement, setup.hive, this.onHiveShot);
+    this.swarm = new BeeSwarm(
+      setup.bee,
+      this.hives.hives,
+      this.params,
+      setup.heightField,
+      this.onBeeShot,
+    );
+    this.group = new THREE.Group();
+    this.group.add(this.hives.hiveMesh, this.swarm.mesh);
+    setup.scene.add(this.group);
+  }
+
+  public get hiveCount(): number {
+    return this.hives.hives.length;
+  }
+
+  public get wholeHives(): number {
+    return this.hives.wholeCount;
+  }
+
+  public get aliveBees(): number {
+    return this.swarm.aliveTotal;
+  }
+
+  public get angryHives(): number {
+    return this.hives.hives.filter((hive) => hive.mood === HIVE_MOOD.angry)
+      .length;
+  }
+
+  public tryPickUp(): boolean {
+    if (!this.hives.tryPickUp(this.player.position)) return false;
+    this.events.emit(
+      'honeyPicked',
+      Math.random() < BEES.honey.bonusChance ? 2 : 1,
+    );
+    return true;
+  }
+
+  public update(delta: number, hour: number, season: Season): void {
+    const feet = this.player.position;
+    this.isOutside = Bees.outsideAt(hour, season);
+    this.chest.copy(feet);
+    this.chest.y += BEES.chestHeight;
+    const isDowned = this.player.hearts <= 0;
+    for (const hive of this.hives.hives) {
+      const flat = Math.hypot(feet.x - hive.anchor.x, feet.z - hive.anchor.z);
+      hive.isActive = flat < BEES.activeRadius;
+      const hasBees = this.swarm.aliveCount(hive.index) > 0;
+      this.updateRegrow(hive, flat, hasBees, delta);
+      if (!hive.isActive || !hasBees || isDowned) {
+        Bees.calm(hive);
+        continue;
+      }
+      this.updateMood(hive, flat, delta);
+    }
+    this.stingWait = Math.max(0, this.stingWait - delta);
+    const stung = this.swarm.update(
+      delta,
+      this.chest,
+      this.player.isSwimming,
+      this.isOutside,
+      this.stingWait === 0 && !isDowned,
+    );
+    if (stung) {
+      this.stingWait = this.params.stingCooldown;
+      this.events.emit('sting', this.params.stingDamage);
+    }
+    this.hives.update(delta);
+  }
+
+  public angerNearest(): void {
+    const feet = this.player.position;
+    let nearest: Hive | null = null;
+    for (const hive of this.hives.hives) {
+      if (
+        !nearest ||
+        hive.anchor.distanceToSquared(feet) <
+          nearest.anchor.distanceToSquared(feet)
+      ) {
+        nearest = hive;
+      }
+    }
+    if (nearest) this.anger(nearest);
+  }
+
+  public regrowAll(): void {
+    for (const hive of this.hives.hives) {
+      this.hives.regrow(hive.index);
+      this.swarm.respawn(hive.index);
+      hive.emptyTime = -1;
+    }
+  }
+
+  public resetParams(): void {
+    Object.assign(this.params, Bees.defaultParams());
+  }
+
+  public destroy(): void {
+    this.group.removeFromParent();
+    this.hives.destroy();
+    this.swarm.destroy();
+    this.events.destroy();
+  }
+
+  private updateMood(hive: Hive, flat: number, delta: number): void {
+    const { params } = this;
+    if (hive.mood === HIVE_MOOD.angry) {
+      hive.angerTime +=
+        delta * (this.player.isSwimming ? BEES.swimGiveUpRate : 1);
+      if (
+        hive.angerTime >= params.giveUpTime ||
+        flat >= params.giveUpDistance
+      ) {
+        Bees.calm(hive);
+      }
+      return;
+    }
+    if (!this.isOutside) {
+      Bees.calm(hive);
+      return;
+    }
+    if (flat > params.alertRadius) {
+      Bees.calm(hive);
+      return;
+    }
+    hive.mood = HIVE_MOOD.alert;
+    hive.nearTime = flat < params.attackRadius ? hive.nearTime + delta : 0;
+    if (hive.nearTime >= params.attackDelay) this.anger(hive);
+  }
+
+  private updateRegrow(
+    hive: Hive,
+    flat: number,
+    hasBees: boolean,
+    delta: number,
+  ): void {
+    if (hive.clock.state === HIVE_STATE.hanging && hasBees) {
+      hive.emptyTime = -1;
+      return;
+    }
+    hive.emptyTime = Math.max(0, hive.emptyTime) + delta;
+    if (
+      hive.emptyTime < BEES.hive.regrowTime ||
+      flat <= BEES.hive.regrowDistance
+    ) {
+      return;
+    }
+    this.hives.regrow(hive.index);
+    this.swarm.respawn(hive.index);
+    hive.emptyTime = -1;
+  }
+
+  private anger(hive: Hive): void {
+    if (!this.isOutside || this.swarm.aliveCount(hive.index) === 0) return;
+    hive.mood = HIVE_MOOD.angry;
+    hive.angerTime = 0;
+    hive.nearTime = 0;
+  }
+
+  private readonly onHiveShot = (index: number, kind: ArrowKind): void => {
+    const hive = this.hives.hives[index];
+    if (!hive) return;
+    this.hives.drop(index);
+    if (kind === 'fire') this.swarm.killHive(index);
+    else this.anger(hive);
+  };
+
+  private readonly onBeeShot = (bee: number, kind: ArrowKind): void => {
+    const hive = this.hives.hives[this.swarm.hiveOf(bee)];
+    if (!hive) return;
+    if (kind === 'basic') this.swarm.killNearest(bee, BEES.basicKills);
+    else this.swarm.killHive(hive.index);
+    this.anger(hive);
+  };
+
+  private static calm(hive: Hive): void {
+    hive.mood = HIVE_MOOD.calm;
+    hive.nearTime = 0;
+    hive.angerTime = 0;
+  }
+
+  private static outsideAt(hour: number, season: Season): boolean {
+    return (
+      season !== 'winter' &&
+      hour >= DAY_NIGHT.dawnEnd &&
+      hour < DAY_NIGHT.duskEnd
+    );
+  }
+
+  private static defaultParams(): BeesParams {
+    return {
+      alertRadius: BEES.alertRadius,
+      attackRadius: BEES.attackRadius,
+      attackDelay: BEES.attackDelay,
+      chaseSpeed: BEES.chaseSpeed,
+      stingDamage: BEES.stingDamage,
+      stingCooldown: BEES.stingCooldown,
+      giveUpTime: BEES.giveUpTime,
+      giveUpDistance: BEES.giveUpDistance,
+    };
+  }
+}

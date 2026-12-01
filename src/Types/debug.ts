@@ -8,6 +8,7 @@ import type Quality from '../Game/Core/Quality';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
 import type Viewport from '../Game/Core/Viewport';
+import type Bees from '../Game/Entities/Bees/Bees';
 import type Player from '../Game/Entities/Player/Player';
 import type PostFx from '../Game/PostFx/PostFx';
 import type Save from '../Game/Save/Save';
@@ -39,4 +40,5 @@ export interface PlayerDebugTargets {
   boat: Boat;
   glider: Glider;
   springPads: SpringPads;
+  bees: Bees;
 }

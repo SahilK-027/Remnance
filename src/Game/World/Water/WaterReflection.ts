@@ -83,6 +83,12 @@ export default class WaterReflection {
     });
   }
 
+  public tagOnly(object: THREE.Object3D): void {
+    object.traverse((child) => {
+      child.layers.set(LAYERS.reflection);
+    });
+  }
+
   public resetParams(): void {
     Object.assign(this.params, WaterReflection.defaultParams());
   }

@@ -10,6 +10,7 @@ export default class ParticlePool {
   private readonly arrays: Map<string, Float32Array>;
   private readonly max: number;
   private cursor: number;
+  private expiry: number; // s, when the last live particle dies
 
   public constructor(
     parent: THREE.Object3D,
@@ -21,6 +22,7 @@ export default class ParticlePool {
     this.parent = parent;
     this.max = max;
     this.cursor = 0;
+    this.expiry = ParticlePool.UNBORN;
     this.material = material;
     this.geometry = new THREE.BufferGeometry();
     this.arrays = new Map();
@@ -47,6 +49,7 @@ export default class ParticlePool {
     this.points = new THREE.Points(this.geometry, material);
     this.points.frustumCulled = false;
     this.points.renderOrder = renderOrder;
+    this.points.visible = false;
     parent.add(this.points);
   }
 
@@ -63,6 +66,12 @@ export default class ParticlePool {
   }
 
   public flush(): void {
+    const births = this.array('aBirth');
+    const lives = this.array('aLife');
+    this.expiry = ParticlePool.UNBORN;
+    for (let i = 0; i < this.max; i++) {
+      this.expiry = Math.max(this.expiry, (births[i] ?? 0) + (lives[i] ?? 0));
+    }
     for (const attribute of Object.values(this.geometry.attributes)) {
       attribute.needsUpdate = true;
     }
@@ -76,6 +85,7 @@ export default class ParticlePool {
   public setTime(time: number): void {
     const uniform = this.material.uniforms.uTime;
     if (uniform) uniform.value = time;
+    this.points.visible = time < this.expiry;
   }
 
   public destroy(): void {

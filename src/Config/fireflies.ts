@@ -29,15 +29,15 @@ export const FIREFLIES = {
   glowColor: 0xffc43d, // mango yellow
   selfLight: 2.5, // how strongly the lantern lights its own body
   selfLightReach: 0.15, // m from the lantern centre the light fades out over
-  bodyLift: 0.3, // share of its own colour the body shows at night, so it never reads black
+  bodyLift: 0.45, // share of its own colour the body shows at night, so it never reads black
   shell: {
-    inflate: 0.033, // m the glow shell stands off the lantern
+    inflate: 0.018, // m the glow shell stands off the lantern
     sharpness: 1.6, // falloff from the lantern's middle to the shell's rim
-    intensity: 1.4,
+    intensity: 0.5,
   },
   halo: {
-    size: 0.38, // m, quad side
-    intensity: 0.5,
+    size: 0.28, // m, quad side
+    intensity: 0.25,
     fadeNear: 25, // m from the camera the halo starts to fade
     fadeFar: 45, // m it is gone
   },

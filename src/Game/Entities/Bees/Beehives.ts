@@ -1,0 +1,226 @@
+import * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { BEES, HIVE_MOOD, HIVE_STATE } from '../../../Config/bees';
+import type { ArrowKind, Huntable, HuntHit } from '../../../Types/archery';
+import type { Hive } from '../../../Types/bees';
+import type { PlacementSet } from '../../../Types/placement';
+import {
+  createStateClock,
+  enterState,
+  tickState,
+} from '../../Sim/Behaviour/stateMachine';
+import { raySphere } from '../../Systems/Archery/raySphere';
+import { collectMeshes } from '../../World/Placement/modelGeometry';
+
+export default class Beehives implements Huntable {
+  private static readonly FIELDS = { x: 0, y: 1, z: 2, yaw: 3, groundY: 4 };
+
+  private readonly onShot: (hive: number, kind: ArrowKind) => void;
+  private readonly matrix: THREE.Matrix4;
+  private readonly hiveScale: THREE.Vector3;
+
+  public readonly seatAtHitPoint = true;
+  public readonly arrowSeatDepth = null;
+  public readonly hives: Hive[];
+  public readonly hiveMesh: THREE.InstancedMesh;
+
+  public constructor(
+    placement: PlacementSet,
+    hiveModel: GLTF,
+    onShot: (hive: number, kind: ArrowKind) => void,
+  ) {
+    this.onShot = onShot;
+    this.matrix = new THREE.Matrix4();
+    this.hiveScale = new THREE.Vector3().setScalar(BEES.hive.scale);
+    this.hives = Beehives.createHives(placement);
+    this.hiveMesh = Beehives.createMesh(hiveModel, this.hives.length);
+    this.hiveMesh.castShadow = true;
+    this.hiveMesh.receiveShadow = true;
+    this.writeHives();
+  }
+
+  public get wholeCount(): number {
+    return this.hives.filter((hive) => hive.clock.state === HIVE_STATE.hanging)
+      .length;
+  }
+
+  public drop(index: number): void {
+    const hive = this.hives[index];
+    if (hive?.clock.state !== HIVE_STATE.hanging) return;
+    enterState(hive.clock, HIVE_STATE.falling);
+    hive.fallSpeed = 0;
+  }
+
+  public regrow(index: number): void {
+    const hive = this.hives[index];
+    if (!hive) return;
+    enterState(hive.clock, HIVE_STATE.hanging);
+    hive.position.copy(hive.anchor);
+    hive.fallSpeed = 0;
+    hive.mood = HIVE_MOOD.calm;
+    hive.nearTime = 0;
+    hive.angerTime = 0;
+    Beehives.placeCentre(hive);
+  }
+
+  public tryPickUp(feet: THREE.Vector3): boolean {
+    const { pickupRadius, pickupHeight } = BEES.honey;
+    let nearest: Hive | null = null;
+    let nearestDistance = pickupRadius * pickupRadius;
+    for (const hive of this.hives) {
+      if (hive.clock.state !== HIVE_STATE.landed) continue;
+      if (Math.abs(hive.position.y - feet.y) > pickupHeight) continue;
+      const dx = hive.position.x - feet.x;
+      const dz = hive.position.z - feet.z;
+      const distance = dx * dx + dz * dz;
+      if (distance > nearestDistance) continue;
+      nearest = hive;
+      nearestDistance = distance;
+    }
+    if (!nearest) return false;
+    enterState(nearest.clock, HIVE_STATE.broken);
+    return true;
+  }
+
+  public update(delta: number): void {
+    for (const hive of this.hives) {
+      tickState(hive.clock, delta);
+      if (hive.clock.state === HIVE_STATE.falling) this.fall(hive, delta);
+    }
+    this.writeHives();
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    hit: HuntHit,
+  ): boolean {
+    let found = false;
+    for (const hive of this.hives) {
+      if (hive.clock.state === HIVE_STATE.broken) continue;
+      const distance = raySphere(
+        origin,
+        direction,
+        length,
+        hive.centre,
+        BEES.hive.hitRadius,
+      );
+      if (distance < 0 || (found && distance >= hit.distance)) continue;
+      found = true;
+      hit.index = hive.index;
+      hit.distance = distance;
+    }
+    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
+    return found;
+  }
+
+  public kill(index: number, kind: ArrowKind): void {
+    if (this.hives[index]?.clock.state !== HIVE_STATE.hanging) return;
+    this.onShot(index, kind);
+  }
+
+  public getPose(
+    index: number,
+    position: THREE.Vector3,
+    quaternion: THREE.Quaternion,
+  ): number {
+    const hive = this.hives[index];
+    if (!hive || hive.clock.state === HIVE_STATE.broken) return -1;
+    position.copy(hive.position);
+    quaternion.copy(hive.quaternion);
+    return 1;
+  }
+
+  public destroy(): void {
+    for (const mesh of [this.hiveMesh]) {
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+      mesh.dispose();
+    }
+  }
+
+  private fall(hive: Hive, delta: number): void {
+    hive.fallSpeed += BEES.gravity * delta;
+    hive.position.y -= hive.fallSpeed * delta;
+    const rest = hive.groundY + BEES.hive.bottom * BEES.hive.scale;
+    if (hive.position.y <= rest) {
+      hive.position.y = rest;
+      enterState(hive.clock, HIVE_STATE.landed);
+    }
+    Beehives.placeCentre(hive);
+  }
+
+  private writeHives(): void {
+    let count = 0;
+    for (const hive of this.hives) {
+      if (hive.clock.state === HIVE_STATE.broken) continue;
+      this.matrix.compose(hive.position, hive.quaternion, this.hiveScale);
+      this.hiveMesh.setMatrixAt(count++, this.matrix);
+    }
+    this.hiveMesh.count = count;
+    this.hiveMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private static createHives(placement: PlacementSet): Hive[] {
+    const rows = placement.types[0] ?? new Float32Array();
+    const { fieldCount } = placement;
+    const fields = Beehives.FIELDS;
+    const up = new THREE.Vector3(0, 1, 0);
+    const hives: Hive[] = [];
+    for (let i = 0; i * fieldCount < rows.length; i++) {
+      const row = rows.subarray(i * fieldCount, (i + 1) * fieldCount);
+      const anchor = new THREE.Vector3(
+        row[fields.x],
+        row[fields.y],
+        row[fields.z],
+      );
+      const hive: Hive = {
+        index: i,
+        anchor,
+        home: anchor
+          .clone()
+          .setY(anchor.y + BEES.hive.centre * BEES.hive.scale),
+        centre: new THREE.Vector3(),
+        position: anchor.clone(),
+        quaternion: new THREE.Quaternion().setFromAxisAngle(
+          up,
+          row[fields.yaw] ?? 0,
+        ),
+        groundY: row[fields.groundY] ?? 0,
+        clock: createStateClock(HIVE_STATE.hanging),
+        fallSpeed: 0,
+        mood: HIVE_MOOD.calm,
+        nearTime: 0,
+        angerTime: 0,
+        emptyTime: -1,
+        isActive: false,
+      };
+      Beehives.placeCentre(hive);
+      hives.push(hive);
+    }
+    return hives;
+  }
+
+  private static placeCentre(hive: Hive): void {
+    hive.centre.copy(hive.position);
+    hive.centre.y += BEES.hive.centre * BEES.hive.scale;
+  }
+
+  private static createMesh(model: GLTF, count: number): THREE.InstancedMesh {
+    const [source] = collectMeshes(model);
+    if (!source) throw new Error('Bee model has no mesh');
+    const sourceMaterial = source.material as THREE.MeshStandardMaterial;
+    const mesh = new THREE.InstancedMesh(
+      source.geometry.clone(),
+      new THREE.MeshLambertMaterial({
+        map: sourceMaterial.map,
+        vertexColors: source.geometry.hasAttribute('color'),
+      }),
+      Math.max(count, 1),
+    );
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+}

@@ -13,6 +13,7 @@ export const BUTTERFLIES = {
     distance: 2.5, // m fled from Inyo at full fear
   },
   flapAngle: 0.8, // rad, wing tip swing each side
+  lift: 0.35,
   hiddenSeasons: ['rain'],
   whiteSeasons: ['winter'],
   // h, s, l of the wing, then of its markings
