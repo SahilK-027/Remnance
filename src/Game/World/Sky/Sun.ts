@@ -1,21 +1,12 @@
 import * as THREE from 'three';
 import { SKY } from '../../../Config/sky';
 import type { SunTiming } from '../../../Types/dayNight';
-import type { SunColorsConfig } from '../../../Types/sky';
+import type { SunColorsConfig, SunUniforms } from '../../../Types/sky';
 
 interface SunStop {
   readonly at: number; // share of the day from sunrise to sunset
   readonly sun: THREE.Color;
   readonly glow: THREE.Color;
-}
-
-export interface SunUniforms {
-  readonly uSunDirection: THREE.IUniform<THREE.Vector3>;
-  readonly uSunRadius: THREE.IUniform<number>;
-  readonly uSunGlowIntensity: THREE.IUniform<number>;
-  readonly uSunColor: THREE.IUniform<THREE.Color>;
-  readonly uSunGlowColor: THREE.IUniform<THREE.Color>;
-  readonly uSunVisible: THREE.IUniform<number>;
 }
 
 export default class Sun {

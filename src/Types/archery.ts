@@ -30,7 +30,7 @@ export interface ArcheryPropBones {
   readonly drawHand: THREE.Object3D;
 }
 
-export interface ArcheryTuning {
+export interface ArcheryParams {
   launchSpeed: number;
   gravity: number;
   aimMoveSpeedMultiplier: number;
@@ -135,7 +135,7 @@ export interface ArcheryConfig {
   readonly bowAim: AttachTransform;
   readonly quiver: AttachTransform;
   readonly nockArrow: AttachTransform;
-  readonly tuning: Readonly<ArcheryTuning>;
+  readonly params: Readonly<ArcheryParams>;
   readonly aimCamera: ArcheryAimCamera;
   readonly walkMultiplier: number;
   readonly sprintMultiplier: number;

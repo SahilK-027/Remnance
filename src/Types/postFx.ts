@@ -4,14 +4,14 @@ export interface DayBlend {
   night: number;
 }
 
-export interface BloomSettings {
+export interface BloomParams {
   threshold: number; // scene luminance where glow starts
   smoothing: number; // luminance over the threshold until glow is full
   intensity: number;
   radius: number; // 0..1 share of the blurred level mixed over the sharper one
 }
 
-export interface SprintBlurSettings {
+export interface SprintBlurParams {
   fovBoost: number; // deg added at full sprint
   smoothing: number; // share of the gap closed per 60 Hz frame
   blurRadius: number; // uv length of the edge blur at full sprint
@@ -22,7 +22,7 @@ export interface SprintBlurSettings {
   outerSprint: number;
 }
 
-export interface GradeSettings {
+export interface GradeParams {
   split: number; // 0..1 how strongly shadows and highlights are tinted
   shadowTintStrength: number; // 0..1 sky colour tint on shadows
   highlightTintStrength: number; // 0..1 sun glow tint on highlights
@@ -32,7 +32,7 @@ export interface GradeSettings {
   contrast: DayBlend;
 }
 
-export interface GodRaysSettings {
+export interface GodRaysParams {
   blur: boolean; // soften the light mask before the march
   resolutionScale: number; // mask blur and march size against the screen
   sunFog: boolean; // the sun mesh takes fog, so thick haze swallows its edge
@@ -52,11 +52,11 @@ export interface PostFxStages {
   grade: boolean;
 }
 
-export interface PostFxSettings {
+export interface PostFxParams {
   stages: PostFxStages;
   exposure: number; // tone mapping exposure before the day blend
-  bloom: BloomSettings;
-  godRays: GodRaysSettings;
-  sprint: SprintBlurSettings;
-  grade: GradeSettings;
+  bloom: BloomParams;
+  godRays: GodRaysParams;
+  sprint: SprintBlurParams;
+  grade: GradeParams;
 }

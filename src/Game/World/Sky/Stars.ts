@@ -1,16 +1,8 @@
 import * as THREE from 'three';
 import { SKY } from '../../../Config/sky';
 import type { SunTiming } from '../../../Types/dayNight';
+import type { StarsUniforms } from '../../../Types/sky';
 import { nightFade } from './nightFade';
-
-export interface StarsUniforms {
-  readonly uStarsDensity: THREE.IUniform<number>;
-  readonly uStarsBrightness: THREE.IUniform<number>;
-  readonly uStarsTwinkleSpeed: THREE.IUniform<number>;
-  readonly uStarsTwinkleAmount: THREE.IUniform<number>;
-  readonly uStarsColor: THREE.IUniform<THREE.Color>;
-  readonly uStarsOpacity: THREE.IUniform<number>;
-}
 
 export default class Stars {
   public readonly uniforms: StarsUniforms;

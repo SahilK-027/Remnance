@@ -8,40 +8,24 @@ import type {
   RainbowSave,
   WeatherFrame,
   WeatherPlayer,
+  WeatherSystems,
 } from '../../../Types/weather';
 import type { WindState } from '../../../Types/wind';
 import { stepToward } from '../../Utils/smoothing';
 import type Calendar from '../Seasons/Calendar';
 import type Seasons from '../Seasons/Seasons';
-import type HeightField from '../Terrain/HeightField';
 import type TerrainMaterial from '../Terrain/TerrainMaterial';
 import type SnowCover from '../Trails/SnowCover';
-import type Trees from '../Trees/Trees';
 import type Water from '../Water/Water';
 import type Wind from '../Wind/Wind';
 import type WindLines from '../WindLines/WindLines';
 import FallingLeaves from './FallingLeaves';
 import Lightning from './Lightning';
-import type { MistSkyUniforms } from './Mist';
 import Mist from './Mist';
 import Rain from './Rain';
 import Rainbow from './Rainbow';
 import Snowfall from './Snowfall';
 import Splashes from './Splashes';
-
-export interface WeatherSystems {
-  readonly calendar: Calendar;
-  readonly seasons: Seasons;
-  readonly heightField: HeightField;
-  readonly trees: Trees;
-  readonly water: Water;
-  readonly terrainMaterial: TerrainMaterial;
-  readonly wind: Wind;
-  readonly windLines: WindLines;
-  readonly snowCover: SnowCover;
-  readonly mistTexture: THREE.Texture;
-  readonly sky: MistSkyUniforms;
-}
 
 export default class Weather {
   private static readonly HOURS_PER_DAY = 24;

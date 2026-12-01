@@ -9,6 +9,7 @@ import map from '../../../Shaders/Patches/Mist/map.glsl';
 import vertex from '../../../Shaders/Patches/Mist/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/Mist/vertexPars.glsl';
 import type { SeasonMistConfig } from '../../../Types/seasons';
+import type { MistSkyUniforms } from '../../../Types/weather';
 import type { WindState } from '../../../Types/wind';
 import { stepToward } from '../../Utils/smoothing';
 import type HeightField from '../Terrain/HeightField';
@@ -23,11 +24,6 @@ interface MistPlane {
   readonly heightShare: number; // where in the height band the plane floats
   readonly bobPhase: number; // rad
   alpha: number;
-}
-
-export interface MistSkyUniforms {
-  readonly skyColor: THREE.IUniform<THREE.Color>;
-  readonly horizonColor: THREE.IUniform<THREE.Color>;
 }
 
 export default class Mist {

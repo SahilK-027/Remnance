@@ -79,3 +79,33 @@ export interface SkySetup {
   readonly moonBloodTexture: THREE.Texture;
   readonly cloudNoise: ArrayBuffer; // rg8, noiseSize squared
 }
+
+export interface SunUniforms {
+  readonly uSunDirection: THREE.IUniform<THREE.Vector3>;
+  readonly uSunRadius: THREE.IUniform<number>;
+  readonly uSunGlowIntensity: THREE.IUniform<number>;
+  readonly uSunColor: THREE.IUniform<THREE.Color>;
+  readonly uSunGlowColor: THREE.IUniform<THREE.Color>;
+  readonly uSunVisible: THREE.IUniform<number>;
+}
+
+export interface MoonUniforms {
+  readonly uMoonDirection: THREE.IUniform<THREE.Vector3>;
+  readonly uMoonRadius: THREE.IUniform<number>;
+  readonly uMoonGlowSize: THREE.IUniform<number>;
+  readonly uMoonGlowIntensity: THREE.IUniform<number>;
+  readonly uMoonGlowColor: THREE.IUniform<THREE.Color>;
+  readonly uMoonOpacity: THREE.IUniform<number>;
+  readonly uMoonPhase: THREE.IUniform<number>;
+  readonly uMoonColor: THREE.IUniform<THREE.Color>; // tints the disc on a blood moon
+  readonly uIsBloodMoon: THREE.IUniform<number>;
+}
+
+export interface StarsUniforms {
+  readonly uStarsDensity: THREE.IUniform<number>;
+  readonly uStarsBrightness: THREE.IUniform<number>;
+  readonly uStarsTwinkleSpeed: THREE.IUniform<number>;
+  readonly uStarsTwinkleAmount: THREE.IUniform<number>;
+  readonly uStarsColor: THREE.IUniform<THREE.Color>;
+  readonly uStarsOpacity: THREE.IUniform<number>;
+}

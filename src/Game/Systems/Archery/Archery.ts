@@ -3,8 +3,8 @@ import { ARCHERY } from '../../../Config/archery';
 import { PHYSICS } from '../../../Config/physics';
 import type {
   ArcheryEvents,
+  ArcheryParams,
   ArcherySetup,
-  ArcheryTuning,
   ArrowKind,
   Huntable,
   TrunkRaycaster,
@@ -52,7 +52,7 @@ export default class Archery {
   private endAimAfterFire: boolean;
 
   public readonly events: EventEmitter<ArcheryEvents>;
-  public readonly tuning: ArcheryTuning;
+  public readonly params: ArcheryParams;
   public readonly unlockedKinds: Set<ArrowKind>; // every kind until saves track shrine unlocks
   public kind: ArrowKind;
   public readonly aimPoint: THREE.Vector3; // world point under the crosshair this frame
@@ -109,7 +109,7 @@ export default class Archery {
     this.kind = ARCHERY.defaultKind;
     this.unlockedKinds = new Set(ARCHERY.kinds);
     this.events = new EventEmitter();
-    this.tuning = { ...ARCHERY.tuning };
+    this.params = { ...ARCHERY.params };
     this.aimPoint = new THREE.Vector3();
     this.aimPointValid = false;
     this.isActive = false;
@@ -135,7 +135,7 @@ export default class Archery {
 
   public get range(): number {
     return (
-      (this.tuning.launchSpeed * this.tuning.launchSpeed) / this.tuning.gravity
+      (this.params.launchSpeed * this.params.launchSpeed) / this.params.gravity
     );
   }
 
@@ -231,7 +231,7 @@ export default class Archery {
 
   public reset(): void {
     this.setPoseLock(false);
-    Object.assign(this.tuning, ARCHERY.tuning);
+    Object.assign(this.params, ARCHERY.params);
     this.applyRestTransforms();
     this.showAxes(false);
     this.showRangeRing(false);
@@ -306,7 +306,7 @@ export default class Archery {
     this.updateTimers(delta);
     this.airTint.update(preset, wetness);
     this.arrows.setAirTint(this.airTint.color, this.airTint.opacity);
-    this.arrows.update(delta, this.tuning, cameraPosition);
+    this.arrows.update(delta, this.params, cameraPosition);
     this.vfx.update(delta);
     this.rangeRing?.update(this.player.position, this.range, this.heightField);
   }
@@ -323,7 +323,7 @@ export default class Archery {
   private enter(): void {
     this.props.attach();
     this.isActive = true;
-    this.player.setArcheryMode(this.tuning);
+    this.player.setArcheryMode(this.params);
   }
 
   private exit(): void {
@@ -499,7 +499,7 @@ export default class Archery {
         .addScaledVector(direction, Math.max(bowDistance + 2, 2));
     }
 
-    const { launchSpeed, gravity } = this.tuning;
+    const { launchSpeed, gravity } = this.params;
     if (
       !solveLaunchVelocity(
         origin,

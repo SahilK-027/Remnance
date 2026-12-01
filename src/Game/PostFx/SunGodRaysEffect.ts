@@ -1,6 +1,6 @@
 import { BlendFunction, GodRaysEffect, KernelSize } from 'postprocessing';
 import * as THREE from 'three';
-import type { GodRaysSettings } from '../../Types/postFx';
+import type { GodRaysParams } from '../../Types/postFx';
 import type Sun from '../World/Sky/Sun';
 
 export default class SunGodRaysEffect extends GodRaysEffect {
@@ -9,22 +9,18 @@ export default class SunGodRaysEffect extends GodRaysEffect {
 
   public active: boolean; // false skips the ray passes while the sun is off screen
 
-  public constructor(
-    camera: THREE.Camera,
-    sun: Sun,
-    settings: GodRaysSettings,
-  ) {
+  public constructor(camera: THREE.Camera, sun: Sun, params: GodRaysParams) {
     super(camera, sun.mesh, {
       blendFunction: BlendFunction.SCREEN,
       samples: 60,
-      density: settings.density,
-      decay: settings.decay,
-      weight: settings.weight,
-      exposure: settings.exposure,
-      clampMax: settings.clampMax,
+      density: params.density,
+      decay: params.decay,
+      weight: params.weight,
+      exposure: params.exposure,
+      clampMax: params.clampMax,
       kernelSize: KernelSize.LARGE,
-      blur: settings.blur,
-      resolutionScale: settings.resolutionScale,
+      blur: params.blur,
+      resolutionScale: params.resolutionScale,
     });
     this.sun = sun;
     this.diskColor = new THREE.Color();

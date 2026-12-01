@@ -1,37 +1,37 @@
 import { BlendFunction, Effect } from 'postprocessing';
 import * as THREE from 'three';
 import fragmentShader from '../../Shaders/PostFx/sprint.frag';
-import type { SprintBlurSettings } from '../../Types/postFx';
+import type { SprintBlurParams } from '../../Types/postFx';
 
 export default class SprintEffect extends Effect {
-  private readonly settings: SprintBlurSettings;
+  private readonly params: SprintBlurParams;
 
-  public constructor(settings: SprintBlurSettings) {
+  public constructor(params: SprintBlurParams) {
     super('SprintEffect', fragmentShader, {
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map<string, THREE.Uniform>([
         ['uStrength', new THREE.Uniform(0)],
         ['uAspect', new THREE.Uniform(1)],
-        ['uBlurRadius', new THREE.Uniform(settings.blurRadius)],
-        ['uFogSoftness', new THREE.Uniform(settings.softness)],
-        ['uRadiusInnerRest', new THREE.Uniform(settings.innerRest)],
-        ['uRadiusInnerSprint', new THREE.Uniform(settings.innerSprint)],
-        ['uRadiusOuterRest', new THREE.Uniform(settings.outerRest)],
-        ['uRadiusOuterSprint', new THREE.Uniform(settings.outerSprint)],
+        ['uBlurRadius', new THREE.Uniform(params.blurRadius)],
+        ['uFogSoftness', new THREE.Uniform(params.softness)],
+        ['uRadiusInnerRest', new THREE.Uniform(params.innerRest)],
+        ['uRadiusInnerSprint', new THREE.Uniform(params.innerSprint)],
+        ['uRadiusOuterRest', new THREE.Uniform(params.outerRest)],
+        ['uRadiusOuterSprint', new THREE.Uniform(params.outerSprint)],
       ]),
     });
-    this.settings = settings;
+    this.params = params;
   }
 
   public apply(strength: number): void {
-    const { settings } = this;
+    const { params } = this;
     this.setUniform('uStrength', strength);
-    this.setUniform('uBlurRadius', settings.blurRadius);
-    this.setUniform('uFogSoftness', settings.softness);
-    this.setUniform('uRadiusInnerRest', settings.innerRest);
-    this.setUniform('uRadiusInnerSprint', settings.innerSprint);
-    this.setUniform('uRadiusOuterRest', settings.outerRest);
-    this.setUniform('uRadiusOuterSprint', settings.outerSprint);
+    this.setUniform('uBlurRadius', params.blurRadius);
+    this.setUniform('uFogSoftness', params.softness);
+    this.setUniform('uRadiusInnerRest', params.innerRest);
+    this.setUniform('uRadiusInnerSprint', params.innerSprint);
+    this.setUniform('uRadiusOuterRest', params.outerRest);
+    this.setUniform('uRadiusOuterSprint', params.outerSprint);
   }
 
   public override setSize(width: number, height: number): void {

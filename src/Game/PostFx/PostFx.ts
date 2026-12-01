@@ -9,7 +9,7 @@ import {
 } from 'postprocessing';
 import * as THREE from 'three';
 import { POST_FX } from '../../Config/postFx';
-import type { DayBlend, PostFxSettings } from '../../Types/postFx';
+import type { DayBlend, PostFxParams } from '../../Types/postFx';
 import { frameShare } from '../Utils/smoothing';
 import type Sun from '../World/Sky/Sun';
 import ColorGradeEffect from './ColorGradeEffect';
@@ -38,7 +38,7 @@ export default class PostFx {
   private sun: Sun | null;
   private effectPass: EffectPass | null;
 
-  public readonly settings: PostFxSettings;
+  public readonly params: PostFxParams;
   public sprintStrength: number; // 0..1
   public sunOnScreen: boolean;
 
@@ -50,14 +50,14 @@ export default class PostFx {
     this.renderer = renderer;
     this.scene = scene;
     this.camera = camera;
-    this.settings = structuredClone(POST_FX);
+    this.params = structuredClone(POST_FX);
     this.composer = new EffectComposer(renderer, {
       frameBufferType: THREE.HalfFloatType,
       multisampling: 0,
     });
     this.composer.addPass(new RenderPass(scene, camera));
-    this.bloom = new SunBloomEffect(this.settings.bloom);
-    this.sprint = new SprintEffect(this.settings.sprint);
+    this.bloom = new SunBloomEffect(this.params.bloom);
+    this.sprint = new SprintEffect(this.params.sprint);
     this.toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
     this.grade = new ColorGradeEffect();
     this.blendFunctions = new Map();
@@ -75,16 +75,12 @@ export default class PostFx {
   }
 
   public get fovBoost(): number {
-    return this.settings.sprint.fovBoost * this.sprintStrength;
+    return this.params.sprint.fovBoost * this.sprintStrength;
   }
 
   public attachSun(sun: Sun): void {
     this.sun = sun;
-    this.godRays = new SunGodRaysEffect(
-      this.camera,
-      sun,
-      this.settings.godRays,
-    );
+    this.godRays = new SunGodRaysEffect(this.camera, sun, this.params.godRays);
     this.rebuildEffectPass();
   }
 
@@ -93,7 +89,7 @@ export default class PostFx {
     skyColor: THREE.Color,
     sprinting: boolean,
   ): void {
-    const { stages } = this.settings;
+    const { stages } = this.params;
     this.updateSprint(delta, sprinting && stages.sprint);
     this.sunOnScreen = this.isSunOnScreen();
     this.bloom.active = this.sunOnScreen && stages.bloom;
@@ -110,7 +106,7 @@ export default class PostFx {
   }
 
   public render(delta: number): void {
-    if (this.settings.stages.enabled) {
+    if (this.params.stages.enabled) {
       this.composer.render(delta);
       return;
     }
@@ -123,17 +119,17 @@ export default class PostFx {
   }
 
   public reset(): void {
-    const { settings } = this;
-    settings.exposure = POST_FX.exposure;
-    Object.assign(settings.stages, POST_FX.stages);
-    Object.assign(settings.bloom, POST_FX.bloom);
-    Object.assign(settings.godRays, POST_FX.godRays);
-    Object.assign(settings.sprint, POST_FX.sprint);
+    const { params } = this;
+    params.exposure = POST_FX.exposure;
+    Object.assign(params.stages, POST_FX.stages);
+    Object.assign(params.bloom, POST_FX.bloom);
+    Object.assign(params.godRays, POST_FX.godRays);
+    Object.assign(params.sprint, POST_FX.sprint);
     const { exposure, saturation, contrast, ...grade } = POST_FX.grade;
-    Object.assign(settings.grade, grade);
-    Object.assign(settings.grade.exposure, exposure);
-    Object.assign(settings.grade.saturation, saturation);
-    Object.assign(settings.grade.contrast, contrast);
+    Object.assign(params.grade, grade);
+    Object.assign(params.grade.exposure, exposure);
+    Object.assign(params.grade.saturation, saturation);
+    Object.assign(params.grade.contrast, contrast);
   }
 
   public destroy(): void {
@@ -169,7 +165,7 @@ export default class PostFx {
   }
 
   private applySettings(): void {
-    const { bloom, godRays } = this.settings;
+    const { bloom, godRays } = this.params;
     this.bloom.intensity = bloom.intensity;
     this.bloom.luminanceMaterial.threshold = bloom.threshold;
     this.bloom.luminanceMaterial.smoothing = bloom.smoothing;
@@ -198,7 +194,7 @@ export default class PostFx {
     if (this.sprintStrength !== target) {
       this.sprintStrength +=
         (target - this.sprintStrength) *
-        frameShare(this.settings.sprint.smoothing, delta);
+        frameShare(this.params.sprint.smoothing, delta);
       if (Math.abs(this.sprintStrength - target) < PostFx.SPRINT_SNAP) {
         this.sprintStrength = target;
       }
@@ -223,8 +219,8 @@ export default class PostFx {
   }
 
   private updateGrade(skyColor: THREE.Color): void {
-    const { settings, sun } = this;
-    const grade = settings.grade;
+    const { params, sun } = this;
+    const grade = params.grade;
     const sunHeight = sun?.direction.y ?? 1;
     const day = THREE.MathUtils.smoothstep(sunHeight, 0.15, 0.55);
     const night = 1 - THREE.MathUtils.smoothstep(sunHeight, -0.12, 0.08);
@@ -232,7 +228,7 @@ export default class PostFx {
     const blend = this.dayBlend.set(day, golden, night);
 
     this.renderer.toneMappingExposure =
-      settings.exposure * PostFx.blendDay(grade.exposure, blend);
+      params.exposure * PostFx.blendDay(grade.exposure, blend);
     this.grade.setLook(
       grade.split,
       PostFx.blendDay(grade.saturation, blend),

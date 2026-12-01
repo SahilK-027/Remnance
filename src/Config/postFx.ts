@@ -1,4 +1,4 @@
-import type { PostFxSettings } from '../Types/postFx';
+import type { PostFxParams } from '../Types/postFx';
 
 export const POST_FX = {
   stages: {
@@ -45,4 +45,4 @@ export const POST_FX = {
     saturation: { day: 0.98, golden: 1.02, night: 0.95 },
     contrast: { day: 1, golden: 1.02, night: 1 },
   },
-} as const satisfies PostFxSettings;
+} as const satisfies PostFxParams;

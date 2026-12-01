@@ -2,20 +2,8 @@ import * as THREE from 'three';
 import { BLOOD_MOON } from '../../../Config/bloodMoon';
 import { SKY } from '../../../Config/sky';
 import type { SunTiming } from '../../../Types/dayNight';
-import type { MoonPhaseConfig } from '../../../Types/sky';
+import type { MoonPhaseConfig, MoonUniforms } from '../../../Types/sky';
 import { nightFade } from './nightFade';
-
-export interface MoonUniforms {
-  readonly uMoonDirection: THREE.IUniform<THREE.Vector3>;
-  readonly uMoonRadius: THREE.IUniform<number>;
-  readonly uMoonGlowSize: THREE.IUniform<number>;
-  readonly uMoonGlowIntensity: THREE.IUniform<number>;
-  readonly uMoonGlowColor: THREE.IUniform<THREE.Color>;
-  readonly uMoonOpacity: THREE.IUniform<number>;
-  readonly uMoonPhase: THREE.IUniform<number>;
-  readonly uMoonColor: THREE.IUniform<THREE.Color>; // tints the disc on a blood moon
-  readonly uIsBloodMoon: THREE.IUniform<number>;
-}
 
 export default class Moon {
   private static readonly UP = new THREE.Vector3(0, 1, 0);

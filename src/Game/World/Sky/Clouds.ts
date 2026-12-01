@@ -5,9 +5,8 @@ import { WIND } from '../../../Config/wind';
 import fragmentShader from '../../../Shaders/Clouds/clouds.frag';
 import vertexShader from '../../../Shaders/Clouds/clouds.vert';
 import type { SeasonCloudsConfig } from '../../../Types/seasons';
+import type { MoonUniforms, SunUniforms } from '../../../Types/sky';
 import type { WindState } from '../../../Types/wind';
-import type { MoonUniforms } from './Moon';
-import type { SunUniforms } from './Sun';
 
 export default class Clouds {
   private static readonly WIDTH_SEGMENTS = 48;

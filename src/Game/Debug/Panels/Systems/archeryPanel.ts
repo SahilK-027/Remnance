@@ -3,6 +3,7 @@ import type { FolderApi } from 'tweakpane';
 import { ARCHERY } from '../../../../Config/archery';
 import type { ArrowKind } from '../../../../Types/archery';
 import type Archery from '../../../Systems/Archery/Archery';
+import { addMaterialBinding } from '../materialBinding';
 
 const NUDGE_AXES = [
   ['X', new THREE.Vector3(1, 0, 0)],
@@ -21,10 +22,10 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
   };
   const syncDegrees = (): void => {
     view.bendMaxDegrees = THREE.MathUtils.radToDeg(
-      archery.tuning.aimBendMaxAngle,
+      archery.params.aimBendMaxAngle,
     );
     view.pitchOffsetDegrees = THREE.MathUtils.radToDeg(
-      archery.tuning.aimPitchOffset,
+      archery.params.aimPitchOffset,
     );
   };
   syncDegrees();
@@ -45,27 +46,27 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
     });
 
   const flight = folder.addFolder({ title: 'Flight', expanded: false });
-  flight.addBinding(archery.tuning, 'launchSpeed', {
+  flight.addBinding(archery.params, 'launchSpeed', {
     min: 5,
     max: 100,
     step: 1,
   });
-  flight.addBinding(archery.tuning, 'gravity', { min: 0, max: 60, step: 1 });
+  flight.addBinding(archery.params, 'gravity', { min: 0, max: 60, step: 1 });
 
   const aim = folder.addFolder({ title: 'Aim', expanded: false });
-  aim.addBinding(archery.tuning, 'aimMoveSpeedMultiplier', {
+  aim.addBinding(archery.params, 'aimMoveSpeedMultiplier', {
     label: 'move speed',
     min: 0,
     max: 1,
     step: 0.05,
   });
-  aim.addBinding(archery.tuning, 'aimYawOffset', {
+  aim.addBinding(archery.params, 'aimYawOffset', {
     label: 'yaw offset',
     min: -Math.PI / 2,
     max: Math.PI / 2,
     step: 0.01,
   });
-  aim.addBinding(archery.tuning, 'aimBendStrength', {
+  aim.addBinding(archery.params, 'aimBendStrength', {
     label: 'bend strength',
     min: 0,
     max: 2,
@@ -79,7 +80,7 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
       step: 1,
     })
     .on('change', ({ value }) => {
-      archery.tuning.aimBendMaxAngle = THREE.MathUtils.degToRad(value);
+      archery.params.aimBendMaxAngle = THREE.MathUtils.degToRad(value);
     });
   aim
     .addBinding(view, 'pitchOffsetDegrees', {
@@ -89,7 +90,7 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
       step: 1,
     })
     .on('change', ({ value }) => {
-      archery.tuning.aimPitchOffset = THREE.MathUtils.degToRad(value);
+      archery.params.aimPitchOffset = THREE.MathUtils.degToRad(value);
     });
 
   const props = folder.addFolder({ title: 'Props', expanded: false });
@@ -102,6 +103,9 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
   for (const [name, object] of Object.entries(archery.propTransforms())) {
     addProp(props, name, object, view);
   }
+  const materialResets = Object.entries(archery.propTransforms()).map(
+    ([name, object]) => addMaterialBinding(props, object, `${name} material`),
+  );
   props.addButton({ title: 'Log transforms' }).on('click', () => {
     console.info(archery.transformsLog());
   });
@@ -111,6 +115,7 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
   });
   folder.addButton({ title: 'Reset' }).on('click', () => {
     archery.reset();
+    for (const resetMaterial of materialResets) resetMaterial();
     view.showAxes = false;
     view.showRange = false;
     view.nudgeDegrees = 15;

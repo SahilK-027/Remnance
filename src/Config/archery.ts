@@ -23,7 +23,7 @@ export const ARCHERY = {
     scale: 0.16,
   },
   nockArrow: { position: [0, 0, 0], rotation: [-1.37, 0.2, -0.2], scale: 1 },
-  tuning: {
+  params: {
     launchSpeed: 38, // m/s
     gravity: 22, // m/s², arrows only
     aimMoveSpeedMultiplier: 0.45,

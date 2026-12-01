@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
 import { PLAYER } from '../../../Config/player';
-import type { ArcheryTuning } from '../../../Types/archery';
+import type { ArcheryParams } from '../../../Types/archery';
 import type { Action } from '../../../Types/input';
 import type {
   PlayerClip,
@@ -58,7 +58,7 @@ export default class Player {
   private previousYaw: number; // rad, facing before the latest fixed step
   private inputX: number; // left minus right, -1 to 1
   private inputZ: number; // forward minus backward, -1 to 1
-  private archeryTuning: Readonly<ArcheryTuning> | null; // set while the bow is out
+  private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
 
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
@@ -114,7 +114,7 @@ export default class Player {
     this.previousYaw = 0;
     this.inputX = 0;
     this.inputZ = 0;
-    this.archeryTuning = null;
+    this.archeryParams = null;
     this.aimFacingLock = true;
     this.isMoving = false;
     this.isSprinting = false;
@@ -164,9 +164,9 @@ export default class Player {
     return bone;
   }
 
-  public setArcheryMode(tuning: Readonly<ArcheryTuning> | null): void {
-    this.archeryTuning = tuning;
-    if (!tuning) this.isAiming = false;
+  public setArcheryMode(params: Readonly<ArcheryParams> | null): void {
+    this.archeryParams = params;
+    if (!params) this.isAiming = false;
   }
 
   public setAiming(aiming: boolean): void {
@@ -195,10 +195,10 @@ export default class Player {
     cameraYaw: number,
     cameraPitch: number,
   ): void {
-    const tuning = this.archeryTuning;
-    if (this.isJumping || !tuning || !this.isFacingAim()) return;
+    const params = this.archeryParams;
+    if (this.isJumping || !params || !this.isFacingAim()) return;
 
-    let aimYaw = cameraYaw + tuning.aimYawOffset;
+    let aimYaw = cameraYaw + params.aimYawOffset;
     let aimPitch = cameraPitch;
     if (point) {
       const chest = this.chestPosition.set(
@@ -208,14 +208,14 @@ export default class Player {
       );
       const dx = point.x - chest.x;
       const dz = point.z - chest.z;
-      aimYaw = Math.atan2(dx, dz) + tuning.aimYawOffset;
+      aimYaw = Math.atan2(dx, dz) + params.aimYawOffset;
       aimPitch = Math.atan2(point.y - chest.y, Math.hypot(dx, dz));
     }
 
     this.root.rotation.y = aimYaw;
     this.yaw = aimYaw;
     this.previousYaw = aimYaw;
-    this.bendSpine(aimPitch + tuning.aimPitchOffset, aimYaw, tuning);
+    this.bendSpine(aimPitch + params.aimPitchOffset, aimYaw, params);
   }
 
   public showCollider(show: boolean): void {
@@ -304,8 +304,8 @@ export default class Player {
       this.isMoving && this.isHeld('sprint') && this.stamina.canSprint;
     const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
     const facingAim = this.isFacingAim();
-    if (facingAim && this.archeryTuning) {
-      this.turnToward(cameraYaw + this.archeryTuning.aimYawOffset, fixedDelta);
+    if (facingAim && this.archeryParams) {
+      this.turnToward(cameraYaw + this.archeryParams.aimYawOffset, fixedDelta);
     }
 
     if (
@@ -360,12 +360,12 @@ export default class Player {
   }
 
   private gaitMultiplier(): number {
-    const tuning = this.archeryTuning;
-    if (!tuning) return this.isSprinting ? PLAYER.sprintMultiplier : 1;
+    const params = this.archeryParams;
+    if (!params) return this.isSprinting ? PLAYER.sprintMultiplier : 1;
     const gait = this.isSprinting
       ? ARCHERY.sprintMultiplier
       : ARCHERY.walkMultiplier;
-    return this.isAiming ? gait * tuning.aimMoveSpeedMultiplier : gait;
+    return this.isAiming ? gait * params.aimMoveSpeedMultiplier : gait;
   }
 
   private isFacingAim(): boolean {
@@ -395,7 +395,7 @@ export default class Player {
     if (this.isJumping && current) return current;
     if (this.swim.isSwimming) return 'swim';
     if (current === 'arrowDraw' || current === 'arrowRecoil') return current;
-    const archery = this.archeryTuning !== null;
+    const archery = this.archeryParams !== null;
     if (archery && this.isAiming) {
       return this.isMoving ? this.aimWalkClip() : 'arrowAimIdle';
     }
@@ -415,17 +415,17 @@ export default class Player {
 
   private restingClip(): PlayerClip {
     if (this.swim.isSwimming) return 'swim';
-    return this.archeryTuning ? 'arrowIdle' : 'idle';
+    return this.archeryParams ? 'arrowIdle' : 'idle';
   }
 
   private bendSpine(
     pitch: number,
     yaw: number,
-    tuning: Readonly<ArcheryTuning>,
+    params: Readonly<ArcheryParams>,
   ): void {
-    const max = tuning.aimBendMaxAngle;
+    const max = params.aimBendMaxAngle;
     const total = THREE.MathUtils.clamp(
-      pitch * tuning.aimBendStrength,
+      pitch * params.aimBendStrength,
       -max,
       max,
     );
@@ -449,7 +449,7 @@ export default class Player {
   private updateJump(): void {
     if (
       !this.isHeld('jump') ||
-      this.archeryTuning ||
+      this.archeryParams ||
       this.isJumping ||
       this.swim.isSwimming ||
       this.slide.isSlipping ||

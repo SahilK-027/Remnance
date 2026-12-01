@@ -3,7 +3,7 @@ import type PostFx from '../../../PostFx/PostFx';
 
 export function addPostFxPanel(parent: FolderApi, postFx: PostFx): void {
   const folder = parent.addFolder({ title: 'PostFx', expanded: false });
-  const { bloom, godRays, sprint, grade } = postFx.settings;
+  const { bloom, godRays, sprint, grade } = postFx.params;
 
   const stagesFolder = folder.addFolder({ title: 'Stages', expanded: true });
   for (const key of [
@@ -14,12 +14,12 @@ export function addPostFxPanel(parent: FolderApi, postFx: PostFx): void {
     'toneMapping',
     'grade',
   ] as const) {
-    stagesFolder.addBinding(postFx.settings.stages, key);
+    stagesFolder.addBinding(postFx.params.stages, key);
   }
 
   folder.addBinding(postFx, 'sunOnScreen', { readonly: true });
   folder.addBinding(postFx, 'sprintStrength', { readonly: true });
-  folder.addBinding(postFx.settings, 'exposure', {
+  folder.addBinding(postFx.params, 'exposure', {
     min: 0.5,
     max: 3,
     step: 0.01,

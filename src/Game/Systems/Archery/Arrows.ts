@@ -9,7 +9,7 @@ import trailLightningFragmentShader from '../../../Shaders/Archery/trailLightnin
 import trailPoisonFragmentShader from '../../../Shaders/Archery/trailPoison.frag';
 import type {
   ArcheryEvents,
-  ArcheryTuning,
+  ArcheryParams,
   ArrowKind,
   ArrowsSetup,
   GlowingArrowKind,
@@ -155,7 +155,7 @@ export default class Arrows {
 
   public update(
     delta: number,
-    tuning: Readonly<ArcheryTuning>,
+    params: Readonly<ArcheryParams>,
     cameraPosition: THREE.Vector3,
   ): void {
     this.time += delta;
@@ -165,7 +165,7 @@ export default class Arrows {
     for (const arrow of this.arrows) {
       if (!arrow.alive) continue;
       if (arrow.stuck) this.ride(arrow);
-      else this.fly(arrow, delta, tuning.gravity, cameraPosition);
+      else this.fly(arrow, delta, params.gravity, cameraPosition);
     }
   }
 

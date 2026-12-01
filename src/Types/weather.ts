@@ -1,4 +1,13 @@
 import type * as THREE from 'three';
+import type Calendar from '../Game/World/Seasons/Calendar';
+import type Seasons from '../Game/World/Seasons/Seasons';
+import type HeightField from '../Game/World/Terrain/HeightField';
+import type TerrainMaterial from '../Game/World/Terrain/TerrainMaterial';
+import type SnowCover from '../Game/World/Trails/SnowCover';
+import type Trees from '../Game/World/Trees/Trees';
+import type Water from '../Game/World/Water/Water';
+import type Wind from '../Game/World/Wind/Wind';
+import type WindLines from '../Game/World/WindLines/WindLines';
 import type { DayPreset } from './dayNight';
 
 export interface RandomRange {
@@ -225,4 +234,23 @@ export interface WeatherPlayer {
 export interface RainbowSave {
   readonly year: number;
   readonly count: number;
+}
+
+export interface MistSkyUniforms {
+  readonly skyColor: THREE.IUniform<THREE.Color>;
+  readonly horizonColor: THREE.IUniform<THREE.Color>;
+}
+
+export interface WeatherSystems {
+  readonly calendar: Calendar;
+  readonly seasons: Seasons;
+  readonly heightField: HeightField;
+  readonly trees: Trees;
+  readonly water: Water;
+  readonly terrainMaterial: TerrainMaterial;
+  readonly wind: Wind;
+  readonly windLines: WindLines;
+  readonly snowCover: SnowCover;
+  readonly mistTexture: THREE.Texture;
+  readonly sky: MistSkyUniforms;
 }

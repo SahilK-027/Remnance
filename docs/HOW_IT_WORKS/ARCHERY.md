@@ -114,4 +114,4 @@ A deflected arrow always shows the basic impact.
 
 ## Debug
 
-`Systems` > `Archery`: mode, aim and ready state, arrows in flight and stuck, the flat-ground range. The kind dropdown switches the active kind. Toggle hold pose holds the drawn pose without the aim camera, to check how the arrow sits in the hand. Axes on the bow and quiver, a range ring, flight and aim tuning, prop transforms with rotate buttons, Log transforms (prints config-ready lines), Clear arrows. Reset restores tuning and transforms and turns the helpers off.
+`Systems` > `Archery`: mode, aim and ready state, arrows in flight and stuck, the flat-ground range. The kind dropdown switches the active kind. Toggle hold pose holds the drawn pose without the aim camera, to check how the arrow sits in the hand. Axes on the bow and quiver, a range ring, flight and aim params, prop transforms with rotate buttons and a material dropdown per prop, Log transforms (prints config-ready lines), Clear arrows. Reset restores params, transforms and prop materials and turns the helpers off.
