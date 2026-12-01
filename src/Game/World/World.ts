@@ -198,7 +198,8 @@ export default class World {
       },
     });
     this.scene.add(this.water.mesh, this.water.toonRipples.mesh);
-    this.water.reflection.tag(this.sky.group);
+    this.water.reflection.tag(this.sky.mesh);
+    this.water.reflection.tag(this.sky.clouds.mesh);
     this.water.reflection.tag(this.terrain.group);
 
     this.rocks = new Rocks({

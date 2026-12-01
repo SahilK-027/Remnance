@@ -59,7 +59,7 @@ The mirror lookup uses the flat plane position, not the displaced one. A 0.3 m l
 
 `World/Water/WaterReflection.ts` renders a low-resolution mirror image before the main pass, from a camera reflected in the water plane.
 
-- **What it draws:** only objects tagged with `reflection.tag()`, which puts them on `LAYERS.reflection`: terrain, sky and clouds, rocks, trees and Inyo. Grass, bushes, flowers and the water never draw. Lights sit on every layer, so the mirror sees the same lights as the main pass and every material keeps one program.
+- **What it draws:** only objects tagged with `reflection.tag()`, which puts them on `LAYERS.reflection`: terrain, sky dome and clouds, rocks, trees and Inyo. Grass, bushes, flowers, the water and the sun mesh never draw. The sky dome already draws the sun disc; the sun mesh on top of it would take fog and show as a ring in the water. Lights sit on every layer, so the mirror sees the same lights as the main pass and every material keeps one program.
 - **Size:** `scale` (0.25) of the drawing buffer per axis, never below `minCssScale` (0.35) of the CSS size, so pixel ratio 1 stays usable. 4× MSAA keeps ridges and trunks from shimmering as the camera turns; on a target this small it costs little.
 - **Clip:** the near plane is tilted onto the water surface (three's oblique clip), lowered by `clipBias` (0.1 m) so the bank just under the waterline still mirrors.
 - **Skip:** no redraw when the camera is under 5 cm above the surface, or when no water cell lies inside the horizontal view wedge within `maxDistance` (320 m). The wedge test reads a 64 × 64 water mask built once from the height field. While skipped, the water falls back to the sky gradient.
