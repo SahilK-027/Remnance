@@ -24,6 +24,8 @@ import Flowers from './Flowers/Flowers';
 import Fog from './Fog/Fog';
 import Grass from './Grass/Grass';
 import GroundCover from './GroundCover/GroundCover';
+import Butterflies from './Insects/Butterflies';
+import Fireflies from './Insects/Fireflies';
 import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import Mountains from './Mountains/Mountains';
@@ -79,6 +81,8 @@ export default class World {
   public mountains: Mountains | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
+  public butterflies: Butterflies | null;
+  public fireflies: Fireflies | null;
   public grass: Grass | null;
   public groundCover: GroundCover | null;
   public lilies: Lilies | null;
@@ -119,6 +123,8 @@ export default class World {
     this.mountains = null;
     this.bushes = null;
     this.flowers = null;
+    this.butterflies = null;
+    this.fireflies = null;
     this.grass = null;
     this.groundCover = null;
     this.lilies = null;
@@ -244,6 +250,21 @@ export default class World {
       clusters: parsePlacement(assets.get('flowerClusters')),
     });
     this.scene.add(this.flowers.group);
+
+    this.butterflies = new Butterflies({
+      model: assets.get('butterflyModel'),
+      placement: parsePlacement(assets.get('butterflyPlacement')),
+      clusters: parsePlacement(assets.get('flowerClusters')),
+    });
+    this.scene.add(this.butterflies.mesh);
+
+    this.fireflies = new Fireflies({
+      model: assets.get('fireflyModel'),
+      placement: parsePlacement(assets.get('fireflyPlacement')),
+      clusters: parsePlacement(assets.get('flowerClusters')),
+      timing: this.dayNight.timing,
+    });
+    this.scene.add(this.fireflies.mesh);
 
     this.lilies = new Lilies({
       padModel: assets.get('lilyPadModel'),
@@ -448,6 +469,18 @@ export default class World {
     const wind = this.wind;
     this.bushes?.update(focus, delta, wind);
     this.flowers?.update(focus, delta, wind);
+    this.butterflies?.update(
+      focus,
+      delta,
+      this.dayNight.hour,
+      this.calendar.season,
+    );
+    this.fireflies?.update(
+      focus,
+      delta,
+      this.dayNight.hour,
+      this.calendar.season,
+    );
     this.lilies?.update(focus, delta);
     this.shallows?.update(focus);
     this.windLines?.update(focus, this.dayNight.current, delta);
@@ -485,6 +518,8 @@ export default class World {
     this.mountains?.destroy();
     this.bushes?.destroy();
     this.flowers?.destroy();
+    this.butterflies?.destroy();
+    this.fireflies?.destroy();
     this.lilies?.destroy();
     this.shallows?.destroy();
     this.windLines?.destroy();

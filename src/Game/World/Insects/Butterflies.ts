@@ -1,0 +1,182 @@
+import * as THREE from 'three';
+import { BUTTERFLIES } from '../../../Config/butterflies';
+import { DAY_NIGHT } from '../../../Config/dayNight';
+import { BUTTERFLY_FIELD } from '../../../Config/placement';
+import flightBegin from '../../../Shaders/Patches/ButterflyFlight/begin.glsl';
+import flightBeginNormal from '../../../Shaders/Patches/ButterflyFlight/beginNormal.glsl';
+import flightVertexPars from '../../../Shaders/Patches/ButterflyFlight/vertexPars.glsl';
+import wingsColor from '../../../Shaders/Patches/ButterflyWings/color.glsl';
+import wingsFragmentPars from '../../../Shaders/Patches/ButterflyWings/fragmentPars.glsl';
+import type {
+  ButterfliesSetup,
+  ButterflyUniforms,
+  Palette,
+  SwarmParams,
+  SwarmUniforms,
+} from '../../../Types/insects';
+import type { Season } from '../../../Types/seasons';
+import { collectMeshes } from '../Placement/modelGeometry';
+import InsectSwarm from './InsectSwarm';
+
+export default class Butterflies {
+  private static readonly ATTRIBUTES = [
+    {
+      name: 'aFlight',
+      fields: [
+        BUTTERFLY_FIELD.flightPhase,
+        BUTTERFLY_FIELD.flightSpeed,
+        BUTTERFLY_FIELD.flightRadius,
+        BUTTERFLY_FIELD.verticalAmplitude,
+      ],
+    },
+    {
+      name: 'aWing',
+      fields: [
+        BUTTERFLY_FIELD.flapPhase,
+        BUTTERFLY_FIELD.flapFrequency,
+        BUTTERFLY_FIELD.palette,
+        BUTTERFLY_FIELD.colorVariation,
+      ],
+    },
+  ];
+
+  private readonly swarmUniforms: SwarmUniforms;
+  private readonly uniforms: ButterflyUniforms;
+  private readonly material: THREE.MeshLambertMaterial;
+  private readonly swarm: InsectSwarm;
+  private season: Season | null;
+
+  public readonly params: SwarmParams;
+  public readonly mesh: THREE.InstancedMesh;
+
+  public constructor({ model, placement, clusters }: ButterfliesSetup) {
+    this.swarmUniforms = InsectSwarm.createUniforms();
+    this.uniforms = Butterflies.createUniforms();
+    this.material = this.createMaterial();
+    this.swarm = new InsectSwarm({
+      geometry: Butterflies.wingGeometry(model),
+      material: this.material,
+      uniforms: this.swarmUniforms,
+      placement,
+      clusters,
+      clusterField: BUTTERFLY_FIELD.cluster,
+      attributes: Butterflies.ATTRIBUTES,
+      config: BUTTERFLIES,
+    });
+    this.params = this.swarm.params;
+    this.mesh = this.swarm.mesh;
+    this.season = null;
+  }
+
+  public get totalCount(): number {
+    return this.swarm.totalCount;
+  }
+
+  public get drawnCount(): number {
+    return this.swarm.drawnCount;
+  }
+
+  public applyParams(): void {
+    this.swarm.applyParams();
+  }
+
+  public resetParams(): void {
+    this.swarm.resetParams();
+  }
+
+  public update(
+    focus: THREE.Vector3,
+    delta: number,
+    hour: number,
+    season: Season,
+  ): void {
+    if (season !== this.season) this.applySeason(season);
+    const hiddenSeasons: readonly Season[] = BUTTERFLIES.hiddenSeasons;
+    const hidden = hiddenSeasons.includes(season);
+    this.swarm.update(focus, delta, hidden ? 0 : Butterflies.dayFade(hour));
+  }
+
+  public destroy(): void {
+    this.swarm.destroy();
+    this.material.dispose();
+  }
+
+  private applySeason(season: Season): void {
+    this.season = season;
+    const whiteSeasons: readonly Season[] = BUTTERFLIES.whiteSeasons;
+    const white = whiteSeasons.includes(season);
+    const palettes: readonly Palette[] = white
+      ? BUTTERFLIES.whitePalettes
+      : BUTTERFLIES.palettes;
+    const { uWingColors, uMarkColors } = this.uniforms;
+    uWingColors.value.forEach((wing, index) => {
+      const palette = palettes[index % palettes.length];
+      if (!palette) return;
+      wing.set(palette[0], palette[1], palette[2]);
+      uMarkColors.value[index]?.set(palette[3], palette[4], palette[5]);
+    });
+  }
+
+  private createMaterial(): THREE.MeshLambertMaterial {
+    const material = new THREE.MeshLambertMaterial({
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    });
+    material.defines = { PALETTE_COUNT: BUTTERFLIES.palettes.length };
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.swarmUniforms, this.uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${flightVertexPars}`)
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>\n${flightBeginNormal}`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n${flightBegin}`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${wingsFragmentPars}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>\n${wingsColor}`,
+        );
+    };
+    material.customProgramCacheKey = () => 'butterflies';
+    return material;
+  }
+
+  private static wingGeometry(
+    model: ButterfliesSetup['model'],
+  ): THREE.BufferGeometry {
+    const [mesh] = collectMeshes(model);
+    if (!mesh) throw new Error('Butterfly model has no mesh');
+    return InsectSwarm.maskedGeometry(mesh);
+  }
+
+  private static dayFade(hour: number): number {
+    const { dawnStart, dawnEnd, duskStart, duskEnd } = DAY_NIGHT;
+    if (hour >= dawnEnd && hour < duskStart) return 1;
+    if (hour >= dawnStart && hour < dawnEnd) {
+      return THREE.MathUtils.inverseLerp(dawnStart, dawnEnd, hour);
+    }
+    if (hour >= duskStart && hour < duskEnd) {
+      return 1 - THREE.MathUtils.inverseLerp(duskStart, duskEnd, hour);
+    }
+    return 0;
+  }
+
+  private static createUniforms(): ButterflyUniforms {
+    const count = BUTTERFLIES.palettes.length;
+    return {
+      uFlapAngle: { value: BUTTERFLIES.flapAngle },
+      uWingColors: {
+        value: Array.from({ length: count }, () => new THREE.Vector3()),
+      },
+      uMarkColors: {
+        value: Array.from({ length: count }, () => new THREE.Vector3()),
+      },
+    };
+  }
+}

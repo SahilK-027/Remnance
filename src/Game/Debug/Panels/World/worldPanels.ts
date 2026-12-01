@@ -1,6 +1,8 @@
 import type { FolderApi } from 'tweakpane';
 import type World from '../../../World/World';
 import { addBushesPanel } from './bushesPanel';
+import { addButterfliesPanel } from './butterfliesPanel';
+import { addFirefliesPanel } from './firefliesPanel';
 import { addFlowersPanel } from './flowersPanel';
 import { addFogPanel } from './fogPanel';
 import { addGrassPanel } from './grassPanel';
@@ -32,6 +34,8 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
     if (world.mountains) addMountainsPanel(folder, world.mountains);
     if (world.bushes) addBushesPanel(folder, world.bushes);
     if (world.flowers) addFlowersPanel(folder, world.flowers);
+    if (world.butterflies) addButterfliesPanel(folder, world.butterflies);
+    if (world.fireflies) addFirefliesPanel(folder, world.fireflies);
     if (world.lilies) addLiliesPanel(folder, world.lilies);
     if (world.shallows) addShallowsPanel(folder, world.shallows);
     if (world.trees) addTreesPanel(folder, world.trees);

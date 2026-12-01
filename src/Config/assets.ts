@@ -192,6 +192,22 @@ export const ASSETS = {
     path: '/assets/data/flowers_placement.bin',
   },
   flowerClusters: { kind: 'binary', path: '/assets/data/flowers_clusters.bin' },
+  butterflyModel: {
+    kind: 'model',
+    path: '/assets/models/butterfly/butterfly.glb',
+  },
+  fireflyModel: {
+    kind: 'model',
+    path: '/assets/models/firefly/firefly.glb',
+  },
+  fireflyPlacement: {
+    kind: 'binary',
+    path: '/assets/data/fireflies_placement.bin',
+  },
+  butterflyPlacement: {
+    kind: 'binary',
+    path: '/assets/data/butterflies_placement.bin',
+  },
   lilyPadModel: { kind: 'model', path: '/assets/models/lily/lily_pad.glb' },
   weedsModel: { kind: 'model', path: '/assets/models/shallows/weeds.glb' },
   shallowStonePlacement: {
@@ -402,6 +418,10 @@ export const START_ASSETS: readonly AssetId[] = [
   'yellowFlowerModel',
   'flowerPlacement',
   'flowerClusters',
+  'butterflyModel',
+  'butterflyPlacement',
+  'fireflyModel',
+  'fireflyPlacement',
   'lilyPadModel',
   'lilyFlowerModel',
   'lilyPadPlacement',

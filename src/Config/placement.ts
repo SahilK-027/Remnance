@@ -39,3 +39,33 @@ export const LILY_FIELD = {
   phase: 6, // rad
   cluster: 7,
 } as const;
+
+export const BUTTERFLY_FIELD = {
+  x: 0,
+  y: 1, // flight centre height, not ground
+  z: 2,
+  flightPhase: 3, // rad
+  flightSpeed: 4, // rad/s along the path
+  flightRadius: 5, // m
+  verticalAmplitude: 6, // m
+  flapPhase: 7, // rad
+  flapFrequency: 8, // rad/s
+  palette: 9,
+  colorVariation: 10, // 0 to 1
+  cluster: 11, // flower cluster
+} as const;
+
+export const FIREFLY_FIELD = {
+  x: 0,
+  y: 1, // drift centre height, not ground
+  z: 2,
+  driftPhase: 3, // rad
+  driftSpeed: 4, // rad/s along the path
+  driftRadius: 5, // m
+  verticalAmplitude: 6, // m
+  flapPhase: 7, // rad
+  flashPeriod: 8, // s from one flash to the next
+  flashPhase: 9, // s
+  brightness: 10, // 0 to 1
+  cluster: 11, // flower cluster
+} as const;
