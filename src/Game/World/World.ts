@@ -18,6 +18,7 @@ import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
+import NavGrid from '../Sim/Navigation/NavGrid';
 import Bushes from './Bushes/Bushes';
 import Flowers from './Flowers/Flowers';
 import Fog from './Fog/Fog';
@@ -88,6 +89,7 @@ export default class World {
   public trees: Trees | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
+  public navGrid: NavGrid | null;
   public water: Water | null;
   public weather: Weather | null;
 
@@ -127,6 +129,7 @@ export default class World {
     this.trees = null;
     this.forestCover = null;
     this.heightField = null;
+    this.navGrid = null;
     this.water = null;
     this.weather = null;
     this.savedRainbows = null;
@@ -144,6 +147,10 @@ export default class World {
 
   public load(assets: Assets, physics: Physics): void {
     this.heightField = new HeightField(assets.get('terrainHeights'));
+    const heightField = this.heightField;
+    this.navGrid = new NavGrid(assets.get('navGrid'), (x, z) =>
+      heightField.getHeight(x, z),
+    );
     this.forestCover = new ForestCover(assets.get('forestCover'));
     this.fog.setForestCover(this.forestCover.texture);
     this.lighting.setEnvironment(assets.get('environmentMap'));

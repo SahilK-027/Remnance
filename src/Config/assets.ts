@@ -46,6 +46,7 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
+  navGrid: { kind: 'binary', path: '/assets/data/nav_grid.bin' },
   springPadModel: {
     kind: 'model',
     path: '/assets/models/spring_pad/spring_pad.glb',
@@ -359,6 +360,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'rock5Model',
   'rockTexture',
   'rockPlacement',
+  'navGrid',
   'springPadModel',
   'springPadCoilModel',
   'springPadPlacement',

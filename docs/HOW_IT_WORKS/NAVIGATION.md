@@ -1,0 +1,37 @@
+# Navigation
+
+Ground animals find their way with one shared grid, a path search and a steering step. All three live in `Game/Sim/Navigation/` and use no three.js; `Config/navigation.ts` holds the values. `World` loads the grid as `navGrid`; each animal system makes its own `PathFinder` and `Steering` from it.
+
+## Concepts used
+
+- **Baked grid**: `nav_grid.bin` holds the whole island at 1 m cells, so nothing is built while playing.
+- **Region mask**: every query takes the agent's region; a cell of another region reads as blocked.
+- **Windowed A\***: the search only covers a box round start and goal, with a node budget.
+- **String pulling**: line-of-sight tests cut the cell path down to a few straight legs.
+- **Context steering**: 16 headings scored by interest minus danger.
+
+## 1. Grid
+
+The grid is 960 by 960 cells covering ±480 m. Each cell has a walk cost, 0 for blocked, and a region byte.
+
+A cell is blocked when it is past the island edge, below 0.4 m above the water, steeper than 1.05 rise per run, within 2.5 m of a region border, or under a tree trunk, a rock at least 0.25 m tall, or a shrine. Open cells cost 10, plus 40 times the slope squared, capped at 250, so paths take the easy line up a hill.
+
+The region byte carries a beach bit (`0x80`) on the outer sand ring. With the default mask (`0xff`) a beach cell never matches a region, so agents stay inland. Setting `regionMask` to `0x7f` lets an agent follow Inyo onto the sand.
+
+The file also holds every obstacle's exact footprint: centre, scale, yaw and 16 radii, one per sector, from the model's vertices below body height. A spatial hash with 5 m buckets finds them. `overlap` returns how deep a body of radius 0.32 m sits inside the nearest footprint, and `canStep` allows a step onto a walkable cell that does not push deeper in, so an agent that starts inside a shape can still back out.
+
+`nearestWalkable` searches square rings out to 6 m for the closest open cell. `grade` is the rise per metre along a heading, from the height field 1.2 m each side.
+
+## 2. Paths
+
+`findPath` first snaps the goal to the nearest open cell within 5 m. When a straight line to it is clear, the path is that one point.
+
+Otherwise A\* runs in a window round start and goal with a 24 cell margin, capped at 200 cells a side. It moves 8 ways, never cuts a corner between two blocked cells, and pays each step its cell's cost. The heuristic is octile distance weighted 1.35, which expands far fewer nodes; the string pulling below straightens what it costs. The open list is a binary heap in typed arrays that are reused between searches, with stamps instead of clearing. After 9000 nodes, or with no route, the path ends at the cell closest to the goal and `reached` is false.
+
+String pulling walks forward from the start: from each anchor it gallops 1, 2, 4, 8 cells ahead to the first cell out of sight, then bisects back to the farthest one in sight. That is a few sight tests per leg instead of one per cell. A sight test samples the line every half cell and fails on a blocked cell or a diagonal squeeze.
+
+## 3. Steering
+
+Between path points, `steer` picks a heading. Each of 16 headings gets probes at 0.8, 1.6 and 2.4 times the look distance, which is 0.45 s of travel and at least 1 m. A blocked probe adds danger 1, 0.75 or 0.45, nearest first; a steep one adds 0.35 times that. Avoid circles add danger when they lie ahead.
+
+The score is interest squared times one minus danger, plus a pull toward the current facing, a small side bias and a 0.07 edge for last call's heading, so near ties don't twitch. When the best heading is open and close to the goal, the exact goal heading is used, so open ground has no 22.5° zig-zag. When boxed in, the agent switches which side it slips round, at most once every 60 calls. `clear` reports how open the chosen way is.
