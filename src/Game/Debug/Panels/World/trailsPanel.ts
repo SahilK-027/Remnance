@@ -69,11 +69,7 @@ function addSandFolder(parent: FolderApi, sand: SandPrints): void {
 
 function addSnowFolder(parent: FolderApi, snow: SnowCover): void {
   const folder = parent.addFolder({ title: 'Snow cover', expanded: false });
-  const state = { winter: snow.enabled };
-  folder.addBinding(state, 'winter').on('change', ({ value }) => {
-    if (value) snow.enable();
-    else snow.disable();
-  });
+  folder.addBinding(snow, 'enabled', { readonly: true, label: 'winter' });
   folder.addBinding(snow, 'opacity', { readonly: true });
   const resetPatch = addPatchToggle(folder, snow.uniforms);
   const mask = snow.uniforms.uSnowMask?.value as THREE.Vector2;

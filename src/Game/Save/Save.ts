@@ -1,5 +1,10 @@
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
-import type { SaveData, SaveFile, SaveSection } from '../../Types/save';
+import type {
+  SaveData,
+  SaveFile,
+  SaveSection,
+  TimeSave,
+} from '../../Types/save';
 
 export default class Save {
   private static readonly KEY = 'remnance.save';
@@ -82,7 +87,35 @@ export default class Save {
   }
 
   private withDefaults(data: Partial<SaveData>): SaveData {
-    return { settings: { ...SAVE_DEFAULTS.settings, ...data.settings } };
+    return {
+      settings: { ...SAVE_DEFAULTS.settings, ...data.settings },
+      time: Save.validTime(data.time) ? data.time : null,
+    };
+  }
+
+  private static validTime(
+    time: TimeSave | null | undefined,
+  ): time is TimeSave {
+    if (!time) return false;
+    const { hour, dayCount, day, year, lastBloodMoonDay, rainbow } = time;
+    const validRainbow =
+      !rainbow ||
+      (Number.isInteger(rainbow.year) &&
+        rainbow.year >= 0 &&
+        Number.isInteger(rainbow.count) &&
+        rainbow.count >= 0);
+    return (
+      validRainbow &&
+      Number.isFinite(hour) &&
+      hour >= 0 &&
+      hour < 24 &&
+      Number.isInteger(dayCount) &&
+      Number.isInteger(day) &&
+      day >= 1 &&
+      Number.isInteger(year) &&
+      year >= 1 &&
+      Number.isInteger(lastBloodMoonDay)
+    );
   }
 
   private readText(): string | null {

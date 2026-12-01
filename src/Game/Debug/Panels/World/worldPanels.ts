@@ -9,12 +9,14 @@ import { addLightingPanel } from './lightingPanel';
 import { addLiliesPanel } from './liliesPanel';
 import { addMountainsPanel } from './mountainsPanel';
 import { addRocksPanel } from './rocksPanel';
+import { addSeasonsPanel } from './seasonsPanel';
 import { addShallowsPanel } from './shallowsPanel';
 import { addSkyPanel } from './skyPanel';
 import { addTerrainPanel } from './terrainPanel';
 import { addTrailsPanel } from './trailsPanel';
 import { addTreesPanel } from './treesPanel';
 import { addWaterPanel } from './waterPanel';
+import { addWeatherPanel } from './weatherPanel';
 import { addWindLinesPanel } from './windLinesPanel';
 import { addWindPanel } from './windPanel';
 
@@ -36,6 +38,7 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
     if (world.grass) addGrassPanel(folder, world.grass);
     if (world.groundCover) addGroundCoverPanel(folder, world.groundCover);
     if (world.windLines) addWindLinesPanel(folder, world.windLines);
+    if (world.weather) addWeatherPanel(folder, world, world.weather);
     if (world.sandPrints && world.snowCover) {
       addTrailsPanel(folder, world.sandPrints, world.snowCover);
     }
@@ -44,6 +47,7 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
   addLightingPanel(folder, world.lighting);
   addFogPanel(folder, world.fog, world.dayNight);
   addWindPanel(folder, world.wind);
+  addSeasonsPanel(folder, world);
   if (world.rocks) addLoadedPanels();
   else world.events.on('loaded', addLoadedPanels);
 }

@@ -4,35 +4,45 @@ export const TREES = {
   types: [
     {
       models: ['pineTreeModel', 'pineTreeLod1Model', 'pineTreeLod2Model'],
-      texture: 'pineTreeTexture',
+      textures: {
+        spring: 'pineTreeSpringTexture',
+        rain: 'pineTreeRainTexture',
+        autumn: 'pineTreeAutumnTexture',
+        winter: 'pineTreeWinterTexture',
+      },
       leafEmitter: false,
       windStrengthMult: 0.25, // sway share of the wind angle
       colliderWidth: 0.2, // trunk half width per unit of scale
     },
     {
       models: ['palmTreeModel', 'palmTreeLod1Model', 'palmTreeLod2Model'],
-      texture: 'palmTreeTexture',
+      textures: {
+        spring: 'palmTreeSpringTexture',
+        rain: 'palmTreeRainTexture',
+        autumn: 'palmTreeAutumnTexture',
+        winter: 'palmTreeWinterTexture',
+      },
       leafEmitter: false,
       windStrengthMult: 0.25,
       colliderWidth: 0.5,
     },
     {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
-      texture: null,
+      textures: null,
       leafEmitter: true,
       windStrengthMult: 0.35,
       colliderWidth: 0.08,
     },
     {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
-      texture: null,
+      textures: null,
       leafEmitter: true,
       windStrengthMult: 0.35,
       colliderWidth: 0.08,
     },
     {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
-      texture: null,
+      textures: null,
       leafEmitter: true,
       windStrengthMult: 0.35,
       colliderWidth: 0.08,

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DAY_NIGHT } from '../../../Config/dayNight';
+import { BLOOD_MOON } from '../../../Config/bloodMoon';
 import { SKY } from '../../../Config/sky';
 import type { SunTiming } from '../../../Types/dayNight';
 import type { MoonPhaseConfig } from '../../../Types/sky';
@@ -13,11 +13,21 @@ export interface MoonUniforms {
   readonly uMoonGlowColor: THREE.IUniform<THREE.Color>;
   readonly uMoonOpacity: THREE.IUniform<number>;
   readonly uMoonPhase: THREE.IUniform<number>;
+  readonly uMoonColor: THREE.IUniform<THREE.Color>; // tints the disc on a blood moon
+  readonly uIsBloodMoon: THREE.IUniform<number>;
 }
 
 export default class Moon {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   private static readonly NEW_MOON = 0.5;
+  private static readonly BLOOD_PHASE: MoonPhaseConfig = {
+    name: 'Blood Moon (Full)',
+    phase: 0,
+    color: BLOOD_MOON.moon.color,
+    glowColor: BLOOD_MOON.moon.glowColor,
+    glowSize: BLOOD_MOON.moon.glowSize,
+    glowIntensity: BLOOD_MOON.moon.glowIntensity,
+  };
 
   private readonly risen: THREE.Vector3; // direction before the sky rotation
 
@@ -37,6 +47,8 @@ export default class Moon {
       uMoonGlowColor: { value: new THREE.Color() },
       uMoonOpacity: { value: 0 },
       uMoonPhase: { value: 0 },
+      uMoonColor: { value: new THREE.Color(BLOOD_MOON.moon.color) },
+      uIsBloodMoon: { value: 0 },
     };
   }
 
@@ -47,12 +59,14 @@ export default class Moon {
   public update(
     hour: number,
     timing: SunTiming,
-    dayCount: number,
+    night: number,
+    bloodMoon: boolean,
     skyRotation: number,
   ): void {
-    const phase = Moon.phaseOf(dayCount, hour);
+    const phase = bloodMoon ? Moon.BLOOD_PHASE : Moon.phaseOf(night);
     this.phaseName = phase.name;
     const uniforms = this.uniforms;
+    uniforms.uIsBloodMoon.value = bloodMoon ? 1 : 0;
     uniforms.uMoonPhase.value = phase.phase;
     uniforms.uMoonGlowColor.value.setHex(phase.glowColor);
     uniforms.uMoonGlowSize.value = phase.glowSize;
@@ -71,9 +85,8 @@ export default class Moon {
     else uniforms.uMoonDirection.value.set(0, -1, 0);
   }
 
-  private static phaseOf(dayCount: number, hour: number): MoonPhaseConfig {
+  private static phaseOf(night: number): MoonPhaseConfig {
     const phases = SKY.moon.phases;
-    const night = hour < DAY_NIGHT.dawnEnd ? dayCount - 1 : dayCount;
     const index = ((night % phases.length) + phases.length) % phases.length;
     return phases[index] ?? phases[0];
   }

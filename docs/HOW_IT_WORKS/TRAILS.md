@@ -36,10 +36,10 @@ Boot prints on the beach, and the winter snow layer with its own prints. Both ar
 
 ## 4. Not yet
 
-Nothing calls `enable()` until seasons exist; the debug `winter` toggle does. Wolf paws use `acceptsPaw` and the trail texture once wolves exist.
+Weather calls `enable()` when winter starts and `disable()` when it ends ([WEATHER.md](WEATHER.md)). Wolf paws use `acceptsPaw` and the trail texture once wolves exist.
 
 ## 5. Debug
 
 `World` > `Sand prints`: on/off, patch area, wireframe, print depth, rim, relief, darken, lift, fade duration, `material` dropdown, reset.
 
-`World` > `Snow cover`: winter toggle, opacity, patch area, coverage, thickness, slope, mounds, prints, sparkle, texture strengths, colours, fade duration, `material` dropdown, reset.
+`World` > `Snow cover`: winter state (read only), opacity, patch area, coverage, thickness, slope, mounds, prints, sparkle, texture strengths, colours, fade duration, `material` dropdown, reset.

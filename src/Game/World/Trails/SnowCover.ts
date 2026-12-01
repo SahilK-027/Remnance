@@ -208,7 +208,7 @@ export default class SnowCover {
       uBaseThickness: { value: 0 },
       uNoiseScale: { value: 0 },
       uNoiseAmplitude: { value: 0 },
-      uSnowMask: { value: new THREE.Vector2() },
+      uSnowMask: setup.snowMask,
       uMaxSlope: { value: 0 },
       uMaxHeight: { value: 0 },
       uGeoPrintMix: { value: 0 },

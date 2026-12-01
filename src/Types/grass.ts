@@ -113,6 +113,7 @@ export interface GrassSetup {
   readonly noiseHeight: THREE.Texture;
   readonly noiseNormal: THREE.Texture;
   readonly forestCover: THREE.Texture;
+  readonly snowNoise: THREE.Texture;
 }
 
 export interface GrassColors {
@@ -138,6 +139,7 @@ export interface GrassParams {
   seasonDensity: number;
   tipBleach: number;
   driftRusset: number;
+  seasonSnow: number;
   lean: number;
   windWaveStrength: number;
   windBaseStrength: number;

@@ -64,6 +64,7 @@ export default class GrassBladePass {
       },
       vertexShader: bladePassVertex,
       fragmentShader: `${lodZero}\n${field}\n${bladePassFragment}`,
+      defines: { USE_SNOW: '' },
       depthTest: false,
       depthWrite: false,
       toneMapped: false,

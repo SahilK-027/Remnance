@@ -76,5 +76,6 @@ export interface SkyConfig {
 
 export interface SkySetup {
   readonly moonTexture: THREE.Texture;
+  readonly moonBloodTexture: THREE.Texture;
   readonly cloudNoise: ArrayBuffer; // rg8, noiseSize squared
 }

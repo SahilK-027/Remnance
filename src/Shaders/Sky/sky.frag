@@ -15,6 +15,7 @@ varying vec3 vWorldPosition;
 #include "../Chunks/sunUniforms.glsl"
 #include "../Chunks/sun.glsl"
 #include "../Chunks/moon.glsl"
+#include "./aurora.glsl"
 
 float starHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -86,7 +87,14 @@ void main() {
   disc *= surface.a;
   color = addMoonGlow(color, moon);
   float visibility = smoothstep(-0.2, 0.1, uMoonDirection.y);
-  color = mix(color, surface.rgb * 0.5, disc * uMoonOpacity * visibility);
+  vec3 surfaceColor = surface.rgb * mix(vec3(1.0), uMoonColor, uIsBloodMoon) * 0.5;
+  color = mix(color, surfaceColor, disc * uMoonOpacity * visibility);
+
+  if (uAuroraIntensity > 0.0 && viewDir.y > 0.0) {
+    vec4 lights = smoothstep(0.0, 1.5, aurora(vec3(0.0, 0.0, -6.7), viewDir));
+    lights *= smoothstep(0.0, 0.01, abs(viewDir.y)) * 0.1 + 0.9;
+    color = color * (1.0 - lights.a) + lights.rgb;
+  }
 
   gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>

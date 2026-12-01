@@ -18,6 +18,8 @@ import Blackout from './UI/Blackout/Blackout';
 import World from './World/World';
 
 export default class Game {
+  private static readonly TIME_SAVE_INTERVAL = 1; // s
+
   private readonly time: Time;
   private readonly save: Save;
   private readonly viewport: Viewport;
@@ -34,6 +36,7 @@ export default class Game {
   private readonly blackout: Blackout;
   private debug: Debug | null;
   private gameDestroyed: boolean;
+  private sinceTimeSave: number; // s since world time was handed to the save
 
   public constructor(canvas: HTMLCanvasElement) {
     this.time = new Time();
@@ -52,6 +55,8 @@ export default class Game {
     this.blackout = new Blackout();
     this.debug = null;
     this.gameDestroyed = false;
+    this.sinceTimeSave = 0;
+    this.world.restoreTime(this.save.get('time'));
 
     this.resize();
     this.setPause();
@@ -63,6 +68,7 @@ export default class Game {
   public destroy(): void {
     this.gameDestroyed = true;
     this.debug?.destroy();
+    this.save.set('time', this.world.timeSnapshot());
     this.save.destroy();
     this.viewport.destroy();
     this.input.destroy();
@@ -80,6 +86,7 @@ export default class Game {
     const { width, height, dpr } = this.viewport;
     this.camera.resize(width, height);
     this.renderer.resize(width, height, dpr);
+    this.world.resize(height, dpr);
     if (this.pause.isPaused) this.render();
   };
 
@@ -101,13 +108,22 @@ export default class Game {
         this.player.isGrounded && this.player.isMoving,
         delta,
       );
+      this.world.updateWeather(this.player, this.camera.instance, delta);
     }
+    this.saveTime(delta);
     this.save.update(delta);
     this.blackout.update(this.player?.darkness ?? 0);
     this.render();
     this.input.clear();
     this.pointer.clear();
   };
+
+  private saveTime(delta: number): void {
+    this.sinceTimeSave += delta;
+    if (this.sinceTimeSave < Game.TIME_SAVE_INTERVAL) return;
+    this.sinceTimeSave = 0;
+    this.save.set('time', this.world.timeSnapshot());
+  }
 
   private render(): void {
     this.world.prepareRender(this.renderer.instance, this.camera.instance);

@@ -5,13 +5,22 @@ import growFragment from '../../../Shaders/Patches/TreeGrow/fragment.glsl';
 import growFragmentPars from '../../../Shaders/Patches/TreeGrow/fragmentPars.glsl';
 import growVertex from '../../../Shaders/Patches/TreeGrow/vertex.glsl';
 import growVertexPars from '../../../Shaders/Patches/TreeGrow/vertexPars.glsl';
+import seasonFragmentPars from '../../../Shaders/Patches/TreeSeason/fragmentPars.glsl';
+import seasonMap from '../../../Shaders/Patches/TreeSeason/map.glsl';
 import windVertex from '../../../Shaders/Patches/TreeWind/vertex.glsl';
 import windVertexPars from '../../../Shaders/Patches/TreeWind/vertexPars.glsl';
+import type { Season } from '../../../Types/seasons';
 import type { TreeModelSetup, TreeShaderSetup } from '../../../Types/trees';
 import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 
 export default class TreeModel {
   private static readonly LEAF_EMITTER_NAME = /^Leaves/i;
+
+  private readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
+  private readonly seasonUniforms: {
+    readonly uSeasonFrom: THREE.IUniform<THREE.Texture | null>;
+    readonly uSeasonTo: THREE.IUniform<THREE.Texture | null>;
+  };
 
   public readonly geometry: THREE.BufferGeometry;
   public readonly materials: THREE.MeshLambertMaterial[];
@@ -19,9 +28,14 @@ export default class TreeModel {
   public readonly radius: number; // m at scale 1, widest horizontal half size
 
   public constructor(
-    { model, texture, leafEmitter }: TreeModelSetup,
+    { model, textures, leafEmitter }: TreeModelSetup,
     shader: TreeShaderSetup,
   ) {
+    this.textures = textures;
+    this.seasonUniforms = {
+      uSeasonFrom: { value: textures?.spring ?? null },
+      uSeasonTo: { value: textures?.spring ?? null },
+    };
     const meshes = collectMeshes(
       model,
       leafEmitter ? TreeModel.LEAF_EMITTER_NAME : undefined,
@@ -35,8 +49,17 @@ export default class TreeModel {
     this.radius = Math.max(size.x, size.z) / 2;
 
     this.materials = sources.map((source) =>
-      TreeModel.createMaterial(source, texture, shader, this.halfHeight),
+      this.createMaterial(source, shader),
     );
+  }
+
+  public applySeason(from: Season, to: Season, progress: number): void {
+    const { textures } = this;
+    if (!textures) return;
+    this.seasonUniforms.uSeasonFrom.value = textures[from];
+    this.seasonUniforms.uSeasonTo.value = textures[to];
+    const dominant = progress < 0.5 ? textures[from] : textures[to];
+    for (const material of this.materials) material.map = dominant;
   }
 
   public destroy(): void {
@@ -69,14 +92,12 @@ export default class TreeModel {
     return `${texture}_${String(source.alphaTest)}_${String(transparent)}_${String(source.side)}`;
   }
 
-  private static createMaterial(
+  private createMaterial(
     source: THREE.MeshStandardMaterial,
-    texture: THREE.Texture | null,
     shader: TreeShaderSetup,
-    halfHeight: number,
   ): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({
-      map: texture ?? source.map,
+      map: this.textures?.spring ?? source.map,
       color: source.color,
       side: THREE.FrontSide,
     });
@@ -87,20 +108,20 @@ export default class TreeModel {
       material.side = THREE.DoubleSide;
       material.defines = { FOG_PER_VERTEX: '' };
     }
-    TreeModel.patch(material, leafCard, shader, halfHeight);
+    this.patch(material, leafCard, shader);
     return material;
   }
 
-  private static patch(
+  private patch(
     material: THREE.Material,
     leafCard: boolean,
     { uniforms, windStrengthMult }: TreeShaderSetup,
-    halfHeight: number,
   ): void {
     const wind = windStrengthMult !== null;
+    const seasonal = this.textures !== null;
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms, {
-        uTreeHalfHeight: { value: halfHeight },
+      Object.assign(shader.uniforms, uniforms, this.seasonUniforms, {
+        uTreeHalfHeight: { value: this.halfHeight },
         uWindStrengthMult: { value: windStrengthMult ?? 0 },
       });
       shader.vertexShader = shader.vertexShader
@@ -113,11 +134,20 @@ export default class TreeModel {
           `#include <begin_vertex>\n${growVertex}\n${wind ? windVertex : ''}`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${growFragmentPars}`)
+        .replace(
+          '#include <common>',
+          `#include <common>\n${growFragmentPars}\n${seasonal ? seasonFragmentPars : ''}`,
+        )
         .replace(
           '#include <alphatest_fragment>',
           `#include <alphatest_fragment>\n${growFragment}`,
         );
+      if (seasonal) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          seasonMap,
+        );
+      }
       if (leafCard) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <normal_fragment_begin>',
@@ -126,6 +156,6 @@ export default class TreeModel {
       }
     };
     material.customProgramCacheKey = () =>
-      `tree_${String(leafCard)}_${String(wind)}`;
+      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}`;
   }
 }

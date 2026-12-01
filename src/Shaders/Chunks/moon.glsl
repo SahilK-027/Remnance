@@ -5,6 +5,8 @@ uniform float uMoonGlowIntensity;
 uniform vec3 uMoonGlowColor;
 uniform float uMoonOpacity;
 uniform float uMoonPhase; // 0 full, 0.5 new
+uniform vec3 uMoonColor;
+uniform float uIsBloodMoon;
 
 struct MoonSample {
   vec2 disc;      // view direction in disc radii, tilted

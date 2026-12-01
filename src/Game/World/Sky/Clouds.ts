@@ -4,6 +4,7 @@ import { SKY } from '../../../Config/sky';
 import { WIND } from '../../../Config/wind';
 import fragmentShader from '../../../Shaders/Clouds/clouds.frag';
 import vertexShader from '../../../Shaders/Clouds/clouds.vert';
+import type { SeasonCloudsConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import type { MoonUniforms } from './Moon';
 import type { SunUniforms } from './Sun';
@@ -96,6 +97,12 @@ export default class Clouds {
     const wrap = SKY.clouds.noiseTile * Clouds.DRIFT_WRAP;
     uniforms.uCloudDrift.value.x %= wrap;
     uniforms.uCloudDrift.value.y %= wrap;
+  }
+
+  public applySeason({ coverage, scale, speed }: SeasonCloudsConfig): void {
+    this.uniforms.uCloudCoverage.value = coverage;
+    this.uniforms.uCloudScale.value = scale;
+    this.uniforms.uCloudSpeed.value = speed;
   }
 
   public reset(): void {

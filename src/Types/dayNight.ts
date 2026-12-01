@@ -22,6 +22,7 @@ export interface DayPresetConfig {
   readonly fogInscatterStrength: number;
   readonly fogCeiling: number;
   readonly fogCeilingFade: number;
+  readonly mistColor: number;
 }
 
 export interface DayNightConfig {
@@ -58,6 +59,7 @@ export interface DayPreset {
   fogInscatterStrength: number;
   fogCeiling: number;
   fogCeilingFade: number;
+  readonly mistColor: THREE.Color;
 }
 
 export interface SunTiming {

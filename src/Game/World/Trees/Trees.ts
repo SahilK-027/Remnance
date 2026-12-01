@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
+import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { TREES } from '../../../Config/trees';
 import { WIND } from '../../../Config/wind';
 import type { PlacementSet } from '../../../Types/placement';
+import type { Season } from '../../../Types/seasons';
 import type {
   TreeSharedUniforms,
   TreesParams,
@@ -19,6 +21,7 @@ import TreeModel from './TreeModel';
 
 export default class Trees {
   private static readonly HIDDEN = -1;
+  public static readonly EMITTER_STRIDE = 4; // x, top, z, radius
   private static readonly LONG_AGO = -1000; // s, grown and faded in at any grow time
   private static readonly ATTRIBUTES = ['aSpawnT', 'aFadeInT', 'aFadeOutT'];
   private static readonly SPAWN = 0;
@@ -35,6 +38,18 @@ export default class Trees {
   private readonly loadedClusters: number[];
   private readonly spawnTimes: Float32Array[]; // per type, grow clock at proximity load
   private readonly pendingFades: number[]; // clusters with a level fading out
+  private readonly placement: PlacementSet;
+  private readonly leafEmitters: readonly boolean[]; // per type, sheds leaves in autumn
+  private readonly emitterSearch: {
+    x: number;
+    z: number;
+    reachSq: number;
+    out: Float32Array;
+    count: number;
+  };
+  private seasonFrom: Season | null;
+  private seasonTo: Season | null;
+  private seasonDominantTo: boolean;
   private readonly frustum: THREE.Frustum;
   private readonly viewProjection: THREE.Matrix4;
   private readonly sphere: THREE.Sphere;
@@ -77,6 +92,20 @@ export default class Trees {
     this.loadedClusters = [];
     this.spawnTimes = Trees.createSpawnTimes(placement);
     this.pendingFades = [];
+    this.placement = placement;
+    this.leafEmitters = types.map(
+      (type) => type.levels[0]?.leafEmitter ?? false,
+    );
+    this.emitterSearch = {
+      x: 0,
+      z: 0,
+      reachSq: 0,
+      out: new Float32Array(0),
+      count: 0,
+    };
+    this.seasonFrom = null;
+    this.seasonTo = null;
+    this.seasonDominantTo = false;
     this.frustum = new THREE.Frustum();
     this.viewProjection = new THREE.Matrix4();
     this.sphere = new THREE.Sphere();
@@ -138,6 +167,42 @@ export default class Trees {
     this.applyParams();
   }
 
+  public applySeason(from: Season, to: Season, progress: number): void {
+    const blend = THREE.MathUtils.clamp(progress, 0, 1);
+    this.uniforms.uSeasonBlend.value = blend;
+    const dominantTo = blend >= 0.5;
+    if (
+      from === this.seasonFrom &&
+      to === this.seasonTo &&
+      dominantTo === this.seasonDominantTo
+    ) {
+      return;
+    }
+    this.seasonFrom = from;
+    this.seasonTo = to;
+    this.seasonDominantTo = dominantTo;
+    for (const levels of this.models) {
+      for (const model of levels) model.applySeason(from, to, blend);
+    }
+  }
+
+  /** Writes x, canopy top, z, crown radius per shown leaf-emitter tree within reach; returns the count. */
+  public collectLeafEmitters(
+    x: number,
+    z: number,
+    reach: number,
+    out: Float32Array,
+  ): number {
+    const search = this.emitterSearch;
+    search.x = x;
+    search.z = z;
+    search.reachSq = reach * reach;
+    search.out = out;
+    search.count = 0;
+    this.grid.forEachNear(x, z, reach, this.visitEmitterCluster);
+    return search.count;
+  }
+
   public update(
     position: THREE.Vector3,
     camera: THREE.Camera,
@@ -190,6 +255,37 @@ export default class Trees {
       const times = this.spawnTimes[type];
       if (times) times[instance] = now;
     });
+  };
+
+  private readonly visitEmitterCluster = (cluster: number): void => {
+    if (this.clusters.shown[cluster] === Trees.HIDDEN) return;
+    this.clusters.forEachMember(cluster, this.visitEmitterTree);
+  };
+
+  private readonly visitEmitterTree = (
+    type: number,
+    instance: number,
+  ): void => {
+    const search = this.emitterSearch;
+    const capacity = search.out.length / Trees.EMITTER_STRIDE;
+    if (!this.leafEmitters[type] || search.count >= capacity) return;
+    const rows = this.placement.types[type];
+    const model = this.models[type]?.[0];
+    if (!rows || !model) return;
+    const row = instance * this.placement.fieldCount;
+    const treeX = rows[row + PLACEMENT_FIELD.x] ?? 0;
+    const treeZ = rows[row + PLACEMENT_FIELD.z] ?? 0;
+    const dx = treeX - search.x;
+    const dz = treeZ - search.z;
+    if (dx * dx + dz * dz > search.reachSq) return;
+    const scale = rows[row + PLACEMENT_FIELD.scale] ?? 1;
+    const ground = rows[row + PLACEMENT_FIELD.groundY] ?? 0;
+    const offset = search.count * Trees.EMITTER_STRIDE;
+    search.out[offset] = treeX;
+    search.out[offset + 1] = ground + model.halfHeight * scale * 2;
+    search.out[offset + 2] = treeZ;
+    search.out[offset + 3] = model.radius * scale;
+    search.count++;
   };
 
   private setMeshes(): void {
@@ -431,6 +527,7 @@ export default class Trees {
       uWindTime: { value: 0 },
       uWindStrength: { value: 0 },
       uWindDirection: { value: new THREE.Vector2(1, 0) },
+      uSeasonBlend: { value: 0 },
     };
   }
 

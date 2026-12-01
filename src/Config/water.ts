@@ -4,7 +4,7 @@ export const WATER = {
   level: 3, // m
   seaFloor: -4, // m, deepest bed; ring depth is normalised from the level down to here
   color: 0x2fa8c6, // shore
-  opacity: 0.05,
+  opacity: 0.04,
   colorDeep: 0x2b657f,
   opacityDeep: 0.45,
   colorDepthMax: 3.25, // m of depth where the deep colour is full; below river centre depth so rivers darken too

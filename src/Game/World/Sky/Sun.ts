@@ -26,6 +26,7 @@ export default class Sun {
   public readonly uniforms: SunUniforms;
   public readonly direction: THREE.Vector3;
   public readonly glowColor: THREE.Color;
+  public hidden: boolean; // rain season keeps the disc behind the cloud
 
   public constructor() {
     const { colors } = SKY.sun;
@@ -39,6 +40,7 @@ export default class Sun {
     ];
     this.direction = new THREE.Vector3(0, 1, 0);
     this.glowColor = new THREE.Color();
+    this.hidden = false;
     this.uniforms = {
       uSunDirection: { value: this.direction },
       uSunRadius: { value: SKY.sun.radius },
@@ -65,8 +67,9 @@ export default class Sun {
     }
     this.direction.set(Math.sin(angle), Math.cos(angle), 0);
 
-    this.uniforms.uSunVisible.value = isUp ? 1 : 0;
-    if (isUp) this.updateColors(progress);
+    const visible = isUp && !this.hidden;
+    this.uniforms.uSunVisible.value = visible ? 1 : 0;
+    if (visible) this.updateColors(progress);
   }
 
   private updateColors(progress: number): void {

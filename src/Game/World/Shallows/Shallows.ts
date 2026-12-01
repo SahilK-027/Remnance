@@ -12,6 +12,7 @@ import weed from '../../../Shaders/Patches/Shallows/weed.glsl';
 import weedPars from '../../../Shaders/Patches/Shallows/weedPars.glsl';
 import weedTint from '../../../Shaders/Patches/Shallows/weedTint.glsl';
 import type { ColliderType, PlacementSet } from '../../../Types/placement';
+import type { Season } from '../../../Types/seasons';
 import type { ChunkGrid, ShallowsSetup } from '../../../Types/shallows';
 import type { ShaderSource } from '../../Utils/shaderPatch';
 import ChunkWindow from '../Placement/ChunkWindow';
@@ -31,6 +32,8 @@ export default class Shallows {
   private readonly colliders: RockColliders;
   private readonly weedDepthMaterial: THREE.MeshDepthMaterial; // sways like the weeds, so shadows follow
 
+  private readonly seasonFrom: THREE.Color;
+  private readonly seasonTo: THREE.Color;
   public readonly fade: THREE.IUniform<THREE.Vector2>; // m, shrink start and end
   public readonly weedUniforms: Record<string, THREE.IUniform>;
   public readonly stoneMaterial: THREE.MeshLambertMaterial;
@@ -43,6 +46,8 @@ export default class Shallows {
     const grid = Shallows.createGrid();
     this.center = { value: new THREE.Vector3() };
     this.fade = { value: new THREE.Vector2() };
+    this.seasonFrom = new THREE.Color();
+    this.seasonTo = new THREE.Color();
     this.weedUniforms = {
       uWeedTime: setup.waterTime,
       uWeedBase: { value: new THREE.Color() },
@@ -147,6 +152,24 @@ export default class Shallows {
     ]) {
       for (const window of windows) window.setCenter(focus.x, focus.z);
     }
+  }
+
+  public applySeason(from: Season, to: Season, progress: number): void {
+    const { season } = SHALLOWS.weeds;
+    this.seasonFrom.setHex(season[from].base);
+    this.seasonTo.setHex(season[to].base);
+    (this.weedUniforms.uWeedBase?.value as THREE.Color).lerpColors(
+      this.seasonFrom,
+      this.seasonTo,
+      progress,
+    );
+    this.seasonFrom.setHex(season[from].tip);
+    this.seasonTo.setHex(season[to].tip);
+    (this.weedUniforms.uWeedTip?.value as THREE.Color).lerpColors(
+      this.seasonFrom,
+      this.seasonTo,
+      progress,
+    );
   }
 
   public applyDefaults(): void {

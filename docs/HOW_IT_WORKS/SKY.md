@@ -33,3 +33,7 @@ The clouds dome sits at 0.82 of the camera far plane (`depthShare`), inside the 
 Cloud shapes come from `sky_clouds_noise.bin`: a 512 × 512 RG texture of tiling fractal noise, period 8. R is 5 octaves (body), G is 3 octaves (warp). One texture read replaces 8 noise calls per pixel. Coverage, scale and floor are uniforms.
 
 Clouds drift along the prevailing wind, faster as the sustained wind rises ([WIND.md](WIND.md)). Drift wraps every 2 tiles, because the warp is read at half scale and would jump at one.
+
+## Sky events
+
+The moon shows the phase of the calendar night, and on a Blood Moon swaps to a red texture and glow; the aurora is drawn inside the sky shader. Both are scheduled by the calendar ([SEASONS.md](SEASONS.md)).

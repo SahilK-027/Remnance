@@ -5,6 +5,13 @@ import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
 import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
+import type { TimeSave } from '../../Types/save';
+import type { SeasonLook } from '../../Types/seasons';
+import type {
+  RainbowSave,
+  WeatherFrame,
+  WeatherPlayer,
+} from '../../Types/weather';
 import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
@@ -19,6 +26,10 @@ import Lilies from './Lilies/Lilies';
 import Mountains from './Mountains/Mountains';
 import { parsePlacement } from './Placement/parsePlacement';
 import Rocks from './Rocks/Rocks';
+import Aurora from './Seasons/Aurora';
+import BloodMoon from './Seasons/BloodMoon';
+import Calendar from './Seasons/Calendar';
+import Seasons from './Seasons/Seasons';
 import Shallows from './Shallows/Shallows';
 import DayNight from './Sky/DayNight';
 import Sky from './Sky/Sky';
@@ -30,16 +41,34 @@ import SnowCover from './Trails/SnowCover';
 import ForestCover from './Trees/ForestCover';
 import Trees from './Trees/Trees';
 import Water from './Water/Water';
+import Weather from './Weather/Weather';
 import Wind from './Wind/Wind';
 import WindLines from './WindLines/WindLines';
 
 export default class World {
+  private readonly weatherFrame: {
+    -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
+  };
+  private savedRainbows: RainbowSave | null;
+  private viewHeight: number;
+  private viewDpr: number;
+  private readonly celestial: {
+    moonNight: number;
+    bloodMoon: boolean;
+    bloodStars: boolean;
+    aurora: number;
+  };
+
   public readonly events: EventEmitter<WorldEvents>;
   public readonly scene: THREE.Scene;
   public readonly lighting: Lighting;
   public readonly dayNight: DayNight;
   public readonly fog: Fog;
   public readonly wind: Wind;
+  public readonly calendar: Calendar;
+  public readonly seasons: Seasons;
+  public readonly bloodMoon: BloodMoon;
+  public readonly aurora: Aurora;
   public sky: Sky | null;
   public terrain: Terrain | null;
   public terrainMaterial: TerrainMaterial | null;
@@ -58,6 +87,7 @@ export default class World {
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
   public water: Water | null;
+  public weather: Weather | null;
 
   public constructor() {
     this.events = new EventEmitter();
@@ -66,6 +96,17 @@ export default class World {
     this.dayNight = new DayNight();
     this.fog = new Fog();
     this.wind = new Wind();
+    this.calendar = new Calendar();
+    this.seasons = new Seasons(this.calendar);
+    this.bloodMoon = new BloodMoon(this.calendar, this.dayNight);
+    this.aurora = new Aurora(this.calendar, this.dayNight);
+    this.seasons.events.on('lookChanged', this.applySeasonLook);
+    this.celestial = {
+      moonNight: 0,
+      bloodMoon: false,
+      bloodStars: false,
+      aurora: 0,
+    };
     this.scene.fog = this.fog.fog;
     this.sky = null;
     this.terrain = null;
@@ -85,6 +126,18 @@ export default class World {
     this.forestCover = null;
     this.heightField = null;
     this.water = null;
+    this.weather = null;
+    this.savedRainbows = null;
+    this.viewHeight = 1;
+    this.viewDpr = 1;
+    this.weatherFrame = {
+      focus: new THREE.Vector3(),
+      camera: new THREE.PerspectiveCamera(),
+      preset: this.dayNight.current,
+      fogColor: this.fog.fog.color,
+      hour: 0,
+      delta: 0,
+    };
   }
 
   public load(assets: Assets, physics: Physics): void {
@@ -95,6 +148,7 @@ export default class World {
 
     this.sky = new Sky({
       moonTexture: assets.get('moonAlpha'),
+      moonBloodTexture: assets.get('moonBloodAlpha'),
       cloudNoise: assets.get('skyCloudsNoise'),
     });
     this.scene.add(this.sky.group);
@@ -108,6 +162,7 @@ export default class World {
       noiseHeight: assets.get('grassNoiseHeight'),
       noiseNormal: assets.get('grassNoiseNormal'),
       forestCover: this.forestCover.texture,
+      snowNoise: assets.get('perlinNoise'),
     });
 
     this.terrainMaterial = new TerrainMaterial({
@@ -224,6 +279,7 @@ export default class World {
       albedo: assets.get('snowAlbedo'),
       normal: assets.get('snowNormal'),
       ao: assets.get('snowAo'),
+      snowMask: this.grass.uniforms.uSnowMask as THREE.IUniform<THREE.Vector2>,
     });
     this.scene.add(this.sandPrints.mesh, this.snowCover.mesh);
 
@@ -231,7 +287,14 @@ export default class World {
       types: TREES.types.map((type) => ({
         levels: type.models.map((model) => ({
           model: assets.get(model),
-          texture: type.texture ? assets.get(type.texture) : null,
+          textures: type.textures
+            ? {
+                spring: assets.get(type.textures.spring),
+                rain: assets.get(type.textures.rain),
+                autumn: assets.get(type.textures.autumn),
+                winter: assets.get(type.textures.winter),
+              }
+            : null,
           leafEmitter: type.leafEmitter,
         })),
         windStrengthMult: type.windStrengthMult,
@@ -259,7 +322,87 @@ export default class World {
       forestCoverSize: this.forestCover.size,
     });
     this.scene.add(this.groundCover.group);
+
+    this.weather = new Weather({
+      calendar: this.calendar,
+      seasons: this.seasons,
+      heightField: this.heightField,
+      trees: this.trees,
+      water: this.water,
+      terrainMaterial: this.terrainMaterial,
+      wind: this.wind,
+      windLines: this.windLines,
+      snowCover: this.snowCover,
+      mistTexture: assets.get('mistTexture'),
+      sky: {
+        skyColor: this.fog.uniforms.uFogSkyColor as THREE.IUniform<THREE.Color>,
+        horizonColor: this.fog.uniforms
+          .uFogHorizonColor as THREE.IUniform<THREE.Color>,
+      },
+    });
+    this.weather.restoreRainbows(this.savedRainbows);
+    this.weather.resize(this.viewHeight, this.viewDpr);
+    this.weather.start(this.dayNight.phase, this.weatherFrame.focus);
+    this.scene.add(this.weather.group);
+    this.seasons.invalidate();
     this.events.emit('loaded');
+  }
+
+  public restoreTime(saved: TimeSave | null): void {
+    this.savedRainbows = saved?.rainbow ?? null;
+    if (saved) {
+      this.dayNight.hour = saved.hour;
+      this.dayNight.dayCount = saved.dayCount;
+      this.calendar.restore(saved, saved.hour);
+    }
+    this.calendar.start();
+    this.seasons.invalidate();
+  }
+
+  public timeSnapshot(): TimeSave {
+    return {
+      ...this.calendar.snapshot(this.dayNight.hour, this.dayNight.dayCount),
+      rainbow: this.weather?.rainbowSave ?? this.savedRainbows,
+    };
+  }
+
+  public setDay(day: number): void {
+    this.calendar.setDay(day);
+    this.applySeasonNow();
+  }
+
+  public skipSeason(): void {
+    this.calendar.skipToNextSeason();
+    this.applySeasonNow();
+  }
+
+  public applySeasonNow(): void {
+    this.seasons.invalidate();
+    this.weather?.applySeason(
+      this.calendar.season,
+      this.dayNight.phase,
+      this.weatherFrame.focus,
+    );
+  }
+
+  public resize(height: number, dpr: number): void {
+    this.viewHeight = height;
+    this.viewDpr = dpr;
+    this.weather?.resize(height, dpr);
+  }
+
+  public updateWeather(
+    player: WeatherPlayer,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    if (!this.weather) return;
+    const frame = this.weatherFrame;
+    frame.focus.copy(player.position);
+    frame.camera = camera;
+    frame.hour = this.dayNight.hour;
+    frame.delta = delta;
+    this.weather.update(frame, player, this.dayNight.phase, this.wind);
   }
 
   public attachFog(): void {
@@ -333,8 +476,40 @@ export default class World {
     this.trees?.destroy();
     this.grass?.destroy();
     this.groundCover?.destroy();
+    this.weather?.destroy();
     this.forestCover?.destroy();
+    this.aurora.destroy();
+    this.bloodMoon.destroy();
+    this.seasons.destroy();
+    this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private readonly applySeasonLook = (look: SeasonLook): void => {
+    this.dayNight.applySeason(look.dayNight);
+    if (this.sky) {
+      this.sky.clouds.applySeason(look.clouds);
+      this.sky.sun.hidden = this.calendar.season === 'rain';
+    }
+    this.grass?.applySeason(look.grass, this.seasons.groundPaint(look));
+    this.groundCover?.applySeason(look.groundCover);
+    this.terrainMaterial?.applySeason(look.terrain);
+    this.water?.applySeason(look.water);
+    this.bushes?.applySeason(look.bush);
+    this.weather?.leaves.applyPalette(look.bush);
+  };
+
+  private updateSeasons(delta: number): void {
+    const { dayNight, calendar, seasons } = this;
+    calendar.update(dayNight.hour);
+    seasons.update(dayNight.hour, dayNight.phase);
+    this.bloodMoon.update();
+    this.aurora.update(delta);
+    this.wind.season = calendar.season;
+    const { blendFrom, blendTo, progress } = seasons;
+    this.rocks?.moss.applySeason(blendFrom, blendTo, progress);
+    this.shallows?.applySeason(blendFrom, blendTo, progress);
+    this.trees?.applySeason(blendFrom, blendTo, progress);
   }
 
   private updateAtmosphere(
@@ -345,8 +520,13 @@ export default class World {
     const { sky, forestCover, heightField, dayNight } = this;
     if (!sky || !forestCover || !heightField) return;
     dayNight.update(delta);
+    this.updateSeasons(delta);
     this.wind.update(delta, dayNight.hour, dayNight.dayCount);
-    sky.update(camera.position, dayNight, delta, this.wind);
+    this.celestial.moonNight = this.calendar.moonNight(dayNight.hour);
+    this.celestial.bloodMoon = dayNight.bloodMoon;
+    this.celestial.bloodStars = this.bloodMoon.active;
+    this.celestial.aurora = this.aurora.brightness;
+    sky.update(camera.position, dayNight, this.celestial, delta, this.wind);
     camera.updateMatrixWorld();
     this.fog.update({
       current: dayNight.current,

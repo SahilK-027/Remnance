@@ -70,6 +70,7 @@ export default class GrassMaterial {
     set('uSeasonDensity', params.seasonDensity);
     set('uTipBleach', params.tipBleach);
     set('uDriftRusset', params.driftRusset);
+    set('uSnowGrass', params.seasonSnow);
     set('uMeadowLean', params.lean);
     set('uWindWaveStrength', params.windWaveStrength);
     set('uWindBaseStrength', params.windBaseStrength);
@@ -127,6 +128,9 @@ export default class GrassMaterial {
       uPaintColor2: { value: new THREE.Color() },
       uMeadowTint: { value: meadow.tint },
       uSeasonDry: { value: 0 },
+      uSnowGrass: { value: 0 },
+      uSnowMask: { value: new THREE.Vector2() },
+      uPerlinNoise: { value: setup.snowNoise },
       uSeasonTint: { value: 0 },
       uDriftRusset: { value: 0 },
       uDriftStrength: { value: meadow.driftStrength },

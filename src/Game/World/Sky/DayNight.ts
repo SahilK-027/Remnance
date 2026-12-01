@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BLOOD_MOON } from '../../../Config/bloodMoon';
 import { DAY_NIGHT } from '../../../Config/dayNight';
 import type {
   DayPhase,
@@ -14,7 +15,8 @@ type ColorKey =
   | 'cloudsColor'
   | 'keyLightColor'
   | 'fillLightColor'
-  | 'backLightColor';
+  | 'backLightColor'
+  | 'mistColor';
 
 type ScalarKey = Exclude<keyof DayPreset, ColorKey>;
 
@@ -28,6 +30,7 @@ export default class DayNight {
     'keyLightColor',
     'fillLightColor',
     'backLightColor',
+    'mistColor',
   ];
   private static readonly SCALAR_KEYS: readonly ScalarKey[] = [
     'keyLightIntensity',
@@ -44,17 +47,23 @@ export default class DayNight {
     'fogCeilingFade',
   ];
 
-  private stablePhase: DayPhase | null; // full day or night already copied, skipped until a preset changes
+  private stablePhase: DayPhase | 'bloodMoon' | null; // full day or night already copied, skipped until a preset changes
+  private bloodMoonFading: boolean; // blood moon ended, its sky holds until the dawn to day blend
 
   public readonly presets: Record<DayPhase, DayPreset>;
+  public readonly bloodMoonPreset: DayPreset;
   public readonly current: DayPreset;
   public readonly timing: SunTiming;
   public hour: number;
   public dayCount: number;
   public realMinutesPerCycle: number;
+  public bloodMoon: boolean;
 
   public constructor() {
     this.presets = DayNight.createPresets();
+    this.bloodMoonPreset = DayNight.createPreset(BLOOD_MOON.atmosphere);
+    this.bloodMoon = false;
+    this.bloodMoonFading = false;
     this.current = DayNight.createPreset(DAY_NIGHT.presets.day);
     this.timing = {
       sunrise: DAY_NIGHT.dawnStart + DAY_NIGHT.sunriseOffset,
@@ -89,9 +98,28 @@ export default class DayNight {
     this.updateColors();
   }
 
+  public enableBloodMoon(): void {
+    this.bloodMoon = true;
+    this.bloodMoonFading = false;
+    this.invalidate();
+  }
+
+  public disableBloodMoon(): void {
+    this.bloodMoonFading = true;
+  }
+
   public invalidate(): void {
     this.stablePhase = null;
     this.updateColors();
+  }
+
+  public applySeason(
+    presets: Readonly<Record<DayPhase, DayPresetConfig>>,
+  ): void {
+    for (const phase of Object.keys(this.presets) as DayPhase[]) {
+      DayNight.write(this.presets[phase], presets[phase]);
+    }
+    this.invalidate();
   }
 
   public resetPresets(): void {
@@ -99,13 +127,18 @@ export default class DayNight {
     for (const phase of Object.keys(defaults) as DayPhase[]) {
       DayNight.copy(this.presets[phase], defaults[phase]);
     }
+    DayNight.copy(
+      this.bloodMoonPreset,
+      DayNight.createPreset(BLOOD_MOON.atmosphere),
+    );
     this.realMinutesPerCycle = DAY_NIGHT.realMinutesPerCycle;
     this.invalidate();
   }
 
   private updateColors(): void {
     const { dawnStart, dawnEnd, duskStart, duskEnd, blendHours } = DAY_NIGHT;
-    const { night, dawn, day, dusk } = this.presets;
+    const { dawn, day, dusk } = this.presets;
+    const night = this.bloodMoon ? this.bloodMoonPreset : this.presets.night;
     const hour = this.hour;
     const dayBlendEnd = DAY_NIGHT.dayStart + blendHours;
     const nightBlendEnd = duskEnd + blendHours;
@@ -114,14 +147,18 @@ export default class DayNight {
       this.blend(night, dawn, (hour - dawnStart) / (dawnEnd - dawnStart));
     } else if (hour >= dawnEnd && hour < dayBlendEnd) {
       this.blend(dawn, day, (hour - dawnEnd) / (dayBlendEnd - dawnEnd));
+      if (this.bloodMoonFading) {
+        this.bloodMoonFading = false;
+        this.bloodMoon = false;
+      }
     } else if (hour >= dayBlendEnd && hour < duskStart) {
-      this.hold('day');
+      this.hold('day', day);
     } else if (hour >= duskStart && hour < duskEnd) {
       this.blend(day, dusk, (hour - duskStart) / (duskEnd - duskStart));
     } else if (hour >= duskEnd && hour < nightBlendEnd) {
       this.blend(dusk, night, (hour - duskEnd) / blendHours);
     } else {
-      this.hold('night');
+      this.hold(this.bloodMoon ? 'bloodMoon' : 'night', night);
     }
   }
 
@@ -136,14 +173,19 @@ export default class DayNight {
     }
   }
 
-  private hold(phase: DayPhase): void {
+  private hold(phase: DayPhase | 'bloodMoon', preset: DayPreset): void {
     if (this.stablePhase === phase) return;
     this.stablePhase = phase;
-    DayNight.copy(this.current, this.presets[phase]);
+    DayNight.copy(this.current, preset);
   }
 
   private static copy(target: DayPreset, source: DayPreset): void {
     for (const key of DayNight.COLOR_KEYS) target[key].copy(source[key]);
+    for (const key of DayNight.SCALAR_KEYS) target[key] = source[key];
+  }
+
+  private static write(target: DayPreset, source: DayPresetConfig): void {
+    for (const key of DayNight.COLOR_KEYS) target[key].setHex(source[key]);
     for (const key of DayNight.SCALAR_KEYS) target[key] = source[key];
   }
 
@@ -178,6 +220,7 @@ export default class DayNight {
       fogInscatterStrength: config.fogInscatterStrength,
       fogCeiling: config.fogCeiling,
       fogCeilingFade: config.fogCeilingFade,
+      mistColor: new THREE.Color(config.mistColor),
     };
   }
 }

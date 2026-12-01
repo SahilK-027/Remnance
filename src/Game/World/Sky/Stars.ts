@@ -27,8 +27,13 @@ export default class Stars {
     this.reset();
   }
 
-  public update(hour: number, timing: SunTiming): void {
-    this.uniforms.uStarsOpacity.value = nightFade(hour, timing, SKY.stars.fade);
+  public update(hour: number, timing: SunTiming, bloodMoon: boolean): void {
+    const { fade } = SKY.stars;
+    const fadeOutStart = timing.dawnStart - fade.outBeforeDawn;
+    const held = bloodMoon && (hour >= timing.duskEnd || hour < fadeOutStart);
+    this.uniforms.uStarsOpacity.value = held
+      ? 1
+      : nightFade(hour, timing, fade);
   }
 
   public reset(): void {

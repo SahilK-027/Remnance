@@ -6,6 +6,7 @@ import fragmentPars from '../../../Shaders/Patches/RockMoss/fragmentPars.glsl';
 import vertex from '../../../Shaders/Patches/RockMoss/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/RockMoss/vertexPars.glsl';
 import type { MossParams } from '../../../Types/rocks';
+import type { Season } from '../../../Types/seasons';
 
 export default class RockMoss {
   private static readonly CACHE_KEY = 'rock-moss';
@@ -46,6 +47,22 @@ export default class RockMoss {
     this.uniforms.uMossSharpness.value = params.sharpness;
     this.uniforms.uMossNoiseScale.value = params.noiseScale;
     this.uniforms.uMossDetailScale.value = params.detailScale;
+  }
+
+  public applySeason(from: Season, to: Season, progress: number): void {
+    const { season } = ROCKS.moss;
+    const start = season[from];
+    const end = season[to];
+    this.uniforms.uMossSeasonMul.value.set(
+      THREE.MathUtils.lerp(start.tint[0], end.tint[0], progress),
+      THREE.MathUtils.lerp(start.tint[1], end.tint[1], progress),
+      THREE.MathUtils.lerp(start.tint[2], end.tint[2], progress),
+    );
+    this.uniforms.uMossIce.value = THREE.MathUtils.lerp(
+      start.ice,
+      end.ice,
+      progress,
+    );
   }
 
   public apply(material: THREE.Material): void {

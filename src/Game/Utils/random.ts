@@ -7,3 +7,10 @@ export function seededRandom(seed: number): () => number {
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+export function rollRange(
+  { min, range }: { readonly min: number; readonly range: number },
+  random: () => number = Math.random,
+): number {
+  return min + random() * range;
+}

@@ -75,6 +75,7 @@ export interface SnowCoverSetup {
   readonly albedo: THREE.Texture;
   readonly normal: THREE.Texture;
   readonly ao: THREE.Texture;
+  readonly snowMask: THREE.IUniform<THREE.Vector2>; // shared with the grass so both see one coverage
 }
 
 export interface TrailPatchSetup {

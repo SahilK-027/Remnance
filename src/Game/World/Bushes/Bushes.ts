@@ -3,6 +3,7 @@ import { BUSHES } from '../../../Config/bushes';
 import { BUSH_FIELD, LEAF_FIELD } from '../../../Config/placement';
 import type { BushesParams, BushesSetup } from '../../../Types/bushes';
 import type { PlacementSet } from '../../../Types/placement';
+import type { SeasonBushConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import ClusterStreaming from '../Placement/ClusterStreaming';
 import BushLeafMaterial from './BushLeafMaterial';
@@ -85,6 +86,14 @@ export default class Bushes {
   public applyParams(): void {
     this.leafMaterial.applyParams();
     this.streaming.refresh();
+  }
+
+  public applySeason(bush: SeasonBushConfig): void {
+    const { colors } = this.params;
+    colors.shadow.setHex(bush.shadowColor);
+    colors.mid.setHex(bush.midColor);
+    colors.highlight.setHex(bush.highlightColor);
+    this.leafMaterial.applyParams();
   }
 
   public resetParams(): void {

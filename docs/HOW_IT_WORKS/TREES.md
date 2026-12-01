@@ -28,7 +28,7 @@ The geometry is moved so its vertical centre is at 0. A tree stands at `ground +
 
 Birch, apple and cherry carry `Leaves*` spheres. They are not drawn: they anchor leaf bushes (BUSHES.md).
 
-Pine and palm use their spring colour texture instead of the model's map. The other seasons come with the seasons system.
+Pine and palm use their own colour texture per season instead of the model's map. The patch in `Shaders/Patches/TreeSeason` mixes the from and to season textures by `uSeasonBlend`, the raw season transition progress shared by every tree material ([SEASONS.md](SEASONS.md)). The material `map` is the season with the larger share, so the shadow pass cuts leaf cards by the texture on screen.
 
 ## 2. Cluster streaming
 

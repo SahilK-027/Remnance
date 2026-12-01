@@ -9,6 +9,7 @@ import fragmentPars from '../../../Shaders/Patches/Water/fragmentPars.glsl';
 import output from '../../../Shaders/Patches/Water/output.glsl';
 import vertexPars from '../../../Shaders/Patches/Water/vertexPars.glsl';
 import worldPosition from '../../../Shaders/Patches/Water/worldPosition.glsl';
+import type { SeasonWaterConfig } from '../../../Types/seasons';
 import type {
   WaterGlitterParams,
   WaterSetup,
@@ -79,6 +80,11 @@ export default class Water {
 
   public setIce(intensity: number): void {
     this.set('uIceRatio', intensity);
+  }
+
+  public applySeason(water: SeasonWaterConfig): void {
+    this.color('uWaterColor', water.color);
+    this.set('uWaterOpacity', water.opacity);
   }
 
   public applyDefaults(): void {

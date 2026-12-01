@@ -5,6 +5,7 @@ import fragmentPars from '../../../Shaders/Patches/Terrain/fragmentPars.glsl';
 import normal from '../../../Shaders/Patches/Terrain/normal.glsl';
 import vertex from '../../../Shaders/Patches/Terrain/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/Terrain/vertexPars.glsl';
+import type { SeasonTerrainConfig } from '../../../Types/seasons';
 import type { TerrainMaterialSetup } from '../../../Types/terrain';
 
 export default class TerrainMaterial {
@@ -67,6 +68,14 @@ export default class TerrainMaterial {
 
   public setRain(intensity: number): void {
     this.set('uRainIntensity', intensity);
+  }
+
+  public applySeason(terrain: SeasonTerrainConfig): void {
+    this.color('uDirtColor1', terrain.dirtDampColor);
+    this.color('uDirtColor2', terrain.dirtDryColor);
+    this.set('uDirtStrength', terrain.dirtStrength);
+    this.color('uUnderwaterShallow', terrain.underwaterShallowColor);
+    this.color('uUnderwaterDeep', terrain.underwaterDeepColor);
   }
 
   public applyDefaults(): void {

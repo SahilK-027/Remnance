@@ -28,6 +28,7 @@ interface GroundCoverKind {
   readonly deepOnly: boolean;
 }
 
+import type { SeasonGroundCoverKind } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 
 export default class GroundCover {
@@ -106,6 +107,28 @@ export default class GroundCover {
       });
     }
     this.applyVisibility();
+  }
+
+  public applySeason(
+    season: Readonly<Record<GroundCoverKindName, SeasonGroundCoverKind>>,
+  ): void {
+    for (const kind of this.kinds) {
+      const look = season[kind.name];
+      const { colors } = this.params.kinds[kind.name];
+      this.params.kinds[kind.name].show = look.show;
+      if (look.stemColor !== undefined) colors.stem.setHex(look.stemColor);
+      if (look.petalAColor !== undefined)
+        colors.petalA.setHex(look.petalAColor);
+      if (look.petalBColor !== undefined)
+        colors.petalB.setHex(look.petalBColor);
+      if (look.petalCColor !== undefined)
+        colors.petalC.setHex(look.petalCColor);
+      if (look.petalDColor !== undefined)
+        colors.petalD.setHex(look.petalDColor);
+      if (look.centerColor !== undefined)
+        colors.center.setHex(look.centerColor);
+    }
+    this.applyParams();
   }
 
   public resetParams(): void {

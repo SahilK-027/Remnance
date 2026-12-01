@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { AURORA } from '../../../Config/aurora';
 import { SKY } from '../../../Config/sky';
 import fragmentShader from '../../../Shaders/Sky/sky.frag';
 import vertexShader from '../../../Shaders/Sky/sky.vert';
+import type { SkyCelestial } from '../../../Types/celestial';
 import type { SkySetup } from '../../../Types/sky';
 import type { WindState } from '../../../Types/wind';
 import Clouds from './Clouds';
@@ -18,7 +20,12 @@ export default class Sky {
     readonly uSkyColor: THREE.IUniform<THREE.Color>;
     readonly uHorizonColor: THREE.IUniform<THREE.Color>;
     readonly uTime: THREE.IUniform<number>;
+    readonly uMoonTexture: THREE.IUniform<THREE.Texture>;
+    readonly uAuroraIntensity: THREE.IUniform<number>;
+    readonly uAuroraTimeRotation: THREE.IUniform<THREE.Matrix2>;
   };
+  private readonly moonTexture: THREE.Texture;
+  private readonly moonBloodTexture: THREE.Texture;
   private time: number; // s, sky clock for twinkle and cloud motion
 
   public readonly group: THREE.Group;
@@ -38,7 +45,12 @@ export default class Sky {
       uSkyColor: { value: new THREE.Color() },
       uHorizonColor: { value: new THREE.Color() },
       uTime: { value: 0 },
+      uMoonTexture: { value: setup.moonTexture },
+      uAuroraIntensity: { value: 0 },
+      uAuroraTimeRotation: { value: new THREE.Matrix2() },
     };
+    this.moonTexture = setup.moonTexture;
+    this.moonBloodTexture = setup.moonBloodTexture;
     this.material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -47,7 +59,6 @@ export default class Sky {
         ...this.sun.uniforms,
         ...this.moon.uniforms,
         ...this.stars.uniforms,
-        uMoonTexture: { value: setup.moonTexture },
       },
       side: THREE.BackSide,
       transparent: true,
@@ -74,6 +85,7 @@ export default class Sky {
   public update(
     cameraPosition: THREE.Vector3,
     dayNight: DayNight,
+    celestial: SkyCelestial,
     delta: number,
     wind: WindState,
   ): void {
@@ -84,15 +96,29 @@ export default class Sky {
     this.mesh.rotation.y = this.rotation;
     this.clouds.mesh.rotation.y = this.rotation;
 
-    const { current, hour, timing, dayCount } = dayNight;
+    const { current, hour, timing } = dayNight;
     this.uniforms.uSkyColor.value.copy(current.skyColor);
     this.uniforms.uHorizonColor.value.copy(current.horizonColor);
     this.uniforms.uTime.value = this.time;
+    this.uniforms.uMoonTexture.value = celestial.bloodMoon
+      ? this.moonBloodTexture
+      : this.moonTexture;
+    this.uniforms.uAuroraIntensity.value = AURORA.intensity * celestial.aurora;
+    const angle = this.time * AURORA.timeRate * AURORA.speed;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    this.uniforms.uAuroraTimeRotation.value.set(cos, sin, -sin, cos);
     this.clouds.uniforms.uCloudsColor.value.copy(current.cloudsColor);
 
     this.sun.update(hour, timing);
-    this.moon.update(hour, timing, dayCount, this.rotation);
-    this.stars.update(hour, timing);
+    this.moon.update(
+      hour,
+      timing,
+      celestial.moonNight,
+      celestial.bloodMoon,
+      this.rotation,
+    );
+    this.stars.update(hour, timing, celestial.bloodStars);
     this.clouds.update(this.time, delta, this.rotation, wind);
   }
 

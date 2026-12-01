@@ -4,10 +4,11 @@ import type Physics from '../Game/Core/Physics/Physics';
 import type TreeClusters from '../Game/World/Trees/TreeClusters';
 import type { AssetId } from './assets';
 import type { PlacementSet } from './placement';
+import type { Season } from './seasons';
 
 export interface TreeTypeConfig {
   readonly models: readonly [AssetId, AssetId, AssetId];
-  readonly texture: AssetId | null;
+  readonly textures: Readonly<Record<Season, AssetId>> | null;
   readonly leafEmitter: boolean;
   readonly windStrengthMult: number;
   readonly colliderWidth: number;
@@ -77,6 +78,7 @@ export interface TreeSharedUniforms {
   readonly uWindTime: THREE.IUniform<number>;
   readonly uWindStrength: THREE.IUniform<number>;
   readonly uWindDirection: THREE.IUniform<THREE.Vector2>;
+  readonly uSeasonBlend: THREE.IUniform<number>;
 }
 
 export interface TreeShaderSetup {
@@ -86,7 +88,7 @@ export interface TreeShaderSetup {
 
 export interface TreeModelSetup {
   readonly model: GLTF;
-  readonly texture: THREE.Texture | null;
+  readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
   readonly leafEmitter: boolean;
 }
 

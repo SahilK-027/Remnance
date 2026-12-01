@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type { AssetId } from './assets';
 import type { PlacementSet, ScatterConfig } from './placement';
+import type { Season } from './seasons';
 
 export interface MossConfig {
   readonly amount: number;
@@ -12,6 +13,12 @@ export interface MossConfig {
   readonly colorDeep: number;
   readonly colorMid: number;
   readonly colorBright: number;
+  readonly season: Readonly<Record<Season, MossSeasonConfig>>;
+}
+
+export interface MossSeasonConfig {
+  readonly tint: readonly [number, number, number]; // rgb multiplier
+  readonly ice: number;
 }
 
 export interface RocksConfig {

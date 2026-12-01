@@ -32,6 +32,7 @@ export const DAY_NIGHT = {
       fogInscatterStrength: 0,
       fogCeiling: 75,
       fogCeilingFade: 95,
+      mistColor: 0x25304f,
     },
     dawn: {
       skyColor: 0x5a7aa8,
@@ -53,6 +54,7 @@ export const DAY_NIGHT = {
       fogInscatterStrength: 1.1,
       fogCeiling: 85,
       fogCeilingFade: 105,
+      mistColor: 0xd2a77c,
     },
     day: {
       skyColor: 0x2a6ba0,
@@ -74,6 +76,7 @@ export const DAY_NIGHT = {
       fogInscatterStrength: 0.55,
       fogCeiling: 110,
       fogCeilingFade: 130,
+      mistColor: 0xbfdff8,
     },
     dusk: {
       skyColor: 0x4a3a68,
@@ -95,6 +98,7 @@ export const DAY_NIGHT = {
       fogInscatterStrength: 1.2,
       fogCeiling: 95,
       fogCeilingFade: 115,
+      mistColor: 0xff8549,
     },
   },
 } as const satisfies DayNightConfig;

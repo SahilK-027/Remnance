@@ -6,6 +6,7 @@ import type {
   GrassSetup,
   GrassUniforms,
 } from '../../../Types/grass';
+import type { GrassPaint, SeasonGrassConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import { frameShare } from '../../Utils/smoothing';
 import GrassBladePass from './GrassBladePass';
@@ -115,6 +116,22 @@ export default class Grass {
     ) {
       this.rebuild();
     }
+  }
+
+  public applySeason(grass: SeasonGrassConfig, paint: GrassPaint): void {
+    const { params } = this;
+    params.colors.dark.setHex(grass.darkColor);
+    params.colors.light.setHex(grass.lightColor);
+    params.colors.paintDark.setHex(paint.darkColor);
+    params.colors.paintLight.setHex(paint.lightColor);
+    params.seasonHeight = grass.height;
+    params.seasonDry = grass.dry;
+    params.seasonTint = grass.tint;
+    params.seasonDensity = grass.density;
+    params.tipBleach = grass.tipBleach;
+    params.driftRusset = grass.driftRusset;
+    params.seasonSnow = grass.snow;
+    this.grassMaterial.applyParams();
   }
 
   public resetParams(): void {
@@ -438,6 +455,7 @@ export default class Grass {
       seasonDensity: season.density,
       tipBleach: season.tipBleach,
       driftRusset: season.driftRusset,
+      seasonSnow: 0,
       lean: GRASS.meadow.lean,
       windWaveStrength: wind.waveStrength,
       windBaseStrength: wind.baseStrength,
