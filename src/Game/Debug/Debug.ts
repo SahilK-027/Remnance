@@ -4,6 +4,7 @@ import type { DebugTargets } from '../../Types/debug';
 import type Player from '../Entities/Player/Player';
 import { addCorePanels } from './Panels/Core/corePanels';
 import { addEntitiesPanels } from './Panels/Entities/entitiesPanels';
+import { addPostFxPanel } from './Panels/PostFx/postFxPanel';
 import { addStatsPanel } from './Panels/statsPanel';
 import { addWorldPanels } from './Panels/World/worldPanels';
 
@@ -16,6 +17,7 @@ export default class Debug {
     addStatsPanel(this.pane, targets.time, targets.renderer);
     addCorePanels(this.pane, targets);
     addWorldPanels(this.pane, targets.world);
+    addPostFxPanel(this.pane, targets.postFx);
   }
 
   public addPlayer(player: Player): void {

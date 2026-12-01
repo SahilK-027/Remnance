@@ -20,12 +20,20 @@ export interface SunUniforms {
 
 export default class Sun {
   private static readonly DISC_BRIGHTNESS = 10; // HDR disc so it stays white-hot through tone mapping
+  private static readonly MESH_DISTANCE = 2040; // m from the camera, beyond the mountains and inside the far plane
+  private static readonly MESH_RADIUS_PER_UNIT = 0.0048 * 1.04; // rad per sun radius unit, the sky disc plus a cover margin
+  private static readonly MESH_COLOR = new THREE.Color(1, 0.95, 0.85);
 
   private readonly stops: readonly SunStop[];
 
   public readonly uniforms: SunUniforms;
   public readonly direction: THREE.Vector3;
   public readonly glowColor: THREE.Color;
+  public readonly color: THREE.Color; // disc colour before the HDR boost
+  public readonly mesh: THREE.Mesh<
+    THREE.SphereGeometry,
+    THREE.MeshBasicMaterial
+  >; // visible disc and god ray source
   public hidden: boolean; // rain season keeps the disc behind the cloud
 
   public constructor() {
@@ -40,6 +48,18 @@ export default class Sun {
     ];
     this.direction = new THREE.Vector3(0, 1, 0);
     this.glowColor = new THREE.Color();
+    this.color = new THREE.Color();
+    this.mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(
+        SKY.sun.radius * Sun.MESH_DISTANCE * Sun.MESH_RADIUS_PER_UNIT,
+        32,
+        16,
+      ),
+      new THREE.MeshBasicMaterial({
+        color: Sun.MESH_COLOR,
+        depthWrite: false,
+      }),
+    );
     this.hidden = false;
     this.uniforms = {
       uSunDirection: { value: this.direction },
@@ -66,10 +86,17 @@ export default class Sun {
       angle = hour < sunrise ? -halfPi - hiddenDip : halfPi + hiddenDip;
     }
     this.direction.set(Math.sin(angle), Math.cos(angle), 0);
+    this.mesh.position.copy(this.direction).multiplyScalar(Sun.MESH_DISTANCE);
 
     const visible = isUp && !this.hidden;
+    this.mesh.visible = visible;
     this.uniforms.uSunVisible.value = visible ? 1 : 0;
     if (visible) this.updateColors(progress);
+  }
+
+  public destroy(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
   }
 
   private updateColors(progress: number): void {
@@ -86,8 +113,9 @@ export default class Sun {
       0,
       1,
     );
+    this.color.lerpColors(from.sun, to.sun, amount);
     this.uniforms.uSunColor.value
-      .lerpColors(from.sun, to.sun, amount)
+      .copy(this.color)
       .multiplyScalar(Sun.DISC_BRIGHTNESS);
     this.glowColor.lerpColors(from.glow, to.glow, amount);
   }

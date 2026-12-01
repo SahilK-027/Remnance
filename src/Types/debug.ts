@@ -5,6 +5,7 @@ import type Physics from '../Game/Core/Physics/Physics';
 import type Pointer from '../Game/Core/Pointer';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
+import type PostFx from '../Game/PostFx/PostFx';
 import type Save from '../Game/Save/Save';
 import type World from '../Game/World/World';
 
@@ -16,6 +17,7 @@ export interface DebugTargets {
   readonly pause: Pause;
   readonly assets: Assets;
   readonly renderer: Renderer;
+  readonly postFx: PostFx;
   readonly physics: Physics;
   readonly world: World;
 }

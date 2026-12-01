@@ -1,0 +1,266 @@
+import {
+  BlendFunction,
+  type Effect,
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+  ToneMappingEffect,
+  ToneMappingMode,
+} from 'postprocessing';
+import * as THREE from 'three';
+import { POST_FX } from '../../Config/postFx';
+import type { DayBlend, PostFxSettings } from '../../Types/postFx';
+import { frameShare } from '../Utils/smoothing';
+import type Sun from '../World/Sky/Sun';
+import ColorGradeEffect from './ColorGradeEffect';
+import SprintEffect from './SprintEffect';
+import SunBloomEffect from './SunBloomEffect';
+import SunGodRaysEffect from './SunGodRaysEffect';
+
+export default class PostFx {
+  private static readonly SPRINT_SNAP = 0.001; // strength gap closed at once
+  private static readonly SUN_GLOW_MARGIN = 4; // bloom and rays stay on while the sun is this many mesh radii off screen
+
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene: THREE.Scene;
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly composer: EffectComposer;
+  private readonly bloom: SunBloomEffect;
+  private readonly sprint: SprintEffect;
+  private readonly toneMapping: ToneMappingEffect;
+  private readonly grade: ColorGradeEffect;
+  private readonly blendFunctions: Map<Effect, BlendFunction>; // each effect's own blend, restored when switched back on
+  private readonly viewProjection: THREE.Matrix4;
+  private readonly frustum: THREE.Frustum;
+  private readonly sunSphere: THREE.Sphere;
+  private readonly dayBlend: THREE.Vector3; // day, golden and night shares by sun height
+  private godRays: SunGodRaysEffect | null;
+  private sun: Sun | null;
+  private effectPass: EffectPass | null;
+
+  public readonly settings: PostFxSettings;
+  public sprintStrength: number; // 0..1
+  public sunOnScreen: boolean;
+
+  public constructor(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+  ) {
+    this.renderer = renderer;
+    this.scene = scene;
+    this.camera = camera;
+    this.settings = structuredClone(POST_FX);
+    this.composer = new EffectComposer(renderer, {
+      frameBufferType: THREE.HalfFloatType,
+      multisampling: 0,
+    });
+    this.composer.addPass(new RenderPass(scene, camera));
+    this.bloom = new SunBloomEffect(this.settings.bloom);
+    this.sprint = new SprintEffect(this.settings.sprint);
+    this.toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
+    this.grade = new ColorGradeEffect();
+    this.blendFunctions = new Map();
+    this.viewProjection = new THREE.Matrix4();
+    this.frustum = new THREE.Frustum();
+    this.sunSphere = new THREE.Sphere();
+    this.dayBlend = new THREE.Vector3();
+    this.godRays = null;
+    this.sun = null;
+    this.effectPass = null;
+    this.sprintStrength = 0;
+    this.sunOnScreen = false;
+
+    this.rebuildEffectPass();
+  }
+
+  public get fovBoost(): number {
+    return this.settings.sprint.fovBoost * this.sprintStrength;
+  }
+
+  public attachSun(sun: Sun): void {
+    this.sun = sun;
+    this.godRays = new SunGodRaysEffect(
+      this.camera,
+      sun,
+      this.settings.godRays,
+    );
+    this.rebuildEffectPass();
+  }
+
+  public update(
+    delta: number,
+    skyColor: THREE.Color,
+    sprinting: boolean,
+  ): void {
+    const { stages } = this.settings;
+    this.updateSprint(delta, sprinting && stages.sprint);
+    this.sunOnScreen = this.isSunOnScreen();
+    this.bloom.active = this.sunOnScreen && stages.bloom;
+    this.setEffectOn(this.bloom, this.bloom.active);
+    if (this.godRays) {
+      this.godRays.active = this.sunOnScreen && stages.godRays;
+      this.setEffectOn(this.godRays, this.godRays.active);
+    }
+    this.setEffectOn(this.sprint, stages.sprint);
+    this.setEffectOn(this.toneMapping, stages.toneMapping);
+    this.setEffectOn(this.grade, stages.grade);
+    this.applySettings();
+    this.updateGrade(skyColor);
+  }
+
+  public render(delta: number): void {
+    if (this.settings.stages.enabled) {
+      this.composer.render(delta);
+      return;
+    }
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  public resize(width: number, height: number): void {
+    this.composer.setSize(width, height);
+  }
+
+  public reset(): void {
+    const { settings } = this;
+    settings.exposure = POST_FX.exposure;
+    Object.assign(settings.stages, POST_FX.stages);
+    Object.assign(settings.bloom, POST_FX.bloom);
+    Object.assign(settings.godRays, POST_FX.godRays);
+    Object.assign(settings.sprint, POST_FX.sprint);
+    const { exposure, saturation, contrast, ...grade } = POST_FX.grade;
+    Object.assign(settings.grade, grade);
+    Object.assign(settings.grade.exposure, exposure);
+    Object.assign(settings.grade.saturation, saturation);
+    Object.assign(settings.grade.contrast, contrast);
+  }
+
+  public destroy(): void {
+    this.effectPass?.dispose();
+    this.bloom.dispose();
+    this.sprint.dispose();
+    this.godRays?.dispose();
+    this.toneMapping.dispose();
+    this.grade.dispose();
+    this.composer.dispose();
+  }
+
+  private rebuildEffectPass(): void {
+    if (this.effectPass) {
+      this.composer.removePass(this.effectPass);
+      this.effectPass.dispose();
+    }
+    const effects: Effect[] = [this.bloom, this.sprint];
+    if (this.godRays) effects.push(this.godRays);
+    effects.push(this.toneMapping, this.grade);
+    for (const effect of effects) {
+      if (!this.blendFunctions.has(effect)) {
+        this.blendFunctions.set(effect, effect.blendMode.blendFunction);
+      }
+    }
+    this.effectPass = new EffectPass(this.camera, ...effects);
+    this.composer.addPass(this.effectPass);
+  }
+
+  private setEffectOn(effect: Effect, on: boolean): void {
+    const own = this.blendFunctions.get(effect) ?? BlendFunction.NORMAL;
+    effect.blendMode.blendFunction = on ? own : BlendFunction.SKIP;
+  }
+
+  private applySettings(): void {
+    const { bloom, godRays } = this.settings;
+    this.bloom.intensity = bloom.intensity;
+    this.bloom.luminanceMaterial.threshold = bloom.threshold;
+    this.bloom.luminanceMaterial.smoothing = bloom.smoothing;
+    this.bloom.mipmapBlurPass.radius = bloom.radius;
+    if (this.godRays) {
+      this.godRays.blurPass.enabled = godRays.blur;
+      if (this.godRays.resolution.scale !== godRays.resolutionScale) {
+        this.godRays.resolution.scale = godRays.resolutionScale;
+      }
+      const sunMaterial = this.sun?.mesh.material;
+      if (sunMaterial && sunMaterial.fog !== godRays.sunFog) {
+        sunMaterial.fog = godRays.sunFog;
+        sunMaterial.needsUpdate = true;
+      }
+      const uniforms = this.godRays.godRaysMaterial.uniforms;
+      PostFx.setUniform(uniforms, 'density', godRays.density);
+      PostFx.setUniform(uniforms, 'decay', godRays.decay);
+      PostFx.setUniform(uniforms, 'weight', godRays.weight);
+      PostFx.setUniform(uniforms, 'exposure', godRays.exposure);
+      PostFx.setUniform(uniforms, 'clampMax', godRays.clampMax);
+    }
+  }
+
+  private updateSprint(delta: number, sprinting: boolean): void {
+    const target = sprinting ? 1 : 0;
+    if (this.sprintStrength !== target) {
+      this.sprintStrength +=
+        (target - this.sprintStrength) *
+        frameShare(this.settings.sprint.smoothing, delta);
+      if (Math.abs(this.sprintStrength - target) < PostFx.SPRINT_SNAP) {
+        this.sprintStrength = target;
+      }
+    }
+    this.sprint.apply(this.sprintStrength);
+  }
+
+  private isSunOnScreen(): boolean {
+    const mesh = this.sun?.mesh;
+    if (!mesh?.visible) return false;
+    const camera = this.camera;
+    this.viewProjection.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
+    this.frustum.setFromProjectionMatrix(this.viewProjection);
+    mesh.updateWorldMatrix(true, false);
+    this.sunSphere.center.setFromMatrixPosition(mesh.matrixWorld);
+    this.sunSphere.radius =
+      mesh.geometry.parameters.radius * mesh.scale.x * PostFx.SUN_GLOW_MARGIN;
+    return this.frustum.intersectsSphere(this.sunSphere);
+  }
+
+  private updateGrade(skyColor: THREE.Color): void {
+    const { settings, sun } = this;
+    const grade = settings.grade;
+    const sunHeight = sun?.direction.y ?? 1;
+    const day = THREE.MathUtils.smoothstep(sunHeight, 0.15, 0.55);
+    const night = 1 - THREE.MathUtils.smoothstep(sunHeight, -0.12, 0.08);
+    const golden = Math.max(0, 1 - day - night);
+    const blend = this.dayBlend.set(day, golden, night);
+
+    this.renderer.toneMappingExposure =
+      settings.exposure * PostFx.blendDay(grade.exposure, blend);
+    this.grade.setLook(
+      grade.split,
+      PostFx.blendDay(grade.saturation, blend),
+      PostFx.blendDay(grade.contrast, blend),
+      grade.vignette,
+    );
+    if (sun) {
+      this.grade.setTints(
+        skyColor,
+        sun.glowColor,
+        grade.shadowTintStrength,
+        grade.highlightTintStrength,
+      );
+    }
+  }
+
+  private static blendDay(values: DayBlend, shares: THREE.Vector3): number {
+    return (
+      values.day * shares.x + values.golden * shares.y + values.night * shares.z
+    );
+  }
+
+  private static setUniform(
+    uniforms: Record<string, THREE.IUniform>,
+    name: string,
+    value: number,
+  ): void {
+    const uniform = uniforms[name];
+    if (uniform) uniform.value = value;
+  }
+}

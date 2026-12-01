@@ -102,6 +102,10 @@ export default class Player {
     this.update(1, 0);
   }
 
+  public get isTryingToSprintOnLand(): boolean {
+    return this.isMoving && this.isHeld('sprint') && !this.swim.isSwimming;
+  }
+
   public get darkness(): number {
     return this.health.darkness;
   }

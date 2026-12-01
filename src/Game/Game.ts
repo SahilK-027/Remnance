@@ -13,6 +13,7 @@ import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
 import Player from './Entities/Player/Player';
+import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import Blackout from './UI/Blackout/Blackout';
 import World from './World/World';
@@ -31,6 +32,7 @@ export default class Game {
   private readonly camera: Camera;
   private readonly physics: Physics;
   private readonly world: World;
+  private readonly postFx: PostFx;
   private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
   private player: Player | null;
   private readonly blackout: Blackout;
@@ -50,6 +52,11 @@ export default class Game {
     this.camera = new Camera(this.pointer);
     this.physics = new Physics();
     this.world = new World();
+    this.postFx = new PostFx(
+      this.renderer.instance,
+      this.world.scene,
+      this.camera.instance,
+    );
     this.emptyFocus = new THREE.Vector3();
     this.player = null;
     this.blackout = new Blackout();
@@ -76,6 +83,7 @@ export default class Game {
     this.pause.destroy();
     this.player?.destroy();
     this.world.destroy();
+    this.postFx.destroy();
     this.blackout.destroy();
     this.physics.destroy();
     this.assets.destroy();
@@ -86,6 +94,7 @@ export default class Game {
     const { width, height, dpr } = this.viewport;
     this.camera.resize(width, height);
     this.renderer.resize(width, height, dpr);
+    this.postFx.resize(width, height);
     this.world.resize(height, dpr);
     if (this.pause.isPaused) this.render();
   };
@@ -110,6 +119,7 @@ export default class Game {
       );
       this.world.updateWeather(this.player, this.camera.instance, delta);
     }
+    this.updatePostFx(delta);
     this.saveTime(delta);
     this.save.update(delta);
     this.blackout.update(this.player?.darkness ?? 0);
@@ -117,6 +127,15 @@ export default class Game {
     this.input.clear();
     this.pointer.clear();
   };
+
+  private updatePostFx(delta: number): void {
+    this.postFx.update(
+      delta,
+      this.world.dayNight.current.skyColor,
+      this.player?.isTryingToSprintOnLand ?? false,
+    );
+    this.camera.setFovBoost(this.postFx.fovBoost);
+  }
 
   private saveTime(delta: number): void {
     this.sinceTimeSave += delta;
@@ -126,8 +145,9 @@ export default class Game {
   }
 
   private render(): void {
+    this.renderer.beginFrame();
     this.world.prepareRender(this.renderer.instance, this.camera.instance);
-    this.renderer.render(this.world.scene, this.camera.instance);
+    this.postFx.render(this.time.delta);
   }
 
   private setPause(): void {
@@ -152,6 +172,7 @@ export default class Game {
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
+        if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
         this.debug?.addPlayer(this.player);
       })
       .catch(console.error);
@@ -188,6 +209,7 @@ export default class Game {
       pause: this.pause,
       assets: this.assets,
       renderer: this.renderer,
+      postFx: this.postFx,
       physics: this.physics,
       world: this.world,
     });

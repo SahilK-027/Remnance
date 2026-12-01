@@ -76,7 +76,7 @@ export default class Sky {
       this.moon.uniforms,
     );
     this.group = new THREE.Group();
-    this.group.add(this.mesh, this.clouds.mesh);
+    this.group.add(this.mesh, this.clouds.mesh, this.sun.mesh);
     this.time = 0;
     this.rotation = 0;
     this.rotationSpeed = SKY.rotationSpeed;
@@ -135,5 +135,6 @@ export default class Sky {
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.clouds.destroy();
+    this.sun.destroy();
   }
 }

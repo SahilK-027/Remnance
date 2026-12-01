@@ -7,6 +7,7 @@ import type Pointer from './Pointer';
 export default class Camera {
   private static readonly WHEEL_STEP = 100; // px
   private static readonly ZOOM_PER_NOTCH = 0.95;
+  private static readonly FOV_EPSILON = 0.001; // deg
 
   private readonly pointer: Pointer;
   private readonly target: THREE.Vector3;
@@ -43,6 +44,13 @@ export default class Camera {
 
   public get yaw(): number {
     return this.offset.theta + Math.PI;
+  }
+
+  public setFovBoost(boost: number): void {
+    const fov = CAMERA.fov + boost;
+    if (Math.abs(this.instance.fov - fov) <= Camera.FOV_EPSILON) return;
+    this.instance.fov = fov;
+    this.instance.updateProjectionMatrix();
   }
 
   public update(

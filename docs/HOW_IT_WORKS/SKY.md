@@ -18,7 +18,7 @@ The sky sphere's vertex shader sets depth to the far plane, so the sky is drawn 
 
 The sun disc and its glow are in `Shaders/Chunks/sun.glsl`, the moon disc, terminator and glow in `moon.glsl`. The sky and the clouds include the same chunks, so the sun behind a cloud lights it from the same spot the disc is drawn.
 
-`Sun.ts` turns the hour into a direction and a glow colour (orange near the horizon, pale at noon). `Moon.ts` places the moon opposite and picks its phase from `dayCount`; the alpha texture `moon_alpha.webp` cuts the disc.
+`Sun.ts` turns the hour into a direction and a glow colour (orange near the horizon, pale at noon). It also owns the sun mesh: an unlit warm-white sphere 2,040 m out along that direction, sized to cover the sky disc. It draws over the disc and is the light source for god rays ([POST_FX.md](POST_FX.md)); it hides with the disc. `Moon.ts` places the moon opposite and picks its phase from `dayCount`; the alpha texture `moon_alpha.webp` cuts the disc.
 
 The sky slowly turns (`rotationSpeed`), carrying stars and clouds with it.
 
