@@ -1,5 +1,6 @@
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import type {
+  BoatSave,
   SaveData,
   SaveFile,
   SaveSection,
@@ -90,7 +91,21 @@ export default class Save {
     return {
       settings: { ...SAVE_DEFAULTS.settings, ...data.settings },
       time: Save.validTime(data.time) ? data.time : null,
+      boat: Save.validBoat(data.boat) ? data.boat : null,
     };
+  }
+
+  private static validBoat(
+    boat: BoatSave | null | undefined,
+  ): boat is BoatSave {
+    if (!boat) return false;
+    return (
+      Number.isFinite(boat.x) &&
+      Number.isFinite(boat.z) &&
+      typeof boat.yaw === 'number' &&
+      typeof boat.inBoat === 'boolean' &&
+      typeof boat.spawn === 'string'
+    );
   }
 
   private static validTime(

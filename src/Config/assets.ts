@@ -8,6 +8,8 @@ export const ASSETS = {
   bowModel: { kind: 'model', path: '/assets/models/archery/bow.glb' },
   arrowModel: { kind: 'model', path: '/assets/models/archery/arrow.glb' },
   quiverModel: { kind: 'model', path: '/assets/models/archery/quiver.glb' },
+  boatModel: { kind: 'model', path: '/assets/models/boat/boat.glb' },
+  oarModel: { kind: 'model', path: '/assets/models/boat/oar.glb' },
   arrowGlowLightning: {
     kind: 'texture',
     path: '/assets/textures/archery/arrow_glow_lightning.webp',
@@ -325,6 +327,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'bowModel',
   'arrowModel',
   'quiverModel',
+  'boatModel',
+  'oarModel',
   'arrowGlowLightning',
   'arrowGlowFire',
   'arrowGlowPoison',

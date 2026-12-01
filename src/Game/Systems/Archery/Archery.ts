@@ -157,6 +157,10 @@ export default class Archery {
     else this.enter();
   }
 
+  public putAway(): void {
+    if (this.isActive) this.exit();
+  }
+
   public setAimHeld(held: boolean): void {
     if (!this.isActive || this.isPoseLocked) return;
     if (this.player.isSwimming) {

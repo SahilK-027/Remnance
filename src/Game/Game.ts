@@ -17,12 +17,13 @@ import Player from './Entities/Player/Player';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import Archery from './Systems/Archery/Archery';
+import Boat from './Systems/Boat/Boat';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
 import World from './World/World';
 
 export default class Game {
-  private static readonly TIME_SAVE_INTERVAL = 1; // s
+  private static readonly SAVE_INTERVAL = 1; // s between handing world time and the boat to the save
 
   private readonly time: Time;
   private readonly save: Save;
@@ -40,12 +41,13 @@ export default class Game {
   private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
   private player: Player | null;
   private archery: Archery | null;
+  private boat: Boat | null;
   private readonly blackout: Blackout;
   private readonly crosshair: Crosshair;
   private debug: Debug | null;
   private gpuTimer: GpuTimer | null; // debug only
   private gameDestroyed: boolean;
-  private sinceTimeSave: number; // s since world time was handed to the save
+  private sinceSave: number; // s
 
   public constructor(canvas: HTMLCanvasElement) {
     this.time = new Time();
@@ -71,12 +73,13 @@ export default class Game {
     this.emptyFocus = new THREE.Vector3();
     this.player = null;
     this.archery = null;
+    this.boat = null;
     this.blackout = new Blackout();
     this.crosshair = new Crosshair();
     this.debug = null;
     this.gpuTimer = null;
     this.gameDestroyed = false;
-    this.sinceTimeSave = 0;
+    this.sinceSave = 0;
     this.world.restoreTime(this.save.get('time'));
 
     this.resize();
@@ -90,13 +93,14 @@ export default class Game {
   public destroy(): void {
     this.gameDestroyed = true;
     this.debug?.destroy();
-    this.save.set('time', this.world.timeSnapshot());
+    this.handToSave();
     this.save.destroy();
     this.viewport.destroy();
     this.input.destroy();
     this.pointer.destroy();
     this.pause.destroy();
     this.archery?.destroy();
+    this.boat?.destroy();
     this.player?.destroy();
     this.world.destroy();
     this.postFx.destroy();
@@ -131,11 +135,13 @@ export default class Game {
     if (!this.time.update(timestamp)) return;
     const delta = this.time.delta;
     this.handleArcheryInput();
+    if (this.input.wasPressed('interact')) this.boat?.interact();
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
     }
     this.player?.update(this.time.alpha, delta);
+    this.boat?.update(delta);
     this.updateArchery(delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
@@ -151,7 +157,7 @@ export default class Game {
       this.world.updateWeather(this.player, this.camera.instance, delta);
     }
     this.updatePostFx(delta);
-    this.saveTime(delta);
+    this.saveWorld(delta);
     this.save.update(delta);
     this.blackout.update(this.player?.darkness ?? 0);
     this.crosshair.update(this.archery?.wantsAimCamera ?? false);
@@ -163,7 +169,9 @@ export default class Game {
   private handleArcheryInput(): void {
     const archery = this.archery;
     if (!archery) return;
-    if (this.input.wasPressed('archery')) archery.toggle();
+    if (this.input.wasPressed('archery') && !this.boat?.isRiding) {
+      archery.toggle();
+    }
     archery.setAimHeld(this.input.isHeld('aim'));
     if (this.pointer.wasClicked('left')) archery.release();
   }
@@ -205,16 +213,22 @@ export default class Game {
     this.camera.setFovBoost(this.postFx.fovBoost);
   }
 
-  private saveTime(delta: number): void {
-    this.sinceTimeSave += delta;
-    if (this.sinceTimeSave < Game.TIME_SAVE_INTERVAL) return;
-    this.sinceTimeSave = 0;
+  private saveWorld(delta: number): void {
+    this.sinceSave += delta;
+    if (this.sinceSave < Game.SAVE_INTERVAL) return;
+    this.sinceSave = 0;
+    this.handToSave();
+  }
+
+  private handToSave(): void {
     this.save.set('time', this.world.timeSnapshot());
+    if (this.boat) this.save.set('boat', this.boat.snapshot);
   }
 
   private render(): void {
     this.gpuTimer?.begin();
     this.renderer.beginFrame();
+    this.boat?.render(this.renderer.instance);
     this.world.prepareRender(this.renderer.instance, this.camera.instance);
     this.postFx.render(this.time.delta);
     this.gpuTimer?.end();
@@ -245,11 +259,12 @@ export default class Game {
         this.world.scene.add(this.physics.group);
         this.player = this.createPlayer();
         this.archery = this.createArchery(this.player);
+        this.boat = this.createBoat(this.player, this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
-        this.debug?.addPlayer(this.player, this.archery);
+        this.debug?.addPlayer(this.player, this.archery, this.boat);
       })
       .catch(console.error);
   }
@@ -290,6 +305,27 @@ export default class Game {
     });
   }
 
+  private createBoat(player: Player, archery: Archery): Boat {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('The boat needs the loaded terrain');
+
+    const boat = new Boat({
+      scene: this.world.scene,
+      physics: this.physics,
+      input: this.input,
+      player,
+      heightField,
+      ripples: this.world.water?.toonRipples ?? null,
+      boat: this.assets.get('boatModel'),
+      oar: this.assets.get('oarModel'),
+      save: this.save.get('boat'),
+    });
+    boat.events.on('boarded', () => {
+      archery.putAway();
+    });
+    return boat;
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -315,8 +351,8 @@ export default class Game {
       physics: this.physics,
       world: this.world,
     });
-    if (this.player && this.archery) {
-      this.debug.addPlayer(this.player, this.archery);
+    if (this.player && this.archery && this.boat) {
+      this.debug.addPlayer(this.player, this.archery, this.boat);
     }
   }
 }

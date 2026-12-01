@@ -36,6 +36,7 @@ export const PLAYER = {
     buoyancyDamping: 8,
     buoyancyForceMin: -15, // m/s²
     buoyancyForceMax: 25, // m/s²
+    splashEntryDamping: 0.3, // share of fall speed kept when stepping off the boat into deep water
   },
   stamina: {
     max: 100,
@@ -46,6 +47,8 @@ export const PLAYER = {
     treadRegenScale: 0.5, // floating still
     tiredSpeed: 0.5, // land speed while exhausted
     swimTiredSpeed: 0.6, // swim speed while exhausted
+    paddleDrain: 3, // per s
+    paddleTiredSpeed: 0.6, // boat thrust and top speed while exhausted
     regenDelay: 0.5, // s
     regenRate: 20, // per s
     exhaustedRegenScale: 0.667,

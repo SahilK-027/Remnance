@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { LAYERS } from '../../../Config/layers';
 import { WATER } from '../../../Config/water';
+import fullscreenQuad from '../../../Shaders/Chunks/fullscreenQuad.vert';
 import begin from '../../../Shaders/Patches/ToonRipple/begin.glsl';
 import color from '../../../Shaders/Patches/ToonRipple/color.glsl';
 import fragmentPars from '../../../Shaders/Patches/ToonRipple/fragmentPars.glsl';
 import vertexPars from '../../../Shaders/Patches/ToonRipple/vertexPars.glsl';
 import fieldFragment from '../../../Shaders/ToonRipples/field.frag';
-import fieldVertex from '../../../Shaders/ToonRipples/field.vert';
 import type { ToonRippleParams, ToonRipplesSetup } from '../../../Types/water';
+import { createOverlayMaterial } from '../../Utils/overlayMaterial';
 
 export default class ToonRipples {
   private static readonly CACHE_KEY = 'toonRipple';
@@ -25,6 +26,8 @@ export default class ToonRipples {
   private readonly fieldGeometry: THREE.PlaneGeometry;
   private readonly fieldUniforms: Record<string, THREE.IUniform>;
   private readonly savedClearColor: THREE.Color;
+  private readonly casterMaterial: THREE.MeshBasicMaterial; // white cut drawn into the ripple mask
+  private readonly casterMeshes: THREE.Mesh[];
   private readField: THREE.WebGLRenderTarget;
   private writeField: THREE.WebGLRenderTarget;
   private cleared: boolean;
@@ -65,7 +68,7 @@ export default class ToonRipples {
       uAgeDelta: { value: 0 },
     };
     this.fieldMaterial = new THREE.ShaderMaterial({
-      vertexShader: fieldVertex,
+      vertexShader: fullscreenQuad,
       fragmentShader: fieldFragment,
       uniforms: this.fieldUniforms,
       depthTest: false,
@@ -78,14 +81,54 @@ export default class ToonRipples {
     this.fieldScene.add(fieldQuad);
     this.fieldCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.savedClearColor = new THREE.Color();
+    this.casterMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      fog: false,
+      side: THREE.DoubleSide,
+    });
+    this.casterMeshes = [];
     this.cleared = false;
     this.started = false;
     this.originX = 0;
     this.originZ = 0;
     this.uniforms = this.createUniforms(setup.noise);
     this.applyDefaults();
-    this.material = this.createMaterial();
+    this.material = createOverlayMaterial(
+      ToonRipples.CACHE_KEY,
+      this.uniforms,
+      { vertexPars, begin, fragmentPars, color },
+    );
     this.mesh = ToonRipples.createMesh(this.material);
+  }
+
+  public addCaster(object: THREE.Object3D): void {
+    const meshes: THREE.Mesh[] = [];
+    object.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.visible) {
+        meshes.push(child as THREE.Mesh);
+      }
+    });
+    for (const mesh of meshes) {
+      const caster = new THREE.Mesh(mesh.geometry, this.casterMaterial);
+      caster.layers.set(LAYERS.ripple);
+      mesh.add(caster);
+      this.casterMeshes.push(caster);
+    }
+  }
+
+  public setDirectionalCut(
+    x: number,
+    z: number,
+    directionX: number,
+    directionZ: number,
+    strength: number,
+  ): void {
+    (this.uniforms.uCutOrigin?.value as THREE.Vector2).set(x, z);
+    (this.uniforms.uCutDirection?.value as THREE.Vector2).set(
+      directionX,
+      directionZ,
+    );
+    this.set('uCutStrength', strength);
   }
 
   public update(focus: THREE.Vector3, delta: number): void {
@@ -195,6 +238,8 @@ export default class ToonRipples {
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.mesh.removeFromParent();
+    for (const caster of this.casterMeshes) caster.removeFromParent();
+    this.casterMaterial.dispose();
   }
 
   private clearField(renderer: THREE.WebGLRenderer): void {
@@ -225,36 +270,13 @@ export default class ToonRipples {
       uContactSpeed: { value: 0 },
       uContactBreak: { value: 0 },
       uFleckOpacity: { value: 0 },
+      uCutOrigin: { value: new THREE.Vector2() },
+      uCutDirection: { value: new THREE.Vector2(0, 1) },
+      uCutStrength: { value: 0 },
       uFieldTexel: {
         value: new THREE.Vector2(1 / targetSize, 1 / targetSize),
       },
     };
-  }
-
-  private createMaterial(): THREE.MeshLambertMaterial {
-    const material = new THREE.MeshLambertMaterial({
-      color: 0xffffff,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    material.onBeforeCompile = (shader): void => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexPars}`)
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n${begin}`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>\n${color}`,
-        );
-    };
-    material.customProgramCacheKey = (): string => ToonRipples.CACHE_KEY;
-    return material;
   }
 
   private set(name: string, value: number): void {

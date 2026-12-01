@@ -60,6 +60,7 @@ export default class Player {
   private inputZ: number; // forward minus backward, -1 to 1
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
+  private inBoat: boolean; // passenger: the boat places the body and picks the clip
 
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
@@ -94,6 +95,7 @@ export default class Player {
       climbing: false,
       swimming: false,
       swimSprinting: false,
+      paddling: false,
       treading: false,
     };
     this.hips = this.bone(Player.HIPS_BONE);
@@ -116,6 +118,7 @@ export default class Player {
     this.inputZ = 0;
     this.archeryParams = null;
     this.aimFacingLock = true;
+    this.inBoat = false;
     this.isMoving = false;
     this.isSprinting = false;
     this.isJumping = false;
@@ -152,6 +155,22 @@ export default class Player {
 
   public get rigidBody(): InterpolatedBody {
     return this.body;
+  }
+
+  public get isInBoat(): boolean {
+    return this.inBoat;
+  }
+
+  public get clipName(): PlayerClip | null {
+    return this.animation.current;
+  }
+
+  public get isAnimationFrozen(): boolean {
+    return this.animation.isFrozen;
+  }
+
+  public set isAnimationFrozen(frozen: boolean) {
+    this.animation.isFrozen = frozen;
   }
 
   public get isDrawComplete(): boolean {
@@ -218,11 +237,75 @@ export default class Player {
     this.bendSpine(aimPitch + params.aimPitchOffset, aimYaw, params);
   }
 
+  public enterBoat(): void {
+    this.inBoat = true;
+    this.isJumping = false;
+    this.swim.isSwimming = false;
+    this.isMoving = false;
+    this.root.rotation.x = 0;
+    this.body.body.setBodyType(
+      RAPIER.RigidBodyType.KinematicPositionBased,
+      true,
+    );
+    this.animation.play('sittingIdle');
+  }
+
+  public sit(feet: THREE.Vector3, yaw: number): void {
+    this.position.copy(feet);
+    this.root.position.copy(feet);
+    this.root.rotation.y = yaw;
+    this.centre.set(feet.x, feet.y + PLAYER.height / 2, feet.z);
+    this.body.body.setTranslation(this.centre, true);
+    this.colliderView.update(this.centre);
+  }
+
+  public playSeated(clip: 'paddle' | 'sittingIdle'): void {
+    this.animation.play(clip);
+  }
+
+  public scrubAnimation(phase: number): void {
+    this.animation.scrub(phase);
+  }
+
+  public stepPaddleStamina(delta: number, paddling: boolean): boolean {
+    const use = this.staminaUse;
+    use.sprinting = false;
+    use.climbing = false;
+    use.swimming = false;
+    use.swimSprinting = false;
+    use.treading = false;
+    use.paddling = paddling;
+    this.stamina.step(delta, use);
+    use.paddling = false;
+    return this.stamina.isExhausted;
+  }
+
+  public leaveBoat(feet: THREE.Vector3, intoDeepWater: boolean): void {
+    this.animation.play('idle');
+    this.position.copy(feet);
+    this.root.position.copy(feet);
+    this.inBoat = false;
+    this.yaw = this.root.rotation.y;
+    this.previousYaw = this.yaw;
+    this.body.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    this.velocity.x = 0;
+    this.velocity.y = 0;
+    this.velocity.z = 0;
+    this.body.body.setLinvel(this.velocity, true);
+    this.body.body.setTranslation(
+      { x: feet.x, y: feet.y + PLAYER.height / 2, z: feet.z },
+      true,
+    );
+    this.body.snap();
+    if (intoDeepWater) this.swim.expectSplashEntry();
+  }
+
   public showCollider(show: boolean): void {
     this.colliderView.show(show);
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
+    if (this.inBoat) return;
     this.move(cameraYaw, fixedDelta);
     if (!this.health.isDowned) this.updateStamina(fixedDelta);
   }
@@ -230,6 +313,10 @@ export default class Player {
   public update(alpha: number, delta: number): void {
     this.health.update(delta);
     this.hurtFlash.set(this.health.flash);
+    if (this.inBoat) {
+      this.animation.update(delta);
+      return;
+    }
     this.body.getPosition(alpha, this.centre);
     this.colliderView.update(this.centre);
     this.position.set(

@@ -15,6 +15,9 @@ uniform float uContactSpeed;
 uniform float uContactBreak;
 uniform float uFleckOpacity;
 uniform vec2 uFieldTexel;
+uniform vec2 uCutOrigin; // boat underway: rings behind it along -uCutDirection fade by uCutStrength
+uniform vec2 uCutDirection;
+uniform float uCutStrength;
 
 varying vec2 vRippleUv;
 varying vec2 vRippleWorld;
@@ -71,6 +74,8 @@ vec4 toonRippleColor() {
   fleck *= smoothstep(clearEnd, clearEnd * 1.6, age);
 
   float alpha = max(contact, fleck * uFleckOpacity) * uOpacity;
+  float ahead = dot(vRippleWorld - uCutOrigin, uCutDirection);
+  alpha *= mix(1.0, smoothstep(-1.0, 2.0, ahead), uCutStrength);
   if (alpha < 0.02) discard;
 
   return vec4(uColor, alpha);

@@ -10,4 +10,5 @@ export const SAVE_DEFAULTS = {
     foliage: 'auto',
   },
   time: null,
+  boat: null,
 } as const satisfies SaveData;

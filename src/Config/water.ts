@@ -91,7 +91,7 @@ export const WATER = {
     contactWidth: 0.04, // age units, widest stroke
     contactTravel: 0.16, // age units a stroke laps out before it is gone
     contactSpeed: 0.45, // laps per s
-    contactBreak: 0.5, // noise cut; higher gives longer gaps
+    contactBreak: 0.38, // noise cut; higher gives longer gaps
     ringCount: 1.5, // fleck rows over a ripple's life
     speed: 0.25, // fleck drift
     ringWidth: 0.14, // share of one row cycle

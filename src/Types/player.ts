@@ -16,6 +16,7 @@ export interface SwimConfig {
   readonly buoyancyDamping: number;
   readonly buoyancyForceMin: number;
   readonly buoyancyForceMax: number;
+  readonly splashEntryDamping: number;
 }
 
 export interface HealthConfig {
@@ -41,6 +42,8 @@ export interface StaminaConfig {
   readonly treadRegenScale: number;
   readonly tiredSpeed: number;
   readonly swimTiredSpeed: number;
+  readonly paddleDrain: number;
+  readonly paddleTiredSpeed: number;
   readonly regenDelay: number;
   readonly regenRate: number;
   readonly exhaustedRegenScale: number;
@@ -51,6 +54,7 @@ export interface StaminaUse {
   climbing: boolean;
   swimming: boolean;
   swimSprinting: boolean;
+  paddling: boolean;
   treading: boolean;
 }
 
@@ -109,6 +113,8 @@ export type PlayerClip =
   | 'falling'
   | 'slipping'
   | 'swim'
+  | 'paddle'
+  | 'sittingIdle'
   | 'arrowIdle'
   | 'arrowWalk'
   | 'arrowRun'

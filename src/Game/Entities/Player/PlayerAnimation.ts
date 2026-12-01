@@ -13,6 +13,8 @@ export default class PlayerAnimation {
     falling: 'falling',
     slipping: 'slipping',
     swim: 'swim',
+    paddle: 'paddle',
+    sittingIdle: 'sitting_idle',
     arrowIdle: 'arrow_idle',
     arrowWalk: 'arrow_walk',
     arrowRun: 'arrow_run',
@@ -36,6 +38,7 @@ export default class PlayerAnimation {
   private readonly clipByAction: Map<THREE.AnimationAction, PlayerClip>;
   public readonly events: EventEmitter<PlayerAnimationEvents>;
   public current: PlayerClip | null;
+  public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
 
   public constructor(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(model);
@@ -43,6 +46,7 @@ export default class PlayerAnimation {
     this.clipByAction = new Map();
     this.events = new EventEmitter();
     this.current = null;
+    this.isFrozen = false;
 
     for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
       const clip = THREE.AnimationClip.findByName(clips, clipName);
@@ -71,8 +75,16 @@ export default class PlayerAnimation {
     this.current = name;
   }
 
+  public scrub(phase: number): void {
+    const action = this.current ? this.actions.get(this.current) : undefined;
+    if (!action) return;
+    action.time =
+      THREE.MathUtils.clamp(phase, 0, 1) * action.getClip().duration;
+    this.mixer.update(0);
+  }
+
   public update(delta: number): void {
-    this.mixer.update(delta);
+    if (!this.isFrozen) this.mixer.update(delta);
   }
 
   public destroy(): void {

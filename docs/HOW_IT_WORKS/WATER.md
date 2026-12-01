@@ -89,7 +89,9 @@ Toon strokes take the shape of whatever stands in the water. Three passes run in
 2. **Age field.** A ping-pong pass in half floats keeps a ripple age per texel: 0 on the outline, 1 in still water. Each texel takes the cheapest of its 3×3 neighbours plus the travel cost, then ages by the frame delta. Diagonals cost √2, so fronts stay round. Ages live in the world, so a moving caster leaves a trail.
 3. **Draw.** A Lambert quad 0.12 m over the water replaces its diffuse colour with the strokes, so they take the same light, fog and night as the water. Two layers: thin contact strokes that lap off the outline and pinch to points with noise, and sparse flecks that drift outward and thin with age.
 
-A caster brings its own mask mesh on the `ripple` layer only. Lily pads and flowers share their geometry and instance matrices with a white unlit copy that carries the same float patch, so the cut follows the pads as they drift. Nothing is moved between scenes.
+A caster brings its own mask mesh on the `ripple` layer only. Lily pads and flowers share their geometry and instance matrices with a white unlit copy that carries the same float patch, so the cut follows the pads as they drift. Nothing is moved between scenes. Plain models (the boat, the oar) call `ToonRipples.addCaster`, which hangs a white copy of each visible mesh under it, so the cut moves with the model and with whatever it is parented to.
+
+A moving boat owns the water behind it. `setDirectionalCut` takes the boat's position, its direction of travel and a strength; strokes behind the boat fade by that strength, over a band from 1 m behind to 2 m ahead. The wake drives the strength from its smoothed speed, so the cut eases in under way and the full field returns at rest.
 
 The water reads the same field through `uContactField` and `uContactRegion` to bend shore rings around casters.
 

@@ -20,9 +20,18 @@ export interface TimeSave {
   readonly rainbow: RainbowSave | null; // rainbows shown in the year it names
 }
 
+export interface BoatSave {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number; // rad
+  readonly inBoat: boolean; // Inyo was seated, so a reload puts her back aboard
+  readonly spawn: string; // default spawn it was saved against, a moved spawn makes the spot stale
+}
+
 export interface SaveData {
   readonly settings: SettingsSave;
   readonly time: TimeSave | null; // null until the first write
+  readonly boat: BoatSave | null; // null until the boat is first saved
 }
 
 export type SaveSection = keyof SaveData;
