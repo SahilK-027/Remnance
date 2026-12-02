@@ -11,6 +11,7 @@ import type {
   RabbitsSetup,
 } from '../../../Types/rabbits';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
+import type { WolfPrey, WolfPreySource } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
@@ -22,7 +23,7 @@ import PlayerFear from '../Animals/PlayerFear';
 import { standOff } from '../Animals/standOff';
 import RabbitBehaviour from './RabbitBehaviour';
 
-export default class Rabbits implements Huntable, WarmUpTarget {
+export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
   private static readonly GROUP_FIELDS = { x: 0, z: 1, region: 2 };
   private static readonly RABBIT_FIELDS = {
     x: 0,
@@ -52,6 +53,7 @@ export default class Rabbits implements Huntable, WarmUpTarget {
   private readonly dead: Set<Rabbit>; // dying, dead or gone, ticked while hidden too
   private readonly cooldownUntil: Map<number, number>; // rabbit → epoch ms it respawns
   private readonly fear: PlayerFear;
+  private readonly predator: { x: number; z: number; radius: number }; // a hunting wolf, radius 0 when none
   private readonly dissolve: CorpseDissolve<Rabbit>;
   private readonly isWinter: () => boolean;
   private readonly snowLift: () => number;
@@ -89,6 +91,7 @@ export default class Rabbits implements Huntable, WarmUpTarget {
     this.dead = new Set();
     this.cooldownUntil = new Map();
     this.fear = new PlayerFear();
+    this.predator = { x: 0, z: 0, radius: 0 };
     this.dissolve = new CorpseDissolve();
     this.events = new EventEmitter();
     this.frame = 0;
@@ -208,7 +211,26 @@ export default class Rabbits implements Huntable, WarmUpTarget {
         const { state } = rabbit.clock;
         if (state === RABBIT_STATE.gone) continue;
         if (state <= RABBIT_STATE.flee) {
-          this.behaviour.step(rabbit, step, feet.x, feet.z, fearRadius);
+          const predator = this.predator;
+          const predatorDistance =
+            (rabbit.x - predator.x) ** 2 + (rabbit.z - predator.z) ** 2;
+          const inyoDistance =
+            (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
+          if (
+            predator.radius > 0 &&
+            predatorDistance <
+              Math.min(predator.radius * predator.radius, inyoDistance)
+          ) {
+            this.behaviour.step(
+              rabbit,
+              step,
+              predator.x,
+              predator.z,
+              predator.radius,
+            );
+          } else {
+            this.behaviour.step(rabbit, step, feet.x, feet.z, fearRadius);
+          }
         }
         this.place(rabbit);
         if (
@@ -275,6 +297,64 @@ export default class Rabbits implements Huntable, WarmUpTarget {
       rabbit,
       RABBITS.deathTime + RABBITS.corpseTime + RABBITS.respawnTime,
     );
+  }
+
+  public nearestLive(
+    x: number,
+    z: number,
+    radius: number,
+    region: number,
+  ): Rabbit | null {
+    let best: Rabbit | null = null;
+    let bestDistance = radius * radius;
+    for (const group of this.groups) {
+      if (!group.isActive || (region >= 0 && group.region !== region)) continue;
+      for (const rabbit of group.members) {
+        if (rabbit.clock.state > RABBIT_STATE.flee) continue;
+        const distance = (rabbit.x - x) ** 2 + (rabbit.z - z) ** 2;
+        if (distance >= bestDistance) continue;
+        bestDistance = distance;
+        best = rabbit;
+      }
+    }
+    return best;
+  }
+
+  public isLive(prey: WolfPrey): boolean {
+    const rabbit = this.rabbits[prey.index];
+    return (
+      !!rabbit &&
+      rabbit.clock.state <= RABBIT_STATE.flee &&
+      rabbit.group.isActive
+    );
+  }
+
+  public isFleeing(prey: WolfPrey): boolean {
+    return this.rabbits[prey.index]?.clock.state === RABBIT_STATE.flee;
+  }
+
+  public killBy(prey: WolfPrey): void {
+    this.kill(prey.index);
+  }
+
+  public consume(prey: WolfPrey): void {
+    const rabbit = this.rabbits[prey.index];
+    if (!rabbit) return;
+    const { state } = rabbit.clock;
+    if (state !== RABBIT_STATE.dying && state !== RABBIT_STATE.dead) return;
+    if (rabbit === this.dissolve.body) this.finishCollect();
+    this.hide(rabbit);
+    this.setCooldown(rabbit, RABBITS.respawnTime);
+  }
+
+  public setPredator(x: number, z: number, radius: number): void {
+    this.predator.x = x;
+    this.predator.z = z;
+    this.predator.radius = radius;
+  }
+
+  public clearPredator(): void {
+    this.predator.radius = 0;
   }
 
   public getPose(

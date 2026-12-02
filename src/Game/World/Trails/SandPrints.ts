@@ -70,6 +70,19 @@ export default class SandPrints {
     return x * x + z * z > radius * radius;
   }
 
+  public addPaw(
+    x: number,
+    z: number,
+    heading: number,
+    length: number,
+    width: number,
+    gait: number,
+    depth: number,
+  ): void {
+    if (this.enabled)
+      this.trail.addPaw(x, z, heading, length, width, gait, depth);
+  }
+
   public update(
     position: THREE.Vector3,
     walking: boolean,

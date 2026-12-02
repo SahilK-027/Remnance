@@ -53,6 +53,7 @@ export const PLAYER = {
     regenRate: 20, // per s
     exhaustedRegenScale: 0.667,
   },
+  hitKnockback: { speed: 4, time: 0.18, up: 0 }, // m/s away from the biter, s it eases out over, m/s up
   health: {
     max: 6, // hearts
     goldMax: 1, // hearts, lost first, never regenerates without special type of mushroom

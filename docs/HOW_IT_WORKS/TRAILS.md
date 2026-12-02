@@ -16,6 +16,7 @@ Boot prints on the beach, and the winter snow layer with its own prints. Both ar
 - A print is a sole ellipse and a heel ellipse, pressed inside with a rim ring around. The deepest press wins, so a walked path never adds up into a trench.
 - Walking: a print every `stepDistance`, alternating left and right of the path. A jump of more than 5 m (teleport, respawn) prints nothing.
 - Fading: a slice of rows relaxes toward flat each frame, one full sweep every `fadeTickInterval`, and the texture uploads once per sweep. Each sweep takes at least one step off every texel, so prints always reach flat.
+- Paws (`addPaw`, `pawStamp.ts`): a heel pad and four toes with claws, sized from the wolf's measured pad. A faster gait splays the toes, deepens the claws, and past a quarter gait kicks up a mound behind. Wolves stamp them within 42 m of Inyo ([WOLVES.md](WOLVES.md)).
 - Hidden means a draw range of zero, so the shader still compiles on the first frame and the first print never stalls.
 
 ## 2. Sand prints (`SandPrints`)
@@ -36,7 +37,7 @@ Boot prints on the beach, and the winter snow layer with its own prints. Both ar
 
 ## 4. Not yet
 
-Weather calls `enable()` when winter starts and `disable()` when it ends ([WEATHER.md](WEATHER.md)). Wolf paws use `acceptsPaw` and the trail texture once wolves exist.
+Weather calls `enable()` when winter starts and `disable()` when it ends ([WEATHER.md](WEATHER.md)).
 
 ## 5. Debug
 

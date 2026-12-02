@@ -3,6 +3,8 @@ import { START_ASSETS } from '../Config/assets';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { KEY_BINDINGS } from '../Config/input';
 import { PLAYER } from '../Config/player';
+import { WATER } from '../Config/water';
+import { WOLVES } from '../Config/wolves';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import GpuTimer from './Core/GpuTimer';
@@ -24,6 +26,7 @@ import Koi from './Entities/Koi/Koi';
 import Player from './Entities/Player/Player';
 import Pronghorns from './Entities/Pronghorns/Pronghorns';
 import Rabbits from './Entities/Rabbits/Rabbits';
+import WildWolves from './Entities/Wolves/WildWolves';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import Archery from './Systems/Archery/Archery';
@@ -58,6 +61,7 @@ export default class Game {
   private koi: Koi | null;
   private rabbits: Rabbits | null;
   private pronghorns: Pronghorns | null;
+  private wolves: WildWolves | null;
   private bats: Bats | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
@@ -100,6 +104,7 @@ export default class Game {
     this.koi = null;
     this.rabbits = null;
     this.pronghorns = null;
+    this.wolves = null;
     this.bats = null;
     this.beachCritters = null;
     this.blood = null;
@@ -137,6 +142,7 @@ export default class Game {
     this.koi?.destroy();
     this.rabbits?.destroy();
     this.pronghorns?.destroy();
+    this.wolves?.destroy();
     this.bats?.destroy();
     this.beachCritters?.destroy();
     this.blood?.destroy();
@@ -184,6 +190,7 @@ export default class Game {
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
       !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
+      !(this.player && this.wolves?.tryCollect(this.player.position)) &&
       !(this.player && this.beachCritters?.tryCollect(this.player.position)) &&
       !(this.player && this.bats?.tryCollect(this.player.position)) &&
       !this.springPads?.tryLaunch()
@@ -220,6 +227,7 @@ export default class Game {
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
     this.aim();
+    this.wolves?.update(delta);
     this.world.update(focus, this.camera.instance, delta);
     if (this.player) {
       this.world.trackFeet(
@@ -305,6 +313,7 @@ export default class Game {
       ...this.koi?.cooldowns,
       ...this.rabbits?.cooldowns,
       ...this.pronghorns?.cooldowns,
+      ...this.wolves?.cooldowns,
       ...this.beachCritters?.cooldowns,
       ...this.bats?.cooldowns,
     });
@@ -352,6 +361,12 @@ export default class Game {
         this.blood = this.createBlood(this.archery);
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.pronghorns = this.createPronghorns(this.archery, this.blood);
+        this.wolves = this.createWolves(
+          this.player,
+          this.archery,
+          this.blood,
+          this.rabbits,
+        );
         this.beachCritters = this.createBeachCritters(this.archery);
         this.bats = this.createBats(this.player, this.archery);
         this.world.water?.reflection.tag(this.player.root);
@@ -359,6 +374,7 @@ export default class Game {
         this.world.attachFog([
           ...this.rabbits.bodies,
           ...this.pronghorns.bodies,
+          ...this.wolves.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
           ...this.bats.bodies,
         ]);
@@ -373,6 +389,7 @@ export default class Game {
           koi: this.koi,
           rabbits: this.rabbits,
           pronghorns: this.pronghorns,
+          wolves: this.wolves,
           beachCritters: this.beachCritters,
           bats: this.bats,
           blood: this.blood,
@@ -393,6 +410,7 @@ export default class Game {
         targets: [
           ...(this.rabbits ? [this.rabbits] : []),
           ...(this.pronghorns ? [this.pronghorns] : []),
+          ...(this.wolves ? [this.wolves] : []),
           ...(this.beachCritters?.kinds ?? []),
           ...(this.bats ? [this.bats] : []),
         ],
@@ -589,6 +607,74 @@ export default class Game {
     return pronghorns;
   }
 
+  private createWolves(
+    player: Player,
+    archery: Archery,
+    blood: Blood,
+    rabbits: Rabbits,
+  ): WildWolves {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid)
+      throw new Error('Wolves need the loaded terrain');
+
+    const pawRadius = WOLVES.paws.radius;
+    const wolves = new WildWolves({
+      scene: this.world.scene,
+      heightField,
+      navGrid,
+      placement: parsePlacement(this.assets.get('wolfPlacement')),
+      model: this.assets.get('wolfModel'),
+      lieClips: this.assets.get('wolfLieClips'),
+      brown: this.assets.get('wolfBrownTexture'),
+      grey: this.assets.get('wolfGreyTexture'),
+      target: player,
+      prey: rabbits,
+      bloodPools: blood.pools,
+      camera: this.camera.instance,
+      cooldowns: this.save.get('hunts'),
+      waterLevel: WATER.level,
+      hour: () => this.world.dayNight.hour,
+      gameHours: () =>
+        this.world.dayNight.dayCount * 24 + this.world.dayNight.hour,
+      sunrise: DAY_NIGHT.dawnStart + DAY_NIGHT.sunriseOffset,
+      sunset: DAY_NIGHT.duskEnd + DAY_NIGHT.sunsetOffset,
+      isAiming: () => archery.isAiming,
+      pawSink: {
+        near: (x, z) =>
+          (player.position.x - x) ** 2 + (player.position.z - z) ** 2 <
+          pawRadius * pawRadius,
+        paw: (x, z, heading, length, width, gait, depth) => {
+          this.world.sandPrints?.addPaw(
+            x,
+            z,
+            heading,
+            length,
+            width,
+            gait,
+            depth,
+          );
+          this.world.snowCover?.addPaw(
+            x,
+            z,
+            heading,
+            length,
+            width,
+            gait,
+            depth,
+          );
+        },
+      },
+    });
+    archery.events.on('fired', () => {
+      wolves.noteShot();
+    });
+    archery.events.on('impact', (point) => {
+      wolves.noteImpact(point);
+    });
+    archery.addHuntable(wolves);
+    return wolves;
+  }
+
   private createBeachCritters(archery: Archery): BeachCritters {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Beach critters need the loaded terrain');
@@ -623,7 +709,7 @@ export default class Game {
       sunset: DAY_NIGHT.duskEnd + DAY_NIGHT.sunsetOffset,
       snowLift: () => this.world.snowCover?.lyingLift ?? 0,
       canBite: () => player.hearts > 0,
-      bite: (damage) => player.takeHit(damage),
+      bite: (damage, x, z) => player.takeHit(damage, x, z),
     });
     bats.effects = archery.effects;
     archery.addHuntable(bats);
@@ -665,6 +751,7 @@ export default class Game {
       this.koi &&
       this.rabbits &&
       this.pronghorns &&
+      this.wolves &&
       this.beachCritters &&
       this.bats &&
       this.blood
@@ -679,6 +766,7 @@ export default class Game {
         koi: this.koi,
         rabbits: this.rabbits,
         pronghorns: this.pronghorns,
+        wolves: this.wolves,
         beachCritters: this.beachCritters,
         bats: this.bats,
         blood: this.blood,

@@ -8,6 +8,7 @@ import { addKoiPanel } from './koiPanel';
 import { addPlayerPanel } from './playerPanel';
 import { addPronghornsPanel } from './pronghornsPanel';
 import { addRabbitsPanel } from './rabbitsPanel';
+import { addWolvesPanel } from './wolvesPanel';
 
 export function addEntitiesPanels(
   pane: FolderApi,
@@ -17,6 +18,7 @@ export function addEntitiesPanels(
     koi,
     rabbits,
     pronghorns,
+    wolves,
     beachCritters,
     bats,
     blood,
@@ -29,6 +31,7 @@ export function addEntitiesPanels(
   addKoiPanel(folder, koi);
   addRabbitsPanel(folder, rabbits, player);
   addPronghornsPanel(folder, pronghorns, player);
+  addWolvesPanel(folder, wolves, player);
   addBeachCrittersPanel(folder, beachCritters, player);
   addBatsPanel(folder, bats, player);
   addBloodPanel(folder, blood, player);

@@ -16,6 +16,7 @@ import type Koi from '../Game/Entities/Koi/Koi';
 import type Player from '../Game/Entities/Player/Player';
 import type Pronghorns from '../Game/Entities/Pronghorns/Pronghorns';
 import type Rabbits from '../Game/Entities/Rabbits/Rabbits';
+import type WildWolves from '../Game/Entities/Wolves/WildWolves';
 import type PostFx from '../Game/PostFx/PostFx';
 import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
@@ -50,6 +51,7 @@ export interface PlayerDebugTargets {
   koi: Koi;
   rabbits: Rabbits;
   pronghorns: Pronghorns;
+  wolves: WildWolves;
   beachCritters: BeachCritters;
   bats: Bats;
   blood: Blood;

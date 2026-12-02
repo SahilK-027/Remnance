@@ -19,6 +19,7 @@ import PlayerColliderView from './PlayerColliderView';
 import PlayerGround from './PlayerGround';
 import PlayerHealth from './PlayerHealth';
 import PlayerHurtFlash from './PlayerHurtFlash';
+import PlayerKnockback from './PlayerKnockback';
 import PlayerSlide from './PlayerSlide';
 import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
@@ -38,6 +39,7 @@ export default class Player {
   private readonly swim: PlayerSwim;
   private readonly stamina: PlayerStamina;
   private readonly health: PlayerHealth;
+  private readonly knockback: PlayerKnockback;
   private readonly hurtFlash: PlayerHurtFlash;
   private readonly colliderView: PlayerColliderView;
   private readonly staminaUse: StaminaUse;
@@ -89,6 +91,7 @@ export default class Player {
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth();
+    this.knockback = new PlayerKnockback();
     this.hurtFlash = new PlayerHurtFlash(this.root);
     this.colliderView = new PlayerColliderView(scene);
     this.staminaUse = {
@@ -167,6 +170,14 @@ export default class Player {
     return this.gliding;
   }
 
+  public get isDowned(): boolean {
+    return this.health.isDowned;
+  }
+
+  public get facing(): number {
+    return this.yaw;
+  }
+
   public get isBowOut(): boolean {
     return this.archeryParams !== null;
   }
@@ -215,9 +226,17 @@ export default class Player {
     this.position.copy(feet);
   }
 
-  public takeHit(damage: number): boolean {
+  public takeHit(damage: number, fromX: number, fromZ: number): boolean {
     if (this.inBoat || this.gliding || this.swim.isSwimming) return false;
-    return this.health.takeHit(damage);
+    if (!this.health.takeHit(damage)) return false;
+    const awayX = this.position.x - fromX;
+    const awayZ = this.position.z - fromZ;
+    if (Math.hypot(awayX, awayZ) < 1e-4) {
+      this.knockback.start(-Math.sin(this.yaw), -Math.cos(this.yaw));
+    } else {
+      this.knockback.start(awayX, awayZ);
+    }
+    return true;
   }
 
   public hurt(damage: number): void {
@@ -384,7 +403,10 @@ export default class Player {
       this.senseWhileGliding(fixedDelta);
       return;
     }
+    this.knockback.strip(this.body.body);
     this.move(cameraYaw, fixedDelta);
+    if (this.health.isDowned) this.knockback.stop();
+    else this.knockback.apply(this.body.body, fixedDelta);
     if (!this.health.isDowned) this.updateStamina(fixedDelta);
   }
 

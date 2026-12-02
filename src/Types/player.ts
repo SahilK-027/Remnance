@@ -85,6 +85,11 @@ export interface PlayerConfig {
   readonly fallEnterSteps: number;
   readonly swim: SwimConfig;
   readonly stamina: StaminaConfig;
+  readonly hitKnockback: {
+    readonly speed: number; // m/s
+    readonly time: number; // s
+    readonly up: number; // m/s
+  };
   readonly health: HealthConfig;
 }
 

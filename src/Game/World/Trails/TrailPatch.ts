@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
 import type { Footprint, TrailPatchSetup } from '../../../Types/trails';
+import { stampPaw } from './pawStamp';
 
 export default class TrailPatch {
   private static readonly FLAT = 128; // trail texel value for undisturbed ground
@@ -39,6 +40,10 @@ export default class TrailPatch {
       z: 0,
       heading: 0,
       strength: 0,
+      isPaw: false,
+      pawLength: 0,
+      pawWidth: 0,
+      gait: 0,
     }));
     const resolution = config.trailResolution;
     this.data = new Uint8Array(resolution * resolution).fill(TrailPatch.FLAT);
@@ -76,6 +81,25 @@ export default class TrailPatch {
     const teleport = TrailPatch.TELEPORT_DISTANCE;
     if (distanceSq > teleport * teleport) return;
     this.addBoot(x, z, Math.atan2(dz, dx));
+  }
+
+  public addPaw(
+    x: number,
+    z: number,
+    heading: number,
+    length: number,
+    width: number,
+    gait: number,
+    depth: number,
+  ): void {
+    if (!this.accepts(x, z)) return;
+    const footprint = this.push(x, z, heading, depth);
+    if (!footprint) return;
+    footprint.isPaw = true;
+    footprint.pawLength = length;
+    footprint.pawWidth = width;
+    footprint.gait = gait;
+    this.stamp(footprint);
   }
 
   public holdStep(x: number, z: number): void {
@@ -167,20 +191,44 @@ export default class TrailPatch {
     const footX = x + Math.cos(heading + Math.PI / 2) * offset;
     const footZ = z + Math.sin(heading + Math.PI / 2) * offset;
     if (!this.accepts(footX, footZ)) return;
+    const footprint = this.push(footX, footZ, heading, 1);
+    if (footprint) this.stamp(footprint);
+  }
+
+  private push(
+    x: number,
+    z: number,
+    heading: number,
+    strength: number,
+  ): Footprint | null {
     const footprint = this.footprints[this.head];
-    if (!footprint) return;
-    footprint.x = footX;
-    footprint.z = footZ;
+    if (!footprint) return null;
+    footprint.x = x;
+    footprint.z = z;
     footprint.heading = heading;
-    footprint.strength = 1;
+    footprint.strength = strength;
+    footprint.isPaw = false;
     this.head = (this.head + 1) % this.footprints.length;
-    this.stamp(footprint);
     this.texture.needsUpdate = true;
     this.active = true;
+    return footprint;
   }
 
   private stamp(footprint: Footprint): void {
     const { trailResolution: resolution, patchSize, rimWidth } = this.config;
+    if (footprint.isPaw) {
+      stampPaw(
+        this.data,
+        resolution,
+        this.center.x,
+        this.center.y,
+        patchSize / 2,
+        this.texelSize,
+        footprint,
+        this.config.rimStrength,
+      );
+      return;
+    }
     const { footprintLength: length, footprintWidth: width } = this.config;
     const half = patchSize / 2;
     const texel = this.texelSize;

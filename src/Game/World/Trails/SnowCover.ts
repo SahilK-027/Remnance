@@ -67,6 +67,19 @@ export default class SnowCover {
     return (SNOW_COVER.maxHeight + SnowCover.LYING_CLEARANCE) * this.opacity;
   }
 
+  public addPaw(
+    x: number,
+    z: number,
+    heading: number,
+    length: number,
+    width: number,
+    gait: number,
+    depth: number,
+  ): void {
+    if (this.canPrint)
+      this.trail.addPaw(x, z, heading, length, width, gait, depth);
+  }
+
   public enable(): void {
     this.enabled = true;
     this.targetOpacity = 1;

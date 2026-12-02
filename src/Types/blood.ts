@@ -51,6 +51,7 @@ export interface BloodConfig {
     readonly linger: number;
     readonly fade: number;
   };
+  readonly wolf: BloodPoolTiming;
   readonly spray: {
     readonly maxParticles: number;
     readonly color: number;
