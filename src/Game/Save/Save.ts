@@ -1,4 +1,5 @@
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
+import type { KiroSave } from '../../Types/kiro';
 import type {
   BoatSave,
   HuntsSave,
@@ -93,6 +94,7 @@ export default class Save {
       settings: { ...SAVE_DEFAULTS.settings, ...data.settings },
       time: Save.validTime(data.time) ? data.time : null,
       boat: Save.validBoat(data.boat) ? data.boat : null,
+      kiro: Save.validKiro(data.kiro) ? data.kiro : null,
       hunts: Save.validHunts(data.hunts),
     };
   }
@@ -104,6 +106,30 @@ export default class Save {
       if (Number.isFinite(until) && until > now) valid[key] = until;
     }
     return valid;
+  }
+
+  private static validKiro(
+    kiro: KiroSave | null | undefined,
+  ): kiro is KiroSave {
+    if (!kiro) return false;
+    const coats: readonly unknown[] = ['brown', 'grey'];
+    const coatOk = kiro.coat === null || coats.includes(kiro.coat);
+    const downed = kiro.downed;
+    const downedOk =
+      downed === null ||
+      (Number.isInteger(downed.index) &&
+        Number.isFinite(downed.x) &&
+        Number.isFinite(downed.z) &&
+        coats.includes(downed.coat));
+    return (
+      typeof kiro.isTamed === 'boolean' &&
+      coatOk &&
+      Number.isFinite(kiro.x) &&
+      Number.isFinite(kiro.z) &&
+      Number.isFinite(kiro.yaw) &&
+      typeof kiro.hasWaitedOnShore === 'boolean' &&
+      downedOk
+    );
   }
 
   private static validBoat(

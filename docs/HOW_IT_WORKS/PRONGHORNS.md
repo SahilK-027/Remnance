@@ -62,6 +62,8 @@ After every animal steps, any two standing or moving members closer than 1.7 m t
 
 The hit test is two spheres of 0.42 m (scaled for the fawn) at the pelvis and chest bones. A poison arrow kills at once; every other arrow takes two. The first wounds: the herd bolts at once without the heads-up pause and a small blood pool spreads. The second kills: the death clip plays once and holds, the body is pitched to the slope, a full pool spreads, and the herd bolts. A sphere hit is then checked against the skinned body mesh from the arrow's segment to the far side of the sphere; an arrow that clips a sphere but misses the hide flies on, and one that meets it is seated there, the tip 0.14 m in. Arrows ride the body, wounded or dead. The body stays 120 s for Inyo to collect with E within 3 m, which dissolves it and emits `caught` with its role. It respawns near the home 180 s later, once Inyo is 90 m from the home; the save keeps `pronghorn:<index>` in `hunts`.
 
+Kiro hunts pronghorn too, only the one Inyo aims at (KIRO.md). A herd reacts to whichever of Kiro or Inyo is nearer its centre, using the larger fear radius for Kiro. One he catches dies where it falls (Death and blood, as an arrow kill) and Inyo collects it.
+
 ## 7. Streaming
 
 Herds switch on within 160 m of Inyo and off past 180 m. Mixers tick every frame within 60 m.

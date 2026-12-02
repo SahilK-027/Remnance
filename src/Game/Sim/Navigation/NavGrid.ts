@@ -92,7 +92,7 @@ export default class NavGrid {
     const row = this.cellIndex(z);
     const size = this.size;
     if (col < 0 || row < 0 || col >= size || row >= size) return -1;
-    return (this.regions[row * size + col] ?? 0) & NAVIGATION.beachAllowed;
+    return (this.regions[row * size + col] ?? 0) & NAVIGATION.regionBits;
   }
 
   public walkable(x: number, z: number, region: number): boolean {

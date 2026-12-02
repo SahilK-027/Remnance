@@ -17,6 +17,7 @@ import type {
 } from '../../../Types/wolves';
 import FootPlant from '../../Sim/Movement/FootPlant';
 import TurnBend from '../Animals/TurnBend';
+import NeckBand from './NeckBand';
 import type WolfTemplate from './WolfTemplate';
 
 export default class WolfRig {
@@ -49,6 +50,7 @@ export default class WolfRig {
   private static readonly DETERMINANT_EPSILON = 1e-9;
 
   private readonly template: WolfTemplate;
+  private readonly isStandard: boolean; // Standard coat and eyes, else Lambert
   private readonly scaler: THREE.Group;
   private readonly body: THREE.SkinnedMesh | null;
   private readonly bones: Map<string, THREE.Bone>;
@@ -70,6 +72,7 @@ export default class WolfRig {
   private skinned: Float32Array; // world positions of this frame's pose
   private skinFrame: number;
   private current: THREE.AnimationAction | null;
+  private band: NeckBand | null;
   private lastX: number;
   private lastZ: number;
 
@@ -91,8 +94,10 @@ export default class WolfRig {
     template: WolfTemplate,
     coat: THREE.Texture,
     sizeScale: number,
+    isStandard = false,
   ) {
     this.template = template;
+    this.isStandard = isStandard;
     this.coat = coat;
     this.sizeScale = sizeScale;
     this.uniforms = {
@@ -126,7 +131,11 @@ export default class WolfRig {
       child.castShadow = true;
       const source = child.material as THREE.MeshStandardMaterial;
       const isEye = source.name === WolfRig.EYE_MATERIAL;
-      child.material = this.createMaterial(isEye ? source.map : coat, isEye);
+      child.material = this.createMaterial(
+        isEye ? source.map : coat,
+        isEye,
+        isEye ? WOLVES.eyeRoughness : WOLVES.roughness,
+      );
       if (!isEye) body = child;
       this.meshes.push(child);
     });
@@ -177,6 +186,7 @@ export default class WolfRig {
     for (const clip of template.clips.values()) this.mixer.clipAction(clip);
     this.current = null;
     this.currentName = '';
+    this.band = null;
   }
 
   public get length(): number {
@@ -193,6 +203,29 @@ export default class WolfRig {
 
   public get bodyHeight(): number {
     return this.template.bodyCentre.y * this.sizeScale;
+  }
+
+  public get bandParts(): readonly THREE.Mesh[] {
+    return this.band?.parts ?? [];
+  }
+
+  public attachBand(
+    source: THREE.Object3D,
+    texture: THREE.Texture,
+    roughness: number,
+  ): void {
+    if (this.band || !this.body) return;
+    this.band = new NeckBand(
+      source,
+      this.body,
+      this.bones,
+      this.createMaterial(texture, false, roughness),
+    );
+  }
+
+  public setShadows(on: boolean): void {
+    for (const mesh of this.meshes) mesh.castShadow = on;
+    this.band?.setShadows(on);
   }
 
   public play(name: string, options: WolfPlayOptions = {}): number {
@@ -344,21 +377,27 @@ export default class WolfRig {
   public destroy(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
-    for (const mesh of this.meshes) {
+    for (const mesh of [...this.meshes, ...this.bandParts]) {
       const material = mesh.material;
       if (material instanceof THREE.Material) material.dispose();
     }
+    this.band?.destroy();
     this.holder.removeFromParent();
   }
 
   private createMaterial(
     map: THREE.Texture | null,
     isEye: boolean,
-  ): THREE.MeshLambertMaterial {
-    const material = new THREE.MeshLambertMaterial({
-      map,
-      side: THREE.DoubleSide,
-    });
+    roughness: number,
+  ): THREE.MeshLambertMaterial | THREE.MeshStandardMaterial {
+    const material = this.isStandard
+      ? new THREE.MeshStandardMaterial({
+          map,
+          roughness,
+          metalness: 0,
+          side: THREE.DoubleSide,
+        })
+      : new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
@@ -390,7 +429,9 @@ export default class WolfRig {
       }
       shader.fragmentShader = fragment;
     };
-    material.customProgramCacheKey = () => (isEye ? 'wolf-eye' : 'wolf-coat');
+    const kind = this.isStandard ? 'standard' : 'lambert';
+    material.customProgramCacheKey = () =>
+      `${isEye ? 'wolf-eye' : 'wolf-coat'}-${kind}`;
     return material;
   }
 

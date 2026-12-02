@@ -254,9 +254,21 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   wolfModel: { kind: 'model', path: '/assets/models/wolf/wolf.glb' },
-  wolfLieClips: {
+  wolfKiroClips: {
     kind: 'model',
     path: '/assets/models/wolf/wolf_kiro_clips.glb',
+  },
+  kiroBandModel: { kind: 'model', path: '/assets/models/wolf/kiro_band.glb' },
+  kiroBandTexture: {
+    kind: 'texture',
+    path: '/assets/textures/wolf/kiro_band_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  kiroHuntRingTexture: {
+    kind: 'texture',
+    path: '/assets/textures/wolf/kiro_hunt_ring.webp',
+    colorSpace: 'srgb',
   },
   wolfBrownTexture: {
     kind: 'texture',
@@ -516,7 +528,10 @@ export const START_ASSETS: readonly AssetId[] = [
   'pronghornDoeTexture',
   'pronghornPlacement',
   'wolfModel',
-  'wolfLieClips',
+  'wolfKiroClips',
+  'kiroBandModel',
+  'kiroBandTexture',
+  'kiroHuntRingTexture',
   'wolfBrownTexture',
   'wolfGreyTexture',
   'wolfPlacement',

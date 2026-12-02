@@ -1,3 +1,4 @@
+import type { KiroSave } from './kiro';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RainbowSave } from './weather';
 
@@ -35,6 +36,7 @@ export interface SaveData {
   readonly time: TimeSave | null; // null until the first write
   readonly boat: BoatSave | null; // null until the boat is first saved
   readonly hunts: HuntsSave;
+  readonly kiro: KiroSave | null; // null until the first write
 }
 
 export type SaveSection = keyof SaveData;

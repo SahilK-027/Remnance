@@ -3,9 +3,11 @@ import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
 import type { NavAvoid, NavPoint } from '../../../Types/navigation';
 import type {
   Wolf,
+  WolfCompanion,
   WolfPack,
   WolfPlayOptions,
   WolfPreySource,
+  WolfQuarry,
   WolfSenses,
   WolfState,
   WolfTarget,
@@ -29,6 +31,9 @@ export default class WolfBrain {
   private static readonly FLEE_GIVE_UP = 30; // s calm after the pack broke
   private static readonly FLEE_RUN = 6; // s running home
   private static readonly DOWNED_CALM = 40; // s it leaves Inyo be after downing her
+  private static readonly KIRO_BIT = 5; // s a wolf Kiro hurt keeps that in mind
+  private static readonly TEAR_FREE_REACH = 3; // m, Kiro this near takes the bite when a pinned wolf tears free
+  private static readonly NEAR_SCORE = 14; // m over which closeness to a target scores
 
   private readonly config = WOLVES.wild;
   private readonly heightField: HeightField;
@@ -36,15 +41,19 @@ export default class WolfBrain {
   private readonly paths: PathFinder;
   private readonly steering: Steering;
   private readonly senses: WolfSenses;
+  private readonly kiro: WolfQuarry; // Kiro as a target, filled each frame by the owner
   private readonly prey: WolfPreySource;
   private readonly target: WolfTarget;
   private readonly avoid: NavAvoid[];
   private readonly avoidInyo: { x: number; z: number; radius: number };
+  private readonly avoidKiro: { x: number; z: number; radius: number };
   private readonly point: NavPoint;
+  private quarry: WolfQuarry; // whoever the wolf being thought about fights
   private isHoming: boolean; // a give-up spreading through the pack
   private bites: () => void;
 
   public frame: number;
+  public companion: WolfCompanion | null;
 
   public constructor(
     heightField: HeightField,
@@ -52,6 +61,7 @@ export default class WolfBrain {
     paths: PathFinder,
     steering: Steering,
     senses: WolfSenses,
+    kiro: WolfQuarry,
     prey: WolfPreySource,
     target: WolfTarget,
   ) {
@@ -60,14 +70,18 @@ export default class WolfBrain {
     this.paths = paths;
     this.steering = steering;
     this.senses = senses;
+    this.kiro = kiro;
     this.prey = prey;
     this.target = target;
     this.avoid = [];
     this.avoidInyo = { x: 0, z: 0, radius: 1 };
+    this.avoidKiro = { x: 0, z: 0, radius: WOLVES.wild.kiroGap };
     this.point = { x: 0, z: 0 };
+    this.quarry = senses;
     this.isHoming = false;
     this.bites = () => undefined;
     this.frame = 0;
+    this.companion = null;
   }
 
   public set onBite(callback: () => void) {
@@ -144,14 +158,26 @@ export default class WolfBrain {
     const inyo = this.senses;
     if (pack.members.length < 2) return;
     const hadAttacker = pack.attacker;
+    const { attacker, kiroAttacker } = pack;
     if (
-      pack.attacker &&
+      attacker &&
       !(
-        pack.attacker.isShown &&
-        WolfBrain.isAttacking(pack.attacker.clock.state)
+        attacker.isShown &&
+        WolfBrain.isAttacking(attacker.clock.state) &&
+        !attacker.isOnKiro
       )
     ) {
       pack.attacker = null;
+    }
+    if (
+      kiroAttacker &&
+      !(
+        kiroAttacker.isShown &&
+        WolfBrain.isAttacking(kiroAttacker.clock.state) &&
+        kiroAttacker.isOnKiro
+      )
+    ) {
+      pack.kiroAttacker = null;
     }
     let hunter: Wolf | null = null;
     let alert: Wolf | null = null;
@@ -162,7 +188,10 @@ export default class WolfBrain {
       alive++;
       if (WolfBrain.isHunting(state)) hunter ??= member;
       else if (state === WOLF_STATE.alert) alert ??= member;
-      if (WolfBrain.isAttacking(state)) pack.attacker ??= member;
+      if (WolfBrain.isAttacking(state)) {
+        if (member.isOnKiro) pack.kiroAttacker ??= member;
+        else pack.attacker ??= member;
+      }
     }
     if (hadAttacker && !pack.attacker) pack.attackGap = config.pack.attackGap;
     if (pack.attackGap > 0) pack.attackGap -= delta;
@@ -213,7 +242,13 @@ export default class WolfBrain {
       : this.config.pack.flee;
     if (Math.random() >= flee) return;
     for (const member of pack.members) {
-      if (!member.isShown || !WolfBrain.isHunting(member.clock.state)) continue;
+      if (
+        !member.isShown ||
+        !WolfBrain.isHunting(member.clock.state) ||
+        member.pinTime > 0
+      ) {
+        continue;
+      }
       this.goHome(member);
       member.calm = WolfBrain.FLEE_GIVE_UP;
       member.fleeTime = WolfBrain.FLEE_RUN;
@@ -228,7 +263,7 @@ export default class WolfBrain {
     }
   }
 
-  public think(wolf: Wolf, delta: number, distance: number): void {
+  public think(wolf: Wolf, delta: number, inyoDistance: number): void {
     const config = this.config;
     const inyo = this.senses;
     const rig = wolf.rig;
@@ -240,10 +275,20 @@ export default class WolfBrain {
     wolf.turnScale = 1;
     if (wolf.grazeTime > 0) wolf.grazeTime -= delta;
     if (wolf.baitTime > 0) wolf.baitTime -= delta;
+    if (wolf.kiroBitTime > 0) wolf.kiroBitTime -= delta;
     if (wolf.hunger > 0) wolf.hunger -= delta;
 
+    if (WolfBrain.isHunting(wolf.clock.state))
+      this.pickTarget(wolf, delta, inyoDistance);
+    else wolf.isOnKiro = false;
+    const target = wolf.isOnKiro ? this.kiro : inyo;
+    this.quarry = target;
+    const distance = wolf.isOnKiro
+      ? Math.hypot(target.x - wolf.x, target.z - wolf.z)
+      : inyoDistance;
+    const toTarget = Math.atan2(target.x - wolf.x, target.z - wolf.z);
     const toInyo = Math.atan2(inyo.x - wolf.x, inyo.z - wolf.z);
-    const reach = inyo.isReachable && inyo.region === wolf.region;
+    const reach = target.isReachable && target.region === wolf.region;
 
     if (
       inyo.impact &&
@@ -261,8 +306,9 @@ export default class WolfBrain {
     if (WolfBrain.isHunting(wolf.clock.state)) {
       if (wolf.angry > 0) wolf.angry -= delta;
       if (
-        (distance > config.loseRadius && wolf.angry <= 0) ||
-        homeDistance > config.leashRadius
+        wolf.pinTime <= 0 &&
+        ((distance > config.loseRadius && wolf.angry <= 0) ||
+          homeDistance > config.leashRadius)
       ) {
         this.goHome(wolf);
         return;
@@ -279,6 +325,7 @@ export default class WolfBrain {
       if (this.dodge(wolf, delta, distance, reach, toInyo)) return;
       const { state } = wolf.clock;
       if (
+        !wolf.isOnKiro &&
         !reach &&
         inyo.isPresent &&
         !inyo.isDowned &&
@@ -286,7 +333,7 @@ export default class WolfBrain {
           state === WOLF_STATE.circle ||
           state === WOLF_STATE.rush)
       ) {
-        this.shore(wolf, delta, toInyo);
+        this.shore(wolf, delta, toTarget);
         return;
       }
       wolf.shoreHold = 0;
@@ -298,7 +345,7 @@ export default class WolfBrain {
         break;
       case WOLF_STATE.alert:
         this.sense(wolf, delta, distance);
-        this.faceTo(wolf, toInyo);
+        this.faceTo(wolf, toTarget);
         if (wolf.timer > 0) {
           wolf.timer -= delta;
           if (wolf.timer <= 0) {
@@ -319,16 +366,16 @@ export default class WolfBrain {
         }
         break;
       case WOLF_STATE.stalk:
-        this.stalkStep(wolf, delta, distance, reach, toInyo);
+        this.stalkStep(wolf, delta, distance, reach, toTarget);
         break;
       case WOLF_STATE.circle:
-        this.circleStep(wolf, delta, distance, reach, toInyo);
+        this.circleStep(wolf, delta, distance, reach, toTarget);
         break;
       case WOLF_STATE.rush:
         this.rushStep(wolf, delta, distance);
         break;
       case WOLF_STATE.windup:
-        this.windupStep(wolf, delta, distance, reach, toInyo);
+        this.windupStep(wolf, delta, distance, reach, toTarget);
         break;
       case WOLF_STATE.lunge:
         wolf.desiredYaw = wolf.lungeYaw;
@@ -354,12 +401,12 @@ export default class WolfBrain {
         }
         break;
       case WOLF_STATE.recover:
-        this.faceTo(wolf, toInyo);
+        this.faceTo(wolf, toTarget);
         wolf.timer -= delta;
         if (wolf.timer <= 0) this.backStep(wolf);
         break;
       case WOLF_STATE.backstep:
-        this.faceTo(wolf, toInyo);
+        this.faceTo(wolf, toTarget);
         wolf.timer -= delta;
         if (wolf.timer <= 0) {
           if (
@@ -381,7 +428,11 @@ export default class WolfBrain {
         this.eatStep(wolf, delta, distance);
         break;
       case WOLF_STATE.flinch:
-        this.faceTo(wolf, toInyo);
+        if (wolf.pinTime > 0) {
+          this.pinned(wolf, delta);
+          break;
+        }
+        this.faceTo(wolf, toTarget);
         wolf.timer -= delta;
         if (wolf.timer > 0) break;
         if (
@@ -404,7 +455,7 @@ export default class WolfBrain {
       case WOLF_STATE.retreat: {
         if (wolf.holdTime > 0) {
           wolf.holdTime -= delta;
-          this.faceTo(wolf, toInyo);
+          this.faceTo(wolf, toTarget);
           if (wolf.holdTime <= 0 || distance < 8) this.stalk(wolf, false);
           break;
         }
@@ -466,7 +517,11 @@ export default class WolfBrain {
     }
   }
 
-  public body(wolf: Wolf, delta: number): void {
+  public body(
+    wolf: Wolf,
+    delta: number,
+    other: { readonly x: number; readonly z: number } | null = null,
+  ): void {
     const config = this.config;
     const rig = wolf.rig;
     if (!rig) return;
@@ -566,6 +621,7 @@ export default class WolfBrain {
         wolf.z = nextZ;
       }
     }
+    if (other) this.apart(wolf, other, this.config.kiroGap * rig.sizeScale);
     const pack = wolf.pack;
     if (pack.members.length > 1) {
       for (const member of pack.members) {
@@ -584,6 +640,7 @@ export default class WolfBrain {
   }
 
   public set(wolf: Wolf, state: WolfState): void {
+    if (state !== WOLF_STATE.flinch) wolf.pinTime = 0;
     enterState(wolf.clock, state);
     wolf.pathTime = 0;
     wolf.stuckTime = 0;
@@ -627,6 +684,7 @@ export default class WolfBrain {
   public goHome(wolf: Wolf, instant = false, lost = false): void {
     wolf.baitTime = lost ? this.config.baitTime : 0;
     wolf.isRunBite = false;
+    wolf.isOnKiro = false;
     wolf.prey = null;
     wolf.shoreHold = 0;
     wolf.lostTime = 0;
@@ -652,7 +710,8 @@ export default class WolfBrain {
       if (
         member !== wolf &&
         member.isShown &&
-        WolfBrain.isHunting(member.clock.state)
+        WolfBrain.isHunting(member.clock.state) &&
+        member.pinTime <= 0
       ) {
         this.goHome(member, false, lost);
       }
@@ -663,8 +722,158 @@ export default class WolfBrain {
   public heal(wolf: Wolf): void {
     if (wolf.hp < this.config.hp || wolf.isGrazed) wolf.generation++;
     wolf.isGrazed = false;
+    wolf.kiroHits = 0;
+    wolf.pinTime = 0;
     wolf.hp = this.config.hp;
     wolf.hasRetreated = false;
+  }
+
+  public faceTo(wolf: Wolf, yaw: number): void {
+    wolf.desiredSpeed = 0;
+    wolf.desiredYaw = yaw;
+    wolf.isFacing = true;
+  }
+
+  public goTo(
+    wolf: Wolf,
+    goalX: number,
+    goalZ: number,
+    speed: number,
+    delta: number,
+    avoidInyo = true,
+  ): number {
+    const path = wolf.path;
+    wolf.pathTime -= delta;
+    const moved =
+      (goalX - wolf.goalX) ** 2 + (goalZ - wolf.goalZ) ** 2 >
+      WolfBrain.GOAL_MOVED;
+    if (wolf.pathTime <= 0 || moved || wolf.pathIndex >= path.count) {
+      this.paths.findPath(wolf.x, wolf.z, goalX, goalZ, wolf.region, path);
+      wolf.pathIndex = 0;
+      wolf.pathTime = this.config.repath * THREE.MathUtils.randFloat(0.8, 1.2);
+      wolf.goalX = goalX;
+      wolf.goalZ = goalZ;
+      wolf.routeOk = path.reached;
+    }
+    if (path.count === 0) {
+      wolf.routeOk = false;
+      return 0;
+    }
+    const points = path.points;
+    while (wolf.pathIndex < path.count - 1) {
+      const i = wolf.pathIndex * 2;
+      const currentX = points[i] ?? 0;
+      const currentZ = points[i + 1] ?? 0;
+      const nextX = points[i + 2] ?? 0;
+      const nextZ = points[i + 3] ?? 0;
+      if (
+        (currentX - wolf.x) ** 2 + (currentZ - wolf.z) ** 2 <
+          WolfBrain.WAYPOINT_REACHED ||
+        ((this.frame + wolf.index) % WolfBrain.SKIP_EVERY === 0 &&
+          this.grid.lineOfSight(wolf.x, wolf.z, nextX, nextZ, wolf.region))
+      ) {
+        wolf.pathIndex++;
+      } else {
+        break;
+      }
+    }
+    const towardX = points[wolf.pathIndex * 2] ?? 0;
+    const towardZ = points[wolf.pathIndex * 2 + 1] ?? 0;
+    const endX = points[(path.count - 1) * 2] ?? 0;
+    const endZ = points[(path.count - 1) * 2 + 1] ?? 0;
+    const left = Math.hypot(endX - wolf.x, endZ - wolf.z);
+    const arriving =
+      left < WolfBrain.ARRIVE
+        ? speed * Math.max(0.35, left / WolfBrain.ARRIVE)
+        : speed;
+    this.steerTo(wolf, towardX, towardZ, arriving, avoidInyo);
+    return left;
+  }
+
+  public steerTo(
+    wolf: Wolf,
+    towardX: number,
+    towardZ: number,
+    speed: number,
+    avoidInyo = true,
+  ): void {
+    const inyo = this.senses;
+    const avoid = this.avoid;
+    avoid.length = 0;
+    if (inyo.isPresent && (avoidInyo || wolf.isOnKiro) && wolf.rig) {
+      this.avoidInyo.x = inyo.x;
+      this.avoidInyo.z = inyo.z;
+      this.avoidInyo.radius =
+        this.config.minGap * wolf.rig.sizeScale + this.config.avoidPadding;
+      avoid.push(this.avoidInyo);
+    }
+    const companion = this.companion;
+    if (
+      companion?.isOut &&
+      companion.body !== wolf &&
+      (avoidInyo || !wolf.isOnKiro)
+    ) {
+      this.avoidKiro.x = companion.body.x;
+      this.avoidKiro.z = companion.body.z;
+      avoid.push(this.avoidKiro);
+    }
+    wolf.agent.x = wolf.x;
+    wolf.agent.z = wolf.z;
+    wolf.desiredYaw = this.steering.steer(
+      wolf.agent,
+      towardX - wolf.x,
+      towardZ - wolf.z,
+      wolf.region,
+      Math.max(wolf.speed, speed * 0.6),
+      avoid.length > 0 ? avoid : null,
+    );
+    wolf.desiredSpeed = speed;
+  }
+
+  public kiroBite(wolf: Wolf): boolean {
+    const config = this.config;
+    const rig = wolf.rig;
+    if (!rig || !WolfBrain.isAlive(wolf.clock.state) || wolf.pinTime > 0)
+      return false;
+    wolf.kiroHits++;
+    wolf.kiroBitTime = WolfBrain.KIRO_BIT;
+    wolf.lostTime = 0;
+    wolf.calm = 0;
+    wolf.aware = WolfBrain.AWARE_MAX;
+    wolf.angry = Math.max(wolf.angry, 10);
+    wolf.isGrazed = true;
+    if (wolf.kiroHits >= config.kiroBites) {
+      wolf.kiroHits = 0;
+      this.set(wolf, WOLF_STATE.flinch);
+      wolf.pinTime = config.kiroPin.time;
+      wolf.timer = config.kiroPin.time;
+      wolf.isRunBite = false;
+      wolf.speed = 0;
+      wolf.desiredSpeed = 0;
+      wolf.holdTime = 0;
+      wolf.dodgeTime = 0;
+      rig.play('Flinch', {
+        loop: true,
+        fade: 0.08,
+        restart: true,
+        timeScale: config.kiroPin.struggle,
+      });
+      return true;
+    }
+    const { state } = wolf.clock;
+    if (state !== WOLF_STATE.lunge && state !== WOLF_STATE.windup) {
+      this.set(wolf, WOLF_STATE.flinch);
+      wolf.isRunBite = false;
+      wolf.speed *= 0.3;
+      wolf.holdTime = 0;
+      wolf.timer = this.play(
+        wolf,
+        'Flinch',
+        { loop: false, fade: 0.08, restart: true },
+        0.5,
+      );
+    }
+    return false;
   }
 
   private wander(wolf: Wolf, delta: number, distance: number): void {
@@ -703,10 +912,10 @@ export default class WolfBrain {
     delta: number,
     distance: number,
     reach: boolean,
-    toInyo: number,
+    toTarget: number,
   ): void {
     const config = this.config;
-    const inyo = this.senses;
+    const target = this.quarry;
     const rig = wolf.rig;
     if (!rig) return;
     if (
@@ -720,25 +929,25 @@ export default class WolfBrain {
     }
     if (wolf.holdTime > 0) {
       wolf.holdTime -= delta;
-      this.faceTo(wolf, toInyo);
+      this.faceTo(wolf, toTarget);
       if (wolf.holdTime <= 0 && rig.currentName !== 'Walk')
         rig.play('Idle', { fade: 0.3 });
       return;
     }
     const { min, range } = config.circleRadius;
     const ring = min + range * 0.5 + 2;
-    let goalX = inyo.x;
-    let goalZ = inyo.z;
+    let goalX = target.x;
+    let goalZ = target.z;
     if (distance < 18) {
-      const at = Math.atan2(wolf.x - inyo.x, wolf.z - inyo.z);
-      const want = inyo.facingSlow + wolf.flank * wolf.flankAngle;
+      const at = Math.atan2(wolf.x - target.x, wolf.z - target.z);
+      const want = target.facingSlow + wolf.flank * wolf.flankAngle;
       const angle =
         at + THREE.MathUtils.clamp(shortestAngle(at, want), -0.7, 0.7);
       const radius = Math.max(ring, Math.min(distance, ring + 4));
-      goalX = inyo.x + Math.sin(angle) * radius;
-      goalZ = inyo.z + Math.cos(angle) * radius;
+      goalX = target.x + Math.sin(angle) * radius;
+      goalZ = target.z + Math.cos(angle) * radius;
     }
-    const fleeing = inyo.speed > 4 && distance > 12;
+    const fleeing = target.speed > 4 && distance > 12;
     const speed =
       fleeing || distance > 24
         ? config.chaseSpeed
@@ -760,10 +969,10 @@ export default class WolfBrain {
     delta: number,
     distance: number,
     reach: boolean,
-    toInyo: number,
+    toTarget: number,
   ): void {
     const config = this.config;
-    const inyo = this.senses;
+    const target = this.quarry;
     const rig = wolf.rig;
     if (!rig) return;
     const fleeing =
@@ -778,7 +987,7 @@ export default class WolfBrain {
     }
     if (wolf.holdTime > 0) {
       wolf.holdTime -= delta;
-      this.faceTo(wolf, toInyo);
+      this.faceTo(wolf, toTarget);
       wolf.timer -= delta * 0.5;
       if (wolf.holdTime <= 0) rig.play('Circle', { fade: 0.25 });
       return;
@@ -790,12 +999,13 @@ export default class WolfBrain {
     }
     wolf.ringRadius +=
       (wolf.ringGoal - wolf.ringRadius) * Math.min(1, delta * 0.8);
-    const around = Math.atan2(wolf.x - inyo.x, wolf.z - inyo.z);
+    const around = Math.atan2(wolf.x - target.x, wolf.z - target.z);
     for (const member of wolf.pack.members) {
       const { state } = member.clock;
       if (
         member === wolf ||
         !member.isShown ||
+        member.isOnKiro !== wolf.isOnKiro ||
         (state !== WOLF_STATE.circle && state !== WOLF_STATE.stalk)
       ) {
         continue;
@@ -808,7 +1018,7 @@ export default class WolfBrain {
       }
       wolf.circleDirection =
         shortestAngle(
-          Math.atan2(member.x - inyo.x, member.z - inyo.z),
+          Math.atan2(member.x - target.x, member.z - target.z),
           around,
         ) > 0
           ? 1
@@ -820,8 +1030,8 @@ export default class WolfBrain {
       distance + THREE.MathUtils.clamp(wolf.ringRadius - distance, -1.2, 1.2);
     this.steerTo(
       wolf,
-      inyo.x + Math.sin(angle) * radius,
-      inyo.z + Math.cos(angle) * radius,
+      target.x + Math.sin(angle) * radius,
+      target.z + Math.cos(angle) * radius,
       config.circleSpeed * (wolf.aimTime > 0 ? config.evadeSpeed : 1),
       false,
     );
@@ -858,8 +1068,10 @@ export default class WolfBrain {
       }
     }
     const away =
-      -(inyo.facingX * (wolf.x - inyo.x) + inyo.facingZ * (wolf.z - inyo.z)) /
-      (distance || 1);
+      -(
+        target.facingX * (wolf.x - target.x) +
+        target.facingZ * (wolf.z - target.z)
+      ) / (distance || 1);
     wolf.timer -= delta * (away > 0.35 ? 2.2 : 1);
     if (wolf.timer <= 0 && reach) {
       if (this.mayAttack(wolf)) this.rush(wolf);
@@ -869,30 +1081,30 @@ export default class WolfBrain {
 
   private rushStep(wolf: Wolf, delta: number, distance: number): void {
     const config = this.config;
-    const inyo = this.senses;
+    const target = this.quarry;
     const runBite = config.runBite;
     const away = this.awaySpeed(wolf, distance);
     const fleeing = away > runBite.fleeSpeed;
     const speed = fleeing
-      ? Math.max(config.rushSpeed, inyo.speed + runBite.closing)
+      ? Math.max(config.rushSpeed, target.speed + runBite.closing)
       : config.rushSpeed;
     const weave =
       wolf.aimTime > 0 && !fleeing && distance > config.lungeFrom + 3;
     const open =
       (weave || distance < config.lungeFrom + 1.5) &&
-      this.grid.lineOfSight(wolf.x, wolf.z, inyo.x, inyo.z, wolf.region);
+      this.grid.lineOfSight(wolf.x, wolf.z, target.x, target.z, wolf.region);
     if (weave && open) {
       const side = Math.sin(wolf.clock.elapsed * 6) * config.weave;
       this.steerTo(
         wolf,
-        inyo.x + ((inyo.z - wolf.z) / distance) * side,
-        inyo.z - ((inyo.x - wolf.x) / distance) * side,
+        target.x + ((target.z - wolf.z) / distance) * side,
+        target.z - ((target.x - wolf.x) / distance) * side,
         speed,
         false,
       );
       wolf.pathTime = 0;
     } else {
-      this.goTo(wolf, inyo.x, inyo.z, speed, delta, false);
+      this.goTo(wolf, target.x, target.z, speed, delta, false);
     }
     if (!this.mayAttack(wolf)) this.circle(wolf);
     else if (distance <= config.lungeFrom + 0.3 && open) {
@@ -908,20 +1120,20 @@ export default class WolfBrain {
     delta: number,
     distance: number,
     reach: boolean,
-    toInyo: number,
+    toTarget: number,
   ): void {
     const config = this.config;
-    const inyo = this.senses;
+    const target = this.quarry;
     wolf.timer -= delta;
     if (wolf.isRunBite) {
       this.steerTo(
         wolf,
-        inyo.x,
-        inyo.z,
-        Math.max(config.rushSpeed, inyo.speed + config.runBite.closing),
+        target.x,
+        target.z,
+        Math.max(config.rushSpeed, target.speed + config.runBite.closing),
         false,
       );
-      wolf.lungeYaw = toInyo;
+      wolf.lungeYaw = toTarget;
       if (wolf.timer <= 0) {
         if (reach && distance < config.lungeFrom + 2.5)
           this.lunge(wolf, distance);
@@ -929,7 +1141,7 @@ export default class WolfBrain {
       }
       return;
     }
-    if (wolf.timer > wolf.lockTime) wolf.lungeYaw = toInyo;
+    if (wolf.timer > wolf.lockTime) wolf.lungeYaw = toTarget;
     this.faceTo(wolf, wolf.lungeYaw);
     if (wolf.isFake && wolf.timer <= wolf.lockTime) {
       wolf.isFake = false;
@@ -1200,6 +1412,7 @@ export default class WolfBrain {
   private mayAttack(wolf: Wolf): boolean {
     const pack = wolf.pack;
     if (pack.members.length < 2) return true;
+    if (wolf.isOnKiro) return !pack.kiroAttacker || pack.kiroAttacker === wolf;
     if (pack.attacker === wolf) return true;
     return !pack.attacker && pack.attackGap <= 0;
   }
@@ -1284,6 +1497,8 @@ export default class WolfBrain {
     wolf.hasRetreated = false;
     wolf.aware = 1;
     wolf.attacks = 0;
+    wolf.isOnKiro = false;
+    wolf.targetTime = 0;
     const night = this.senses.night > 0.6;
     this.stalk(
       wolf,
@@ -1295,7 +1510,7 @@ export default class WolfBrain {
 
   private circle(wolf: Wolf): void {
     const config = this.config;
-    const inyo = this.senses;
+    const target = this.quarry;
     this.set(wolf, WOLF_STATE.circle);
     const pressure = Math.min(
       config.pressure.max,
@@ -1309,7 +1524,7 @@ export default class WolfBrain {
     wolf.holdTime = 0;
     const { min, range } = config.circleRadius;
     wolf.ringRadius = THREE.MathUtils.clamp(
-      Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z),
+      Math.hypot(wolf.x - target.x, wolf.z - target.z),
       min,
       min + range,
     );
@@ -1320,7 +1535,8 @@ export default class WolfBrain {
   }
 
   private rush(wolf: Wolf): void {
-    wolf.pack.attacker = wolf;
+    if (wolf.isOnKiro) wolf.pack.kiroAttacker = wolf;
+    else wolf.pack.attacker = wolf;
     this.set(wolf, WOLF_STATE.rush);
     wolf.isRunBite = false;
     wolf.isFeint =
@@ -1362,15 +1578,15 @@ export default class WolfBrain {
     const config = this.config;
     const rig = wolf.rig;
     if (!rig) return;
-    const inyo = this.senses;
+    const target = this.quarry;
     const duration =
       rig.play('AttackLunge', { loop: false, fade: 0.05 }) || 0.25;
     const head = rig.headForward;
     let max = config.lungeMax * rig.sizeScale;
     let reach = distance;
     if (wolf.isRunBite) {
-      const aheadX = inyo.x + inyo.velocityX * duration;
-      const aheadZ = inyo.z + inyo.velocityZ * duration;
+      const aheadX = target.x + target.velocityX * duration;
+      const aheadZ = target.z + target.velocityZ * duration;
       wolf.lungeYaw = Math.atan2(aheadX - wolf.x, aheadZ - wolf.z);
       reach = Math.hypot(aheadX - wolf.x, aheadZ - wolf.z);
       max *= config.runBite.lungeScale;
@@ -1391,17 +1607,21 @@ export default class WolfBrain {
   }
 
   private bite(wolf: Wolf): boolean {
-    const inyo = this.senses;
+    const config = this.config;
+    const target = this.quarry;
     const rig = wolf.rig;
-    if (!rig || !inyo.isReachable || inyo.region !== wolf.region) return false;
+    if (!rig || !target.isReachable || target.region !== wolf.region)
+      return false;
     const head = rig.headForward;
     const muzzleX = wolf.x + Math.sin(wolf.agent.yaw) * head;
     const muzzleZ = wolf.z + Math.cos(wolf.agent.yaw) * head;
-    const reach = this.config.hitReach;
-    if ((muzzleX - inyo.x) ** 2 + (muzzleZ - inyo.z) ** 2 > reach * reach) {
+    const reach = config.hitReach + (wolf.isOnKiro ? config.kiroReach : 0);
+    if ((muzzleX - target.x) ** 2 + (muzzleZ - target.z) ** 2 > reach * reach) {
       return false;
     }
-    if (!this.target.takeHit(this.config.damage, wolf.x, wolf.z)) return false;
+    if (wolf.isOnKiro)
+      return this.companion?.takeHit(config.kiroDamage) ?? false;
+    if (!this.target.takeHit(config.damage, wolf.x, wolf.z)) return false;
     this.bites();
     return true;
   }
@@ -1440,10 +1660,10 @@ export default class WolfBrain {
   }
 
   private awaySpeed(wolf: Wolf, distance: number): number {
-    const inyo = this.senses;
+    const target = this.quarry;
     return (
-      (inyo.velocityX * (inyo.x - wolf.x) +
-        inyo.velocityZ * (inyo.z - wolf.z)) /
+      (target.velocityX * (target.x - wolf.x) +
+        target.velocityZ * (target.z - wolf.z)) /
       (distance || 1)
     );
   }
@@ -1466,99 +1686,11 @@ export default class WolfBrain {
     return duration > 0 ? duration : fallback;
   }
 
-  private faceTo(wolf: Wolf, yaw: number): void {
-    wolf.desiredSpeed = 0;
-    wolf.desiredYaw = yaw;
-    wolf.isFacing = true;
-  }
-
-  private goTo(
+  private apart(
     wolf: Wolf,
-    goalX: number,
-    goalZ: number,
-    speed: number,
-    delta: number,
-    avoidInyo = true,
-  ): number {
-    const path = wolf.path;
-    wolf.pathTime -= delta;
-    const moved =
-      (goalX - wolf.goalX) ** 2 + (goalZ - wolf.goalZ) ** 2 >
-      WolfBrain.GOAL_MOVED;
-    if (wolf.pathTime <= 0 || moved || wolf.pathIndex >= path.count) {
-      this.paths.findPath(wolf.x, wolf.z, goalX, goalZ, wolf.region, path);
-      wolf.pathIndex = 0;
-      wolf.pathTime = this.config.repath * THREE.MathUtils.randFloat(0.8, 1.2);
-      wolf.goalX = goalX;
-      wolf.goalZ = goalZ;
-      wolf.routeOk = path.reached;
-    }
-    if (path.count === 0) {
-      wolf.routeOk = false;
-      return 0;
-    }
-    const points = path.points;
-    while (wolf.pathIndex < path.count - 1) {
-      const i = wolf.pathIndex * 2;
-      const currentX = points[i] ?? 0;
-      const currentZ = points[i + 1] ?? 0;
-      const nextX = points[i + 2] ?? 0;
-      const nextZ = points[i + 3] ?? 0;
-      if (
-        (currentX - wolf.x) ** 2 + (currentZ - wolf.z) ** 2 <
-          WolfBrain.WAYPOINT_REACHED ||
-        ((this.frame + wolf.index) % WolfBrain.SKIP_EVERY === 0 &&
-          this.grid.lineOfSight(wolf.x, wolf.z, nextX, nextZ, wolf.region))
-      ) {
-        wolf.pathIndex++;
-      } else {
-        break;
-      }
-    }
-    const towardX = points[wolf.pathIndex * 2] ?? 0;
-    const towardZ = points[wolf.pathIndex * 2 + 1] ?? 0;
-    const endX = points[(path.count - 1) * 2] ?? 0;
-    const endZ = points[(path.count - 1) * 2 + 1] ?? 0;
-    const left = Math.hypot(endX - wolf.x, endZ - wolf.z);
-    const arriving =
-      left < WolfBrain.ARRIVE
-        ? speed * Math.max(0.35, left / WolfBrain.ARRIVE)
-        : speed;
-    this.steerTo(wolf, towardX, towardZ, arriving, avoidInyo);
-    return left;
-  }
-
-  private steerTo(
-    wolf: Wolf,
-    towardX: number,
-    towardZ: number,
-    speed: number,
-    avoidInyo = true,
+    other: { readonly x: number; readonly z: number },
+    gap: number,
   ): void {
-    const inyo = this.senses;
-    const avoid = this.avoid;
-    avoid.length = 0;
-    if (inyo.isPresent && avoidInyo && wolf.rig) {
-      this.avoidInyo.x = inyo.x;
-      this.avoidInyo.z = inyo.z;
-      this.avoidInyo.radius =
-        this.config.minGap * wolf.rig.sizeScale + this.config.avoidPadding;
-      avoid.push(this.avoidInyo);
-    }
-    wolf.agent.x = wolf.x;
-    wolf.agent.z = wolf.z;
-    wolf.desiredYaw = this.steering.steer(
-      wolf.agent,
-      towardX - wolf.x,
-      towardZ - wolf.z,
-      wolf.region,
-      Math.max(wolf.speed, speed * 0.6),
-      avoid.length > 0 ? avoid : null,
-    );
-    wolf.desiredSpeed = speed;
-  }
-
-  private apart(wolf: Wolf, other: Wolf, gap: number): void {
     const awayX = wolf.x - other.x;
     const awayZ = wolf.z - other.z;
     const squared = awayX * awayX + awayZ * awayZ;
@@ -1669,5 +1801,105 @@ export default class WolfBrain {
     ) {
       rig.play('Idle', { fade: 0.3 });
     }
+  }
+  private pickTarget(wolf: Wolf, delta: number, inyoDistance: number): void {
+    const config = this.config;
+    const inyo = this.senses;
+    const kiro = this.kiro;
+    const companion = this.companion;
+    wolf.targetTime += delta;
+    if (
+      !companion ||
+      !kiro.isPresent ||
+      !kiro.isReachable ||
+      kiro.region !== wolf.region
+    ) {
+      if (wolf.isOnKiro) this.retarget(wolf, false);
+      return;
+    }
+    const { state } = wolf.clock;
+    const busy =
+      state === WOLF_STATE.windup ||
+      state === WOLF_STATE.lunge ||
+      state === WOLF_STATE.recover ||
+      state === WOLF_STATE.backstep ||
+      state === WOLF_STATE.flinch;
+    if (busy || wolf.targetTime < config.retarget) return;
+    const { clamp } = THREE.MathUtils;
+    const near = WolfBrain.NEAR_SCORE;
+    const kiroDistance = Math.hypot(kiro.x - wolf.x, kiro.z - wolf.z);
+    const fighting = companion.fighting === wolf;
+    let kiroScore =
+      clamp(1 - kiroDistance / near, 0, 1) +
+      (wolf.kiroBitTime > 0 ? 1 : 0) +
+      (fighting ? 0.35 : 0);
+    if (!fighting) kiroScore *= 0.4;
+    if (
+      !fighting &&
+      wolf.pack.members.some(
+        (member) =>
+          member !== wolf &&
+          member.isShown &&
+          WolfBrain.isAlive(member.clock.state) &&
+          member.isOnKiro,
+      )
+    ) {
+      kiroScore *= config.pack.kiroShare;
+    }
+    const inyoOk = inyo.isReachable && inyo.region === wolf.region;
+    let inyoScore =
+      clamp(1 - inyoDistance / near, 0, 1) +
+      (wolf.angry > 0 ? 0.6 : 0) +
+      (inyoOk ? 0 : -1);
+    const behind =
+      -(inyo.facingX * (wolf.x - inyo.x) + inyo.facingZ * (wolf.z - inyo.z)) /
+      (inyoDistance || 1);
+    if (inyoOk && inyoDistance < 9 && behind > 0.35) inyoScore += 0.25;
+    const wantKiro = kiroScore > inyoScore + (wolf.isOnKiro ? -0.25 : 0.25);
+    if (wantKiro !== wolf.isOnKiro) this.retarget(wolf, wantKiro);
+  }
+
+  private retarget(wolf: Wolf, onKiro: boolean): void {
+    wolf.isOnKiro = onKiro;
+    wolf.targetTime = 0;
+    wolf.lostTime = 0;
+    const { state } = wolf.clock;
+    if (
+      state === WOLF_STATE.stalk ||
+      state === WOLF_STATE.circle ||
+      state === WOLF_STATE.rush
+    ) {
+      this.quarry = onKiro ? this.kiro : this.senses;
+      this.circle(wolf);
+    }
+  }
+
+  private pinned(wolf: Wolf, delta: number): void {
+    const config = this.config;
+    const kiro = this.kiro;
+    wolf.speed = 0;
+    wolf.desiredSpeed = 0;
+    wolf.pinTime -= delta;
+    wolf.timer = wolf.pinTime;
+    if (wolf.pinTime > 0) return;
+    wolf.pinTime = 0;
+    const companion = this.companion;
+    if (
+      companion &&
+      kiro.isPresent &&
+      Math.hypot(kiro.x - wolf.x, kiro.z - wolf.z) < WolfBrain.TEAR_FREE_REACH
+    ) {
+      companion.takeHit(config.kiroPin.breakBite);
+    }
+    wolf.kiroBitTime = WolfBrain.KIRO_BIT;
+    wolf.hasRetreated = true;
+    if (companion && kiro.isReachable) {
+      wolf.isOnKiro = true;
+      wolf.targetTime = 0;
+      wolf.lostTime = 0;
+      this.quarry = kiro;
+    }
+    wolf.rig?.play('Roar', { loop: false, fade: 0.1 });
+    this.circle(wolf);
   }
 }

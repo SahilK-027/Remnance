@@ -9,6 +9,7 @@ import type {
   CritterState,
   TurtleConfig,
 } from '../../../Types/beachCritters';
+import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
@@ -19,7 +20,9 @@ import CorpseDissolve from '../Animals/CorpseDissolve';
 import { standOff } from '../Animals/standOff';
 import type CritterMotion from './CritterMotion';
 
-export default class CritterKind implements Huntable, WarmUpTarget {
+export default class CritterKind
+  implements Huntable, WarmUpTarget, KiroPreySource
+{
   private static readonly FIELDS = {
     x: 0,
     z: 1,
@@ -43,6 +46,7 @@ export default class CritterKind implements Huntable, WarmUpTarget {
   private readonly dissolve: CorpseDissolve<Critter>;
   private readonly snowLift: () => number;
   private readonly bodyCentre: THREE.Vector3; // m in holder space
+  private readonly predator: { x: number; z: number; radius: number }; // Kiro on a hunt, radius 0 when none
 
   public readonly name: CritterKindName;
   public readonly config: CrabConfig | TurtleConfig;
@@ -69,6 +73,7 @@ export default class CritterKind implements Huntable, WarmUpTarget {
       headBones: setup.config.headBones,
       length: setup.config.size,
     });
+    this.predator = { x: 0, z: 0, radius: 0 };
     this.bodyCentre = new THREE.Vector3(
       0,
       this.rig.height * CritterKind.BODY_HEIGHT,
@@ -320,6 +325,67 @@ export default class CritterKind implements Huntable, WarmUpTarget {
     return 1;
   }
 
+  public liveNear(x: number, z: number, radius: number, out: KiroPrey[]): void {
+    const squared = radius * radius;
+    for (const critter of this.critters) {
+      if (!critter.isActive || critter.clock.state > CRITTER_STATE.flee)
+        continue;
+      if ((critter.x - x) ** 2 + (critter.z - z) ** 2 < squared)
+        out.push(critter);
+    }
+  }
+
+  public isLive(prey: KiroPrey): boolean {
+    const critter = this.critters[prey.index];
+    return (
+      !!critter && critter.isActive && critter.clock.state <= CRITTER_STATE.hide
+    );
+  }
+
+  public killBy(prey: KiroPrey): void {
+    this.kill(prey.index);
+  }
+
+  public isCorpse(prey: KiroPrey): boolean {
+    const state = this.critters[prey.index]?.clock.state;
+    return state === CRITTER_STATE.dying || state === CRITTER_STATE.dead;
+  }
+
+  public carryTo(
+    prey: KiroPrey,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+  ): void {
+    const critter = this.critters[prey.index];
+    if (!critter) return;
+    critter.x = x;
+    critter.y = y;
+    critter.z = z;
+    critter.yaw = yaw;
+    critter.sink = 0;
+    this.place(critter);
+  }
+
+  public dropHere(prey: KiroPrey): void {
+    const critter = this.critters[prey.index];
+    if (!critter) return;
+    critter.y = this.heightField.getHeight(critter.x, critter.z);
+    critter.sink = 0;
+    this.place(critter);
+  }
+
+  public setPredator(x: number, z: number, radius: number): void {
+    this.predator.x = x;
+    this.predator.z = z;
+    this.predator.radius = radius;
+  }
+
+  public clearPredator(): void {
+    this.predator.radius = 0;
+  }
+
   public destroy(): void {
     this.dissolve.destroy();
     for (const critter of this.critters) {
@@ -331,16 +397,21 @@ export default class CritterKind implements Huntable, WarmUpTarget {
   }
 
   private step(critter: Critter, delta: number, feet: THREE.Vector3): boolean {
-    const { config } = this;
+    const { config, predator } = this;
+    let fromX = feet.x;
+    let fromZ = feet.z;
+    let fear = this.fearRadius;
+    if (
+      predator.radius > 0 &&
+      (predator.x - critter.x) ** 2 + (predator.z - critter.z) ** 2 <
+        (feet.x - critter.x) ** 2 + (feet.z - critter.z) ** 2
+    ) {
+      fromX = predator.x;
+      fromZ = predator.z;
+      fear = Math.max(fear, predator.radius);
+    }
     if ('fleeTime' in config) {
-      return this.motion.stepCrab(
-        critter,
-        delta,
-        feet.x,
-        feet.z,
-        this.fearRadius,
-        config,
-      );
+      return this.motion.stepCrab(critter, delta, fromX, fromZ, fear, config);
     }
     return this.motion.stepTurtle(
       critter,

@@ -41,6 +41,7 @@ export interface WolfPackConfig {
   readonly matesGap: number; // m packmates never stand inside
   readonly flee: number; // chance the rest run home once half the pack is down
   readonly guardFlee: number; // the same for a shrine guard pack
+  readonly kiroShare: number; // times a wolf's pull to Kiro while a packmate is already on him
 }
 
 export interface WildWolvesConfig {
@@ -125,6 +126,16 @@ export interface WildWolvesConfig {
   readonly lungeMax: number; // m covered by the lunge
   readonly hitReach: number; // m from the muzzle to Inyo at the end of the lunge
   readonly damage: number; // hearts per bite
+  readonly kiroDamage: number; // Kiro's hp per bite
+  readonly kiroReach: number; // m added to the bite reach on Kiro, a wolf is a longer mark
+  readonly kiroGap: number; // m a wild wolf keeps out of Kiro, times its size
+  readonly kiroBites: number; // Kiro's bites that pin it
+  readonly kiroPin: {
+    readonly time: number; // s held down
+    readonly breakBite: number; // Kiro's hp lost when it tears free
+    readonly struggle: number; // Flinch time scale while held
+  };
+  readonly retarget: number; // s it sticks with Inyo or Kiro before it may turn on the other
   readonly backStep: number; // m
   readonly backStepTime: number; // s the backstep travels over
   readonly minGap: number; // m it keeps out of Inyo
@@ -233,6 +244,28 @@ export interface WolfBodyHit {
   bone: number; // skeleton index carrying most of the hit triangle's weight
 }
 
+export interface WolfPose {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly roll: number;
+  readonly lift: number;
+  readonly sizeScale: number;
+  readonly coat: WolfCoat;
+}
+
+export interface WolfDownedSave {
+  readonly index: number;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly coat: WolfCoat;
+  readonly size: number; // times the template length
+  readonly at: number; // game hour it went down
+}
+
 export interface WolfPack {
   readonly index: number;
   region: number;
@@ -243,6 +276,7 @@ export interface WolfPack {
   isHunting: boolean;
   startCount: number; // living members when the hunt began
   attacker: Wolf | null; // holds the token to attack Inyo
+  kiroAttacker: Wolf | null; // holds the token to attack Kiro
   attackGap: number; // s before the next may attack
   isBroken: boolean; // half the pack went down this hunt
 }
@@ -344,9 +378,33 @@ export interface Wolf {
   isSpawnHeld: boolean; // empty until Inyo walks off her start
   pool: BloodPool | null; // under the body
   downedAt: number; // game hour it went down, the tameable one
+  isOnKiro: boolean; // fighting Kiro, not Inyo
+  targetTime: number; // s on the current target
+  kiroHits: number; // Kiro's bites taken, the last one pins it
+  pinTime: number; // s left held down by Kiro
+  kiroBitTime: number; // s since Kiro last hurt it, while above 0
 }
 
-export interface WolfSenses {
+export interface WolfInit {
+  readonly index: number;
+  readonly pack: WolfPack;
+  readonly mate: number;
+  readonly isExtra: boolean;
+  readonly region: number;
+  readonly x: number; // m, also its home
+  readonly z: number;
+  readonly yaw: number;
+  readonly side: number;
+  readonly bold: number;
+  readonly sly: number;
+  readonly flank: number;
+  readonly circleDirection: number;
+  readonly shoreSide: number;
+  readonly hunger: number;
+  readonly rig: WolfRig | null;
+}
+
+export interface WolfQuarry {
   x: number;
   y: number;
   z: number;
@@ -361,6 +419,9 @@ export interface WolfSenses {
   facingSlow: number; // rad, eased copy for planning
   facingX: number;
   facingZ: number;
+}
+
+export interface WolfSenses extends WolfQuarry {
   previousX: number;
   previousZ: number;
   night: number; // 0 by day to 1 at night
@@ -408,7 +469,7 @@ export interface WolvesSetup {
   readonly navGrid: NavGrid;
   readonly placement: PlacementSet;
   readonly model: GLTF;
-  readonly lieClips: GLTF; // LieDown and LieLoop for the downed tameable wolf
+  readonly kiroClips: GLTF; // lying, getting up, howl and warp clips
   readonly brown: THREE.Texture;
   readonly grey: THREE.Texture;
   readonly target: WolfTarget;
@@ -423,6 +484,17 @@ export interface WolvesSetup {
   readonly sunset: number; // h
   readonly isAiming: () => boolean;
   readonly pawSink: WolfPawSink;
+  readonly isKiroTamed: boolean;
+  readonly kiroCoat: WolfCoat | null;
+  readonly downed: WolfDownedSave | null; // the tameable wolf lying where it fell
+}
+
+export interface WolfCompanion {
+  readonly body: Wolf; // moved by the same body code as the wild wolves
+  readonly isOut: boolean;
+  readonly isTargetable: boolean; // on his feet, not warping or worn out
+  readonly fighting: Wolf | null;
+  takeHit(damage: number): boolean;
 }
 
 export interface WolvesEvents {

@@ -3,6 +3,7 @@ import { BLOOD } from '../../../Config/blood';
 import { RABBIT_STATE, RABBITS } from '../../../Config/rabbits';
 import type { Huntable, HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
+import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
 import type {
   Rabbit,
   RabbitEvents,
@@ -23,7 +24,9 @@ import PlayerFear from '../Animals/PlayerFear';
 import { standOff } from '../Animals/standOff';
 import RabbitBehaviour from './RabbitBehaviour';
 
-export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
+export default class Rabbits
+  implements Huntable, WarmUpTarget, WolfPreySource, KiroPreySource
+{
   private static readonly GROUP_FIELDS = { x: 0, z: 1, region: 2 };
   private static readonly RABBIT_FIELDS = {
     x: 0,
@@ -51,6 +54,7 @@ export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
   private readonly rabbits: Rabbit[];
   private readonly groups: RabbitGroup[];
   private readonly dead: Set<Rabbit>; // dying, dead or gone, ticked while hidden too
+  private readonly unbled: Set<Rabbit>; // carried off by Kiro, the pool comes where he puts it down
   private readonly cooldownUntil: Map<number, number>; // rabbit → epoch ms it respawns
   private readonly fear: PlayerFear;
   private readonly predator: { x: number; z: number; radius: number }; // a hunting wolf, radius 0 when none
@@ -89,6 +93,7 @@ export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
     this.groups = [];
     this.rabbits = [];
     this.dead = new Set();
+    this.unbled = new Set();
     this.cooldownUntil = new Map();
     this.fear = new PlayerFear();
     this.predator = { x: 0, z: 0, radius: 0 };
@@ -292,7 +297,7 @@ export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
     this.restPose(rabbit);
     rabbit.group.alarm = RABBITS.alarmTime * 2;
     this.dead.add(rabbit);
-    this.bleed(rabbit);
+    if (!this.unbled.has(rabbit)) this.bleed(rabbit);
     this.setCooldown(
       rabbit,
       RABBITS.deathTime + RABBITS.corpseTime + RABBITS.respawnTime,
@@ -333,8 +338,55 @@ export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
     return this.rabbits[prey.index]?.clock.state === RABBIT_STATE.flee;
   }
 
-  public killBy(prey: WolfPrey): void {
+  public killBy(prey: WolfPrey, isCarried = false): void {
+    const rabbit = this.rabbits[prey.index];
+    if (!rabbit) return;
+    if (isCarried) this.unbled.add(rabbit);
     this.kill(prey.index);
+  }
+
+  public liveNear(x: number, z: number, radius: number, out: KiroPrey[]): void {
+    const squared = radius * radius;
+    for (const group of this.groups) {
+      if (!group.isActive) continue;
+      for (const rabbit of group.members) {
+        if (rabbit.clock.state > RABBIT_STATE.flee) continue;
+        if ((rabbit.x - x) ** 2 + (rabbit.z - z) ** 2 < squared)
+          out.push(rabbit);
+      }
+    }
+  }
+
+  public isCorpse(prey: KiroPrey): boolean {
+    const state = this.rabbits[prey.index]?.clock.state;
+    return state === RABBIT_STATE.dying || state === RABBIT_STATE.dead;
+  }
+
+  public carryTo(
+    prey: KiroPrey,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+  ): void {
+    const rabbit = this.rabbits[prey.index];
+    if (!rabbit) return;
+    rabbit.x = x;
+    rabbit.z = z;
+    rabbit.y = y;
+    rabbit.restY = y;
+    rabbit.restPitch = 0;
+    rabbit.yaw = yaw;
+    this.place(rabbit);
+  }
+
+  public dropHere(prey: KiroPrey): void {
+    const rabbit = this.rabbits[prey.index];
+    if (!rabbit) return;
+    rabbit.y = this.heightField.getHeight(rabbit.x, rabbit.z);
+    this.restPose(rabbit);
+    this.place(rabbit);
+    if (this.unbled.delete(rabbit)) this.bleed(rabbit);
   }
 
   public consume(prey: WolfPrey): void {
@@ -490,6 +542,7 @@ export default class Rabbits implements Huntable, WarmUpTarget, WolfPreySource {
   }
 
   private hide(rabbit: Rabbit): void {
+    this.unbled.delete(rabbit);
     enterState(rabbit.clock, RABBIT_STATE.gone);
     rabbit.timer = RABBITS.respawnTime;
     showBody(this.root, rabbit.holder, false);

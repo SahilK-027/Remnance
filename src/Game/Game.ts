@@ -22,6 +22,7 @@ import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
+import Kiro from './Entities/Kiro/Kiro';
 import Koi from './Entities/Koi/Koi';
 import Player from './Entities/Player/Player';
 import Pronghorns from './Entities/Pronghorns/Pronghorns';
@@ -62,6 +63,7 @@ export default class Game {
   private rabbits: Rabbits | null;
   private pronghorns: Pronghorns | null;
   private wolves: WildWolves | null;
+  private kiro: Kiro | null;
   private bats: Bats | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
@@ -105,6 +107,7 @@ export default class Game {
     this.rabbits = null;
     this.pronghorns = null;
     this.wolves = null;
+    this.kiro = null;
     this.bats = null;
     this.beachCritters = null;
     this.blood = null;
@@ -142,6 +145,7 @@ export default class Game {
     this.koi?.destroy();
     this.rabbits?.destroy();
     this.pronghorns?.destroy();
+    this.kiro?.destroy();
     this.wolves?.destroy();
     this.bats?.destroy();
     this.beachCritters?.destroy();
@@ -187,6 +191,7 @@ export default class Game {
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
       !this.bees?.tryPickUp() &&
+      !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
       !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
@@ -198,6 +203,10 @@ export default class Game {
       this.boat?.interact();
     }
     if (this.input.wasPressed('glide')) this.glider?.toggle();
+    if (this.input.wasPressed('finish') && this.player)
+      this.kiro?.tryFinish(this.player.position);
+    if (this.input.wasPressed('hunt') && this.archery?.isActive)
+      this.kiro?.sendHunt();
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
@@ -228,6 +237,7 @@ export default class Game {
     this.camera.update(delta, focus, this.world.heightField);
     this.aim();
     this.wolves?.update(delta);
+    this.kiro?.update(delta);
     this.world.update(focus, this.camera.instance, delta);
     if (this.player) {
       this.world.trackFeet(
@@ -309,6 +319,7 @@ export default class Game {
   private handToSave(): void {
     this.save.set('time', this.world.timeSnapshot());
     if (this.boat) this.save.set('boat', this.boat.snapshot);
+    if (this.kiro) this.save.set('kiro', this.kiro.saveState);
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
       ...this.rabbits?.cooldowns,
@@ -368,6 +379,14 @@ export default class Game {
           this.rabbits,
         );
         this.beachCritters = this.createBeachCritters(this.archery);
+        this.kiro = this.createKiro(
+          this.player,
+          this.archery,
+          this.wolves,
+          this.rabbits,
+          this.pronghorns,
+          this.beachCritters,
+        );
         this.bats = this.createBats(this.player, this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
@@ -375,6 +394,7 @@ export default class Game {
           ...this.rabbits.bodies,
           ...this.pronghorns.bodies,
           ...this.wolves.bodies,
+          ...this.kiro.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
           ...this.bats.bodies,
         ]);
@@ -390,6 +410,7 @@ export default class Game {
           rabbits: this.rabbits,
           pronghorns: this.pronghorns,
           wolves: this.wolves,
+          kiro: this.kiro,
           beachCritters: this.beachCritters,
           bats: this.bats,
           blood: this.blood,
@@ -411,6 +432,7 @@ export default class Game {
           ...(this.rabbits ? [this.rabbits] : []),
           ...(this.pronghorns ? [this.pronghorns] : []),
           ...(this.wolves ? [this.wolves] : []),
+          ...(this.kiro ? [this.kiro] : []),
           ...(this.beachCritters?.kinds ?? []),
           ...(this.bats ? [this.bats] : []),
         ],
@@ -618,13 +640,17 @@ export default class Game {
       throw new Error('Wolves need the loaded terrain');
 
     const pawRadius = WOLVES.paws.radius;
+    const kiroSave = this.save.get('kiro');
     const wolves = new WildWolves({
       scene: this.world.scene,
       heightField,
       navGrid,
       placement: parsePlacement(this.assets.get('wolfPlacement')),
       model: this.assets.get('wolfModel'),
-      lieClips: this.assets.get('wolfLieClips'),
+      kiroClips: this.assets.get('wolfKiroClips'),
+      isKiroTamed: !!kiroSave?.isTamed,
+      kiroCoat: kiroSave?.coat ?? null,
+      downed: kiroSave?.downed ?? null,
       brown: this.assets.get('wolfBrownTexture'),
       grey: this.assets.get('wolfGreyTexture'),
       target: player,
@@ -673,6 +699,41 @@ export default class Game {
     });
     archery.addHuntable(wolves);
     return wolves;
+  }
+
+  private createKiro(
+    player: Player,
+    archery: Archery,
+    wolves: WildWolves,
+    rabbits: Rabbits,
+    pronghorns: Pronghorns,
+    beachCritters: BeachCritters,
+  ): Kiro {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid)
+      throw new Error('Kiro needs the loaded terrain');
+
+    return new Kiro({
+      scene: this.world.scene,
+      heightField,
+      navGrid,
+      wolves,
+      brain: wolves.brain,
+      target: player,
+      band: this.assets.get('kiroBandModel'),
+      bandTexture: this.assets.get('kiroBandTexture'),
+      ringTexture: this.assets.get('kiroHuntRingTexture'),
+      camera: this.camera.instance,
+      prey: [
+        ['rabbit', rabbits],
+        ...beachCritters.kinds.map((kind) => [kind.name, kind] as const),
+        ['pronghorn', pronghorns],
+      ],
+      isBowOut: () => archery.isActive,
+      isAiming: () => archery.isAiming,
+      pixelHeight: () => this.viewport.height * this.viewport.dpr,
+      save: this.save.get('kiro'),
+    });
   }
 
   private createBeachCritters(archery: Archery): BeachCritters {
@@ -752,6 +813,7 @@ export default class Game {
       this.rabbits &&
       this.pronghorns &&
       this.wolves &&
+      this.kiro &&
       this.beachCritters &&
       this.bats &&
       this.blood
@@ -767,6 +829,7 @@ export default class Game {
         rabbits: this.rabbits,
         pronghorns: this.pronghorns,
         wolves: this.wolves,
+        kiro: this.kiro,
         beachCritters: this.beachCritters,
         bats: this.bats,
         blood: this.blood,

@@ -12,6 +12,7 @@ import type Bats from '../Game/Entities/Bats/Bats';
 import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
 import type Blood from '../Game/Entities/Blood/Blood';
+import type Kiro from '../Game/Entities/Kiro/Kiro';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type Player from '../Game/Entities/Player/Player';
 import type Pronghorns from '../Game/Entities/Pronghorns/Pronghorns';
@@ -52,6 +53,7 @@ export interface PlayerDebugTargets {
   rabbits: Rabbits;
   pronghorns: Pronghorns;
   wolves: WildWolves;
+  kiro: Kiro;
   beachCritters: BeachCritters;
   bats: Bats;
   blood: Blood;

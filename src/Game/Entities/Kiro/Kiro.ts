@@ -1,0 +1,616 @@
+import * as THREE from 'three';
+import { KIRO } from '../../../Config/kiro';
+import { NAVIGATION } from '../../../Config/navigation';
+import { WOLF_STATE } from '../../../Config/wolves';
+import type {
+  KiroEvents,
+  KiroOrder,
+  KiroSave,
+  KiroSetup,
+} from '../../../Types/kiro';
+import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
+import type {
+  Wolf,
+  WolfCoat,
+  WolfCompanion,
+  WolfSenses,
+  WolfTarget,
+} from '../../../Types/wolves';
+import EventEmitter from '../../Core/EventEmitter';
+import { enterState } from '../../Sim/Behaviour/stateMachine';
+import type NavGrid from '../../Sim/Navigation/NavGrid';
+import type HeightField from '../../World/Terrain/HeightField';
+import type WildWolves from '../Wolves/WildWolves';
+import type WolfRig from '../Wolves/WolfRig';
+import HuntRing from './HuntRing';
+import KiroCross from './KiroCross';
+import KiroDefence from './KiroDefence';
+import KiroFollow from './KiroFollow';
+import KiroHunter from './KiroHunter';
+import KiroIdle from './KiroIdle';
+import KiroMotion from './KiroMotion';
+import KiroWarp from './KiroWarp';
+
+export default class Kiro implements WolfCompanion, WarmUpTarget {
+  private static readonly OTHER_REGION = 4; // m apart before another region needs a crossing or a warp
+  private static readonly FAR_IMPATIENT = 0.4; // s beyond teleportFar when he is getting nowhere
+  private static readonly TRYING_FROM = 8; // m from her his getting nowhere counts as lost
+  private static readonly WORN_LIE_SPEED = 1.6; // LieDown time scale when worn out
+  private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
+  private static readonly WARP_WIDE = 20; // m round her, the last try
+  private static readonly SEEN_LIFT = 0.5; // m over his feet the on-screen test looks at
+  private static readonly SEEN_EDGE = 1.1; // NDC past the screen edge still counted as seen
+
+  private readonly heightField: HeightField;
+  private readonly grid: NavGrid;
+  private readonly wolves: WildWolves;
+  private readonly target: WolfTarget;
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly root: THREE.Group;
+  private readonly rig: WolfRig;
+  private readonly motion: KiroMotion;
+  private readonly warp: KiroWarp;
+  private readonly ring: HuntRing;
+  private readonly defence: KiroDefence;
+  private readonly hunter: KiroHunter;
+  private readonly idle: KiroIdle;
+  private readonly following: KiroFollow;
+  private readonly crossing: KiroCross;
+  private readonly isBowOut: () => boolean;
+  private readonly isAiming: () => boolean;
+  private readonly point: { x: number; z: number };
+  private readonly seen: THREE.Vector3;
+  private readonly cameraPosition: THREE.Vector3;
+  private clock: number; // s since he was made
+  private hp: number;
+  private wornTime: number; // s left worn out
+  private immuneUntil: number; // clock s
+  private hurtAt: number; // clock s
+  private regenTime: number; // s toward the next hp
+  private lostTime: number; // s getting nowhere
+  private crossTime: number; // s she has been in another region
+  private farTime: number; // s beyond teleportFar
+  private leashTime: number; // s beyond the leash out of sight
+  private sizeFrom: number;
+  private sizeShare: number; // 0 to 1 through the size ease
+  private sizeDuration: number; // s
+  private wasInBoat: boolean;
+  private wasGliding: boolean;
+  private isAppearDue: boolean;
+  private hasWaitedOnShore: boolean;
+
+  public readonly body: Wolf;
+  public readonly events: EventEmitter<KiroEvents>;
+  public isTamed: boolean;
+  public coat: WolfCoat;
+
+  public constructor(setup: KiroSetup) {
+    this.heightField = setup.heightField;
+    this.grid = setup.navGrid;
+    this.wolves = setup.wolves;
+    this.target = setup.target;
+    this.camera = setup.camera;
+    this.isBowOut = setup.isBowOut;
+    this.isAiming = setup.isAiming;
+    this.events = new EventEmitter();
+    this.root = new THREE.Group();
+    this.root.name = 'Kiro';
+    setup.scene.add(this.root);
+
+    const save = setup.save;
+    this.isTamed = !!save?.isTamed;
+    this.coat = save?.coat ?? 'brown';
+    this.rig = this.wolves.createKiroRig(this.coat);
+    this.rig.attachBand(
+      setup.band.scene,
+      setup.bandTexture,
+      KIRO.band.roughness,
+    );
+    const feet = this.target.position;
+    const x = this.isTamed && save ? save.x : feet.x;
+    const z = this.isTamed && save ? save.z : feet.z;
+    this.body = this.wolves.createKiroBody(this.rig, x, z, save?.yaw ?? 0);
+    this.motion = new KiroMotion(
+      this.body,
+      this.rig,
+      setup.brain,
+      this.grid,
+      this.heightField,
+    );
+    this.warp = new KiroWarp(this.root, this.camera, setup.pixelHeight);
+    this.ring = new HuntRing(
+      this.root,
+      setup.ringTexture,
+      this.camera,
+      KIRO.hunt.ringSize,
+    );
+    this.defence = new KiroDefence(
+      this.motion,
+      this.wolves,
+      this.target,
+      this.events,
+    );
+    this.hunter = new KiroHunter(
+      this.motion,
+      this.ring,
+      this.events,
+      this.camera,
+      setup.prey,
+    );
+    const rabbits = setup.prey.find(([kind]) => kind === 'rabbit')?.[1];
+    this.idle = new KiroIdle(this.motion, this.target, rabbits ?? null);
+    this.following = new KiroFollow(this.motion, this.idle);
+    this.crossing = new KiroCross(this.motion, this.heightField);
+    this.point = { x: 0, z: 0 };
+    this.seen = new THREE.Vector3();
+    this.cameraPosition = new THREE.Vector3();
+    this.clock = 0;
+    this.hp = KIRO.hp;
+    this.wornTime = 0;
+    this.immuneUntil = 0;
+    this.hurtAt = -Infinity;
+    this.regenTime = 0;
+    this.lostTime = 0;
+    this.crossTime = 0;
+    this.farTime = 0;
+    this.leashTime = 0;
+    this.sizeFrom = 1;
+    this.sizeShare = 1;
+    this.sizeDuration = 0;
+    this.wasInBoat = false;
+    this.wasGliding = false;
+    this.isAppearDue = this.isTamed;
+    this.hasWaitedOnShore = !!save?.hasWaitedOnShore;
+
+    if (this.isTamed) this.join();
+    this.motion.applyTransform(1);
+  }
+
+  public get isOut(): boolean {
+    return this.isTamed;
+  }
+
+  public get isTargetable(): boolean {
+    return this.isTamed && !this.warp.isActive && this.wornTime <= 0;
+  }
+
+  public get fighting(): Wolf | null {
+    return this.defence.fight?.wolf ?? null;
+  }
+
+  public get health(): number {
+    return this.hp;
+  }
+
+  public get saveState(): KiroSave {
+    return {
+      isTamed: this.isTamed,
+      coat: this.isTamed ? this.coat : null,
+      x: this.body.x,
+      z: this.body.z,
+      yaw: this.body.agent.yaw,
+      hasWaitedOnShore: this.hasWaitedOnShore,
+      downed: this.wolves.downedSave,
+    };
+  }
+
+  public get bodies(): readonly THREE.Object3D[] {
+    return [this.rig.holder];
+  }
+
+  public tryInteract(feet: THREE.Vector3): boolean {
+    if (this.isTamed) return this.feed(feet);
+    if (!this.nearDowned(feet)) return false;
+    this.tame();
+    return true;
+  }
+
+  public tryFinish(feet: THREE.Vector3): boolean {
+    const wolf = this.nearDowned(feet);
+    if (!wolf || this.isTamed) return false;
+    this.wolves.finish(wolf);
+    this.events.emit('finished');
+    return true;
+  }
+
+  public answer(order: KiroOrder): void {
+    if (this.isTamed && this.wornTime <= 0) this.defence.answer(order);
+  }
+
+  public sendHunt(): boolean {
+    return this.isTamed && this.hunter.send();
+  }
+
+  public teleport(): boolean {
+    return this.isTamed && this.withBeach(() => this.startWarp());
+  }
+
+  public takeHit(damage: number): boolean {
+    if (!this.isTargetable || this.clock < this.immuneUntil) return false;
+    this.immuneUntil = this.clock + KIRO.hitImmune;
+    this.hp = Math.max(0, this.hp - damage);
+    this.hurtAt = this.clock;
+    this.regenTime = 0;
+    this.events.emit('health', this.hp);
+    if (this.hp <= 0) {
+      this.wearOut();
+      return true;
+    }
+    const duration =
+      this.rig.play('Flinch', { loop: false, fade: 0.08, restart: true }) ||
+      0.5;
+    if (!this.defence.hurt(duration)) this.motion.clipTime = duration;
+    this.body.speed *= 0.3;
+    return true;
+  }
+
+  public update(delta: number): void {
+    if (!this.isTamed) {
+      this.ring.hide();
+      return;
+    }
+    this.withBeach(() => {
+      this.step(delta);
+    });
+  }
+
+  public info(): Record<string, unknown> {
+    const motion = this.motion;
+    const inyo = this.wolves.inyo;
+    const fight = this.defence.fight;
+    return {
+      tamed: this.isTamed,
+      coat: this.coat,
+      clip: this.rig.currentName,
+      hp: this.hp,
+      worn: Number(this.wornTime.toFixed(1)),
+      watching: this.defence.threat?.index ?? null,
+      fight: fight ? `${fight.step}${fight.isGuard ? ' (guard)' : ''}` : null,
+      order: this.defence.orderName,
+      hunt: this.hunter.label,
+      errand: this.idle.errand?.kind ?? null,
+      state: motion.isResting
+        ? 'rest'
+        : this.warp.phase
+          ? `warp:${this.warp.phase}`
+          : motion.isMoving
+            ? 'follow'
+            : 'idle',
+      speed: Number(this.body.speed.toFixed(2)),
+      distance: Number(motion.distanceTo(inyo.x, inyo.z).toFixed(1)),
+      route: this.body.routeOk,
+    };
+  }
+
+  public setWarmUp(stage: WarmUpStage): void {
+    const on = stage !== 'off';
+    const holder = this.rig.holder;
+    if (!this.isTamed) {
+      if (on && !holder.parent) this.root.add(holder);
+      else if (!on) holder.removeFromParent();
+    }
+    if (!this.warp.isActive)
+      this.rig.uniforms.uCutOn.value = stage === 'dissolve' ? 1 : 0;
+    this.warp.setWarmUp(on);
+    if (on)
+      this.ring.show(holder.position.x, holder.position.y, holder.position.z);
+    else this.ring.hide();
+  }
+
+  public destroy(): void {
+    this.hunter.end();
+    this.warp.destroy();
+    this.ring.destroy();
+    this.rig.destroy();
+    this.wolves.setCompanion(null);
+    this.root.removeFromParent();
+  }
+
+  private withBeach<Result>(run: () => Result): Result {
+    const grid = this.grid;
+    const mask = grid.regionMask;
+    grid.regionMask = NAVIGATION.companionAllowed;
+    try {
+      return run();
+    } finally {
+      grid.regionMask = mask;
+    }
+  }
+
+  private join(): void {
+    const wolves = this.wolves;
+    wolves.isKiroTamed = true;
+    wolves.kiroCoat = this.coat;
+    wolves.recoat();
+    wolves.setCompanion(this);
+    this.root.add(this.rig.holder);
+  }
+
+  private nearDowned(feet: THREE.Vector3): Wolf | null {
+    const wolf = this.wolves.tameable;
+    if (wolf?.clock.state !== WOLF_STATE.downed) return null;
+    const far =
+      (wolf.x - feet.x) ** 2 + (wolf.z - feet.z) ** 2 > KIRO.tameRadius ** 2 ||
+      Math.abs(wolf.y - feet.y) > KIRO.tameHeight;
+    return far ? null : wolf;
+  }
+
+  private tame(): void {
+    const pose = this.wolves.adoptTamed();
+    if (!pose) return;
+    const body = this.body;
+    const rig = this.rig;
+    this.coat = pose.coat;
+    rig.setCoat(this.wolves.coatTexture(pose.coat));
+    rig.setSize(pose.sizeScale);
+    this.motion.placeAt(pose.x, pose.y, pose.z, pose.yaw);
+    body.pitch = pose.pitch;
+    body.roll = pose.roll;
+    body.lift = pose.lift;
+    rig.uniforms.uCutOn.value = 0;
+    rig.play('LieLoop', { fade: 0 });
+    this.isTamed = true;
+    this.isAppearDue = false;
+    this.hp = KIRO.hp;
+    this.join();
+    const duration = rig.play('GetUp', { loop: false, fade: 0.25 }) || 1;
+    this.motion.standTime = duration;
+    this.motion.idleTime = 0;
+    this.sizeFrom = rig.sizeScale;
+    this.sizeShare = 0;
+    this.sizeDuration = duration;
+    this.events.emit('tamed');
+  }
+
+  private feed(feet: THREE.Vector3): boolean {
+    if (this.wornTime <= 0) return false;
+    if (this.motion.distanceTo(feet.x, feet.z) > KIRO.tameRadius) return false;
+    this.wornTime = 0;
+    this.recover();
+    this.events.emit('fed');
+    return true;
+  }
+
+  private recover(): void {
+    this.hp = KIRO.hp;
+    this.regenTime = 0;
+    this.events.emit('health', this.hp);
+    this.motion.isResting = true;
+    this.motion.getUp();
+  }
+
+  private wearOut(): void {
+    this.defence.drop();
+    this.idle.errand = null;
+    this.wornTime = KIRO.wornTime;
+    this.motion.lieDown(Kiro.WORN_LIE_SPEED);
+    this.events.emit('worn');
+  }
+
+  private tickWorn(delta: number): void {
+    const motion = this.motion;
+    this.wornTime -= delta;
+    this.body.desiredSpeed = 0;
+    this.body.speed = 0;
+    if (motion.clipTime > 0 && (motion.clipTime -= delta) <= 0)
+      this.rig.play('LieLoop', { fade: 0.35 });
+    if (this.wornTime > 0) return;
+    this.wornTime = 0;
+    this.recover();
+  }
+
+  private regenerate(delta: number): void {
+    if (
+      this.defence.fight ||
+      this.wornTime > 0 ||
+      this.hp >= KIRO.hp ||
+      this.clock - this.hurtAt <= KIRO.regenDelay
+    )
+      return;
+    this.regenTime += delta;
+    if (this.regenTime < KIRO.regenEvery) return;
+    this.regenTime = 0;
+    this.hp++;
+    this.events.emit('health', this.hp);
+  }
+
+  private growSize(delta: number): void {
+    if (this.sizeShare >= 1) return;
+    this.sizeShare = Math.min(
+      1,
+      this.sizeShare + delta / Math.max(0.01, this.sizeDuration),
+    );
+    const eased = THREE.MathUtils.smoothstep(this.sizeShare, 0, 1);
+    this.rig.setSize(this.sizeFrom + (1 - this.sizeFrom) * eased);
+  }
+
+  private step(delta: number): void {
+    const motion = this.motion;
+    const defence = this.defence;
+    const hunter = this.hunter;
+    const inyo = this.wolves.inyo;
+    const target = this.target;
+    this.clock += delta;
+    motion.look = 0;
+    this.growSize(delta);
+
+    const isBusy = this.warp.isActive || this.wornTime > 0;
+    defence.sense(inyo, delta, !isBusy);
+    const threat = defence.threat;
+    this.idle.beginFrame(threat, delta);
+    if (
+      hunter.hunt &&
+      (threat ||
+        isBusy ||
+        target.isInBoat ||
+        target.isGliding ||
+        target.isSwimming ||
+        inyo.isDowned ||
+        !inyo.isPresent)
+    )
+      hunter.end();
+    const isFree =
+      this.isBowOut() &&
+      !isBusy &&
+      !defence.fight &&
+      !threat &&
+      !defence.isAsking &&
+      motion.standTime <= 0;
+    hunter.scan(inyo, delta, isFree, this.isAiming());
+    this.regenerate(delta);
+    if (target.isGliding) this.wasGliding = true;
+
+    if (this.warp.isActive) {
+      if (this.warp.update(delta, this.rig, this.body)) this.arrive();
+    } else if (this.wornTime > 0) {
+      this.tickWorn(delta);
+    } else if (motion.standTime > 0) {
+      motion.tickStand(delta);
+    } else if (this.crossing.isActive) {
+      this.crossing.update(delta);
+      this.crossTime = 0;
+      this.lostTime = 0;
+    } else if (!this.tryWarp(inyo, delta)) {
+      this.act(inyo, delta);
+    }
+    this.idle.endFrame();
+    defence.glance(inyo);
+
+    motion.applyTransform(delta);
+    this.warp.updateSparks(delta, this.rig, this.body);
+    this.rig.update(delta, motion.look);
+    hunter.showRing(this.isBowOut());
+  }
+
+  private tryWarp(inyo: Readonly<WolfSenses>, delta: number): boolean {
+    if (this.defence.fight || this.hunter.hunt || !inyo.isReachable)
+      return false;
+    const distance = this.motion.distanceTo(inyo.x, inyo.z);
+    const wanted =
+      this.isAppearDue ||
+      (this.wasGliding && distance > KIRO.leash) ||
+      this.needsWarp(inyo, distance, delta);
+    this.wasGliding = false;
+    if (!wanted || !this.startWarp()) return false;
+    this.isAppearDue = false;
+    return true;
+  }
+
+  private act(inyo: Readonly<WolfSenses>, delta: number): void {
+    const target = this.target;
+    const threat = this.defence.threat;
+    if (target.isInBoat && !this.wasInBoat && !this.hasWaitedOnShore) {
+      this.hasWaitedOnShore = true;
+      this.events.emit('waitsOnShore');
+    }
+    this.wasInBoat = target.isInBoat;
+    this.motion.gait = null;
+    if (!target.isInBoat && this.defence.update(inyo, delta)) {
+      this.hunter.end();
+      this.motion.fightBody(delta, this.defence.fight?.wolf ?? null);
+      return;
+    }
+    if (
+      target.isInBoat ||
+      target.isSwimming ||
+      inyo.isDowned ||
+      !inyo.isPresent
+    )
+      this.following.wait(inyo, threat, delta);
+    else if (target.isGliding) this.following.runUnder(inyo, threat, delta);
+    else if (this.hunter.hunt) this.hunter.update(inyo, delta);
+    else this.following.follow(inyo, threat, delta);
+    this.motion.moveBody(delta, threat, threat);
+  }
+
+  private needsWarp(
+    inyo: Readonly<WolfSenses>,
+    distance: number,
+    delta: number,
+  ): boolean {
+    const body = this.body;
+    const motion = this.motion;
+    if (distance > KIRO.teleportMax) return true;
+    if (inyo.region !== body.region && distance > Kiro.OTHER_REGION) {
+      this.crossTime += delta;
+      if (this.crossTime > KIRO.farPatience || distance > KIRO.teleportFar * 2)
+        return true;
+      this.crossing.start(inyo);
+      return false;
+    }
+    this.crossTime = 0;
+    const running = motion.isMoving && body.routeOk && body.stuckTime < 0.5;
+    this.farTime = distance > KIRO.teleportFar ? this.farTime + delta : 0;
+    if (this.farTime > (running ? KIRO.farPatience : Kiro.FAR_IMPATIENT))
+      return true;
+    this.leashTime =
+      distance > KIRO.leash && !this.isSeen() ? this.leashTime + delta : 0;
+    if (this.leashTime > (running ? KIRO.farPatience : KIRO.leashTime))
+      return true;
+    const trying = motion.isMoving && distance > Kiro.TRYING_FROM;
+    if (trying && (!body.routeOk || body.stuckTime > 0.8))
+      this.lostTime += delta;
+    else this.lostTime = Math.max(0, this.lostTime - delta);
+    return this.lostTime > KIRO.lostTime;
+  }
+
+  private startWarp(): boolean {
+    const inyo = this.wolves.inyo;
+    const motion = this.motion;
+    const region = inyo.region;
+    const slot = motion.slot(inyo);
+    const { grid, point } = this;
+    const found =
+      grid.nearestWalkable(slot.x, slot.z, region, point, Kiro.WARP_SLOT) ||
+      grid.nearestWalkable(inyo.x, inyo.z, region, point, Kiro.WARP_SLOT) ||
+      grid.nearestWalkable(inyo.x, inyo.z, region, point, Kiro.WARP_WIDE);
+    if (!found) return false;
+    const { x, z } = point;
+    this.warp.toYaw = Math.atan2(inyo.x - x, inyo.z - z);
+    this.lostTime = 0;
+    this.farTime = 0;
+    this.leashTime = 0;
+    motion.isMoving = false;
+    motion.isResting = false;
+    motion.standTime = 0;
+    this.body.speed = 0;
+    this.body.desiredSpeed = 0;
+    enterState(this.body.clock, KiroMotion.FOLLOW);
+    const isInstant = this.warp.begin(
+      this.rig,
+      this.body,
+      x,
+      z,
+      this.heightField.getHeight(x, z),
+      this.isSeen(),
+    );
+    if (isInstant) this.arrive();
+    return true;
+  }
+
+  private arrive(): void {
+    const to = this.warp.target;
+    this.motion.placeAt(to.x, to.y, to.z, this.warp.toYaw);
+    this.body.lift = 0;
+    this.body.roll = 0;
+    this.warp.arrive(this.rig, this.body);
+    this.motion.clipTime = 0;
+    this.motion.idleTime = 0;
+  }
+
+  private isSeen(): boolean {
+    const body = this.body;
+    this.camera.getWorldPosition(this.cameraPosition);
+    this.seen.set(body.x, body.y, body.z);
+    if (this.cameraPosition.distanceTo(this.seen) > KIRO.appearRadius)
+      return false;
+    this.seen.y += Kiro.SEEN_LIFT;
+    this.seen.project(this.camera);
+    const edge = Kiro.SEEN_EDGE;
+    return (
+      Math.abs(this.seen.x) < edge &&
+      Math.abs(this.seen.y) < edge &&
+      this.seen.z < 1
+    );
+  }
+}

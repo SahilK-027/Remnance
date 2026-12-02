@@ -15,7 +15,7 @@
 
 `wolves_placement.bin` holds 6 packs and 15 wolves. Type 0 rows are packs (`region, x, z, guard`); type 1 rows are wolves (`pack, mate, extra, region, homeX, homeZ, yaw, bold, sly, flank, circleDirection, shoreSide, side, hunger, coat, size`). `coat` is 0 brown, 1 grey, below 0 for a wolf whose body is built when it first comes out.
 
-Each region has a lone lead's den and a guard den near its shrine. Packmates and guards (`extra`) only come out while `arePacksOut` is on. A wolf's index stays the same across saves.
+Each region has a lone lead's den and a guard den near its shrine. Packmates come out once Kiro is tamed; guards (`extra` in a guard den) only while `arePacksOut` is on. A wolf's index stays the same across saves. Once Kiro is tamed every wild wolf takes the other coat.
 
 Only one pack is on screen: the nearest within 120 m of Inyo, favoured by 20 m once picked. A pack busy with Inyo (hunting, alert, or a body lying there) stays on screen out to 140 m. A pack that leaves the screen mid-hunt goes home at once. Dens within 140 m of where Inyo starts stay empty until she walks 140 m off them.
 
@@ -52,11 +52,17 @@ An arrow landing within 12 m startles a calm wolf straight into `alert`. Once on
 
 One wolf of a pack attacks at a time, with 1.2 s between attacks. A miss may chain a quick second lunge. Each lunge shortens the next circle (12% per attack, up to 40%). When Inyo runs, the wolf rushes and bites on the run.
 
+Each wolf hunts a target, Inyo or Kiro (KIRO.md). While it hunts it scores both by distance and who is pressing it, and switches at most every 2.5 s. Each target has its own attack token per pack, and packmates circling the other target are left out of the circle split.
+
 A bite costs 2 hearts and knocks Inyo back 4 m/s for 0.18 s (`PlayerKnockback`). Inyo cannot be bitten in the boat, gliding or swimming, or within 0.9 s of the last hit. Once she is down every hunting wolf goes home and leaves her be for 40 s.
 
 A wolf gives up past 70 m from her, 110 m from home, or after 8 s with no route. With no route because she is in water, it paces the shore for 14 s first, and comes straight back within 24 m for 25 s after. Half a pack down: the rest run home with a 60% chance, 25% for guards.
 
-## 5. Arrows
+## 5. Pinned by Kiro
+
+Kiro's second bite on a wolf pins it: flinch held for 2.5 s. An arrow downs a pinned wolf from any range. Not shot, it tears free, bites Kiro if he is within 3 m and turns on him. A pinned wolf is left out of the pack's loss count and the home spread.
+
+## 6. Arrows
 
 `WildWolves` is a huntable (ARCHERY.md) with the `bloodSparkle` hit effect. A sphere round each wolf filters the arrow, then `WolfRig.raycastBody` skins the body on the CPU and tests every triangle. The hit bone is the one with most skin weight on that triangle.
 
@@ -66,9 +72,9 @@ A hit counts only while it hunts Inyo within 18 m: a head hit or any body hit (1
 
 Arrows aimed at a wolf for 0.35 s make it jink sideways at 8 m/s (70%, more for sly wolves). A loosed arrow that misses can set off the rush at once.
 
-## 6. Down, dead and loot
+## 7. Down, dead and loot
 
-The first wolf downed while Inyo has no companion lies down alive: LieDown at 1.5 speed, then LieLoop. `downed` fires. Another arrow, or 24 game hours, finishes it.
+The first wolf downed while Inyo has no companion lies down alive: LieDown at 1.5 speed, then LieLoop. `downed` fires. E tames it into Kiro; F, another arrow, or 24 game hours finishes it. It is saved with Kiro's section until then.
 
 Any other downed wolf plays Death and bleeds a 1.65 m pool. It lies 25 s, then fades bottom up over 1.8 s in a warm dissolve. Pressing interact within 3.2 m takes its meat (`meatPicked`) and fades it over 0.8 s.
 
@@ -76,18 +82,18 @@ A body lies with the ground: pitched along the slope, rolled across it and raise
 
 A dead wolf comes back home after 300 s, once Inyo is 50 m off and the rest of its pack is ready too. A respawn picks a coat and a length within 5% of 2.2 m.
 
-## 7. Paw prints
+## 8. Paw prints
 
 `WolfTemplate` measures each paw pad from the vertices its toe bone carries. Within 42 m of Inyo, `FootPlant` watches each pad: one that lifted clear and comes down moving backward under the body plants a print. Prints go to `SandPrints` and `SnowCover` through `addPaw` (TRAILS.md). Running prints splay, show claws and kick up a mound behind.
 
-## 8. Look
+## 9. Look
 
 Lambert coat and eye with the `WolfLook` patch: a glowing iris, brighter at night (0.35 by day to 0.7), and per-wolf uniforms for the dissolve cut and the hit flash. Turns bend the spine, neck, head and tail (`TurnBend`, TURNING.md).
 
-## 9. Save
+## 10. Save
 
 Kill timers go in the save's `hunts` map as `wolf:<index>`, epoch ms the wolf respawns at.
 
-## 10. Debug
+## 11. Debug
 
 Entities, Wolves: counts, the packs-out toggle, Go to nearest pack (puts Inyo 55 m from the nearest wolf, past its sense radius), List to console, the material dropdown and Reset.

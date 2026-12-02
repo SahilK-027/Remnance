@@ -34,6 +34,8 @@ Each kind is its own huntable, with hit spheres of 0.17 m (crab) and 0.3 m (turt
 
 Digging in, diving, collecting or leaving a body sends the critter away for 120 s times 0.7 to 1.3; it returns home once Inyo is 45 m away. The save keeps `crab:<index>` and `turtle:<index>` in `hunts`.
 
+Kiro hunts crabs and turtles too (KIRO.md): they flee from whichever of Kiro or Inyo is nearer while he chases one, and one he catches is carried to Inyo.
+
 ## 6. Streaming
 
 A critter acts and shows within 70 m of its home and stops past 80 m. Mixers tick every frame within 30 m. Bodies lie on top of the snow layer.

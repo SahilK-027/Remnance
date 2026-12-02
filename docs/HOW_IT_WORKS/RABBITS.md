@@ -39,6 +39,8 @@ The hit sphere is 0.24 m round the midpoint of the pelvis and chest bones. One a
 
 The save keeps `rabbit:<index>` in `hunts` with the epoch time the slot is back, so kills survive a reload.
 
+Kiro hunts rabbits too (KIRO.md): a rabbit flees from whichever of Kiro or Inyo is nearer while he chases it. One he catches is carried in his jaws with no blood, and its pool spreads where he puts it down.
+
 ## 5. Coats and streaming
 
 Groups switch on within 90 m of Inyo and off past 105 m. On switching on, each rabbit gets the white coat with chance 0.25, 0.8 in winter, else brown. Mixers tick every frame within 40 m. Lying bodies are lifted by the snow layer's depth.

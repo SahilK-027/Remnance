@@ -4,7 +4,9 @@ export const NAVIGATION = {
   flatCost: 10, // cost of a flat cell; steeper cells cost more, up to 250
   agentRadius: 0.32, // m, body half-width kept off trunks and rocks
   beachBit: 0x80, // region byte flag for the outer sand ring
-  beachAllowed: 0x7f, // region mask that lets an agent onto the sand
+  shoreBit: 0x40, // region byte flag for ground under 0.4 m above the water, Kiro's only
+  regionBits: 0x3f, // the region id itself
+  companionAllowed: 0x3f, // region mask that lets Kiro onto the sand and the shore
   allRegions: 0xff, // region mask that keeps an agent inland
   directions: 16, // steering headings and obstacle footprint sectors
   path: {

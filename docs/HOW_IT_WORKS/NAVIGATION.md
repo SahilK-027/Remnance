@@ -16,7 +16,7 @@ The grid is 960 by 960 cells covering ±480 m. Each cell has a walk cost, 0 for 
 
 A cell is blocked when it is past the island edge, below 0.4 m above the water, steeper than 1.05 rise per run, within 2.5 m of a region border, or under a tree trunk, a rock at least 0.25 m tall, or a shrine. Open cells cost 10, plus 40 times the slope squared, capped at 250, so paths take the easy line up a hill.
 
-The region byte carries a beach bit (`0x80`) on the outer sand ring. With the default mask (`0xff`) a beach cell never matches a region, so agents stay inland. Setting `regionMask` to `0x7f` lets an agent follow Inyo onto the sand.
+The region byte carries two flags over the region id (`0x3f`): a beach bit (`0x80`) on the outer sand ring, and a shore bit (`0x40`) on ground under 0.4 m above the water that is otherwise walkable. With the default mask (`0xff`) a flagged cell never matches a region, so agents stay inland and off the waterline. `companionAllowed` (`0x3f`) lets Kiro follow Inyo onto the sand and along the shore. `regionAt` returns the id without the flags.
 
 The file also holds every obstacle's exact footprint: centre, scale, yaw and 16 radii, one per sector, from the model's vertices below body height. A spatial hash with 5 m buckets finds them. `overlap` returns how deep a body of radius 0.32 m sits inside the nearest footprint, and `canStep` allows a step onto a walkable cell that does not push deeper in, so an agent that starts inside a shape can still back out.
 
