@@ -1,0 +1,47 @@
+vec2 poolPoint = (vPoolUv - 0.5) * 2.0 * uPad;
+vec2 poolSeed = vec2(uSeed * 7.13, uSeed * 3.71);
+vec2 poolDown = uFlow.xy;
+float poolAlong = dot(poolPoint, poolDown);
+float poolAcross = dot(poolPoint, vec2(-poolDown.y, poolDown.x));
+float poolWetLive = 1.0 - smoothstep(0.0, 0.5, uDry);
+float poolStretch = 1.0 + uFlowShape.x * uFlow.z * uGrow * (0.4 + 0.6 * uFlowProgress);
+float poolRadius = length(vec2(poolAlong / (poolAlong > 0.0 ? poolStretch : 1.0 + 0.15 * uFlow.z), poolAcross));
+float poolAngle = atan(poolAcross, poolAlong);
+vec2 poolDrift = vec2(uTime * 0.045, -uTime * 0.03) * poolWetLive * uFlowShape.z;
+vec2 poolWarpPoint = poolPoint * 1.7 + poolSeed + poolDrift;
+vec2 poolWarp = vec2(poolFbm(poolWarpPoint), poolFbm(poolWarpPoint + 9.3)) - 0.5;
+float poolShape = poolFbm(poolPoint * 2.1 + poolWarp * 1.3 + poolSeed);
+float poolGrain = poolNoise(poolPoint * 7.0 + poolSeed + poolDrift * 2.0);
+float poolEdge = uGrow * (0.5 + 0.36 * poolShape + 0.07 * poolGrain);
+float poolFinger = 0.0;
+for (int i = 0; i < 3; i++) {
+  float fi = float(i);
+  float fingerAngle = (poolHash(vec2(uSeed + 3.0, fi)) - 0.5) * mix(5.5, 1.6, uFlow.z);
+  float fingerWidth = 0.10 + 0.08 * poolHash(vec2(fi, uSeed + 5.0));
+  float fingerLength = (0.35 + 0.65 * poolHash(vec2(uSeed + 7.0, fi))) * uFlowShape.y * (0.3 + 0.7 * uFlow.z);
+  float fingerOff = poolAngle - fingerAngle;
+  fingerOff = atan(sin(fingerOff), cos(fingerOff));
+  poolFinger = max(poolFinger, fingerLength * exp(-(fingerOff * fingerOff) / (fingerWidth * fingerWidth)) * (0.8 + 0.4 * poolShape));
+}
+poolEdge += poolFinger * uFlowProgress * uGrow;
+float poolInside = poolEdge - poolRadius;
+float poolBody = smoothstep(0.0, 0.012, poolInside);
+float poolDrops = 0.0;
+for (int i = 0; i < 6; i++) {
+  float fi = float(i);
+  float dropAngle = poolHash(vec2(uSeed, fi)) * 6.2832;
+  float dropReach = 0.62 + 0.3 * poolHash(vec2(fi, uSeed + 1.0));
+  float dropSize = (0.025 + 0.05 * poolHash(vec2(uSeed + 2.0, fi))) * smoothstep(0.35 + fi * 0.08, 0.9, uGrow);
+  vec2 dropCentre = vec2(cos(dropAngle), sin(dropAngle)) * dropReach * uGrow;
+  poolDrops = max(poolDrops, smoothstep(0.0, 0.01, dropSize - length(poolPoint - dropCentre)));
+}
+float poolMask = max(poolBody, poolDrops);
+if (poolMask < 0.01) discard;
+float poolDepth = smoothstep(0.0, 0.18, poolInside);
+poolDepthLit = poolDepth;
+vec3 poolWet = mix(vec3(0.2, 0.012, 0.016), vec3(0.055, 0.002, 0.004), poolDepth);
+vec3 poolSet = mix(vec3(0.12, 0.04, 0.026), vec3(0.04, 0.012, 0.008), poolDepth);
+diffuseColor.rgb = mix(poolWet, poolSet, uDry);
+diffuseColor.rgb *= 1.0 - 0.3 * poolBody * (1.0 - smoothstep(0.0, 0.025, poolInside));
+float poolSoak = mix(0.55, 1.0, smoothstep(0.0, 0.06, poolInside + (poolGrain - 0.5) * 0.04));
+diffuseColor.a *= poolMask * mix(0.95, 0.88, uDry) * uAlpha * poolSoak;

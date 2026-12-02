@@ -6,6 +6,7 @@ import type {
   ArcheryParams,
   ArcherySetup,
   ArrowKind,
+  BloodHit,
   Huntable,
   TrunkRaycaster,
 } from '../../../Types/archery';
@@ -119,6 +120,7 @@ export default class Archery {
 
     this.props.park(this.scene);
     this.arrows.events.on('impact', this.forwardImpact);
+    this.arrows.events.on('bled', this.forwardBled);
   }
 
   public get wantsAimCamera(): boolean {
@@ -318,6 +320,7 @@ export default class Archery {
   public destroy(): void {
     this.showRangeRing(false);
     this.arrows.events.off('impact', this.forwardImpact);
+    this.arrows.events.off('bled', this.forwardBled);
     this.arrows.destroy();
     this.vfx.destroy();
     this.props.destroy();
@@ -523,5 +526,9 @@ export default class Archery {
 
   private readonly forwardImpact = (point: THREE.Vector3): void => {
     this.events.emit('impact', point);
+  };
+
+  private readonly forwardBled = (hit: BloodHit): void => {
+    this.events.emit('bled', hit);
   };
 }

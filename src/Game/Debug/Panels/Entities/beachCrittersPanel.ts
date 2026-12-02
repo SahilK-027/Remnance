@@ -1,11 +1,17 @@
+import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
 import type BeachCritters from '../../../Entities/BeachCritters/BeachCritters';
+import type Player from '../../../Entities/Player/Player';
 import { addMaterialBinding } from '../materialBinding';
+
+const GO_TO_DISTANCE = 8; // m from the critter, inside its view but outside its fear distance at rest
 
 export function addBeachCrittersPanel(
   parent: FolderApi,
   critters: BeachCritters,
+  player: Player,
 ): void {
+  const spot = new THREE.Vector3();
   const folder = parent.addFolder({ title: 'Beach critters', expanded: false });
   const format = (value: number): string => value.toFixed(0);
   const resets = critters.kinds.map((kind) => {
@@ -22,6 +28,11 @@ export function addBeachCrittersPanel(
       label: 'fear radius',
       readonly: true,
       format: (value: number): string => value.toFixed(1),
+    });
+    group.addButton({ title: `Go to nearest ${kind.name}` }).on('click', () => {
+      if (kind.standOffNearest(player.position, GO_TO_DISTANCE, spot)) {
+        player.teleport(spot);
+      }
     });
     return addMaterialBinding(group, kind.bodies, kind.name);
   });

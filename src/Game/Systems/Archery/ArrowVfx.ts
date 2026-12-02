@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
+import { BLOOD } from '../../../Config/blood';
 import emberFragmentShader from '../../../Shaders/Archery/ember.frag';
 import emberVertexShader from '../../../Shaders/Archery/ember.vert';
 import particleFragmentShader from '../../../Shaders/Archery/particle.frag';
@@ -65,6 +66,7 @@ interface Ring {
 
 export default class ArrowVfx {
   private static readonly COLOR_JITTER = 0.15;
+  private static readonly WOUND_GRAVITY = 2.5; // m/s² on the red burst out of a body on land
   private static readonly RING_LIFT = 0.02; // m off the surface
   private static readonly RING_START_SCALE = 0.2;
   private static readonly DUST_SPREAD = 0.85;
@@ -330,6 +332,36 @@ export default class ArrowVfx {
       config.splashRingSize,
       config.splashRingOpacity,
     );
+  }
+
+  public spawnWound(
+    point: THREE.Vector3,
+    inWater: boolean,
+    sparkle: boolean,
+  ): void {
+    const wound = BLOOD.wound;
+    if (inWater) {
+      this.burst(point, this.direction.set(0, 0.3, 0), {
+        count: wound.count,
+        color: wound.color,
+        speed: wound.speed,
+        spread: 1,
+        life: wound.life,
+        size: wound.size,
+        gravity: 0,
+      });
+      return;
+    }
+    if (!sparkle) return;
+    this.burst(point, this.direction.set(0, 0.6, 0), {
+      count: wound.count,
+      color: wound.color,
+      speed: wound.speed * 1.6,
+      spread: 1,
+      life: wound.life * 0.8,
+      size: wound.size * 0.7,
+      gravity: ArrowVfx.WOUND_GRAVITY,
+    });
   }
 
   public clear(): void {

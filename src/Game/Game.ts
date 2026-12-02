@@ -10,11 +10,13 @@ import Physics from './Core/Physics/Physics';
 import Pointer from './Core/Pointer';
 import Quality from './Core/Quality';
 import Renderer from './Core/Renderer';
+import { warmShaders } from './Core/shaderWarmUp';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
+import Blood from './Entities/Blood/Blood';
 import Koi from './Entities/Koi/Koi';
 import Player from './Entities/Player/Player';
 import Rabbits from './Entities/Rabbits/Rabbits';
@@ -52,6 +54,8 @@ export default class Game {
   private koi: Koi | null;
   private rabbits: Rabbits | null;
   private beachCritters: BeachCritters | null;
+  private blood: Blood | null;
+  private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
   private boat: Boat | null;
   private glider: Glider | null;
   private springPads: SpringPads | null;
@@ -90,6 +94,8 @@ export default class Game {
     this.koi = null;
     this.rabbits = null;
     this.beachCritters = null;
+    this.blood = null;
+    this.isWarming = false;
     this.boat = null;
     this.glider = null;
     this.springPads = null;
@@ -123,6 +129,7 @@ export default class Game {
     this.koi?.destroy();
     this.rabbits?.destroy();
     this.beachCritters?.destroy();
+    this.blood?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
     this.boat?.destroy();
@@ -157,7 +164,7 @@ export default class Game {
       timestamp,
       this.player !== null && !this.pause.isPaused && !document.hidden,
     );
-    if (!this.time.update(timestamp)) return;
+    if (!this.time.update(timestamp) || this.isWarming) return;
     const delta = this.time.delta;
     this.handleArcheryInput();
     if (
@@ -195,6 +202,7 @@ export default class Game {
       this.rabbits?.update(delta, this.player.position);
       this.beachCritters?.update(delta, this.player.position);
     }
+    this.blood?.update(delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
     this.aim();
@@ -325,11 +333,15 @@ export default class Game {
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
         this.koi = this.createKoi(this.archery);
-        this.rabbits = this.createRabbits(this.archery);
+        this.blood = this.createBlood(this.archery);
+        this.rabbits = this.createRabbits(this.archery, this.blood);
         this.beachCritters = this.createBeachCritters(this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
-        this.world.attachFog();
+        this.world.attachFog([
+          ...this.rabbits.bodies,
+          ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
+        ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
         this.debug?.addPlayer({
           player: this.player,
@@ -341,9 +353,29 @@ export default class Game {
           koi: this.koi,
           rabbits: this.rabbits,
           beachCritters: this.beachCritters,
+          blood: this.blood,
         });
+        return this.warmUp();
       })
       .catch(console.error);
+  }
+
+  private async warmUp(): Promise<void> {
+    this.isWarming = true;
+    try {
+      await warmShaders({
+        renderer: this.renderer.instance,
+        scene: this.world.scene,
+        camera: this.camera.instance,
+        target: this.postFx.sceneTarget,
+        targets: [
+          ...(this.rabbits ? [this.rabbits] : []),
+          ...(this.beachCritters?.kinds ?? []),
+        ],
+      });
+    } finally {
+      this.isWarming = false;
+    }
   }
 
   private createPlayer(): Player {
@@ -474,7 +506,22 @@ export default class Game {
     return koi;
   }
 
-  private createRabbits(archery: Archery): Rabbits {
+  private createBlood(archery: Archery): Blood {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Blood needs the loaded terrain');
+
+    const blood = new Blood({
+      scene: this.world.scene,
+      heightField,
+      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+    });
+    archery.events.on('bled', ({ point, direction }) => {
+      blood.spray.spawn(point, direction);
+    });
+    return blood;
+  }
+
+  private createRabbits(archery: Archery, blood: Blood): Rabbits {
     const { heightField, navGrid } = this.world;
     if (!heightField || !navGrid)
       throw new Error('Rabbits need the loaded terrain');
@@ -490,6 +537,7 @@ export default class Game {
       cooldowns: this.save.get('hunts'),
       isWinter: () => this.world.calendar.season === 'winter',
       snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      bloodPools: blood.pools,
     });
     archery.addHuntable(rabbits);
     return rabbits;
@@ -546,7 +594,8 @@ export default class Game {
       this.bees &&
       this.koi &&
       this.rabbits &&
-      this.beachCritters
+      this.beachCritters &&
+      this.blood
     ) {
       this.debug.addPlayer({
         player: this.player,
@@ -558,6 +607,7 @@ export default class Game {
         koi: this.koi,
         rabbits: this.rabbits,
         beachCritters: this.beachCritters,
+        blood: this.blood,
       });
     }
   }

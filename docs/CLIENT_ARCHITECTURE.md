@@ -11,7 +11,7 @@ src/
     Game.ts         creates everything, runs the frame loop
     Core/           time, viewport, quality, renderer, camera, input, physics
     World/          scene content: terrain, water, grass, trees, sky, shrines
-    Entities/       things that act: player, bees, koi, rabbits, beach critters, wolves, pets, bats
+    Entities/       things that act: player, bees, koi, rabbits, beach critters, blood, wolves, pets, bats
     Systems/        rules and modes: archery, boat, glider, inventory, region unlock
     Sim/            logic the server also needs, no three.js
     UI/             one folder per component (.ts, .html, .scss)
@@ -71,4 +71,5 @@ audio/sfx/sfx_bow_release_01.ogg
 - No HTML or CSS strings in TypeScript.
 - Assets loaded by id; third-party ones credited in `CREDITS.md`.
 - World randomness is seeded.
+- Every shader program is built at start-up, before the first frame: `Core/shaderWarmUp.ts` shows every hidden object, calls `compileAsync` into the post-fx scene target, then draws one frame into that target so the shadow map exists and every texture is uploaded before play, then hides them again. Objects created later must reuse a material that already exists then, or show a sample through a `WarmUpTarget`.
 - Debug UI is Tweakpane, nested like `src/Game`: area, system, group (`World` > `Water` > `Ripples`), closed by default. One file per system (`Panels/World/waterPanel.ts`), added by its area (`Panels/World/worldPanels.ts`). Every control takes effect right away, and panels with controls have a reset.

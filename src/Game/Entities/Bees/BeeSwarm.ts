@@ -48,6 +48,7 @@ export default class BeeSwarm implements Huntable {
   private readonly size: THREE.Vector3;
   private time: number; // s
 
+  public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = null;
   public readonly mesh: THREE.InstancedMesh;

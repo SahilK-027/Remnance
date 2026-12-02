@@ -10,6 +10,7 @@ import type Time from '../Game/Core/Time';
 import type Viewport from '../Game/Core/Viewport';
 import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
+import type Blood from '../Game/Entities/Blood/Blood';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type Player from '../Game/Entities/Player/Player';
 import type Rabbits from '../Game/Entities/Rabbits/Rabbits';
@@ -47,4 +48,5 @@ export interface PlayerDebugTargets {
   koi: Koi;
   rabbits: Rabbits;
   beachCritters: BeachCritters;
+  blood: Blood;
 }

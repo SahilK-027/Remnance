@@ -202,6 +202,19 @@ export default class Player {
     return bone;
   }
 
+  public teleport(feet: THREE.Vector3): void {
+    this.body.body.setTranslation(
+      { x: feet.x, y: feet.y + PLAYER.height / 2, z: feet.z },
+      true,
+    );
+    this.velocity.x = 0;
+    this.velocity.y = 0;
+    this.velocity.z = 0;
+    this.body.body.setLinvel(this.velocity, true);
+    this.body.snap();
+    this.position.copy(feet);
+  }
+
   public hurt(damage: number): void {
     if (!this.health.isDowned) this.health.hurt(damage);
   }
@@ -642,17 +655,7 @@ export default class Player {
   }
 
   private readonly respawn = (): void => {
-    const { spawn } = this;
-    this.body.body.setTranslation(
-      { x: spawn.x, y: spawn.y + PLAYER.height / 2, z: spawn.z },
-      true,
-    );
-    this.velocity.x = 0;
-    this.velocity.y = 0;
-    this.velocity.z = 0;
-    this.body.body.setLinvel(this.velocity, true);
-    this.body.snap();
-    this.position.copy(spawn);
+    this.teleport(this.spawn);
     this.health.restore();
   };
 

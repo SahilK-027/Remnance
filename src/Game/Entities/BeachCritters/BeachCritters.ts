@@ -14,7 +14,6 @@ export default class BeachCritters {
   private static readonly MAX_DELTA = 0.1; // s
 
   private readonly fear: PlayerFear;
-  private warm: { kind: CritterKind; critter: Critter }[]; // shown through the startup compile, hidden on the first frame
   private frame: number;
 
   public readonly root: THREE.Group;
@@ -61,14 +60,7 @@ export default class BeachCritters {
       },
       motion,
     );
-    this.warm = [];
-    for (const one of this.kinds) {
-      one.restoreCooldowns(setup.cooldowns);
-      const critter = one.firstShown();
-      if (!critter) continue;
-      one.show(critter, true);
-      this.warm.push({ kind: one, critter });
-    }
+    for (const one of this.kinds) one.restoreCooldowns(setup.cooldowns);
     setup.scene.add(this.root);
   }
 
@@ -107,10 +99,6 @@ export default class BeachCritters {
   public update(delta: number, feet: THREE.Vector3): void {
     const step = Math.min(delta, BeachCritters.MAX_DELTA);
     this.frame++;
-    for (const { kind, critter } of this.warm) {
-      if (!critter.isActive) kind.show(critter, false);
-    }
-    this.warm = [];
     this.fear.update(step, feet);
     for (const one of this.kinds) {
       one.fearRadius = this.fear.radius(one.config.fearRadius);

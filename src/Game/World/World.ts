@@ -444,8 +444,9 @@ export default class World {
     this.weather.update(frame, player, this.dayNight.phase, this.wind);
   }
 
-  public attachFog(): void {
+  public attachFog(detached: readonly THREE.Object3D[]): void {
     this.fog.attach(this.scene);
+    for (const root of detached) this.fog.attach(root);
   }
 
   public update(

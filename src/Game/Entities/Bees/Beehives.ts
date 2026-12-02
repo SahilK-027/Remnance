@@ -19,6 +19,7 @@ export default class Beehives implements Huntable {
   private readonly matrix: THREE.Matrix4;
   private readonly hiveScale: THREE.Vector3;
 
+  public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = null;
   public readonly hives: Hive[];

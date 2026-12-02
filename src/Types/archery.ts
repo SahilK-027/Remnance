@@ -6,6 +6,7 @@ import type Player from '../Game/Entities/Player/Player';
 import type ArrowVfx from '../Game/Systems/Archery/ArrowVfx';
 import type Huntables from '../Game/Systems/Archery/Huntables';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { HitEffect } from './blood';
 import type { RayHit } from './physics';
 
 export type ArrowKind = 'basic' | 'lightning' | 'fire' | 'poison';
@@ -171,6 +172,7 @@ export interface HuntHit {
 }
 
 export interface Huntable {
+  readonly hitEffect: HitEffect; // what an arrow knocks out of the body
   readonly seatAtHitPoint: boolean; // arrow sits where it struck, not at the body centre
   readonly arrowSeatDepth: number | null; // m past the hit point, null for the archery default
   raycast(
@@ -191,6 +193,12 @@ export interface ArcheryEvents {
   fired: ArrowKind;
   kindChanged: ArrowKind;
   impact: THREE.Vector3;
+  bled: BloodHit;
+}
+
+export interface BloodHit {
+  readonly point: THREE.Vector3;
+  readonly direction: THREE.Vector3; // unit, along the arrow
 }
 
 export interface TrunkRaycaster {

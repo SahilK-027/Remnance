@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
+import { BLOOD } from '../../../Config/blood';
 import { PHYSICS } from '../../../Config/physics';
 import { WATER } from '../../../Config/water';
 import trailVertexShader from '../../../Shaders/Archery/trail.vert';
@@ -12,6 +13,7 @@ import type {
   ArcheryParams,
   ArrowKind,
   ArrowsSetup,
+  BloodHit,
   GlowingArrowKind,
   Huntable,
   TrunkRaycaster,
@@ -63,6 +65,7 @@ export default class Arrows {
   private readonly previous: THREE.Vector3;
   private readonly segment: THREE.Vector3;
   private readonly hitPoint: THREE.Vector3;
+  private readonly bloodHit: BloodHit; // hit point and flight direction, read by listeners during emit
   private readonly hitNormal: THREE.Vector3;
   private readonly splashPoint: THREE.Vector3;
   private readonly heading: THREE.Vector3;
@@ -72,7 +75,7 @@ export default class Arrows {
   private launchCount: number;
   private time: number; // s, drives the trail noise
 
-  public readonly events: EventEmitter<Pick<ArcheryEvents, 'impact'>>;
+  public readonly events: EventEmitter<Pick<ArcheryEvents, 'impact' | 'bled'>>;
 
   public constructor(setup: ArrowsSetup) {
     this.scene = setup.scene;
@@ -94,6 +97,7 @@ export default class Arrows {
     this.previous = new THREE.Vector3();
     this.segment = new THREE.Vector3();
     this.hitPoint = new THREE.Vector3();
+    this.bloodHit = { point: this.hitPoint, direction: this.segment };
     this.hitNormal = new THREE.Vector3();
     this.splashPoint = new THREE.Vector3();
     this.heading = new THREE.Vector3();
@@ -376,8 +380,22 @@ export default class Arrows {
     arrow.stuck = true;
     arrow.glow.visible = false;
     arrow.trail.reset();
-    if (huntable) this.seat(arrow, huntable, huntIndex, segment);
-    else this.events.emit('impact', this.hitPoint);
+    if (huntable) {
+      this.wound(huntable);
+      this.seat(arrow, huntable, huntIndex, segment);
+    } else this.events.emit('impact', this.hitPoint);
+  }
+
+  private wound(huntable: Huntable): void {
+    if (huntable.hitEffect === 'none') return;
+    const inWater = this.hitPoint.y < WATER.level + BLOOD.wound.waterDepth;
+    this.vfx.spawnWound(
+      this.hitPoint,
+      inWater,
+      huntable.hitEffect === 'bloodSparkle',
+    );
+    if (inWater) return;
+    this.events.emit('bled', this.bloodHit);
   }
 
   private splashIfEntering(

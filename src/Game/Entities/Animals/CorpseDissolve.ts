@@ -35,6 +35,15 @@ export default class CorpseDissolve<Body> {
     this.dissolve.start(bottom, top);
   }
 
+  public prime(meshes: readonly THREE.Mesh[]): void {
+    for (const mesh of meshes) {
+      this.swapped.set(mesh, mesh.material);
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((material) => this.patch(material))
+        : this.patch(mesh.material);
+    }
+  }
+
   public update(delta: number): boolean {
     return this.dissolve.update(delta);
   }

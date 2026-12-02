@@ -63,7 +63,7 @@ with d the horizontal distance and Δy the height difference. When the root is n
 
 - **Terrain or prop**: the tip sinks 0.18 m past the surface and the arrow stays there. A dust puff and a faint ring flash, or rising bubbles below the water level.
 - **Collider in `Physics.deflectingColliders`**: the arrow bounces at a quarter speed instead.
-- **Huntable**: the body is killed and the arrow is stored in its local frame, so it rides the body until the body is gone.
+- **Huntable**: the body is killed and the arrow is stored in its local frame, so it rides the body until the body is gone. Its `hitEffect` picks the wound burst and blood spray (BLOOD.md).
 - **Water surface**: crossing the water level before any hit throws a splash: droplets, a white crown and a foam ring.
 
 `impact` fires on `archery.events` where an arrow sticks in the world; `fired` fires on each shot.

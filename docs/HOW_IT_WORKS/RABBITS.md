@@ -35,7 +35,7 @@ Turns are capped at 5 rad/s; speed rises at 12 m/s² and falls at 8, and a turn 
 
 ## 4. Hunting
 
-The hit sphere is 0.24 m round the midpoint of the pelvis and chest bones. One arrow kills; the group's alarm runs for 3 s. The body tips onto its side over 0.35 s (smoothstep), pitched to the slope along it and lifted onto the highest ground under nose, tail and sides. It stays 120 s for Inyo to collect with E within 2.5 m, which dissolves it and emits `caught` with the coat. Uncollected it vanishes; either way it respawns at its burrow 90 s later, once Inyo is 60 m from the burrow.
+The hit sphere is 0.24 m round the midpoint of the pelvis and chest bones. One arrow kills; the group's alarm runs for 3 s. The body tips onto its side over 0.35 s (smoothstep), pitched to the slope along it and lifted onto the highest ground under nose, tail and sides. A blood pool spreads under it and stays while it lies there (BLOOD.md). It stays 120 s for Inyo to collect with E within 2.5 m, which dissolves it and emits `caught` with the coat. Uncollected it vanishes; either way it respawns at its burrow 90 s later, once Inyo is 60 m from the burrow.
 
 The save keeps `rabbit:<index>` in `hunts` with the epoch time the slot is back, so kills survive a reload.
 

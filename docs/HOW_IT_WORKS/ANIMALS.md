@@ -27,7 +27,7 @@ The shared pieces live in `Entities/Animals/`. Rabbits and beach critters use al
 
 `tickMixer` updates a mixer every frame inside the animation radius and every other frame past it, with the saved-up time, offset by the animal's index so half the far animals tick each frame.
 
-One body of each kind stays in the scene through the startup shader compile and leaves on the first frame unless its group is active.
+Each kind is a `WarmUpTarget`: during the start-up shader compile it shows its first body, once with its own materials and once with the dissolve copies, so a pickup never compiles a program mid-game.
 
 ## 3. Fear
 

@@ -105,6 +105,10 @@ export default class PostFx {
     this.updateGrade(skyColor);
   }
 
+  public get sceneTarget(): THREE.WebGLRenderTarget | null {
+    return this.params.stages.enabled ? this.composer.inputBuffer : null;
+  }
+
   public render(delta: number): void {
     if (this.params.stages.enabled) {
       this.composer.render(delta);

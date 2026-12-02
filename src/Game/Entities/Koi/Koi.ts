@@ -64,6 +64,7 @@ export default class Koi implements Huntable {
   private frame: number;
   private elapsed: number; // s
 
+  public readonly hitEffect = 'blood';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth = null;
   public readonly events: EventEmitter<KoiEvents>;

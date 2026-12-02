@@ -9,15 +9,17 @@ import type {
   CritterState,
   TurtleConfig,
 } from '../../../Types/beachCritters';
+import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import type HeightField from '../../World/Terrain/HeightField';
 import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
 import CorpseDissolve from '../Animals/CorpseDissolve';
+import { standOff } from '../Animals/standOff';
 import type CritterMotion from './CritterMotion';
 
-export default class CritterKind implements Huntable {
+export default class CritterKind implements Huntable, WarmUpTarget {
   private static readonly FIELDS = {
     x: 0,
     z: 1,
@@ -45,6 +47,7 @@ export default class CritterKind implements Huntable {
   public readonly name: CritterKindName;
   public readonly config: CrabConfig | TurtleConfig;
   public readonly critters: Critter[];
+  public readonly hitEffect = 'blood';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth: number;
   public fearRadius: number; // m, from Inyo's pace this frame
@@ -111,16 +114,27 @@ export default class CritterKind implements Huntable {
     }
   }
 
-  public firstShown(): Critter | null {
-    return (
-      this.critters.find(
-        (critter) => critter.clock.state !== CRITTER_STATE.gone,
-      ) ?? null
+  public standOffNearest(
+    from: THREE.Vector3,
+    distance: number,
+    out: THREE.Vector3,
+  ): boolean {
+    const alive = this.critters.filter(
+      (critter) => critter.clock.state <= CRITTER_STATE.flee,
     );
+    return standOff(alive, from, distance, this.heightField, out);
   }
 
   public show(critter: Critter, shown: boolean): void {
     showBody(this.root, critter.holder, shown);
+  }
+
+  public setWarmUp(stage: WarmUpStage): void {
+    const [critter] = this.critters;
+    if (!critter) return;
+    showBody(this.root, critter.holder, stage !== 'off' || critter.isActive);
+    if (stage === 'dissolve') this.dissolve.prime(critter.meshes);
+    else this.dissolve.stop();
   }
 
   public nearestCorpse(feet: THREE.Vector3): {

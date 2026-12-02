@@ -9,6 +9,7 @@ import type {
   FearRadius,
   TimeRange,
 } from './animals';
+import type { BloodPoolSpawner } from './blood';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
 
@@ -97,4 +98,5 @@ export interface RabbitsSetup {
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the slot respawns
   readonly isWinter: () => boolean;
   readonly snowLift: () => number; // m the ground sits under the snow layer
+  readonly bloodPools: BloodPoolSpawner;
 }

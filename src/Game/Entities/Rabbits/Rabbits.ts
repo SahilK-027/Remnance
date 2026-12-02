@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { BLOOD } from '../../../Config/blood';
 import { RABBIT_STATE, RABBITS } from '../../../Config/rabbits';
 import type { Huntable, HuntHit } from '../../../Types/archery';
+import type { BloodPoolSpawner } from '../../../Types/blood';
 import type {
   Rabbit,
   RabbitEvents,
@@ -8,6 +10,7 @@ import type {
   RabbitState,
   RabbitsSetup,
 } from '../../../Types/rabbits';
+import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
@@ -16,9 +19,10 @@ import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
 import CorpseDissolve from '../Animals/CorpseDissolve';
 import PlayerFear from '../Animals/PlayerFear';
+import { standOff } from '../Animals/standOff';
 import RabbitBehaviour from './RabbitBehaviour';
 
-export default class Rabbits implements Huntable {
+export default class Rabbits implements Huntable, WarmUpTarget {
   private static readonly GROUP_FIELDS = { x: 0, z: 1, region: 2 };
   private static readonly RABBIT_FIELDS = {
     x: 0,
@@ -51,9 +55,10 @@ export default class Rabbits implements Huntable {
   private readonly dissolve: CorpseDissolve<Rabbit>;
   private readonly isWinter: () => boolean;
   private readonly snowLift: () => number;
-  private warmRabbit: Rabbit | null; // shown through the startup compile, hidden on the first frame
+  private readonly bloodPools: BloodPoolSpawner;
   private frame: number;
 
+  public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth = RABBITS.arrowSeatDepth;
   public readonly root: THREE.Group;
@@ -64,6 +69,7 @@ export default class Rabbits implements Huntable {
     this.behaviour = new RabbitBehaviour(setup.heightField, setup.navGrid);
     this.isWinter = setup.isWinter;
     this.snowLift = setup.snowLift;
+    this.bloodPools = setup.bloodPools;
     const { idle, hop } = Rabbits.clips(setup.model.animations);
     this.rig = new AnimalRig({
       scene: setup.model.scene,
@@ -88,10 +94,6 @@ export default class Rabbits implements Huntable {
     this.frame = 0;
     this.createRabbits(setup, idle, hop);
     this.restoreCooldowns(setup.cooldowns);
-    this.warmRabbit =
-      this.rabbits.find((rabbit) => rabbit.clock.state !== RABBIT_STATE.gone) ??
-      null;
-    if (this.warmRabbit) showBody(this.root, this.warmRabbit.holder, true);
     setup.scene.add(this.root);
   }
 
@@ -170,15 +172,32 @@ export default class Rabbits implements Huntable {
     }
   }
 
+  public standOffNearest(
+    from: THREE.Vector3,
+    distance: number,
+    out: THREE.Vector3,
+  ): boolean {
+    const alive = this.rabbits.filter(
+      (rabbit) => rabbit.clock.state <= RABBIT_STATE.flee,
+    );
+    return standOff(alive, from, distance, this.heightField, out);
+  }
+
+  public setWarmUp(stage: WarmUpStage): void {
+    const [rabbit] = this.rabbits;
+    if (!rabbit) return;
+    showBody(
+      this.root,
+      rabbit.holder,
+      stage !== 'off' || rabbit.group.isActive,
+    );
+    if (stage === 'dissolve') this.dissolve.prime(rabbit.meshes);
+    else this.dissolve.stop();
+  }
+
   public update(delta: number, feet: THREE.Vector3): void {
     const step = Math.min(delta, Rabbits.MAX_DELTA);
     this.frame++;
-    if (this.warmRabbit) {
-      if (!this.warmRabbit.group.isActive) {
-        showBody(this.root, this.warmRabbit.holder, false);
-      }
-      this.warmRabbit = null;
-    }
     if (this.dissolve.update(step)) this.finishCollect();
     this.fear.update(step, feet);
     const fearRadius = this.fear.radius(RABBITS.fearRadius);
@@ -257,6 +276,7 @@ export default class Rabbits implements Huntable {
     this.restPose(rabbit);
     rabbit.group.alarm = RABBITS.alarmTime * 2;
     this.dead.add(rabbit);
+    this.bleed(rabbit);
     this.setCooldown(
       rabbit,
       RABBITS.deathTime + RABBITS.corpseTime + RABBITS.respawnTime,
@@ -456,6 +476,21 @@ export default class Rabbits implements Huntable {
       rabbit.timer = (until - now) / 1000;
       this.dead.add(rabbit);
     }
+  }
+
+  private bleed(rabbit: Rabbit): void {
+    const blood = BLOOD.rabbit;
+    this.bloodPools.spawn({
+      x: rabbit.x,
+      z: rabbit.z,
+      size: blood.size,
+      growTime: blood.growTime,
+      linger: blood.linger,
+      fade: blood.fade,
+      holdWhile: () =>
+        rabbit.clock.state === RABBIT_STATE.dying ||
+        rabbit.clock.state === RABBIT_STATE.dead,
+    });
   }
 
   private centreOf(rabbit: Rabbit, out: THREE.Vector3): THREE.Vector3 {
