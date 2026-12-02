@@ -12,6 +12,8 @@
 
 `ArcheryProps` parents the bow to the left hand, the quiver to `mixamorigSpine2` and the nocked arrow to the right hand, each with a local transform from the config. The arrow rides the drawing hand, so the draw clip carries it from the quiver to the string; it shows 0.3 s into the draw, when the hand reaches it. The bow has its own mixer: `BowStretch` plays on each draw, `ReleaseArrow` on each loose, 0.1 s after the shot so the string snaps with the hand. While aiming the bow swaps to `bowAim`, since the draw pose moves the hand.
 
+The bow and the arrow are one mesh and one material each, so each costs one draw call per pass. Every part reads its colour, roughness and metalness from a palette texture one pixel per part, sampled with nearest filtering and no mipmaps so neighbouring parts never blend.
+
 Props are parked hidden in the scene when the bow is away, so fog patches them at load.
 
 ## 2. Frame order

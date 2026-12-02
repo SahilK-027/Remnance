@@ -14,9 +14,8 @@ A snow-clad range ringing the island, far out past the sea. Inyo never reaches i
 - A face goes only if it faces away from every point of the island cylinder (radius 460 m, heights −4 to 150 m). The facing test is linear in the eye position, so checking the rim circles at both heights covers the whole cylinder.
 - A ray from the island always reaches a front face first, so dropping only back faces opens no hole.
 - The rest is simplified to within 0.75 m of the original surface, with the cut edges locked so the silhouette holds. Ridge lines move by at most that much.
-- Draco quantizes all sectors on one shared grid, so the seams between sectors line up.
 
-10,771 triangles in 8 angular sectors around the origin, one mesh each. Sectors behind the camera fail the frustum test and are not drawn.
+10,771 triangles (6,690 vertices) in one mesh, one draw call per pass. The range rings the camera, so a split into sectors would cull only the few behind it, and those vertices cost less than the extra draw calls.
 
 The material is single sided: every kept face points at the island.
 
