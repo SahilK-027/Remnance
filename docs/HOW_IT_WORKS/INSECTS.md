@@ -54,13 +54,13 @@ Butterflies show by day: they fade in from dawn start to dawn end and out from d
 
 2,284 fireflies, baked to `fireflies_placement.bin` around the flower clusters: 4 to 6 per cluster, within 2.5 m of its centre, at least 0.6 m apart, drifting 1.2 to 2.4 m at 0.45 to 0.75 rad/s and 0.4 to 0.9 m up and down, 0.4 to 2 m above the ground. Fields: centre x, y, z, drift phase, drift speed, drift radius, vertical amplitude, flap phase, flash period, flash phase, brightness, cluster.
 
-Each firefly is the 278-triangle model at 10 % scale (about 13 cm, storybook size so the body reads in play), drawn in one `InstancedMesh` as three geometry groups:
+Each firefly is the 278-triangle model at 7 % scale (about 9 cm, storybook size so the body reads in play), drawn in one `InstancedMesh` as three geometry groups:
 
-| Group | Material                  | What it is                                                                                                                         |
-| ----- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| body  | Lambert                   | the model; its tail lights with the model's glow map                                                                               |
-| shell | additive `ShaderMaterial` | the lantern's triangles again (mask `b`), pushed 0.018 m out from the lantern centre                                               |
-| halo  | additive `ShaderMaterial` | one camera-facing 0.28 m quad on the lantern, a small bright core inside a wide soft gradient, so far fireflies still show a spark |
+| Group | Material                  | What it is                                                                                                                        |
+| ----- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| body  | Lambert                   | the model; its tail lights with the model's glow map                                                                              |
+| shell | additive `ShaderMaterial` | the lantern's triangles again (mask `b`), pushed 0.013 m out from the lantern centre                                              |
+| halo  | additive `ShaderMaterial` | one camera-facing 0.2 m quad on the lantern, a small bright core inside a wide soft gradient, so far fireflies still show a spark |
 
 The shell makes the light come off the tail: it keeps the lantern's shape, brightest where it faces the camera and fading to its rim (facing^1.6), so it reads as bloom without a bloom pass. All three read the same motion from `Shaders/Fireflies/motion.glsl`. The glow is mango yellow (`0xffc43d`), and so is the lantern in the model.
 
@@ -71,7 +71,7 @@ The shell makes the light come off the tail: it keeps the lantern's shape, brigh
 | wings   | hind wings beat 0.9 rad at 40 rad/s about a hinge 0.07 model units up; covers stand 0.6 rad open              |
 | flash   | every 2.5 to 4.5 s (per firefly): 0.12 s up, 0.18 s held, 0.3 s down; between flashes 6 % ember               |
 
-The lantern lights its own body: the body material adds its own colour × glow colour × flash, fading out 0.15 m from the lantern centre, so the abdomen and wing tips catch the light like a small point light without a scene light. On top, the body shows 30 % of its own colour at night, so its shape never reads black.
+The lantern lights its own body: the body material adds its own colour × glow colour × flash, fading out 0.105 m from the lantern centre, so the abdomen and wing tips catch the light like a small point light without a scene light. On top, the body shows 30 % of its own colour at night, so its shape never reads black.
 
 The flash scales the lantern's emissive, the self light, the shell and the halo. The halo is two gaussian falloffs worked out in the fragment shader, cut to the quad's circle. No bloom and no lights. Shell and halo fade out from 25 m to 45 m from the camera, so far meadows don't sparkle through the fog.
 

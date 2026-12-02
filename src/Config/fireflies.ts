@@ -12,7 +12,7 @@ export const FIREFLIES = {
     height: 0.8, // m climbed at full fear
     distance: 2, // m drifted away from Inyo at full fear
   },
-  scale: 0.1, // model is 1.3 units long, so a firefly is about 13 cm, storybook size so it reads in play
+  scale: 0.07, // model is 1.3 units long, so a firefly is about 9 cm, storybook size so it reads in play
   flapAngle: 0.9, // rad, hind wing swing each side
   flapFrequency: 40, // rad/s
   wingHinge: 0.07, // model units above the body axis
@@ -28,15 +28,15 @@ export const FIREFLIES = {
   },
   glowColor: 0xffc43d, // mango yellow
   selfLight: 2.5, // how strongly the lantern lights its own body
-  selfLightReach: 0.15, // m from the lantern centre the light fades out over
+  selfLightReach: 0.105, // m from the lantern centre the light fades out over
   bodyLift: 0.45, // share of its own colour the body shows at night, so it never reads black
   shell: {
-    inflate: 0.018, // m the glow shell stands off the lantern
+    inflate: 0.013, // m the glow shell stands off the lantern
     sharpness: 1.6, // falloff from the lantern's middle to the shell's rim
     intensity: 0.5,
   },
   halo: {
-    size: 0.28, // m, quad side
+    size: 0.2, // m, quad side
     intensity: 0.25,
     fadeNear: 25, // m from the camera the halo starts to fade
     fadeFar: 45, // m it is gone
