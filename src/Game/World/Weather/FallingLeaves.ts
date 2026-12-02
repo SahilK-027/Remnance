@@ -4,7 +4,6 @@ import { WEATHER } from '../../../Config/weather';
 import fragmentShader from '../../../Shaders/Weather/Leaves/leaf.frag';
 import vertexShader from '../../../Shaders/Weather/Leaves/leaf.vert';
 import type { DayPreset } from '../../../Types/dayNight';
-import type { SeasonBushConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import { stepToward } from '../../Utils/smoothing';
 import type HeightField from '../Terrain/HeightField';
@@ -12,6 +11,9 @@ import Trees from '../Trees/Trees';
 
 export default class FallingLeaves {
   private static readonly PARKED_Y = -10000;
+  private static readonly FALLBACK_RAMP = [
+    0.55, 0.3, 0.1, 0.8, 0.5, 0.2, 0.95, 0.7, 0.3,
+  ]; // warm ochre for trees without a crown palette
   private static readonly PARKED_BELOW = -9000; // y under which a leaf counts as parked
   private static readonly FALLING = 0;
   private static readonly SETTLED_LAND = 1;
@@ -34,7 +36,7 @@ export default class FallingLeaves {
   private readonly settleTime: Float32Array; // s settled
   private readonly settleLife: Float32Array; // s this landing lasts
   private readonly states: Uint8Array;
-  private readonly palette: readonly [THREE.Color, THREE.Color, THREE.Color]; // shadow, mid, highlight
+  private readonly ramp: Float32Array; // shadow, mid, highlight rgb of the tree a leaf falls from
   private readonly geometry: THREE.BufferGeometry;
   private readonly positions: Float32Array;
   private readonly colors: Float32Array;
@@ -75,7 +77,7 @@ export default class FallingLeaves {
     this.settleTime = new Float32Array(maxCount);
     this.settleLife = new Float32Array(maxCount);
     this.states = new Uint8Array(maxCount);
-    this.palette = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
+    this.ramp = new Float32Array(9);
     this.geometry = this.createGeometry();
     const attribute = (name: string): THREE.BufferAttribute =>
       this.geometry.getAttribute(name) as THREE.BufferAttribute;
@@ -116,12 +118,6 @@ export default class FallingLeaves {
 
   public resize(height: number, dpr: number): void {
     this.uniforms.uSize.value = height * dpr * FallingLeaves.SIZE_SCALE;
-  }
-
-  public applyPalette(bush: SeasonBushConfig): void {
-    this.palette[0].setHex(bush.shadowColor);
-    this.palette[1].setHex(bush.midColor);
-    this.palette[2].setHex(bush.highlightColor);
   }
 
   public enable(focus: THREE.Vector3): void {
@@ -351,20 +347,25 @@ export default class FallingLeaves {
     positions[index] = centerX + Math.cos(angle) * distance;
     positions[index + 1] = top - radius * (0.1 + Math.random() * 0.75);
     positions[index + 2] = centerZ + Math.sin(angle) * distance;
-    this.paint(colors, index);
+    this.paint(colors, index, this.emitters[emitter + 4] ?? -1);
   }
 
-  private paint(colors: Float32Array, index: number): void {
-    const [shadow, mid, highlight] = this.palette;
+  private paint(colors: Float32Array, index: number, palette: number): void {
+    const ramp = this.ramp;
+    if (palette < 0) ramp.set(FallingLeaves.FALLBACK_RAMP);
+    else this.trees.writeCrownRamp(palette, ramp, 0);
     const tone = Math.pow(Math.random(), 0.75);
-    const from = tone < 0.5 ? shadow : mid;
-    const to = tone < 0.5 ? mid : highlight;
+    const from = tone < 0.5 ? 0 : 3;
     const share = tone < 0.5 ? tone * 2 : (tone - 0.5) * 2;
+    const channel = (offset: number): number => {
+      const start = ramp[from + offset] ?? 0;
+      return start + ((ramp[from + 3 + offset] ?? 0) - start) * share;
+    };
     const warm = (Math.random() * 2 - 1) * 0.1;
     const jitter = 0.9 + Math.random() * 0.2;
-    const red = (from.r + (to.r - from.r) * share) * (1 + warm * 0.9);
-    const green = from.g + (to.g - from.g) * share;
-    const blue = (from.b + (to.b - from.b) * share) * (1 - warm * 1.4);
+    const red = channel(0) * (1 + warm * 0.9);
+    const green = channel(1);
+    const blue = channel(2) * (1 - warm * 1.4);
     colors[index] = THREE.MathUtils.clamp(red * jitter, 0, 1);
     colors[index + 1] = THREE.MathUtils.clamp(green * jitter, 0, 1);
     colors[index + 2] = THREE.MathUtils.clamp(blue * jitter, 0, 1);

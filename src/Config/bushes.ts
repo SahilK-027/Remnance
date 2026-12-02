@@ -1,6 +1,7 @@
 import type { BushesConfig } from '../Types/bushes';
 
 export const BUSHES = {
+  lift: 0.1, // m a bush's centre sits above its ground
   activeRadius: 70, // m, clusters nearer than this are drawn
   unloadMargin: 20, // m, unloads past sqrt(activeRadius² + unloadMargin²)
   minMove: 0.5, // m Inyo moves before the next streaming pass

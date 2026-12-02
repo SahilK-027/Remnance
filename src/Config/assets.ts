@@ -178,6 +178,11 @@ export const ASSETS = {
   },
   treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.bin' },
   treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.bin' },
+  treeCrowns: { kind: 'binary', path: '/assets/data/trees_crowns.bin' },
+  treeCrownLeaves: {
+    kind: 'binary',
+    path: '/assets/data/trees_crown_leaves.bin',
+  },
   forestCover: { kind: 'binary', path: '/assets/data/forest_cover.bin' },
   redFlowerModel: {
     kind: 'model',
@@ -445,6 +450,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'palmTreeWinterTexture',
   'treePlacement',
   'treeClusters',
+  'treeCrowns',
+  'treeCrownLeaves',
   'forestCover',
   'redFlowerModel',
   'yellowFlowerModel',

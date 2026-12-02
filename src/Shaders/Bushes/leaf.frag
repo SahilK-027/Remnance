@@ -4,9 +4,22 @@
 
 uniform sampler2D uLeafMask;
 uniform vec3 uLightDirection;
-uniform vec3 uShadowColor;
-uniform vec3 uMidColor;
-uniform vec3 uHighlightColor;
+
+#ifdef CROWN_LEAVES
+  varying vec3 vShadowColor;
+  varying vec3 vMidColor;
+  varying vec3 vHighlightColor;
+  #define SHADOW_COLOR vShadowColor
+  #define MID_COLOR vMidColor
+  #define HIGHLIGHT_COLOR vHighlightColor
+#else
+  uniform vec3 uShadowColor;
+  uniform vec3 uMidColor;
+  uniform vec3 uHighlightColor;
+  #define SHADOW_COLOR uShadowColor
+  #define MID_COLOR uMidColor
+  #define HIGHLIGHT_COLOR uHighlightColor
+#endif
 
 varying vec2 vUv;
 varying vec3 vLeafNormal;
@@ -14,8 +27,8 @@ varying float vBrightness;
 
 vec3 colorRamp(float light) {
   return light < 0.5
-    ? mix(uShadowColor, uMidColor, light * 2.0)
-    : mix(uMidColor, uHighlightColor, (light - 0.5) * 2.0);
+    ? mix(SHADOW_COLOR, MID_COLOR, light * 2.0)
+    : mix(MID_COLOR, HIGHLIGHT_COLOR, (light - 0.5) * 2.0);
 }
 
 void main() {

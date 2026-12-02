@@ -14,7 +14,7 @@
 > - **Grow-in stamps per cluster**
 > - **Light-facing shadow cards**
 
-`World/Bushes/Bushes.ts` draws the island's 3,339 ground bushes. A bush is 20 small leaf cards that always face the camera; there is no bush model.
+`World/Bushes/Bushes.ts` draws the island's 3,339 ground bushes. A bush is 20 small leaf cards that always face the camera; there is no bush model. The leaf crowns of birch, apple and cherry trees are drawn with the same shader and share its clock, wind and push ([TREES.md](TREES.md) section 9).
 
 ## 1. Baked bushes and leaves
 
@@ -29,9 +29,11 @@ So both are baked to files, with the grid centred on (0, 0) and leaves seeded on
 | ---------------------- | ------------------------------------- | ------ |
 | `bushes_placement.bin` | x, groundY, z, scale x, y, z, cluster | 3,339  |
 | `bushes_clusters.bin`  | centre x, z                           | 1,057  |
-| `bushes_leaves.bin`    | x, y, z, normal x, y, z, roll, size   | 66,780 |
+| `bushes_leaves.bin`    | point x, y, z, normal x, y, z, size   | 66,780 |
 
 Bushes are written cluster after cluster, so each cluster's leaves are one unbroken run. `leafStart[cluster]` is where that run begins.
+
+Leaf files are packed to 7 bytes a leaf, relative to its bush or crown (`Bushes/packedLeaves.ts`): the sampled point and the normal as signed bytes over 127, and the random part of the size (0 to 0.5 m) as a byte over 255. At load each leaf is rebuilt as centre + point × scale, size = random + smallest scale. That is under 2 mm off the sampled leaf on a bush and under 2 cm on the largest tree crown, a quarter of the floats' size: 0.47 MB for bushes, 1.85 MB for crowns. A bush's centre is 0.1 m above its ground.
 
 ## 2. Drawing only the leaves in range
 

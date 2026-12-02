@@ -11,6 +11,8 @@
 > - **Grow-in and screen-door cross-fade**
 > - **Vertex wind sway**
 > - **Budgeted collider streaming**
+> - **Billboard leaf crowns on baked anchors**
+> - **Even-stride crown thinning by detail level**
 > - **Baked forest-cover map**
 
 `World/Trees/Trees.ts` draws the island's 2,363 trees (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
@@ -26,7 +28,7 @@ pine.glb: trunk (bark), card A (needles), card B (needles)
 
 The geometry is moved so its vertical centre is at 0. A tree stands at `ground + halfHeight × scale`.
 
-Birch, apple and cherry carry `Leaves*` spheres. They are not drawn: they anchor leaf bushes (BUSHES.md).
+Birch, apple and cherry carry `Leaves*` spheres. They are not drawn: they anchor the leaf crowns (section 9).
 
 Pine and palm use their own colour texture per season instead of the model's map. The patch in `Shaders/Patches/TreeSeason` mixes the from and to season textures by `uSeasonBlend`, the raw season transition progress shared by every tree material ([SEASONS.md](SEASONS.md)). The material `map` is the season with the larger share, so the shadow pass cuts leaf cards by the texture on screen.
 
@@ -114,7 +116,54 @@ The first update has no limit and builds everything in range at once. The client
 
 Colliders stream within 100 m, not the 240 m load radius. The crosshair ray (250 m) passes trunks past 100 m and lands on the ground behind them; arrows can't reach that far, so only the aim point on very long shots changes.
 
-## 9. Forest cover
+## 9. Leaf crowns
+
+Birch, apple and cherry models are bare trunks. Their leaves are crowns of camera-facing leaf cards drawn by `TreeCrowns`, with the bush leaf shader (BUSHES.md) built with `CROWN_LEAVES`.
+
+### Baked crowns
+
+Each `Leaves*` sphere of a tree becomes one crown at the sphere's centre, nudged by up to 35 % of its radius and sized 0.75 to 1.3 times it. One sphere in ten is left out, so no two trees of a species match. Groves also get understory shrubs: 0.7 per tree (1.2 in deep forest), crowns 0.6 to 1.1 m that sit on the ground between the trunks.
+
+All of it is fixed by the tree placement, so it is baked with it. Two bakes give the same bytes.
+
+| File                     | Row                                    | Rows    |
+| ------------------------ | -------------------------------------- | ------- |
+| `trees_crowns.bin`       | x, y, z, scale, type, palette, cluster | 22,066  |
+| `trees_crown_leaves.bin` | point x, y, z, normal x, y, z, size    | 264,792 |
+
+Crowns are written cluster after cluster, each tree's crowns together. Every crown has 12 leaves, so crown `n`'s leaves start at `12n`. Leaves are packed like bush leaves ([BUSHES.md](BUSHES.md) section 1).
+
+### Colour
+
+Each tree picks one palette at placement, kept for its life. A palette is a shadow, mid and highlight colour per season:
+
+| Species | Palettes and shares                                                                       |
+| ------- | ----------------------------------------------------------------------------------------- |
+| birch   | classic 38 %, showy 27 % (pink-white in winter), snow-white crown 35 %; understory shrubs |
+| apple   | frost 45 %, snow-white 40 %, crimson in autumn 15 %                                       |
+| cherry  | pink blossom in spring, olive in rain, amber in autumn, pink-white in winter              |
+
+The eight palettes are uniform arrays; the leaf texture's spare channel holds each leaf's palette. `applySeason` blends every palette from the from season to the to season by the raw transition progress, the same blend the trunk textures use ([SEASONS.md](SEASONS.md)). Values above 1 are kept: the leaf shader scales colour down by the light before tone mapping.
+
+### Streaming and thinning
+
+Crowns follow tree clusters: shown when a cluster loads, removed at once when it unloads. They are not frustum culled, only the trunks are.
+
+A cluster keeps a share of its crowns per detail level: all at full detail, 60 % at mid, 35 % at far. The kept crowns are spread evenly over the cluster's list, which is grouped by tree:
+
+```
+share 0.35, crowns 0..9:  keep 2, 5, 8
+```
+
+so every far tree keeps a thinner crown instead of the near trees keeping theirs and the rest going bald. A crown that is dropped shrinks out over 0.6 s and leaves the drawn list 0.7 s after; one that comes back mid-shrink grows back in place. New crowns grow in over 0.6 s on the bushes' clock, so the first pass at load shows them grown.
+
+The drawn list packs only shown crowns, one leaf index, spawn and fade-out time per slot. It is rebuilt after a change, at most every 0.12 s while clusters keep changing (gliding sweeps many per second). A fade-out writes its stamp in place without a rebuild.
+
+### Look
+
+Crown leaves sway 2.2 times as much as ground bush leaves. They cast shadows through the bush leaf shadow material, shrinking with the same fade, and show in the water reflection with the trunks.
+
+## 10. Forest cover
 
 Grass, flowers, animals and the forest fog need to know where the forest is. Every tree is drawn into a 256 × 256 map of the 1,024 m island (4 m cells). It depends only on the tree placement, the terrain and the deep-forest noise, all fixed, so it is baked like the trees. Two bakes give the same bytes.
 
@@ -134,9 +183,10 @@ uint8   rgba rows
 
 Overlapping trees keep the larger value, so dense forest saturates. `ForestCover` keeps the bytes for lookups on the CPU and a linear-filtered texture for shaders. Nothing reads it yet; grass is the first.
 
-## 10. Debug
+## 11. Debug
 
 Under World > Trees:
 
 - **showColliders**: an orange wireframe box per built trunk collider, at its real size, updated when clusters build or drop theirs.
+- **crownLeafCount**: leaf cards in the crowns' drawn list.
 - **showLevelRings**: three flat rings around Inyo at the full detail (green), far detail (yellow) and peak load (red) radii, following the sliders. They sit 0.5 m above sea level, so on hills they disappear under the ground.

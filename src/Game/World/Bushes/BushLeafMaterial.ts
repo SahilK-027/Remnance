@@ -12,12 +12,17 @@ import type {
   BushLeafMaterialSetup,
   BushLeafUniforms,
 } from '../../../Types/bushes';
+import type {
+  CrownLeafMaterials,
+  CrownLeafUniforms,
+} from '../../../Types/treeCrowns';
 import type { WindState } from '../../../Types/wind';
 import { frameShare } from '../../Utils/smoothing';
 
 export default class BushLeafMaterial {
   private readonly params: BushesParams;
   private readonly uniforms: BushLeafUniforms;
+  private readonly leavesPerRow: number;
   private readonly lastFocus: THREE.Vector2;
   private hasFocus: boolean;
 
@@ -27,10 +32,15 @@ export default class BushLeafMaterial {
   public constructor(setup: BushLeafMaterialSetup) {
     this.params = setup.params;
     this.uniforms = BushLeafMaterial.createUniforms(setup);
+    this.leavesPerRow = setup.leavesPerRow;
     this.lastFocus = new THREE.Vector2();
     this.hasFocus = false;
-    this.material = this.createMaterial(setup.leavesPerRow);
-    this.depthMaterial = this.createDepthMaterial(setup.leavesPerRow);
+    this.material = this.createMaterial({}, this.uniforms);
+    this.depthMaterial = this.createDepthMaterial(
+      {},
+      this.uniforms,
+      'bushLeafShadow',
+    );
     this.applyParams();
   }
 
@@ -50,6 +60,22 @@ export default class BushLeafMaterial {
     uniforms.uSquallScale.value = this.params.squallScale;
     uniforms.uPlayerRadius.value = this.params.pushRadius;
     uniforms.uPlayerBendStrength.value = this.params.pushStrength;
+  }
+
+  public createCrownMaterials(
+    crownUniforms: CrownLeafUniforms,
+    paletteCount: number,
+  ): CrownLeafMaterials {
+    const defines = { CROWN_LEAVES: '', CROWN_PALETTES: paletteCount };
+    const uniforms = { ...this.uniforms, ...crownUniforms };
+    return {
+      material: this.createMaterial(defines, uniforms),
+      depthMaterial: this.createDepthMaterial(
+        defines,
+        uniforms,
+        'crownLeafShadow',
+      ),
+    };
   }
 
   public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
@@ -81,17 +107,24 @@ export default class BushLeafMaterial {
     this.hasFocus = true;
   }
 
-  private createMaterial(leavesPerRow: number): THREE.ShaderMaterial {
+  private createMaterial(
+    defines: Record<string, string | number>,
+    uniforms: Record<string, THREE.IUniform>,
+  ): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
       vertexShader: `${bushLeaf}\n${leafVertex}`,
       fragmentShader: leafFragment,
-      defines: { LEAVES_PER_ROW: leavesPerRow, FOG_PER_VERTEX: '' },
+      defines: {
+        LEAVES_PER_ROW: this.leavesPerRow,
+        FOG_PER_VERTEX: '',
+        ...defines,
+      },
       uniforms: {
         ...THREE.UniformsUtils.merge([
           THREE.UniformsLib.lights,
           THREE.UniformsLib.fog,
         ]),
-        ...this.uniforms,
+        ...uniforms,
       },
       side: THREE.DoubleSide,
       lights: true,
@@ -99,11 +132,15 @@ export default class BushLeafMaterial {
     });
   }
 
-  private createDepthMaterial(leavesPerRow: number): THREE.MeshDepthMaterial {
+  private createDepthMaterial(
+    defines: Record<string, string | number>,
+    uniforms: Record<string, THREE.IUniform>,
+    cacheKey: string,
+  ): THREE.MeshDepthMaterial {
     const material = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
-    material.defines = { LEAVES_PER_ROW: leavesPerRow };
+    material.defines = { LEAVES_PER_ROW: this.leavesPerRow, ...defines };
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
+      Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -120,7 +157,7 @@ export default class BushLeafMaterial {
           `#include <alphatest_fragment>\n${shadowFragment}`,
         );
     };
-    material.customProgramCacheKey = () => 'bushLeafShadow';
+    material.customProgramCacheKey = () => cacheKey;
     return material;
   }
 

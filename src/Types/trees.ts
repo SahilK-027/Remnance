@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type TreeClusters from '../Game/World/Trees/TreeClusters';
+import type TreeCrowns from '../Game/World/Trees/TreeCrowns';
 import type { AssetId } from './assets';
 import type { PlacementSet } from './placement';
 import type { Season } from './seasons';
@@ -102,6 +103,7 @@ export interface TreesSetup {
   readonly types: readonly TreeTypeSetup[];
   readonly placement: PlacementSet;
   readonly clusters: PlacementSet;
+  readonly crowns: TreeCrowns;
   readonly physics: Physics;
 }
 

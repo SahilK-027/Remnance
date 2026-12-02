@@ -29,6 +29,16 @@ export const LEAF_FIELD = {
   size: 7,
 } as const;
 
+export const CROWN_FIELD = {
+  x: 0,
+  y: 1,
+  z: 2,
+  scale: 3, // m, leaf sphere radius
+  type: 4, // tree type the palette comes from
+  variant: 5, // palette of that type
+  cluster: 6, // tree cluster
+} as const;
+
 export const LILY_FIELD = {
   x: 0,
   z: 1,

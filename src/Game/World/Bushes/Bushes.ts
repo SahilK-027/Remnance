@@ -1,17 +1,20 @@
 import * as THREE from 'three';
 import { BUSHES } from '../../../Config/bushes';
-import { BUSH_FIELD, LEAF_FIELD } from '../../../Config/placement';
-import type { BushesParams, BushesSetup } from '../../../Types/bushes';
+import { BUSH_FIELD } from '../../../Config/placement';
+import type {
+  BushesParams,
+  BushesSetup,
+  LeafParents,
+} from '../../../Types/bushes';
 import type { PlacementSet } from '../../../Types/placement';
 import type { SeasonBushConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import ClusterStreaming from '../Placement/ClusterStreaming';
 import BushLeafMaterial from './BushLeafMaterial';
+import { createLeafTexture, LEAVES_PER_ROW } from './leafTexture';
+import { LEAF_ROW_FIELDS, unpackLeaves } from './packedLeaves';
 
 export default class Bushes {
-  private static readonly LEAVES_PER_ROW = 512; // leaf texture is 1024 texels wide, two per leaf
-  private static readonly TEXELS_PER_LEAF = 2;
-  private static readonly CHANNELS = 4;
   private static readonly LONG_AGO = -1000; // s, spawn stamp for clusters that never grow in
 
   private readonly centers: Float32Array; // x, z per cluster
@@ -22,7 +25,7 @@ export default class Bushes {
   private readonly leafIndices: THREE.InstancedBufferAttribute; // leaf drawn by each slot
   private readonly leafSpawnTimes: THREE.InstancedBufferAttribute; // grow-in stamp of each slot
   private readonly geometry: THREE.InstancedBufferGeometry;
-  private readonly leafMaterial: BushLeafMaterial;
+  private readonly material: BushLeafMaterial;
   private warm: boolean; // false until the first streaming pass, which skips the grow-in
 
   public readonly params: BushesParams;
@@ -30,8 +33,7 @@ export default class Bushes {
 
   public constructor(setup: BushesSetup) {
     const { placement, clusters, leaves, ...textures } = setup;
-    const leafRows = leaves.types[0] ?? new Float32Array();
-    const leafCount = leafRows.length / leaves.fieldCount;
+    const leafCount = leaves.count;
 
     this.params = Bushes.defaultParams();
     this.centers = clusters.types[0] ?? new Float32Array();
@@ -48,7 +50,11 @@ export default class Bushes {
       onLoad: this.stampCluster,
     });
     this.spawnTimes = new Float32Array(this.centers.length / 2);
-    this.leafTexture = Bushes.createLeafTexture(leafRows, leaves.fieldCount);
+    this.leafTexture = createLeafTexture(
+      unpackLeaves(leaves, Bushes.parents(placement, leafCount)),
+      LEAF_ROW_FIELDS,
+      null,
+    );
     this.leafIndices = new THREE.InstancedBufferAttribute(
       new Float32Array(leafCount),
       1,
@@ -61,11 +67,11 @@ export default class Bushes {
       this.leafIndices,
       this.leafSpawnTimes,
     );
-    this.leafMaterial = new BushLeafMaterial({
+    this.material = new BushLeafMaterial({
       ...textures,
       params: this.params,
       leafTexture: this.leafTexture,
-      leavesPerRow: Bushes.LEAVES_PER_ROW,
+      leavesPerRow: LEAVES_PER_ROW,
     });
     this.mesh = this.createMesh();
     this.warm = false;
@@ -79,12 +85,16 @@ export default class Bushes {
     return this.streaming.loadedClusters.length;
   }
 
+  public get leafMaterial(): BushLeafMaterial {
+    return this.material;
+  }
+
   public get drawnLeafCount(): number {
     return this.geometry.instanceCount;
   }
 
   public applyParams(): void {
-    this.leafMaterial.applyParams();
+    this.material.applyParams();
     this.streaming.refresh();
   }
 
@@ -93,7 +103,7 @@ export default class Bushes {
     colors.shadow.setHex(bush.shadowColor);
     colors.mid.setHex(bush.midColor);
     colors.highlight.setHex(bush.highlightColor);
-    this.leafMaterial.applyParams();
+    this.material.applyParams();
   }
 
   public resetParams(): void {
@@ -107,7 +117,7 @@ export default class Bushes {
   }
 
   public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
-    this.leafMaterial.update(focus, delta, wind);
+    this.material.update(focus, delta, wind);
     const { activeRadius } = this.params;
     if (this.streaming.update(focus.x, focus.z, activeRadius)) this.fillSlots();
     this.warm = true;
@@ -116,19 +126,19 @@ export default class Bushes {
   public destroy(): void {
     this.mesh.removeFromParent();
     this.geometry.dispose();
-    this.leafMaterial.destroy();
+    this.material.destroy();
     this.leafTexture.dispose();
   }
 
   private readonly stampCluster = (cluster: number): void => {
     this.spawnTimes[cluster] = this.warm
-      ? this.leafMaterial.growTime
+      ? this.material.growTime
       : Bushes.LONG_AGO;
   };
 
   private createMesh(): THREE.Mesh {
-    const mesh = new THREE.Mesh(this.geometry, this.leafMaterial.material);
-    mesh.customDepthMaterial = this.leafMaterial.depthMaterial;
+    const mesh = new THREE.Mesh(this.geometry, this.material.material);
+    mesh.customDepthMaterial = this.material.depthMaterial;
     mesh.castShadow = true;
     mesh.frustumCulled = false;
     return mesh;
@@ -155,6 +165,28 @@ export default class Bushes {
     }
   }
 
+  private static parents(
+    placement: PlacementSet,
+    leafCount: number,
+  ): LeafParents {
+    const rows = placement.types[0] ?? new Float32Array();
+    const { fieldCount } = placement;
+    const bushCount = rows.length / fieldCount;
+    const centers = new Float32Array(bushCount * 3);
+    const scales = new Float32Array(bushCount * 3);
+    for (let bush = 0; bush < bushCount; bush++) {
+      const row = bush * fieldCount;
+      centers[bush * 3] = rows[row + BUSH_FIELD.x] ?? 0;
+      centers[bush * 3 + 1] =
+        (rows[row + BUSH_FIELD.groundY] ?? 0) + BUSHES.lift;
+      centers[bush * 3 + 2] = rows[row + BUSH_FIELD.z] ?? 0;
+      scales[bush * 3] = rows[row + BUSH_FIELD.scaleX] ?? 0;
+      scales[bush * 3 + 1] = rows[row + BUSH_FIELD.scaleY] ?? 0;
+      scales[bush * 3 + 2] = rows[row + BUSH_FIELD.scaleZ] ?? 0;
+    }
+    return { centers, scales, leavesPerParent: leafCount / bushCount };
+  }
+
   private static findLeafStarts(
     placement: PlacementSet,
     clusterCount: number,
@@ -176,42 +208,6 @@ export default class Bushes {
       );
     }
     return starts;
-  }
-
-  private static createLeafTexture(
-    rows: Float32Array,
-    fieldCount: number,
-  ): THREE.DataTexture {
-    const { LEAVES_PER_ROW, TEXELS_PER_LEAF, CHANNELS } = Bushes;
-    const leafCount = rows.length / fieldCount;
-    const width = LEAVES_PER_ROW * TEXELS_PER_LEAF;
-    const height = Math.max(1, Math.ceil(leafCount / LEAVES_PER_ROW));
-    const data = new Float32Array(width * height * CHANNELS);
-    for (let leaf = 0; leaf < leafCount; leaf++) {
-      const row = leaf * fieldCount;
-      data.set(
-        [
-          rows[row + LEAF_FIELD.x] ?? 0,
-          rows[row + LEAF_FIELD.y] ?? 0,
-          rows[row + LEAF_FIELD.z] ?? 0,
-          rows[row + LEAF_FIELD.size] ?? 0,
-          rows[row + LEAF_FIELD.normalX] ?? 0,
-          rows[row + LEAF_FIELD.normalY] ?? 0,
-          rows[row + LEAF_FIELD.normalZ] ?? 0,
-          0,
-        ],
-        leaf * TEXELS_PER_LEAF * CHANNELS,
-      );
-    }
-    const texture = new THREE.DataTexture(
-      data,
-      width,
-      height,
-      THREE.RGBAFormat,
-      THREE.FloatType,
-    );
-    texture.needsUpdate = true;
-    return texture;
   }
 
   private static createGeometry(

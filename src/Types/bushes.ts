@@ -8,6 +8,7 @@ export interface BushColorsConfig {
 }
 
 export interface BushesConfig {
+  readonly lift: number;
   readonly activeRadius: number;
   readonly unloadMargin: number;
   readonly minMove: number;
@@ -33,7 +34,7 @@ export interface BushPushConfig {
 export interface BushesSetup {
   readonly placement: PlacementSet; // one row per bush: x, groundY, z, scale x, y, z, cluster
   readonly clusters: PlacementSet; // one row per cluster: centre x, z
-  readonly leaves: PlacementSet; // one row per leaf: x, y, z, normal x, y, z, roll, size
+  readonly leaves: PackedLeaves; // 20 per bush, in bush order
   readonly leafMask: THREE.Texture;
   readonly variationMask: THREE.Texture;
   readonly lightDirection: THREE.Vector3;
@@ -89,4 +90,16 @@ export interface BushLeafUniforms {
   readonly uPlayerVelocity: THREE.IUniform<THREE.Vector2>; // m/s, smoothed
   readonly uPlayerRadius: THREE.IUniform<number>;
   readonly uPlayerBendStrength: THREE.IUniform<number>;
+}
+
+export interface PackedLeaves {
+  readonly count: number;
+  readonly points: Int8Array; // 7 bytes per leaf: point x, y, z and normal x, y, z over 127
+  readonly sizes: Uint8Array; // same bytes, the 7th of each leaf is size over 255
+}
+
+export interface LeafParents {
+  readonly centers: Float32Array; // x, y, z per bush or crown
+  readonly scales: Float32Array; // x, y, z per bush or crown
+  readonly leavesPerParent: number;
 }

@@ -17,13 +17,14 @@ import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
 import TreeClusters from './TreeClusters';
 import TreeColliders from './TreeColliders';
+import type TreeCrowns from './TreeCrowns';
 import TreeLevelRings from './TreeLevelRings';
 import TreeModel from './TreeModel';
 import TreeTrunks from './TreeTrunks';
 
 export default class Trees {
   private static readonly HIDDEN = -1;
-  public static readonly EMITTER_STRIDE = 4; // x, top, z, radius
+  public static readonly EMITTER_STRIDE = 5; // x, top, z, radius, crown palette (-1 for none)
   private static readonly LONG_AGO = -1000; // s, grown and faded in at any grow time
   private static readonly ATTRIBUTES = ['aSpawnT', 'aFadeInT', 'aFadeOutT'];
   private static readonly SPAWN = 0;
@@ -37,6 +38,7 @@ export default class Trees {
   private readonly colliders: TreeColliders;
   private readonly trunks: TreeTrunks;
   private readonly levelRings: TreeLevelRings;
+  private readonly crowns: TreeCrowns;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
   private readonly spawnTimes: Float32Array[]; // per type, grow clock at proximity load
@@ -67,7 +69,13 @@ export default class Trees {
   public readonly params: TreesParams;
   public readonly group: THREE.Group;
 
-  public constructor({ types, placement, clusters, physics }: TreesSetup) {
+  public constructor({
+    types,
+    placement,
+    clusters,
+    crowns,
+    physics,
+  }: TreesSetup) {
     if (placement.types.length !== types.length) {
       throw new Error('Tree placement and models have different type counts');
     }
@@ -98,6 +106,7 @@ export default class Trees {
       this.clusters,
     );
     this.levelRings = new TreeLevelRings();
+    this.crowns = crowns;
     this.grid = new PointGrid(
       this.clusters.positions,
       TREES.streaming.cellSize,
@@ -158,6 +167,19 @@ export default class Trees {
     return this.colliders.count;
   }
 
+  public get crownLeafCount(): number {
+    return this.crowns.drawnLeafCount;
+  }
+
+  /** Writes a crown palette's current shadow, mid and highlight, 9 floats. */
+  public writeCrownRamp(
+    palette: number,
+    out: Float32Array,
+    offset: number,
+  ): void {
+    this.crowns.writeRamp(palette, out, offset);
+  }
+
   public get loadRadius(): number {
     return this.radius;
   }
@@ -192,6 +214,7 @@ export default class Trees {
   public applySeason(from: Season, to: Season, progress: number): void {
     const blend = THREE.MathUtils.clamp(progress, 0, 1);
     this.uniforms.uSeasonBlend.value = blend;
+    this.crowns.applySeason(from, to, blend);
     const dominantTo = blend >= 0.5;
     if (
       from === this.seasonFrom &&
@@ -252,11 +275,13 @@ export default class Trees {
     for (const levels of this.batches) {
       for (const batch of levels) batch.flush();
     }
+    this.crowns.update();
     this.warm = true;
   }
 
   public destroy(): void {
     this.colliders.destroy();
+    this.crowns.destroy();
     this.levelRings.destroy();
     for (const levels of this.batches) {
       for (const batch of levels) batch.destroy();
@@ -307,6 +332,10 @@ export default class Trees {
     search.out[offset + 1] = ground + model.halfHeight * scale * 2;
     search.out[offset + 2] = treeZ;
     search.out[offset + 3] = model.radius * scale;
+    search.out[offset + 4] = this.crowns.paletteOf(
+      type,
+      rows[row + PLACEMENT_FIELD.leafVariant] ?? 0,
+    );
     search.count++;
   };
 
@@ -318,7 +347,11 @@ export default class Trees {
         this.group.add(batch.mesh);
       });
     }
-    this.group.add(this.colliders.group, this.levelRings.group);
+    this.group.add(
+      this.crowns.mesh,
+      this.colliders.group,
+      this.levelRings.group,
+    );
   }
 
   private updateClocks(delta: number, wind: WindState): void {
@@ -378,6 +411,7 @@ export default class Trees {
         loaded[cluster] = 0;
         this.show(cluster, Trees.HIDDEN);
         this.colliders.remove(cluster);
+        this.crowns.unload(cluster);
       } else {
         this.loadedClusters[kept++] = cluster;
       }
@@ -390,7 +424,9 @@ export default class Trees {
     for (const cluster of this.loadedClusters) {
       const dx = (positions[cluster * 2] ?? 0) - x;
       const dz = (positions[cluster * 2 + 1] ?? 0) - z;
-      target[cluster] = this.levelAt(dx * dx + dz * dz, target[cluster] ?? 0);
+      const level = this.levelAt(dx * dx + dz * dz, target[cluster] ?? 0);
+      target[cluster] = level;
+      this.crowns.showLevel(cluster, level, this.warm);
     }
   }
 

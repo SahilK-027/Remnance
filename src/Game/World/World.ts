@@ -20,6 +20,7 @@ import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
 import NavGrid from '../Sim/Navigation/NavGrid';
 import Bushes from './Bushes/Bushes';
+import { parsePackedLeaves } from './Bushes/packedLeaves';
 import Flowers from './Flowers/Flowers';
 import Fog from './Fog/Fog';
 import Grass from './Grass/Grass';
@@ -44,6 +45,7 @@ import TerrainMaterial from './Terrain/TerrainMaterial';
 import SandPrints from './Trails/SandPrints';
 import SnowCover from './Trails/SnowCover';
 import ForestCover from './Trees/ForestCover';
+import TreeCrowns from './Trees/TreeCrowns';
 import Trees from './Trees/Trees';
 import Water from './Water/Water';
 import Weather from './Weather/Weather';
@@ -235,7 +237,7 @@ export default class World {
     this.bushes = new Bushes({
       placement: parsePlacement(assets.get('bushPlacement')),
       clusters: parsePlacement(assets.get('bushClusters')),
-      leaves: parsePlacement(assets.get('bushLeaves')),
+      leaves: parsePackedLeaves(assets.get('bushLeaves')),
       leafMask: assets.get('bushLeafMask'),
       variationMask: assets.get('terrainVariationMask'),
       lightDirection: this.lighting.keyDirection,
@@ -315,6 +317,14 @@ export default class World {
     });
     this.scene.add(this.sandPrints.mesh, this.snowCover.mesh);
 
+    const treeClusters = parsePlacement(assets.get('treeClusters'));
+    const crowns = new TreeCrowns({
+      crowns: parsePlacement(assets.get('treeCrowns')),
+      leaves: parsePackedLeaves(assets.get('treeCrownLeaves')),
+      clusterCount:
+        (treeClusters.types[0]?.length ?? 0) / treeClusters.fieldCount,
+      leafMaterial: this.bushes.leafMaterial,
+    });
     this.trees = new Trees({
       types: TREES.types.map((type) => ({
         levels: type.models.map((model) => ({
@@ -333,7 +343,8 @@ export default class World {
         colliderWidth: type.colliderWidth,
       })),
       placement: parsePlacement(assets.get('treePlacement')),
-      clusters: parsePlacement(assets.get('treeClusters')),
+      clusters: treeClusters,
+      crowns,
       physics,
     });
     this.scene.add(this.trees.group);
@@ -550,7 +561,6 @@ export default class World {
     this.terrainMaterial?.applySeason(look.terrain);
     this.water?.applySeason(look.water);
     this.bushes?.applySeason(look.bush);
-    this.weather?.leaves.applyPalette(look.bush);
   };
 
   private updateSeasons(delta: number): void {

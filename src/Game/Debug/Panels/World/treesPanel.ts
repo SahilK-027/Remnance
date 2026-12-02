@@ -31,6 +31,7 @@ export function addTreesPanel(parent: FolderApi, trees: Trees): void {
 
   folder.addBinding(trees, 'totalCount', { readonly: true, format });
   folder.addBinding(trees, 'drawnCount', { readonly: true, format });
+  folder.addBinding(trees, 'crownLeafCount', { readonly: true, format });
   folder.addBinding(view, 'showColliders').on('change', ({ value }) => {
     trees.showColliders(value);
   });

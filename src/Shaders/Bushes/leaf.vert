@@ -4,6 +4,17 @@
 attribute float leafIndex;
 attribute float leafSpawnT;
 
+#ifdef CROWN_LEAVES
+attribute float leafFadeOutT;
+uniform float uCrownWind;
+uniform vec3 uCrownShadow[CROWN_PALETTES];
+uniform vec3 uCrownMid[CROWN_PALETTES];
+uniform vec3 uCrownHighlight[CROWN_PALETTES];
+varying vec3 vShadowColor;
+varying vec3 vMidColor;
+varying vec3 vHighlightColor;
+#endif
+
 uniform sampler2D uVariationMask;
 uniform float uTerrainSize;
 uniform float uVariationTiling;
@@ -56,6 +67,9 @@ vec2 playerPush(vec3 center) {
 void main() {
   BushLeaf leaf = readLeaf(leafIndex);
   float size = leaf.size * leafGrowth(leafSpawnT);
+  #ifdef CROWN_LEAVES
+    size *= leafFade(leafFadeOutT);
+  #endif
 
   vec3 cameraRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 cameraUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -66,6 +80,9 @@ void main() {
   float breeze = (noise(windPosition * uBreezeScale + uWindPhase * 0.2) - 0.5) * uWindSpeed / 10.0;
   float squall = (noise(windPosition * uSquallScale + uWindPhase * 0.04) - 0.5) * uWindGust;
   float sway = (breeze * 0.7 + squall * 0.3) * heightMask;
+  #ifdef CROWN_LEAVES
+    sway *= uCrownWind;
+  #endif
   vec3 windOffset = vec3(uWindDirection.x, 0.0, uWindDirection.y) * sway * 0.5
     + cameraUp * abs(sway) * 0.1;
 
@@ -82,6 +99,12 @@ void main() {
   float variation = smoothstep(0.4, 0.7, texture2D(uVariationMask, variationUv).r);
   vBrightness = 1.0 - uColorVariation + variation * uColorVariation * 2.0;
   vLeafNormal = leaf.normal;
+  #ifdef CROWN_LEAVES
+    int palette = int(leaf.palette);
+    vShadowColor = uCrownShadow[palette];
+    vMidColor = uCrownMid[palette];
+    vHighlightColor = uCrownHighlight[palette];
+  #endif
   vUv = uv;
 
   #include <fog_vertex>

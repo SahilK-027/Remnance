@@ -60,7 +60,7 @@ The fragment shader reveals the strands top-down over 0.16 s, branches starting 
 
 - The count follows the wind, from 240 in calm air to 880 in a full gust, and at most 14 per tree in reach.
 - On land 30% settle and fade after about 9 s; the rest vanish. Every leaf that reaches water floats for about 16 s, drifting with the wind.
-- Colours are picked along the bush leaf colours of the season.
+- Each leaf takes the crown palette of the tree it falls from (TREES.md section 9), live with the season blend: a random point along its shadow, mid and highlight ramp, biased to the lit end, nudged warmer or cooler by up to 10 % and brightness ±10 %. A tree with no palette sheds warm ochre.
 
 ## 7. Winter ground
 
