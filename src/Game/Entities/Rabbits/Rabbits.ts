@@ -1,0 +1,550 @@
+import * as THREE from 'three';
+import { RABBIT_STATE, RABBITS } from '../../../Config/rabbits';
+import type { Huntable, HuntHit } from '../../../Types/archery';
+import type {
+  Rabbit,
+  RabbitEvents,
+  RabbitGroup,
+  RabbitState,
+  RabbitsSetup,
+} from '../../../Types/rabbits';
+import EventEmitter from '../../Core/EventEmitter';
+import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
+import { raySphere } from '../../Systems/Archery/raySphere';
+import type HeightField from '../../World/Terrain/HeightField';
+import AnimalRig from '../Animals/AnimalRig';
+import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
+import CorpseDissolve from '../Animals/CorpseDissolve';
+import PlayerFear from '../Animals/PlayerFear';
+import RabbitBehaviour from './RabbitBehaviour';
+
+export default class Rabbits implements Huntable {
+  private static readonly GROUP_FIELDS = { x: 0, z: 1, region: 2 };
+  private static readonly RABBIT_FIELDS = {
+    x: 0,
+    z: 1,
+    yaw: 2, // rad, 0 faces +Z
+    phase: 3,
+    graze: 4, // s before the first hop
+    clipFraction: 5, // share of the idle clip it starts at
+    group: 6,
+  };
+  private static readonly SAVE_PREFIX = 'rabbit:';
+  private static readonly MAX_DELTA = 0.1; // s
+  private static readonly HOME_TRIES = 12;
+  private static readonly HOME_SPREAD = 0.5; // of the home radius a respawn lands in
+  private static readonly REST_PITCH = 0.6; // rad at most along a slope
+  private static readonly REST_CLEARANCE = 0.01; // m
+  private static readonly RESPAWN_GRAZE = { min: 1, range: 6 }; // s
+
+  private readonly heightField: HeightField;
+  private readonly behaviour: RabbitBehaviour;
+  private readonly rig: AnimalRig;
+  private readonly bodyCentre: THREE.Vector3; // m in holder space, hit sphere and arrow anchor
+  private readonly brown: THREE.MeshStandardMaterial;
+  private readonly white: THREE.MeshStandardMaterial;
+  private readonly rabbits: Rabbit[];
+  private readonly groups: RabbitGroup[];
+  private readonly dead: Set<Rabbit>; // dying, dead or gone, ticked while hidden too
+  private readonly cooldownUntil: Map<number, number>; // rabbit → epoch ms it respawns
+  private readonly fear: PlayerFear;
+  private readonly dissolve: CorpseDissolve<Rabbit>;
+  private readonly isWinter: () => boolean;
+  private readonly snowLift: () => number;
+  private warmRabbit: Rabbit | null; // shown through the startup compile, hidden on the first frame
+  private frame: number;
+
+  public readonly seatAtHitPoint = false;
+  public readonly arrowSeatDepth = RABBITS.arrowSeatDepth;
+  public readonly root: THREE.Group;
+  public readonly events: EventEmitter<RabbitEvents>;
+
+  public constructor(setup: RabbitsSetup) {
+    this.heightField = setup.heightField;
+    this.behaviour = new RabbitBehaviour(setup.heightField, setup.navGrid);
+    this.isWinter = setup.isWinter;
+    this.snowLift = setup.snowLift;
+    const { idle, hop } = Rabbits.clips(setup.model.animations);
+    this.rig = new AnimalRig({
+      scene: setup.model.scene,
+      clip: idle,
+      headBones: /^Head/,
+      length: RABBITS.length,
+    });
+    this.bodyCentre =
+      this.rig.bodyPoint([/^Pelvis/, /^Chest/]) ??
+      new THREE.Vector3(0, this.rig.height * 0.3, 0);
+    this.brown = Rabbits.skin(setup.brown);
+    this.white = Rabbits.skin(setup.white);
+    this.root = new THREE.Group();
+    this.root.name = 'Rabbits';
+    this.groups = [];
+    this.rabbits = [];
+    this.dead = new Set();
+    this.cooldownUntil = new Map();
+    this.fear = new PlayerFear();
+    this.dissolve = new CorpseDissolve();
+    this.events = new EventEmitter();
+    this.frame = 0;
+    this.createRabbits(setup, idle, hop);
+    this.restoreCooldowns(setup.cooldowns);
+    this.warmRabbit =
+      this.rabbits.find((rabbit) => rabbit.clock.state !== RABBIT_STATE.gone) ??
+      null;
+    if (this.warmRabbit) showBody(this.root, this.warmRabbit.holder, true);
+    setup.scene.add(this.root);
+  }
+
+  public get rabbitCount(): number {
+    return this.rabbits.length;
+  }
+
+  public get groupCount(): number {
+    return this.groups.length;
+  }
+
+  public get activeGroups(): number {
+    return this.groups.filter((group) => group.isActive).length;
+  }
+
+  public get shownRabbits(): number {
+    return this.root.children.length;
+  }
+
+  public get aliveRabbits(): number {
+    return this.rabbits.filter(
+      (rabbit) => rabbit.clock.state <= RABBIT_STATE.flee,
+    ).length;
+  }
+
+  public get fearRadius(): number {
+    return this.fear.radius(RABBITS.fearRadius);
+  }
+
+  public get cooldowns(): Record<string, number> {
+    const saved: Record<string, number> = {};
+    for (const [index, until] of this.cooldownUntil) {
+      saved[`${Rabbits.SAVE_PREFIX}${String(index)}`] = until;
+    }
+    return saved;
+  }
+
+  public get bodies(): readonly THREE.Object3D[] {
+    return this.rabbits.map((rabbit) => rabbit.holder);
+  }
+
+  public tryCollect(feet: THREE.Vector3): boolean {
+    let nearest: Rabbit | null = null;
+    let nearestDistance = RABBITS.collectRadius * RABBITS.collectRadius;
+    for (const rabbit of this.dead) {
+      if (
+        rabbit.clock.state !== RABBIT_STATE.dead ||
+        rabbit === this.dissolve.body
+      ) {
+        continue;
+      }
+      const distance = (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
+      if (distance > nearestDistance) continue;
+      nearest = rabbit;
+      nearestDistance = distance;
+    }
+    if (!nearest) return false;
+    this.finishCollect();
+    this.setCooldown(nearest, RABBITS.respawnTime);
+    const bottom = nearest.holder.position.y - this.rig.width;
+    this.dissolve.start(
+      nearest,
+      nearest.meshes,
+      bottom,
+      bottom + this.rig.height + this.rig.width,
+    );
+    this.events.emit('caught', nearest.white);
+    return true;
+  }
+
+  public respawnAll(): void {
+    this.finishCollect();
+    for (const rabbit of this.rabbits) {
+      if (rabbit.clock.state <= RABBIT_STATE.flee) continue;
+      this.respawn(rabbit);
+    }
+  }
+
+  public update(delta: number, feet: THREE.Vector3): void {
+    const step = Math.min(delta, Rabbits.MAX_DELTA);
+    this.frame++;
+    if (this.warmRabbit) {
+      if (!this.warmRabbit.group.isActive) {
+        showBody(this.root, this.warmRabbit.holder, false);
+      }
+      this.warmRabbit = null;
+    }
+    if (this.dissolve.update(step)) this.finishCollect();
+    this.fear.update(step, feet);
+    const fearRadius = this.fear.radius(RABBITS.fearRadius);
+    const { streaming } = RABBITS;
+
+    for (const group of this.groups) {
+      const groupDistance = (group.x - feet.x) ** 2 + (group.z - feet.z) ** 2;
+      const active = wantsActive(group.isActive, groupDistance, streaming);
+      if (active !== group.isActive) this.setGroupActive(group, active);
+      if (group.alarm > 0) group.alarm -= step;
+      if (!group.isActive) continue;
+
+      for (const rabbit of group.members) {
+        const { state } = rabbit.clock;
+        if (state === RABBIT_STATE.gone) continue;
+        if (state <= RABBIT_STATE.flee) {
+          this.behaviour.step(rabbit, step, feet.x, feet.z, fearRadius);
+        }
+        this.place(rabbit);
+        if (
+          rabbit.clock.state === RABBIT_STATE.dying ||
+          rabbit.clock.state === RABBIT_STATE.dead
+        ) {
+          continue;
+        }
+        const distance = (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
+        rabbit.animationTime = tickMixer(
+          rabbit.mixer,
+          rabbit.animationTime + step,
+          distance,
+          this.frame + rabbit.index,
+          streaming,
+        );
+      }
+    }
+
+    if (this.dead.size > 0) this.updateDead(step, feet);
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    hit: HuntHit,
+  ): boolean {
+    let found = false;
+    const centre = new THREE.Vector3();
+    for (const group of this.groups) {
+      if (!group.isActive) continue;
+      for (const rabbit of group.members) {
+        if (rabbit.clock.state > RABBIT_STATE.flee) continue;
+        this.centreOf(rabbit, centre);
+        const distance = raySphere(
+          origin,
+          direction,
+          length,
+          centre,
+          RABBITS.hitRadius,
+        );
+        if (distance < 0 || (found && distance >= hit.distance)) continue;
+        found = true;
+        hit.index = rabbit.index;
+        hit.distance = distance;
+      }
+    }
+    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
+    return found;
+  }
+
+  public kill(index: number): void {
+    const rabbit = this.rabbits[index];
+    if (!rabbit || rabbit.clock.state > RABBIT_STATE.flee) return;
+    enterState(rabbit.clock, RABBIT_STATE.dying);
+    rabbit.timer = RABBITS.deathTime;
+    rabbit.speed = 0;
+    this.restPose(rabbit);
+    rabbit.group.alarm = RABBITS.alarmTime * 2;
+    this.dead.add(rabbit);
+    this.setCooldown(
+      rabbit,
+      RABBITS.deathTime + RABBITS.corpseTime + RABBITS.respawnTime,
+    );
+  }
+
+  public getPose(
+    index: number,
+    position: THREE.Vector3,
+    quaternion: THREE.Quaternion,
+  ): number {
+    const rabbit = this.rabbits[index];
+    if (!rabbit) return -1;
+    const { state } = rabbit.clock;
+    if (state !== RABBIT_STATE.dying && state !== RABBIT_STATE.dead) return -1;
+    quaternion.copy(rabbit.holder.quaternion);
+    position
+      .copy(this.bodyCentre)
+      .applyQuaternion(quaternion)
+      .add(rabbit.holder.position);
+    return 1;
+  }
+
+  public destroy(): void {
+    this.dissolve.destroy();
+    for (const rabbit of this.rabbits) {
+      rabbit.mixer.stopAllAction();
+      rabbit.mixer.uncacheRoot(rabbit.model);
+    }
+    this.root.removeFromParent();
+    this.brown.dispose();
+    this.white.dispose();
+    this.events.destroy();
+  }
+
+  private updateDead(delta: number, feet: THREE.Vector3): void {
+    for (const rabbit of this.dead) {
+      rabbit.timer -= delta;
+      switch (rabbit.clock.state) {
+        case RABBIT_STATE.dying: {
+          const progress = 1 - Math.max(0, rabbit.timer) / RABBITS.deathTime;
+          rabbit.roll =
+            (Math.PI / 2) * THREE.MathUtils.smoothstep(progress, 0, 1);
+          if (rabbit.group.isActive) this.place(rabbit);
+          if (rabbit.timer <= 0) {
+            enterState(rabbit.clock, RABBIT_STATE.dead);
+            rabbit.timer = RABBITS.corpseTime;
+          }
+          break;
+        }
+        case RABBIT_STATE.dead:
+          if (rabbit.timer <= 0) this.hide(rabbit);
+          break;
+        case RABBIT_STATE.gone: {
+          if (rabbit.timer > 0) break;
+          const { group } = rabbit;
+          const away = RABBITS.respawnMinDistance;
+          if ((group.x - feet.x) ** 2 + (group.z - feet.z) ** 2 > away * away) {
+            this.respawn(rabbit);
+          }
+          break;
+        }
+        case RABBIT_STATE.graze:
+        case RABBIT_STATE.wander:
+        case RABBIT_STATE.flee:
+          break;
+      }
+    }
+  }
+
+  private setGroupActive(group: RabbitGroup, active: boolean): void {
+    group.isActive = active;
+    if (active) {
+      const share = this.isWinter()
+        ? RABBITS.winterWhiteShare
+        : RABBITS.whiteShare;
+      for (const rabbit of group.members) {
+        rabbit.white = Math.random() < share;
+        const skin = rabbit.white ? this.white : this.brown;
+        for (const mesh of rabbit.meshes) mesh.material = skin;
+      }
+    }
+    for (const rabbit of group.members) {
+      showBody(
+        this.root,
+        rabbit.holder,
+        active && rabbit.clock.state !== RABBIT_STATE.gone,
+      );
+    }
+  }
+
+  private place(rabbit: Rabbit): void {
+    const { state } = rabbit.clock;
+    const lying = state === RABBIT_STATE.dying || state === RABBIT_STATE.dead;
+    const settle = lying ? Math.min(1, rabbit.roll / (Math.PI / 2)) : 0;
+    const ground = lying
+      ? rabbit.y + (rabbit.restY - rabbit.y) * settle
+      : rabbit.y;
+    rabbit.holder.position.set(
+      rabbit.x,
+      ground + this.snowLift() + (this.rig.width / 2) * Math.sin(rabbit.roll),
+      rabbit.z,
+    );
+    rabbit.holder.rotation.set(
+      lying ? rabbit.restPitch * settle : 0,
+      rabbit.yaw,
+      rabbit.roll,
+    );
+  }
+
+  private restPose(rabbit: Rabbit): void {
+    const { heightField } = this;
+    const half = RABBITS.length / 2;
+    const forwardX = Math.sin(rabbit.yaw) * half;
+    const forwardZ = Math.cos(rabbit.yaw) * half;
+    const sideX = Math.cos(rabbit.yaw) * this.rig.width;
+    const sideZ = -Math.sin(rabbit.yaw) * this.rig.width;
+    const front = heightField.getHeight(
+      rabbit.x + forwardX,
+      rabbit.z + forwardZ,
+    );
+    const back = heightField.getHeight(
+      rabbit.x - forwardX,
+      rabbit.z - forwardZ,
+    );
+    rabbit.restPitch = THREE.MathUtils.clamp(
+      -Math.atan2(front - back, half * 2),
+      -Rabbits.REST_PITCH,
+      Rabbits.REST_PITCH,
+    );
+    const left = heightField.getHeight(rabbit.x + sideX, rabbit.z + sideZ);
+    const right = heightField.getHeight(rabbit.x - sideX, rabbit.z - sideZ);
+    const centre = heightField.getHeight(rabbit.x, rabbit.z);
+    rabbit.restY =
+      Math.max(centre, (front + back) / 2, left, right) +
+      Rabbits.REST_CLEARANCE;
+  }
+
+  private hide(rabbit: Rabbit): void {
+    enterState(rabbit.clock, RABBIT_STATE.gone);
+    rabbit.timer = RABBITS.respawnTime;
+    showBody(this.root, rabbit.holder, false);
+  }
+
+  private respawn(rabbit: Rabbit): void {
+    if (rabbit === this.dissolve.body) this.finishCollect();
+    this.cooldownUntil.delete(rabbit.index);
+    this.placeAtHome(rabbit, Math.random);
+    this.behaviour.startGrazing(
+      rabbit,
+      Rabbits.RESPAWN_GRAZE.min + Math.random() * Rabbits.RESPAWN_GRAZE.range,
+    );
+    this.place(rabbit);
+    showBody(this.root, rabbit.holder, rabbit.group.isActive);
+    this.dead.delete(rabbit);
+  }
+
+  private placeAtHome(rabbit: Rabbit, random: () => number): void {
+    const { group } = rabbit;
+    for (let i = 0; i < Rabbits.HOME_TRIES; i++) {
+      const angle = random() * Math.PI * 2;
+      const distance =
+        Math.sqrt(random()) * RABBITS.homeRadius * Rabbits.HOME_SPREAD;
+      const x = group.x + Math.cos(angle) * distance;
+      const z = group.z + Math.sin(angle) * distance;
+      const last = i === Rabbits.HOME_TRIES - 1;
+      if (!last && !this.behaviour.walkable(x, z, group.region)) continue;
+      rabbit.x = x;
+      rabbit.z = z;
+      break;
+    }
+    rabbit.y = this.heightField.getHeight(rabbit.x, rabbit.z);
+    rabbit.roll = 0;
+    rabbit.speed = 0;
+  }
+
+  private finishCollect(): void {
+    const rabbit = this.dissolve.body;
+    if (!rabbit) return;
+    this.dissolve.stop();
+    if (rabbit.clock.state === RABBIT_STATE.dead) this.hide(rabbit);
+  }
+
+  private setCooldown(rabbit: Rabbit, time: number): void {
+    this.cooldownUntil.set(rabbit.index, Date.now() + time * 1000);
+  }
+
+  private restoreCooldowns(saved: Readonly<Record<string, number>>): void {
+    const now = Date.now();
+    for (const [key, until] of Object.entries(saved)) {
+      if (!key.startsWith(Rabbits.SAVE_PREFIX) || until <= now) continue;
+      const rabbit =
+        this.rabbits[Number(key.slice(Rabbits.SAVE_PREFIX.length))];
+      if (!rabbit) continue;
+      this.cooldownUntil.set(rabbit.index, until);
+      enterState(rabbit.clock, RABBIT_STATE.gone);
+      rabbit.timer = (until - now) / 1000;
+      this.dead.add(rabbit);
+    }
+  }
+
+  private centreOf(rabbit: Rabbit, out: THREE.Vector3): THREE.Vector3 {
+    const { bodyCentre } = this;
+    const cos = Math.cos(rabbit.yaw);
+    const sin = Math.sin(rabbit.yaw);
+    return out.set(
+      rabbit.x + bodyCentre.x * cos + bodyCentre.z * sin,
+      rabbit.y + bodyCentre.y,
+      rabbit.z - bodyCentre.x * sin + bodyCentre.z * cos,
+    );
+  }
+
+  private createRabbits(
+    setup: RabbitsSetup,
+    idleClip: THREE.AnimationClip,
+    hopClip: THREE.AnimationClip,
+  ): void {
+    const { fieldCount } = setup.placement;
+    const groupRows = setup.placement.types[0] ?? new Float32Array();
+    const rabbitRows = setup.placement.types[1] ?? new Float32Array();
+    const groupFields = Rabbits.GROUP_FIELDS;
+    for (let i = 0; i * fieldCount < groupRows.length; i++) {
+      const row = groupRows.subarray(i * fieldCount, (i + 1) * fieldCount);
+      this.groups.push({
+        x: row[groupFields.x] ?? 0,
+        z: row[groupFields.z] ?? 0,
+        region: row[groupFields.region] ?? 0,
+        members: [],
+        isActive: false,
+        alarm: 0,
+      });
+    }
+    const fields = Rabbits.RABBIT_FIELDS;
+    for (let i = 0; i * fieldCount < rabbitRows.length; i++) {
+      const row = rabbitRows.subarray(i * fieldCount, (i + 1) * fieldCount);
+      const group = this.groups[row[fields.group] ?? 0];
+      if (!group) continue;
+      const body = this.rig.createBody(() => this.brown);
+      const rabbit: Rabbit = {
+        ...body,
+        index: this.rabbits.length,
+        group,
+        idle: body.mixer.clipAction(idleClip),
+        hop: body.mixer.clipAction(hopClip),
+        clock: createStateClock<RabbitState>(RABBIT_STATE.graze),
+        current: null,
+        x: row[fields.x] ?? 0,
+        y: 0,
+        z: row[fields.z] ?? 0,
+        yaw: row[fields.yaw] ?? 0,
+        roll: 0,
+        restY: 0,
+        restPitch: 0,
+        speed: 0,
+        timer: 0,
+        targetX: 0,
+        targetZ: 0,
+        phase: row[fields.phase] ?? 0,
+        startle: 0,
+        fleeTimer: 0,
+        cornered: 0,
+        animationTime: 0,
+        white: false,
+      };
+      rabbit.y = this.heightField.getHeight(rabbit.x, rabbit.z);
+      this.behaviour.startGrazing(rabbit, row[fields.graze] ?? 1);
+      rabbit.idle.time = (row[fields.clipFraction] ?? 0) * idleClip.duration;
+      this.place(rabbit);
+      group.members.push(rabbit);
+      this.rabbits.push(rabbit);
+    }
+  }
+
+  private static clips(animations: readonly THREE.AnimationClip[]): {
+    idle: THREE.AnimationClip;
+    hop: THREE.AnimationClip;
+  } {
+    const idle = animations.find((clip) => /idle/i.test(clip.name));
+    const hop = animations.find((clip) => /walk/i.test(clip.name));
+    if (!idle || !hop) throw new Error('Rabbit clips missing');
+    return { idle, hop };
+  }
+
+  private static skin(map: THREE.Texture): THREE.MeshStandardMaterial {
+    return new THREE.MeshStandardMaterial({
+      map,
+      roughness: RABBITS.roughness,
+      metalness: 0,
+    });
+  }
+}

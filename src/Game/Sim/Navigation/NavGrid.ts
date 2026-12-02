@@ -87,6 +87,14 @@ export default class NavGrid {
     return this.costCell(this.cellIndex(x), this.cellIndex(z), region);
   }
 
+  public regionAt(x: number, z: number): number {
+    const col = this.cellIndex(x);
+    const row = this.cellIndex(z);
+    const size = this.size;
+    if (col < 0 || row < 0 || col >= size || row >= size) return -1;
+    return (this.regions[row * size + col] ?? 0) & NAVIGATION.beachAllowed;
+  }
+
   public walkable(x: number, z: number, region: number): boolean {
     return this.cost(x, z, region) > 0;
   }

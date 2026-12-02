@@ -8,9 +8,11 @@ import type Quality from '../Game/Core/Quality';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
 import type Viewport from '../Game/Core/Viewport';
+import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type Player from '../Game/Entities/Player/Player';
+import type Rabbits from '../Game/Entities/Rabbits/Rabbits';
 import type PostFx from '../Game/PostFx/PostFx';
 import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
@@ -43,4 +45,6 @@ export interface PlayerDebugTargets {
   springPads: SpringPads;
   bees: Bees;
   koi: Koi;
+  rabbits: Rabbits;
+  beachCritters: BeachCritters;
 }

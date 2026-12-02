@@ -1,0 +1,490 @@
+import * as THREE from 'three';
+import { BEACH_CRITTERS, CRITTER_STATE } from '../../../Config/beachCritters';
+import type { Huntable, HuntHit } from '../../../Types/archery';
+import type {
+  CrabConfig,
+  Critter,
+  CritterKindName,
+  CritterKindSetup,
+  CritterState,
+  TurtleConfig,
+} from '../../../Types/beachCritters';
+import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
+import { raySphere } from '../../Systems/Archery/raySphere';
+import type HeightField from '../../World/Terrain/HeightField';
+import AnimalRig from '../Animals/AnimalRig';
+import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
+import CorpseDissolve from '../Animals/CorpseDissolve';
+import type CritterMotion from './CritterMotion';
+
+export default class CritterKind implements Huntable {
+  private static readonly FIELDS = {
+    x: 0,
+    z: 1,
+    yaw: 2, // rad, 0 faces +Z
+    clipFraction: 3, // share of the clip it starts at
+    homeX: 4,
+    homeZ: 5,
+  };
+  private static readonly HOME_TRIES = 10;
+  private static readonly BODY_HEIGHT = 0.45; // of the body height, where the hit sphere sits
+  private static readonly RESPAWN_SPREAD = { min: 0.7, range: 0.6 }; // times the respawn time
+  private static readonly ALARM_DASH = 1; // s a turtle startled by a kill keeps fleeing
+
+  private readonly heightField: HeightField;
+  private readonly motion: CritterMotion;
+  private readonly root: THREE.Object3D;
+  private readonly rig: AnimalRig;
+  private readonly materials: Map<THREE.Material, THREE.MeshStandardMaterial>; // model material → its fresh copy
+  private readonly dead: Set<Critter>; // dying or dead, ticked while far too
+  private readonly cooldownUntil: Map<number, number>; // critter → epoch ms it respawns
+  private readonly dissolve: CorpseDissolve<Critter>;
+  private readonly snowLift: () => number;
+  private readonly bodyCentre: THREE.Vector3; // m in holder space
+
+  public readonly name: CritterKindName;
+  public readonly config: CrabConfig | TurtleConfig;
+  public readonly critters: Critter[];
+  public readonly seatAtHitPoint = false;
+  public readonly arrowSeatDepth: number;
+  public fearRadius: number; // m, from Inyo's pace this frame
+
+  public constructor(setup: CritterKindSetup, motion: CritterMotion) {
+    this.name = setup.name;
+    this.config = setup.config;
+    this.heightField = setup.heightField;
+    this.motion = motion;
+    this.root = setup.root;
+    this.snowLift = setup.snowLift;
+    this.arrowSeatDepth = setup.config.arrowSeatDepth;
+    this.fearRadius = setup.config.fearRadius.walk;
+    const [clip] = setup.model.animations;
+    if (!clip) throw new Error(`${setup.name} has no animation clip`);
+    this.rig = new AnimalRig({
+      scene: setup.model.scene,
+      clip,
+      headBones: setup.config.headBones,
+      length: setup.config.size,
+    });
+    this.bodyCentre = new THREE.Vector3(
+      0,
+      this.rig.height * CritterKind.BODY_HEIGHT,
+      0,
+    );
+    this.materials = new Map();
+    this.dead = new Set();
+    this.cooldownUntil = new Map();
+    this.dissolve = new CorpseDissolve();
+    this.critters = this.createCritters(setup, clip);
+  }
+
+  public get shown(): number {
+    return this.critters.filter((critter) => critter.holder.parent).length;
+  }
+
+  public get alive(): number {
+    return this.critters.filter(
+      (critter) => critter.clock.state <= CRITTER_STATE.hide,
+    ).length;
+  }
+
+  public get bodies(): readonly THREE.Object3D[] {
+    return this.critters.map((critter) => critter.holder);
+  }
+
+  public saveCooldowns(saved: Record<string, number>): void {
+    for (const [index, until] of this.cooldownUntil) {
+      saved[`${this.name}:${String(index)}`] = until;
+    }
+  }
+
+  public restoreCooldowns(saved: Readonly<Record<string, number>>): void {
+    const now = Date.now();
+    const prefix = `${this.name}:`;
+    for (const [key, until] of Object.entries(saved)) {
+      if (!key.startsWith(prefix) || until <= now) continue;
+      const critter = this.critters[Number(key.slice(prefix.length))];
+      if (!critter) continue;
+      this.cooldownUntil.set(critter.index, until);
+      enterState(critter.clock, CRITTER_STATE.gone);
+      critter.timer = (until - now) / 1000;
+    }
+  }
+
+  public firstShown(): Critter | null {
+    return (
+      this.critters.find(
+        (critter) => critter.clock.state !== CRITTER_STATE.gone,
+      ) ?? null
+    );
+  }
+
+  public show(critter: Critter, shown: boolean): void {
+    showBody(this.root, critter.holder, shown);
+  }
+
+  public nearestCorpse(feet: THREE.Vector3): {
+    critter: Critter | null;
+    distance: number;
+  } {
+    let critter: Critter | null = null;
+    let distance = BEACH_CRITTERS.collectRadius * BEACH_CRITTERS.collectRadius;
+    for (const body of this.dead) {
+      if (body.clock.state !== CRITTER_STATE.dead) continue;
+      const away = (body.x - feet.x) ** 2 + (body.z - feet.z) ** 2;
+      if (away > distance) continue;
+      critter = body;
+      distance = away;
+    }
+    return { critter, distance };
+  }
+
+  public collect(critter: Critter): void {
+    this.finishCollect();
+    this.dead.delete(critter);
+    this.cooldownUntil.set(
+      critter.index,
+      Date.now() + BEACH_CRITTERS.respawnTime * 1000,
+    );
+    const bottom = critter.holder.position.y - this.rig.height;
+    this.dissolve.start(
+      critter,
+      critter.meshes,
+      bottom,
+      bottom + this.rig.height * 3,
+    );
+  }
+
+  public respawnAll(): void {
+    this.finishCollect();
+    for (const critter of this.critters) {
+      if (critter.clock.state <= CRITTER_STATE.walk) continue;
+      this.dead.delete(critter);
+      this.respawn(critter);
+    }
+  }
+
+  public update(delta: number, feet: THREE.Vector3, frame: number): void {
+    if (this.dissolve.update(delta)) this.finishCollect();
+    const { streaming, respawnMinDistance } = BEACH_CRITTERS;
+    const leave = streaming.activeRadius + streaming.activeMargin;
+    for (const critter of this.critters) {
+      const homeDistance =
+        (critter.homeX - feet.x) ** 2 + (critter.homeZ - feet.z) ** 2;
+      const { state } = critter.clock;
+      if (state === CRITTER_STATE.dying || state === CRITTER_STATE.dead) {
+        continue;
+      }
+      if (state === CRITTER_STATE.gone) {
+        critter.timer -= delta;
+        if (
+          critter.timer <= 0 &&
+          homeDistance > respawnMinDistance * respawnMinDistance
+        ) {
+          this.respawn(critter);
+        }
+        if (critter.isActive && homeDistance > leave * leave) {
+          critter.isActive = false;
+        }
+        continue;
+      }
+      const active = wantsActive(critter.isActive, homeDistance, streaming);
+      if (active !== critter.isActive) {
+        critter.isActive = active;
+        this.show(critter, active);
+      }
+      if (!active) continue;
+      if (this.step(critter, delta, feet)) {
+        this.goUnder(critter);
+        continue;
+      }
+      this.place(critter);
+      critter.action.timeScale = Math.min(
+        this.config.maxAnimationRate,
+        critter.speed / this.config.animationSpeed,
+      );
+      critter.animationTime = tickMixer(
+        critter.mixer,
+        critter.animationTime + delta,
+        (critter.x - feet.x) ** 2 + (critter.z - feet.z) ** 2,
+        frame + critter.index,
+        streaming,
+      );
+    }
+    if (this.dead.size > 0) this.updateDead(delta, feet, leave);
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    hit: HuntHit,
+  ): boolean {
+    let found = false;
+    const centre = new THREE.Vector3();
+    for (const critter of this.critters) {
+      if (!critter.isActive || critter.clock.state > CRITTER_STATE.hide) {
+        continue;
+      }
+      centre.set(
+        critter.x,
+        critter.y - critter.sink + this.bodyCentre.y,
+        critter.z,
+      );
+      const distance = raySphere(
+        origin,
+        direction,
+        length,
+        centre,
+        this.config.hitRadius,
+      );
+      if (distance < 0 || (found && distance >= hit.distance)) continue;
+      found = true;
+      hit.index = critter.index;
+      hit.distance = distance;
+    }
+    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
+    return found;
+  }
+
+  public kill(index: number): void {
+    const critter = this.critters[index];
+    if (!critter || critter.clock.state > CRITTER_STATE.hide) return;
+    enterState(critter.clock, CRITTER_STATE.dying);
+    critter.timer = BEACH_CRITTERS.deathTime;
+    critter.speed = 0;
+    critter.sink = 0;
+    critter.action.timeScale = 0;
+    this.dead.add(critter);
+    this.cooldownUntil.set(
+      critter.index,
+      Date.now() +
+        (BEACH_CRITTERS.deathTime +
+          BEACH_CRITTERS.corpseTime +
+          BEACH_CRITTERS.respawnTime *
+            (CritterKind.RESPAWN_SPREAD.min +
+              CritterKind.RESPAWN_SPREAD.range)) *
+          1000,
+    );
+    const alarm = BEACH_CRITTERS.alarmRadius;
+    for (const other of this.critters) {
+      if (
+        other === critter ||
+        !other.isActive ||
+        other.clock.state > CRITTER_STATE.walk
+      ) {
+        continue;
+      }
+      if (
+        (other.x - critter.x) ** 2 + (other.z - critter.z) ** 2 >
+        alarm * alarm
+      ) {
+        continue;
+      }
+      const awayYaw = Math.atan2(other.x - critter.x, other.z - critter.z);
+      if ('fleeTime' in this.config) {
+        this.motion.dash(other, awayYaw, this.config, false);
+      } else {
+        enterState(other.clock, CRITTER_STATE.flee);
+        other.timer = CritterKind.ALARM_DASH;
+        other.moveYaw = awayYaw;
+      }
+    }
+  }
+
+  public getPose(
+    index: number,
+    position: THREE.Vector3,
+    quaternion: THREE.Quaternion,
+  ): number {
+    const critter = this.critters[index];
+    if (!critter) return -1;
+    const { state } = critter.clock;
+    if (state !== CRITTER_STATE.dying && state !== CRITTER_STATE.dead) {
+      return -1;
+    }
+    critter.holder.updateMatrix();
+    quaternion.copy(critter.holder.quaternion);
+    position
+      .copy(this.bodyCentre)
+      .applyQuaternion(quaternion)
+      .add(critter.holder.position);
+    return 1;
+  }
+
+  public destroy(): void {
+    this.dissolve.destroy();
+    for (const critter of this.critters) {
+      critter.mixer.stopAllAction();
+      critter.mixer.uncacheRoot(critter.model);
+      this.show(critter, false);
+    }
+    for (const material of this.materials.values()) material.dispose();
+  }
+
+  private step(critter: Critter, delta: number, feet: THREE.Vector3): boolean {
+    const { config } = this;
+    if ('fleeTime' in config) {
+      return this.motion.stepCrab(
+        critter,
+        delta,
+        feet.x,
+        feet.z,
+        this.fearRadius,
+        config,
+      );
+    }
+    return this.motion.stepTurtle(
+      critter,
+      delta,
+      feet.x,
+      feet.z,
+      this.fearRadius,
+      config,
+    );
+  }
+
+  private updateDead(delta: number, feet: THREE.Vector3, leave: number): void {
+    for (const critter of this.dead) {
+      critter.timer -= delta;
+      if (critter.clock.state === CRITTER_STATE.dying) {
+        const progress =
+          1 - Math.max(0, critter.timer) / BEACH_CRITTERS.deathTime;
+        critter.roll =
+          this.config.deathRoll * THREE.MathUtils.smoothstep(progress, 0, 1);
+        if (critter.timer <= 0) {
+          enterState(critter.clock, CRITTER_STATE.dead);
+          critter.timer = BEACH_CRITTERS.corpseTime;
+        }
+      } else if (critter.timer <= 0) {
+        this.dead.delete(critter);
+        this.goUnder(critter);
+        continue;
+      }
+      const near =
+        (critter.x - feet.x) ** 2 + (critter.z - feet.z) ** 2 < leave * leave;
+      if (near !== Boolean(critter.holder.parent)) this.show(critter, near);
+      if (near) this.place(critter);
+    }
+  }
+
+  private goUnder(critter: Critter): void {
+    enterState(critter.clock, CRITTER_STATE.gone);
+    critter.speed = 0;
+    critter.timer =
+      BEACH_CRITTERS.respawnTime *
+      (CritterKind.RESPAWN_SPREAD.min +
+        Math.random() * CritterKind.RESPAWN_SPREAD.range);
+    critter.action.timeScale = 0;
+    this.show(critter, false);
+  }
+
+  private respawn(critter: Critter): void {
+    this.cooldownUntil.delete(critter.index);
+    this.placeAtHome(critter, Math.random);
+    this.place(critter);
+    this.show(critter, critter.isActive);
+  }
+
+  private finishCollect(): void {
+    const critter = this.dissolve.body;
+    if (!critter) return;
+    this.dissolve.stop();
+    if (critter.clock.state === CRITTER_STATE.dead) this.goUnder(critter);
+  }
+
+  private placeAtHome(critter: Critter, random: () => number): void {
+    const { config } = this;
+    for (let i = 0; i < CritterKind.HOME_TRIES; i++) {
+      const angle = random() * Math.PI * 2;
+      const distance = Math.sqrt(random()) * config.spread;
+      const x = critter.homeX + Math.cos(angle) * distance;
+      const z = critter.homeZ + Math.sin(angle) * distance;
+      const last = i === CritterKind.HOME_TRIES - 1;
+      if (!last && !this.motion.sand(x, z, config)) continue;
+      critter.x = x;
+      critter.z = z;
+      break;
+    }
+    critter.y = this.heightField.getHeight(critter.x, critter.z);
+    critter.sink = 0;
+    critter.roll = 0;
+    critter.speed = 0;
+    this.motion.rest(critter, config);
+    critter.action.timeScale = 0;
+  }
+
+  private place(critter: Critter): void {
+    const lift = critter.roll
+      ? this.rig.height * 0.5 * (1 - Math.cos(critter.roll))
+      : 0;
+    critter.holder.position.set(
+      critter.x,
+      critter.y - critter.sink + lift + this.snowLift(),
+      critter.z,
+    );
+    critter.holder.rotation.set(0, critter.yaw, critter.roll);
+  }
+
+  private material(source: THREE.Material): THREE.Material {
+    let copy = this.materials.get(source);
+    if (copy) return copy;
+    copy = new THREE.MeshStandardMaterial({
+      metalness: 0,
+      transparent: source.transparent,
+      alphaTest: source.alphaTest,
+      side: source.side,
+    });
+    if (source instanceof THREE.MeshStandardMaterial) {
+      copy.map = source.map;
+      copy.normalMap = source.normalMap;
+      copy.color.copy(source.color);
+      copy.roughness = Math.max(this.config.minRoughness, source.roughness);
+    }
+    this.materials.set(source, copy);
+    return copy;
+  }
+
+  private createCritters(
+    setup: CritterKindSetup,
+    clip: THREE.AnimationClip,
+  ): Critter[] {
+    const { rows, fieldCount } = setup;
+    const fields = CritterKind.FIELDS;
+    const critters: Critter[] = [];
+    for (let i = 0; i * fieldCount < rows.length; i++) {
+      const row = rows.subarray(i * fieldCount, (i + 1) * fieldCount);
+      const body = this.rig.createBody((source) => this.material(source));
+      const action = body.mixer.clipAction(clip);
+      action.play();
+      action.time = (row[fields.clipFraction] ?? 0) * clip.duration;
+      action.timeScale = 0;
+      const critter: Critter = {
+        ...body,
+        index: i,
+        homeX: row[fields.homeX] ?? 0,
+        homeZ: row[fields.homeZ] ?? 0,
+        action,
+        clock: createStateClock<CritterState>(CRITTER_STATE.idle),
+        x: row[fields.x] ?? 0,
+        y: 0,
+        z: row[fields.z] ?? 0,
+        sink: 0,
+        yaw: row[fields.yaw] ?? 0,
+        moveYaw: 0,
+        speed: 0,
+        roll: 0,
+        timer: 0,
+        targetX: 0,
+        targetZ: 0,
+        isActive: false,
+        animationTime: 0,
+      };
+      critter.y = this.heightField.getHeight(critter.x, critter.z);
+      this.motion.rest(critter, this.config);
+      this.place(critter);
+      critters.push(critter);
+    }
+    return critters;
+  }
+}
