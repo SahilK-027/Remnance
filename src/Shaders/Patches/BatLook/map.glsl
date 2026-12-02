@@ -1,0 +1,10 @@
+vec3 batSource = diffuseColor.rgb;
+float batMax = max(batSource.r, max(batSource.g, batSource.b));
+float batMin = min(batSource.r, min(batSource.g, batSource.b));
+float batSaturation = (batMax - batMin) / max(batMax, 1e-3);
+float batEye = smoothstep(0.06, 0.18, batSource.r) * smoothstep(1.4, 2.2, batSource.r / max(max(batSource.g, batSource.b), 1e-3));
+float batVein = smoothstep(0.2, 0.45, batSaturation) * smoothstep(1.1, 1.6, batSource.g / max(batSource.r, 1e-3)) * (1.0 - batEye);
+float batLuminance = dot(batSource, vec3(0.299, 0.587, 0.114));
+diffuseColor.rgb = mix(uBody, uMembrane, smoothstep(0.02, 0.3, batLuminance));
+diffuseColor.rgb *= 0.85 + 0.3 * smoothstep(0.0, 0.4, batLuminance);
+diffuseColor.rgb = mix(diffuseColor.rgb, uEyeColor * 0.6, batEye);

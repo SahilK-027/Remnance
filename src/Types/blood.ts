@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type HeightField from '../Game/World/Terrain/HeightField';
 
-export type HitEffect = 'none' | 'blood' | 'bloodSparkle';
+export type HitEffect = 'none' | 'blood' | 'bloodSparkle' | 'burst'; // burst: an elemental blast in the air, no blood
 
 export interface BloodRange {
   readonly min: number;

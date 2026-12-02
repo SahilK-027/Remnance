@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { START_ASSETS } from '../Config/assets';
+import { DAY_NIGHT } from '../Config/dayNight';
 import { KEY_BINDINGS } from '../Config/input';
+import { PLAYER } from '../Config/player';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import GpuTimer from './Core/GpuTimer';
@@ -14,6 +16,7 @@ import { warmShaders } from './Core/shaderWarmUp';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
+import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
@@ -55,6 +58,7 @@ export default class Game {
   private koi: Koi | null;
   private rabbits: Rabbits | null;
   private pronghorns: Pronghorns | null;
+  private bats: Bats | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
   private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
@@ -96,6 +100,7 @@ export default class Game {
     this.koi = null;
     this.rabbits = null;
     this.pronghorns = null;
+    this.bats = null;
     this.beachCritters = null;
     this.blood = null;
     this.isWarming = false;
@@ -132,6 +137,7 @@ export default class Game {
     this.koi?.destroy();
     this.rabbits?.destroy();
     this.pronghorns?.destroy();
+    this.bats?.destroy();
     this.beachCritters?.destroy();
     this.blood?.destroy();
     this.glider?.destroy();
@@ -179,6 +185,7 @@ export default class Game {
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
       !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
       !(this.player && this.beachCritters?.tryCollect(this.player.position)) &&
+      !(this.player && this.bats?.tryCollect(this.player.position)) &&
       !this.springPads?.tryLaunch()
     ) {
       this.boat?.interact();
@@ -207,6 +214,7 @@ export default class Game {
       this.rabbits?.update(delta, this.player.position);
       this.pronghorns?.update(delta, this.player.position);
       this.beachCritters?.update(delta, this.player.position);
+      this.bats?.update(delta, this.player.position);
     }
     this.blood?.update(delta);
     const focus = this.player?.position ?? this.emptyFocus;
@@ -298,6 +306,7 @@ export default class Game {
       ...this.rabbits?.cooldowns,
       ...this.pronghorns?.cooldowns,
       ...this.beachCritters?.cooldowns,
+      ...this.bats?.cooldowns,
     });
   }
 
@@ -344,12 +353,14 @@ export default class Game {
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.pronghorns = this.createPronghorns(this.archery, this.blood);
         this.beachCritters = this.createBeachCritters(this.archery);
+        this.bats = this.createBats(this.player, this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog([
           ...this.rabbits.bodies,
           ...this.pronghorns.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
+          ...this.bats.bodies,
         ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
         this.debug?.addPlayer({
@@ -363,6 +374,7 @@ export default class Game {
           rabbits: this.rabbits,
           pronghorns: this.pronghorns,
           beachCritters: this.beachCritters,
+          bats: this.bats,
           blood: this.blood,
         });
         return this.warmUp();
@@ -382,6 +394,7 @@ export default class Game {
           ...(this.rabbits ? [this.rabbits] : []),
           ...(this.pronghorns ? [this.pronghorns] : []),
           ...(this.beachCritters?.kinds ?? []),
+          ...(this.bats ? [this.bats] : []),
         ],
       });
     } finally {
@@ -593,6 +606,30 @@ export default class Game {
     return critters;
   }
 
+  private createBats(player: Player, archery: Archery): Bats {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Bats need the loaded terrain');
+
+    const bats = new Bats({
+      scene: this.world.scene,
+      heightField,
+      placement: parsePlacement(this.assets.get('batPlacement')),
+      model: this.assets.get('batModel'),
+      eyeTexture: this.assets.get('batEyeTexture'),
+      cooldowns: this.save.get('hunts'),
+      maxHearts: PLAYER.health.max,
+      hour: () => this.world.dayNight.hour,
+      sunrise: DAY_NIGHT.dawnStart + DAY_NIGHT.sunriseOffset,
+      sunset: DAY_NIGHT.duskEnd + DAY_NIGHT.sunsetOffset,
+      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      canBite: () => player.hearts > 0,
+      bite: (damage) => player.takeHit(damage),
+    });
+    bats.effects = archery.effects;
+    archery.addHuntable(bats);
+    return bats;
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -629,6 +666,7 @@ export default class Game {
       this.rabbits &&
       this.pronghorns &&
       this.beachCritters &&
+      this.bats &&
       this.blood
     ) {
       this.debug.addPlayer({
@@ -642,6 +680,7 @@ export default class Game {
         rabbits: this.rabbits,
         pronghorns: this.pronghorns,
         beachCritters: this.beachCritters,
+        bats: this.bats,
         blood: this.blood,
       });
     }

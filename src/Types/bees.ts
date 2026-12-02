@@ -24,6 +24,7 @@ export interface HiveConfig {
   readonly centre: number;
   readonly hitRadius: number;
   readonly bottom: number;
+  readonly top: number; // model units above the origin, tip of the twig
   readonly regrowTime: number;
   readonly regrowDistance: number;
 }

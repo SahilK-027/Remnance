@@ -8,6 +8,7 @@ import type Quality from '../Game/Core/Quality';
 import type Renderer from '../Game/Core/Renderer';
 import type Time from '../Game/Core/Time';
 import type Viewport from '../Game/Core/Viewport';
+import type Bats from '../Game/Entities/Bats/Bats';
 import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
 import type Blood from '../Game/Entities/Blood/Blood';
@@ -50,5 +51,6 @@ export interface PlayerDebugTargets {
   rabbits: Rabbits;
   pronghorns: Pronghorns;
   beachCritters: BeachCritters;
+  bats: Bats;
   blood: Blood;
 }

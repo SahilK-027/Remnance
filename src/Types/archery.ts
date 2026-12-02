@@ -83,6 +83,8 @@ export interface ArrowVfxConfig {
   readonly ringPoolSize: number;
   readonly blastPoolSize: number;
   readonly crackPoolSize: number;
+  readonly boltPoolSize: number;
+  readonly gustPoolSize: number;
   readonly sparkleColor: number;
   readonly sparkleLife: number;
   readonly sparkleSize: number;
@@ -98,6 +100,8 @@ export interface ArrowVfxConfig {
   readonly poisonCoreColor: number;
   readonly poisonFumeColor: number;
   readonly poisonPoolDuration: number;
+  readonly poisonSplatCount: number;
+  readonly poisonFumeCount: number;
   readonly poisonSkullCount: number;
   readonly poisonSkullLife: number;
   readonly poisonSkullSize: number;

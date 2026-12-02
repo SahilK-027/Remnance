@@ -15,6 +15,9 @@ interface Blast {
   readonly burst: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   active: boolean;
   elapsed: number; // s
+  size: number; // m
+  duration: number; // s of the fireball
+  hasBurst: boolean; // ground burst under it, off for blasts in the air
 }
 
 export default class FireBlasts {
@@ -29,6 +32,7 @@ export default class FireBlasts {
   private static readonly BURST_LIFT = 0.11; // m off the surface
   private static readonly FIREBALL_DETAIL = 4;
   private static readonly PLANE_NORMAL = new THREE.Vector3(0, 0, 1);
+  private static readonly UP = new THREE.Vector3(0, 1, 0);
 
   private readonly root: THREE.Object3D;
   private readonly sphere: THREE.IcosahedronGeometry;
@@ -47,32 +51,31 @@ export default class FireBlasts {
   }
 
   public spawn(point: THREE.Vector3, normal: THREE.Vector3): void {
-    let blast = this.blasts.find((candidate) => !candidate.active);
-    blast ??= this.blasts.reduce((oldest, candidate) =>
-      candidate.elapsed > oldest.elapsed ? candidate : oldest,
+    const blast = this.start(
+      point,
+      normal,
+      FireBlasts.FIREBALL_SIZE,
+      FireBlasts.FIREBALL_DURATION,
     );
-    blast.active = true;
-    blast.elapsed = 0;
-
-    const { fireball, glow, burst } = blast;
-    fireball.position.copy(point);
-    fireball.rotation.set(0, Math.random() * Math.PI * 2, 0);
-    FireBlasts.set(fireball, 'uSeed', Math.random());
-    FireBlasts.set(fireball, 'uProgress', 0);
-    fireball.visible = true;
-
-    (glow.material.uniforms.uPlanePosition?.value as THREE.Vector3).copy(point);
-    (glow.material.uniforms.uPlaneNormal?.value as THREE.Vector3)
-      .copy(normal)
-      .normalize();
-    glow.visible = true;
-
+    const { burst } = blast;
+    blast.hasBurst = true;
     burst.position.copy(point).addScaledVector(normal, FireBlasts.BURST_LIFT);
     burst.quaternion.setFromUnitVectors(FireBlasts.PLANE_NORMAL, normal);
     burst.scale.setScalar(FireBlasts.BURST_SIZE);
     FireBlasts.set(burst, 'uSeed', Math.random());
     FireBlasts.set(burst, 'uProgress', 0);
     burst.visible = true;
+    this.animate(blast);
+  }
+
+  public spawnInAir(
+    point: THREE.Vector3,
+    size: number,
+    duration: number,
+  ): void {
+    const blast = this.start(point, FireBlasts.UP, size, duration);
+    blast.hasBurst = false;
+    blast.burst.visible = false;
     this.animate(blast);
   }
 
@@ -100,16 +103,48 @@ export default class FireBlasts {
     this.quad.dispose();
   }
 
+  private start(
+    point: THREE.Vector3,
+    normal: THREE.Vector3,
+    size: number,
+    duration: number,
+  ): Blast {
+    let blast = this.blasts.find((candidate) => !candidate.active);
+    blast ??= this.blasts.reduce((oldest, candidate) =>
+      candidate.elapsed > oldest.elapsed ? candidate : oldest,
+    );
+    blast.active = true;
+    blast.elapsed = 0;
+    blast.size = size;
+    blast.duration = duration;
+
+    const { fireball, glow } = blast;
+    fireball.position.copy(point);
+    fireball.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    FireBlasts.set(fireball, 'uSeed', Math.random());
+    FireBlasts.set(fireball, 'uProgress', 0);
+    fireball.visible = true;
+
+    (glow.material.uniforms.uPlanePosition?.value as THREE.Vector3).copy(point);
+    (glow.material.uniforms.uPlaneNormal?.value as THREE.Vector3)
+      .copy(normal)
+      .normalize();
+    glow.visible = true;
+    return blast;
+  }
+
   private animate(blast: Blast): void {
-    const fireProgress = blast.elapsed / FireBlasts.FIREBALL_DURATION;
-    const burstProgress = blast.elapsed / FireBlasts.BURST_DURATION;
+    const fireProgress = blast.elapsed / blast.duration;
+    const burstProgress = blast.hasBurst
+      ? blast.elapsed / FireBlasts.BURST_DURATION
+      : 1;
     if (fireProgress >= 1) {
       blast.fireball.visible = false;
       blast.glow.visible = false;
     } else {
       const eased = 1 - (1 - fireProgress) ** 3;
       const size =
-        FireBlasts.FIREBALL_SIZE *
+        blast.size *
         (FireBlasts.FIREBALL_START + (1 - FireBlasts.FIREBALL_START) * eased);
       FireBlasts.set(blast.fireball, 'uProgress', fireProgress);
       FireBlasts.set(blast.fireball, 'uScale', size);
@@ -121,8 +156,7 @@ export default class FireBlasts {
       FireBlasts.set(
         blast.glow,
         'uSize',
-        FireBlasts.FIREBALL_SIZE *
-          (FireBlasts.GLOW_SIZE + FireBlasts.GLOW_GROWTH * eased),
+        blast.size * (FireBlasts.GLOW_SIZE + FireBlasts.GLOW_GROWTH * eased),
       );
     }
     if (burstProgress >= 1) blast.burst.visible = false;
@@ -195,7 +229,16 @@ export default class FireBlasts {
     burst.renderOrder = 997;
     this.root.add(burst);
 
-    return { fireball, glow, burst, active: false, elapsed: 0 };
+    return {
+      fireball,
+      glow,
+      burst,
+      active: false,
+      elapsed: 0,
+      size: FireBlasts.FIREBALL_SIZE,
+      duration: FireBlasts.FIREBALL_DURATION,
+      hasBurst: true,
+    };
   }
 
   private static set(

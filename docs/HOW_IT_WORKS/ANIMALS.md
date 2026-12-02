@@ -35,4 +35,4 @@ Each kind is a `WarmUpTarget`: during the start-up shader compile it shows its f
 
 ## 4. Corpse dissolve
 
-Bodies of one kind share materials, so a dissolve uniform on them would cut every body. `CorpseDissolve` swaps the collected body's meshes to a copy of each material with the pickup dissolve patch, runs the cut from under the body to over it, then swaps the shared materials back.
+Bodies of one kind share materials, so a dissolve uniform on them would cut every body. `CorpseDissolve` swaps the collected body's meshes to a copy of each material with the pickup dissolve patch, runs the cut from 0.05 m under the body's measured bounds to 0.05 m over them, over 0.8 s, then swaps the shared materials back.

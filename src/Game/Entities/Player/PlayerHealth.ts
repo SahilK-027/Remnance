@@ -17,6 +17,7 @@ export default class PlayerHealth {
   private downTime: number | null; // s since going down
   private wakeTime: number | null; // s since waking
   private hurtTime: number; // s of flash left
+  private immuneTime: number; // s until a creature's hit can land again
 
   public readonly events: EventEmitter<PlayerHealthEvents>;
   public value: number; // hearts
@@ -32,6 +33,7 @@ export default class PlayerHealth {
     this.downTime = null;
     this.wakeTime = null;
     this.hurtTime = 0;
+    this.immuneTime = 0;
     this.events = new EventEmitter();
     this.value = PLAYER.health.max;
     this.gold = 0;
@@ -50,6 +52,13 @@ export default class PlayerHealth {
       return fade * fade;
     }
     return 0;
+  }
+
+  public takeHit(damage: number): boolean {
+    if (this.isDowned || this.immuneTime > 0) return false;
+    this.immuneTime = PLAYER.health.hitImmuneTime;
+    this.hurt(damage);
+    return true;
   }
 
   public hurt(damage: number): void {
@@ -102,6 +111,7 @@ export default class PlayerHealth {
   public update(delta: number): void {
     this.updateFlash(delta);
     this.sinceHit += delta;
+    this.immuneTime = Math.max(0, this.immuneTime - delta);
     this.updateDeath(delta);
     if (this.isDowned || this.value >= PLAYER.health.max) return;
     if (this.sinceHit < PLAYER.health.regenDelay) return;

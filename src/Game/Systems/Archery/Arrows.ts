@@ -381,13 +381,17 @@ export default class Arrows {
     arrow.glow.visible = false;
     arrow.trail.reset();
     if (huntable) {
-      this.wound(huntable);
+      this.wound(huntable, arrow.kind);
       this.seat(arrow, huntable, huntIndex, segment);
     } else this.events.emit('impact', this.hitPoint);
   }
 
-  private wound(huntable: Huntable): void {
+  private wound(huntable: Huntable, kind: ArrowKind): void {
     if (huntable.hitEffect === 'none') return;
+    if (huntable.hitEffect === 'burst') {
+      this.vfx.spawnBurstInAir(this.hitPoint, kind, 1);
+      return;
+    }
     const inWater = this.hitPoint.y < WATER.level + BLOOD.wound.waterDepth;
     this.vfx.spawnWound(
       this.hitPoint,

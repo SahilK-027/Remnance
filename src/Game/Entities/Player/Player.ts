@@ -215,6 +215,11 @@ export default class Player {
     this.position.copy(feet);
   }
 
+  public takeHit(damage: number): boolean {
+    if (this.inBoat || this.gliding || this.swim.isSwimming) return false;
+    return this.health.takeHit(damage);
+  }
+
   public hurt(damage: number): void {
     if (!this.health.isDowned) this.health.hurt(damage);
   }

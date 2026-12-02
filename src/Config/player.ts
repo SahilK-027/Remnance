@@ -60,6 +60,7 @@ export const PLAYER = {
     fallMetresPerHeart: 4, // m
     regenDelay: 25, // s after the last hit
     regenEvery: 12, // s per heart
+    hitImmuneTime: 0.9, // s after a creature's hit before the next can land
     deathFade: 0.9, // s to black
     deathHold: 0.7, // s of black before waking
     wakeFade: 0.8, // s

@@ -242,13 +242,7 @@ export default class Pronghorns implements Huntable, WarmUpTarget {
     if (!nearest) return false;
     this.finishCollect();
     this.setCooldown(nearest, PRONGHORNS.respawnTime);
-    const bottom = nearest.holder.position.y - this.rig.width;
-    this.dissolve.start(
-      nearest,
-      nearest.meshes,
-      bottom,
-      bottom + (this.rig.height + this.rig.width) * nearest.scale,
-    );
+    this.dissolve.startOn(nearest, nearest.holder, nearest.meshes);
     this.events.emit('caught', nearest.role);
     return true;
   }

@@ -253,6 +253,13 @@ export const ASSETS = {
     path: '/assets/textures/pronghorn/pronghorn_doe_albedo.webp',
     colorSpace: 'srgb',
   },
+  batModel: { kind: 'model', path: '/assets/models/bat/bat.glb' },
+  batEyeTexture: {
+    kind: 'texture',
+    path: '/assets/textures/bat/bat_eyes.webp',
+    colorSpace: 'srgb',
+  },
+  batPlacement: { kind: 'binary', path: '/assets/data/bats_placement.bin' },
   pronghornPlacement: {
     kind: 'binary',
     path: '/assets/data/pronghorns_placement.bin',
@@ -492,6 +499,9 @@ export const START_ASSETS: readonly AssetId[] = [
   'pronghornBuckTexture',
   'pronghornDoeTexture',
   'pronghornPlacement',
+  'batModel',
+  'batEyeTexture',
+  'batPlacement',
   'crabModel',
   'turtleModel',
   'beachCritterPlacement',

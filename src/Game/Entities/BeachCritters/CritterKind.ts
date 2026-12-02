@@ -160,13 +160,7 @@ export default class CritterKind implements Huntable, WarmUpTarget {
       critter.index,
       Date.now() + BEACH_CRITTERS.respawnTime * 1000,
     );
-    const bottom = critter.holder.position.y - this.rig.height;
-    this.dissolve.start(
-      critter,
-      critter.meshes,
-      bottom,
-      bottom + this.rig.height * 3,
-    );
+    this.dissolve.startOn(critter, critter.holder, critter.meshes);
   }
 
   public respawnAll(): void {

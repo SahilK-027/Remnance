@@ -1,10 +1,13 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 
 export default class CorpseDissolve<Body> {
+  private static readonly MARGIN = 0.05; // m the cut starts below and ends above the body
+
   private readonly dissolve: PickupDissolve;
   private readonly patched: Map<THREE.Material, THREE.Material>; // shared skin → its dissolving copy
   private readonly swapped: Map<THREE.Mesh, THREE.Material | THREE.Material[]>; // mesh → material it had
+  private readonly bounds: THREE.Box3;
   private owner: Body | null; // the body being dissolved, null while idle
 
   public constructor() {
@@ -12,11 +15,27 @@ export default class CorpseDissolve<Body> {
     this.dissolve.instance = -1;
     this.patched = new Map();
     this.swapped = new Map();
+    this.bounds = new THREE.Box3();
     this.owner = null;
   }
 
   public get body(): Body | null {
     return this.owner;
+  }
+
+  public startOn(
+    owner: Body,
+    holder: THREE.Object3D,
+    meshes: readonly THREE.Mesh[],
+  ): void {
+    holder.updateMatrixWorld(true);
+    const bounds = this.bounds.setFromObject(holder, true);
+    this.start(
+      owner,
+      meshes,
+      bounds.min.y - CorpseDissolve.MARGIN,
+      bounds.max.y + CorpseDissolve.MARGIN,
+    );
   }
 
   public start(

@@ -66,6 +66,7 @@ export const BEES = {
     centre: 0.55, // model units above the origin, hit sphere centre
     hitRadius: 0.3, // m
     bottom: 0.19, // model units below the origin
+    top: 1, // model units above the origin, tip of the twig
     regrowTime: 900, // s after it breaks or its bees die
     regrowDistance: 40, // m, Inyo stays this far for the regrow
   },

@@ -126,6 +126,8 @@ export const ARCHERY = {
     ringPoolSize: 8,
     blastPoolSize: 4,
     crackPoolSize: 4,
+    boltPoolSize: 8,
+    gustPoolSize: 4,
     sparkleColor: 0x7fd8ff,
     sparkleLife: 0.55, // s
     sparkleSize: 0.45,
@@ -141,6 +143,8 @@ export const ARCHERY = {
     poisonCoreColor: 0xc9ff8a,
     poisonFumeColor: 0x2c7a35,
     poisonPoolDuration: 3, // s the green area stays
+    poisonSplatCount: 18, // venom droplets per splat
+    poisonFumeCount: 12, // gas puffs per splat
     poisonSkullCount: 6,
     poisonSkullLife: 1.5, // s
     poisonSkullSize: 1.4,

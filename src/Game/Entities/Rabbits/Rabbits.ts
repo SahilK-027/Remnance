@@ -153,13 +153,7 @@ export default class Rabbits implements Huntable, WarmUpTarget {
     if (!nearest) return false;
     this.finishCollect();
     this.setCooldown(nearest, RABBITS.respawnTime);
-    const bottom = nearest.holder.position.y - this.rig.width;
-    this.dissolve.start(
-      nearest,
-      nearest.meshes,
-      bottom,
-      bottom + this.rig.height + this.rig.width,
-    );
+    this.dissolve.startOn(nearest, nearest.holder, nearest.meshes);
     this.events.emit('caught', nearest.white);
     return true;
   }

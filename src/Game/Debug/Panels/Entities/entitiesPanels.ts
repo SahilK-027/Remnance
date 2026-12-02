@@ -1,5 +1,6 @@
 import type { FolderApi } from 'tweakpane';
 import type { PlayerDebugTargets } from '../../../../Types/debug';
+import { addBatsPanel } from './batsPanel';
 import { addBeachCrittersPanel } from './beachCrittersPanel';
 import { addBeesPanel } from './beesPanel';
 import { addBloodPanel } from './bloodPanel';
@@ -17,6 +18,7 @@ export function addEntitiesPanels(
     rabbits,
     pronghorns,
     beachCritters,
+    bats,
     blood,
   }: PlayerDebugTargets,
 ): void {
@@ -28,5 +30,6 @@ export function addEntitiesPanels(
   addRabbitsPanel(folder, rabbits, player);
   addPronghornsPanel(folder, pronghorns, player);
   addBeachCrittersPanel(folder, beachCritters, player);
+  addBatsPanel(folder, bats, player);
   addBloodPanel(folder, blood, player);
 }

@@ -12,14 +12,14 @@
 
 ## 1. Hives
 
-15 hives from `beehives_placement.bin` (rows `x, y, z, yaw, groundY`), hung under leaf clumps of birch, apple and cherry trees near flower meadows, at least 60 m apart. One `InstancedMesh` draws every whole hive.
+15 hives from `beehives_placement.bin` (rows `x, y, z, yaw, groundY`), hung from bare branches of birch, apple and cherry trees near flower meadows, at least 60 m apart. The bake puts each twig on the underside of a branch of the tree model and keeps the body at least 0.08 m clear of the wood and of every crown leaf card, 2.2 to 4.5 m above the ground. A spot must be seen from at least half of 16 eye points 7 m round it at 1.6 m eye height; the best seen spot near 2.8 m up wins on each tree. One `InstancedMesh` draws every whole hive.
 
-| State   | What happens                                   |
-| ------- | ---------------------------------------------- |
-| hanging | Under the tree, can be shot                    |
-| falling | Drops straight down under gravity to `groundY` |
-| landed  | Lies on the ground until Inyo picks it up      |
-| broken  | Picked up, hidden until it regrows             |
+| State   | What happens                                     |
+| ------- | ------------------------------------------------ |
+| hanging | Under the tree, can be shot                      |
+| falling | Drops straight down under gravity to `groundY`   |
+| landed  | Lies on the ground until Inyo picks it up        |
+| broken  | Picked up and dissolved, hidden until it regrows |
 
 A hive that fell, or whose bees all died, regrows after 900 s once Inyo is more than 40 m away. Regrowing brings all 10 bees back and puts a fallen hive back on its tree.
 
@@ -75,7 +75,7 @@ Any bees left after a hit attack.
 
 ## 6. Honey
 
-The fallen hive itself is the pickup. Pressing interact within 1.8 m of a fallen hive picks it up, before spring pads and the boat get the key; it gives 1 honey, 2 with a 25 % chance. `Bees` emits `honeyPicked` with the count for the inventory, where honey has its own item model.
+The fallen hive itself is the pickup. Pressing interact within 1.8 m of a fallen hive picks it up, before spring pads and the boat get the key; it gives 1 honey, 2 with a 25 % chance. The hive dissolves bottom up over 0.8 s (`Systems/Pickups/PickupDissolve.ts`, cut on its instance only), then breaks. `Bees` emits `honeyPicked` with the count for the inventory, where honey has its own item model.
 
 ## 7. Debug
 

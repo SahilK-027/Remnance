@@ -10,6 +10,7 @@ import type {
   Huntable,
   TrunkRaycaster,
 } from '../../../Types/archery';
+import type { BatEffects } from '../../../Types/bats';
 import type { DayPreset } from '../../../Types/dayNight';
 import type { RayHit } from '../../../Types/physics';
 import EventEmitter from '../../Core/EventEmitter';
@@ -121,6 +122,10 @@ export default class Archery {
     this.props.park(this.scene);
     this.arrows.events.on('impact', this.forwardImpact);
     this.arrows.events.on('bled', this.forwardBled);
+  }
+
+  public get effects(): BatEffects {
+    return this.vfx;
   }
 
   public get wantsAimCamera(): boolean {

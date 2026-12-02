@@ -1,0 +1,1 @@
+transformed += normalize(objectNormal) * uOutlineWidth;

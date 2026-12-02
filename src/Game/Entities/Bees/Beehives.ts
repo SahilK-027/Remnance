@@ -10,14 +10,18 @@ import {
   tickState,
 } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
+import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 
 export default class Beehives implements Huntable {
   private static readonly FIELDS = { x: 0, y: 1, z: 2, yaw: 3, groundY: 4 };
+  private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the hive
 
   private readonly onShot: (hive: number, kind: ArrowKind) => void;
   private readonly matrix: THREE.Matrix4;
   private readonly hiveScale: THREE.Vector3;
+  private readonly dissolve: PickupDissolve;
+  private collecting: Hive | null; // hive dissolving after its pickup
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
@@ -33,8 +37,10 @@ export default class Beehives implements Huntable {
     this.onShot = onShot;
     this.matrix = new THREE.Matrix4();
     this.hiveScale = new THREE.Vector3().setScalar(BEES.hive.scale);
+    this.dissolve = new PickupDissolve();
+    this.collecting = null;
     this.hives = Beehives.createHives(placement);
-    this.hiveMesh = Beehives.createMesh(hiveModel, this.hives.length);
+    this.hiveMesh = this.createMesh(hiveModel, this.hives.length);
     this.hiveMesh.castShadow = true;
     this.hiveMesh.receiveShadow = true;
     this.writeHives();
@@ -55,6 +61,7 @@ export default class Beehives implements Huntable {
   public regrow(index: number): void {
     const hive = this.hives[index];
     if (!hive) return;
+    if (hive === this.collecting) this.finishCollect();
     enterState(hive.clock, HIVE_STATE.hanging);
     hive.position.copy(hive.anchor);
     hive.fallSpeed = 0;
@@ -69,7 +76,8 @@ export default class Beehives implements Huntable {
     let nearest: Hive | null = null;
     let nearestDistance = pickupRadius * pickupRadius;
     for (const hive of this.hives) {
-      if (hive.clock.state !== HIVE_STATE.landed) continue;
+      if (hive.clock.state !== HIVE_STATE.landed || hive === this.collecting)
+        continue;
       if (Math.abs(hive.position.y - feet.y) > pickupHeight) continue;
       const dx = hive.position.x - feet.x;
       const dz = hive.position.z - feet.z;
@@ -79,11 +87,18 @@ export default class Beehives implements Huntable {
       nearestDistance = distance;
     }
     if (!nearest) return false;
-    enterState(nearest.clock, HIVE_STATE.broken);
+    this.finishCollect();
+    const { scale, bottom, top } = BEES.hive;
+    this.collecting = nearest;
+    this.dissolve.start(
+      nearest.position.y - bottom * scale - Beehives.DISSOLVE_MARGIN,
+      nearest.position.y + top * scale + Beehives.DISSOLVE_MARGIN,
+    );
     return true;
   }
 
   public update(delta: number): void {
+    if (this.dissolve.update(delta)) this.finishCollect();
     for (const hive of this.hives) {
       tickState(hive.clock, delta);
       if (hive.clock.state === HIVE_STATE.falling) this.fall(hive, delta);
@@ -141,6 +156,15 @@ export default class Beehives implements Huntable {
     }
   }
 
+  private finishCollect(): void {
+    const hive = this.collecting;
+    if (!hive) return;
+    this.collecting = null;
+    this.dissolve.stop();
+    this.dissolve.instance = -1;
+    enterState(hive.clock, HIVE_STATE.broken);
+  }
+
   private fall(hive: Hive, delta: number): void {
     hive.fallSpeed += BEES.gravity * delta;
     hive.position.y -= hive.fallSpeed * delta;
@@ -154,8 +178,10 @@ export default class Beehives implements Huntable {
 
   private writeHives(): void {
     let count = 0;
+    this.dissolve.instance = -1;
     for (const hive of this.hives) {
       if (hive.clock.state === HIVE_STATE.broken) continue;
+      if (hive === this.collecting) this.dissolve.instance = count;
       this.matrix.compose(hive.position, hive.quaternion, this.hiveScale);
       this.hiveMesh.setMatrixAt(count++, this.matrix);
     }
@@ -208,16 +234,21 @@ export default class Beehives implements Huntable {
     hive.centre.y += BEES.hive.centre * BEES.hive.scale;
   }
 
-  private static createMesh(model: GLTF, count: number): THREE.InstancedMesh {
+  private createMesh(model: GLTF, count: number): THREE.InstancedMesh {
     const [source] = collectMeshes(model);
     if (!source) throw new Error('Bee model has no mesh');
     const sourceMaterial = source.material as THREE.MeshStandardMaterial;
+    const material = new THREE.MeshLambertMaterial({
+      map: sourceMaterial.map,
+      vertexColors: source.geometry.hasAttribute('color'),
+    });
+    material.onBeforeCompile = (shader) => {
+      this.dissolve.patch(shader);
+    };
+    material.customProgramCacheKey = () => 'beehive';
     const mesh = new THREE.InstancedMesh(
       source.geometry.clone(),
-      new THREE.MeshLambertMaterial({
-        map: sourceMaterial.map,
-        vertexColors: source.geometry.hasAttribute('color'),
-      }),
+      material,
       Math.max(count, 1),
     );
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
