@@ -1,0 +1,133 @@
+import type { FolderApi } from 'tweakpane';
+import type Koi from '../../../Entities/Koi/Koi';
+import { addMaterialBinding } from '../materialBinding';
+
+export function addKoiPanel(parent: FolderApi, koi: Koi): void {
+  const folder = parent.addFolder({ title: 'Koi', expanded: false });
+  const { params } = koi;
+  const format = (value: number): string => value.toFixed(0);
+
+  folder.addBinding(koi, 'fishCount', {
+    label: 'fish',
+    readonly: true,
+    format,
+  });
+  folder.addBinding(koi, 'schoolCount', {
+    label: 'schools',
+    readonly: true,
+    format,
+  });
+  folder.addBinding(koi, 'activeSchools', {
+    label: 'active schools',
+    readonly: true,
+    format,
+  });
+  folder.addBinding(koi, 'shownFish', {
+    label: 'shown',
+    readonly: true,
+    format,
+  });
+  folder.addBinding(koi, 'aliveFish', {
+    label: 'alive',
+    readonly: true,
+    format,
+  });
+
+  const swim = folder.addFolder({ title: 'Swim', expanded: false });
+  swim.addBinding(params, 'swimSpeed', {
+    label: 'speed',
+    min: 0.1,
+    max: 2,
+    step: 0.05,
+  });
+  swim.addBinding(params, 'swimDepth', {
+    label: 'depth',
+    min: -5,
+    max: -0.5,
+    step: 0.1,
+  });
+  swim.addBinding(params, 'lookAhead', {
+    label: 'look ahead',
+    min: 1,
+    max: 10,
+    step: 0.5,
+  });
+  swim.addBinding(params, 'turnSpeed', {
+    label: 'turn speed',
+    min: 0.5,
+    max: 5,
+    step: 0.1,
+  });
+  swim.addBinding(params, 'minSwimDepth', {
+    label: 'min depth',
+    min: 0.1,
+    max: 2,
+    step: 0.1,
+  });
+  swim.addBinding(params, 'wanderRadius', {
+    label: 'wander radius',
+    min: 5,
+    max: 200,
+    step: 5,
+  });
+  swim.addBinding(params, 'wanderReturnBias', {
+    label: 'return bias',
+    min: 0.1,
+    max: 1,
+    step: 0.05,
+  });
+  swim.addBinding(params, 'activeRadius', {
+    label: 'active radius',
+    min: 20,
+    max: 200,
+    step: 5,
+  });
+
+  const fear = folder.addFolder({ title: 'Fear', expanded: false });
+  fear.addBinding(params, 'fleeRadius', {
+    label: 'flee radius',
+    min: 1,
+    max: 15,
+    step: 0.5,
+  });
+  fear.addBinding(params, 'fearSpeed', {
+    label: 'speed',
+    min: 1,
+    max: 10,
+    step: 0.5,
+  });
+  fear.addBinding(params, 'fearRate', {
+    label: 'rate',
+    min: 1,
+    max: 10,
+    step: 0.5,
+  });
+
+  const tail = folder.addFolder({ title: 'Tail', expanded: false });
+  const { value: swish } = koi.swish;
+  tail.addBinding(swish, 'x', {
+    label: 'frequency',
+    min: 0.5,
+    max: 8,
+    step: 0.1,
+  });
+  tail.addBinding(swish, 'y', {
+    label: 'amplitude',
+    min: 0.1,
+    max: 5,
+    step: 0.1,
+  });
+  tail.addBinding(swish, 'z', { label: 'speed', min: 0, max: 15, step: 0.5 });
+
+  folder.addButton({ title: 'Respawn all' }).on('click', () => {
+    koi.respawnAll();
+  });
+
+  const resetMaterial = addMaterialBinding(folder, koi.mesh, 'koi');
+
+  folder.addButton({ title: 'Reset' }).on('click', () => {
+    koi.resetParams();
+    resetMaterial();
+    folder.refresh();
+  });
+}

@@ -11,4 +11,5 @@ export const SAVE_DEFAULTS = {
   },
   time: null,
   boat: null,
+  hunts: {},
 } as const satisfies SaveData;

@@ -14,6 +14,7 @@ import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
 import Bees from './Entities/Bees/Bees';
+import Koi from './Entities/Koi/Koi';
 import Player from './Entities/Player/Player';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
@@ -46,6 +47,7 @@ export default class Game {
   private player: Player | null;
   private archery: Archery | null;
   private bees: Bees | null;
+  private koi: Koi | null;
   private boat: Boat | null;
   private glider: Glider | null;
   private springPads: SpringPads | null;
@@ -81,6 +83,7 @@ export default class Game {
     this.player = null;
     this.archery = null;
     this.bees = null;
+    this.koi = null;
     this.boat = null;
     this.glider = null;
     this.springPads = null;
@@ -111,6 +114,7 @@ export default class Game {
     this.pause.destroy();
     this.archery?.destroy();
     this.bees?.destroy();
+    this.koi?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
     this.boat?.destroy();
@@ -152,6 +156,7 @@ export default class Game {
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
       !this.bees?.tryPickUp() &&
+      !(this.player && this.koi?.tryCollect(this.player.position)) &&
       !this.springPads?.tryLaunch()
     ) {
       this.boat?.interact();
@@ -175,6 +180,7 @@ export default class Game {
       this.world.dayNight.hour,
       this.world.calendar.season,
     );
+    if (this.player) this.koi?.update(delta, this.player.position);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField);
     this.aim();
@@ -259,6 +265,7 @@ export default class Game {
   private handToSave(): void {
     this.save.set('time', this.world.timeSnapshot());
     if (this.boat) this.save.set('boat', this.boat.snapshot);
+    if (this.koi) this.save.set('hunts', this.koi.cooldowns);
   }
 
   private render(): void {
@@ -299,6 +306,7 @@ export default class Game {
         this.glider = this.createGlider(this.player);
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
+        this.koi = this.createKoi(this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog();
@@ -310,6 +318,7 @@ export default class Game {
           glider: this.glider,
           springPads: this.springPads,
           bees: this.bees,
+          koi: this.koi,
         });
       })
       .catch(console.error);
@@ -428,6 +437,21 @@ export default class Game {
     return bees;
   }
 
+  private createKoi(archery: Archery): Koi {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Koi need the loaded terrain');
+
+    const koi = new Koi({
+      scene: this.world.scene,
+      heightField,
+      placement: parsePlacement(this.assets.get('koiPlacement')),
+      model: this.assets.get('koiModel'),
+      cooldowns: this.save.get('hunts'),
+    });
+    archery.addHuntable(koi);
+    return koi;
+  }
+
   private setDebug(): void {
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'debug') this.loadDebug().catch(console.error);
@@ -459,7 +483,8 @@ export default class Game {
       this.boat &&
       this.glider &&
       this.springPads &&
-      this.bees
+      this.bees &&
+      this.koi
     ) {
       this.debug.addPlayer({
         player: this.player,
@@ -468,6 +493,7 @@ export default class Game {
         glider: this.glider,
         springPads: this.springPads,
         bees: this.bees,
+        koi: this.koi,
       });
     }
   }

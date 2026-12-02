@@ -28,10 +28,13 @@ export interface BoatSave {
   readonly spawn: string; // default spawn it was saved against, a moved spawn makes the spot stale
 }
 
+export type HuntsSave = Readonly<Record<string, number>>; // animal key → epoch ms its slot respawns
+
 export interface SaveData {
   readonly settings: SettingsSave;
   readonly time: TimeSave | null; // null until the first write
   readonly boat: BoatSave | null; // null until the boat is first saved
+  readonly hunts: HuntsSave;
 }
 
 export type SaveSection = keyof SaveData;

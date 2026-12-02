@@ -1,6 +1,7 @@
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import type {
   BoatSave,
+  HuntsSave,
   SaveData,
   SaveFile,
   SaveSection,
@@ -92,7 +93,17 @@ export default class Save {
       settings: { ...SAVE_DEFAULTS.settings, ...data.settings },
       time: Save.validTime(data.time) ? data.time : null,
       boat: Save.validBoat(data.boat) ? data.boat : null,
+      hunts: Save.validHunts(data.hunts),
     };
+  }
+
+  private static validHunts(hunts: HuntsSave | undefined): HuntsSave {
+    const now = Date.now();
+    const valid: Record<string, number> = {};
+    for (const [key, until] of Object.entries(hunts ?? {})) {
+      if (Number.isFinite(until) && until > now) valid[key] = until;
+    }
+    return valid;
   }
 
   private static validBoat(

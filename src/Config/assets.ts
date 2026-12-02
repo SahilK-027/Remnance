@@ -217,6 +217,8 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/beehives_placement.bin',
   },
+  koiModel: { kind: 'model', path: '/assets/models/koi/koi.glb' },
+  koiPlacement: { kind: 'binary', path: '/assets/data/koi_placement.bin' },
   lilyPadModel: { kind: 'model', path: '/assets/models/lily/lily_pad.glb' },
   weedsModel: { kind: 'model', path: '/assets/models/shallows/weeds.glb' },
   shallowStonePlacement: {
@@ -434,6 +436,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'beeModel',
   'beehiveModel',
   'beehivePlacement',
+  'koiModel',
+  'koiPlacement',
   'lilyPadModel',
   'lilyFlowerModel',
   'lilyPadPlacement',
