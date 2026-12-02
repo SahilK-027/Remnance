@@ -14,6 +14,7 @@ export const RABBITS = {
   roughness: 0.92,
   minAboveWater: 1.2, // m of ground above the water level a rabbit stands on
   maxSlope: 0.35, // rise per run
+  cliffSlope: 0.8, // rise per run no step crosses
   coastMargin: 20, // m inland of the beach ring
   borderMargin: 6, // m from a region border
   homeRadius: 7, // m around the burrow a grazing rabbit picks spots in

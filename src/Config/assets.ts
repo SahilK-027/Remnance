@@ -239,6 +239,24 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/rabbits_placement.bin',
   },
+  pronghornModel: {
+    kind: 'model',
+    path: '/assets/models/pronghorn/pronghorn.glb',
+  },
+  pronghornBuckTexture: {
+    kind: 'texture',
+    path: '/assets/textures/pronghorn/pronghorn_buck_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  pronghornDoeTexture: {
+    kind: 'texture',
+    path: '/assets/textures/pronghorn/pronghorn_doe_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  pronghornPlacement: {
+    kind: 'binary',
+    path: '/assets/data/pronghorns_placement.bin',
+  },
   crabModel: { kind: 'model', path: '/assets/models/crab/crab.glb' },
   turtleModel: { kind: 'model', path: '/assets/models/turtle/turtle.glb' },
   beachCritterPlacement: {
@@ -470,6 +488,10 @@ export const START_ASSETS: readonly AssetId[] = [
   'rabbitBrownTexture',
   'rabbitWhiteTexture',
   'rabbitPlacement',
+  'pronghornModel',
+  'pronghornBuckTexture',
+  'pronghornDoeTexture',
+  'pronghornPlacement',
   'crabModel',
   'turtleModel',
   'beachCritterPlacement',

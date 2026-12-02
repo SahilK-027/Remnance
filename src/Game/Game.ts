@@ -19,6 +19,7 @@ import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
 import Koi from './Entities/Koi/Koi';
 import Player from './Entities/Player/Player';
+import Pronghorns from './Entities/Pronghorns/Pronghorns';
 import Rabbits from './Entities/Rabbits/Rabbits';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
@@ -53,6 +54,7 @@ export default class Game {
   private bees: Bees | null;
   private koi: Koi | null;
   private rabbits: Rabbits | null;
+  private pronghorns: Pronghorns | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
   private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
@@ -93,6 +95,7 @@ export default class Game {
     this.bees = null;
     this.koi = null;
     this.rabbits = null;
+    this.pronghorns = null;
     this.beachCritters = null;
     this.blood = null;
     this.isWarming = false;
@@ -128,6 +131,7 @@ export default class Game {
     this.bees?.destroy();
     this.koi?.destroy();
     this.rabbits?.destroy();
+    this.pronghorns?.destroy();
     this.beachCritters?.destroy();
     this.blood?.destroy();
     this.glider?.destroy();
@@ -173,6 +177,7 @@ export default class Game {
       !this.bees?.tryPickUp() &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
+      !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
       !(this.player && this.beachCritters?.tryCollect(this.player.position)) &&
       !this.springPads?.tryLaunch()
     ) {
@@ -200,6 +205,7 @@ export default class Game {
     if (this.player) {
       this.koi?.update(delta, this.player.position);
       this.rabbits?.update(delta, this.player.position);
+      this.pronghorns?.update(delta, this.player.position);
       this.beachCritters?.update(delta, this.player.position);
     }
     this.blood?.update(delta);
@@ -290,6 +296,7 @@ export default class Game {
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
       ...this.rabbits?.cooldowns,
+      ...this.pronghorns?.cooldowns,
       ...this.beachCritters?.cooldowns,
     });
   }
@@ -335,11 +342,13 @@ export default class Game {
         this.koi = this.createKoi(this.archery);
         this.blood = this.createBlood(this.archery);
         this.rabbits = this.createRabbits(this.archery, this.blood);
+        this.pronghorns = this.createPronghorns(this.archery, this.blood);
         this.beachCritters = this.createBeachCritters(this.archery);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog([
           ...this.rabbits.bodies,
+          ...this.pronghorns.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
         ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
@@ -352,6 +361,7 @@ export default class Game {
           bees: this.bees,
           koi: this.koi,
           rabbits: this.rabbits,
+          pronghorns: this.pronghorns,
           beachCritters: this.beachCritters,
           blood: this.blood,
         });
@@ -370,6 +380,7 @@ export default class Game {
         target: this.postFx.sceneTarget,
         targets: [
           ...(this.rabbits ? [this.rabbits] : []),
+          ...(this.pronghorns ? [this.pronghorns] : []),
           ...(this.beachCritters?.kinds ?? []),
         ],
       });
@@ -543,6 +554,28 @@ export default class Game {
     return rabbits;
   }
 
+  private createPronghorns(archery: Archery, blood: Blood): Pronghorns {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid)
+      throw new Error('Pronghorns need the loaded terrain');
+
+    const pronghorns = new Pronghorns({
+      scene: this.world.scene,
+      heightField,
+      navGrid,
+      placement: parsePlacement(this.assets.get('pronghornPlacement')),
+      model: this.assets.get('pronghornModel'),
+      buck: this.assets.get('pronghornBuckTexture'),
+      doe: this.assets.get('pronghornDoeTexture'),
+      cooldowns: this.save.get('hunts'),
+      hour: () => this.world.dayNight.hour,
+      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      bloodPools: blood.pools,
+    });
+    archery.addHuntable(pronghorns);
+    return pronghorns;
+  }
+
   private createBeachCritters(archery: Archery): BeachCritters {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Beach critters need the loaded terrain');
@@ -594,6 +627,7 @@ export default class Game {
       this.bees &&
       this.koi &&
       this.rabbits &&
+      this.pronghorns &&
       this.beachCritters &&
       this.blood
     ) {
@@ -606,6 +640,7 @@ export default class Game {
         bees: this.bees,
         koi: this.koi,
         rabbits: this.rabbits,
+        pronghorns: this.pronghorns,
         beachCritters: this.beachCritters,
         blood: this.blood,
       });

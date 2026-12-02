@@ -317,7 +317,8 @@ export default class RabbitBehaviour {
       const dry =
         this.heightField.getHeight(nextX, nextZ) >
         WATER.level + this.config.minAboveWater * RabbitBehaviour.WATER_GUARD;
-      if (inland && dry) {
+      const gentle = this.slope(nextX, nextZ) <= this.config.cliffSlope;
+      if (inland && dry && gentle) {
         rabbit.x = nextX;
         rabbit.z = nextZ;
       } else {

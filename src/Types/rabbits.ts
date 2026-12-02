@@ -20,6 +20,7 @@ export interface RabbitsConfig {
   readonly roughness: number;
   readonly minAboveWater: number;
   readonly maxSlope: number;
+  readonly cliffSlope: number;
   readonly coastMargin: number;
   readonly borderMargin: number;
   readonly homeRadius: number;

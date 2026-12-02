@@ -30,3 +30,25 @@ export interface AnimalBody {
   readonly mixer: THREE.AnimationMixer;
   readonly model: THREE.Object3D;
 }
+
+export interface TurnBendBone {
+  readonly bone: RegExp;
+  readonly turn: number; // rad yawed at the full turn rate, negative swings out of the turn
+  readonly look: number; // share of the head look
+}
+
+export interface TurnBendConfig {
+  readonly fullRate: number; // rad/s of body turn for the full bend
+  readonly ease: number; // 1/s the bend follows the turn rate
+  readonly lookEase: number; // 1/s the head turns toward what it looks at
+  readonly maxLook: number; // rad the neck and head turn at most
+  readonly bones: readonly TurnBendBone[];
+}
+
+export interface HealthBarConfig {
+  readonly width: number; // m at full health
+  readonly height: number; // m
+  readonly lift: number; // m above the head bone
+  readonly color: number;
+  readonly renderOrder: number;
+}

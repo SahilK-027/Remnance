@@ -7,6 +7,7 @@ Animals turn their bodies with shared helpers in `Game/Sim/Movement/turning.ts`,
 - **Heading smoothing**: the wanted heading is eased as a direction vector, not an angle, so it never spins the long way round.
 - **Accelerated turning**: the body has a turn speed that must build up and ease off.
 - **Capped turning**: small animals turn straight toward the heading at a top speed.
+- **Turn bend**: the spine, neck, head and tail bend into a turn and the head turns toward what the animal watches.
 
 ## 1. Heading smoothing
 
@@ -21,3 +22,7 @@ Animals turn their bodies with shared helpers in `Game/Sim/Movement/turning.ts`,
 ## 3. Capped turning
 
 `capTurn` moves the yaw toward the goal by the short way round, at most the given step. Rabbits and beach critters use it with their turn rate times delta.
+
+## 4. Turn bend
+
+`Entities/Animals/TurnBend.ts` bends bones after the mixer has posed them. Each frame it takes the body's turn speed from the change in yaw, eases it by `ease`, and scales it to 0 to 1 against `fullRate`. Each bone in the config has a `turn`, the rad it yaws at the full rate, and a `look`, its share of the head look. Front bones bend into the turn and the pelvis and tail swing out of it, so the body curves like a bow. The look is eased by `lookEase` and capped at `maxLook`. Bones yaw round the model's up axis taken in each bone's posed frame, so the bend stays level whatever the clip does. A yaw jump over 0.6 rad in one update is a teleport and adds no bend. It runs only on frames the mixer updated. A bone a clip has no track for still holds last frame's bend, so the bend is taken back off before the new one goes on; bends never stack. The caller can pass a turn share of 0 while a turn clip already bends the body.

@@ -10,7 +10,7 @@
 > - **Fear distance from Inyo's pace**
 > - **Corpse dissolve on a swapped material**
 
-The shared pieces live in `Entities/Animals/`. Rabbits and beach critters use all of them.
+The shared pieces live in `Entities/Animals/`. Rabbits, pronghorns and beach critters use all of them.
 
 ## 1. Rig
 

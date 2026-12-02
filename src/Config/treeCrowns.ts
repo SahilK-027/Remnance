@@ -118,9 +118,9 @@ const APPLE_CRIMSON: CrownPalette = {
     highlight: [1.65, 0.3, 0.12],
   },
   winter: {
-    shadow: [0.24, 0.22, 0.14],
-    mid: [0.76, 0.72, 0.5],
-    highlight: [1.06, 1.02, 0.84],
+    shadow: [0.5, 0.56, 0.68],
+    mid: [0.86, 0.91, 0.99],
+    highlight: [1.15, 1.19, 1.27],
   },
 };
 

@@ -17,7 +17,7 @@
 
 ## 2. Ground
 
-A rabbit stands where the ground is inside the land ring (20 m in from the beach), at least 1.2 m over the water, no steeper than 0.35, in its burrow's region, and with the same region 6 m round it in 8 directions. Every frame a step is also refused into water or onto the beach.
+A rabbit stands where the ground is inside the land ring (20 m in from the beach), at least 1.2 m over the water, no steeper than 0.35, in its burrow's region, and with the same region 6 m round it in 8 directions. Every frame a step is also refused into water, onto the beach or onto ground steeper than 0.8.
 
 ## 3. Behaviour
 

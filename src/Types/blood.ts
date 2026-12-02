@@ -13,8 +13,21 @@ export interface BloodPoolTiming {
   readonly growTime: number; // s
 }
 
+export interface BloodDripConfig {
+  readonly count: number; // drops kept at once, the oldest is reused
+  readonly size: { readonly min: number; readonly max: number }; // m across
+  readonly spacing: { readonly min: number; readonly max: number }; // m a wounded animal runs between drops
+  readonly scatter: number; // m a drop lands to the side of the track
+  readonly pairChance: number; // of drops that fall with a second beside them
+  readonly linger: number; // s
+  readonly fade: number; // s the drop fades out over
+  readonly growTime: number; // s it spreads over
+  readonly lift: number; // m above the ground
+}
+
 export interface BloodConfig {
   readonly maxPools: number;
+  readonly drips: BloodDripConfig;
   readonly poolSegments: number;
   readonly poolPad: number;
   readonly poolLift: number;
@@ -31,6 +44,10 @@ export interface BloodConfig {
     readonly wobble: number;
   };
   readonly rabbit: BloodPoolTiming & {
+    readonly linger: number;
+    readonly fade: number;
+  };
+  readonly pronghorn: BloodPoolTiming & {
     readonly linger: number;
     readonly fade: number;
   };

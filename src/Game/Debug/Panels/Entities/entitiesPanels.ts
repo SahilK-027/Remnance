@@ -5,11 +5,20 @@ import { addBeesPanel } from './beesPanel';
 import { addBloodPanel } from './bloodPanel';
 import { addKoiPanel } from './koiPanel';
 import { addPlayerPanel } from './playerPanel';
+import { addPronghornsPanel } from './pronghornsPanel';
 import { addRabbitsPanel } from './rabbitsPanel';
 
 export function addEntitiesPanels(
   pane: FolderApi,
-  { player, bees, koi, rabbits, beachCritters, blood }: PlayerDebugTargets,
+  {
+    player,
+    bees,
+    koi,
+    rabbits,
+    pronghorns,
+    beachCritters,
+    blood,
+  }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Entities', expanded: false });
 
@@ -17,6 +26,7 @@ export function addEntitiesPanels(
   addBeesPanel(folder, bees);
   addKoiPanel(folder, koi);
   addRabbitsPanel(folder, rabbits, player);
+  addPronghornsPanel(folder, pronghorns, player);
   addBeachCrittersPanel(folder, beachCritters, player);
   addBloodPanel(folder, blood, player);
 }
