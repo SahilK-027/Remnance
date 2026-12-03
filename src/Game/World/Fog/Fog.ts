@@ -113,7 +113,14 @@ export default class Fog {
 
   public attach(root: THREE.Object3D): void {
     root.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
+      if (
+        !(
+          object instanceof THREE.Mesh ||
+          object instanceof THREE.Line ||
+          object instanceof THREE.Points
+        )
+      )
+        return;
       const material = object.material as THREE.Material | THREE.Material[];
       for (const entry of Array.isArray(material) ? material : [material]) {
         this.attachMaterial(entry);

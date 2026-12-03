@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
+import type { Traveller } from '../../../../Types/debug';
 import type BeachCritters from '../../../Entities/BeachCritters/BeachCritters';
-import type Player from '../../../Entities/Player/Player';
 import { addMaterialBinding } from '../materialBinding';
 
 const GO_TO_DISTANCE = 8; // m from the critter, inside its view but outside its fear distance at rest
@@ -9,7 +9,7 @@ const GO_TO_DISTANCE = 8; // m from the critter, inside its view but outside its
 export function addBeachCrittersPanel(
   parent: FolderApi,
   critters: BeachCritters,
-  player: Player,
+  player: Traveller,
 ): void {
   const spot = new THREE.Vector3();
   const folder = parent.addFolder({ title: 'Beach critters', expanded: false });

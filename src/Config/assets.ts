@@ -224,6 +224,11 @@ export const ASSETS = {
   },
   koiModel: { kind: 'model', path: '/assets/models/koi/koi.glb' },
   koiPlacement: { kind: 'binary', path: '/assets/data/koi_placement.bin' },
+  forageModel: { kind: 'model', path: '/assets/models/forage/forage.glb' },
+  foragePlacement: {
+    kind: 'binary',
+    path: '/assets/data/forage_placement.bin',
+  },
   rabbitModel: { kind: 'model', path: '/assets/models/rabbit/rabbit.glb' },
   rabbitBrownTexture: {
     kind: 'texture',
@@ -519,6 +524,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'beehivePlacement',
   'koiModel',
   'koiPlacement',
+  'forageModel',
+  'foragePlacement',
   'rabbitModel',
   'rabbitBrownTexture',
   'rabbitWhiteTexture',

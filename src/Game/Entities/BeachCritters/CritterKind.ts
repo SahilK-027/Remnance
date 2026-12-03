@@ -142,6 +142,13 @@ export default class CritterKind
     else this.dissolve.stop();
   }
 
+  public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
+    for (const body of this.dead) {
+      if (body.clock.state === CRITTER_STATE.dead)
+        visit(body.x, body.y, body.z);
+    }
+  }
+
   public nearestCorpse(feet: THREE.Vector3): {
     critter: Critter | null;
     distance: number;

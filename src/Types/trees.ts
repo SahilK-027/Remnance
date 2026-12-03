@@ -56,6 +56,9 @@ export interface TreeLevelRingsConfig {
 }
 
 export interface TreesConfig {
+  readonly crownReach: number;
+  readonly crownHitShare: number;
+  readonly crownProbeSize: number;
   readonly types: readonly TreeTypeConfig[];
   readonly streaming: TreeStreamingConfig;
   readonly levels: TreeLevelsConfig;

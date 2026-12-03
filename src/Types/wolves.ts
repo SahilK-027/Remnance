@@ -484,6 +484,7 @@ export interface WolvesSetup {
   readonly sunset: number; // h
   readonly isAiming: () => boolean;
   readonly pawSink: WolfPawSink;
+  readonly attachFog: (root: THREE.Object3D) => void; // rigs built after load need the fog uniforms too
   readonly isKiroTamed: boolean;
   readonly kiroCoat: WolfCoat | null;
   readonly downed: WolfDownedSave | null; // the tameable wolf lying where it fell

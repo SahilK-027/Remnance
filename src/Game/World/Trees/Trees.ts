@@ -3,6 +3,7 @@ import { PHYSICS } from '../../../Config/physics';
 import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { TREES } from '../../../Config/trees';
 import { WIND } from '../../../Config/wind';
+import type { CrownHit } from '../../../Types/archery';
 import type { RayHit } from '../../../Types/physics';
 import type { PlacementSet } from '../../../Types/placement';
 import type { Season } from '../../../Types/seasons';
@@ -45,6 +46,7 @@ export default class Trees {
   private readonly pendingFades: number[]; // clusters with a level fading out
   private readonly placement: PlacementSet;
   private readonly leafEmitters: readonly boolean[]; // per type, sheds leaves in autumn
+  private readonly crownProbe: Float32Array; // emitters near a flying arrow
   private readonly emitterSearch: {
     x: number;
     z: number;
@@ -117,6 +119,9 @@ export default class Trees {
     this.placement = placement;
     this.leafEmitters = types.map(
       (type) => type.levels[0]?.leafEmitter ?? false,
+    );
+    this.crownProbe = new Float32Array(
+      TREES.crownProbeSize * Trees.EMITTER_STRIDE,
     );
     this.emitterSearch = {
       x: 0,
@@ -232,6 +237,52 @@ export default class Trees {
   }
 
   /** Writes x, canopy top, z, crown radius per shown leaf-emitter tree within reach; returns the count. */
+  public crossCrown(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    result: CrownHit,
+  ): boolean {
+    const probe = this.crownProbe;
+    const middleX = origin.x + direction.x * length * 0.5;
+    const middleZ = origin.z + direction.z * length * 0.5;
+    const count = this.collectLeafEmitters(
+      middleX,
+      middleZ,
+      length * 0.5 + TREES.crownReach,
+      probe,
+    );
+    let best = Infinity;
+    for (let i = 0; i < count; i++) {
+      const row = i * Trees.EMITTER_STRIDE;
+      const x = probe[row] ?? 0;
+      const z = probe[row + 2] ?? 0;
+      const radius = (probe[row + 3] ?? 0) * TREES.crownHitShare;
+      const y = (probe[row + 1] ?? 0) - radius;
+      const along = THREE.MathUtils.clamp(
+        (x - origin.x) * direction.x +
+          (y - origin.y) * direction.y +
+          (z - origin.z) * direction.z,
+        0,
+        length,
+      );
+      const nearX = origin.x + direction.x * along;
+      const nearY = origin.y + direction.y * along;
+      const nearZ = origin.z + direction.z * along;
+      const away = (nearX - x) ** 2 + (nearY - y) ** 2 + (nearZ - z) ** 2;
+      if (away > radius * radius || along >= best) continue;
+      best = along;
+      result.point.set(nearX, nearY, nearZ);
+      result.crownX = x;
+      result.crownZ = z;
+    }
+    return best !== Infinity;
+  }
+
+  public shakeCrown(x: number, z: number): void {
+    this.crowns.shake(x, z);
+  }
+
   public collectLeafEmitters(
     x: number,
     z: number,

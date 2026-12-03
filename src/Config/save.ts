@@ -13,4 +13,5 @@ export const SAVE_DEFAULTS = {
   boat: null,
   hunts: {},
   kiro: null,
+  forage: null,
 } as const satisfies SaveData;

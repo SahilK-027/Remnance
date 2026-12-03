@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
-import type Player from '../../../Entities/Player/Player';
+import type { Traveller } from '../../../../Types/debug';
 import type WildWolves from '../../../Entities/Wolves/WildWolves';
 import { addMaterialBinding } from '../materialBinding';
 
@@ -9,7 +9,7 @@ const GO_TO_DISTANCE = 55; // m from the nearest wolf, past its sense radius
 export function addWolvesPanel(
   parent: FolderApi,
   wolves: WildWolves,
-  player: Player,
+  player: Traveller,
 ): void {
   const spot = new THREE.Vector3();
   const folder = parent.addFolder({ title: 'Wolves', expanded: false });

@@ -122,6 +122,7 @@ export default class Archery {
     this.props.park(this.scene);
     this.arrows.events.on('impact', this.forwardImpact);
     this.arrows.events.on('bled', this.forwardBled);
+    this.arrows.events.on('brushed', this.forwardBrushed);
   }
 
   public get effects(): BatEffects {
@@ -326,6 +327,7 @@ export default class Archery {
     this.showRangeRing(false);
     this.arrows.events.off('impact', this.forwardImpact);
     this.arrows.events.off('bled', this.forwardBled);
+    this.arrows.events.off('brushed', this.forwardBrushed);
     this.arrows.destroy();
     this.vfx.destroy();
     this.props.destroy();
@@ -535,5 +537,9 @@ export default class Archery {
 
   private readonly forwardBled = (hit: BloodHit): void => {
     this.events.emit('bled', hit);
+  };
+
+  private readonly forwardBrushed = (point: THREE.Vector3): void => {
+    this.events.emit('brushed', point);
   };
 }

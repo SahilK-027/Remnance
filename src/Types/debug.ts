@@ -12,6 +12,7 @@ import type Bats from '../Game/Entities/Bats/Bats';
 import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
 import type Blood from '../Game/Entities/Blood/Blood';
+import type Forage from '../Game/Entities/Forage/Forage';
 import type Kiro from '../Game/Entities/Kiro/Kiro';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type Player from '../Game/Entities/Player/Player';
@@ -42,6 +43,8 @@ export interface DebugTargets {
   readonly world: World;
 }
 
+export type Traveller = Pick<Player, 'position' | 'teleport'>; // Inyo, with Kiro warping after
+
 export interface PlayerDebugTargets {
   player: Player;
   archery: Archery;
@@ -50,6 +53,7 @@ export interface PlayerDebugTargets {
   springPads: SpringPads;
   bees: Bees;
   koi: Koi;
+  forage: Forage;
   rabbits: Rabbits;
   pronghorns: Pronghorns;
   wolves: WildWolves;

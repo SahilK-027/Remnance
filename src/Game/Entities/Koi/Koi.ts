@@ -26,6 +26,7 @@ import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 import { seededRandom } from '../../Utils/random';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
+import { standOff } from '../Animals/standOff';
 import KoiSwim from './KoiSwim';
 
 export default class Koi implements Huntable {
@@ -60,6 +61,7 @@ export default class Koi implements Huntable {
   private readonly colors: THREE.Color[];
   private readonly time: THREE.IUniform<number>;
   private readonly waterLevel: number;
+  private readonly heightField: KoiSetup['heightField'];
   private collecting: Fish | null; // dissolving after a pickup
   private frame: number;
   private elapsed: number; // s
@@ -74,6 +76,7 @@ export default class Koi implements Huntable {
 
   public constructor(setup: KoiSetup) {
     this.waterLevel = WATER.level;
+    this.heightField = setup.heightField;
     this.params = Koi.defaultParams();
     this.fish = this.createFish(setup.placement);
     this.schools = Koi.createSchools(this.fish);
@@ -137,6 +140,14 @@ export default class Koi implements Huntable {
     return saved;
   }
 
+  public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
+    for (const fish of this.fish) {
+      if (fish.clock.state !== KOI_STATE.floating || fish === this.collecting)
+        continue;
+      visit(fish.position.x, fish.position.y, fish.position.z);
+    }
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
     let nearest: Fish | null = null;
     let nearestDistance = KOI.collectRadius * KOI.collectRadius;
@@ -158,6 +169,19 @@ export default class Koi implements Huntable {
     this.collecting = nearest;
     this.dissolve.start(nearest.position.y - reach, nearest.position.y + reach);
     this.events.emit('caught', nearest.variant);
+    return true;
+  }
+
+  public standOffNearest(
+    from: THREE.Vector3,
+    distance: number,
+    out: THREE.Vector3,
+  ): boolean {
+    const alive = this.fish
+      .filter((fish) => fish.clock.state === KOI_STATE.alive)
+      .map((fish) => fish.position);
+    if (!standOff(alive, from, distance, this.heightField, out)) return false;
+    out.y = Math.max(out.y, this.waterLevel);
     return true;
   }
 

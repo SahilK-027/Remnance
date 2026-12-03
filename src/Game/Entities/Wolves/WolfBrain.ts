@@ -28,6 +28,7 @@ export default class WolfBrain {
   private static readonly GOAL_MOVED = 2.25; // m² the goal moves before a fresh path
   private static readonly WAYPOINT_REACHED = 1.4; // m²
   private static readonly ARRIVE = 2.5; // m it eases off over
+  private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7]; // rad off the heading a blocked step slides along a rim
   private static readonly FLEE_GIVE_UP = 30; // s calm after the pack broke
   private static readonly FLEE_RUN = 6; // s running home
   private static readonly DOWNED_CALM = 40; // s it leaves Inyo be after downing her
@@ -1736,6 +1737,7 @@ export default class WolfBrain {
       wolf.z += stepZ;
       ok = true;
     }
+    if (!ok) ok = this.graze(wolf, speed * delta, yaw);
     if (ok) {
       wolf.velocityX = velocityX;
       wolf.velocityZ = velocityZ;
@@ -1745,6 +1747,27 @@ export default class WolfBrain {
       wolf.velocityX = 0;
       wolf.velocityZ = 0;
     }
+  }
+
+  private graze(wolf: Wolf, length: number, yaw: number): boolean {
+    for (const angle of WolfBrain.GRAZE_ANGLES) {
+      const stepX = Math.sin(yaw + angle) * length;
+      const stepZ = Math.cos(yaw + angle) * length;
+      if (
+        this.grid.canStep(
+          wolf.x,
+          wolf.z,
+          wolf.x + stepX,
+          wolf.z + stepZ,
+          wolf.region,
+        )
+      ) {
+        wolf.x += stepX;
+        wolf.z += stepZ;
+        return true;
+      }
+    }
+    return false;
   }
 
   private locomote(wolf: Wolf): void {

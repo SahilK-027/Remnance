@@ -7,6 +7,8 @@ attribute float leafSpawnT;
 #ifdef CROWN_LEAVES
 attribute float leafFadeOutT;
 uniform float uCrownWind;
+uniform vec4 uCrownShake;
+uniform vec4 uCrownShakeShape;
 uniform vec3 uCrownShadow[CROWN_PALETTES];
 uniform vec3 uCrownMid[CROWN_PALETTES];
 uniform vec3 uCrownHighlight[CROWN_PALETTES];
@@ -64,6 +66,19 @@ vec2 playerPush(vec3 center) {
   return away * falloff * ahead * strength * uPlayerBendStrength;
 }
 
+#ifdef CROWN_LEAVES
+vec3 crownShake(vec3 center) {
+  if (uCrownShake.w <= 0.0) return vec3(0.0);
+  float reach = 1.0 - smoothstep(0.0, uCrownShakeShape.x, distance(center.xz, uCrownShake.xy));
+  if (reach <= 0.0) return vec3(0.0);
+  float seed = hash(center.xz);
+  float age = uCrownShake.z;
+  float swing = sin(age * uCrownShakeShape.z + seed * 6.2832) * exp(-age * uCrownShakeShape.w);
+  float angle = seed * 6.2832;
+  return vec3(cos(angle), 0.4 * sin(seed * 17.0), sin(angle)) * swing * reach * uCrownShakeShape.y;
+}
+#endif
+
 void main() {
   BushLeaf leaf = readLeaf(leafIndex);
   float size = leaf.size * leafGrowth(leafSpawnT);
@@ -91,6 +106,9 @@ void main() {
     + (cameraRight * position.x + cameraUp * position.y) * size
     + windOffset
     + vec3(push.x, 0.0, push.y);
+  #ifdef CROWN_LEAVES
+    worldPosition += crownShake(leaf.center);
+  #endif
 
   vec4 mvPosition = viewMatrix * vec4(worldPosition, 1.0);
   gl_Position = projectionMatrix * mvPosition;

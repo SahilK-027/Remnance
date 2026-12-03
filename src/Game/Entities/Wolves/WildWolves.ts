@@ -87,6 +87,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private readonly isAiming: () => boolean;
   private readonly prey: WolvesSetup['prey'];
   private readonly pawSink: WolvesSetup['pawSink'];
+  private readonly attachFog: WolvesSetup['attachFog'];
   private readonly wolves: Wolf[];
   private readonly packs: WolfPack[];
   private readonly cooldownUntil: Map<number, number>; // wolf → epoch ms it respawns
@@ -126,6 +127,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.isAiming = setup.isAiming;
     this.prey = setup.prey;
     this.pawSink = setup.pawSink;
+    this.attachFog = setup.attachFog;
     this.template = new WolfTemplate(
       setup.model.scene,
       setup.model.animations,
@@ -361,6 +363,18 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     inyo.impact = false;
   }
 
+  public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
+    for (const wolf of this.wolves) {
+      if (
+        !wolf.isShown ||
+        wolf.clock.state !== WOLF_STATE.dead ||
+        wolf.isLooted
+      )
+        continue;
+      visit(wolf.x, wolf.y, wolf.z);
+    }
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
     let nearest: Wolf | null = null;
     let nearestDistance = this.config.collectRadius ** 2;
@@ -564,10 +578,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   }
 
   public createKiroRig(coat: WolfCoat): WolfRig {
-    const rig = new WolfRig(this.template, this.coatTexture(coat), 1, true);
-    rig.pawSink = this.pawSink;
-    rig.play('Idle', { fade: 0 });
-    return rig;
+    return this.buildRig(this.coatTexture(coat), 1, true);
   }
 
   public createKiroBody(rig: WolfRig, x: number, z: number, yaw: number): Wolf {
@@ -709,7 +720,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
         ? null
         : new WolfRig(
             this.template,
-            coat > 0 ? this.grey : this.brown,
+            this.kiroCoat ? this.pickCoat() : coat > 0 ? this.grey : this.brown,
             read(fields.size) || 1,
           );
     const wolf = this.wolfRecord({
@@ -857,10 +868,20 @@ export default class WildWolves implements Huntable, WarmUpTarget {
 
   private ensureRig(wolf: Wolf): WolfRig {
     if (wolf.rig) return wolf.rig;
-    const rig = new WolfRig(this.template, this.pickCoat(), 1);
+    const rig = this.buildRig(this.pickCoat(), 1, false);
+    wolf.rig = rig;
+    return rig;
+  }
+
+  private buildRig(
+    coat: THREE.Texture,
+    size: number,
+    isKiro: boolean,
+  ): WolfRig {
+    const rig = new WolfRig(this.template, coat, size, isKiro);
     rig.pawSink = this.pawSink;
     rig.play('Idle', { fade: 0 });
-    wolf.rig = rig;
+    this.attachFog(rig.holder);
     return rig;
   }
 

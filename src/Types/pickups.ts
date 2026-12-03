@@ -10,6 +10,22 @@ export interface PickupDissolveConfig {
   readonly flashGlow: number;
 }
 
+export interface PickupGlintConfig {
+  readonly every: number;
+  readonly radius: number;
+  readonly lift: number;
+  readonly count: number;
+}
+
+export interface GlintSource {
+  forEachGlint(visit: (x: number, y: number, z: number) => void): void;
+}
+
+export interface GlintEntry {
+  readonly source: GlintSource;
+  readonly radius: number; // m from Inyo this source sparkles within
+}
+
 export interface PickupDissolveUniforms {
   readonly uDissolveOn: THREE.IUniform<number>;
   readonly uDissolveCut: THREE.IUniform<number>;

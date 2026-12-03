@@ -20,6 +20,15 @@ export interface TreeCrownsConfig {
   readonly levelShare: readonly [number, number, number];
   readonly repackGap: number;
   readonly dropAfter: number;
+  readonly shake: {
+    readonly radius: number;
+    readonly amount: number;
+    readonly rate: number;
+    readonly decay: number;
+    readonly life: number;
+    readonly repeatGap: number;
+    readonly repeatReach: number;
+  };
   readonly palettes: readonly (readonly CrownPalette[] | null)[];
 }
 
@@ -34,6 +43,8 @@ export interface CrownLeafUniforms {
   readonly [name: string]: THREE.IUniform;
   readonly uLeaves: THREE.IUniform<THREE.Texture>;
   readonly uCrownWind: THREE.IUniform<number>;
+  readonly uCrownShake: THREE.IUniform<THREE.Vector4>; // hit x, z, age (s), on
+  readonly uCrownShakeShape: THREE.IUniform<THREE.Vector4>; // radius, amount, rate, decay
   readonly uCrownShadow: THREE.IUniform<THREE.Color[]>;
   readonly uCrownMid: THREE.IUniform<THREE.Color[]>;
   readonly uCrownHighlight: THREE.IUniform<THREE.Color[]>;

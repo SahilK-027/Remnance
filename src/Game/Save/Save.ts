@@ -1,4 +1,5 @@
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
+import type { ForageSave } from '../../Types/forage';
 import type { KiroSave } from '../../Types/kiro';
 import type {
   BoatSave,
@@ -95,6 +96,7 @@ export default class Save {
       time: Save.validTime(data.time) ? data.time : null,
       boat: Save.validBoat(data.boat) ? data.boat : null,
       kiro: Save.validKiro(data.kiro) ? data.kiro : null,
+      forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
     };
   }
@@ -106,6 +108,21 @@ export default class Save {
       if (Number.isFinite(until) && until > now) valid[key] = until;
     }
     return valid;
+  }
+
+  private static validForage(
+    forage: ForageSave | null | undefined,
+  ): forage is ForageSave {
+    const lands = forage?.goldcap;
+    return (
+      Array.isArray(lands) &&
+      (lands as ForageSave['goldcap']).every(
+        (land) =>
+          Number.isInteger(land.step) &&
+          land.step >= 0 &&
+          Number.isFinite(land.readyDay),
+      )
+    );
   }
 
   private static validKiro(

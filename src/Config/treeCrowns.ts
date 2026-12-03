@@ -152,6 +152,15 @@ export const TREE_CROWNS = {
   windMult: 2.2, // crown leaves sway this many times a ground bush
   levelShare: [1, 0.6, 0.35], // share of each tree's crowns kept at full, mid and far detail
   repackGap: 0.12, // s between rebuilds of the drawn list while clusters keep changing
+  shake: {
+    radius: 3.5, // m around the hit where crown leaves shake
+    amount: 0.32, // m, leaf swing at the hit
+    rate: 26, // rad/s
+    decay: 4, // 1/s, how fast the swing dies down
+    life: 1.4, // s until the shake ends
+    repeatGap: 0.3, // s: a second hit this soon nearby rustles nothing more
+    repeatReach: 2, // m
+  },
   dropAfter: 0.7, // s after a fade-out starts that the crown leaves the drawn list
   palettes: [
     null,

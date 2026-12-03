@@ -14,6 +14,7 @@ import type {
   ArrowKind,
   ArrowsSetup,
   BloodHit,
+  CrownHit,
   GlowingArrowKind,
   Huntable,
   TrunkRaycaster,
@@ -28,7 +29,7 @@ import type ArrowVfx from './ArrowVfx';
 import type Huntables from './Huntables';
 
 interface Arrow {
-  readonly mesh: THREE.Object3D;
+  readonly mesh: THREE.Object3D; // transform holder, drawn through the shared instanced mesh
   readonly trail: ArrowTrail;
   readonly glow: THREE.Sprite; // tip flare, shown in flight for glowing kinds
   readonly velocity: THREE.Vector3; // m/s
@@ -41,6 +42,8 @@ interface Arrow {
   wakeCarry: number; // wake particles owed from the distance flown so far
   huntable: Huntable | null; // body the arrow rides in
   huntIndex: number;
+  crownX: number; // last crown flown through, so each crown rustles once per arrow
+  crownZ: number;
 }
 
 export default class Arrows {
@@ -50,6 +53,7 @@ export default class Arrows {
   private readonly playerBody: InterpolatedBody;
   private readonly trunks: TrunkRaycaster | null;
   private readonly trunkHit: RayHit;
+  private readonly crownHit: CrownHit;
   private readonly vfx: ArrowVfx;
   private readonly huntables: Huntables;
   private readonly materials: Record<ArrowKind, THREE.ShaderMaterial>;
@@ -58,6 +62,9 @@ export default class Arrows {
     THREE.SpriteMaterial
   >;
   private readonly arrows: Arrow[];
+  private readonly drawn: THREE.InstancedMesh; // every live arrow in one draw
+  private readonly partMatrix: THREE.Matrix4; // model part inside the arrow's frame
+  private readonly instanceMatrix: THREE.Matrix4;
   private readonly axis: THREE.Vector3;
   private readonly tipDistance: number; // m, origin to tip along the axis after scale
   private readonly rayHit: RayHit;
@@ -75,7 +82,9 @@ export default class Arrows {
   private launchCount: number;
   private time: number; // s, drives the trail noise
 
-  public readonly events: EventEmitter<Pick<ArcheryEvents, 'impact' | 'bled'>>;
+  public readonly events: EventEmitter<
+    Pick<ArcheryEvents, 'impact' | 'bled' | 'brushed'>
+  >;
 
   public constructor(setup: ArrowsSetup) {
     this.scene = setup.scene;
@@ -84,6 +93,7 @@ export default class Arrows {
     this.playerBody = setup.playerBody;
     this.trunks = setup.trunks;
     this.trunkHit = Physics.createRayHit();
+    this.crownHit = { point: new THREE.Vector3(), crownX: NaN, crownZ: NaN };
     this.vfx = setup.vfx;
     this.huntables = setup.huntables;
     this.axis = new THREE.Vector3(...ARCHERY.arrowForwardAxis).normalize();
@@ -92,6 +102,9 @@ export default class Arrows {
     this.materials = Arrows.createMaterials();
     this.glowMaterials = Arrows.createGlowMaterials(setup.glowTextures);
     this.arrows = [];
+    this.partMatrix = new THREE.Matrix4();
+    this.instanceMatrix = new THREE.Matrix4();
+    this.drawn = this.createDrawn(setup.model);
     this.rayHit = Physics.createRayHit();
     this.terrainHit = Physics.createRayHit();
     this.previous = new THREE.Vector3();
@@ -108,7 +121,7 @@ export default class Arrows {
     this.time = 0;
     this.events = new EventEmitter();
 
-    this.setPool(setup.model);
+    this.setPool();
   }
 
   public get flying(): number {
@@ -140,9 +153,12 @@ export default class Arrows {
     arrow.wakeCarry = 0;
     arrow.huntable = null;
     arrow.huntIndex = -1;
+    arrow.crownX = NaN;
+    arrow.crownZ = NaN;
     arrow.trail.mesh.material = this.materials[kind];
     arrow.trail.reset();
     this.showGlow(arrow, kind);
+    this.writeInstances();
   }
 
   public setAirTint(color: THREE.Color, opacity: number): void {
@@ -155,6 +171,7 @@ export default class Arrows {
 
   public clear(): void {
     for (const arrow of this.arrows) this.retire(arrow);
+    this.writeInstances();
   }
 
   public update(
@@ -171,6 +188,7 @@ export default class Arrows {
       if (arrow.stuck) this.ride(arrow);
       else this.fly(arrow, delta, params.gravity, cameraPosition);
     }
+    this.writeInstances();
   }
 
   public destroy(): void {
@@ -178,15 +196,17 @@ export default class Arrows {
       arrow.mesh.removeFromParent();
       arrow.trail.destroy();
     }
+    this.drawn.removeFromParent();
+    this.drawn.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
     for (const material of Object.values(this.glowMaterials))
       material.dispose();
     this.events.destroy();
   }
 
-  private setPool(model: THREE.Object3D): void {
+  private setPool(): void {
     for (let i = 0; i < ARCHERY.poolSize; i++) {
-      const mesh = model.clone(true);
+      const mesh = new THREE.Object3D();
       mesh.scale.setScalar(ARCHERY.arrowScale);
       mesh.visible = false;
       this.scene.add(mesh);
@@ -214,8 +234,43 @@ export default class Arrows {
         kind: ARCHERY.defaultKind,
         huntable: null,
         huntIndex: -1,
+        crownX: NaN,
+        crownZ: NaN,
       });
     }
+  }
+
+  private createDrawn(model: THREE.Object3D): THREE.InstancedMesh {
+    model.updateMatrixWorld(true);
+    let part: THREE.Mesh | null = null;
+    model.traverse((child) => {
+      if (!part && child instanceof THREE.Mesh) part = child as THREE.Mesh;
+    });
+    const source = part as THREE.Mesh | null;
+    if (!source) throw new Error('Arrow model has no mesh');
+    this.partMatrix.copy(source.matrixWorld);
+    const drawn = new THREE.InstancedMesh(
+      source.geometry,
+      source.material,
+      ARCHERY.poolSize,
+    );
+    drawn.name = 'Arrows';
+    drawn.count = 0;
+    drawn.frustumCulled = false;
+    this.scene.add(drawn);
+    return drawn;
+  }
+
+  private writeInstances(): void {
+    let count = 0;
+    for (const arrow of this.arrows) {
+      if (!arrow.alive) continue;
+      arrow.mesh.updateMatrix();
+      this.instanceMatrix.multiplyMatrices(arrow.mesh.matrix, this.partMatrix);
+      this.drawn.setMatrixAt(count++, this.instanceMatrix);
+    }
+    this.drawn.count = count;
+    this.drawn.instanceMatrix.needsUpdate = true;
   }
 
   private acquire(): Arrow {
@@ -354,6 +409,7 @@ export default class Arrows {
       length,
       hitDistance,
     );
+    this.brushCrown(arrow, previous, segment, Math.min(length, hitDistance));
     if (hitDistance === Infinity) return;
 
     const deflected =
@@ -386,12 +442,29 @@ export default class Arrows {
     } else this.events.emit('impact', this.hitPoint);
   }
 
+  private brushCrown(
+    arrow: Arrow,
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+  ): void {
+    const hit = this.crownHit;
+    if (!this.trunks?.crossCrown(origin, direction, length, hit)) return;
+    if (hit.crownX === arrow.crownX && hit.crownZ === arrow.crownZ) return;
+    arrow.crownX = hit.crownX;
+    arrow.crownZ = hit.crownZ;
+    this.events.emit('brushed', hit.point);
+  }
+
   private wound(huntable: Huntable, kind: ArrowKind): void {
-    if (huntable.hitEffect === 'none') return;
     if (huntable.hitEffect === 'burst') {
       this.vfx.spawnBurstInAir(this.hitPoint, kind, 1);
       return;
     }
+    if (kind !== 'basic' && this.hitPoint.y >= WATER.level) {
+      this.vfx.spawnBodyImpact(this.hitPoint, kind);
+    }
+    if (huntable.hitEffect === 'none') return;
     const inWater = this.hitPoint.y < WATER.level + BLOOD.wound.waterDepth;
     this.vfx.spawnWound(
       this.hitPoint,

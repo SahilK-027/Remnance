@@ -9,6 +9,7 @@ import type Water from '../Game/World/Water/Water';
 import type Wind from '../Game/World/Wind/Wind';
 import type WindLines from '../Game/World/WindLines/WindLines';
 import type { DayPreset } from './dayNight';
+import type { Season } from './seasons';
 
 export interface RandomRange {
   readonly min: number;
@@ -200,6 +201,10 @@ export interface FallingLeavesConfig {
   readonly firstDwell: number; // s, staggers the first fall
   readonly renderOrder: number;
   readonly referenceKeyIntensity: number;
+  readonly needleRamps: Readonly<Record<Season, readonly number[]>>;
+  readonly burstCount: readonly [number, number];
+  readonly burstPool: number;
+  readonly burstSpread: number;
 }
 
 export interface WeatherConfig {

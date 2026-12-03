@@ -4,16 +4,15 @@ import { WEATHER } from '../../../Config/weather';
 import fragmentShader from '../../../Shaders/Weather/Leaves/leaf.frag';
 import vertexShader from '../../../Shaders/Weather/Leaves/leaf.vert';
 import type { DayPreset } from '../../../Types/dayNight';
+import type { Season } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import { stepToward } from '../../Utils/smoothing';
 import type HeightField from '../Terrain/HeightField';
 import Trees from '../Trees/Trees';
+import LeafBurst from './LeafBurst';
 
 export default class FallingLeaves {
   private static readonly PARKED_Y = -10000;
-  private static readonly FALLBACK_RAMP = [
-    0.55, 0.3, 0.1, 0.8, 0.5, 0.2, 0.95, 0.7, 0.3,
-  ]; // warm ochre for trees without a crown palette
   private static readonly PARKED_BELOW = -9000; // y under which a leaf counts as parked
   private static readonly FALLING = 0;
   private static readonly SETTLED_LAND = 1;
@@ -56,8 +55,10 @@ export default class FallingLeaves {
   private emitterTimer: number; // s
   private currentCount: number; // fractional, ramps toward targetCount
   private time: number; // s
+  private season: Season; // picks the colour of leaves from trees without a crown palette
 
   public readonly mesh: THREE.Points;
+  public readonly burst: LeafBurst; // leaves a hit shakes loose, any season
   public enabled: boolean;
   public targetCount: number;
   public count: number;
@@ -107,10 +108,19 @@ export default class FallingLeaves {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = renderOrder;
     this.mesh.visible = false;
+    this.burst = new LeafBurst(
+      this.material,
+      trees,
+      heightField,
+      (colors, index, palette) => {
+        this.paint(colors, index, palette);
+      },
+    );
     this.emitterCount = 0;
     this.emitterTimer = 0;
     this.currentCount = 0;
     this.time = 0;
+    this.season = 'spring';
     this.enabled = false;
     this.targetCount = 0;
     this.count = 0;
@@ -118,6 +128,10 @@ export default class FallingLeaves {
 
   public resize(height: number, dpr: number): void {
     this.uniforms.uSize.value = height * dpr * FallingLeaves.SIZE_SCALE;
+  }
+
+  public setSeason(season: Season): void {
+    this.season = season;
   }
 
   public enable(focus: THREE.Vector3): void {
@@ -142,6 +156,7 @@ export default class FallingLeaves {
     this.time += delta;
     this.uniforms.uTime.value = this.time;
     this.light(preset);
+    this.burst.update(delta);
     this.emitterTimer += delta;
     if (this.emitterTimer >= settings.emitterRefreshInterval) {
       this.emitterTimer = 0;
@@ -168,6 +183,7 @@ export default class FallingLeaves {
   }
 
   public destroy(): void {
+    this.burst.destroy();
     this.geometry.dispose();
     this.material.dispose();
     this.mesh.removeFromParent();
@@ -352,7 +368,7 @@ export default class FallingLeaves {
 
   private paint(colors: Float32Array, index: number, palette: number): void {
     const ramp = this.ramp;
-    if (palette < 0) ramp.set(FallingLeaves.FALLBACK_RAMP);
+    if (palette < 0) ramp.set(WEATHER.fallingLeaves.needleRamps[this.season]);
     else this.trees.writeCrownRamp(palette, ramp, 0);
     const tone = Math.pow(Math.random(), 0.75);
     const from = tone < 0.5 ? 0 : 3;

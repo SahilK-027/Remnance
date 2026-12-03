@@ -1,9 +1,18 @@
+import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
+import type { Traveller } from '../../../../Types/debug';
 import type Koi from '../../../Entities/Koi/Koi';
 import { addMaterialBinding } from '../materialBinding';
 
-export function addKoiPanel(parent: FolderApi, koi: Koi): void {
+const GO_TO_DISTANCE = 10; // m from the fish, past its 8 m flee radius
+
+export function addKoiPanel(
+  parent: FolderApi,
+  koi: Koi,
+  player: Traveller,
+): void {
   const folder = parent.addFolder({ title: 'Koi', expanded: false });
+  const spot = new THREE.Vector3();
   const { params } = koi;
   const format = (value: number): string => value.toFixed(0);
 
@@ -121,6 +130,12 @@ export function addKoiPanel(parent: FolderApi, koi: Koi): void {
 
   folder.addButton({ title: 'Respawn all' }).on('click', () => {
     koi.respawnAll();
+  });
+
+  folder.addButton({ title: 'Go to nearest koi' }).on('click', () => {
+    if (koi.standOffNearest(player.position, GO_TO_DISTANCE, spot)) {
+      player.teleport(spot);
+    }
   });
 
   const resetMaterial = addMaterialBinding(folder, koi.mesh, 'koi');

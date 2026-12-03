@@ -1,0 +1,612 @@
+import * as THREE from 'three';
+import { FORAGE, FORAGE_KIND, FORAGE_STATE } from '../../../Config/forage';
+import type { Huntable, HuntHit } from '../../../Types/archery';
+import type {
+  ForageEvents,
+  ForageItem,
+  ForageKind,
+  ForageSave,
+  ForageSetup,
+  ForageSpot,
+} from '../../../Types/forage';
+import EventEmitter from '../../Core/EventEmitter';
+import { raySphere } from '../../Systems/Archery/raySphere';
+import PointGrid from '../../World/Placement/PointGrid';
+import Goldcap from './Goldcap';
+import { useVertexRoughness } from './vertexRoughness';
+
+export default class Forage implements Huntable {
+  private static readonly GROUND = {
+    kind: 0,
+    sub: 1,
+    variant: 2,
+    x: 3,
+    y: 4,
+    z: 5,
+    yaw: 6,
+  };
+  private static readonly APPLE = {
+    x: 0,
+    hangY: 1,
+    z: 2,
+    groundY: 3,
+    size: 4,
+    yaw: 5,
+  };
+  private static readonly COCONUT = {
+    onSand: 0,
+    x: 1,
+    y: 2,
+    z: 3,
+    landX: 4,
+    landY: 5,
+    landZ: 6,
+    yaw: 7,
+  };
+  private static readonly SAVE_PREFIX = 'forage:';
+  private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
+
+  private readonly spots: ForageSpot[];
+  private readonly grid: PointGrid;
+  private readonly cooldownUntil: Map<number, number>; // spot → epoch ms it grows back
+  private readonly drawn: Set<number>; // spots with an instance
+  private readonly falling: Set<number>; // apples on their way down
+  private readonly material: THREE.MeshStandardMaterial;
+  private readonly matrix: THREE.Matrix4;
+  private readonly position: THREE.Vector3;
+  private readonly rotation: THREE.Quaternion;
+  private readonly euler: THREE.Euler;
+  private readonly size: THREE.Vector3;
+  private readonly centre: THREE.Vector3;
+  private scanTime: number; // s to the next streaming pass
+
+  public readonly hitEffect = 'none';
+  public readonly seatAtHitPoint = true;
+  public readonly arrowSeatDepth = null;
+  public readonly events: EventEmitter<ForageEvents>;
+  public readonly mesh: THREE.BatchedMesh;
+  public readonly goldcap: Goldcap;
+
+  public constructor(setup: ForageSetup) {
+    const [
+      ground = new Float32Array(),
+      apples = new Float32Array(),
+      gold = new Float32Array(),
+      coconuts = new Float32Array(),
+    ] = setup.placement.types;
+    const { fieldCount } = setup.placement;
+    const geometries = Forage.collectGeometries(setup.model);
+    this.material = Forage.createMaterial();
+    this.mesh = Forage.createMesh(geometries, this.material);
+    const ids = Forage.addGeometries(this.mesh, geometries);
+    this.spots = [
+      ...Forage.createGroundSpots(ground, fieldCount, ids),
+      ...Forage.createApples(apples, fieldCount, ids),
+      ...Forage.createCoconuts(coconuts, fieldCount, ids),
+    ];
+    this.grid = Forage.createGrid(this.spots);
+    this.cooldownUntil = new Map();
+    this.drawn = new Set();
+    this.falling = new Set();
+    this.matrix = new THREE.Matrix4();
+    this.position = new THREE.Vector3();
+    this.rotation = new THREE.Quaternion();
+    this.euler = new THREE.Euler();
+    this.size = new THREE.Vector3();
+    this.centre = new THREE.Vector3();
+    this.scanTime = 0;
+    this.events = new EventEmitter();
+    const goldGeometry = geometries.get(Forage.GOLDCAP_MODEL);
+    if (!goldGeometry) throw new Error('Forage model has no Goldcap');
+    this.goldcap = new Goldcap(
+      gold,
+      fieldCount,
+      goldGeometry,
+      setup.saved,
+      setup.day,
+      setup.groundHeight,
+    );
+    this.restoreCooldowns(setup.cooldowns);
+    setup.scene.add(this.mesh, this.goldcap.group);
+  }
+
+  public get cooldowns(): Record<string, number> {
+    const saved: Record<string, number> = {};
+    for (const [index, until] of this.cooldownUntil) {
+      saved[`${Forage.SAVE_PREFIX}${String(index)}`] = until;
+    }
+    return saved;
+  }
+
+  public get saveState(): ForageSave {
+    return this.goldcap.saveState;
+  }
+
+  public get spotCount(): number {
+    return this.spots.length;
+  }
+
+  public get drawnCount(): number {
+    return this.drawn.size;
+  }
+
+  public get goneCount(): number {
+    return this.spots.filter((spot) => spot.state === FORAGE_STATE.gone).length;
+  }
+
+  public set castShadow(on: boolean) {
+    this.mesh.castShadow = on;
+    this.goldcap.castShadow = on;
+  }
+
+  public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (spot?.state !== FORAGE_STATE.ready || spot.isHanging) continue;
+      visit(spot.x, spot.y, spot.z);
+    }
+    this.goldcap.forEachGlint(visit);
+  }
+
+  public tryCollect(feet: THREE.Vector3): boolean {
+    const land = this.goldcap.tryCollect(feet);
+    if (land >= 0) {
+      this.events.emit('goldcapPicked', land);
+      this.events.emit('picked', 'mushroom_goldcap');
+      return true;
+    }
+    const index = this.nearestPickable(feet);
+    const spot = this.spots[index];
+    if (!spot) return false;
+    spot.state = FORAGE_STATE.gone;
+    this.hide(index);
+    this.cooldownUntil.set(
+      index,
+      Date.now() + FORAGE.respawn[spot.item] * 1000,
+    );
+    this.events.emit('picked', spot.food);
+    return true;
+  }
+
+  public fill(feet: THREE.Vector3): void {
+    this.scan(feet, Infinity);
+  }
+
+  public growAll(): void {
+    this.cooldownUntil.clear();
+    for (const [index, spot] of this.spots.entries()) {
+      if (spot.state === FORAGE_STATE.ready) continue;
+      this.hide(index);
+      this.regrow(spot);
+    }
+    this.goldcap.growAll();
+    this.scanTime = 0;
+  }
+
+  public update(delta: number, feet: THREE.Vector3): void {
+    for (const index of this.falling) this.fall(index, delta);
+    this.goldcap.update(delta, feet);
+    if ((this.scanTime -= delta) > 0) return;
+    this.scanTime = FORAGE.scanEvery;
+    this.scan(feet, FORAGE.showBudget);
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    hit: HuntHit,
+  ): boolean {
+    let found = false;
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (!spot?.isHanging) continue;
+      if (spot.state !== FORAGE_STATE.ready) continue;
+      this.centre.set(spot.x, spot.y, spot.z);
+      const distance = raySphere(
+        origin,
+        direction,
+        length,
+        this.centre,
+        FORAGE.hitRadius[spot.item === 'coconut' ? 'coconut' : 'apple'],
+      );
+      if (distance < 0 || (found && distance >= hit.distance)) continue;
+      found = true;
+      hit.index = index;
+      hit.distance = distance;
+    }
+    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
+    return found;
+  }
+
+  public kill(index: number): void {
+    const spot = this.spots[index];
+    if (!spot?.isHanging || spot.state !== FORAGE_STATE.ready) return;
+    spot.state = FORAGE_STATE.falling;
+    spot.fallSpeed = 0;
+    this.falling.add(index);
+    if (spot.item === 'coconut') return;
+    this.events.emit('shaken', this.position.set(spot.x, spot.y, spot.z));
+  }
+
+  public getPose(): number {
+    return -1;
+  }
+
+  public destroy(): void {
+    this.mesh.removeFromParent();
+    this.mesh.dispose();
+    this.material.dispose();
+    this.goldcap.destroy();
+    this.events.destroy();
+  }
+
+  private static collectGeometries(
+    model: ForageSetup['model'],
+  ): Map<string, THREE.BufferGeometry> {
+    const geometries = new Map<string, THREE.BufferGeometry>();
+    model.scene.traverse((child) => {
+      if (child instanceof THREE.Mesh)
+        geometries.set(child.name, (child as THREE.Mesh).geometry);
+    });
+    return geometries;
+  }
+
+  private static createMaterial(): THREE.MeshStandardMaterial {
+    const material = new THREE.MeshStandardMaterial({
+      name: 'forage',
+      vertexColors: true,
+      roughness: 1,
+      metalness: 0,
+    });
+    useVertexRoughness(material);
+    return material;
+  }
+
+  private static createMesh(
+    geometries: Map<string, THREE.BufferGeometry>,
+    material: THREE.Material,
+  ): THREE.BatchedMesh {
+    let vertices = 0;
+    let indices = 0;
+    for (const [name, geometry] of geometries) {
+      if (name.startsWith(Forage.GOLDCAP_MODEL)) continue;
+      vertices += geometry.getAttribute('position').count;
+      indices += geometry.index?.count ?? 0;
+    }
+    const mesh = new THREE.BatchedMesh(
+      FORAGE.capacity,
+      vertices,
+      indices,
+      material,
+    );
+    mesh.name = 'Forage';
+    mesh.frustumCulled = false;
+    mesh.castShadow = FORAGE.castShadow;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  private static addGeometries(
+    mesh: THREE.BatchedMesh,
+    geometries: Map<string, THREE.BufferGeometry>,
+  ): Map<string, number> {
+    const ids = new Map<string, number>();
+    for (const [name, geometry] of geometries) {
+      if (!name.startsWith(Forage.GOLDCAP_MODEL))
+        ids.set(name, mesh.addGeometry(geometry));
+    }
+    return ids;
+  }
+
+  private static createGroundSpots(
+    rows: Float32Array,
+    fieldCount: number,
+    ids: Map<string, number>,
+  ): ForageSpot[] {
+    const fields = Forage.GROUND;
+    const spots: ForageSpot[] = [];
+    for (let row = 0; row < rows.length; row += fieldCount) {
+      const kind = (rows[row + fields.kind] ?? 0) as ForageKind;
+      const sub = rows[row + fields.sub] ?? 0;
+      const [item, food, model] = Forage.describe(
+        kind,
+        sub,
+        rows[row + fields.variant] ?? 0,
+      );
+      const y = rows[row + fields.y] ?? 0;
+      spots.push(
+        Forage.createSpot(
+          item,
+          food,
+          Forage.geometryId(ids, model),
+          ids.get(`${model}_far`) ?? Forage.geometryId(ids, model),
+          {
+            x: rows[row + fields.x] ?? 0,
+            z: rows[row + fields.z] ?? 0,
+            landX: rows[row + fields.x] ?? 0,
+            landZ: rows[row + fields.z] ?? 0,
+            growsHanging: false,
+            groundY: y,
+            homeY: y,
+            yaw: rows[row + fields.yaw] ?? 0,
+            scale: FORAGE.scale[item],
+          },
+        ),
+      );
+    }
+    return spots;
+  }
+
+  private static createApples(
+    rows: Float32Array,
+    fieldCount: number,
+    ids: Map<string, number>,
+  ): ForageSpot[] {
+    const fields = Forage.APPLE;
+    const geometry = Forage.geometryId(ids, 'apple');
+    const farGeometry = ids.get('apple_far') ?? geometry;
+    const spots: ForageSpot[] = [];
+    for (let row = 0; row < rows.length; row += fieldCount) {
+      spots.push(
+        Forage.createSpot('apple', 'apple', geometry, farGeometry, {
+          x: rows[row + fields.x] ?? 0,
+          z: rows[row + fields.z] ?? 0,
+          landX: rows[row + fields.x] ?? 0,
+          landZ: rows[row + fields.z] ?? 0,
+          growsHanging: true,
+          groundY: rows[row + fields.groundY] ?? 0,
+          homeY: rows[row + fields.hangY] ?? 0,
+          yaw: rows[row + fields.yaw] ?? 0,
+          scale: FORAGE.scale.apple * (rows[row + fields.size] ?? 1),
+        }),
+      );
+    }
+    return spots;
+  }
+
+  private static createCoconuts(
+    rows: Float32Array,
+    fieldCount: number,
+    ids: Map<string, number>,
+  ): ForageSpot[] {
+    const fields = Forage.COCONUT;
+    const geometry = Forage.geometryId(ids, 'coconut');
+    const farGeometry = ids.get('coconut_far') ?? geometry;
+    const spots: ForageSpot[] = [];
+    for (let row = 0; row < rows.length; row += fieldCount) {
+      const x = rows[row + fields.x] ?? 0;
+      const y = rows[row + fields.y] ?? 0;
+      const z = rows[row + fields.z] ?? 0;
+      const onSand = rows[row + fields.onSand] === 1;
+      spots.push(
+        Forage.createSpot('coconut', 'coconut', geometry, farGeometry, {
+          x,
+          z,
+          landX: onSand ? x : (rows[row + fields.landX] ?? 0),
+          landZ: onSand ? z : (rows[row + fields.landZ] ?? 0),
+          groundY: onSand ? y : (rows[row + fields.landY] ?? 0),
+          homeY: y,
+          growsHanging: !onSand,
+          yaw: rows[row + fields.yaw] ?? 0,
+          scale: FORAGE.scale.coconut,
+        }),
+      );
+    }
+    return spots;
+  }
+
+  private static describe(
+    kind: ForageKind,
+    sub: number,
+    variant: number,
+  ): readonly [ForageItem, string, string] {
+    switch (kind) {
+      case FORAGE_KIND.mushroom: {
+        const species = FORAGE.species[sub] ?? 'hearthcap';
+        return [
+          'mushroom',
+          `mushroom_${species}`,
+          `mushroom_${species}_${String(variant)}`,
+        ];
+      }
+      case FORAGE_KIND.pineCone:
+        return ['pineCone', 'pineCone', 'pinecone'];
+      case FORAGE_KIND.berries: {
+        const berry = FORAGE.berries[sub] ?? 'red';
+        return ['berries', `berries_${berry}`, `berries_${berry}`];
+      }
+    }
+  }
+
+  private static geometryId(ids: Map<string, number>, model: string): number {
+    const id = ids.get(model);
+    if (id === undefined) throw new Error(`Forage model ${model} missing`);
+    return id;
+  }
+
+  private static createSpot(
+    item: ForageItem,
+    food: string,
+    geometry: number,
+    farGeometry: number,
+    place: Pick<
+      ForageSpot,
+      | 'x'
+      | 'z'
+      | 'landX'
+      | 'landZ'
+      | 'growsHanging'
+      | 'groundY'
+      | 'homeY'
+      | 'yaw'
+      | 'scale'
+    >,
+  ): ForageSpot {
+    return {
+      item,
+      food,
+      geometry,
+      farGeometry,
+      ...place,
+      hangX: place.x,
+      hangZ: place.z,
+      y: place.homeY,
+      fallSpeed: 0,
+      tumble: 0,
+      state: FORAGE_STATE.ready,
+      isHanging: place.growsHanging,
+      isNear: false,
+      instance: -1,
+    };
+  }
+
+  private static createGrid(spots: readonly ForageSpot[]): PointGrid {
+    const positions = new Float32Array(spots.length * 2);
+    spots.forEach((spot, index) => {
+      positions[index * 2] = spot.x;
+      positions[index * 2 + 1] = spot.z;
+    });
+    return new PointGrid(positions, FORAGE.cellSize);
+  }
+
+  private restoreCooldowns(saved: Readonly<Record<string, number>>): void {
+    const now = Date.now();
+    for (const [key, until] of Object.entries(saved)) {
+      if (!key.startsWith(Forage.SAVE_PREFIX) || until <= now) continue;
+      const index = Number(key.slice(Forage.SAVE_PREFIX.length));
+      const spot = this.spots[index];
+      if (!spot) continue;
+      spot.state = FORAGE_STATE.gone;
+      this.cooldownUntil.set(index, until);
+    }
+  }
+
+  private scan(feet: THREE.Vector3, budget: number): void {
+    const keep = FORAGE.activeRadius + FORAGE.hideMargin;
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (!spot || spot.state === FORAGE_STATE.falling) continue;
+      const distance = (spot.x - feet.x) ** 2 + (spot.z - feet.z) ** 2;
+      if (distance > keep * keep) this.hide(index);
+      else this.setDetail(spot, distance);
+    }
+    let left = budget;
+    const now = Date.now();
+    this.grid.forEachNear(feet.x, feet.z, FORAGE.activeRadius, (index) => {
+      if (left <= 0 || this.drawn.has(index)) return;
+      const spot = this.spots[index];
+      if (!spot) return;
+      if (spot.state === FORAGE_STATE.gone) {
+        if ((this.cooldownUntil.get(index) ?? 0) > now) return;
+        this.cooldownUntil.delete(index);
+        this.regrow(spot);
+      }
+      if (!this.show(index, feet)) return;
+      left--;
+    });
+    if (left <= 0) this.scanTime = FORAGE.scanEvery * 0.25;
+  }
+
+  private regrow(spot: ForageSpot): void {
+    spot.state = FORAGE_STATE.ready;
+    spot.isHanging = spot.growsHanging;
+    spot.x = spot.hangX;
+    spot.z = spot.hangZ;
+    spot.y = spot.homeY;
+    spot.fallSpeed = 0;
+  }
+
+  private show(index: number, feet: THREE.Vector3): boolean {
+    const spot = this.spots[index];
+    if (!spot || spot.instance >= 0) return false;
+    if (this.mesh.instanceCount >= this.mesh.maxInstanceCount) return false;
+    const distance = (spot.x - feet.x) ** 2 + (spot.z - feet.z) ** 2;
+    spot.isNear = distance < FORAGE.detailNear * FORAGE.detailNear;
+    spot.instance = this.mesh.addInstance(
+      spot.isNear ? spot.geometry : spot.farGeometry,
+    );
+    spot.tumble = 0;
+    this.drawn.add(index);
+    this.write(spot);
+    return true;
+  }
+
+  private setDetail(spot: ForageSpot, distance: number): void {
+    const { detailNear, detailFar } = FORAGE;
+    if (!spot.isNear && distance < detailNear * detailNear) {
+      spot.isNear = true;
+      this.mesh.setGeometryIdAt(spot.instance, spot.geometry);
+    } else if (spot.isNear && distance > detailFar * detailFar) {
+      spot.isNear = false;
+      this.mesh.setGeometryIdAt(spot.instance, spot.farGeometry);
+    }
+  }
+
+  private hide(index: number): void {
+    const spot = this.spots[index];
+    if (!spot || spot.instance < 0) return;
+    this.mesh.deleteInstance(spot.instance);
+    spot.instance = -1;
+    this.drawn.delete(index);
+    this.falling.delete(index);
+  }
+
+  private fall(index: number, delta: number): void {
+    const spot = this.spots[index];
+    if (!spot) return;
+    spot.fallSpeed += FORAGE.gravity * delta;
+    spot.y -= spot.fallSpeed * delta;
+    spot.tumble += FORAGE.fallSpin * delta;
+    const drop = Math.max(0.1, spot.homeY - spot.groundY);
+    const share = THREE.MathUtils.clamp((spot.homeY - spot.y) / drop, 0, 1);
+    spot.x = spot.hangX + (spot.landX - spot.hangX) * share;
+    spot.z = spot.hangZ + (spot.landZ - spot.hangZ) * share;
+    if (spot.y <= spot.groundY) {
+      spot.y = spot.groundY;
+      spot.state = FORAGE_STATE.ready;
+      spot.isHanging = false;
+      this.falling.delete(index);
+    }
+    this.write(spot);
+  }
+
+  private write(spot: ForageSpot): void {
+    if (spot.instance < 0) return;
+    const lift = spot.isHanging ? 0 : FORAGE.lift[spot.item];
+    this.position.set(spot.x, spot.y + lift, spot.z);
+    const lying =
+      spot.item === 'coconut' &&
+      !spot.isHanging &&
+      spot.state !== FORAGE_STATE.falling;
+    this.rotation.setFromEuler(
+      lying
+        ? this.euler.set(FORAGE.coconutLieTilt, spot.yaw, 0, 'YXZ')
+        : this.euler.set(spot.tumble, spot.yaw, 0, 'XYZ'),
+    );
+    this.size.setScalar(spot.scale);
+    this.mesh.setMatrixAt(
+      spot.instance,
+      this.matrix.compose(this.position, this.rotation, this.size),
+    );
+  }
+
+  private nearestPickable(feet: THREE.Vector3): number {
+    const reach = FORAGE.reach;
+    let best = -1;
+    let bestDistance = reach * reach;
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (spot?.state !== FORAGE_STATE.ready || spot.isHanging) continue;
+      const distance = (spot.x - feet.x) ** 2 + (spot.z - feet.z) ** 2;
+      if (
+        distance >= bestDistance ||
+        Math.abs(spot.y - feet.y) >= FORAGE.reachHeight
+      )
+        continue;
+      bestDistance = distance;
+      best = index;
+    }
+    return best;
+  }
+}

@@ -28,6 +28,7 @@ export default class TreeCrowns {
   private readonly fading: number[]; // crowns shrinking out
   private readonly leafTexture: THREE.DataTexture;
   private readonly uniforms: CrownLeafUniforms;
+  private shakeStart: number; // leaf clock time of the last hit
   private readonly leafIndices: THREE.InstancedBufferAttribute;
   private readonly leafSpawnTimes: THREE.InstancedBufferAttribute;
   private readonly leafFadeOutTimes: THREE.InstancedBufferAttribute;
@@ -71,6 +72,7 @@ export default class TreeCrowns {
       this.leafPalettes(rows, crowns.fieldCount),
     );
     this.uniforms = this.createUniforms();
+    this.shakeStart = 0;
     const leafCount = count * TREE_CROWNS.leavesPerCrown;
     this.leafIndices = TreeCrowns.slotAttribute(leafCount);
     this.leafSpawnTimes = TreeCrowns.slotAttribute(leafCount);
@@ -159,8 +161,14 @@ export default class TreeCrowns {
     }
   }
 
+  public shake(x: number, z: number): void {
+    this.uniforms.uCrownShake.value.set(x, z, 0, 1);
+    this.shakeStart = this.leafMaterial.growTime;
+  }
+
   public update(): void {
     const now = this.leafMaterial.growTime;
+    this.updateShake(now);
     this.dropFaded(now);
     if (!this.isDirty || now - this.lastRepack < TREE_CROWNS.repackGap) return;
     this.lastRepack = now;
@@ -269,12 +277,28 @@ export default class TreeCrowns {
     }
   }
 
+  private updateShake(now: number): void {
+    const shake = this.uniforms.uCrownShake.value;
+    if (shake.w <= 0) return;
+    shake.z = now - this.shakeStart;
+    if (shake.z > TREE_CROWNS.shake.life) shake.w = 0;
+  }
+
   private createUniforms(): CrownLeafUniforms {
     const colors = (): THREE.Color[] =>
       this.palettes.map(() => new THREE.Color());
     return {
       uLeaves: { value: this.leafTexture },
       uCrownWind: { value: TREE_CROWNS.windMult },
+      uCrownShake: { value: new THREE.Vector4() },
+      uCrownShakeShape: {
+        value: new THREE.Vector4(
+          TREE_CROWNS.shake.radius,
+          TREE_CROWNS.shake.amount,
+          TREE_CROWNS.shake.rate,
+          TREE_CROWNS.shake.decay,
+        ),
+      },
       uCrownShadow: { value: colors() },
       uCrownMid: { value: colors() },
       uCrownHighlight: { value: colors() },

@@ -143,6 +143,17 @@ export default class Rabbits
     return this.rabbits.map((rabbit) => rabbit.holder);
   }
 
+  public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
+    for (const rabbit of this.dead) {
+      if (
+        rabbit.clock.state !== RABBIT_STATE.dead ||
+        rabbit === this.dissolve.body
+      )
+        continue;
+      visit(rabbit.x, rabbit.y, rabbit.z);
+    }
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
     let nearest: Rabbit | null = null;
     let nearestDistance = RABBITS.collectRadius * RABBITS.collectRadius;

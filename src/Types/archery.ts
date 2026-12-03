@@ -198,11 +198,18 @@ export interface ArcheryEvents {
   kindChanged: ArrowKind;
   impact: THREE.Vector3;
   bled: BloodHit;
+  brushed: THREE.Vector3; // an arrow flew through a tree crown here
 }
 
 export interface BloodHit {
   readonly point: THREE.Vector3;
   readonly direction: THREE.Vector3; // unit, along the arrow
+}
+
+export interface CrownHit {
+  readonly point: THREE.Vector3; // nearest point on the arrow's path to the crown centre
+  crownX: number; // which crown, by its tree's position
+  crownZ: number;
 }
 
 export interface TrunkRaycaster {
@@ -212,6 +219,12 @@ export interface TrunkRaycaster {
     length: number,
     result: RayHit,
   ): RayHit;
+  crossCrown(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    result: CrownHit,
+  ): boolean;
 }
 
 export interface ArcherySetup {

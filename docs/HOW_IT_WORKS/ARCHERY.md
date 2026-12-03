@@ -59,11 +59,11 @@ with d the horizontal distance and Δy the height difference. When the root is n
 
 ## 7. Flight and hits
 
-`Arrows` keeps 50 arrows. A full pool reuses the earliest launched. Each frame an arrow falls by gravity, turns to its velocity, and its segment is tested against the static colliders, the height field, the trunk meshes and the huntables; the nearest wins.
+`Arrows` keeps 50 arrows. A full pool reuses the earliest launched. Each arrow is a transform holder; one `InstancedMesh` draws every live arrow, flying or stuck, so they cost one draw together. The holders' matrices are packed into it after each update and launch. Each frame an arrow falls by gravity, turns to its velocity, and its segment is tested against the static colliders, the height field, the trunk meshes and the huntables; the nearest wins.
 
 - **Terrain or prop**: the tip sinks 0.18 m past the surface and the arrow stays there. A dust puff and a faint ring flash, or rising bubbles below the water level.
 - **Collider in `Physics.deflectingColliders`**: the arrow bounces at a quarter speed instead.
-- **Huntable**: the body is killed and the arrow is stored in its local frame, so it rides the body until the body is gone. Its `hitEffect` picks the wound burst and blood spray (BLOOD.md).
+- **Huntable**: the body is killed and the arrow is stored in its local frame, so it rides the body until the body is gone. Its `hitEffect` picks the wound burst and blood spray (BLOOD.md). A fire, lightning or poison arrow also plays its own impact effect on the body (bats get their in-air burst instead); under water it does not.
 - **Water surface**: crossing the water level before any hit throws a splash: droplets, a white crown and a foam ring.
 
 `impact` fires on `archery.events` where an arrow sticks in the world; `fired` fires on each shot.

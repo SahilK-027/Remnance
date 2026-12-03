@@ -90,6 +90,7 @@ export default class Weather {
       this.lightning.group,
       this.mist.mesh,
       this.leaves.mesh,
+      this.leaves.burst.mesh,
     );
     this.lastHour = null;
     this.lastPhase = null;
@@ -149,6 +150,7 @@ export default class Weather {
       this.targetIce = 0;
       this.resetWind();
     }
+    this.leaves.setSeason(season);
     if (season === 'autumn') this.leaves.enable(focus);
     else this.leaves.disable();
   }

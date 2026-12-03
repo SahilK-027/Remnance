@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { START_ASSETS } from '../Config/assets';
 import { DAY_NIGHT } from '../Config/dayNight';
+import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
+import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
+import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WOLVES } from '../Config/wolves';
 import Assets from './Core/Assets';
@@ -22,6 +25,7 @@ import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
+import Forage from './Entities/Forage/Forage';
 import Kiro from './Entities/Kiro/Kiro';
 import Koi from './Entities/Koi/Koi';
 import Player from './Entities/Player/Player';
@@ -33,6 +37,7 @@ import Save from './Save/Save';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
+import PickupGlints from './Systems/Pickups/PickupGlints';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
@@ -60,6 +65,7 @@ export default class Game {
   private archery: Archery | null;
   private bees: Bees | null;
   private koi: Koi | null;
+  private forage: Forage | null;
   private rabbits: Rabbits | null;
   private pronghorns: Pronghorns | null;
   private wolves: WildWolves | null;
@@ -67,6 +73,9 @@ export default class Game {
   private bats: Bats | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
+  private glints: PickupGlints | null;
+  private readonly lastRustle: THREE.Vector3; // where a tree last shook, so one hit rustles once
+  private lastRustleTime: number; // s
   private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
   private boat: Boat | null;
   private glider: Glider | null;
@@ -104,12 +113,16 @@ export default class Game {
     this.archery = null;
     this.bees = null;
     this.koi = null;
+    this.forage = null;
     this.rabbits = null;
     this.pronghorns = null;
     this.wolves = null;
     this.kiro = null;
     this.bats = null;
     this.beachCritters = null;
+    this.glints = null;
+    this.lastRustle = new THREE.Vector3();
+    this.lastRustleTime = -Infinity;
     this.blood = null;
     this.isWarming = false;
     this.boat = null;
@@ -143,6 +156,7 @@ export default class Game {
     this.archery?.destroy();
     this.bees?.destroy();
     this.koi?.destroy();
+    this.forage?.destroy();
     this.rabbits?.destroy();
     this.pronghorns?.destroy();
     this.kiro?.destroy();
@@ -163,6 +177,20 @@ export default class Game {
     this.assets.destroy();
     this.renderer.destroy();
   }
+
+  private readonly rustleTree = (point: THREE.Vector3): void => {
+    const now = performance.now() / 1000;
+    const { repeatGap, repeatReach } = TREE_CROWNS.shake;
+    if (
+      now - this.lastRustleTime < repeatGap &&
+      point.distanceToSquared(this.lastRustle) < repeatReach * repeatReach
+    )
+      return;
+    this.lastRustle.copy(point);
+    this.lastRustleTime = now;
+    this.world.trees?.shakeCrown(point.x, point.z);
+    this.world.weather?.leaves.burst.spawn(point);
+  };
 
   private readonly resize = (): void => {
     const { width, height, dpr } = this.viewport;
@@ -193,6 +221,7 @@ export default class Game {
       !this.bees?.tryPickUp() &&
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
+      !(this.player && this.forage?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
       !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
       !(this.player && this.wolves?.tryCollect(this.player.position)) &&
@@ -227,10 +256,12 @@ export default class Game {
     );
     if (this.player) {
       this.koi?.update(delta, this.player.position);
+      this.forage?.update(delta, this.player.position);
       this.rabbits?.update(delta, this.player.position);
       this.pronghorns?.update(delta, this.player.position);
       this.beachCritters?.update(delta, this.player.position);
       this.bats?.update(delta, this.player.position);
+      this.glints?.update(delta, this.player.position);
     }
     this.blood?.update(delta);
     const focus = this.player?.position ?? this.emptyFocus;
@@ -320,8 +351,10 @@ export default class Game {
     this.save.set('time', this.world.timeSnapshot());
     if (this.boat) this.save.set('boat', this.boat.snapshot);
     if (this.kiro) this.save.set('kiro', this.kiro.saveState);
+    if (this.forage) this.save.set('forage', this.forage.saveState);
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
+      ...this.forage?.cooldowns,
       ...this.rabbits?.cooldowns,
       ...this.pronghorns?.cooldowns,
       ...this.wolves?.cooldowns,
@@ -369,6 +402,7 @@ export default class Game {
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
         this.koi = this.createKoi(this.archery);
+        this.forage = this.createForage(this.player, this.archery);
         this.blood = this.createBlood(this.archery);
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.pronghorns = this.createPronghorns(this.archery, this.blood);
@@ -388,6 +422,13 @@ export default class Game {
           this.beachCritters,
         );
         this.bats = this.createBats(this.player, this.archery);
+        this.glints = new PickupGlints(this.archery.effects, [
+          { source: this.rabbits, radius: PICKUP_GLINT.radius },
+          { source: this.koi, radius: PICKUP_GLINT.radius },
+          { source: this.beachCritters, radius: PICKUP_GLINT.radius },
+          { source: this.wolves, radius: PICKUP_GLINT.radius },
+          { source: this.forage, radius: FORAGE.glintRadius },
+        ]);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
         this.world.attachFog([
@@ -407,6 +448,7 @@ export default class Game {
           springPads: this.springPads,
           bees: this.bees,
           koi: this.koi,
+          forage: this.forage,
           rabbits: this.rabbits,
           pronghorns: this.pronghorns,
           wolves: this.wolves,
@@ -460,7 +502,7 @@ export default class Game {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Archery needs the loaded terrain');
 
-    return new Archery({
+    const archery = new Archery({
       scene: this.world.scene,
       physics: this.physics,
       heightField,
@@ -476,6 +518,8 @@ export default class Game {
       },
       skullTexture: this.assets.get('poisonSkull'),
     });
+    archery.events.on('brushed', this.rustleTree);
+    return archery;
   }
 
   private createBoat(player: Player, archery: Archery): Boat {
@@ -568,6 +612,24 @@ export default class Game {
     });
     archery.addHuntable(koi);
     return koi;
+  }
+
+  private createForage(player: Player, archery: Archery): Forage {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Forage needs the loaded terrain');
+    const forage = new Forage({
+      scene: this.world.scene,
+      placement: parsePlacement(this.assets.get('foragePlacement')),
+      model: this.assets.get('forageModel'),
+      cooldowns: this.save.get('hunts'),
+      saved: this.save.get('forage'),
+      day: () => this.world.dayNight.dayCount,
+      groundHeight: (x, z) => heightField.getHeight(x, z),
+    });
+    forage.fill(player.position);
+    forage.events.on('shaken', this.rustleTree);
+    archery.addHuntable(forage);
+    return forage;
   }
 
   private createBlood(archery: Archery): Blood {
@@ -665,6 +727,9 @@ export default class Game {
       sunrise: DAY_NIGHT.dawnStart + DAY_NIGHT.sunriseOffset,
       sunset: DAY_NIGHT.duskEnd + DAY_NIGHT.sunsetOffset,
       isAiming: () => archery.isAiming,
+      attachFog: (root) => {
+        this.world.fog.attach(root);
+      },
       pawSink: {
         near: (x, z) =>
           (player.position.x - x) ** 2 + (player.position.z - z) ** 2 <
@@ -810,6 +875,7 @@ export default class Game {
       this.springPads &&
       this.bees &&
       this.koi &&
+      this.forage &&
       this.rabbits &&
       this.pronghorns &&
       this.wolves &&
@@ -826,6 +892,7 @@ export default class Game {
         springPads: this.springPads,
         bees: this.bees,
         koi: this.koi,
+        forage: this.forage,
         rabbits: this.rabbits,
         pronghorns: this.pronghorns,
         wolves: this.wolves,

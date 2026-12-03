@@ -3,6 +3,7 @@
 ## Concepts used
 
 > [!NOTE]
+>
 > - **Merged model with material groups**
 > - **Cluster streaming**
 > - **Distance detail levels with hysteresis**
@@ -162,6 +163,12 @@ The drawn list packs only shown crowns, one leaf index, spawn and fade-out time 
 ### Look
 
 Crown leaves sway 2.2 times as much as ground bush leaves. They cast shadows through the bush leaf shadow material, shrinking with the same fade, and show in the water reflection with the trunks.
+
+### Shake
+
+An arrow passing through a crown, or knocking down fruit, rustles it. `Trees.crossCrown` tests the arrow's segment of this frame against the crowns within 10 m, each a sphere at (x, top − r, z) with r = 0.75 × crown radius. Each arrow rustles a crown once. `Game.rustleTree` drops repeats within 0.3 s and 2 m, then calls `Trees.shakeCrown` and spawns a leaf burst (WEATHER.md section 6).
+
+The shake is one hit at a time, in two uniforms: `uCrownShake` (hit x, z, start time, on) and `uCrownShakeShape` (radius 3.5 m, amount 0.32 m, rate 26 rad/s, decay 4/s). In the vertex shader each leaf within the radius shivers sideways, strongest at the hit and dying out over 1.4 s.
 
 ## 10. Forest cover
 

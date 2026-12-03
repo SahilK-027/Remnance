@@ -20,6 +20,15 @@ export function addKiroPanel(parent: FolderApi, kiro: Kiro): void {
   folder.addButton({ title: 'Stay' }).on('click', () => {
     kiro.answer('stay');
   });
+  folder.addButton({ title: 'Bite (1 hp)' }).on('click', () => {
+    kiro.takeHit(1);
+  });
+  folder.addButton({ title: 'Knock out' }).on('click', () => {
+    kiro.knockOut();
+  });
+  folder.addButton({ title: 'Feed (stand up)' }).on('click', () => {
+    kiro.revive();
+  });
   folder.addButton({ title: 'Info to console' }).on('click', () => {
     console.table(kiro.info());
   });

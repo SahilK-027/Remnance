@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
+import type { Traveller } from '../../../../Types/debug';
 import type Bats from '../../../Entities/Bats/Bats';
-import type Player from '../../../Entities/Player/Player';
 import { addMaterialBinding } from '../materialBinding';
 
 const GO_TO_DISTANCE = 40; // m from the roost, outside the night aggro radius
@@ -9,7 +9,7 @@ const GO_TO_DISTANCE = 40; // m from the roost, outside the night aggro radius
 export function addBatsPanel(
   parent: FolderApi,
   bats: Bats,
-  player: Player,
+  player: Traveller,
 ): void {
   const spot = new THREE.Vector3();
   const folder = parent.addFolder({ title: 'Bats', expanded: false });

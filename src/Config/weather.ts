@@ -179,5 +179,14 @@ export const WEATHER = {
     firstDwell: 6,
     renderOrder: 998,
     referenceKeyIntensity: 2.5,
+    needleRamps: {
+      spring: [0.08, 0.2, 0.06, 0.2, 0.4, 0.12, 0.38, 0.58, 0.2],
+      rain: [0.06, 0.14, 0.06, 0.15, 0.28, 0.1, 0.28, 0.42, 0.16],
+      autumn: [0.55, 0.3, 0.1, 0.8, 0.5, 0.2, 0.95, 0.7, 0.3],
+      winter: [0.3, 0.36, 0.32, 0.55, 0.62, 0.56, 0.85, 0.9, 0.86],
+    }, // shadow, mid, highlight rgb for trees without a crown palette, by season
+    burstCount: [3, 4], // leaves shaken loose by a hit
+    burstPool: 16,
+    burstSpread: 0.8, // m around the hit they start from
   },
 } as const satisfies WeatherConfig;

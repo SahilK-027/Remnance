@@ -60,7 +60,9 @@ The fragment shader reveals the strands top-down over 0.16 s, branches starting 
 
 - The count follows the wind, from 240 in calm air to 880 in a full gust, and at most 14 per tree in reach.
 - On land 30% settle and fade after about 9 s; the rest vanish. Every leaf that reaches water floats for about 16 s, drifting with the wind.
-- Each leaf takes the crown palette of the tree it falls from (TREES.md section 9), live with the season blend: a random point along its shadow, mid and highlight ramp, biased to the lit end, nudged warmer or cooler by up to 10 % and brightness ±10 %. A tree with no palette sheds warm ochre.
+- Each leaf takes the crown palette of the tree it falls from (TREES.md section 9), live with the season blend: a random point along its shadow, mid and highlight ramp, biased to the lit end, nudged warmer or cooler by up to 10 % and brightness ±10 %. A tree with no palette takes the season's needle ramp instead (`needleRamps`: green in spring and rain, ochre in autumn, frosted in winter); `Weather` hands the season over with `setSeason`.
+
+**Leaf burst.** `LeafBurst.ts` is a pool of 16 leaves on the falling-leaf material and paint, used in every season. A shaken crown (TREES.md section 9) drops 3 to 4 leaves within 0.8 m of the hit, coloured from the nearest crown palette. They flutter down, lie on the ground, fade, and the `Points` hide once the last one is gone.
 
 ## 7. Winter ground
 

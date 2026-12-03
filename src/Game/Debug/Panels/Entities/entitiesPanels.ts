@@ -1,9 +1,10 @@
 import type { FolderApi } from 'tweakpane';
-import type { PlayerDebugTargets } from '../../../../Types/debug';
+import type { PlayerDebugTargets, Traveller } from '../../../../Types/debug';
 import { addBatsPanel } from './batsPanel';
 import { addBeachCrittersPanel } from './beachCrittersPanel';
 import { addBeesPanel } from './beesPanel';
 import { addBloodPanel } from './bloodPanel';
+import { addForagePanel } from './foragePanel';
 import { addKiroPanel } from './kiroPanel';
 import { addKoiPanel } from './koiPanel';
 import { addPlayerPanel } from './playerPanel';
@@ -17,6 +18,7 @@ export function addEntitiesPanels(
     player,
     bees,
     koi,
+    forage,
     rabbits,
     pronghorns,
     wolves,
@@ -27,15 +29,23 @@ export function addEntitiesPanels(
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Entities', expanded: false });
+  const traveller: Traveller = {
+    position: player.position,
+    teleport: (feet) => {
+      player.teleport(feet);
+      kiro.warpNextFrame();
+    },
+  };
 
   addPlayerPanel(folder, player);
   addBeesPanel(folder, bees);
-  addKoiPanel(folder, koi);
-  addRabbitsPanel(folder, rabbits, player);
-  addPronghornsPanel(folder, pronghorns, player);
-  addWolvesPanel(folder, wolves, player);
+  addKoiPanel(folder, koi, traveller);
+  addForagePanel(folder, forage, traveller);
+  addRabbitsPanel(folder, rabbits, traveller);
+  addPronghornsPanel(folder, pronghorns, traveller);
+  addWolvesPanel(folder, wolves, traveller);
   addKiroPanel(folder, kiro);
-  addBeachCrittersPanel(folder, beachCritters, player);
-  addBatsPanel(folder, bats, player);
+  addBeachCrittersPanel(folder, beachCritters, traveller);
+  addBatsPanel(folder, bats, traveller);
   addBloodPanel(folder, blood, player);
 }

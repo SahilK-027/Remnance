@@ -15,7 +15,7 @@
 
 `wolves_placement.bin` holds 6 packs and 15 wolves. Type 0 rows are packs (`region, x, z, guard`); type 1 rows are wolves (`pack, mate, extra, region, homeX, homeZ, yaw, bold, sly, flank, circleDirection, shoreSide, side, hunger, coat, size`). `coat` is 0 brown, 1 grey, below 0 for a wolf whose body is built when it first comes out.
 
-Each region has a lone lead's den and a guard den near its shrine. Packmates come out once Kiro is tamed; guards (`extra` in a guard den) only while `arePacksOut` is on. A wolf's index stays the same across saves. Once Kiro is tamed every wild wolf takes the other coat.
+Each region has a lone lead's den and a guard den near its shrine. Packmates come out once Kiro is tamed; guards (`extra` in a guard den) only while `arePacksOut` is on. A wolf's index stays the same across saves. Once Kiro is tamed every wild wolf takes the other coat, the baked coat included; wolves on screen at the tame change on their next respawn.
 
 Only one pack is on screen: the nearest within 120 m of Inyo, favoured by 20 m once picked. A pack busy with Inyo (hunting, alert, or a body lying there) stays on screen out to 140 m. A pack that leaves the screen mid-hunt goes home at once. Dens within 140 m of where Inyo starts stay empty until she walks 140 m off them.
 

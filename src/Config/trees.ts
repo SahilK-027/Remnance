@@ -1,6 +1,10 @@
 import type { TreesConfig } from '../Types/trees';
 
 export const TREES = {
+  crownReach: 10, // m beyond an arrow's step to look for crowns it may cross
+  crownHitShare: 0.75, // share of the crown radius an arrow must pass inside to rustle it
+  crownProbeSize: 32, // crowns checked per arrow step at most
+
   types: [
     {
       models: ['pineTreeModel', 'pineTreeLod1Model', 'pineTreeLod2Model'],

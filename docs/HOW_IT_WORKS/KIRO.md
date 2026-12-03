@@ -6,6 +6,7 @@
 > - **A wolf record moved by the wild wolves' body**
 > - **One brain split by job: motion, follow, idle, defence, hunt**
 > - **A slot at Inyo's right, a step back, paced along her heading**
+> - **Walkable ground only: off it, she has a hold spot on the nearest walkable cell**
 > - **Gaits picked by lag and her pace, with hysteresis**
 > - **Warp: glow, dissolve into sparks, a spark arc, re-form**
 > - **Defence by token: wolves pick Inyo or Kiro as their target**
@@ -14,16 +15,16 @@
 
 `Entities/Kiro/Kiro.ts` owns taming, feeding, health, warps, the save and the frame order. The rest of his brain is split by job:
 
-| File             | Job                                                                      |
-| ---------------- | ------------------------------------------------------------------------ |
-| `KiroMotion.ts`  | Shared body control: chase, gait, lie down, get up, place, ground fit    |
-| `KiroFollow.ts`  | The slot by her, pacing her run, running under the glider, shore waiting |
-| `KiroIdle.ts`    | Standing by: watching, turning in an arc, errands, look round, howl, lie |
-| `KiroDefence.ts` | Watching wolves, asking Inyo, the fight and the pin                      |
-| `KiroHunter.ts`  | Marking prey, the chase, the carry back, the hunt ring                   |
-| `KiroWarp.ts`    | Warp phases and the spark pool                                           |
-| `KiroCross.ts`   | Trotting over a region border on a checked straight strip                |
-| `HuntRing.ts`    | The screen-sized ring over marked prey                                   |
+| File             | Job                                                                        |
+| ---------------- | -------------------------------------------------------------------------- |
+| `KiroMotion.ts`  | Shared body control: chase, gait, lie down, get up, place, ground fit      |
+| `KiroFollow.ts`  | The slot by her, pacing her run, the hold spot while she is off the ground |
+| `KiroIdle.ts`    | Standing by: watching, turning in an arc, errands, look round, howl, lie   |
+| `KiroDefence.ts` | Watching wolves, asking Inyo, the fight and the pin                        |
+| `KiroHunter.ts`  | Marking prey, the chase, the carry back, the hunt ring                     |
+| `KiroWarp.ts`    | Warp phases and the spark pool                                             |
+| `KiroCross.ts`   | Trotting over a region border on a checked straight strip                  |
+| `HuntRing.ts`    | The screen-sized ring over marked prey                                     |
 
 Numbers live in `Config/kiro.ts`.
 
@@ -48,18 +49,24 @@ Once he is tamed the wild wolves take the other coat, and packmates come out on 
 
 ## 3. Following
 
-His slot is 2.1 m to Inyo's right and 0.6 m back, by her slow facing. He sets off when she moves faster than 0.8 m/s and he is over 1.1 m off the slot, or when he is over 5.1 m from her. He stops once she is slow and he is within 0.8 m of the slot or 3.6 m of her.
+Kiro walks only on cells of the nav grid open to him (his region mask, so the sand and the shore band count), and only on patches of at least 50 connected cells: smaller pockets in the ragged shore band are never a goal or a landing spot, and standing in one counts as off his ground. She is on his ground unless she is down, in the boat, gliding or swimming, or over 2.5 m above the terrain; wading counts as on it.
 
-When the slot falls on cells he cannot walk, such as wet ground at a shore, he aims for the nearest walkable cell within 3 m of it, else within 10 m of her, and settles there.
+On his ground his goal is the slot: 2.1 m to Inyo's right and 0.6 m back, by her slow facing. When the slot falls on cells he cannot use, he aims for the nearest usable cell within 3 m of it, else within 10 m of her. Each frame there, the spot under her is kept as her last walkable spot.
 
-Running with her within 10 m, the slot follows her smoothed travel heading and he steers at a point 3 to 7 m ahead of it, so his line runs level with hers. His speed is her pace plus 1.8 m/s per m behind, never ahead of her shoulder, at most 13.2 m/s.
+Off his ground his goal is a hold spot: the nearest usable cell within 10 m of her, picked again each time she moves 3 m. With none in reach he keeps the spot he has, and with no spot yet he goes to her last walkable spot. He walks there, then stands by (section 4), so he waits on the shore while she swims or rides the boat and trails along below her glide. Once she is back on walkable ground he rejoins the slot.
 
-| Gait | When                                                                                                        |
-| ---- | ----------------------------------------------------------------------------------------------------------- |
-| Trot | His pace, up to 1.6 times the clip speed                                                                    |
-| Run  | 1.2 s burst when she breaks into a sprint, she is faster than his top Trot, he is 6 m behind, or she glides |
+He sets off when she moves faster than 0.8 m/s and he is over 1.1 m off his goal, or when he is over 5.1 m from her (on his ground) or 3.6 m from the hold spot (off it). He stops once she is slow and he is within 0.8 m of his goal or, on his ground, 3.6 m of her.
 
-A shift must be wanted 0.3 s (up) or 0.8 s (down) first. While she is in the boat, swimming or down, he keeps as near as the land goes and lies down there; he gets up once she moves 10 m on. The first boat ride fires `waitsOnShore`. While she glides he runs under her.
+When he has been blocked, stuck or without a route for 1 s, he gives up on that goal and stands, unless she is on his ground over 8 m off, where he keeps trying and warps once lost. He sets off again when the goal moves 3 m.
+
+Running with her on his ground within 10 m, the slot follows her smoothed travel heading and he steers at a point 3 to 7 m ahead of it, so his line runs level with hers. His speed is her pace plus 1.8 m/s per m behind, never ahead of her shoulder, at most 13.2 m/s. Toward a hold spot her pace counts as 0.
+
+| Gait | When                                                                                            |
+| ---- | ----------------------------------------------------------------------------------------------- |
+| Trot | His pace, up to 1.6 times the clip speed                                                        |
+| Run  | 1.2 s burst when she breaks into a sprint, she is faster than his top Trot, or he is 6 m behind |
+
+A shift must be wanted 0.3 s (up) or 0.8 s (down) first. The first boat ride fires `waitsOnShore`.
 
 ## 4. Standing by
 
@@ -75,7 +82,7 @@ He watches a threat first, then what an errand is about, then Inyo. Over 1.3 rad
 | in    | 0.6  | Forms from the feet up                              |
 | fade  | 0.5  | The glow fades                                      |
 
-He warps when he is over 95 m from her; when he has been over 32 m away for 6 s while running (0.4 s when stuck); when he has been beyond 18 m off screen for 1.2 s; or after 3 s with no route. When she is in another region over 4 m away, he looks along the straight line to her for a crossing (`KiroCross.ts`): within 14 m, ground at least 0.4 m above the water, no step over 1.05 m per metre, no rock or trunk, walkable on his side except within 3 m of the border, ending on a walkable cell of her region. Found, he trots across at 1.15 times the Trot speed. He warps instead after 6 s, or when she is over 64 m away. He also warps when she lands from a glide with him past 18 m, and on load. Off screen or past 70 m from the camera he just appears. He lands on the nearest walkable cell to the slot, else near her.
+Standing on a cell he cannot use, he warps to a usable one at once, whether or not she is on his ground; the load warp does the same. The other warps wait for her to be on his ground, and none fires for being slow: on her side of the water he walks to her however far behind he falls. He warps when he is over 95 m from her; when he has been cut off from her for 1 s, meaning his patch is not hers (her patch is the one under her, else his own if it lies within 3 m of her, else the nearest within 10 m) or, with her in another region over 4 m away, no crossing exists; or when he has been pressed against something for 3 s while over 8 m from her. Cut off, he stops chasing and holds on his side as when she is off his ground. When she is in another region, he first looks along the straight line to her for a crossing (`KiroCross.ts`): within 14 m, ground at least 0.4 m above the water, no step over 1.05 m per metre, no rock or trunk, walkable on his side except within 3 m of the border, ending on a walkable cell of her region. Found, he trots across at 1.15 times the Trot speed, and warps instead after 6 s or when she is over 64 m away. He also warps when she lands from a glide with him past 18 m. Off screen or past 70 m from the camera he just appears. He lands on a usable cell of her patch 3 m behind her (within 6 m), else within 6 m of her, else within 20 m, and only where the straight line from her to the spot never dips more than 0.3 m under the water, so never across a river. With no such spot he does not warp.
 
 Sparks are a 140-slot `ParticlePool` with `Shaders/Wolves/spark.*`: size 0.07 m to 0.015 m over life, alpha sin(pi·age), additive.
 
@@ -94,7 +101,7 @@ Wild wolves score Inyo against Kiro and switch at most every 2.5 s (WOLVES.md). 
 
 ## 7. Hunting
 
-With the bow out, Inyo's aim marks prey: the rabbit, crab, turtle or pronghorn nearest the crosshair inside 0.1 rad, within 35 m of her, on walkable ground in his region. Not aiming, the nearest rabbit, crab or turtle is marked. Pronghorn are only marked by aim: a herd outruns him, so a wounded animal or a fawn is the one he can run down.
+With the bow out, Inyo's aim marks prey: the rabbit, crab, turtle or pronghorn nearest the crosshair inside 0.1 rad, within 35 m of her, on walkable ground in his region. Not aiming, the nearest rabbit, crab, turtle or pronghorn is marked.
 
 R sends him; R again calls him back. He runs at 10.5 m/s and the prey flees from whichever of him or Inyo is nearer (`setPredator`). He catches within 1.4 m:
 
@@ -117,4 +124,4 @@ The hunt ring is a sprite over the marked prey, 0.075 of the screen height, draw
 
 ## 10. Debug
 
-Entities, Kiro: tamed and hp, Teleport to Inyo, Sic, Stay, Info to console, the material dropdown and Reset.
+Entities, Kiro: tamed and hp, Teleport to Inyo, Sic, Stay, Bite (1 hp, with the hit flash), Knock out (worn out at 0 hp), Feed (stands him up as rabbit meat would), Info to console, the material dropdown and Reset.

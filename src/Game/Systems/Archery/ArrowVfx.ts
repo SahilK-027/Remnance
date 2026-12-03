@@ -318,9 +318,7 @@ export default class ArrowVfx {
       size: config.impactSize,
       gravity: ArrowVfx.DUST_GRAVITY,
     });
-    if (kind === 'fire') this.fireImpact(point, direction);
-    else if (kind === 'lightning') this.lightningImpact(point, direction);
-    else if (kind === 'poison') this.poisonImpact(point);
+    if (kind !== 'basic') this.kindImpact(point, direction, kind);
     else {
       this.ring(
         point,
@@ -331,6 +329,13 @@ export default class ArrowVfx {
         config.impactRingOpacity * 0.5,
       );
     }
+  }
+
+  public spawnBodyImpact(
+    point: THREE.Vector3,
+    kind: Exclude<ArrowKind, 'basic'>,
+  ): void {
+    this.kindImpact(point, ArrowVfx.UP, kind);
   }
 
   public spawnSplash(point: THREE.Vector3): void {
@@ -602,6 +607,16 @@ export default class ArrowVfx {
     for (const ring of this.rings) ring.mesh.material.dispose();
     this.ringGeometry.dispose();
     this.root.removeFromParent();
+  }
+
+  private kindImpact(
+    point: THREE.Vector3,
+    direction: THREE.Vector3,
+    kind: Exclude<ArrowKind, 'basic'>,
+  ): void {
+    if (kind === 'fire') this.fireImpact(point, direction);
+    else if (kind === 'lightning') this.lightningImpact(point, direction);
+    else this.poisonImpact(point);
   }
 
   private fireImpact(point: THREE.Vector3, normal: THREE.Vector3): void {

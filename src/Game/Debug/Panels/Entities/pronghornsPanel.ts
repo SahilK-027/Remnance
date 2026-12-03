@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
-import type Player from '../../../Entities/Player/Player';
+import type { Traveller } from '../../../../Types/debug';
 import type Pronghorns from '../../../Entities/Pronghorns/Pronghorns';
 import { addMaterialBinding } from '../materialBinding';
 
@@ -9,7 +9,7 @@ const GO_TO_DISTANCE = 45; // m from the nearest pronghorn, past its walking fea
 export function addPronghornsPanel(
   parent: FolderApi,
   pronghorns: Pronghorns,
-  player: Player,
+  player: Traveller,
 ): void {
   const spot = new THREE.Vector3();
   const folder = parent.addFolder({ title: 'Pronghorns', expanded: false });
