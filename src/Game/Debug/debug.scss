@@ -1,4 +1,125 @@
+$background: #121316;
+$panel: #28292e;
+$text: #ffffff;
+$muted: rgba(255, 255, 255, 0.6);
+$accent: #adafb8;
+$accent-dark: #95979f;
+$line: rgba(255, 255, 255, 0.08);
+$swatch-line: rgba(255, 255, 255, 0.2);
+
 .tp-dfwv {
+  top: 8px;
+  right: 8px;
+  width: 280px !important;
   max-height: calc(100vh - 16px);
+  overflow-x: hidden;
   overflow-y: auto;
+  z-index: 10000;
+  scrollbar-width: thin;
+  scrollbar-color: $accent transparent;
+
+  --tp-base-background-color: #{$background};
+  --tp-base-shadow-color: rgba(0, 0, 0, 0.4);
+  --tp-button-background-color: #{$accent};
+  --tp-button-background-color-active: #{$accent};
+  --tp-button-background-color-focus: #{$accent-dark};
+  --tp-button-background-color-hover: #{$accent-dark};
+  --tp-button-foreground-color: #{$text};
+  --tp-container-background-color: #{$panel};
+  --tp-container-background-color-active: #{$panel};
+  --tp-container-background-color-focus: #{$panel};
+  --tp-container-background-color-hover: #{$panel};
+  --tp-container-foreground-color: #{$text};
+  --tp-groove-foreground-color: #{$line};
+  --tp-input-background-color: #{$panel};
+  --tp-input-background-color-active: #{$panel};
+  --tp-input-background-color-focus: #{$panel};
+  --tp-input-background-color-hover: #{$panel};
+  --tp-input-foreground-color: #{$text};
+  --tp-label-foreground-color: #{$muted};
+  --tp-monitor-background-color: #{$panel};
+  --tp-monitor-foreground-color: #{$accent};
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $accent;
+    border-radius: 2px;
+  }
+
+  .tp-rotv {
+    border: 1px solid $line;
+    border-radius: 6px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    background: $background;
+  }
+
+  .tp-rotv_t {
+    color: $text;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .tp-fldv_t {
+    color: $text;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .tp-lblv_l {
+    color: $muted;
+    font-size: 10px;
+  }
+
+  .tp-ckbv_m {
+    background: $accent !important;
+  }
+
+  .tp-txtv_i,
+  .tp-lstv_s {
+    border: 1px solid $line;
+    background: $panel;
+    color: $text;
+    font-size: 11px;
+  }
+
+  .tp-btnv_b {
+    border-radius: 3px;
+    background: $accent;
+    color: $text;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+
+    &:hover {
+      background: $accent-dark;
+    }
+  }
+
+  .tp-fldv_c {
+    border-left: 1px solid $line;
+  }
+
+  .tp-sprv_r {
+    background: $line;
+  }
+
+  .tp-grlv_g {
+    border-color: $line;
+  }
+
+  .tp-colswv_sw {
+    border: 1px solid $swatch-line;
+  }
 }
