@@ -12,6 +12,10 @@ import type WolfRig from '../Wolves/WolfRig';
 export default class KiroMotion {
   public static readonly OWN_CLIP = WOLF_STATE.circle; // the body leaves the clip to him in this state
   public static readonly FOLLOW = WOLF_STATE.wander; // the body picks the clip by speed
+  private static readonly BRAKE = 6; // m/s², he slows so he could stop by the goal at this rate
+  private static readonly SHARP_TURN = 1.2; // rad off the goal, more and he slows to turn
+  private static readonly TURN_SHARE = 0.3; // of his speed kept through a sharp turn
+  private static readonly SLOWEST = 1.4; // m/s the brake never goes under
   private static readonly STEER_NEAR = 14; // m, nearer in plain sight he steers straight
   private static readonly MOVING = 0.25; // m/s, slower counts as standing
   private static readonly STALLED = 0.3; // s getting nowhere before he stands instead of running on the spot
@@ -68,14 +72,60 @@ export default class KiroMotion {
 
   public reachableSlot(inyo: Readonly<WolfSenses>): { x: number; z: number } {
     const slot = this.slot(inyo);
-    const { grid, body, point } = this;
+    const { grid, point } = this;
     const { slotSnap, herSnap } = KIRO.shore;
-    if (grid.walkable(slot.x, slot.z, body.region)) return slot;
-    if (grid.nearestWalkable(slot.x, slot.z, body.region, point, slotSnap))
-      return point;
-    if (grid.nearestWalkable(inyo.x, inyo.z, body.region, point, herSnap))
+    const island = this.herIsland(inyo);
+    if (this.isOpen(slot.x, slot.z) && this.isOnIsland(slot.x, slot.z, island))
+      return slot;
+    if (this.nearestOpen(slot.x, slot.z, slotSnap, island)) return point;
+    if (this.nearestOpen(inyo.x, inyo.z, herSnap, island)) return point;
+    if (grid.nearestWalkable(inyo.x, inyo.z, this.body.region, point, herSnap))
       return point;
     return this.slot(inyo);
+  }
+
+  public isOpen(x: number, z: number): boolean {
+    const grid = this.grid;
+    return (
+      grid.walkable(x, z, this.body.region) &&
+      grid.islandSize(x, z) >= KIRO.minIsland
+    );
+  }
+
+  public nearestOpen(
+    x: number,
+    z: number,
+    radius: number,
+    island = -1,
+  ): boolean {
+    return this.grid.nearestWalkable(
+      x,
+      z,
+      this.body.region,
+      this.point,
+      radius,
+      KIRO.minIsland,
+      island,
+    );
+  }
+
+  public herIsland(inyo: Readonly<WolfSenses>): number {
+    const grid = this.grid;
+    const here = grid.islandAt(inyo.x, inyo.z);
+    if (here >= 0) return here;
+    const own = grid.islandAt(this.body.x, this.body.z);
+    if (own >= 0 && this.nearestOpen(inyo.x, inyo.z, KIRO.herStand, own))
+      return own;
+    if (!this.nearestOpen(inyo.x, inyo.z, KIRO.shore.herSnap)) return -1;
+    return grid.islandAt(this.point.x, this.point.z);
+  }
+
+  public isOnIsland(x: number, z: number, island: number): boolean {
+    return island < 0 || this.grid.islandAt(x, z) === island;
+  }
+
+  public get spot(): { readonly x: number; readonly z: number } {
+    return this.point;
   }
 
   public slot(inyo: Readonly<WolfSenses>): { x: number; z: number } {
@@ -105,8 +155,17 @@ export default class KiroMotion {
     goalZ: number,
     speed: number,
     delta: number,
+    stopIn = this.distanceTo(goalX, goalZ),
   ): void {
     const body = this.body;
+    const turn = Math.abs(this.yawTo(goalX, goalZ));
+    speed = Math.min(
+      speed,
+      Math.max(KiroMotion.SLOWEST, Math.sqrt(2 * KiroMotion.BRAKE * stopIn)),
+      turn > KiroMotion.SHARP_TURN
+        ? Math.max(KiroMotion.SLOWEST, speed * KiroMotion.TURN_SHARE)
+        : Infinity,
+    );
     if (
       this.distanceTo(goalX, goalZ) < KiroMotion.STEER_NEAR &&
       this.grid.lineOfSight(body.x, body.z, goalX, goalZ, body.region)

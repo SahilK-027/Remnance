@@ -283,21 +283,13 @@ export default class PronghornBehaviour {
   }
 
   public walkable(x: number, z: number, region: number): boolean {
-    const { heightField, navGrid } = this;
+    const { heightField } = this;
     if (x * x + z * z > this.landRadius * this.landRadius) return false;
     if (heightField.getHeight(x, z) < WATER.level + PRONGHORNS.minAboveWater) {
       return false;
     }
     if (this.slope(x, z) > PRONGHORNS.maxSlope) return false;
-    if (navGrid.regionAt(x, z) !== region) return false;
-    const count = PronghornBehaviour.BORDER_SAMPLES;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * PronghornBehaviour.FULL_TURN;
-      const sampleX = x + Math.cos(angle) * PRONGHORNS.borderMargin;
-      const sampleZ = z + Math.sin(angle) * PRONGHORNS.borderMargin;
-      if (navGrid.regionAt(sampleX, sampleZ) !== region) return false;
-    }
-    return true;
+    return this.clearOfBorder(x, z, region, PRONGHORNS.borderMargin);
   }
 
   public passable(x: number, z: number, region: number): boolean {
@@ -310,7 +302,7 @@ export default class PronghornBehaviour {
       return false;
     }
     if (this.slope(x, z) > PRONGHORNS.cliffSlope) return false;
-    return this.navGrid.regionAt(x, z) === region;
+    return this.clearOfBorder(x, z, region, PRONGHORNS.stepBorderMargin);
   }
 
   public startGrazing(animal: Pronghorn): void {
@@ -623,6 +615,24 @@ export default class PronghornBehaviour {
       }
       if (best > -Infinity) return;
     }
+  }
+
+  private clearOfBorder(
+    x: number,
+    z: number,
+    region: number,
+    margin: number,
+  ): boolean {
+    const { navGrid } = this;
+    if (navGrid.regionAt(x, z) !== region) return false;
+    const count = PronghornBehaviour.BORDER_SAMPLES;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * PronghornBehaviour.FULL_TURN;
+      const sampleX = x + Math.cos(angle) * margin;
+      const sampleZ = z + Math.sin(angle) * margin;
+      if (navGrid.regionAt(sampleX, sampleZ) !== region) return false;
+    }
+    return true;
   }
 
   private static middle(

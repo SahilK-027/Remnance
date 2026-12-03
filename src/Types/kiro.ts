@@ -33,12 +33,11 @@ export interface KiroConfig {
   readonly catchUp: number; // m/s extra per m off his slot
   readonly boost: number; // m/s² extra acceleration on top of the wild wolves' body
   readonly maxSpeed: number; // m/s
-  readonly leash: number; // m, further and off screen for leashTime, he warps
-  readonly leashTime: number; // s
   readonly teleportFar: number; // m, further with no way to run to her, he warps
   readonly farPatience: number; // s he runs for her from beyond teleportFar before warping anyway
   readonly teleportMax: number; // m, beyond this he warps at once
-  readonly lostTime: number; // s without a route or stuck before he warps
+  readonly lostTime: number; // s stuck before he warps
+  readonly cutOffTime: number; // s on ground parted from hers before he warps
   readonly lookAt: TimeRange; // s standing before a look round
   readonly lieAfter: number; // s standing before he lies down
   readonly sprintAbove: number; // m/s, Inyo faster than this is sprinting
@@ -136,6 +135,8 @@ export interface KiroConfig {
     readonly slotSnap: number; // m round a slot on unwalkable shore cells a walkable one is sought
     readonly herSnap: number; // m round Inyo, when none is near the slot
   };
+  readonly herStand: number; // m round Inyo the patch she stands on is sought when her own cell is not walkable
+  readonly minIsland: number; // cells, smaller patches of walkable ground are pockets he never stands in
   readonly cross: {
     readonly max: number; // m, an open border nearer than this he trots across instead of warping
     readonly minAboveWater: number; // m of ground above the water on the strip

@@ -52,7 +52,7 @@ A wounded animal bolts at 60 %, a fawn runs at 92 %. Eighteen headings round the
 
 ## 5. Ground
 
-Every step is checked 1.5 m ahead and at the step itself: inside the land ring, at least 0.6 m over the water, in the herd's region and no steeper than 0.8. A blocked heading tries 0.5, 1 and 1.5 rad each side; with none open the animal stops. Grazing and drift spots also need a slope under 0.45 and the same region 8 m round.
+Every step is checked 1.5 m ahead and at the step itself: inside the land ring, at least 0.6 m over the water, no steeper than 0.6 and in the herd's region 4 m round, so no step, shove or flee path reaches a region wall or climbs a mountain face. A blocked heading tries 0.5, 1 and 1.5 rad each side; with none open the animal stops. Grazing and drift spots also need a slope under 0.45 and the same region 8 m round.
 
 Moving animals steer with `smoothHeading` and `turnToward` (2.5 rad/s, gain 2.5, build-up 5 rad/s², heading smoothing 0.3 s, 1.5 times while fleeing), so they walk an arc into a new heading ([TURNING.md](TURNING.md)). A standing animal more than 1 rad off where it wants to face steps round with the TurnLeft or TurnRight clip, at most a quarter turn per clip, the yaw easing in with a smoothstep over the clip; a short turn plays the clip faster, down to 60 % of its length. Less than 1 rad off, only the neck and head turn toward it. While the herd watches Inyo, each animal but the lookout stares for 1.5 to 3.5 s, then grazes or looks round for 4 to 12 s before the next stare; the lookout keeps watching. The spine, neck, head, pelvis and tail bend with the turn speed through `TurnBend`, the bend switched off while a turn clip plays.
 

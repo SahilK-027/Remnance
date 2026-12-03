@@ -71,6 +71,8 @@ export default class Steering {
         bestDanger = danger;
       }
     }
+    if (bestDanger >= 1 && look > config.minLook)
+      return this.steer(agent, towardX, towardZ, region, 0, avoid);
     agent.clear = 1 - bestDanger;
     agent.lastDirection = best;
     const bestX = this.headingX[best] ?? 0;
@@ -98,7 +100,16 @@ export default class Steering {
     look: number,
   ): number {
     const config = NAVIGATION.steer;
-    let danger = 0;
+    let danger = this.isBlockedNear(
+      agent.x,
+      agent.z,
+      headingX,
+      headingZ,
+      region,
+      config.probeSpacing * look,
+    )
+      ? config.probeWeights[0]
+      : 0;
     for (let probe = 1; probe <= config.probes; probe++) {
       const reach = probe * config.probeSpacing * look;
       const cost = this.grid.cost(
@@ -151,11 +162,38 @@ export default class Steering {
     look: number,
   ): boolean {
     const config = NAVIGATION.steer;
+    if (
+      this.isBlockedNear(
+        x,
+        z,
+        headingX,
+        headingZ,
+        region,
+        config.probeSpacing * look,
+      )
+    )
+      return true;
     for (let probe = 1; probe <= config.probes; probe++) {
       const reach = probe * config.probeSpacing * look;
       if (!this.grid.cost(x + headingX * reach, z + headingZ * reach, region)) {
         return true;
       }
+    }
+    return false;
+  }
+
+  private isBlockedNear(
+    x: number,
+    z: number,
+    headingX: number,
+    headingZ: number,
+    region: number,
+    reach: number,
+  ): boolean {
+    const config = NAVIGATION.steer;
+    for (let along = config.nearStep; along < reach; along += config.nearStep) {
+      if (!this.grid.cost(x + headingX * along, z + headingZ * along, region))
+        return true;
     }
     return false;
   }

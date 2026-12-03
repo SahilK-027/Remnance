@@ -6,144 +6,153 @@ import type KiroMotion from './KiroMotion';
 
 export default class KiroFollow {
   private static readonly PACE_WITHIN = 10; // m from her he runs level with her
-  private static readonly WAIT_GAP = 5; // m from her he stops while she is on the water
-  private static readonly WAIT_MOVED = 10; // m she moves before he gets up from waiting
-  private static readonly UNDER_GLIDER = 3; // m off her shadow he stands
-  private static readonly SETTLE_STUCK = 1; // s stuck before he gives up on the slot and stands
-  private static readonly SETTLE_WITHIN = 8; // m from her, further he keeps trying and warps if lost
+  private static readonly HOLD_MOVED = 3; // m she moves off the ground before his hold spot is sought again
+  private static readonly SETTLE_BLOCKED = 1; // s blocked or stuck before he gives up on the goal and stands
+  private static readonly SETTLE_MOVED = 3; // m the goal moves before a settled Kiro sets off again
+  private static readonly SETTLE_WITHIN = 8; // m from her on the ground, further he keeps trying and warps if lost
 
   private readonly motion: KiroMotion;
   private readonly idle: KiroIdle;
+  private readonly hold: { x: number; z: number }; // walkable spot he waits at while she is off the ground
+  private readonly herLast: { x: number; z: number }; // last walkable spot she stood on
   private heading: number; // rad, her smoothed travel heading while he paces her
-  private waitX: number; // m, where she was when he settled on the shore
-  private waitZ: number;
+  private holdFromX: number; // m, where she was when the hold spot was picked
+  private holdFromZ: number;
+  private blockedTime: number; // s getting nowhere toward the goal
+  private settleX: number; // m, the goal he gave up on
+  private settleZ: number;
 
   public constructor(motion: KiroMotion, idle: KiroIdle) {
     this.motion = motion;
     this.idle = idle;
+    this.hold = { x: 0, z: 0 };
+    this.herLast = { x: Number.NaN, z: Number.NaN };
     this.heading = Number.NaN;
-    this.waitX = Number.NaN;
-    this.waitZ = Number.NaN;
+    this.holdFromX = Number.NaN;
+    this.holdFromZ = Number.NaN;
+    this.blockedTime = 0;
+    this.settleX = Number.NaN;
+    this.settleZ = Number.NaN;
   }
 
   public follow(
     inyo: Readonly<WolfSenses>,
+    isOnGround: boolean,
     threat: Wolf | null,
     delta: number,
   ): void {
     const motion = this.motion;
+    const goal = isOnGround
+      ? this.groundGoal(inyo)
+      : this.holdGoal(inyo.x, inyo.z);
+    if (!goal) {
+      this.stand(inyo, threat, delta);
+      return;
+    }
+    const { x: goalX, z: goalZ } = goal;
+    const herSpeed = isOnGround ? inyo.speed : 0;
     const inyoDistance = motion.distanceTo(inyo.x, inyo.z);
-    const { x: slotX, z: slotZ } = motion.reachableSlot(inyo);
-    const slotDistance = motion.distanceTo(slotX, slotZ);
+    const goalDistance = motion.distanceTo(goalX, goalZ);
+    if (
+      Number.isFinite(this.settleX) &&
+      Math.hypot(goalX - this.settleX, goalZ - this.settleZ) >
+        KiroFollow.SETTLE_MOVED
+    )
+      this.settleX = Number.NaN;
+    const isSettled = Number.isFinite(this.settleX);
+    const isNear = isOnGround && inyoDistance < KIRO.nearDistance;
     if (
       !motion.isMoving &&
-      ((inyo.speed > KIRO.startSpeed && slotDistance > KIRO.startDistance) ||
-        inyoDistance > KIRO.nearDistance + 1.5)
+      !isSettled &&
+      ((herSpeed > KIRO.startSpeed && goalDistance > KIRO.startDistance) ||
+        (isOnGround
+          ? inyoDistance > KIRO.nearDistance + 1.5
+          : goalDistance > KIRO.nearDistance))
     )
       motion.isMoving = true;
     else if (
       motion.isMoving &&
-      inyo.speed < 0.6 &&
-      (slotDistance < KIRO.stopDistance || inyoDistance < KIRO.nearDistance)
+      herSpeed < 0.6 &&
+      (goalDistance < KIRO.stopDistance || isNear)
     )
       motion.isMoving = false;
 
     if (!motion.isMoving) {
-      motion.gaitCurrent = null;
-      this.idle.update(inyo, threat, delta);
+      this.stand(inyo, threat, delta);
       return;
     }
     if (motion.getUp()) return;
     motion.idleTime = 0;
-    if (inyo.speed > 1 && inyoDistance < KiroFollow.PACE_WITHIN) {
+    const body = motion.body;
+    this.blockedTime =
+      body.isBlocked || body.stuckTime > 0.5 ? this.blockedTime + delta : 0;
+    if (
+      this.blockedTime > KiroFollow.SETTLE_BLOCKED &&
+      (!isOnGround || inyoDistance < KiroFollow.SETTLE_WITHIN)
+    ) {
+      this.settleX = goalX;
+      this.settleZ = goalZ;
+      this.blockedTime = 0;
+      motion.isMoving = false;
+      this.stand(inyo, threat, delta);
+      return;
+    }
+    if (isOnGround && herSpeed > 1 && inyoDistance < KiroFollow.PACE_WITHIN) {
       this.pace(inyo, delta);
       return;
     }
     this.heading = Number.NaN;
     const speed = THREE.MathUtils.clamp(
-      inyo.speed + slotDistance * KIRO.catchUp,
+      herSpeed + goalDistance * KIRO.catchUp,
       1.4,
       KIRO.maxSpeed,
     );
-    motion.chase(slotX, slotZ, speed, delta);
-    motion.pickGait(slotDistance, false, delta, inyo.speed);
+    motion.chase(goalX, goalZ, speed, delta);
+    motion.pickGait(goalDistance, false, delta, herSpeed);
+  }
+
+  private stand(
+    inyo: Readonly<WolfSenses>,
+    threat: Wolf | null,
+    delta: number,
+  ): void {
+    this.motion.gaitCurrent = null;
+    this.heading = Number.NaN;
+    this.blockedTime = 0;
+    this.idle.update(inyo, threat, delta);
+  }
+
+  private groundGoal(inyo: Readonly<WolfSenses>): { x: number; z: number } {
+    this.herLast.x = inyo.x;
+    this.herLast.z = inyo.z;
+    this.holdFromX = Number.NaN;
+    return this.motion.reachableSlot(inyo);
+  }
+
+  private holdGoal(x: number, z: number): { x: number; z: number } | null {
+    const hold = this.hold;
+    const hasHold = Number.isFinite(this.holdFromX);
     if (
-      motion.body.stuckTime > KiroFollow.SETTLE_STUCK &&
-      inyoDistance < KiroFollow.SETTLE_WITHIN
+      hasHold &&
+      Math.hypot(x - this.holdFromX, z - this.holdFromZ) <=
+        KiroFollow.HOLD_MOVED
     )
-      motion.isMoving = false;
-  }
-
-  public runUnder(
-    inyo: Readonly<WolfSenses>,
-    threat: Wolf | null,
-    delta: number,
-  ): void {
-    const motion = this.motion;
-    const distance = motion.distanceTo(inyo.x, inyo.z);
-    motion.isMoving = distance > KiroFollow.UNDER_GLIDER;
-    if (!motion.isMoving) {
-      this.idle.update(inyo, threat, delta);
-      return;
+      return hold;
+    this.holdFromX = x;
+    this.holdFromZ = z;
+    if (this.motion.nearestOpen(x, z, KIRO.shore.herSnap)) {
+      hold.x = this.motion.spot.x;
+      hold.z = this.motion.spot.z;
+      return hold;
     }
-    if (motion.getUp()) return;
-    motion.chase(
-      inyo.x,
-      inyo.z,
-      THREE.MathUtils.clamp(
-        inyo.speed * 1.05 + distance * 0.5,
-        2,
-        KIRO.maxSpeed,
-      ),
-      delta,
-    );
-    motion.pickGait(distance, true, delta, inyo.speed);
-    motion.idleTime = 0;
-  }
-
-  public wait(
-    inyo: Readonly<WolfSenses>,
-    threat: Wolf | null,
-    delta: number,
-  ): void {
-    const motion = this.motion;
-    const body = motion.body;
-    const distance = motion.distanceTo(inyo.x, inyo.z);
-    if (motion.isResting && !threat) {
-      const moved = Number.isFinite(this.waitX)
-        ? Math.hypot(inyo.x - this.waitX, inyo.z - this.waitZ)
-        : Infinity;
-      if (moved < KiroFollow.WAIT_MOVED) {
-        this.idle.update(inyo, threat, delta);
-        return;
-      }
+    if (hasHold) return hold;
+    if (!Number.isFinite(this.herLast.x)) {
+      this.holdFromX = Number.NaN;
+      return null;
     }
-    if (distance <= KiroFollow.WAIT_GAP) {
-      motion.isMoving = false;
-      this.idle.update(inyo, threat, delta);
-      return;
-    }
-    if (motion.getUp()) return;
-    const left = motion.brain.goTo(
-      body,
-      inyo.x,
-      inyo.z,
-      THREE.MathUtils.clamp(distance * 0.6, 1.4, 9),
-      delta,
-      true,
-    );
-    motion.pickGait(distance - KiroFollow.WAIT_GAP, false, delta, inyo.speed);
-    if (body.path.count > 0 && !body.path.reached && left < 1.5) {
-      if (motion.isMoving || !Number.isFinite(this.waitX)) {
-        this.waitX = inyo.x;
-        this.waitZ = inyo.z;
-      }
-      motion.isMoving = false;
-      this.idle.update(inyo, threat, delta);
-      return;
-    }
-    this.waitX = Number.NaN;
-    motion.isMoving = true;
+    hold.x = this.herLast.x;
+    hold.z = this.herLast.z;
+    return hold;
   }
 
   private pace(inyo: Readonly<WolfSenses>, delta: number): void {
@@ -173,6 +182,7 @@ export default class KiroFollow {
       slotZ + headingZ * lookAhead,
       speed,
       delta,
+      Math.max(0, behind) + lookAhead,
     );
     motion.pickGait(behind, false, delta, inyo.speed);
   }

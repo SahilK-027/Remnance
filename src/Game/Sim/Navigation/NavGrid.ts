@@ -12,6 +12,10 @@ export default class NavGrid {
   private readonly regions: Uint8Array; // region id, plus the beach bit
   private readonly obstacles: NavObstacles;
   private readonly sampleHeight: HeightSampler;
+  private readonly islands: Map<
+    number,
+    { labels: Int32Array; sizes: Int32Array }
+  >; // per region mask: each cell's patch of 4-connected walkable cells, and each patch's cell count
 
   public readonly size: number; // cells per side
   public readonly half: number; // m, the grid covers minus half to half
@@ -28,6 +32,7 @@ export default class NavGrid {
     this.half = half ?? 0;
     this.regionMask = NAVIGATION.allRegions;
     this.sampleHeight = sampleHeight;
+    this.islands = new Map();
 
     const cells = this.size * this.size;
     const obstacleCount = count ?? 0;
@@ -128,8 +133,27 @@ export default class NavGrid {
     region: number,
   ): boolean {
     if (!this.walkable(toX, toZ, region)) return false;
+    const fromCol = this.cellIndex(fromX);
+    const fromRow = this.cellIndex(fromZ);
+    const toCol = this.cellIndex(toX);
+    const toRow = this.cellIndex(toZ);
+    if (
+      fromCol !== toCol &&
+      fromRow !== toRow &&
+      (!this.costCell(toCol, fromRow, region) ||
+        !this.costCell(fromCol, toRow, region))
+    )
+      return false;
     const depth = this.overlap(toX, toZ);
     return depth <= 1e-4 || depth < this.overlap(fromX, fromZ) - 1e-4;
+  }
+
+  public islandSize(x: number, z: number): number {
+    return this.islandCell(this.cellIndex(x), this.cellIndex(z));
+  }
+
+  public islandAt(x: number, z: number): number {
+    return this.islandLabel(this.cellIndex(x), this.cellIndex(z));
   }
 
   public nearestWalkable(
@@ -138,10 +162,16 @@ export default class NavGrid {
     region: number,
     out: NavPoint,
     maxRadius: number = NAVIGATION.path.nearestRadius,
+    minIsland = 0,
+    island = -1,
   ): boolean {
     const col = this.cellIndex(x);
     const row = this.cellIndex(z);
-    if (this.costCell(col, row, region)) {
+    const isOpen = (cellCol: number, cellRow: number): boolean =>
+      this.costCell(cellCol, cellRow, region) > 0 &&
+      (minIsland <= 0 || this.islandCell(cellCol, cellRow) >= minIsland) &&
+      (island < 0 || this.islandLabel(cellCol, cellRow) === island);
+    if (isOpen(col, row)) {
       out.x = x;
       out.z = z;
       return true;
@@ -154,7 +184,7 @@ export default class NavGrid {
       for (let offsetZ = -ring; offsetZ <= ring; offsetZ++) {
         for (let offsetX = -ring; offsetX <= ring; offsetX++) {
           if (Math.max(Math.abs(offsetX), Math.abs(offsetZ)) !== ring) continue;
-          if (!this.costCell(col + offsetX, row + offsetZ, region)) continue;
+          if (!isOpen(col + offsetX, row + offsetZ)) continue;
           const distance = offsetX * offsetX + offsetZ * offsetZ;
           if (distance < bestDistance) {
             bestDistance = distance;
@@ -261,5 +291,65 @@ export default class NavGrid {
     const near = profiles[offset + (first % sectors)] ?? 0;
     const far = profiles[offset + ((first + 1) % sectors)] ?? 0;
     return near + (far - near) * blend;
+  }
+
+  private islandCell(col: number, row: number): number {
+    const label = this.islandLabel(col, row);
+    if (label < 0) return 0;
+    return this.islandsFor(this.regionMask).sizes[label] ?? 0;
+  }
+
+  private islandLabel(col: number, row: number): number {
+    const size = this.size;
+    if (col < 0 || row < 0 || col >= size || row >= size) return -1;
+    return this.islandsFor(this.regionMask).labels[row * size + col] ?? -1;
+  }
+
+  private islandsFor(mask: number): {
+    labels: Int32Array;
+    sizes: Int32Array;
+  } {
+    const cached = this.islands.get(mask);
+    if (cached) return cached;
+    const size = this.size;
+    const cells = size * size;
+    const labels = new Int32Array(cells).fill(-1);
+    const stack = new Int32Array(cells);
+    const counts: number[] = [];
+    for (let start = 0; start < cells; start++) {
+      if ((labels[start] ?? 0) >= 0 || !(this.costs[start] ?? 0)) continue;
+      const region = (this.regions[start] ?? 0) & mask;
+      const label = counts.length;
+      let count = 0;
+      let top = 0;
+      stack[top++] = start;
+      labels[start] = label;
+      while (top > 0) {
+        const cell = stack[--top] ?? 0;
+        count++;
+        const col = cell % size;
+        for (let side = 0; side < 4; side++) {
+          if ((side === 0 && col === 0) || (side === 1 && col === size - 1))
+            continue;
+          const next =
+            side === 0
+              ? cell - 1
+              : side === 1
+                ? cell + 1
+                : side === 2
+                  ? cell - size
+                  : cell + size;
+          if (next < 0 || next >= cells || (labels[next] ?? 0) >= 0) continue;
+          if (!(this.costs[next] ?? 0)) continue;
+          if (((this.regions[next] ?? 0) & mask) !== region) continue;
+          labels[next] = label;
+          stack[top++] = next;
+        }
+      }
+      counts.push(count);
+    }
+    const islands = { labels, sizes: Int32Array.from(counts) };
+    this.islands.set(mask, islands);
+    return islands;
   }
 }

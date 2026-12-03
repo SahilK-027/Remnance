@@ -11,12 +11,11 @@ export const KIRO = {
   catchUp: 1.8,
   boost: 10,
   maxSpeed: 13.2, // Inyo sprints about 8
-  leash: 18,
-  leashTime: 1.2,
   teleportFar: 32,
   farPatience: 6,
   teleportMax: 95,
   lostTime: 3,
+  cutOffTime: 1,
   lookAt: { min: 4, range: 4 },
   lieAfter: 30,
   sprintAbove: 5,
@@ -98,6 +97,8 @@ export const KIRO = {
   },
   band: { roughness: 0.85 },
   shore: { slotSnap: 3, herSnap: 10 },
+  herStand: 3, // m round Inyo the patch she stands on is sought when her own cell is not walkable
+  minIsland: 50, // cells, smaller patches of walkable ground are pockets he never stands in
   cross: {
     max: 14,
     minAboveWater: 0.4,

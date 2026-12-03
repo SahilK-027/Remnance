@@ -14,7 +14,6 @@ import type HuntRing from './HuntRing';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroHunter {
-  private static readonly PRONGHORN_AIMED_ONLY = true; // a herd outruns him, he goes only when she picks one
   private static readonly AIM_LIFT = 0.3; // m over the prey's feet the aim test looks at
   private static readonly WALK_AREA = 2; // m round prey that must be walkable
 
@@ -127,12 +126,10 @@ export default class KiroHunter {
       const list = this.candidates;
       list.length = 0;
       source.liveNear(inyo.x, inyo.z, config.range, list);
-      const nearestOk =
-        kind !== 'pronghorn' || !KiroHunter.PRONGHORN_AIMED_ONLY;
       for (const prey of list) {
         if (!this.canReach(prey)) continue;
         const distance = (prey.x - inyo.x) ** 2 + (prey.z - inyo.z) ** 2;
-        if (nearestOk && distance < bestDistance) {
+        if (distance < bestDistance) {
           bestDistance = distance;
           best = { kind, source, prey };
         }

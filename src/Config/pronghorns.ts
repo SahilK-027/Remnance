@@ -21,9 +21,10 @@ export const PRONGHORNS = {
   roughness: 0.9,
   minAboveWater: 1.2, // m of ground above the water level
   maxSlope: 0.45, // rise per run
-  cliffSlope: 0.8, // rise per run no step or flee path crosses
+  cliffSlope: 0.6, // rise per run no step or flee path crosses
   coastMargin: 20, // m inland of the beach ring
-  borderMargin: 8, // m from a region border
+  borderMargin: 8, // m from a region border a graze or home spot keeps
+  stepBorderMargin: 4, // m from a region border no step, shove or flee path crosses
   roamRadius: 40, // m around the home the herd drifts in
   leashRadius: 120, // m from home past which a flee heading scores worse
   streaming: {

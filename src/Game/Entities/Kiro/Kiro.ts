@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { NAVIGATION } from '../../../Config/navigation';
+import { WATER } from '../../../Config/water';
 import { WOLF_STATE } from '../../../Config/wolves';
 import type {
   KiroEvents,
@@ -32,10 +33,14 @@ import KiroMotion from './KiroMotion';
 import KiroWarp from './KiroWarp';
 
 export default class Kiro implements WolfCompanion, WarmUpTarget {
+  private static readonly ON_GROUND = 2.5; // m over the terrain she still counts as on his ground
   private static readonly OTHER_REGION = 4; // m apart before another region needs a crossing or a warp
-  private static readonly FAR_IMPATIENT = 0.4; // s beyond teleportFar when he is getting nowhere
+  private static readonly STUCK = 0.8; // s pressed against something before it counts as lost
+  private static readonly DRY_STEP = 0.5; // m between height samples on the line to a landing spot
+  private static readonly WADE = 0.3; // m under the water level the line to a landing spot may dip
   private static readonly TRYING_FROM = 8; // m from her his getting nowhere counts as lost
   private static readonly WORN_LIE_SPEED = 1.6; // LieDown time scale when worn out
+  private static readonly WARP_BACK = 3; // m behind her the landing spot is sought first
   private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
   private static readonly WARP_WIDE = 20; // m round her, the last try
   private static readonly SEEN_LIFT = 0.5; // m over his feet the on-screen test looks at
@@ -68,14 +73,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private hurtAt: number; // clock s
   private regenTime: number; // s toward the next hp
   private lostTime: number; // s getting nowhere
+  private isCutOff: boolean; // water or a drop parts his ground from hers
   private crossTime: number; // s she has been in another region
-  private farTime: number; // s beyond teleportFar
-  private leashTime: number; // s beyond the leash out of sight
   private sizeFrom: number;
   private sizeShare: number; // 0 to 1 through the size ease
   private sizeDuration: number; // s
   private wasInBoat: boolean;
-  private wasGliding: boolean;
   private isAppearDue: boolean;
   private hasWaitedOnShore: boolean;
 
@@ -151,17 +154,16 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.hurtAt = -Infinity;
     this.regenTime = 0;
     this.lostTime = 0;
+    this.isCutOff = false;
     this.crossTime = 0;
-    this.farTime = 0;
-    this.leashTime = 0;
     this.sizeFrom = 1;
     this.sizeShare = 1;
     this.sizeDuration = 0;
     this.wasInBoat = false;
-    this.wasGliding = false;
     this.isAppearDue = this.isTamed;
     this.hasWaitedOnShore = !!save?.hasWaitedOnShore;
 
+    this.withBeach(() => this.grid.islandSize(x, z));
     if (this.isTamed) this.join();
     this.motion.applyTransform(1);
   }
@@ -223,6 +225,24 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public teleport(): boolean {
     return this.isTamed && this.withBeach(() => this.startWarp());
+  }
+
+  public warpNextFrame(): void {
+    this.isAppearDue = this.isTamed;
+  }
+
+  public knockOut(): void {
+    if (!this.isTamed || this.wornTime > 0) return;
+    this.hp = 0;
+    this.events.emit('health', this.hp);
+    this.wearOut();
+  }
+
+  public revive(): void {
+    if (this.wornTime <= 0) return;
+    this.wornTime = 0;
+    this.recover();
+    this.events.emit('fed');
   }
 
   public takeHit(damage: number): boolean {
@@ -458,7 +478,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       motion.standTime <= 0;
     hunter.scan(inyo, delta, isFree, this.isAiming());
     this.regenerate(delta);
-    if (target.isGliding) this.wasGliding = true;
 
     if (this.warp.isActive) {
       if (this.warp.update(delta, this.rig, this.body)) this.arrive();
@@ -483,14 +502,19 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private tryWarp(inyo: Readonly<WolfSenses>, delta: number): boolean {
-    if (this.defence.fight || this.hunter.hunt || !inyo.isReachable)
-      return false;
+    if (this.defence.fight || this.hunter.hunt) return false;
+    const body = this.body;
     const distance = this.motion.distanceTo(inyo.x, inyo.z);
+    const isOnGround = this.isOnGround(inyo);
     const wanted =
       this.isAppearDue ||
-      (this.wasGliding && distance > KIRO.leash) ||
-      this.needsWarp(inyo, distance, delta);
-    this.wasGliding = false;
+      !this.motion.isOpen(body.x, body.z) ||
+      (isOnGround && this.needsWarp(inyo, distance, delta));
+    if (!isOnGround) {
+      this.lostTime = 0;
+      this.isCutOff = false;
+      this.crossTime = 0;
+    }
     if (!wanted || !this.startWarp()) return false;
     this.isAppearDue = false;
     return true;
@@ -510,16 +534,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.motion.fightBody(delta, this.defence.fight?.wolf ?? null);
       return;
     }
-    if (
-      target.isInBoat ||
-      target.isSwimming ||
-      inyo.isDowned ||
-      !inyo.isPresent
-    )
-      this.following.wait(inyo, threat, delta);
-    else if (target.isGliding) this.following.runUnder(inyo, threat, delta);
-    else if (this.hunter.hunt) this.hunter.update(inyo, delta);
-    else this.following.follow(inyo, threat, delta);
+    const isOnGround = this.isOnGround(inyo);
+    if (this.hunter.hunt && isOnGround) this.hunter.update(inyo, delta);
+    else
+      this.following.follow(inyo, isOnGround && !this.isCutOff, threat, delta);
     this.motion.moveBody(delta, threat, threat);
   }
 
@@ -535,41 +553,83 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.crossTime += delta;
       if (this.crossTime > KIRO.farPatience || distance > KIRO.teleportFar * 2)
         return true;
-      this.crossing.start(inyo);
-      return false;
+      this.isCutOff = !this.crossing.start(inyo);
+      if (!this.isCutOff) return false;
+      this.lostTime += delta;
+      return this.lostTime > KIRO.cutOffTime;
     }
     this.crossTime = 0;
-    const running = motion.isMoving && body.routeOk && body.stuckTime < 0.5;
-    this.farTime = distance > KIRO.teleportFar ? this.farTime + delta : 0;
-    if (this.farTime > (running ? KIRO.farPatience : Kiro.FAR_IMPATIENT))
-      return true;
-    this.leashTime =
-      distance > KIRO.leash && !this.isSeen() ? this.leashTime + delta : 0;
-    if (this.leashTime > (running ? KIRO.farPatience : KIRO.leashTime))
-      return true;
-    const trying = motion.isMoving && distance > Kiro.TRYING_FROM;
-    if (trying && (!body.routeOk || body.stuckTime > 0.8))
-      this.lostTime += delta;
-    else this.lostTime = Math.max(0, this.lostTime - delta);
-    return this.lostTime > KIRO.lostTime;
+    const herIsland = motion.herIsland(inyo);
+    this.isCutOff =
+      herIsland >= 0 && this.grid.islandAt(body.x, body.z) !== herIsland;
+    const isLost =
+      this.isCutOff ||
+      (distance > Kiro.TRYING_FROM && body.stuckTime > Kiro.STUCK);
+    this.lostTime = isLost
+      ? this.lostTime + delta
+      : Math.max(0, this.lostTime - delta);
+    return this.lostTime > (this.isCutOff ? KIRO.cutOffTime : KIRO.lostTime);
+  }
+
+  private landing(
+    x: number,
+    z: number,
+    radius: number,
+    island: number,
+  ): boolean {
+    const inyo = this.wolves.inyo;
+    const { grid, point } = this;
+    if (
+      !grid.nearestWalkable(
+        x,
+        z,
+        inyo.region,
+        point,
+        radius,
+        KIRO.minIsland,
+        island,
+      )
+    )
+      return false;
+    return this.isDryLine(inyo.x, inyo.z, point.x, point.z);
+  }
+
+  private isDryLine(
+    fromX: number,
+    fromZ: number,
+    toX: number,
+    toZ: number,
+  ): boolean {
+    const field = this.heightField;
+    const length = Math.hypot(toX - fromX, toZ - fromZ);
+    const steps = Math.ceil(length / Kiro.DRY_STEP);
+    for (let step = 1; step <= steps; step++) {
+      const share = step / steps;
+      const height = field.getHeight(
+        fromX + (toX - fromX) * share,
+        fromZ + (toZ - fromZ) * share,
+      );
+      if (height < WATER.level - Kiro.WADE) return false;
+    }
+    return true;
   }
 
   private startWarp(): boolean {
     const inyo = this.wolves.inyo;
     const motion = this.motion;
-    const region = inyo.region;
-    const slot = motion.slot(inyo);
-    const { grid, point } = this;
+    const point = this.point;
+    const island = motion.herIsland(inyo);
+    const backX = inyo.x - Math.sin(inyo.facingSlow) * Kiro.WARP_BACK;
+    const backZ = inyo.z - Math.cos(inyo.facingSlow) * Kiro.WARP_BACK;
     const found =
-      grid.nearestWalkable(slot.x, slot.z, region, point, Kiro.WARP_SLOT) ||
-      grid.nearestWalkable(inyo.x, inyo.z, region, point, Kiro.WARP_SLOT) ||
-      grid.nearestWalkable(inyo.x, inyo.z, region, point, Kiro.WARP_WIDE);
+      this.landing(backX, backZ, Kiro.WARP_SLOT, island) ||
+      this.landing(inyo.x, inyo.z, Kiro.WARP_SLOT, island) ||
+      this.landing(inyo.x, inyo.z, Kiro.WARP_WIDE, island);
     if (!found) return false;
     const { x, z } = point;
     this.warp.toYaw = Math.atan2(inyo.x - x, inyo.z - z);
     this.lostTime = 0;
-    this.farTime = 0;
-    this.leashTime = 0;
+    this.isCutOff = false;
     motion.isMoving = false;
     motion.isResting = false;
     motion.standTime = 0;
@@ -596,6 +656,17 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.warp.arrive(this.rig, this.body);
     this.motion.clipTime = 0;
     this.motion.idleTime = 0;
+  }
+
+  private isOnGround(inyo: Readonly<WolfSenses>): boolean {
+    const target = this.target;
+    return (
+      !inyo.isDowned &&
+      !target.isInBoat &&
+      !target.isGliding &&
+      !target.isSwimming &&
+      inyo.y - this.heightField.getHeight(inyo.x, inyo.z) < Kiro.ON_GROUND
+    );
   }
 
   private isSeen(): boolean {

@@ -25,6 +25,7 @@ export const NAVIGATION = {
     lookPerSpeed: 0.45, // s, look distance = speed times this, at least minLook
     minLook: 1, // m
     probeWeights: [1, 0.75, 0.45], // nearest probe weighs most
+    nearStep: 0.5, // m between samples out to the first probe, so no thin blocked strip is stepped over
     steepFactor: 3, // a cell costlier than flatCost times this counts as steep
     steepDanger: 0.35, // danger share of a steep probe
     avoidReach: 2.4, // avoid circles count within their radius plus look times this

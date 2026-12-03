@@ -62,6 +62,7 @@ export interface PronghornsConfig {
   readonly cliffSlope: number;
   readonly coastMargin: number;
   readonly borderMargin: number;
+  readonly stepBorderMargin: number;
   readonly roamRadius: number;
   readonly leashRadius: number;
   readonly streaming: AnimalStreamingConfig;
