@@ -14,4 +14,6 @@ export const SAVE_DEFAULTS = {
   hunts: {},
   kiro: null,
   forage: null,
+  pets: { isTorchOn: true },
+  loadout: null,
 } as const satisfies SaveData;

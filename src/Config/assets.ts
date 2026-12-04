@@ -287,6 +287,12 @@ export const ASSETS = {
   },
   wolfPlacement: { kind: 'binary', path: '/assets/data/wolves_placement.bin' },
   batModel: { kind: 'model', path: '/assets/models/bat/bat.glb' },
+  maviModel: { kind: 'model', path: '/assets/models/pets/mavi/mavi.glb' },
+  revaModel: { kind: 'model', path: '/assets/models/pets/reva/reva.glb' },
+  torchModel: {
+    kind: 'model',
+    path: '/assets/models/pets/torch/torch_branch.glb',
+  },
   batEyeTexture: {
     kind: 'texture',
     path: '/assets/textures/bat/bat_eyes.webp',
@@ -545,6 +551,9 @@ export const START_ASSETS: readonly AssetId[] = [
   'batModel',
   'batEyeTexture',
   'batPlacement',
+  'maviModel',
+  'revaModel',
+  'torchModel',
   'crabModel',
   'turtleModel',
   'beachCritterPlacement',

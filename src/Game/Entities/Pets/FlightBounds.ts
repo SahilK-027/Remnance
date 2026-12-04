@@ -1,0 +1,69 @@
+import type * as THREE from 'three';
+import { WATER } from '../../../Config/water';
+import type { FlightObstacle } from '../../../Types/pets';
+import type HeightField from '../../World/Terrain/HeightField';
+
+export default class FlightBounds {
+  private readonly heightField: HeightField;
+  private readonly clearance: number; // m over ground and water
+  private obstacles: readonly FlightObstacle[];
+
+  public constructor(heightField: HeightField, clearance: number) {
+    this.heightField = heightField;
+    this.clearance = clearance;
+    this.obstacles = [];
+  }
+
+  public set buildings(obstacles: readonly FlightObstacle[]) {
+    this.obstacles = obstacles;
+  }
+
+  public floorAt(x: number, z: number): number {
+    return (
+      Math.max(this.heightField.getHeight(x, z), WATER.level) + this.clearance
+    );
+  }
+
+  public clamp(position: THREE.Vector3, velocity: THREE.Vector3): void {
+    this.pushOut(position, velocity);
+    const floor = this.floorAt(position.x, position.z);
+    if (position.y >= floor) return;
+    position.y = floor;
+    if (velocity.y < 0) velocity.y = 0;
+  }
+
+  public lift(target: THREE.Vector3): void {
+    this.pushOut(target, null);
+    target.y = Math.max(target.y, this.floorAt(target.x, target.z));
+  }
+
+  private pushOut(
+    position: THREE.Vector3,
+    velocity: THREE.Vector3 | null,
+  ): void {
+    for (const obstacle of this.obstacles) {
+      let dx = position.x - obstacle.x;
+      let dz = position.z - obstacle.z;
+      let distance = Math.hypot(dx, dz);
+      if (distance > obstacle.radius) continue;
+      if (position.y > obstacle.top) return;
+      if (distance < 1e-4) {
+        dx = 1;
+        dz = 0;
+        distance = 1;
+      }
+      const nx = dx / distance;
+      const nz = dz / distance;
+      position.x = obstacle.x + nx * obstacle.radius;
+      position.z = obstacle.z + nz * obstacle.radius;
+      if (velocity) {
+        const into = velocity.x * nx + velocity.z * nz;
+        if (into < 0) {
+          velocity.x -= into * nx;
+          velocity.z -= into * nz;
+        }
+      }
+      return;
+    }
+  }
+}

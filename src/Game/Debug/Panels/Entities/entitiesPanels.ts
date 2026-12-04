@@ -7,9 +7,11 @@ import { addBloodPanel } from './bloodPanel';
 import { addForagePanel } from './foragePanel';
 import { addKiroPanel } from './kiroPanel';
 import { addKoiPanel } from './koiPanel';
+import { addMaviPanel } from './maviPanel';
 import { addPlayerPanel } from './playerPanel';
 import { addPronghornsPanel } from './pronghornsPanel';
 import { addRabbitsPanel } from './rabbitsPanel';
+import { addRevaPanel } from './revaPanel';
 import { addWolvesPanel } from './wolvesPanel';
 
 export function addEntitiesPanels(
@@ -25,6 +27,8 @@ export function addEntitiesPanels(
     kiro,
     beachCritters,
     bats,
+    mavi,
+    reva,
     blood,
   }: PlayerDebugTargets,
 ): void {
@@ -47,5 +51,7 @@ export function addEntitiesPanels(
   addKiroPanel(folder, kiro);
   addBeachCrittersPanel(folder, beachCritters, traveller);
   addBatsPanel(folder, bats, traveller);
+  addMaviPanel(folder, mavi);
+  addRevaPanel(folder, reva);
   addBloodPanel(folder, blood, player);
 }

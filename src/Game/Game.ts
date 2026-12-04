@@ -3,6 +3,7 @@ import { START_ASSETS } from '../Config/assets';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
+import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
 import { TREE_CROWNS } from '../Config/treeCrowns';
@@ -28,6 +29,10 @@ import Blood from './Entities/Blood/Blood';
 import Forage from './Entities/Forage/Forage';
 import Kiro from './Entities/Kiro/Kiro';
 import Koi from './Entities/Koi/Koi';
+import FlightBounds from './Entities/Pets/FlightBounds';
+import Mavi from './Entities/Pets/Mavi';
+import Reva from './Entities/Pets/Reva';
+import TorchSwitch from './Entities/Pets/TorchSwitch';
 import Player from './Entities/Player/Player';
 import Pronghorns from './Entities/Pronghorns/Pronghorns';
 import Rabbits from './Entities/Rabbits/Rabbits';
@@ -37,6 +42,7 @@ import Save from './Save/Save';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
+import Loadout from './Systems/Loadout/Loadout';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import Blackout from './UI/Blackout/Blackout';
@@ -71,6 +77,10 @@ export default class Game {
   private wolves: WildWolves | null;
   private kiro: Kiro | null;
   private bats: Bats | null;
+  private mavi: Mavi | null;
+  private reva: Reva | null;
+  private torches: TorchSwitch | null;
+  private loadout: Loadout | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
   private glints: PickupGlints | null;
@@ -119,6 +129,10 @@ export default class Game {
     this.wolves = null;
     this.kiro = null;
     this.bats = null;
+    this.mavi = null;
+    this.reva = null;
+    this.torches = null;
+    this.loadout = null;
     this.beachCritters = null;
     this.glints = null;
     this.lastRustle = new THREE.Vector3();
@@ -162,6 +176,8 @@ export default class Game {
     this.kiro?.destroy();
     this.wolves?.destroy();
     this.bats?.destroy();
+    this.mavi?.destroy();
+    this.reva?.destroy();
     this.beachCritters?.destroy();
     this.blood?.destroy();
     this.glider?.destroy();
@@ -232,6 +248,7 @@ export default class Game {
       this.boat?.interact();
     }
     if (this.input.wasPressed('glide')) this.glider?.toggle();
+    if (this.input.wasPressed('torch')) this.torches?.toggle();
     if (this.input.wasPressed('finish') && this.player)
       this.kiro?.tryFinish(this.player.position);
     if (this.input.wasPressed('hunt') && this.archery?.isActive)
@@ -269,6 +286,10 @@ export default class Game {
     this.aim();
     this.wolves?.update(delta);
     this.kiro?.update(delta);
+    const hour = this.world.dayNight.hour;
+    this.torches?.update(hour);
+    this.mavi?.update(delta, hour);
+    this.reva?.update(delta, hour);
     this.world.update(focus, this.camera.instance, delta);
     if (this.player) {
       this.world.trackFeet(
@@ -351,6 +372,7 @@ export default class Game {
     this.save.set('time', this.world.timeSnapshot());
     if (this.boat) this.save.set('boat', this.boat.snapshot);
     if (this.kiro) this.save.set('kiro', this.kiro.saveState);
+    if (this.loadout) this.save.set('loadout', this.loadout.saveState);
     if (this.forage) this.save.set('forage', this.forage.saveState);
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
@@ -422,6 +444,14 @@ export default class Game {
           this.beachCritters,
         );
         this.bats = this.createBats(this.player, this.archery);
+        this.mavi = this.createMavi(this.player, this.forage);
+        this.reva = this.createReva(this.player, this.bats);
+        this.loadout = this.createLoadout(
+          this.archery,
+          this.kiro,
+          this.mavi,
+          this.reva,
+        );
         this.glints = new PickupGlints(this.archery.effects, [
           { source: this.rabbits, radius: PICKUP_GLINT.radius },
           { source: this.koi, radius: PICKUP_GLINT.radius },
@@ -455,6 +485,9 @@ export default class Game {
           kiro: this.kiro,
           beachCritters: this.beachCritters,
           bats: this.bats,
+          mavi: this.mavi,
+          reva: this.reva,
+          loadout: this.loadout,
           blood: this.blood,
         });
         return this.warmUp();
@@ -477,6 +510,8 @@ export default class Game {
           ...(this.kiro ? [this.kiro] : []),
           ...(this.beachCritters?.kinds ?? []),
           ...(this.bats ? [this.bats] : []),
+          ...(this.mavi ? [this.mavi.torch] : []),
+          ...(this.reva ? [this.reva.torch] : []),
         ],
       });
     } finally {
@@ -818,6 +853,79 @@ export default class Game {
     return critters;
   }
 
+  private createLoadout(
+    archery: Archery,
+    kiro: Kiro,
+    mavi: Mavi,
+    reva: Reva,
+  ): Loadout {
+    const loadout = new Loadout(
+      this.save.get('loadout'),
+      () => this.world.dayNight.dayCount,
+    );
+    const torches = new TorchSwitch(
+      [mavi.torch, reva.torch],
+      () =>
+        loadout.bird === 'mavi'
+          ? mavi.torch
+          : loadout.bird === 'reva'
+            ? reva.torch
+            : null,
+      this.save.get('pets').isTorchOn,
+      (isTorchOn) => {
+        this.save.set('pets', { isTorchOn });
+      },
+    );
+    const apply = (): void => {
+      mavi.setOut(loadout.companion === 'mavi');
+      reva.setOut(loadout.companion === 'reva');
+      kiro.setOut(loadout.companion === 'kiro');
+      archery.unlockedKinds.clear();
+      for (const kind of loadout.arrows) archery.unlockedKinds.add(kind);
+      torches.refresh();
+    };
+    loadout.events.on('changed', apply);
+    kiro.events.on('tamed', () => {
+      loadout.earnCompanion('kiro');
+    });
+    if (kiro.isTamed) loadout.earnCompanion('kiro');
+    apply();
+    this.torches = torches;
+    return loadout;
+  }
+
+  private createMavi(player: Player, forage: Forage): Mavi {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Mavi needs the loaded terrain');
+
+    return new Mavi({
+      scene: this.world.scene,
+      model: this.assets.get('maviModel'),
+      torchModel: this.assets.get('torchModel'),
+      player,
+      bounds: new FlightBounds(heightField, MAVI_FLIGHT.clearance),
+      forage,
+      healthShare: () => player.hearts / PLAYER.health.max,
+      carried: () => 0,
+      isOpen: () => true,
+      isIndoors: () => false,
+    });
+  }
+
+  private createReva(player: Player, bats: Bats): Reva {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Reva needs the loaded terrain');
+
+    return new Reva({
+      scene: this.world.scene,
+      model: this.assets.get('revaModel'),
+      torchModel: this.assets.get('torchModel'),
+      player,
+      bounds: new FlightBounds(heightField, REVA_FLIGHT.clearance),
+      bats,
+    });
+  }
+
   private createBats(player: Player, archery: Archery): Bats {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Bats need the loaded terrain');
@@ -882,6 +990,9 @@ export default class Game {
       this.kiro &&
       this.beachCritters &&
       this.bats &&
+      this.mavi &&
+      this.reva &&
+      this.loadout &&
       this.blood
     ) {
       this.debug.addPlayer({
@@ -899,6 +1010,9 @@ export default class Game {
         kiro: this.kiro,
         beachCritters: this.beachCritters,
         bats: this.bats,
+        mavi: this.mavi,
+        reva: this.reva,
+        loadout: this.loadout,
         blood: this.blood,
       });
     }

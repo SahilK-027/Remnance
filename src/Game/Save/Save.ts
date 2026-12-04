@@ -1,6 +1,7 @@
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import type { ForageSave } from '../../Types/forage';
 import type { KiroSave } from '../../Types/kiro';
+import type { LoadoutSave } from '../../Types/loadout';
 import type {
   BoatSave,
   HuntsSave,
@@ -98,6 +99,13 @@ export default class Save {
       kiro: Save.validKiro(data.kiro) ? data.kiro : null,
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
+      loadout: Save.validLoadout(data.loadout) ? data.loadout : null,
+      pets: {
+        isTorchOn:
+          typeof data.pets?.isTorchOn === 'boolean'
+            ? data.pets.isTorchOn
+            : SAVE_DEFAULTS.pets.isTorchOn,
+      },
     };
   }
 
@@ -108,6 +116,17 @@ export default class Save {
       if (Number.isFinite(until) && until > now) valid[key] = until;
     }
     return valid;
+  }
+
+  private static validLoadout(
+    loadout: LoadoutSave | null | undefined,
+  ): loadout is LoadoutSave {
+    return (
+      !!loadout &&
+      Array.isArray(loadout.companions) &&
+      Array.isArray(loadout.arrows) &&
+      (loadout.lockDay === null || Number.isInteger(loadout.lockDay))
+    );
   }
 
   private static validForage(

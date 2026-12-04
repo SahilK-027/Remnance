@@ -168,6 +168,30 @@ export default class Forage implements Huntable {
     return true;
   }
 
+  public findBest(
+    feet: THREE.Vector3,
+    radius: number,
+    score: (spot: ForageSpot, distanceSq: number) => number,
+  ): ForageSpot | null {
+    let best: ForageSpot | null = null;
+    let bestScore = Infinity;
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (!spot || !this.isPickable(spot)) continue;
+      const distanceSq = (spot.x - feet.x) ** 2 + (spot.z - feet.z) ** 2;
+      if (distanceSq > radius * radius) continue;
+      const value = score(spot, distanceSq);
+      if (value >= bestScore) continue;
+      bestScore = value;
+      best = spot;
+    }
+    return best;
+  }
+
+  public isPickable(spot: ForageSpot): boolean {
+    return spot.state === FORAGE_STATE.ready && !spot.isHanging;
+  }
+
   public fill(feet: THREE.Vector3): void {
     this.scan(feet, Infinity);
   }
@@ -597,7 +621,7 @@ export default class Forage implements Huntable {
     let bestDistance = reach * reach;
     for (const index of this.drawn) {
       const spot = this.spots[index];
-      if (spot?.state !== FORAGE_STATE.ready || spot.isHanging) continue;
+      if (!spot || !this.isPickable(spot)) continue;
       const distance = (spot.x - feet.x) ** 2 + (spot.z - feet.z) ** 2;
       if (
         distance >= bestDistance ||

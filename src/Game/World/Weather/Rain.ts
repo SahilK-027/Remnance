@@ -61,13 +61,15 @@ export default class Rain extends Shower {
   }
 
   private tint(preset: DayPreset): void {
-    const { keyMix, lift, maxChannel } = WEATHER.rain;
+    const { keyMix, lift, maxChannel, minChannel } = WEATHER.rain;
     const color = this.material.color
       .copy(preset.fogColor)
       .lerp(preset.keyLightColor, keyMix)
       .multiplyScalar(lift);
     const peak = Math.max(color.r, color.g, color.b);
     if (peak > maxChannel) color.multiplyScalar(maxChannel / peak);
+    else if (peak > 0 && peak < minChannel)
+      color.multiplyScalar(minChannel / peak);
   }
 
   private fall(focus: THREE.Vector3, delta: number): void {

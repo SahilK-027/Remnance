@@ -22,6 +22,7 @@ export const WEATHER = {
     keyMix: 0.4,
     lift: 1.5,
     maxChannel: 0.9,
+    minChannel: 0.55, // night floor, so dark fog doesn't hide the rain
     windInfluence: 0.7,
   },
   snowfall: {

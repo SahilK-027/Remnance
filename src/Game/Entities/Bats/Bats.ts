@@ -398,6 +398,10 @@ export default class Bats implements Huntable, WarmUpTarget {
     return best;
   }
 
+  public isStrikable(bat: Bat): boolean {
+    return Bats.canStrike(bat);
+  }
+
   public strike(swarm: Swarm, bat: Bat): boolean {
     if (swarm.clock.state !== SWARM_STATE.attack) return false;
     if (

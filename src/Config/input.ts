@@ -13,4 +13,5 @@ export const KEY_BINDINGS = {
   finish: ['KeyF'],
   hunt: ['KeyR'],
   glide: ['KeyG'],
+  torch: ['KeyT'],
 } as const satisfies KeyBindings;

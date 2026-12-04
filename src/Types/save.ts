@@ -1,5 +1,6 @@
 import type { ForageSave } from './forage';
 import type { KiroSave } from './kiro';
+import type { LoadoutSave } from './loadout';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RainbowSave } from './weather';
 
@@ -32,6 +33,10 @@ export interface BoatSave {
 
 export type HuntsSave = Readonly<Record<string, number>>; // animal key → epoch ms its slot respawns
 
+export interface PetsSave {
+  readonly isTorchOn: boolean; // false once Inyo douses it, lit again at dusk otherwise
+}
+
 export interface SaveData {
   readonly settings: SettingsSave;
   readonly time: TimeSave | null; // null until the first write
@@ -39,6 +44,8 @@ export interface SaveData {
   readonly hunts: HuntsSave;
   readonly kiro: KiroSave | null; // null until the first write
   readonly forage: ForageSave | null; // null until the first write
+  readonly pets: PetsSave;
+  readonly loadout: LoadoutSave | null; // null until the first write
 }
 
 export type SaveSection = keyof SaveData;

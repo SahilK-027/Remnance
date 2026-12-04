@@ -10,7 +10,8 @@ export type Action =
   | 'interact'
   | 'finish'
   | 'hunt'
-  | 'glide';
+  | 'glide'
+  | 'torch';
 
 export type KeyBindings = Readonly<Record<Action, readonly string[]>>;
 

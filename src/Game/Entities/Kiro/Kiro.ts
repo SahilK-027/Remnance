@@ -81,6 +81,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private wasInBoat: boolean;
   private isAppearDue: boolean;
   private hasWaitedOnShore: boolean;
+  private isAway: boolean; // tamed, but another companion is out
 
   public readonly body: Wolf;
   public readonly events: EventEmitter<KiroEvents>;
@@ -162,6 +163,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.wasInBoat = false;
     this.isAppearDue = this.isTamed;
     this.hasWaitedOnShore = !!save?.hasWaitedOnShore;
+    this.isAway = false;
 
     this.withBeach(() => this.grid.islandSize(x, z));
     if (this.isTamed) this.join();
@@ -169,11 +171,11 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   public get isOut(): boolean {
-    return this.isTamed;
+    return this.isTamed && !this.isAway;
   }
 
   public get isTargetable(): boolean {
-    return this.isTamed && !this.warp.isActive && this.wornTime <= 0;
+    return this.isOut && !this.warp.isActive && this.wornTime <= 0;
   }
 
   public get fighting(): Wolf | null {
@@ -216,19 +218,33 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   public answer(order: KiroOrder): void {
-    if (this.isTamed && this.wornTime <= 0) this.defence.answer(order);
+    if (this.isOut && this.wornTime <= 0) this.defence.answer(order);
   }
 
   public sendHunt(): boolean {
-    return this.isTamed && this.hunter.send();
+    return this.isOut && this.hunter.send();
   }
 
   public teleport(): boolean {
-    return this.isTamed && this.withBeach(() => this.startWarp());
+    return this.isOut && this.withBeach(() => this.startWarp());
   }
 
   public warpNextFrame(): void {
-    this.isAppearDue = this.isTamed;
+    this.isAppearDue = this.isOut;
+  }
+
+  public setOut(isOut: boolean): void {
+    if (isOut === !this.isAway) return;
+    this.isAway = !isOut;
+    this.rig.holder.visible = isOut;
+    if (isOut) {
+      this.isAppearDue = this.isTamed;
+      return;
+    }
+    this.defence.drop();
+    this.hunter.end();
+    this.warp.end(this.rig);
+    this.ring.hide();
   }
 
   public knockOut(): void {
@@ -265,7 +281,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   public update(delta: number): void {
-    if (!this.isTamed) {
+    if (!this.isOut) {
       this.ring.hide();
       return;
     }

@@ -15,6 +15,8 @@ import type Blood from '../Game/Entities/Blood/Blood';
 import type Forage from '../Game/Entities/Forage/Forage';
 import type Kiro from '../Game/Entities/Kiro/Kiro';
 import type Koi from '../Game/Entities/Koi/Koi';
+import type Mavi from '../Game/Entities/Pets/Mavi';
+import type Reva from '../Game/Entities/Pets/Reva';
 import type Player from '../Game/Entities/Player/Player';
 import type Pronghorns from '../Game/Entities/Pronghorns/Pronghorns';
 import type Rabbits from '../Game/Entities/Rabbits/Rabbits';
@@ -24,6 +26,7 @@ import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
 import type Boat from '../Game/Systems/Boat/Boat';
 import type Glider from '../Game/Systems/Glider/Glider';
+import type Loadout from '../Game/Systems/Loadout/Loadout';
 import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
 import type World from '../Game/World/World';
 
@@ -60,5 +63,8 @@ export interface PlayerDebugTargets {
   kiro: Kiro;
   beachCritters: BeachCritters;
   bats: Bats;
+  mavi: Mavi;
+  reva: Reva;
+  loadout: Loadout;
   blood: Blood;
 }

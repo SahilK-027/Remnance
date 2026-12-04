@@ -39,6 +39,7 @@ export interface RainConfig extends ShowerTimingConfig {
   readonly keyMix: number; // share of key-light hue over the haze
   readonly lift: number; // brighter than the haze it falls through
   readonly maxChannel: number; // never pure white
+  readonly minChannel: number; // brightest channel never below this, at night
   readonly windInfluence: number;
 }
 
