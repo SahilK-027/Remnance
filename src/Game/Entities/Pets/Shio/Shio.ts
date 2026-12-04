@@ -1,0 +1,566 @@
+import * as THREE from 'three';
+import { SHIO } from '../../../../Config/shio';
+import { WATER } from '../../../../Config/water';
+import type { InyoSense, ShioSetup, ShioTarget } from '../../../../Types/shio';
+import { shortestAngle } from '../../../Utils/angle';
+import { rollRange } from '../../../Utils/random';
+import type Koi from '../../Koi/Koi';
+import ShioGoal from './ShioGoal';
+import ShioHunt from './ShioHunt';
+import ShioMotion from './ShioMotion';
+import ShioNav from './ShioNav';
+import ShioRig from './ShioRig';
+
+interface Errand {
+  readonly x: number;
+  readonly z: number;
+  sniffTime: number; // s left nose down
+  goTime: number; // s spent getting there
+  isThere: boolean;
+  isDown: boolean;
+}
+
+export default class Shio {
+  private static readonly SENSE_EASE = 0.25; // share of Inyo's measured velocity taken per frame
+  private static readonly SENSE_JUMP = 40; // m/s, faster is a teleport, not a run
+  private static readonly TRAVEL_FACING = 1; // m/s, faster her facing is her travel line
+  private static readonly SET_OFF_EXTRA = 1.5; // m past nearDistance he sets off even while she stands
+  private static readonly SETTLE_SPEED = 0.6; // m/s, Inyo slower lets him settle
+  private static readonly PACE_RANGE = 10; // m, nearer and moving he paces her
+  private static readonly PACE_FROM = 1; // m/s
+  private static readonly FAST_DIVE_SHARE = 0.4; // of the fast swim depth before the dive clip
+  private static readonly CATCH_UP_MIN = 1.4; // m/s
+  private static readonly CARROT_PER_SPEED = 0.7; // s of her pace he steers ahead of his slot
+  private static readonly CARROT_MIN = 3; // m
+  private static readonly CARROT_MAX = 7; // m
+  private static readonly PACE_LAG = 0.55; // share of her pace he keeps at least
+  private static readonly AHEAD_FROM = -0.2; // m along her line past which he is level with her
+  private static readonly AHEAD_PACE = 0.5; // share of her pace once level
+  private static readonly PIVOT_GAIN = 2.2; // rad/s per rad off Inyo
+  private static readonly PIVOT_DONE = 0.3; // rad
+  private static readonly PIVOT_SPINNING = 0.05; // rad/s
+  private static readonly PIVOT_WALK_FLOOR = 0.35; // share of turnWalk at the slowest turn
+  private static readonly TREAD_RATE = 0.35; // swim clip rate treading water
+  private static readonly ERRAND_TRIES = 6;
+  private static readonly ERRAND_NEAR = 1.2; // m, a spot this close to him is skipped
+  private static readonly ERRAND_REACHED = 0.5; // m
+  private static readonly ERRAND_GIVE_UP = 6; // s
+  private static readonly ERRAND_STUCK = 0.6; // s
+
+  private readonly scene: THREE.Scene;
+  private readonly player: ShioTarget;
+  private readonly rig: ShioRig;
+  private readonly motion: ShioMotion;
+  private readonly nav: ShioNav;
+  private readonly goal: ShioGoal;
+  private readonly hunt: ShioHunt;
+  private readonly koi: Koi;
+  private readonly inyo: InyoSense;
+  private readonly slotSpot: THREE.Vector2; // x, z
+  private isMoving: boolean;
+  private isSitting: boolean;
+  private isPivoting: boolean;
+  private pivotRate: number; // rad/s
+  private lockTime: number; // s left of a clip that pins him in place
+  private idleTime: number; // s
+  private errand: Errand | null;
+  private errandIn: number; // s until the next errand, NaN until first standing
+  private glideTime: number; // s left in which a far Shio is warped after her glide
+  private paceHeading: number; // rad, Inyo's smoothed travel line, NaN when not pacing
+
+  public isOut: boolean;
+
+  public constructor(setup: ShioSetup) {
+    this.scene = setup.scene;
+    this.player = setup.player;
+    this.rig = new ShioRig(setup.model);
+    this.nav = new ShioNav(setup.navGrid);
+    this.motion = new ShioMotion(setup.heightField, this.nav);
+    this.goal = new ShioGoal(this.nav);
+    this.koi = setup.koi;
+    this.hunt = new ShioHunt(setup.koi, this.motion, this.rig);
+    this.inyo = {
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vz: 0,
+      speed: 0,
+      facing: 0,
+      slowFacing: Number.NaN,
+      lastX: Number.NaN,
+      lastZ: Number.NaN,
+    };
+    this.slotSpot = new THREE.Vector2();
+    this.isMoving = false;
+    this.isSitting = false;
+    this.isPivoting = false;
+    this.pivotRate = 0;
+    this.lockTime = 0;
+    this.idleTime = 0;
+    this.errand = null;
+    this.errandIn = Number.NaN;
+    this.paceHeading = Number.NaN;
+    this.glideTime = 0;
+    this.isOut = false;
+  }
+
+  public get root(): THREE.Group {
+    return this.rig.holder;
+  }
+
+  public setOut(isOut: boolean): void {
+    if (isOut === this.isOut) return;
+    this.isOut = isOut;
+    if (!isOut) {
+      this.hunt.end();
+      this.koi.setPredator(Number.NaN, Number.NaN);
+      this.rig.holder.removeFromParent();
+      return;
+    }
+    this.scene.add(this.rig.holder);
+    this.placeBeside();
+    this.errand = null;
+    this.isSitting = false;
+    if (!this.motion.body.isInWater)
+      this.lockTime = this.rig.play('excited', false, 0.15);
+  }
+
+  public placeBeside(): void {
+    const inyo = this.inyo;
+    const position = this.player.position;
+    inyo.x = position.x;
+    inyo.z = position.z;
+    inyo.facing = this.player.facing;
+    inyo.slowFacing = inyo.facing;
+    inyo.vx = 0;
+    inyo.vz = 0;
+    const slot = this.slot(inyo.slowFacing);
+    this.goal.reset();
+    this.nav.region = this.nav.regionAt(inyo.x, inyo.z);
+    const spot = this.goal.pick(slot.x, slot.y, inyo, true) ?? {
+      x: slot.x,
+      z: slot.y,
+    };
+    this.nav.clearSpot(spot);
+    this.motion.place(spot.x, spot.z, inyo.facing, this.rig.height);
+    this.isMoving = false;
+    this.paceHeading = Number.NaN;
+    this.isPivoting = false;
+    this.pivotRate = 0;
+    this.errand = null;
+    this.idleTime = 0;
+    this.pose();
+    this.rig.resetBend();
+  }
+
+  public update(delta: number): void {
+    if (!this.isOut || delta <= 0) return;
+    const inyo = this.sense(delta);
+    const body = this.motion.body;
+    const distance = Math.hypot(inyo.x - body.x, inyo.z - body.z);
+    const isOnGround = this.isOnGround();
+    this.glideTime = this.player.isGliding
+      ? SHIO.afterGlide
+      : Math.max(0, this.glideTime - delta);
+    this.goal.updateGrid(inyo, body, distance, isOnGround, delta);
+    if (
+      (this.glideTime > 0 &&
+        !this.player.isGliding &&
+        distance > SHIO.warpDistance) ||
+      distance > SHIO.farWarp
+    ) {
+      this.hunt.end();
+      this.placeBeside();
+    }
+    this.hunt.scan(delta, inyo, this.player.isBowOut && !this.player.isGliding);
+    body.look = 0;
+    if (this.lockTime > 0) {
+      this.lockTime -= delta;
+      this.motion.brake();
+      const current = this.rig.current;
+      if (this.lockTime <= 0 && (current === 'excited' || current === 'sitUp'))
+        this.rig.play('idle');
+    } else if (this.hunt.phase) this.lockTime = this.hunt.tick(delta, inyo);
+    else this.follow(delta, distance, isOnGround);
+    this.motion.update(delta, inyo);
+    this.hunt.keepOff(delta);
+    this.motion.ground(delta, this.rig.height, this.hunt.slope);
+    this.koi.setPredator(
+      body.isInWater ? body.x : Number.NaN,
+      body.isInWater ? body.z : Number.NaN,
+    );
+    this.pose();
+    this.rig.update(delta, body.look);
+    this.hunt.poseCarried(delta);
+  }
+
+  public get state(): string {
+    if (this.hunt.phase) return `hunt ${this.hunt.phase}`;
+    if (this.lockTime > 0) return this.rig.current;
+    if (this.isSitting) return 'sitting';
+    if (this.errand) return 'sniffing';
+    if (this.isMoving) return this.nav.isOffGrid ? 'off grid' : 'following';
+    if (this.isPivoting) return 'turning';
+    return 'standing';
+  }
+
+  public get navState(): string {
+    if (this.nav.isOffGrid) return 'off grid';
+    if (this.goal.isSettled) return 'settled';
+    if (this.nav.isBlocked) return 'blocked';
+    return 'clear';
+  }
+
+  public get speed(): number {
+    return this.motion.body.speed;
+  }
+
+  public get isInWater(): boolean {
+    return this.motion.body.isInWater;
+  }
+
+  public get distanceToInyo(): number {
+    const body = this.motion.body;
+    return Math.hypot(this.inyo.x - body.x, this.inyo.z - body.z);
+  }
+
+  public huntNearest(): boolean {
+    if (!this.isOut || this.hunt.phase) return false;
+    this.hunt.markNearest(this.inyo.x, this.inyo.z);
+    return this.tryHunt();
+  }
+
+  public endHunt(): void {
+    this.hunt.end();
+  }
+
+  public get hasHuntTarget(): boolean {
+    return this.isOut && this.hunt.hasTarget;
+  }
+
+  public get isHunting(): boolean {
+    return this.hunt.phase !== null;
+  }
+
+  public tryHunt(): boolean {
+    if (!this.isOut) return false;
+    const result = this.hunt.toggle();
+    if (result === 'started') {
+      if (!this.standUp()) this.lockTime = 0;
+      this.errand = null;
+    }
+    return result !== null;
+  }
+
+  public destroy(): void {
+    this.rig.destroy();
+  }
+
+  private sense(delta: number): InyoSense {
+    const inyo = this.inyo;
+    const position = this.player.position;
+    if (!Number.isNaN(inyo.lastX)) {
+      const vx = (position.x - inyo.lastX) / delta;
+      const vz = (position.z - inyo.lastZ) / delta;
+      if (Math.hypot(vx, vz) < Shio.SENSE_JUMP) {
+        inyo.vx += (vx - inyo.vx) * Shio.SENSE_EASE;
+        inyo.vz += (vz - inyo.vz) * Shio.SENSE_EASE;
+      }
+    }
+    inyo.lastX = position.x;
+    inyo.lastZ = position.z;
+    inyo.x = position.x;
+    inyo.y = position.y;
+    inyo.z = position.z;
+    inyo.speed = Math.hypot(inyo.vx, inyo.vz);
+    inyo.facing =
+      inyo.speed > Shio.TRAVEL_FACING
+        ? Math.atan2(inyo.vx, inyo.vz)
+        : this.player.facing;
+    if (Number.isNaN(inyo.slowFacing)) inyo.slowFacing = inyo.facing;
+    const step = SHIO.slotTurnRate * delta;
+    inyo.slowFacing += THREE.MathUtils.clamp(
+      shortestAngle(inyo.slowFacing, inyo.facing),
+      -step,
+      step,
+    );
+    return inyo;
+  }
+
+  private slot(facing: number): THREE.Vector2 {
+    const inyo = this.inyo;
+    const forwardX = Math.sin(facing);
+    const forwardZ = Math.cos(facing);
+    return this.slotSpot.set(
+      inyo.x - forwardX * SHIO.slotBack + forwardZ * SHIO.slotSide,
+      inyo.z - forwardZ * SHIO.slotBack - forwardX * SHIO.slotSide,
+    );
+  }
+
+  private isOnGround(): boolean {
+    if (this.player.isGliding) return false;
+    const inyo = this.inyo;
+    const surface = Math.max(
+      WATER.level,
+      WATER.level - this.motion.depth(inyo.x, inyo.z),
+    );
+    return inyo.y - surface < SHIO.nav.onGround;
+  }
+
+  private follow(delta: number, distance: number, isOnGround: boolean): void {
+    const inyo = this.inyo;
+    const body = this.motion.body;
+    const slot = this.slot(inyo.slowFacing);
+    const goal = this.goal.pick(slot.x, slot.y, inyo, isOnGround);
+    if (!goal) {
+      this.stand(delta);
+      return;
+    }
+    const herSpeed = isOnGround ? inyo.speed : 0;
+    const goalDistance = Math.hypot(goal.x - body.x, goal.z - body.z);
+    const isNear = isOnGround && distance < SHIO.nearDistance;
+    if (
+      !this.isMoving &&
+      !this.goal.isSettled &&
+      ((herSpeed > SHIO.startSpeed && goalDistance > SHIO.startDistance) ||
+        (isOnGround
+          ? distance > SHIO.nearDistance + Shio.SET_OFF_EXTRA
+          : goalDistance > SHIO.nearDistance))
+    )
+      this.isMoving = true;
+    else if (
+      this.isMoving &&
+      herSpeed < Shio.SETTLE_SPEED &&
+      (goalDistance < SHIO.stopDistance || isNear)
+    )
+      this.isMoving = false;
+
+    if (!this.isMoving) {
+      this.stand(delta);
+      return;
+    }
+    if (this.standUp()) return;
+    if (this.goal.shouldSettle(body, distance, isOnGround, delta)) {
+      this.isMoving = false;
+      this.stand(delta);
+      return;
+    }
+    this.errand = null;
+    this.idleTime = 0;
+    this.isPivoting = false;
+    const isFast =
+      body.isInWater &&
+      this.player.isSwimming &&
+      inyo.speed > SHIO.fastSwim.above;
+    body.diveWanted = isFast ? SHIO.fastSwim.depth : 0;
+    const boost = isFast ? SHIO.fastSwim.boost : 1;
+    if (
+      isOnGround &&
+      !this.nav.isOffGrid &&
+      herSpeed > Shio.PACE_FROM &&
+      distance < Shio.PACE_RANGE
+    )
+      this.pace(delta, boost);
+    else {
+      this.paceHeading = Number.NaN;
+      this.motion.chase(
+        goal.x,
+        goal.z,
+        THREE.MathUtils.clamp(
+          herSpeed * boost + goalDistance * SHIO.catchUp,
+          Shio.CATCH_UP_MIN,
+          SHIO.maxSpeed,
+        ),
+        delta,
+      );
+    }
+    const isUnder =
+      isFast && body.diveDepth > SHIO.fastSwim.depth * Shio.FAST_DIVE_SHARE;
+    this.rig.gait(
+      !body.isInWater ? 'run' : isUnder ? 'dive' : 'swim',
+      body.speed,
+      delta,
+    );
+  }
+
+  private stand(delta: number): void {
+    this.motion.body.diveWanted = 0;
+    this.paceHeading = Number.NaN;
+    this.goal.clearBlocked();
+    this.idle(delta);
+  }
+
+  private pace(delta: number, boost: number): void {
+    const inyo = this.inyo;
+    const body = this.motion.body;
+    const travel = Math.atan2(inyo.vx, inyo.vz);
+    if (Number.isNaN(this.paceHeading)) this.paceHeading = travel;
+    this.paceHeading +=
+      shortestAngle(this.paceHeading, travel) *
+      (1 - Math.exp(-delta * SHIO.headingFollow));
+    const lineX = Math.sin(this.paceHeading);
+    const lineZ = Math.cos(this.paceHeading);
+    const slotX = inyo.x - lineX * SHIO.slotBack + lineZ * SHIO.slotSide;
+    const slotZ = inyo.z - lineZ * SHIO.slotBack - lineX * SHIO.slotSide;
+    const behind = (slotX - body.x) * lineX + (slotZ - body.z) * lineZ;
+    const carrot = THREE.MathUtils.clamp(
+      inyo.speed * Shio.CARROT_PER_SPEED,
+      Shio.CARROT_MIN,
+      Shio.CARROT_MAX,
+    );
+    let speed = THREE.MathUtils.clamp(
+      inyo.speed * boost + behind * SHIO.catchUp,
+      inyo.speed * Shio.PACE_LAG,
+      SHIO.maxSpeed,
+    );
+    const ahead = (body.x - inyo.x) * lineX + (body.z - inyo.z) * lineZ;
+    if (ahead > Shio.AHEAD_FROM && boost === 1)
+      speed = Math.min(speed, inyo.speed * Shio.AHEAD_PACE);
+    this.motion.chase(
+      slotX + lineX * carrot,
+      slotZ + lineZ * carrot,
+      speed,
+      delta,
+      Math.max(0, behind) + carrot,
+    );
+  }
+
+  private idle(delta: number): void {
+    const inyo = this.inyo;
+    const body = this.motion.body;
+    this.motion.brake();
+    this.idleTime += delta;
+    if (this.isSitting) {
+      if (this.rig.current === 'sitDown' && !this.rig.isPlaying)
+        this.rig.play('sitIdle');
+      body.look = this.motion.yawTo(inyo.x, inyo.z);
+      return;
+    }
+    if (this.errand && !body.isInWater) {
+      this.sniff(this.errand, delta);
+      return;
+    }
+    const toInyo = this.motion.yawTo(inyo.x, inyo.z);
+    body.look = toInyo;
+    if (Math.abs(toInyo) > SHIO.pivotFrom) this.isPivoting = true;
+    else if (Math.abs(toInyo) < Shio.PIVOT_DONE) this.isPivoting = false;
+    const wanted = this.isPivoting
+      ? THREE.MathUtils.clamp(
+          toInyo * Shio.PIVOT_GAIN,
+          -SHIO.pivotRate,
+          SHIO.pivotRate,
+        )
+      : 0;
+    const step = SHIO.pivotAccel * delta;
+    this.pivotRate += THREE.MathUtils.clamp(
+      wanted - this.pivotRate,
+      -step,
+      step,
+    );
+    if (Math.abs(this.pivotRate) > Shio.PIVOT_SPINNING) {
+      body.yaw += this.pivotRate * delta;
+      body.yawRate = 0;
+      body.wantedYaw = body.yaw;
+      body.headingX = Number.NaN;
+      body.wantedSpeed =
+        SHIO.turnWalk *
+        (Shio.PIVOT_WALK_FLOOR +
+          (1 - Shio.PIVOT_WALK_FLOOR) *
+            Math.min(1, Math.abs(this.pivotRate) / SHIO.pivotRate));
+      this.rig.gait(body.isInWater ? 'swim' : 'run', body.speed, delta);
+      return;
+    }
+    if (body.isInWater) {
+      this.rig.gait('swim', body.speed, delta, Shio.TREAD_RATE);
+      return;
+    }
+    if (!this.motion.isStopped) return;
+    if (this.rig.isMovingClip() || this.rig.current === 'excited')
+      this.rig.play('idle', true, 0.4);
+    if (this.idleTime > SHIO.sitAfter && this.rig.current === 'idle') {
+      this.isSitting = true;
+      this.rig.play('sitDown', false);
+      return;
+    }
+    this.startErrand(delta);
+  }
+
+  private startErrand(delta: number): void {
+    const errands = SHIO.errands;
+    if (Number.isNaN(this.errandIn)) this.errandIn = rollRange(errands.every);
+    this.errandIn -= delta;
+    if (this.errandIn > 0) return;
+    this.errandIn = rollRange(errands.every);
+    const inyo = this.inyo;
+    const body = this.motion.body;
+    for (let i = 0; i < Shio.ERRAND_TRIES; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const reach = rollRange(errands.range);
+      const x = inyo.x + Math.sin(angle) * reach;
+      const z = inyo.z + Math.cos(angle) * reach;
+      if (
+        Math.hypot(x - body.x, z - body.z) < Shio.ERRAND_NEAR ||
+        this.motion.depth(x, z) > 0 ||
+        !this.nav.isOpen(x, z)
+      )
+        continue;
+      this.errand = {
+        x,
+        z,
+        sniffTime: rollRange(errands.sniffTime),
+        goTime: 0,
+        isThere: false,
+        isDown: false,
+      };
+      return;
+    }
+  }
+
+  private sniff(errand: Errand, delta: number): void {
+    const body = this.motion.body;
+    body.look = 0;
+    if (!errand.isThere) {
+      errand.goTime += delta;
+      if (
+        Math.hypot(errand.x - body.x, errand.z - body.z) <
+          Shio.ERRAND_REACHED ||
+        errand.goTime > Shio.ERRAND_GIVE_UP ||
+        body.stuckTime > Shio.ERRAND_STUCK
+      )
+        errand.isThere = true;
+      else {
+        this.motion.chase(errand.x, errand.z, SHIO.wanderSpeed, delta);
+        this.rig.gait('run', body.speed, delta);
+      }
+      return;
+    }
+    this.motion.brake();
+    if (!errand.isDown) {
+      if (!this.motion.isStopped) return;
+      errand.isDown = true;
+      this.rig.play('eat', true, 0.4);
+    }
+    errand.sniffTime -= delta;
+    if (errand.sniffTime > 0) return;
+    this.errand = null;
+    this.errandIn = rollRange(SHIO.errands.every);
+    this.rig.play('idle', true, 0.4);
+  }
+
+  private standUp(): boolean {
+    if (!this.isSitting) return false;
+    this.isSitting = false;
+    this.idleTime = 0;
+    this.lockTime = this.rig.play('sitUp', false, 0.15);
+    return true;
+  }
+
+  private pose(): void {
+    const body = this.motion.body;
+    const holder = this.rig.holder;
+    holder.position.set(body.x, body.y, body.z);
+    holder.rotation.y = body.yaw;
+    holder.rotation.x = body.pitch;
+  }
+}

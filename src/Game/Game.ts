@@ -32,6 +32,7 @@ import Koi from './Entities/Koi/Koi';
 import FlightBounds from './Entities/Pets/FlightBounds';
 import Mavi from './Entities/Pets/Mavi';
 import Reva from './Entities/Pets/Reva';
+import Shio from './Entities/Pets/Shio/Shio';
 import TorchSwitch from './Entities/Pets/TorchSwitch';
 import Player from './Entities/Player/Player';
 import Pronghorns from './Entities/Pronghorns/Pronghorns';
@@ -39,6 +40,7 @@ import Rabbits from './Entities/Rabbits/Rabbits';
 import WildWolves from './Entities/Wolves/WildWolves';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
+import NavGrid from './Sim/Navigation/NavGrid';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
@@ -78,6 +80,7 @@ export default class Game {
   private kiro: Kiro | null;
   private bats: Bats | null;
   private mavi: Mavi | null;
+  private shio: Shio | null;
   private reva: Reva | null;
   private torches: TorchSwitch | null;
   private loadout: Loadout | null;
@@ -130,6 +133,7 @@ export default class Game {
     this.kiro = null;
     this.bats = null;
     this.mavi = null;
+    this.shio = null;
     this.reva = null;
     this.torches = null;
     this.loadout = null;
@@ -177,6 +181,7 @@ export default class Game {
     this.wolves?.destroy();
     this.bats?.destroy();
     this.mavi?.destroy();
+    this.shio?.destroy();
     this.reva?.destroy();
     this.beachCritters?.destroy();
     this.blood?.destroy();
@@ -251,8 +256,10 @@ export default class Game {
     if (this.input.wasPressed('torch')) this.torches?.toggle();
     if (this.input.wasPressed('finish') && this.player)
       this.kiro?.tryFinish(this.player.position);
-    if (this.input.wasPressed('hunt') && this.archery?.isActive)
+    if (this.input.wasPressed('hunt') && this.archery?.isActive) {
       this.kiro?.sendHunt();
+      this.shio?.tryHunt();
+    }
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
@@ -289,6 +296,7 @@ export default class Game {
     const hour = this.world.dayNight.hour;
     this.torches?.update(hour);
     this.mavi?.update(delta, hour);
+    this.shio?.update(delta);
     this.reva?.update(delta, hour);
     this.world.update(focus, this.camera.instance, delta);
     if (this.player) {
@@ -446,11 +454,13 @@ export default class Game {
         this.bats = this.createBats(this.player, this.archery);
         this.mavi = this.createMavi(this.player, this.forage);
         this.reva = this.createReva(this.player, this.bats);
+        this.shio = this.createShio(this.player, this.koi);
         this.loadout = this.createLoadout(
           this.archery,
           this.kiro,
           this.mavi,
           this.reva,
+          this.shio,
         );
         this.glints = new PickupGlints(this.archery.effects, [
           { source: this.rabbits, radius: PICKUP_GLINT.radius },
@@ -461,7 +471,9 @@ export default class Game {
         ]);
         this.world.water?.reflection.tag(this.player.root);
         this.world.water?.waterline.attach(this.player.root);
+        this.world.water?.waterline.attach(this.shio.root);
         this.world.attachFog([
+          this.shio.root,
           ...this.rabbits.bodies,
           ...this.pronghorns.bodies,
           ...this.wolves.bodies,
@@ -487,6 +499,7 @@ export default class Game {
           bats: this.bats,
           mavi: this.mavi,
           reva: this.reva,
+          shio: this.shio,
           loadout: this.loadout,
           blood: this.blood,
         });
@@ -858,6 +871,7 @@ export default class Game {
     kiro: Kiro,
     mavi: Mavi,
     reva: Reva,
+    shio: Shio,
   ): Loadout {
     const loadout = new Loadout(
       this.save.get('loadout'),
@@ -879,6 +893,7 @@ export default class Game {
     const apply = (): void => {
       mavi.setOut(loadout.companion === 'mavi');
       reva.setOut(loadout.companion === 'reva');
+      shio.setOut(loadout.companion === 'shio');
       kiro.setOut(loadout.companion === 'kiro');
       archery.unlockedKinds.clear();
       for (const kind of loadout.arrows) archery.unlockedKinds.add(kind);
@@ -892,6 +907,23 @@ export default class Game {
     apply();
     this.torches = torches;
     return loadout;
+  }
+
+  private createShio(player: Player, koi: Koi): Shio {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Shio needs the loaded terrain');
+    return new Shio({
+      scene: this.world.scene,
+      model: this.assets.get('shioModel'),
+      heightField,
+      navGrid: new NavGrid(
+        this.assets.get('navGrid'),
+        (x, z) => heightField.getHeight(x, z),
+        true,
+      ),
+      player,
+      koi,
+    });
   }
 
   private createMavi(player: Player, forage: Forage): Mavi {
@@ -992,6 +1024,7 @@ export default class Game {
       this.bats &&
       this.mavi &&
       this.reva &&
+      this.shio &&
       this.loadout &&
       this.blood
     ) {
@@ -1012,6 +1045,7 @@ export default class Game {
         bats: this.bats,
         mavi: this.mavi,
         reva: this.reva,
+        shio: this.shio,
         loadout: this.loadout,
         blood: this.blood,
       });

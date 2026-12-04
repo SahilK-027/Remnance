@@ -43,6 +43,9 @@ export interface KoiConfig {
   readonly fleeRadius: number;
   readonly fearSpeed: number;
   readonly fearRate: number;
+  readonly predator: { readonly radius: number; readonly fearSpeed: number };
+  readonly restLift: number;
+  readonly carriedLinger: number;
   readonly swish: KoiSwishConfig;
   readonly hitRadius: number;
   readonly riseTime: number;
@@ -89,6 +92,7 @@ export interface Fish {
   escapeTime: number; // s left steering out of the shallows
   thrashTime: number; // s of death flop left
   goneTime: number; // s hidden before the respawn
+  restY: number; // m ground height a koi dropped on land lies at, NaN on water
   probeSlope: number;
   probeNormalX: number;
   probeNormalZ: number;

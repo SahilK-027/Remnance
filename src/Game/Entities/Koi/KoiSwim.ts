@@ -34,6 +34,8 @@ export default class KoiSwim {
     frame: number,
     threatX: number,
     threatZ: number,
+    threatRadius: number,
+    fearShare: number,
   ): void {
     const { params } = this;
     const { position } = fish;
@@ -45,11 +47,11 @@ export default class KoiSwim {
     const threatDistance = Math.hypot(awayX, awayZ);
     if (
       fish.escapeTime <= 0 &&
-      threatDistance < params.fleeRadius &&
+      threatDistance < threatRadius &&
       threatDistance > 0.01
     ) {
-      const closeness = 1 - threatDistance / params.fleeRadius;
-      targetFear = closeness;
+      const closeness = 1 - threatDistance / threatRadius;
+      targetFear = closeness * fearShare;
       let fleeYaw = Math.atan2(awayX, awayZ);
       const reach = params.lookAhead * KoiSwim.FLEE_REACH;
       const aheadDepth = this.depthAt(

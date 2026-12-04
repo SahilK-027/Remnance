@@ -6,6 +6,7 @@ export const KOI_STATE = {
   floating: 2, // belly-up at the surface, Inyo can collect it
   sinking: 3, // left too long, sinks and shrinks away
   gone: 4, // collected or sunk, hidden until it respawns
+  carried: 5, // in Shio's mouth, posed by him
 } as const;
 
 export const KOI = {
@@ -27,6 +28,9 @@ export const KOI = {
   fleeRadius: 8, // m from Inyo
   fearSpeed: 8, // swim speed multiplier at full fear
   fearRate: 6, // 1/s, how fast fear follows its target
+  predator: { radius: 4.5, fearSpeed: 3 }, // Shio swimming: m, swim speed multiplier at full fear, slow enough for him to run one down
+  restLift: 0.06, // m above the ground a koi dropped on land lies, times scale
+  carriedLinger: 30, // s added to a carried koi's respawn wait
   swish: { frequency: 5, amplitude: 1, speed: 5 }, // tail wave along the body
   hitRadius: 0.22, // m, times each fish's scale
   riseTime: 1.5, // s to float up and roll belly-up

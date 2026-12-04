@@ -1,4 +1,5 @@
 import { NAVIGATION } from '../../../Config/navigation';
+import { WATER } from '../../../Config/water';
 import type {
   HeightSampler,
   NavObstacles,
@@ -21,7 +22,11 @@ export default class NavGrid {
   public readonly half: number; // m, the grid covers minus half to half
   public regionMask: number;
 
-  public constructor(buffer: ArrayBuffer, sampleHeight: HeightSampler) {
+  public constructor(
+    buffer: ArrayBuffer,
+    sampleHeight: HeightSampler,
+    isSwimmer = false,
+  ) {
     const header = new Uint32Array(buffer, 0, NavGrid.HEADER_WORDS);
     const [version, size, half, count, profileCount, bucketSize, buckets] =
       Array.from(header);
@@ -53,7 +58,7 @@ export default class NavGrid {
       offset += length * 4;
       return view;
     };
-    this.costs = bytes(cells);
+    this.costs = isSwimmer ? bytes(cells).slice() : bytes(cells);
     this.regions = bytes(cells);
     this.obstacles = {
       x: floats(obstacleCount),
@@ -69,6 +74,7 @@ export default class NavGrid {
       bucketSize: bucketSize ?? 1,
       bucketsPerSide: buckets ?? 0,
     };
+    if (isSwimmer) this.openForSwimmer();
   }
 
   public cellIndex(position: number): number {
@@ -250,6 +256,31 @@ export default class NavGrid {
         this.sampleHeight(x - stepX, z - stepZ)) /
       (2 * step)
     );
+  }
+
+  private openForSwimmer(): void {
+    const { steepFrom, steepest, steepCost } = NAVIGATION.swimmer;
+    const size = this.size;
+    const half = NAVIGATION.cell * 0.5;
+    for (let row = 0; row < size; row++) {
+      const z = this.cellCentre(row);
+      for (let col = 0; col < size; col++) {
+        const index = row * size + col;
+        const x = this.cellCentre(col);
+        if (this.costs[index] || this.overlap(x, z) > 0) continue;
+        if (this.sampleHeight(x, z) < WATER.level) {
+          this.costs[index] = NAVIGATION.flatCost;
+          continue;
+        }
+        const slope =
+          Math.hypot(
+            this.sampleHeight(x + half, z) - this.sampleHeight(x - half, z),
+            this.sampleHeight(x, z + half) - this.sampleHeight(x, z - half),
+          ) / NAVIGATION.cell;
+        if (slope > steepFrom && slope <= steepest)
+          this.costs[index] = steepCost;
+      }
+    }
   }
 
   private obstacleDepth(index: number, x: number, z: number): number {

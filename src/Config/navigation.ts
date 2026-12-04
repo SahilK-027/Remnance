@@ -38,5 +38,6 @@ export const NAVIGATION = {
     boxedDanger: 0.75, // danger at which it slips round the other side
     sideCooldown: 60, // steer calls before the side may flip again
   },
+  swimmer: { steepFrom: 1.05, steepest: 2, steepCost: 250 }, // rise per run: banks a swimming companion still climbs, at the highest cost
   gradeStep: 1.2, // m each side of the point for grade sampling
 } as const;

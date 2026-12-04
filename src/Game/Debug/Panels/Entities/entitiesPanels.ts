@@ -12,6 +12,7 @@ import { addPlayerPanel } from './playerPanel';
 import { addPronghornsPanel } from './pronghornsPanel';
 import { addRabbitsPanel } from './rabbitsPanel';
 import { addRevaPanel } from './revaPanel';
+import { addShioPanel } from './shioPanel';
 import { addWolvesPanel } from './wolvesPanel';
 
 export function addEntitiesPanels(
@@ -29,6 +30,7 @@ export function addEntitiesPanels(
     bats,
     mavi,
     reva,
+    shio,
     blood,
   }: PlayerDebugTargets,
 ): void {
@@ -53,5 +55,6 @@ export function addEntitiesPanels(
   addBatsPanel(folder, bats, traveller);
   addMaviPanel(folder, mavi);
   addRevaPanel(folder, reva);
+  addShioPanel(folder, shio);
   addBloodPanel(folder, blood, player);
 }

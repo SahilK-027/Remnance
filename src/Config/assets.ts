@@ -289,6 +289,7 @@ export const ASSETS = {
   batModel: { kind: 'model', path: '/assets/models/bat/bat.glb' },
   maviModel: { kind: 'model', path: '/assets/models/pets/mavi/mavi.glb' },
   revaModel: { kind: 'model', path: '/assets/models/pets/reva/reva.glb' },
+  shioModel: { kind: 'model', path: '/assets/models/pets/shio/shio.glb' },
   torchModel: {
     kind: 'model',
     path: '/assets/models/pets/torch/torch_branch.glb',
@@ -553,6 +554,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'batPlacement',
   'maviModel',
   'revaModel',
+  'shioModel',
   'torchModel',
   'crabModel',
   'turtleModel',

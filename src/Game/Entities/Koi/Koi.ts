@@ -62,6 +62,7 @@ export default class Koi implements Huntable {
   private readonly time: THREE.IUniform<number>;
   private readonly waterLevel: number;
   private readonly heightField: KoiSetup['heightField'];
+  private readonly predator: { x: number; z: number }; // Shio swimming, NaN when he is not
   private collecting: Fish | null; // dissolving after a pickup
   private frame: number;
   private elapsed: number; // s
@@ -97,6 +98,7 @@ export default class Koi implements Huntable {
         KOI.swish.speed,
       ),
     };
+    this.predator = { x: Number.NaN, z: Number.NaN };
     this.collecting = null;
     this.frame = 0;
     this.elapsed = 0;
@@ -215,10 +217,79 @@ export default class Koi implements Huntable {
       for (const index of school.fish) {
         const fish = this.fish[index];
         if (fish?.clock.state !== KOI_STATE.alive) continue;
-        this.swim.step(fish, delta, this.elapsed, this.frame, feet.x, feet.z);
+        this.swimFrom(fish, delta, feet);
       }
     }
     this.writeFish();
+  }
+
+  public nearestLive(x: number, z: number, radius: number): number {
+    let best = -1;
+    let bestDistance = radius * radius;
+    for (const school of this.schools) {
+      if (!school.isActive) continue;
+      for (const index of school.fish) {
+        const fish = this.fish[index];
+        if (fish?.clock.state !== KOI_STATE.alive) continue;
+        const distance =
+          (fish.position.x - x) ** 2 + (fish.position.z - z) ** 2;
+        if (distance >= bestDistance) continue;
+        bestDistance = distance;
+        best = index;
+      }
+    }
+    return best;
+  }
+
+  public livePosition(index: number, out: THREE.Vector3): boolean {
+    const fish = this.fish[index];
+    if (fish?.clock.state !== KOI_STATE.alive) return false;
+    out.copy(fish.position);
+    return true;
+  }
+
+  public isCollectable(index: number): boolean {
+    return this.fish[index]?.clock.state === KOI_STATE.floating;
+  }
+
+  public setPredator(x: number, z: number): void {
+    this.predator.x = x;
+    this.predator.z = z;
+  }
+
+  public grabFish(index: number): boolean {
+    const fish = this.fish[index];
+    if (fish?.clock.state !== KOI_STATE.alive) return false;
+    enterState(fish.clock, KOI_STATE.carried);
+    fish.roll = 0;
+    fish.fade = 1;
+    fish.fear = 0;
+    fish.escapeTime = 0;
+    fish.thrashTime = 0;
+    this.extendCooldown(fish, KOI.floatTime + KOI.sinkTime + KOI.carriedLinger);
+    return true;
+  }
+
+  public setCarriedPose(
+    index: number,
+    position: THREE.Vector3,
+    yaw: number,
+    roll: number,
+  ): void {
+    const fish = this.fish[index];
+    if (fish?.clock.state !== KOI_STATE.carried) return;
+    fish.position.copy(position);
+    fish.yaw = yaw;
+    fish.roll = roll;
+  }
+
+  public dropFish(index: number, groundY: number): void {
+    const fish = this.fish[index];
+    if (fish?.clock.state !== KOI_STATE.carried) return;
+    fish.restY = groundY;
+    fish.thrashTime = KOI.thrashTime * 0.5;
+    enterState(fish.clock, KOI_STATE.floating);
+    this.extendCooldown(fish, KOI.floatTime + KOI.sinkTime);
   }
 
   public raycast(
@@ -300,12 +371,19 @@ export default class Koi implements Huntable {
         enterState(clock, KOI_STATE.floating);
         return;
       }
+      case KOI_STATE.carried:
+        return;
       case KOI_STATE.floating: {
-        fish.roll = Math.PI + this.thrashRoll(fish, delta);
-        position.y =
-          floatY +
-          Math.sin(this.elapsed * KOI.floatBob.rate + fish.index) *
-            KOI.floatBob.height;
+        if (Number.isNaN(fish.restY)) {
+          fish.roll = Math.PI + this.thrashRoll(fish, delta);
+          position.y =
+            floatY +
+            Math.sin(this.elapsed * KOI.floatBob.rate + fish.index) *
+              KOI.floatBob.height;
+        } else {
+          fish.roll = Math.PI / 2 + this.thrashRoll(fish, delta) * 0.4;
+          position.y = fish.restY + KOI.restLift * fish.scale;
+        }
         if (clock.elapsed >= KOI.floatTime && fish !== this.collecting) {
           enterState(clock, KOI_STATE.sinking);
         }
@@ -313,7 +391,8 @@ export default class Koi implements Huntable {
       }
       case KOI_STATE.sinking: {
         const sunk = Math.min(1, clock.elapsed / KOI.sinkTime);
-        position.y = THREE.MathUtils.lerp(floatY, swimY, sunk);
+        if (Number.isNaN(fish.restY))
+          position.y = THREE.MathUtils.lerp(floatY, swimY, sunk);
         fish.fade = 1 - sunk;
         if (sunk >= 1) this.respawn(fish);
         return;
@@ -323,6 +402,36 @@ export default class Koi implements Huntable {
         return;
       }
     }
+  }
+
+  private swimFrom(fish: Fish, delta: number, feet: THREE.Vector3): void {
+    const { params, predator } = this;
+    const position = fish.position;
+    const isInyoNear =
+      Math.hypot(position.x - feet.x, position.z - feet.z) < params.fleeRadius;
+    if (isInyoNear || Number.isNaN(predator.x)) {
+      this.swim.step(
+        fish,
+        delta,
+        this.elapsed,
+        this.frame,
+        feet.x,
+        feet.z,
+        params.fleeRadius,
+        1,
+      );
+      return;
+    }
+    this.swim.step(
+      fish,
+      delta,
+      this.elapsed,
+      this.frame,
+      predator.x,
+      predator.z,
+      KOI.predator.radius,
+      (KOI.predator.fearSpeed - 1) / (params.fearSpeed - 1),
+    );
   }
 
   private thrashRoll(fish: Fish, delta: number): number {
@@ -349,6 +458,7 @@ export default class Koi implements Huntable {
     fish.escapeTime = 0;
     fish.thrashTime = 0;
     fish.goneTime = 0;
+    fish.restY = Number.NaN;
     enterState(fish.clock, KOI_STATE.alive);
     this.cooldownUntil.delete(fish.index);
   }
@@ -446,6 +556,7 @@ export default class Koi implements Huntable {
         escapeTime: 0,
         thrashTime: 0,
         goneTime: 0,
+        restY: Number.NaN,
         probeSlope: 0,
         probeNormalX: 0,
         probeNormalZ: 1,
@@ -488,7 +599,8 @@ export default class Koi implements Huntable {
   }
 
   private static swishOf(fish: Fish): number {
-    if (fish.thrashTime > 0) return KOI.thrash.swish;
+    if (fish.thrashTime > 0 || fish.clock.state === KOI_STATE.carried)
+      return KOI.thrash.swish;
     return fish.clock.state === KOI_STATE.alive ? 1 : 0;
   }
 

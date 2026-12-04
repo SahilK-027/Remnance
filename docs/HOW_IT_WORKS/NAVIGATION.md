@@ -20,6 +20,8 @@ The region byte carries two flags over the region id (`0x3f`): a beach bit (`0x8
 
 The file also holds every obstacle's exact footprint: centre, scale, yaw and 16 radii, one per sector, from the model's vertices below body height. A spatial hash with 5 m buckets finds them. `overlap` returns how deep a body of radius 0.32 m sits inside the nearest footprint, and `canStep` allows a step onto a walkable cell that does not push deeper in, so an agent that starts inside a shape can still back out. A step into a diagonal cell needs both side cells walkable, the same rule as the path search, so no agent slips through a corner into a pocket the search cannot leave. `islandSize` gives the count of the 4-connected walkable patch under a point for the current region mask; the labels for a mask are flood filled once, on first use, and `nearestWalkable` can skip patches under a given size. A wolf's blocked step tries the x and z parts alone, then the step turned 0.35 and 0.7 rad either way, so it slides along a rock's rim instead of halting against it.
 
+A grid built with `isSwimmer` (Shio's own copy) also opens, wherever no obstacle footprint lies, every cell whose centre is under the water level, at flat cost, and every dry cell blocked only for being steep, up to 2 rise per run, at the highest cost 250. A swimming companion then paths across rivers and ponds and up the banks Inyo climbs, while trunks and rocks stay blocked and paths still prefer gentle ground.
+
 `nearestWalkable` searches square rings out to 6 m for the closest open cell. `grade` is the rise per metre along a heading, from the height field 1.2 m each side.
 
 ## 2. Paths

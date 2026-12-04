@@ -44,6 +44,9 @@ The tail wave runs in the vertex shader: vertices behind the middle sway sideway
 | floating | Belly-up on the water with a small bob, for 120 s; Inyo can collect it |
 | sinking  | 2.5 s sinking and shrinking away                                       |
 | gone     | Collected or sunk, hidden; a collected fish waits 120 s                |
+| carried  | In Shio's mouth, posed by him each frame, tail swishing hard           |
+
+Shio takes a living fish with `grabFish` and puts it down with `dropFish`. Dropped on water it floats belly-up like a shot fish; dropped on land (`restY`) it lies on its side 0.06 m times its scale above the ground and fades in place when it sinks. While Shio swims, `setPredator` makes him a second threat: a fish beyond Inyo's 8 m flee radius flees him inside 4.5 m, at up to 3 times its swim speed, so he can still run one down.
 
 A gone or sunk fish comes back swimming at its home. The first 2.5 s after the hit the fish flops: a fast roll that fades out, with the tail swishing hard; then the tail freezes. Dead fish keep their timers even while their school is far away.
 

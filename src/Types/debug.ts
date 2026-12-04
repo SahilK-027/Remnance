@@ -17,6 +17,7 @@ import type Kiro from '../Game/Entities/Kiro/Kiro';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type Mavi from '../Game/Entities/Pets/Mavi';
 import type Reva from '../Game/Entities/Pets/Reva';
+import type Shio from '../Game/Entities/Pets/Shio/Shio';
 import type Player from '../Game/Entities/Player/Player';
 import type Pronghorns from '../Game/Entities/Pronghorns/Pronghorns';
 import type Rabbits from '../Game/Entities/Rabbits/Rabbits';
@@ -65,6 +66,7 @@ export interface PlayerDebugTargets {
   bats: Bats;
   mavi: Mavi;
   reva: Reva;
+  shio: Shio;
   loadout: Loadout;
   blood: Blood;
 }
