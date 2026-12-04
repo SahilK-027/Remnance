@@ -5,10 +5,13 @@ import haloVertex from '../../../Shaders/Forage/halo.vert';
 import motesFragment from '../../../Shaders/Forage/motes.frag';
 import motesVertex from '../../../Shaders/Forage/motes.vert';
 import type { ForageSave, GoldcapLand } from '../../../Types/forage';
+import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
+import { extendShader } from '../../Utils/shaderPatch';
 import { useVertexRoughness } from './vertexRoughness';
 
 export default class Goldcap {
   private static readonly FIELDS = { land: 0, x: 1, y: 2, z: 3, yaw: 4 };
+  private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the cap
 
   private readonly lands: GoldcapLand[];
   private readonly day: () => number;
@@ -17,6 +20,7 @@ export default class Goldcap {
   private readonly haloPoint: THREE.Vector3;
   private readonly material: THREE.MeshStandardMaterial;
   private readonly time: THREE.IUniform<number>;
+  private readonly dissolve: PickupDissolve;
   private shownLand: number; // -1 while none is drawn
   private elapsed: number; // s
 
@@ -40,7 +44,8 @@ export default class Goldcap {
     this.time = { value: 0 };
     this.shownLand = -1;
     this.elapsed = 0;
-    this.material = Goldcap.createMaterial();
+    this.dissolve = new PickupDissolve();
+    this.material = Goldcap.createMaterial(this.dissolve);
     this.mesh = new THREE.Mesh(geometry, this.material);
     this.motes = this.createMotes();
     this.halo = this.createHalo();
@@ -94,7 +99,7 @@ export default class Goldcap {
     if (!entry) return -1;
     entry.step++;
     entry.readyDay = this.day() + FORAGE.goldcap.respawnDays;
-    this.hide();
+    this.startDissolve();
     return land;
   }
 
@@ -113,6 +118,10 @@ export default class Goldcap {
     const { glow, pulse, pulseRate } = FORAGE.goldcap;
     this.material.emissiveIntensity =
       glow * (1 + pulse * Math.sin(this.elapsed * pulseRate));
+    if (this.dissolve.isActive) {
+      if (this.dissolve.update(delta)) this.hide();
+      return;
+    }
     const land = this.nearestReady(feet);
     if (land === this.shownLand) return;
     if (land < 0) {
@@ -166,7 +175,9 @@ export default class Goldcap {
     return lands;
   }
 
-  private static createMaterial(): THREE.MeshStandardMaterial {
+  private static createMaterial(
+    dissolve: PickupDissolve,
+  ): THREE.MeshStandardMaterial {
     const { glow, glowColor, metalness } = FORAGE.goldcap;
     const material = new THREE.MeshStandardMaterial({
       name: 'goldcap',
@@ -177,6 +188,9 @@ export default class Goldcap {
       emissiveIntensity: glow,
     });
     useVertexRoughness(material);
+    extendShader(material, 'pickupDissolve', (shader) => {
+      dissolve.patch(shader);
+    });
     return material;
   }
 
@@ -268,8 +282,25 @@ export default class Goldcap {
     return best;
   }
 
+  private startDissolve(): void {
+    const geometry = this.mesh.geometry;
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    const scale = FORAGE.scale.goldcap;
+    const base = this.group.position.y;
+    this.motes.visible = false;
+    this.halo.visible = false;
+    this.dissolve.start(
+      base + (box?.min.y ?? 0) * scale - Goldcap.DISSOLVE_MARGIN,
+      base + (box?.max.y ?? 1) * scale + Goldcap.DISSOLVE_MARGIN,
+    );
+  }
+
   private hide(): void {
+    this.dissolve.stop();
     this.group.visible = false;
+    this.motes.visible = true;
+    this.halo.visible = true;
     this.shownLand = -1;
   }
 }

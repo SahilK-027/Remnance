@@ -11,6 +11,8 @@ import type {
 } from '../../../Types/forage';
 import EventEmitter from '../../Core/EventEmitter';
 import { raySphere } from '../../Systems/Archery/raySphere';
+import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
+import { extendShader } from '../../Utils/shaderPatch';
 import PointGrid from '../../World/Placement/PointGrid';
 import Goldcap from './Goldcap';
 import { useVertexRoughness } from './vertexRoughness';
@@ -45,6 +47,7 @@ export default class Forage implements Huntable {
   };
   private static readonly SAVE_PREFIX = 'forage:';
   private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
+  private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the item
 
   private readonly spots: ForageSpot[];
   private readonly grid: PointGrid;
@@ -58,6 +61,9 @@ export default class Forage implements Huntable {
   private readonly euler: THREE.Euler;
   private readonly size: THREE.Vector3;
   private readonly centre: THREE.Vector3;
+  private readonly bounds: THREE.Box3;
+  private readonly dissolve: PickupDissolve;
+  private dissolving: number; // spot being picked up, -1 while none
   private scanTime: number; // s to the next streaming pass
 
   public readonly hitEffect = 'none';
@@ -76,7 +82,10 @@ export default class Forage implements Huntable {
     ] = setup.placement.types;
     const { fieldCount } = setup.placement;
     const geometries = Forage.collectGeometries(setup.model);
-    this.material = Forage.createMaterial();
+    this.dissolve = new PickupDissolve();
+    this.dissolving = -1;
+    this.bounds = new THREE.Box3();
+    this.material = Forage.createMaterial(this.dissolve);
     this.mesh = Forage.createMesh(geometries, this.material);
     const ids = Forage.addGeometries(this.mesh, geometries);
     this.spots = [
@@ -158,8 +167,9 @@ export default class Forage implements Huntable {
     const index = this.nearestPickable(feet);
     const spot = this.spots[index];
     if (!spot) return false;
+    if (this.dissolving >= 0) this.hide(this.dissolving);
     spot.state = FORAGE_STATE.gone;
-    this.hide(index);
+    this.startDissolve(index, spot);
     this.cooldownUntil.set(
       index,
       Date.now() + FORAGE.respawn[spot.item] * 1000,
@@ -209,6 +219,7 @@ export default class Forage implements Huntable {
 
   public update(delta: number, feet: THREE.Vector3): void {
     for (const index of this.falling) this.fall(index, delta);
+    if (this.dissolve.update(delta)) this.hide(this.dissolving);
     this.goldcap.update(delta, feet);
     if ((this.scanTime -= delta) > 0) return;
     this.scanTime = FORAGE.scanEvery;
@@ -276,7 +287,9 @@ export default class Forage implements Huntable {
     return geometries;
   }
 
-  private static createMaterial(): THREE.MeshStandardMaterial {
+  private static createMaterial(
+    dissolve: PickupDissolve,
+  ): THREE.MeshStandardMaterial {
     const material = new THREE.MeshStandardMaterial({
       name: 'forage',
       vertexColors: true,
@@ -284,6 +297,9 @@ export default class Forage implements Huntable {
       metalness: 0,
     });
     useVertexRoughness(material);
+    extendShader(material, 'pickupDissolve', (shader) => {
+      dissolve.patch(shader);
+    });
     return material;
   }
 
@@ -570,10 +586,31 @@ export default class Forage implements Huntable {
   private hide(index: number): void {
     const spot = this.spots[index];
     if (!spot || spot.instance < 0) return;
+    if (index === this.dissolving) {
+      this.dissolve.stop();
+      this.dissolve.instance = -1;
+      this.dissolving = -1;
+    }
     this.mesh.deleteInstance(spot.instance);
     spot.instance = -1;
     this.drawn.delete(index);
     this.falling.delete(index);
+  }
+
+  private startDissolve(index: number, spot: ForageSpot): void {
+    if (spot.instance < 0) return;
+    this.mesh.getBoundingBoxAt(
+      spot.isNear ? spot.geometry : spot.farGeometry,
+      this.bounds,
+    );
+    this.bounds.getSize(this.size);
+    const reach =
+      Math.max(this.size.x, this.size.y, this.size.z) * spot.scale +
+      Forage.DISSOLVE_MARGIN;
+    const base = spot.y + FORAGE.lift[spot.item];
+    this.dissolving = index;
+    this.dissolve.instance = spot.instance;
+    this.dissolve.start(base - reach, base + reach);
   }
 
   private fall(index: number, delta: number): void {
