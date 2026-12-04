@@ -201,7 +201,6 @@ export interface FallingLeavesConfig {
   readonly dwellVar: number;
   readonly firstDwell: number; // s, staggers the first fall
   readonly renderOrder: number;
-  readonly referenceKeyIntensity: number;
   readonly needleRamps: Readonly<Record<Season, readonly number[]>>;
   readonly burstCount: readonly [number, number];
   readonly burstPool: number;

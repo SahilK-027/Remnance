@@ -2,9 +2,11 @@ import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import type { ForageSave } from '../../Types/forage';
 import type { KiroSave } from '../../Types/kiro';
 import type { LoadoutSave } from '../../Types/loadout';
+import type { RegionsSave } from '../../Types/regions';
 import type {
   BoatSave,
   HuntsSave,
+  PlayerSave,
   SaveData,
   SaveFile,
   SaveSection,
@@ -100,6 +102,8 @@ export default class Save {
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
       loadout: Save.validLoadout(data.loadout) ? data.loadout : null,
+      regions: Save.validRegions(data.regions) ? data.regions : null,
+      player: Save.validPlayer(data.player) ? data.player : null,
       pets: {
         isTorchOn:
           typeof data.pets?.isTorchOn === 'boolean'
@@ -116,6 +120,39 @@ export default class Save {
       if (Number.isFinite(until) && until > now) valid[key] = until;
     }
     return valid;
+  }
+
+  private static validPlayer(
+    player: PlayerSave | null | undefined,
+  ): player is PlayerSave {
+    if (!player) return false;
+    const camera = player.camera;
+    const cameraOk =
+      camera === null ||
+      (Number.isFinite(camera.azimuth) &&
+        Number.isFinite(camera.polar) &&
+        Number.isFinite(camera.distance));
+    return (
+      Number.isFinite(player.x) &&
+      Number.isFinite(player.y) &&
+      Number.isFinite(player.z) &&
+      Number.isFinite(player.yaw) &&
+      Number.isFinite(player.hearts) &&
+      Number.isFinite(player.gold) &&
+      cameraOk
+    );
+  }
+
+  private static validRegions(
+    regions: RegionsSave | null | undefined,
+  ): regions is RegionsSave {
+    return (
+      !!regions &&
+      Number.isInteger(regions.seed) &&
+      Array.isArray(regions.sequence) &&
+      Number.isInteger(regions.unlockedCount) &&
+      typeof regions.finished === 'boolean'
+    );
   }
 
   private static validLoadout(

@@ -16,4 +16,6 @@ export const SAVE_DEFAULTS = {
   forage: null,
   pets: { isTorchOn: true },
   loadout: null,
+  regions: null,
+  player: null,
 } as const satisfies SaveData;

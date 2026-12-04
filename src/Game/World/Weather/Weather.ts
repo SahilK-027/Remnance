@@ -199,7 +199,7 @@ export default class Weather {
     this.lightning.update(focus, player.root.rotation.y, delta);
     this.updateRainbow(frame, previousHour, deltaHours, player.root.rotation.y);
     this.updateSnow(frame, deltaHours);
-    this.leaves.update(focus, preset, wind, delta);
+    this.leaves.update(focus, wind, delta);
     this.windLines.setWeather(this.rain.intensity, this.snowfall.intensity);
   }
 

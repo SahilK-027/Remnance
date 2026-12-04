@@ -83,7 +83,7 @@ export default class Arrows {
   private time: number; // s, drives the trail noise
 
   public readonly events: EventEmitter<
-    Pick<ArcheryEvents, 'impact' | 'bled' | 'brushed'>
+    Pick<ArcheryEvents, 'impact' | 'deflected' | 'bled' | 'brushed'>
   >;
 
   public constructor(setup: ArrowsSetup) {
@@ -425,6 +425,9 @@ export default class Arrows {
       );
     }
     if (deflected) {
+      if (collider !== null) {
+        this.events.emit('deflected', { point: this.hitPoint, collider });
+      }
       this.deflect(arrow);
       return;
     }

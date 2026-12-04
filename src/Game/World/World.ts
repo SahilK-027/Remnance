@@ -19,6 +19,7 @@ import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
 import NavGrid from '../Sim/Navigation/NavGrid';
+import Regions from '../Sim/Regions/Regions';
 import Bushes from './Bushes/Bushes';
 import { parsePackedLeaves } from './Bushes/packedLeaves';
 import Flowers from './Flowers/Flowers';
@@ -31,6 +32,7 @@ import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import Mountains from './Mountains/Mountains';
 import { parsePlacement } from './Placement/parsePlacement';
+import RegionBorders from './Regions/RegionBorders';
 import Rocks from './Rocks/Rocks';
 import Aurora from './Seasons/Aurora';
 import BloodMoon from './Seasons/BloodMoon';
@@ -96,6 +98,8 @@ export default class World {
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
   public navGrid: NavGrid | null;
+  public regions: Regions | null;
+  public borders: RegionBorders | null;
   public water: Water | null;
   public weather: Weather | null;
 
@@ -138,6 +142,8 @@ export default class World {
     this.forestCover = null;
     this.heightField = null;
     this.navGrid = null;
+    this.regions = null;
+    this.borders = null;
     this.water = null;
     this.weather = null;
     this.savedRainbows = null;
@@ -159,6 +165,7 @@ export default class World {
     this.navGrid = new NavGrid(assets.get('navGrid'), (x, z) =>
       heightField.getHeight(x, z),
     );
+    this.regions = new Regions(assets.get('regions'));
     this.forestCover = new ForestCover(assets.get('forestCover'));
     this.fog.setForestCover(this.forestCover.texture);
     this.lighting.setEnvironment(assets.get('environmentMap'));
@@ -460,11 +467,32 @@ export default class World {
     for (const root of detached) this.fog.attach(root);
   }
 
+  public addBorders(
+    assets: Assets,
+    physics: Physics,
+    openPairs: ReadonlySet<string>,
+  ): RegionBorders {
+    const { regions, heightField } = this;
+    if (!regions || !heightField) {
+      throw new Error('Region borders need the loaded regions');
+    }
+    this.borders = new RegionBorders({
+      scene: this.scene,
+      regions,
+      heightField,
+      physics,
+      fenceModel: assets.get('fenceModel'),
+      openPairs,
+    });
+    return this.borders;
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
   ): void {
+    this.borders?.update(focus, delta);
     this.updateAtmosphere(focus, camera, delta);
     this.terrain?.update(focus);
     this.terrainMaterial?.update(delta);
@@ -528,6 +556,7 @@ export default class World {
     this.terrainMaterial?.destroy();
     this.water?.destroy();
     this.rocks?.destroy();
+    this.borders?.destroy();
     this.mountains?.destroy();
     this.bushes?.destroy();
     this.flowers?.destroy();

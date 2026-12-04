@@ -151,6 +151,7 @@ export default class Pronghorns
     this.behaviour = new PronghornBehaviour(
       setup.heightField,
       setup.navGrid,
+      setup.regions,
       this.clips,
     );
     const fallback = new THREE.Vector3(0, this.rig.height * 0.6, 0);

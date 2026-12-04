@@ -79,6 +79,7 @@ export default class WaterReflection {
 
   public tag(object: THREE.Object3D): void {
     object.traverse((child) => {
+      if (child.layers.isEnabled(LAYERS.ripple)) return;
       child.layers.enable(LAYERS.reflection);
     });
   }

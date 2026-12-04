@@ -197,6 +197,7 @@ export interface ArcheryEvents {
   fired: ArrowKind;
   kindChanged: ArrowKind;
   impact: THREE.Vector3;
+  deflected: { readonly point: THREE.Vector3; readonly collider: number };
   bled: BloodHit;
   brushed: THREE.Vector3; // an arrow flew through a tree crown here
 }

@@ -79,6 +79,9 @@ export default class Player {
     input,
     model,
     spawn,
+    spawnYaw,
+    spawnSwimming,
+    vitals,
   }: PlayerSetup) {
     this.scene = scene;
     this.physics = physics;
@@ -91,6 +94,8 @@ export default class Player {
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth();
+    if (vitals) this.health.load(vitals.hearts, vitals.gold);
+    this.swim.isSwimming = spawnSwimming;
     this.knockback = new PlayerKnockback();
     this.hurtFlash = new PlayerHurtFlash(this.root);
     this.colliderView = new PlayerColliderView(scene);
@@ -116,8 +121,9 @@ export default class Player {
     this.body = this.createBody(spawn);
     this.centre = new THREE.Vector3();
     this.velocity = { x: 0, y: 0, z: 0 };
-    this.yaw = 0;
-    this.previousYaw = 0;
+    this.yaw = spawnYaw;
+    this.previousYaw = spawnYaw;
+    this.root.rotation.y = spawnYaw;
     this.inputX = 0;
     this.inputZ = 0;
     this.archeryParams = null;
@@ -144,6 +150,14 @@ export default class Player {
 
   public get hearts(): number {
     return this.health.value;
+  }
+
+  public get vitals(): { hearts: number; gold: number } {
+    const { isDowned, value, gold } = this.health;
+    return {
+      hearts: isDowned || value <= 0 ? PLAYER.health.max : value,
+      gold,
+    };
   }
 
   public get staminaFraction(): number {

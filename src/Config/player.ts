@@ -1,6 +1,26 @@
 import type { PlayerConfig } from '../Types/player';
 
 export const PLAYER = {
+  spawn: {
+    freshAboveWater: 2, // m a fresh start stands over the water level
+    aboveWater: 1.2, // m any other spawn stands over the water level
+    lowland: 0.45, // share of the terrain max height a fresh start stays under
+    dryRings: [5, 10], // m, rings round a fresh start with no water on them
+    ringDirections: 8,
+    ringAboveWater: 0.8, // m a ring sample stands over the water level
+    neighbourStep: 3, // m to the four neighbour samples
+    neighbourAboveWater: 0.6, // m
+    maxRise: 0.8, // m a neighbour may differ in height
+    nearTree: 70, // forest cover tree-proximity byte a spawn stays under
+    deepForest: 30, // forest cover deep-forest byte a spawn stays under
+    searchStep: 3, // m between rings of the spiral
+    searchRings: 60,
+    edgeMargin: 10, // m from the map edge
+    safeMaxY: 500, // m, a saved spot above this is a stranded shrine hall position
+    safeMinY: -0.5, // m, a saved spot below this fell through the terrain
+    snapBelow: 0.5, // m, a saved spot this far under the ground snaps onto it
+    snapAbove: 10, // m, a saved spot this far over the ground snaps onto it
+  },
   radius: 0.27, // m
   height: 1.5, // m
   walkSpeed: 4, // m/s

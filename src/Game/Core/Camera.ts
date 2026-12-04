@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARCHERY } from '../../Config/archery';
 import { CAMERA } from '../../Config/camera';
+import type { CameraSave } from '../../Types/save';
 import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
 import type Pointer from './Pointer';
@@ -66,6 +67,26 @@ export default class Camera {
   public get pitch(): number {
     const direction = this.instance.getWorldDirection(this.viewDirection);
     return Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1));
+  }
+
+  public get orientation(): CameraSave {
+    const { theta, phi, radius } = this.offset;
+    return { azimuth: theta, polar: phi, distance: radius };
+  }
+
+  public restore(orientation: CameraSave): void {
+    const { minPolar, maxPolar, minDistance, maxDistance } = CAMERA;
+    this.offset.set(
+      THREE.MathUtils.clamp(orientation.distance, minDistance, maxDistance),
+      THREE.MathUtils.clamp(orientation.polar, minPolar, maxPolar),
+      orientation.azimuth,
+    );
+    this.pendingAzimuth = 0;
+    this.pendingPolar = 0;
+  }
+
+  public snap(): void {
+    this.hasTarget = false;
   }
 
   public setAiming(aiming: boolean): void {

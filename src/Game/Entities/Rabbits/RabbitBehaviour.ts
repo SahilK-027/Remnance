@@ -6,6 +6,7 @@ import type { Rabbit, RabbitsConfig } from '../../../Types/rabbits';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import { capTurn } from '../../Sim/Movement/turning';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
+import type Regions from '../../Sim/Regions/Regions';
 import { shortestAngle } from '../../Utils/angle';
 import { rollRange } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
@@ -13,7 +14,6 @@ import type HeightField from '../../World/Terrain/HeightField';
 export default class RabbitBehaviour {
   private static readonly FULL_TURN = Math.PI * 2;
   private static readonly SLOPE_STEP = 1; // m each side of a slope sample
-  private static readonly BORDER_SAMPLES = 8; // points round a spot that must share its region
   private static readonly WANDER_TRIES = 6;
   private static readonly WANDER_RETRY = 2; // s before a rabbit with no open spot tries again
   private static readonly SAFE_SPOT = 1.6; // times the fear radius a wander spot keeps from Inyo
@@ -42,12 +42,18 @@ export default class RabbitBehaviour {
 
   private readonly heightField: HeightField;
   private readonly navGrid: NavGrid;
+  private readonly regions: Regions;
   private readonly config: RabbitsConfig;
   private readonly landRadius: number; // m from the island centre a rabbit stays inside
 
-  public constructor(heightField: HeightField, navGrid: NavGrid) {
+  public constructor(
+    heightField: HeightField,
+    navGrid: NavGrid,
+    regions: Regions,
+  ) {
     this.heightField = heightField;
     this.navGrid = navGrid;
+    this.regions = regions;
     this.config = RABBITS;
     this.landRadius =
       TERRAIN.islandRadius - TERRAIN.beachWidth - RABBITS.coastMargin;
@@ -183,14 +189,7 @@ export default class RabbitBehaviour {
     }
     if (this.slope(x, z) > config.maxSlope) return false;
     if (this.navGrid.regionAt(x, z) !== region) return false;
-    const count = RabbitBehaviour.BORDER_SAMPLES;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * RabbitBehaviour.FULL_TURN;
-      const sampleX = x + Math.cos(angle) * config.borderMargin;
-      const sampleZ = z + Math.sin(angle) * config.borderMargin;
-      if (this.navGrid.regionAt(sampleX, sampleZ) !== region) return false;
-    }
-    return true;
+    return this.regions.borderDistance(x, z) > config.borderMargin;
   }
 
   public startGrazing(rabbit: Rabbit, time: number): void {

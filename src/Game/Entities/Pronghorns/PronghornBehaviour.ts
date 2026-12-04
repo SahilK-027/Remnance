@@ -16,6 +16,7 @@ import type {
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import { smoothHeading, turnToward } from '../../Sim/Movement/turning';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
+import type Regions from '../../Sim/Regions/Regions';
 import { shortestAngle } from '../../Utils/angle';
 import { rollRange } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
@@ -28,7 +29,6 @@ export default class PronghornBehaviour {
   private static readonly QUARTER_TURN = Math.PI / 2; // rad the turn clips swing
   private static readonly MIN_PIVOT_SHARE = 0.6; // of the turn clip a short standing turn still takes
   private static readonly SLOPE_STEP = 1; // m each side of a slope sample
-  private static readonly BORDER_SAMPLES = 4; // points round a spot that must share its region
   private static readonly SPOT_TRIES = 6;
   private static readonly FLEE_CHECKS = [0.25, 0.5, 0.75, 1]; // shares of the way tested for open ground
   private static readonly FLEE_JITTER = 0.2; // rad
@@ -57,16 +57,19 @@ export default class PronghornBehaviour {
 
   private readonly heightField: HeightField;
   private readonly navGrid: NavGrid;
+  private readonly regions: Regions;
   private readonly clips: PronghornClips;
   private readonly landRadius: number; // m from the island centre a pronghorn stays inside
 
   public constructor(
     heightField: HeightField,
     navGrid: NavGrid,
+    regions: Regions,
     clips: PronghornClips,
   ) {
     this.heightField = heightField;
     this.navGrid = navGrid;
+    this.regions = regions;
     this.clips = clips;
     this.landRadius =
       TERRAIN.islandRadius - TERRAIN.beachWidth - PRONGHORNS.coastMargin;
@@ -623,16 +626,8 @@ export default class PronghornBehaviour {
     region: number,
     margin: number,
   ): boolean {
-    const { navGrid } = this;
-    if (navGrid.regionAt(x, z) !== region) return false;
-    const count = PronghornBehaviour.BORDER_SAMPLES;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * PronghornBehaviour.FULL_TURN;
-      const sampleX = x + Math.cos(angle) * margin;
-      const sampleZ = z + Math.sin(angle) * margin;
-      if (navGrid.regionAt(sampleX, sampleZ) !== region) return false;
-    }
-    return true;
+    if (this.navGrid.regionAt(x, z) !== region) return false;
+    return this.regions.borderDistance(x, z) > margin;
   }
 
   private static middle(

@@ -59,7 +59,35 @@ export interface StaminaUse {
   treading: boolean;
 }
 
+export interface SpawnConfig {
+  readonly freshAboveWater: number;
+  readonly aboveWater: number;
+  readonly lowland: number;
+  readonly dryRings: readonly number[];
+  readonly ringDirections: number;
+  readonly ringAboveWater: number;
+  readonly neighbourStep: number;
+  readonly neighbourAboveWater: number;
+  readonly maxRise: number;
+  readonly nearTree: number;
+  readonly deepForest: number;
+  readonly searchStep: number;
+  readonly searchRings: number;
+  readonly edgeMargin: number;
+  readonly safeMaxY: number;
+  readonly safeMinY: number;
+  readonly snapBelow: number;
+  readonly snapAbove: number;
+}
+
+export interface SpawnGround {
+  readonly height: (x: number, z: number) => number;
+  readonly isOpen: (x: number, z: number) => boolean; // clear of trunks and deep forest
+  readonly isUnlocked: (x: number, z: number) => boolean;
+}
+
 export interface PlayerConfig {
+  readonly spawn: SpawnConfig;
   readonly radius: number;
   readonly height: number;
   readonly walkSpeed: number;
@@ -100,6 +128,9 @@ export interface PlayerSetup {
   readonly input: Input;
   readonly model: GLTF;
   readonly spawn: THREE.Vector3;
+  readonly spawnYaw: number; // rad, 0 faces +z
+  readonly spawnSwimming: boolean; // saved mid-swim, floats from the first step
+  readonly vitals: { readonly hearts: number; readonly gold: number } | null;
 }
 
 export interface PlayerAnimationEvents {

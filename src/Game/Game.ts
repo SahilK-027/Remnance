@@ -34,7 +34,9 @@ import Mavi from './Entities/Pets/Mavi';
 import Reva from './Entities/Pets/Reva';
 import Shio from './Entities/Pets/Shio/Shio';
 import TorchSwitch from './Entities/Pets/TorchSwitch';
+import { findSafeSpawn } from './Entities/Player/findSafeSpawn';
 import Player from './Entities/Player/Player';
+import PlayerSwim from './Entities/Player/PlayerSwim';
 import Pronghorns from './Entities/Pronghorns/Pronghorns';
 import Rabbits from './Entities/Rabbits/Rabbits';
 import WildWolves from './Entities/Wolves/WildWolves';
@@ -46,6 +48,7 @@ import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
 import Loadout from './Systems/Loadout/Loadout';
 import PickupGlints from './Systems/Pickups/PickupGlints';
+import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
@@ -84,6 +87,7 @@ export default class Game {
   private reva: Reva | null;
   private torches: TorchSwitch | null;
   private loadout: Loadout | null;
+  private regionUnlock: RegionUnlock | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
   private glints: PickupGlints | null;
@@ -137,6 +141,7 @@ export default class Game {
     this.reva = null;
     this.torches = null;
     this.loadout = null;
+    this.regionUnlock = null;
     this.beachCritters = null;
     this.glints = null;
     this.lastRustle = new THREE.Vector3();
@@ -376,11 +381,39 @@ export default class Game {
     this.handToSave();
   }
 
+  private savePlayer(): void {
+    const player = this.player;
+    if (!player) return;
+    const { safeMinY, safeMaxY } = PLAYER.spawn;
+    const position = this.boat?.isRiding
+      ? this.boat.disembarkPosition()
+      : player.position;
+    if (
+      !Number.isFinite(position.x) ||
+      position.y < safeMinY ||
+      position.y > safeMaxY
+    ) {
+      return;
+    }
+    this.save.set('player', {
+      x: position.x,
+      y: position.y,
+      z: position.z,
+      yaw: player.facing,
+      ...player.vitals,
+      camera: this.camera.orientation,
+    });
+  }
+
   private handToSave(): void {
     this.save.set('time', this.world.timeSnapshot());
+    this.savePlayer();
     if (this.boat) this.save.set('boat', this.boat.snapshot);
     if (this.kiro) this.save.set('kiro', this.kiro.saveState);
     if (this.loadout) this.save.set('loadout', this.loadout.saveState);
+    if (this.regionUnlock) {
+      this.save.set('regions', this.regionUnlock.saveState);
+    }
     if (this.forage) this.save.set('forage', this.forage.saveState);
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
@@ -425,9 +458,11 @@ export default class Game {
         this.world.load(this.assets, this.physics);
         this.world.setFoliage(this.quality.foliage);
         this.world.scene.add(this.physics.group);
-        this.player = this.createPlayer();
+        this.regionUnlock = this.createRegionUnlock();
+        this.player = this.createPlayer(this.regionUnlock);
         this.archery = this.createArchery(this.player);
         this.boat = this.createBoat(this.player, this.archery);
+        this.world.water?.reflection.tag(this.boat.group);
         this.glider = this.createGlider(this.player);
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
@@ -452,7 +487,12 @@ export default class Game {
           this.beachCritters,
         );
         this.bats = this.createBats(this.player, this.archery);
-        this.mavi = this.createMavi(this.player, this.forage);
+        this.createBorders(this.archery, this.regionUnlock);
+        this.mavi = this.createMavi(
+          this.player,
+          this.forage,
+          this.regionUnlock,
+        );
         this.reva = this.createReva(this.player, this.bats);
         this.shio = this.createShio(this.player, this.koi);
         this.loadout = this.createLoadout(
@@ -482,6 +522,8 @@ export default class Game {
           ...this.bats.bodies,
         ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
+        const borders = this.world.borders;
+        if (!borders) throw new Error('Region borders missing after load');
         this.debug?.addPlayer({
           player: this.player,
           archery: this.archery,
@@ -501,6 +543,8 @@ export default class Game {
           reva: this.reva,
           shio: this.shio,
           loadout: this.loadout,
+          regionUnlock: this.regionUnlock,
+          borders,
           blood: this.blood,
         });
         return this.warmUp();
@@ -532,9 +576,51 @@ export default class Game {
     }
   }
 
-  private createPlayer(): Player {
-    const { heightField } = this.world;
-    if (!heightField) throw new Error('Inyo needs the loaded terrain');
+  private createPlayer(regionUnlock: RegionUnlock): Player {
+    const { heightField, regions, navGrid, forestCover } = this.world;
+    if (!heightField || !regions || !navGrid || !forestCover) {
+      throw new Error('Inyo needs the loaded terrain');
+    }
+    const { nearTree, deepForest, safeMinY, safeMaxY, snapBelow, snapAbove } =
+      PLAYER.spawn;
+    const ground = {
+      height: (x: number, z: number) => heightField.getHeight(x, z),
+      isOpen: (x: number, z: number) =>
+        forestCover.isOpen(x, z, nearTree, deepForest),
+      isUnlocked: (x: number, z: number) =>
+        regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
+    };
+    const start = regions.starts[regionUnlock.frontier] ?? { x: 0, z: 0 };
+    const shrine = regions.seeds[regionUnlock.frontier] ?? start;
+    const saved = this.save.get('player');
+    const usable =
+      saved?.y !== undefined &&
+      saved.y >= safeMinY &&
+      saved.y <= safeMaxY &&
+      ground.isUnlocked(saved.x, saved.z)
+        ? saved
+        : null;
+    const spot = usable ??
+      findSafeSpawn(ground, start.x, start.z, true) ?? {
+        x: start.x,
+        z: start.z,
+      };
+    const kept = usable !== null;
+    const floor = heightField.getHeight(spot.x, spot.z);
+    const swimming = kept && WATER.level - floor >= PLAYER.swim.minDepth;
+    let feetY = floor;
+    if (swimming) feetY = PlayerSwim.restFeetY();
+    else if (
+      kept &&
+      usable.y >= floor - snapBelow &&
+      usable.y <= floor + snapAbove
+    ) {
+      feetY = usable.y;
+    } else if (kept) {
+      feetY = floor + 1;
+    }
+    if (kept && usable.camera) this.camera.restore(usable.camera);
+    this.camera.snap();
 
     return new Player({
       scene: this.world.scene,
@@ -542,7 +628,12 @@ export default class Game {
       heightField,
       input: this.input,
       model: this.assets.get('inyoModel'),
-      spawn: new THREE.Vector3(0, heightField.getHeight(0, 0), 0),
+      spawn: new THREE.Vector3(spot.x, feetY, spot.z),
+      spawnYaw: kept
+        ? usable.yaw
+        : Math.atan2(shrine.x - spot.x, shrine.z - spot.z),
+      spawnSwimming: swimming,
+      vitals: saved ? { hearts: saved.hearts, gold: saved.gold } : null,
     });
   }
 
@@ -696,14 +787,15 @@ export default class Game {
   }
 
   private createRabbits(archery: Archery, blood: Blood): Rabbits {
-    const { heightField, navGrid } = this.world;
-    if (!heightField || !navGrid)
+    const { heightField, navGrid, regions } = this.world;
+    if (!heightField || !navGrid || !regions)
       throw new Error('Rabbits need the loaded terrain');
 
     const rabbits = new Rabbits({
       scene: this.world.scene,
       heightField,
       navGrid,
+      regions,
       placement: parsePlacement(this.assets.get('rabbitPlacement')),
       model: this.assets.get('rabbitModel'),
       brown: this.assets.get('rabbitBrownTexture'),
@@ -718,14 +810,15 @@ export default class Game {
   }
 
   private createPronghorns(archery: Archery, blood: Blood): Pronghorns {
-    const { heightField, navGrid } = this.world;
-    if (!heightField || !navGrid)
+    const { heightField, navGrid, regions } = this.world;
+    if (!heightField || !navGrid || !regions)
       throw new Error('Pronghorns need the loaded terrain');
 
     const pronghorns = new Pronghorns({
       scene: this.world.scene,
       heightField,
       navGrid,
+      regions,
       placement: parsePlacement(this.assets.get('pronghornPlacement')),
       model: this.assets.get('pronghornModel'),
       buck: this.assets.get('pronghornBuckTexture'),
@@ -926,9 +1019,42 @@ export default class Game {
     });
   }
 
-  private createMavi(player: Player, forage: Forage): Mavi {
-    const { heightField } = this.world;
-    if (!heightField) throw new Error('Mavi needs the loaded terrain');
+  private createRegionUnlock(): RegionUnlock {
+    const { regions } = this.world;
+    if (!regions) throw new Error('Region unlock needs the loaded regions');
+
+    return new RegionUnlock(this.save.get('regions'), regions.adjacency);
+  }
+
+  private createBorders(archery: Archery, regionUnlock: RegionUnlock): void {
+    const borders = this.world.addBorders(
+      this.assets,
+      this.physics,
+      regionUnlock.openPairKeys,
+    );
+    const tint = (): void => {
+      const { frontier, sequence } = regionUnlock;
+      borders.wall.setFrontier(frontier, frontier === sequence[0]);
+    };
+    tint();
+    archery.events.on('deflected', ({ point, collider }) => {
+      borders.deflected(point, collider);
+    });
+    regionUnlock.events.on('unlock', ({ openedPairs }) => {
+      borders.openPairs(openedPairs);
+      tint();
+    });
+  }
+
+  private createMavi(
+    player: Player,
+    forage: Forage,
+    regionUnlock: RegionUnlock,
+  ): Mavi {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid) {
+      throw new Error('Mavi needs the loaded terrain');
+    }
 
     return new Mavi({
       scene: this.world.scene,
@@ -939,7 +1065,7 @@ export default class Game {
       forage,
       healthShare: () => player.hearts / PLAYER.health.max,
       carried: () => 0,
-      isOpen: () => true,
+      isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
       isIndoors: () => false,
     });
   }
@@ -1026,6 +1152,8 @@ export default class Game {
       this.reva &&
       this.shio &&
       this.loadout &&
+      this.regionUnlock &&
+      this.world.borders &&
       this.blood
     ) {
       this.debug.addPlayer({
@@ -1047,6 +1175,8 @@ export default class Game {
         reva: this.reva,
         shio: this.shio,
         loadout: this.loadout,
+        regionUnlock: this.regionUnlock,
+        borders: this.world.borders,
         blood: this.blood,
       });
     }

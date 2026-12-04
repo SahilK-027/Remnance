@@ -2,6 +2,8 @@
 
 `E` near the boat (within 2.5 m) sits Inyo in it; `E` again steps her out. `W`/`S` paddle forward and back, `A`/`D` turn the hull. `Game/Systems/Boat/Boat.ts` owns the boat, `BoatOar.ts` the oar, `BoatWake.ts` the foam trail; `Config/boat.ts` holds the values.
 
+The boat is tagged for the water reflection, so it shows in the water like Inyo.
+
 ## Concepts used
 
 - **Passenger, not child**: Inyo is never parented to the boat. Everything else reads her world position, so the seat's world position is copied onto her each frame instead.

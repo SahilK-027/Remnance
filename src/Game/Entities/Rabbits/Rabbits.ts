@@ -72,7 +72,11 @@ export default class Rabbits
 
   public constructor(setup: RabbitsSetup) {
     this.heightField = setup.heightField;
-    this.behaviour = new RabbitBehaviour(setup.heightField, setup.navGrid);
+    this.behaviour = new RabbitBehaviour(
+      setup.heightField,
+      setup.navGrid,
+      setup.regions,
+    );
     this.isWinter = setup.isWinter;
     this.snowLift = setup.snowLift;
     this.bloodPools = setup.bloodPools;

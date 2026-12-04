@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { PLAYER } from '../../../Config/player';
 import type { PlayerHealthEvents } from '../../../Types/player';
 import EventEmitter from '../../Core/EventEmitter';
@@ -75,6 +76,12 @@ export default class PlayerHealth {
       this.isDowned = true;
       this.downTime = 0;
     }
+  }
+
+  public load(hearts: number, gold: number): void {
+    const { max, goldMax } = PLAYER.health;
+    this.value = THREE.MathUtils.clamp(hearts, 0.25, max);
+    this.gold = THREE.MathUtils.clamp(gold, 0, goldMax);
   }
 
   public restore(): void {

@@ -3,7 +3,6 @@ import { WATER } from '../../../Config/water';
 import { WEATHER } from '../../../Config/weather';
 import fragmentShader from '../../../Shaders/Weather/Leaves/leaf.frag';
 import vertexShader from '../../../Shaders/Weather/Leaves/leaf.vert';
-import type { DayPreset } from '../../../Types/dayNight';
 import type { Season } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import { stepToward } from '../../Utils/smoothing';
@@ -47,9 +46,6 @@ export default class FallingLeaves {
     readonly uTime: THREE.IUniform<number>;
     readonly uSize: THREE.IUniform<number>;
     readonly uOpacity: THREE.IUniform<number>;
-    readonly uLightColor: THREE.IUniform<THREE.Color>;
-    readonly uAmbientColor: THREE.IUniform<THREE.Color>;
-    readonly uLightIntensity: THREE.IUniform<number>;
   };
   private emitterCount: number;
   private emitterTimer: number; // s
@@ -93,14 +89,19 @@ export default class FallingLeaves {
       uTime: { value: 0 },
       uSize: { value: 1 },
       uOpacity: { value: opacity },
-      uLightColor: { value: new THREE.Color(1, 1, 1) },
-      uAmbientColor: { value: new THREE.Color(0.25, 0.25, 0.3) },
-      uLightIntensity: { value: 1 },
     };
     this.material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: this.uniforms,
+      uniforms: {
+        ...THREE.UniformsUtils.merge([
+          THREE.UniformsLib.lights,
+          THREE.UniformsLib.fog,
+        ]),
+        ...this.uniforms,
+      },
+      lights: true,
+      fog: true,
       transparent: true,
       depthWrite: false,
     });
@@ -146,16 +147,10 @@ export default class FallingLeaves {
     this.targetCount = 0;
   }
 
-  public update(
-    focus: THREE.Vector3,
-    preset: DayPreset,
-    wind: WindState,
-    delta: number,
-  ): void {
+  public update(focus: THREE.Vector3, wind: WindState, delta: number): void {
     const settings = WEATHER.fallingLeaves;
     this.time += delta;
     this.uniforms.uTime.value = this.time;
-    this.light(preset);
     this.burst.update(delta);
     this.emitterTimer += delta;
     if (this.emitterTimer >= settings.emitterRefreshInterval) {
@@ -199,21 +194,6 @@ export default class FallingLeaves {
     this.count = Math.floor(this.currentCount);
     this.geometry.setDrawRange(0, this.count);
     if (this.count === 0 && this.targetCount === 0) this.mesh.visible = false;
-  }
-
-  private light(preset: DayPreset): void {
-    const { referenceKeyIntensity } = WEATHER.fallingLeaves;
-    this.uniforms.uLightColor.value.copy(preset.keyLightColor);
-    this.uniforms.uAmbientColor.value
-      .copy(preset.fillLightColor)
-      .multiplyScalar(
-        THREE.MathUtils.clamp(preset.fillLightIntensity * 0.45, 0.04, 0.6),
-      );
-    this.uniforms.uLightIntensity.value = THREE.MathUtils.clamp(
-      preset.keyLightIntensity / referenceKeyIntensity,
-      0.06,
-      1.25,
-    );
   }
 
   private refreshEmitters(focus: THREE.Vector3): void {

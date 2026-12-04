@@ -180,6 +180,17 @@ export default class Boat {
     this.events.destroy();
   }
 
+  public disembarkPosition(): THREE.Vector3 {
+    const out = this.disembark
+      .set(BOAT.exitSideOffset, 0, 0)
+      .applyQuaternion(this.group.quaternion)
+      .add(this.group.position);
+    const bed = this.heightField.getHeight(out.x, out.z);
+    this.exitSwims = WATER.level - bed >= PLAYER.swim.minDepth;
+    out.y = this.exitSwims ? PlayerSwim.restFeetY() : bed;
+    return out;
+  }
+
   private enter(): void {
     if (this.isRiding) return;
 
@@ -202,17 +213,6 @@ export default class Boat {
     const side = this.disembarkPosition();
     this.oar.setPose('rest');
     this.player.leaveBoat(side, this.exitSwims);
-  }
-
-  private disembarkPosition(): THREE.Vector3 {
-    const out = this.disembark
-      .set(BOAT.exitSideOffset, 0, 0)
-      .applyQuaternion(this.group.quaternion)
-      .add(this.group.position);
-    const bed = this.heightField.getHeight(out.x, out.z);
-    this.exitSwims = WATER.level - bed >= PLAYER.swim.minDepth;
-    out.y = this.exitSwims ? PlayerSwim.restFeetY() : bed;
-    return out;
   }
 
   private drive(delta: number): void {

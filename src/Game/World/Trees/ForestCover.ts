@@ -57,6 +57,18 @@ export default class ForestCover {
     return THREE.MathUtils.lerp(top, bottom, alongZ) / 255;
   }
 
+  public isOpen(x: number, z: number, near: number, deep: number): boolean {
+    const size = this.size;
+    const col = Math.floor(((x + TERRAIN.width / 2) / TERRAIN.width) * size);
+    const row = Math.floor(((z + TERRAIN.width / 2) / TERRAIN.width) * size);
+    if (col < 0 || row < 0 || col >= size || row >= size) return false;
+    const index = (row * size + col) * ForestCover.CHANNELS;
+    return (
+      (this.data[index + 1] ?? 0) < near &&
+      (this.data[index + ForestCover.DEEP_CHANNEL] ?? 0) < deep
+    );
+  }
+
   public destroy(): void {
     this.texture.dispose();
   }

@@ -47,6 +47,8 @@ export const ASSETS = {
   },
   rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
   navGrid: { kind: 'binary', path: '/assets/data/nav_grid.bin' },
+  regions: { kind: 'binary', path: '/assets/data/regions.bin' },
+  fenceModel: { kind: 'model', path: '/assets/models/fences/fence.glb' },
   springPadModel: {
     kind: 'model',
     path: '/assets/models/spring_pad/spring_pad.glb',
@@ -479,6 +481,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'rockTexture',
   'rockPlacement',
   'navGrid',
+  'regions',
+  'fenceModel',
   'springPadModel',
   'springPadCoilModel',
   'springPadPlacement',

@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { RABBIT_STATE } from '../Config/rabbits';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
+import type Regions from '../Game/Sim/Regions/Regions';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type {
   AnimalBody,
@@ -92,6 +93,7 @@ export interface RabbitsSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
   readonly navGrid: NavGrid;
+  readonly regions: Regions;
   readonly placement: PlacementSet;
   readonly model: GLTF;
   readonly brown: THREE.Texture;

@@ -7,6 +7,7 @@ import type {
 } from '../Config/pronghorns';
 import type TurnBend from '../Game/Entities/Animals/TurnBend';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
+import type Regions from '../Game/Sim/Regions/Regions';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type {
   AnimalBody,
@@ -201,6 +202,7 @@ export interface PronghornsSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
   readonly navGrid: NavGrid;
+  readonly regions: Regions;
   readonly placement: PlacementSet;
   readonly model: GLTF;
   readonly buck: THREE.Texture;

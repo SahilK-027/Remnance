@@ -179,7 +179,6 @@ export const WEATHER = {
     dwellVar: 5,
     firstDwell: 6,
     renderOrder: 998,
-    referenceKeyIntensity: 2.5,
     needleRamps: {
       spring: [0.08, 0.2, 0.06, 0.2, 0.4, 0.12, 0.38, 0.58, 0.2],
       rain: [0.06, 0.14, 0.06, 0.15, 0.28, 0.1, 0.28, 0.42, 0.16],
