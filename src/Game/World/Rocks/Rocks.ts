@@ -119,9 +119,12 @@ export default class Rocks {
     geometry.center();
     if (!geometry.hasAttribute('normal')) geometry.computeVertexNormals();
 
-    const material = (mesh.material as THREE.MeshStandardMaterial).clone();
-    material.side = THREE.FrontSide;
-    material.map = texture;
+    const source = mesh.material as THREE.MeshStandardMaterial;
+    const material = new THREE.MeshLambertMaterial({
+      map: texture,
+      color: source.color,
+      side: THREE.FrontSide,
+    });
 
     const size = new THREE.Vector3();
     geometry.boundingBox?.getSize(size);

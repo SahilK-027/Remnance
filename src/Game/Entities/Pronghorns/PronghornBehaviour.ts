@@ -33,6 +33,7 @@ export default class PronghornBehaviour {
   private static readonly FLEE_CHECKS = [0.25, 0.5, 0.75, 1]; // shares of the way tested for open ground
   private static readonly FLEE_JITTER = 0.2; // rad
   private static readonly FLEE_LEASH_WEIGHT = 0.01; // score lost per m past the leash
+  private static readonly FLEE_CLIMB_WEIGHT = 0.05; // score lost per m the flee point sits above the herd
   private static readonly FLEE_REPICK = 20; // s a flee point is kept at most while the herd runs to it
   private static readonly ARRIVED_REPICK = 1.5; // s at the flee point before a new one when Inyo is still close
   private static readonly HERD_ARRIVED = 10; // m from the herd's middle to the flee point that counts as there
@@ -568,6 +569,7 @@ export default class PronghornBehaviour {
     const [centreX, centreZ] = PronghornBehaviour.middle(herd, alive);
     const awayYaw = Math.atan2(centreX - threatX, centreZ - threatZ);
     const count = PRONGHORNS.fleeHeadings * 2;
+    const startHeight = this.heightField.getHeight(centreX, centreZ);
     let best = -Infinity;
     herd.fleeX = herd.homeX;
     herd.fleeZ = herd.homeZ;
@@ -593,6 +595,7 @@ export default class PronghornBehaviour {
         if (!open) continue;
         const x = centreX + dirX * distance;
         const z = centreZ + dirZ * distance;
+        if (!this.walkable(x, z, herd.region)) continue;
         const along = THREE.MathUtils.clamp(
           (threatX - centreX) * dirX + (threatZ - centreZ) * dirZ,
           0,
@@ -610,7 +613,9 @@ export default class PronghornBehaviour {
           Math.max(0, Math.abs(offset) - PRONGHORNS.fleeSpread) *
             PronghornBehaviour.FLEE_BACKWARD -
           Math.max(0, homeDistance - PRONGHORNS.leashRadius) *
-            PronghornBehaviour.FLEE_LEASH_WEIGHT;
+            PronghornBehaviour.FLEE_LEASH_WEIGHT -
+          Math.max(0, this.heightField.getHeight(x, z) - startHeight) *
+            PronghornBehaviour.FLEE_CLIMB_WEIGHT;
         if (score <= best) continue;
         best = score;
         herd.fleeX = x;

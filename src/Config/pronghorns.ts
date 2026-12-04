@@ -63,7 +63,7 @@ export const PRONGHORNS = {
   },
   fearRadius: { still: 6, walk: 9, sprint: 22 },
   alertTime: { min: 0.8, range: 0.8 }, // s heads up before moving off
-  fleeSpeed: 11, // m/s bolting, Inyo sprints well under this
+  fleeSpeed: 9, // m/s bolting, a little over Inyo's 7 m/s sprint
   trotAwaySpeed: 4.5, // m/s moving off from a walking Inyo
   woundedShare: 0.6, // of the flee speed a wounded animal runs at
   fleeDistance: { calm: 35, panic: 80 }, // m to the herd's flee point

@@ -3,6 +3,7 @@
 ## Concepts used
 
 > [!NOTE]
+>
 > - **One herd per region in an open meadow, baked**
 > - **One skeleton for buck, doe and fawn**
 > - **Herd centre with places, lookout, rests, night beds**
@@ -46,9 +47,9 @@ Fear distance is 6 m still, 9 m walking and 22 m sprinting. Inside 1.9 times it 
 | Trigger                                                                                        | Pace          | Flee point | Settles past |
 | ---------------------------------------------------------------------------------------------- | ------------- | ---------- | ------------ |
 | Inyo walking up                                                                                | trot, 4.5 m/s | 35 m       | 26 m         |
-| Inyo sprinting (pace over 1.3), an arrow, or Inyo within 0.8 fear distances while it moves off | bolt, 11 m/s  | 80 m       | 60 m         |
+| Inyo sprinting (pace over 1.3), an arrow, or Inyo within 0.8 fear distances while it moves off | bolt, 9 m/s   | 80 m       | 60 m         |
 
-A wounded animal bolts at 60 %, a fawn runs at 92 %. Eighteen headings round the full circle are tried for the flee point, each open at a quarter, half, three quarters and the end; the score favours straight away, loses 0.6 per rad past 2 rad off it and 0.01 per m past 120 m from home. With nothing open it tries 65 % and 40 % of the distance, then home. Each animal runs to the flee point plus its place, its heading swinging up to 0.28 rad either side on two mixed waves, 1.6 times as wide when wounded, so the track weaves. A heading whose path passes within 15 m of Inyo, or closer than the herd already is, is skipped. The herd keeps its point until it gets there: a new one is picked once its middle is within 10 m of the point and Inyo is still inside the settle distance after 1.5 s, after 1 s if she gets inside the fear distance, within 0.5 s when an animal is blocked, and after 20 s at most. Reaching the point ends the bolt, so the herd settles against the calm distance from then on. With all animals past the settle distance for 2 s the herd settles there with a look round and drifts again from there.
+A wounded animal bolts at 60 %, a fawn runs at 92 %. Eighteen headings round the full circle are tried for the flee point, each open at a quarter, half, three quarters and the end, with grazeable ground at the end; the score favours straight away, loses 0.6 per rad past 2 rad off it, 0.01 per m past 120 m from home and 0.05 per m the point sits above the herd, so herds run along valleys instead of up the hills round them. With nothing open it tries 65 % and 40 % of the distance, then home. Each animal runs to the flee point plus its place, its heading swinging up to 0.28 rad either side on two mixed waves, 1.6 times as wide when wounded, so the track weaves. A heading whose path passes within 15 m of Inyo, or closer than the herd already is, is skipped. The herd keeps its point until it gets there: a new one is picked once its middle is within 10 m of the point and Inyo is still inside the settle distance after 1.5 s, after 1 s if she gets inside the fear distance, within 0.5 s when an animal is blocked, and after 20 s at most. Reaching the point ends the bolt, so the herd settles against the calm distance from then on. With all animals past the settle distance for 2 s the herd settles there with a look round and drifts again from there.
 
 ## 5. Ground
 
