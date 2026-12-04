@@ -18,6 +18,8 @@ uniform float uFogAirStart; // m
 uniform float uFogAirMax; // 0 to 1, blend toward the sky horizon colour
 uniform float uFogLuminance; // haze brightening with density and at the horizon band
 uniform float uFogMilk; // whitening of mid distance haze away from the sun
+uniform float uFogMax; // 0 to 1, densest the height fog gets so far shapes keep a silhouette
+uniform float uFogCeilingRay; // 0 ceiling fade by point height, 1 by mid ray height
 #endif
 
 uniform float uFogScatterCameraAtten; // exp(-camera y * scatter falloff), per frame
@@ -44,15 +46,16 @@ void fogTerms(vec3 worldPosition, out vec4 fogA, out vec4 fogB) {
   vec3 direction = worldPosition - cameraPosition;
   float depth = length(direction);
   float travel = depth - fogStartDistance;
-  float ceilingFade = 1.0 - smoothstep(fogCeiling - max(fogCeilingFade, 0.001), fogCeiling, worldPosition.y);
+  float ceilingHeight = mix(worldPosition.y, (worldPosition.y + cameraPosition.y) * 0.5, uFogCeilingRay);
+  float ceilingFade = 1.0 - smoothstep(fogCeiling - max(fogCeilingFade, 0.001), fogCeiling, ceilingHeight);
 
   if (travel > 0.0 && ceilingFade > 0.001) {
     float scatterBase = fogBaseIntegral(direction, travel, fogScatterFalloff, uFogScatterCameraAtten);
     float extinctionBase = fogExtinctionFalloff == fogScatterFalloff
       ? scatterBase
       : fogBaseIntegral(direction, travel, fogExtinctionFalloff, uFogExtinctionCameraAtten);
-    float scatter = fogDensify(scatterBase, fogScatterDensity) * ceilingFade;
-    float extinction = fogDensify(extinctionBase, fogExtinctionDensity) * ceilingFade;
+    float scatter = fogDensify(scatterBase, fogScatterDensity) * ceilingFade * uFogMax;
+    float extinction = fogDensify(extinctionBase, fogExtinctionDensity) * ceilingFade * uFogMax;
 
     vec3 viewDir = direction / depth;
     float sunCos = max(dot(viewDir, uFogSunDirection), 0.0);

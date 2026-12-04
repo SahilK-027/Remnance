@@ -33,6 +33,8 @@ export interface FogConfig {
   readonly skyMatch: number;
   readonly luminance: number;
   readonly milk: number;
+  readonly max: number; // densest height fog share, keeps far silhouettes
+  readonly ceilingRay: number; // 0 ceiling by point height, 1 by mid ray height
   readonly airDensity: number; // 1/m
   readonly airStart: number; // m
   readonly airMax: number;

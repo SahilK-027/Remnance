@@ -326,7 +326,8 @@ export default class Water {
       (1 - sunUp);
     const total = sunUp + moonUp;
     (this.uniforms.uGlitterParams?.value as THREE.Vector4).x =
-      this.glitter.intensity * sunUp + this.glitter.moonIntensity * moonUp;
+      (this.glitter.intensity * sunUp + this.glitter.moonIntensity * moonUp) *
+      (1 - THREE.MathUtils.clamp(input.rain, 0, 1));
     if (total <= 0) return;
     const sunShare = sunUp / total;
     (this.uniforms.uGlitterDirection?.value as THREE.Vector3)

@@ -30,6 +30,9 @@ if (gWaterMirror > 0.001) {
       float footprint = max(length(gGlitterDx), length(gGlitterDy));
       dash *= 1.0 - smoothstep(0.05, 0.16, footprint);
       float far = envelope * envelope * smoothstep(30.0, 140.0, pointDistance) * uGlitterParams.w;
+      #ifdef USE_FOG
+      far *= 1.0 - fogDensify(max(pointDistance - fogStartDistance, 0.0) * uFogScatterCameraAtten, fogScatterDensity);
+      #endif
       glitter = (dash * envelope + far) * uGlitterParams.x * gWaterMirror;
     }
   }

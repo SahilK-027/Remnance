@@ -206,4 +206,5 @@ export interface WaterUpdate {
   readonly sunDirection: THREE.Vector3;
   readonly moonDirection: THREE.Vector3;
   readonly moonOpacity: number;
+  readonly rain: number; // 0 to 1, rain intensity dimming the glitter
 }

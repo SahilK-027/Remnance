@@ -78,6 +78,18 @@ export function addFogPanel(
     max: 1,
     step: 0.01,
   });
+  look.addBinding(uniform('uFogMax'), 'value', {
+    label: 'max',
+    min: 0,
+    max: 1,
+    step: 0.01,
+  });
+  look.addBinding(uniform('uFogCeilingRay'), 'value', {
+    label: 'ceilingRay',
+    min: 0,
+    max: 1,
+    step: 0.01,
+  });
   look.addBinding(uniform('uFogAirDensity'), 'value', {
     label: 'airDensity',
     min: 0,

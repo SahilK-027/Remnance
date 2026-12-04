@@ -83,6 +83,8 @@ export default class Fog {
       uFogSkyMatch: { value: FOG.skyMatch },
       uFogLuminance: { value: FOG.luminance },
       uFogMilk: { value: FOG.milk },
+      uFogMax: { value: FOG.max },
+      uFogCeilingRay: { value: FOG.ceilingRay },
       uFogAirDensity: { value: FOG.airDensity },
       uFogAirStart: { value: FOG.airStart },
       uFogAirMax: { value: FOG.airMax },
@@ -224,6 +226,8 @@ export default class Fog {
     this.setUniform('uFogSkyMatch', FOG.skyMatch);
     this.setUniform('uFogLuminance', FOG.luminance);
     this.setUniform('uFogMilk', FOG.milk);
+    this.setUniform('uFogMax', FOG.max);
+    this.setUniform('uFogCeilingRay', FOG.ceilingRay);
     this.setUniform('uFogAirDensity', FOG.airDensity);
     this.setUniform('uFogAirStart', FOG.airStart);
     this.setUniform('uFogAirMax', FOG.airMax);

@@ -5,6 +5,8 @@ export const FOG = {
   skyMatch: 0.7,
   luminance: 0.06,
   milk: 0.3,
+  max: 0.82,
+  ceilingRay: 0.6,
   airDensity: 0.0009,
   airStart: 60,
   airMax: 0.5,
