@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { FLOWERS } from '../../Config/flowers';
+import { FOG } from '../../Config/fog';
 import { GRASS } from '../../Config/grass';
 import { GROUND_COVER } from '../../Config/groundCover';
 import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
+import { SHRINES } from '../../Config/shrines';
 import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
 import type { FoliageReachConfig } from '../../Types/quality';
 import type { TimeSave } from '../../Types/save';
 import type { SeasonLook } from '../../Types/seasons';
+import type { ShrineHaze } from '../../Types/shrines';
 import type {
   RainbowSave,
   WeatherFrame,
@@ -39,6 +42,7 @@ import BloodMoon from './Seasons/BloodMoon';
 import Calendar from './Seasons/Calendar';
 import Seasons from './Seasons/Seasons';
 import Shallows from './Shallows/Shallows';
+import Shrines from './Shrines/Shrines';
 import DayNight from './Sky/DayNight';
 import Sky from './Sky/Sky';
 import HeightField from './Terrain/HeightField';
@@ -55,6 +59,7 @@ import Wind from './Wind/Wind';
 import WindLines from './WindLines/WindLines';
 
 export default class World {
+  private readonly outside: THREE.Object3D[]; // everything the world draws, hidden while the player is inside a shrine
   private readonly weatherFrame: {
     -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
   };
@@ -101,10 +106,12 @@ export default class World {
   public regions: Regions | null;
   public borders: RegionBorders | null;
   public water: Water | null;
+  public shrines: Shrines | null;
   public weather: Weather | null;
 
   public constructor() {
     this.events = new EventEmitter();
+    this.outside = [];
     this.scene = new THREE.Scene();
     this.lighting = new Lighting(this.scene);
     this.dayNight = new DayNight();
@@ -146,6 +153,7 @@ export default class World {
     this.borders = null;
     this.water = null;
     this.weather = null;
+    this.shrines = null;
     this.savedRainbows = null;
     this.viewHeight = 1;
     this.viewDpr = 1;
@@ -175,7 +183,7 @@ export default class World {
       moonBloodTexture: assets.get('moonBloodAlpha'),
       cloudNoise: assets.get('skyCloudsNoise'),
     });
-    this.scene.add(this.sky.group);
+    this.addOutside(this.sky.group);
 
     this.grass = new Grass({
       distribution:
@@ -200,7 +208,7 @@ export default class World {
       shoreDistance: assets.get('terrainShoreDistance'),
     });
     this.terrain = new Terrain(this.heightField, this.terrainMaterial.material);
-    this.scene.add(this.terrain.group);
+    this.addOutside(this.terrain.group);
 
     this.water = new Water({
       noise: assets.get('perlinNoise'),
@@ -219,11 +227,11 @@ export default class World {
         horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
       },
     });
-    this.scene.add(this.water.mesh, this.water.toonRipples.mesh);
+    this.addOutside(this.water.mesh, this.water.toonRipples.mesh);
     this.water.reflection.tag(this.sky.mesh);
     this.water.reflection.tag(this.sky.clouds.mesh);
     this.water.reflection.tagOnly(this.terrain.mirrorMesh);
-    this.scene.add(this.terrain.mirrorMesh);
+    this.addOutside(this.terrain.mirrorMesh);
 
     this.rocks = new Rocks({
       models: ROCKS.models.map((id) => assets.get(id)),
@@ -231,14 +239,26 @@ export default class World {
       placement: parsePlacement(assets.get('rockPlacement')),
       physics,
     });
-    this.scene.add(this.rocks.group);
+    this.addOutside(this.rocks.group);
+
+    this.shrines = new Shrines({
+      models: SHRINES.sites.map((site) => assets.get(site.model)),
+      placement:
+        parsePlacement(assets.get('shrinePlacement')).types[0] ??
+        new Float32Array(),
+      heightField: this.heightField,
+      physics,
+    });
+    this.shrines.resize(this.viewHeight, this.viewDpr);
+    this.addOutside(this.shrines.group);
+    this.grass.setShrines(this.shrines.positions);
     this.water.reflection.tag(this.rocks.group);
 
     this.mountains = new Mountains({
       model: assets.get('mountainsModel'),
       noise: assets.get('mountainNoise'),
     });
-    this.scene.add(this.mountains.group);
+    this.addOutside(this.mountains.group);
     this.water.reflection.tag(this.mountains.group);
 
     this.bushes = new Bushes({
@@ -249,7 +269,7 @@ export default class World {
       variationMask: assets.get('terrainVariationMask'),
       lightDirection: this.lighting.keyDirection,
     });
-    this.scene.add(this.bushes.mesh);
+    this.addOutside(this.bushes.mesh);
 
     this.flowers = new Flowers({
       types: FLOWERS.types.map((type) => ({
@@ -259,14 +279,14 @@ export default class World {
       placement: parsePlacement(assets.get('flowerPlacement')),
       clusters: parsePlacement(assets.get('flowerClusters')),
     });
-    this.scene.add(this.flowers.group);
+    this.addOutside(this.flowers.group);
 
     this.butterflies = new Butterflies({
       model: assets.get('butterflyModel'),
       placement: parsePlacement(assets.get('butterflyPlacement')),
       clusters: parsePlacement(assets.get('flowerClusters')),
     });
-    this.scene.add(this.butterflies.mesh);
+    this.addOutside(this.butterflies.mesh);
 
     this.fireflies = new Fireflies({
       model: assets.get('fireflyModel'),
@@ -274,7 +294,7 @@ export default class World {
       clusters: parsePlacement(assets.get('flowerClusters')),
       timing: this.dayNight.timing,
     });
-    this.scene.add(this.fireflies.mesh);
+    this.addOutside(this.fireflies.mesh);
 
     this.lilies = new Lilies({
       padModel: assets.get('lilyPadModel'),
@@ -283,7 +303,7 @@ export default class World {
       flowerPlacement: parsePlacement(assets.get('lilyFlowerPlacement')),
       clusters: parsePlacement(assets.get('lilyPadClusters')),
     });
-    this.scene.add(this.lilies.group);
+    this.addOutside(this.lilies.group);
     this.water.waterline.attachUnderwater(this.lilies.padMesh);
     this.water.waterline.attachUnderwater(this.lilies.flowerMesh);
 
@@ -297,12 +317,12 @@ export default class World {
         .uBedTime as THREE.IUniform<number>,
       physics,
     });
-    this.scene.add(this.shallows.group);
+    this.addOutside(this.shallows.group);
     this.water.waterline.attachUnderwater(this.shallows.stones);
     this.water.waterline.attachUnderwater(this.shallows.weeds);
 
     this.windLines = new WindLines(this.wind, this.heightField);
-    this.scene.add(this.windLines.group);
+    this.addOutside(this.windLines.group);
 
     this.sandPrints = new SandPrints({
       heightField: this.heightField,
@@ -322,7 +342,7 @@ export default class World {
       ao: assets.get('snowAo'),
       snowMask: this.grass.uniforms.uSnowMask as THREE.IUniform<THREE.Vector2>,
     });
-    this.scene.add(this.sandPrints.mesh, this.snowCover.mesh);
+    this.addOutside(this.sandPrints.mesh, this.snowCover.mesh);
 
     const treeClusters = parsePlacement(assets.get('treeClusters'));
     const crowns = new TreeCrowns({
@@ -354,9 +374,9 @@ export default class World {
       crowns,
       physics,
     });
-    this.scene.add(this.trees.group);
+    this.addOutside(this.trees.group);
     this.water.reflection.tag(this.trees.group);
-    this.scene.add(this.grass.group);
+    this.addOutside(this.grass.group);
 
     this.groundCover = new GroundCover({
       models: {
@@ -371,7 +391,7 @@ export default class World {
       forestCover: this.forestCover.data,
       forestCoverSize: this.forestCover.size,
     });
-    this.scene.add(this.groundCover.group);
+    this.addOutside(this.groundCover.group);
 
     this.weather = new Weather({
       calendar: this.calendar,
@@ -393,7 +413,7 @@ export default class World {
     this.weather.restoreRainbows(this.savedRainbows);
     this.weather.resize(this.viewHeight, this.viewDpr);
     this.weather.start(this.dayNight.phase, this.weatherFrame.focus);
-    this.scene.add(this.weather.group);
+    this.addOutside(this.weather.group);
     this.seasons.invalidate();
     this.events.emit('loaded');
   }
@@ -446,6 +466,26 @@ export default class World {
     this.viewHeight = height;
     this.viewDpr = dpr;
     this.weather?.resize(height, dpr);
+    this.shrines?.resize(height, dpr);
+  }
+
+  public setIndoors(haze: ShrineHaze | null): void {
+    const indoors = haze !== null;
+    this.lighting.isEnabled = !indoors;
+    for (const object of this.outside) object.visible = !indoors;
+    const uniforms = this.fog.uniforms;
+    const set = (name: string, value: number): void => {
+      const uniform = uniforms[name];
+      if (uniform) uniform.value = value;
+    };
+    set('uFogMax', indoors ? 0 : FOG.max);
+    set('uFogAirDensity', haze ? haze.density : FOG.airDensity);
+    set('uFogAirStart', haze ? haze.start : FOG.airStart);
+    set('uFogAirMax', haze ? haze.max : FOG.airMax);
+    if (!haze) return;
+    for (const name of ['uFogHorizonColor', 'uFogSkyColor'])
+      (uniforms[name]?.value as THREE.Color | undefined)?.set(haze.color);
+    this.fog.fog.color.set(haze.color);
   }
 
   public updateWeather(
@@ -557,6 +597,7 @@ export default class World {
     this.terrainMaterial?.destroy();
     this.water?.destroy();
     this.rocks?.destroy();
+    this.shrines?.destroy();
     this.borders?.destroy();
     this.mountains?.destroy();
     this.bushes?.destroy();
@@ -578,6 +619,11 @@ export default class World {
     this.seasons.destroy();
     this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private addOutside(...objects: THREE.Object3D[]): void {
+    this.scene.add(...objects);
+    this.outside.push(...objects);
   }
 
   private readonly applySeasonLook = (look: SeasonLook): void => {

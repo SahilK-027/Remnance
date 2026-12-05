@@ -31,6 +31,7 @@ import type Loadout from '../Game/Systems/Loadout/Loadout';
 import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
 import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
 import type RegionBorders from '../Game/World/Regions/RegionBorders';
+import type ShrineHall from '../Game/World/Shrines/ShrineHall';
 import type World from '../Game/World/World';
 
 export interface DebugTargets {
@@ -73,4 +74,5 @@ export interface PlayerDebugTargets {
   regionUnlock: RegionUnlock;
   borders: RegionBorders;
   blood: Blood;
+  shrineHall: () => ShrineHall | null; // the open shrine hall
 }

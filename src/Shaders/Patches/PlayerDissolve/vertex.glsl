@@ -1,0 +1,1 @@
+vBurnPosition = transformed;

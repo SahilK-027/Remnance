@@ -1,0 +1,37 @@
+$text: rgba(255, 255, 255, 0.95);
+$panel: rgba(10, 14, 20, 0.55);
+$shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+
+.shrine-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 22%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 6px;
+  background: $panel;
+  color: $text;
+  font-size: 15px;
+  text-shadow: $shadow;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  &.visible {
+    opacity: 1;
+  }
+}
+
+.shrine-prompt-key {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid $text;
+  border-radius: 4px;
+  font-weight: 600;
+}

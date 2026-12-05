@@ -16,6 +16,7 @@ import { lerpAngle, shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerColliderView from './PlayerColliderView';
+import PlayerDissolve from './PlayerDissolve';
 import PlayerGround from './PlayerGround';
 import PlayerHealth from './PlayerHealth';
 import PlayerHurtFlash from './PlayerHurtFlash';
@@ -67,6 +68,8 @@ export default class Player {
 
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
+  public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
+  public isControlLocked: boolean; // ignores movement keys while travelling
   public isMoving: boolean;
   public isSprinting: boolean;
   public isJumping: boolean;
@@ -98,6 +101,8 @@ export default class Player {
     this.swim.isSwimming = spawnSwimming;
     this.knockback = new PlayerKnockback();
     this.hurtFlash = new PlayerHurtFlash(this.root);
+    this.dissolve = new PlayerDissolve(this.root);
+    this.isControlLocked = false;
     this.colliderView = new PlayerColliderView(scene);
     this.staminaUse = {
       sprinting: false,
@@ -217,6 +222,11 @@ export default class Player {
     this.animation.isFrozen = frozen;
   }
 
+  public set isIndoors(indoors: boolean) {
+    this.ground.isIndoors = indoors;
+    if (indoors) this.ground.resetFall();
+  }
+
   public get isDrawComplete(): boolean {
     return this.isAiming && this.animation.current !== 'arrowDraw';
   }
@@ -227,7 +237,12 @@ export default class Player {
     return bone;
   }
 
-  public teleport(feet: THREE.Vector3): void {
+  public teleport(feet: THREE.Vector3, yaw?: number): void {
+    if (yaw !== undefined) {
+      this.yaw = yaw;
+      this.previousYaw = yaw;
+      this.root.rotation.y = yaw;
+    }
     this.body.body.setTranslation(
       { x: feet.x, y: feet.y + PLAYER.height / 2, z: feet.z },
       true,
@@ -463,6 +478,7 @@ export default class Player {
     this.animation.destroy();
     this.health.destroy();
     this.colliderView.destroy();
+    this.dissolve.destroy();
     this.scene.remove(this.root);
   }
 
@@ -692,7 +708,11 @@ export default class Player {
   }
 
   private isHeld(action: Action): boolean {
-    return !this.health.isDowned && this.input.isHeld(action);
+    return (
+      !this.health.isDowned &&
+      !this.isControlLocked &&
+      this.input.isHeld(action)
+    );
   }
 
   private readonly respawn = (): void => {

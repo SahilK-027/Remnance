@@ -14,4 +14,5 @@ export interface CameraConfig {
   readonly orbitDamping: number;
   readonly followSmoothness: number;
   readonly groundClearance: number;
+  readonly blockMargin: number;
 }

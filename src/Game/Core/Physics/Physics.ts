@@ -20,10 +20,12 @@ export default class Physics {
   private ray: RAPIER.Ray | null;
   private physicsDestroyed: boolean;
   private patchViewMaterial: THREE.MeshBasicMaterial | null; // set while the patch view shows
+  private readonly isCameraBlocker: (collider: RAPIER.Collider) => boolean;
 
   public world: RAPIER.World | null;
   public readonly group: THREE.Group;
   public readonly deflectingColliders: Set<number>; // handles arrows bounce off instead of sticking in
+  public readonly cameraBlockers: Set<number>; // handles the orbit camera pulls in front of
 
   public constructor() {
     this.bodies = new Set();
@@ -34,6 +36,9 @@ export default class Physics {
     this.world = null;
     this.group = new THREE.Group();
     this.deflectingColliders = new Set();
+    this.cameraBlockers = new Set();
+    this.isCameraBlocker = (collider) =>
+      this.cameraBlockers.has(collider.handle);
   }
 
   public get colliderCount(): number {
@@ -153,6 +158,27 @@ export default class Physics {
     return result;
   }
 
+  public castCameraBlock(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    maxDistance: number,
+  ): number {
+    if (!this.world || !this.ray || this.cameraBlockers.size === 0)
+      return maxDistance;
+    this.setRay(origin.x, origin.y, origin.z, direction);
+    const hit = this.world.castRay(
+      this.ray,
+      maxDistance,
+      true,
+      Physics.STATIC_ONLY,
+      undefined,
+      undefined,
+      undefined,
+      this.isCameraBlocker,
+    );
+    return hit ? hit.timeOfImpact : maxDistance;
+  }
+
   public castGround(
     position: THREE.Vector3,
     maxDistance: number,
@@ -193,6 +219,7 @@ export default class Physics {
     this.patches.clear();
     this.bodies.clear();
     this.deflectingColliders.clear();
+    this.cameraBlockers.clear();
     this.ray = null;
     this.world?.free();
     this.world = null;

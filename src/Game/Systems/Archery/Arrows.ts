@@ -82,6 +82,8 @@ export default class Arrows {
   private launchCount: number;
   private time: number; // s, drives the trail noise
 
+  public waterLevel: number; // y where arrows splash, the sea outside or a shrine pool
+
   public readonly events: EventEmitter<
     Pick<ArcheryEvents, 'impact' | 'deflected' | 'bled' | 'brushed'>
   >;
@@ -97,6 +99,7 @@ export default class Arrows {
     this.vfx = setup.vfx;
     this.huntables = setup.huntables;
     this.axis = new THREE.Vector3(...ARCHERY.arrowForwardAxis).normalize();
+    this.waterLevel = WATER.level;
     this.tipDistance =
       Arrows.measureTip(setup.model, this.axis) * ARCHERY.arrowScale;
     this.materials = Arrows.createMaterials();
@@ -420,7 +423,7 @@ export default class Arrows {
       this.vfx.spawnImpact(
         this.hitPoint,
         this.hitNormal,
-        this.hitPoint.y < WATER.level,
+        this.hitPoint.y < this.waterLevel,
         deflected ? 'basic' : arrow.kind,
       );
     }
@@ -464,11 +467,11 @@ export default class Arrows {
       this.vfx.spawnBurstInAir(this.hitPoint, kind, 1);
       return;
     }
-    if (kind !== 'basic' && this.hitPoint.y >= WATER.level) {
+    if (kind !== 'basic' && this.hitPoint.y >= this.waterLevel) {
       this.vfx.spawnBodyImpact(this.hitPoint, kind);
     }
     if (huntable.hitEffect === 'none') return;
-    const inWater = this.hitPoint.y < WATER.level + BLOOD.wound.waterDepth;
+    const inWater = this.hitPoint.y < this.waterLevel + BLOOD.wound.waterDepth;
     this.vfx.spawnWound(
       this.hitPoint,
       inWater,
@@ -485,7 +488,7 @@ export default class Arrows {
     length: number,
     hitDistance: number,
   ): void {
-    const level = WATER.level;
+    const level = this.waterLevel;
     if (previous.y <= level || current.y > level) return;
     const crossing = ((previous.y - level) / (previous.y - current.y)) * length;
     if (crossing >= hitDistance) return;

@@ -6,6 +6,7 @@ import { addGliderPanel } from './gliderPanel';
 import { addLoadoutPanel } from './loadoutPanel';
 import { addRegionBordersPanel } from './regionBordersPanel';
 import { addRegionUnlockPanel } from './regionUnlockPanel';
+import { addShrineTrialPanel } from './shrineTrialPanel';
 import { addSpringPadsPanel } from './springPadsPanel';
 
 export function addSystemsPanels(
@@ -19,6 +20,7 @@ export function addSystemsPanels(
     loadout,
     regionUnlock,
     borders,
+    shrineHall,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
@@ -30,4 +32,5 @@ export function addSystemsPanels(
   addLoadoutPanel(folder, loadout);
   addRegionUnlockPanel(folder, regionUnlock);
   addRegionBordersPanel(folder, borders);
+  addShrineTrialPanel(folder, shrineHall);
 }

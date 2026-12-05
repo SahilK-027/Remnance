@@ -458,9 +458,163 @@ export const ASSETS = {
     flipY: true,
     repeat: true,
   },
+  blueShrineModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/blue_shrine.glb',
+  },
+  redShrineModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/red_shrine.glb',
+  },
+  greenShrineModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/green_shrine.glb',
+  },
+  shrinePlacement: {
+    kind: 'binary',
+    path: '/assets/data/shrines_placement.bin',
+  },
+  blueShrineHallModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/blue_shrine_hall.glb',
+  },
+  shrineTerminalModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_terminal.glb',
+  },
+  shrineRewardSanctumModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_reward_sanctum.glb',
+  },
+  shrineExitPortalModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_exit_portal.glb',
+  },
+  shrineBrazierModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_brazier.glb',
+  },
+  shrineFireStandModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_fire_stand.glb',
+  },
+  shrineLanternModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_lantern.glb',
+  },
+  blueShrineSlabAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_slab_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  blueShrineSlabNormal: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_slab_normal.webp',
+    repeat: true,
+  },
+  blueShrineWallAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_wall_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  blueShrineTrimAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_trim_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  blueShrineTrimEmissive: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_trim_emissive.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  shrinePoolModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_pool.glb',
+  },
+  shrineLightShaftsModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/shrine_light_shafts.glb',
+  },
+  trialGridLampModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/trial_grid_lamp.glb',
+  },
+  rewardScreenLocked: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/reward_screen_locked.png',
+  },
+  rewardScreenActive: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/reward_screen_active.png',
+  },
+  rewardScreenDone: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/reward_screen_done.png',
+  },
+  rewardScreenComplete: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/reward_screen_complete.png',
+  },
+  rewardScreenSpent: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/reward_screen_spent.png',
+  },
+  trialTileModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/trial_tile.glb',
+  },
+  trialTileMarble: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/trial_tile_marble_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  trialTileNormal: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/trial_tile_normal.webp',
+  },
+  trialTileSurface: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/trial_tile_orm.webp',
+  },
+  blueShrineLightmap: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_lightmap.webp',
+    colorSpace: 'srgb',
+  },
+  blueShrineReliefAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_relief_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  blueShrineReliefNormal: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_relief_normal.webp',
+    repeat: true,
+  },
+  blueShrineRunnerAlbedo: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_runner_albedo.webp',
+    colorSpace: 'srgb',
+    repeat: true,
+  },
+  blueShrineRunnerNormal: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/blue_shrine_runner_normal.webp',
+    repeat: true,
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
+  'blueShrineModel',
+  'redShrineModel',
+  'greenShrineModel',
+  'shrinePlacement',
   'inyoModel',
   'bowModel',
   'arrowModel',
@@ -596,4 +750,36 @@ export const START_ASSETS: readonly AssetId[] = [
   'snowAlbedo',
   'snowNormal',
   'snowAo',
+];
+
+export const BLUE_SHRINE_ASSETS: readonly AssetId[] = [
+  'blueShrineHallModel',
+  'shrineTerminalModel',
+  'shrineRewardSanctumModel',
+  'shrineExitPortalModel',
+  'shrineBrazierModel',
+  'shrineFireStandModel',
+  'shrineLanternModel',
+  'blueShrineSlabAlbedo',
+  'blueShrineSlabNormal',
+  'blueShrineWallAlbedo',
+  'blueShrineTrimAlbedo',
+  'blueShrineTrimEmissive',
+  'blueShrineReliefAlbedo',
+  'blueShrineReliefNormal',
+  'blueShrineRunnerAlbedo',
+  'blueShrineRunnerNormal',
+  'blueShrineLightmap',
+  'trialTileModel',
+  'trialTileMarble',
+  'trialTileNormal',
+  'trialTileSurface',
+  'shrinePoolModel',
+  'shrineLightShaftsModel',
+  'trialGridLampModel',
+  'rewardScreenLocked',
+  'rewardScreenActive',
+  'rewardScreenDone',
+  'rewardScreenComplete',
+  'rewardScreenSpent',
 ];

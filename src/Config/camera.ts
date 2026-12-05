@@ -16,4 +16,5 @@ export const CAMERA = {
   orbitDamping: 0.05,
   followSmoothness: 0.2,
   groundClearance: 0.5, // m
+  blockMargin: 0.3, // m the camera stays in front of a blocking collider
 } as const satisfies CameraConfig;

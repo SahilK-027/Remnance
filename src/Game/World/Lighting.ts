@@ -30,6 +30,11 @@ export default class Lighting {
     this.applyParams();
   }
 
+  public set isEnabled(enabled: boolean) {
+    for (const light of [this.key, this.fill, this.back, this.hemisphere])
+      light.visible = enabled;
+  }
+
   public setEnvironment(environment: THREE.CubeTexture): void {
     this.scene.environment = environment;
   }

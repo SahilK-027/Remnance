@@ -1,0 +1,27 @@
+float tileAa = fwidth(tileEdge) * 1.5;
+float tileLines = texture2D(uTileSurface, vTileUv).b;
+float tileFill = 0.015 + 0.05 * smoothstep(1.0, 0.1, tileEdge);
+vec3 tileGlow = vTileGlow * (tileLines + tileFill) * tileFace + vTileGlow * 0.1 * (1.0 - tileFace);
+float tilePulse = vTileInfo.x;
+float tileRing = smoothstep(0.16, 0.0, abs(tileEdge - (1.0 - tilePulse) * 1.25));
+tileGlow += uPulseColor * tilePulse * (tileRing * 2.4 + 0.5 * smoothstep(1.0, 0.0, tileEdge)) * tileFace;
+vec3 tileRed = vec3(1.0, 0.1, 0.14);
+float tileCross = 1.0 - smoothstep(0.0, 0.09 + tileAa, min(abs(tileQuad.x - tileQuad.y), abs(tileQuad.x + tileQuad.y)));
+tileCross *= step(tileEdge, 0.66);
+float tileFlicker = 0.85 + 0.15 * sin(uTileTime * 14.0);
+tileGlow += tileRed * vTileInfo.y * (tileCross * 2.6 + tileLines * 1.6 + 0.35) * tileFlicker * tileFace;
+tileGlow += tileRed * vTileFail * (tileLines * 2.2 + 0.7) * tileFace;
+tileGlow += uFlowColor * tileLines * 0.25 * tileFace;
+tileGlow += uSolveColor * vTileSolve * (tileLines * 1.5 + 0.3) * tileFace;
+float tileBeacon = uBeacon * step(distance(vTileCell, uBeaconCell), 0.1) * tileFace;
+float beaconWave = fract(uTileTime * 0.55);
+float beaconRing = smoothstep(0.1, 0.0, abs(tileEdge - beaconWave * 0.9)) * (1.0 - beaconWave);
+float beaconBreathe = 0.75 + 0.25 * sin(uTileTime * 2.6);
+tileGlow += uBeaconColor * tileBeacon * (tileLines * 2.2 * beaconBreathe + beaconRing * 1.2 + 0.12);
+tileGlowOut = tileGlow;
+float shaftLight = 0.0;
+for (int i = 0; i < SHAFT_SPOTS; i++) {
+  float shaftReach = distance(vTileHall, uShaftSpots[i].xy) / uShaftSpots[i].z;
+  shaftLight += smoothstep(1.0, 0.7, shaftReach);
+}
+totalEmissiveRadiance += diffuseColor.rgb * uShaftColor * min(shaftLight, 1.0) * tileFace;

@@ -13,6 +13,7 @@ import { addMountainsPanel } from './mountainsPanel';
 import { addRocksPanel } from './rocksPanel';
 import { addSeasonsPanel } from './seasonsPanel';
 import { addShallowsPanel } from './shallowsPanel';
+import { addShrinesPanel } from './shrinesPanel';
 import { addSkyPanel } from './skyPanel';
 import { addTerrainPanel } from './terrainPanel';
 import { addTrailsPanel } from './trailsPanel';
@@ -31,6 +32,7 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
     }
     if (world.water) addWaterPanel(folder, world.water);
     if (world.rocks) addRocksPanel(folder, world.rocks);
+    if (world.shrines) addShrinesPanel(folder, world.shrines);
     if (world.mountains) addMountainsPanel(folder, world.mountains);
     if (world.bushes) addBushesPanel(folder, world.bushes);
     if (world.flowers) addFlowersPanel(folder, world.flowers);

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { START_ASSETS } from '../Config/assets';
+import { BLUE_SHRINE_ASSETS, START_ASSETS } from '../Config/assets';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
 import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
+import { SHRINE_HALL, SHRINES } from '../Config/shrines';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WOLVES } from '../Config/wolves';
@@ -49,10 +50,14 @@ import Glider from './Systems/Glider/Glider';
 import Loadout from './Systems/Loadout/Loadout';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
+import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
+import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
+import { firstGeometry } from './Utils/gltf';
 import { parsePlacement } from './World/Placement/parsePlacement';
+import ShrineHall from './World/Shrines/ShrineHall';
 import World from './World/World';
 
 export default class Game {
@@ -97,7 +102,11 @@ export default class Game {
   private boat: Boat | null;
   private glider: Glider | null;
   private springPads: SpringPads | null;
+  private shrineHall: ShrineHall | null;
   private readonly blackout: Blackout;
+  private readonly shrinePrompt: ShrinePrompt;
+  private isOpeningShrine: boolean; // hall assets loading, so a second press waits
+  private shrineTravel: ShrineTravel | null;
   private readonly crosshair: Crosshair;
   private debug: Debug | null;
   private gpuTimer: GpuTimer | null; // debug only
@@ -151,7 +160,11 @@ export default class Game {
     this.boat = null;
     this.glider = null;
     this.springPads = null;
+    this.shrineHall = null;
     this.blackout = new Blackout();
+    this.shrinePrompt = new ShrinePrompt();
+    this.isOpeningShrine = false;
+    this.shrineTravel = null;
     this.crosshair = new Crosshair();
     this.debug = null;
     this.gpuTimer = null;
@@ -192,11 +205,14 @@ export default class Game {
     this.blood?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
+    this.shrineHall?.destroy();
     this.boat?.destroy();
     this.player?.destroy();
     this.world.destroy();
     this.postFx.destroy();
     this.blackout.destroy();
+    this.shrinePrompt.destroy();
+    this.shrineTravel?.destroy();
     this.crosshair.destroy();
     this.gpuTimer?.destroy();
     this.physics.destroy();
@@ -224,6 +240,7 @@ export default class Game {
     this.renderer.resize(width, height, dpr);
     this.postFx.resize(width, height);
     this.world.resize(height, dpr);
+    this.player?.dissolve.resize(height, dpr);
     if (this.pause.isPaused) this.render();
   };
 
@@ -240,10 +257,63 @@ export default class Game {
     );
     if (!this.time.update(timestamp) || this.isWarming) return;
     const delta = this.time.delta;
+    if (!this.shrineTravel?.isBusy) this.handleActions();
+    for (let i = 0; i < this.time.fixedSteps; i++) {
+      this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
+      this.physics.step(this.time.fixedDelta);
+    }
+    this.player?.update(this.time.alpha, delta);
+    this.boat?.update(delta);
+    this.springPads?.update(delta);
+    this.glider?.update(
+      delta,
+      this.world.dayNight.current,
+      this.world.windLines?.wetness ?? 0,
+    );
+    this.updateArchery(delta);
+    if (!this.shrineHall) this.updateOutside(delta);
+    this.blood?.update(delta);
+    const focus = this.player?.position ?? this.emptyFocus;
+    this.camera.update(delta, focus, this.world.heightField, this.physics);
+    this.aim();
+    if (this.shrineHall) {
+      this.world.fog.followCamera(this.camera.instance);
+      this.shrineHall.update(delta, this.player?.position ?? null);
+      if (
+        this.player &&
+        this.shrineTravel?.state === 'inside' &&
+        this.shrineHall.isAtExit(this.player.position)
+      )
+        this.leaveShrine();
+      this.shrinePrompt.show(
+        this.canRecall()
+          ? 'Recall the path'
+          : this.canClaim()
+            ? 'Wake the shrine'
+            : null,
+      );
+    } else this.updateOutsideAfterCamera(focus, delta);
+    this.updatePostFx(delta);
+    this.saveWorld(delta);
+    this.save.update(delta);
+    this.shrineTravel?.update(delta);
+    this.blackout.update(
+      Math.max(this.player?.darkness ?? 0, this.shrineTravel?.cover ?? 0),
+    );
+    this.crosshair.update(this.archery?.wantsAimCamera ?? false);
+    this.render();
+    this.input.clear();
+    this.pointer.clear();
+  };
+
+  private handleActions(): void {
     this.handleArcheryInput();
     if (
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
+      !this.tryRecall() &&
+      !this.tryClaim() &&
+      !(!this.shrineHall && this.world.shrines?.tryEnter()) &&
       !this.bees?.tryPickUp() &&
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
@@ -265,19 +335,44 @@ export default class Game {
       this.kiro?.sendHunt();
       this.shio?.tryHunt();
     }
-    for (let i = 0; i < this.time.fixedSteps; i++) {
-      this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
-      this.physics.step(this.time.fixedDelta);
-    }
-    this.player?.update(this.time.alpha, delta);
-    this.boat?.update(delta);
-    this.springPads?.update(delta);
-    this.glider?.update(
-      delta,
-      this.world.dayNight.current,
-      this.world.windLines?.wetness ?? 0,
-    );
-    this.updateArchery(delta);
+  }
+
+  private readonly openHall = (): ShrineHall | null => this.shrineHall;
+
+  private canRecall(): boolean {
+    const { shrineHall, player } = this;
+    if (!shrineHall || !player || this.shrineTravel?.isBusy) return false;
+    return shrineHall.trial.canRecall(shrineHall.toLocal(player.position));
+  }
+
+  private tryRecall(): boolean {
+    if (!this.canRecall()) return false;
+    this.shrineHall?.trial.recall();
+    return true;
+  }
+
+  private canClaim(): boolean {
+    const { shrineHall, player } = this;
+    const unlock = this.regionUnlock;
+    if (!shrineHall || !player || !unlock || this.shrineTravel?.isBusy)
+      return false;
+    const region = SHRINE_HALL.region;
+    if (!unlock.isUnlocked(region) || unlock.isWoken(region)) return false;
+    return shrineHall.reward.canClaim(shrineHall.toLocal(player.position));
+  }
+
+  private tryClaim(): boolean {
+    const unlock = this.regionUnlock;
+    if (!this.canClaim() || !unlock) return false;
+    const isLast = unlock.allUnlocked;
+    if (isLast) unlock.finish();
+    else unlock.unlockNext();
+    this.shrineHall?.reward.setState(isLast ? 'complete' : 'done');
+    this.save.set('regions', unlock.saveState);
+    return true;
+  }
+
+  private updateOutside(delta: number): void {
     this.bees?.update(
       delta,
       this.world.dayNight.hour,
@@ -292,10 +387,9 @@ export default class Game {
       this.bats?.update(delta, this.player.position);
       this.glints?.update(delta, this.player.position);
     }
-    this.blood?.update(delta);
-    const focus = this.player?.position ?? this.emptyFocus;
-    this.camera.update(delta, focus, this.world.heightField);
-    this.aim();
+  }
+
+  private updateOutsideAfterCamera(focus: THREE.Vector3, delta: number): void {
     this.wolves?.update(delta);
     this.kiro?.update(delta);
     const hour = this.world.dayNight.hour;
@@ -304,6 +398,7 @@ export default class Game {
     this.shio?.update(delta);
     this.reva?.update(delta, hour);
     this.world.update(focus, this.camera.instance, delta);
+    this.world.shrines?.update(focus, this.camera.instance, delta, hour);
     if (this.player) {
       this.world.trackFeet(
         focus,
@@ -313,15 +408,7 @@ export default class Game {
       );
       this.world.updateWeather(this.player, this.camera.instance, delta);
     }
-    this.updatePostFx(delta);
-    this.saveWorld(delta);
-    this.save.update(delta);
-    this.blackout.update(this.player?.darkness ?? 0);
-    this.crosshair.update(this.archery?.wantsAimCamera ?? false);
-    this.render();
-    this.input.clear();
-    this.pointer.clear();
-  };
+  }
 
   private handleArcheryInput(): void {
     const archery = this.archery;
@@ -385,9 +472,9 @@ export default class Game {
     const player = this.player;
     if (!player) return;
     const { safeMinY, safeMaxY } = PLAYER.spawn;
-    const position = this.boat?.isRiding
-      ? this.boat.disembarkPosition()
-      : player.position;
+    const position =
+      this.shrineTravel?.returnPoint ??
+      (this.boat?.isRiding ? this.boat.disembarkPosition() : player.position);
     if (
       !Number.isFinite(position.x) ||
       position.y < safeMinY ||
@@ -431,6 +518,11 @@ export default class Game {
     this.renderer.beginFrame();
     this.boat?.render(this.renderer.instance);
     this.world.prepareRender(this.renderer.instance, this.camera.instance);
+    this.shrineHall?.prepareRender(
+      this.renderer.instance,
+      this.world.scene,
+      this.camera.instance,
+    );
     this.postFx.render(this.time.delta);
     this.gpuTimer?.end();
   }
@@ -460,6 +552,8 @@ export default class Game {
         this.world.scene.add(this.physics.group);
         this.regionUnlock = this.createRegionUnlock();
         this.player = this.createPlayer(this.regionUnlock);
+        this.player.dissolve.resize(this.viewport.height, this.viewport.dpr);
+        this.shrineTravel = new ShrineTravel(this.player);
         this.archery = this.createArchery(this.player);
         this.boat = this.createBoat(this.player, this.archery);
         this.world.water?.reflection.tag(this.boat.group);
@@ -488,6 +582,7 @@ export default class Game {
         );
         this.bats = this.createBats(this.player, this.archery);
         this.createBorders(this.archery, this.regionUnlock);
+        this.linkShrines(this.regionUnlock);
         this.mavi = this.createMavi(
           this.player,
           this.forage,
@@ -546,10 +641,144 @@ export default class Game {
           regionUnlock: this.regionUnlock,
           borders,
           blood: this.blood,
+          shrineHall: this.openHall,
         });
+        this.openShrineFromUrl();
         return this.warmUp();
       })
       .catch(console.error);
+  }
+
+  private openShrineFromUrl(): void {
+    const shrine = new URLSearchParams(window.location.search).get('shrine');
+    if (shrine === 'blue') this.travelToBlueShrine();
+  }
+
+  private travelToBlueShrine(): void {
+    const travel = this.shrineTravel;
+    const site = SHRINES.sites[SHRINE_HALL.region];
+    if (!travel || this.shrineHall) return;
+    this.shrinePrompt.show(null);
+    this.archery?.putAway();
+    travel
+      .enter(site.color, async () => {
+        await this.openBlueShrine();
+        await this.compileShrineHall();
+      })
+      .catch(console.error);
+  }
+
+  private leaveShrine(): void {
+    const travel = this.shrineTravel;
+    const site = SHRINES.sites[SHRINE_HALL.region];
+    if (!travel || !this.shrineHall) return;
+    this.shrinePrompt.show(null);
+    this.archery?.putAway();
+    travel
+      .leave(site.color, () => {
+        this.closeShrineHall(travel.returnPoint, travel.returnYaw + Math.PI);
+        return Promise.resolve();
+      })
+      .catch(console.error);
+  }
+
+  private closeShrineHall(point: THREE.Vector3 | null, yaw: number): void {
+    this.shrineHall?.destroy();
+    this.shrineHall = null;
+    this.world.setIndoors(null);
+    this.postFx.isIndoors = false;
+    const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
+    if (waterline) waterline.value = WATER.level;
+    this.archery?.setWaterLevel(WATER.level);
+    if (!this.player || !point) return;
+    this.player.isIndoors = false;
+    this.player.teleport(point, yaw);
+    this.camera.restore({ ...this.camera.orientation, azimuth: yaw });
+    this.camera.snap();
+  }
+
+  private async compileShrineHall(): Promise<void> {
+    if (!this.shrineHall) return;
+    const renderer = this.renderer.instance;
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.postFx.sceneTarget);
+    const compiled = renderer.compileAsync(
+      this.world.scene,
+      this.camera.instance,
+    );
+    renderer.setRenderTarget(previous);
+    await compiled;
+    renderer.setRenderTarget(this.postFx.sceneTarget);
+    renderer.render(this.world.scene, this.camera.instance);
+    renderer.setRenderTarget(previous);
+  }
+
+  private async openBlueShrine(): Promise<void> {
+    if (!this.player || this.shrineHall || this.isOpeningShrine) return;
+    this.isOpeningShrine = true;
+    try {
+      await this.assets.load(BLUE_SHRINE_ASSETS);
+    } finally {
+      this.isOpeningShrine = false;
+    }
+    if (this.gameDestroyed) return;
+    this.shrinePrompt.show(null);
+    this.shrineHall = new ShrineHall({
+      scene: this.world.scene,
+      physics: this.physics,
+      hall: this.assets.get('blueShrineHallModel'),
+      props: {
+        terminal: this.assets.get('shrineTerminalModel'),
+        reward_sanctum: this.assets.get('shrineRewardSanctumModel'),
+        exit_portal: this.assets.get('shrineExitPortalModel'),
+        brazier: this.assets.get('shrineBrazierModel'),
+        fire_stand: this.assets.get('shrineFireStandModel'),
+        lantern: this.assets.get('shrineLanternModel'),
+      },
+      textures: {
+        slabAlbedo: this.assets.get('blueShrineSlabAlbedo'),
+        lightmap: this.assets.get('blueShrineLightmap'),
+        slabNormal: this.assets.get('blueShrineSlabNormal'),
+        wallAlbedo: this.assets.get('blueShrineWallAlbedo'),
+        trimAlbedo: this.assets.get('blueShrineTrimAlbedo'),
+        trimEmissive: this.assets.get('blueShrineTrimEmissive'),
+        reliefAlbedo: this.assets.get('blueShrineReliefAlbedo'),
+        reliefNormal: this.assets.get('blueShrineReliefNormal'),
+        runnerAlbedo: this.assets.get('blueShrineRunnerAlbedo'),
+        runnerNormal: this.assets.get('blueShrineRunnerNormal'),
+      },
+      trialTile: {
+        geometry: firstGeometry(this.assets.get('trialTileModel')),
+        marble: this.assets.get('trialTileMarble'),
+        normal: this.assets.get('trialTileNormal'),
+        surface: this.assets.get('trialTileSurface'),
+        lamp: firstGeometry(this.assets.get('trialGridLampModel')),
+      },
+      pool: this.assets.get('shrinePoolModel'),
+      lightShafts: this.assets.get('shrineLightShaftsModel'),
+      rewardScreens: {
+        locked: this.assets.get('rewardScreenLocked'),
+        active: this.assets.get('rewardScreenActive'),
+        done: this.assets.get('rewardScreenDone'),
+        complete: this.assets.get('rewardScreenComplete'),
+        spent: this.assets.get('rewardScreenSpent'),
+      },
+      noise: this.assets.get('perlinNoise'),
+    });
+    if (this.regionUnlock?.isWoken(SHRINE_HALL.region)) this.shrineHall.wake();
+    this.world.attachFog([this.shrineHall.group]);
+    this.world.setIndoors(SHRINE_HALL.haze);
+    this.postFx.isIndoors = true;
+    this.shrineHall.captureReflection(this.renderer.instance, this.world.scene);
+    const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
+    if (waterline) waterline.value = this.shrineHall.waterLevel;
+    this.archery?.setWaterLevel(this.shrineHall.waterLevel);
+    const entry = new THREE.Vector3();
+    const yaw = this.shrineHall.marker('entry', entry);
+    this.player.isIndoors = true;
+    this.player.teleport(entry, yaw);
+    this.camera.restore({ ...this.camera.orientation, azimuth: yaw + Math.PI });
+    this.camera.snap();
   }
 
   private async warmUp(): Promise<void> {
@@ -1026,6 +1255,27 @@ export default class Game {
     return new RegionUnlock(this.save.get('regions'), regions.adjacency);
   }
 
+  private linkShrines(regionUnlock: RegionUnlock): void {
+    const shrines = this.world.shrines;
+    if (!shrines) return;
+    const aim = (): void => {
+      shrines.setFrontier(
+        regionUnlock.isComplete ? null : regionUnlock.frontier,
+      );
+    };
+    aim();
+    regionUnlock.events.on('unlock', aim);
+    regionUnlock.events.on('finish', aim);
+    shrines.events.on('nearChanged', ({ region }) => {
+      this.shrinePrompt.show(
+        region === null ? null : `Enter ${shrines.siteName(region)}`,
+      );
+    });
+    shrines.events.on('enter', ({ region }) => {
+      if (region === SHRINE_HALL.region) this.travelToBlueShrine();
+    });
+  }
+
   private createBorders(archery: Archery, regionUnlock: RegionUnlock): void {
     const borders = this.world.addBorders(
       this.assets,
@@ -1039,6 +1289,7 @@ export default class Game {
     tint();
     archery.events.on('deflected', ({ point, collider }) => {
       borders.deflected(point, collider);
+      this.shrineHall?.deflected(point, collider);
     });
     regionUnlock.events.on('unlock', ({ openedPairs }) => {
       borders.openPairs(openedPairs);
@@ -1178,6 +1429,7 @@ export default class Game {
         regionUnlock: this.regionUnlock,
         borders: this.world.borders,
         blood: this.blood,
+        shrineHall: this.openHall,
       });
     }
   }

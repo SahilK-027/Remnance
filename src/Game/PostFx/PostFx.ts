@@ -37,6 +37,7 @@ export default class PostFx {
   private godRays: SunGodRaysEffect | null;
   private sun: Sun | null;
   private effectPass: EffectPass | null;
+  private indoors: boolean; // shrine halls render straight to the screen, no outdoor grade
 
   public readonly params: PostFxParams;
   public sprintStrength: number; // 0..1
@@ -68,10 +69,15 @@ export default class PostFx {
     this.godRays = null;
     this.sun = null;
     this.effectPass = null;
+    this.indoors = false;
     this.sprintStrength = 0;
     this.sunOnScreen = false;
 
     this.rebuildEffectPass();
+  }
+
+  public set isIndoors(indoors: boolean) {
+    this.indoors = indoors;
   }
 
   public get fovBoost(): number {
@@ -110,7 +116,7 @@ export default class PostFx {
   }
 
   public render(delta: number): void {
-    if (this.params.stages.enabled) {
+    if (this.params.stages.enabled && !this.indoors) {
       this.composer.render(delta);
       return;
     }

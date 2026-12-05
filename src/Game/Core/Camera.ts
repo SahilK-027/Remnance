@@ -4,6 +4,7 @@ import { CAMERA } from '../../Config/camera';
 import type { CameraSave } from '../../Types/save';
 import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
+import type Physics from './Physics/Physics';
 import type Pointer from './Pointer';
 
 export default class Camera {
@@ -23,6 +24,7 @@ export default class Camera {
   private readonly aimPose: THREE.Vector3;
   private readonly aimLook: THREE.Vector3;
   private readonly viewDirection: THREE.Vector3;
+  private readonly blockDirection: THREE.Vector3;
   private viewportHeight: number; // px
   private hasTarget: boolean;
   private aimTarget: number; // 1 while aiming, else 0
@@ -48,6 +50,7 @@ export default class Camera {
     this.aimPose = new THREE.Vector3();
     this.aimLook = new THREE.Vector3();
     this.viewDirection = new THREE.Vector3();
+    this.blockDirection = new THREE.Vector3();
     this.viewportHeight = 1;
     this.hasTarget = false;
     this.aimTarget = 0;
@@ -104,6 +107,7 @@ export default class Camera {
     delta: number,
     focus: THREE.Vector3,
     heightField: HeightField | null,
+    physics: Physics | null,
   ): void {
     this.idealTarget.set(focus.x, focus.y + CAMERA.lookAtHeight, focus.z);
     if (this.hasTarget) {
@@ -125,6 +129,7 @@ export default class Camera {
 
     this.instance.position.setFromSpherical(this.offset).add(this.target);
     const look = this.aimOverShoulder(focus);
+    if (physics) this.pullInFrontOfBlockers(physics);
     if (heightField) this.liftAboveGround(heightField);
     this.instance.lookAt(look);
     this.instance.updateMatrixWorld();
@@ -204,6 +209,19 @@ export default class Camera {
     const notches = dolly / Camera.WHEEL_STEP;
     const scale = Camera.ZOOM_PER_NOTCH ** (-notches * CAMERA.zoomSpeed);
     this.offset.radius *= scale;
+  }
+
+  private pullInFrontOfBlockers(physics: Physics): void {
+    const position = this.instance.position;
+    const direction = this.blockDirection.subVectors(position, this.target);
+    const distance = direction.length();
+    if (distance <= CAMERA.blockMargin) return;
+    direction.divideScalar(distance);
+    const reach = physics.castCameraBlock(this.target, direction, distance);
+    if (reach >= distance) return;
+    position
+      .copy(this.target)
+      .addScaledVector(direction, Math.max(0, reach - CAMERA.blockMargin));
   }
 
   private liftAboveGround(heightField: HeightField): void {

@@ -23,6 +23,7 @@ export default class PlayerGround {
   public isGrounded: boolean;
   public isFalling: boolean;
   public isLaunched: boolean; // thrown by a launch and not yet landed, keeps its sideways speed
+  public isIndoors: boolean; // in a shrine hall, far above the terrain the fall check measures against
 
   public constructor(physics: Physics, heightField: HeightField) {
     this.physics = physics;
@@ -36,6 +37,7 @@ export default class PlayerGround {
     this.isGrounded = false;
     this.isFalling = false;
     this.isLaunched = false;
+    this.isIndoors = false;
   }
 
   public resetFall(): void {
@@ -77,6 +79,7 @@ export default class PlayerGround {
   }
 
   public updateFalling(body: RAPIER.RigidBody, isJumping: boolean): void {
+    if (this.isIndoors) return;
     if (isJumping) {
       this.isFalling = false;
       this.isLaunched = false;

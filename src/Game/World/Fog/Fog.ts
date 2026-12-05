@@ -146,6 +146,12 @@ export default class Fog {
     if (!hasOwnKey) material.customProgramCacheKey = (): string => previousKey;
   }
 
+  public followCamera(camera: THREE.Camera): void {
+    (this.uniforms.uFogViewInverse?.value as THREE.Matrix4).copy(
+      camera.matrixWorld,
+    );
+  }
+
   public update(input: FogUpdate): void {
     const { current, focus, delta } = input;
     const source = this.override.enabled ? this.override : current;
@@ -187,9 +193,7 @@ export default class Fog {
     (uniforms.uFogSunDirection?.value as THREE.Vector3).copy(
       input.sunDirection,
     );
-    (uniforms.uFogViewInverse?.value as THREE.Matrix4).copy(
-      input.camera.matrixWorld,
-    );
+    this.followCamera(input.camera);
 
     this.fog.color
       .copy(current.fogColor)

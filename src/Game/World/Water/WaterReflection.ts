@@ -6,9 +6,10 @@ import type {
   WaterReflectionParams,
   WaterReflectionSetup,
 } from '../../../Types/water';
+import { fitTarget, renderOffscreen } from '../../Utils/offscreen';
+import PlanarMirror from '../../Utils/PlanarMirror';
 
 export default class WaterReflection {
-  private static readonly UP = new THREE.Vector3(0, 1, 0);
   private static readonly MIN_CAMERA_HEIGHT = 0.05; // m above the surface; lower, the mirror is degenerate
   private static readonly MIN_FORWARD = 0.2; // horizontal view length below which only the radius is tested
   private static readonly SAMPLE_STRIDE = 2; // height vertices skipped per mask sample
@@ -17,16 +18,9 @@ export default class WaterReflection {
   private readonly starsOpacity: THREE.IUniform<number>;
   private readonly fogViewInverse: THREE.Matrix4;
   private readonly horizonColor: THREE.Color;
-  private readonly camera: THREE.PerspectiveCamera;
+  private readonly mirror: PlanarMirror;
   private readonly mask: Uint8Array; // 1 where any bed sample in the cell is under water
-  private readonly plane: THREE.Plane;
-  private readonly planePoint: THREE.Vector3;
   private readonly cameraPosition: THREE.Vector3;
-  private readonly rotation: THREE.Matrix4;
-  private readonly lookAt: THREE.Vector3;
-  private readonly target: THREE.Vector3;
-  private readonly clipPlane: THREE.Vector4;
-  private readonly clipCorner: THREE.Vector4;
   private readonly forward: THREE.Vector3;
   private readonly bufferSize: THREE.Vector2;
   private readonly savedClearColor: THREE.Color;
@@ -46,8 +40,8 @@ export default class WaterReflection {
     this.fogViewInverse = setup.fogViewInverse;
     this.horizonColor = setup.horizonColor;
     this.params = WaterReflection.defaultParams();
-    this.camera = new THREE.PerspectiveCamera();
-    this.camera.layers.set(LAYERS.reflection);
+    this.mirror = new PlanarMirror();
+    this.mirror.camera.layers.set(LAYERS.reflection);
     this.renderTarget = new THREE.WebGLRenderTarget(4, 4, {
       type: THREE.HalfFloatType,
       minFilter: THREE.LinearFilter,
@@ -57,18 +51,11 @@ export default class WaterReflection {
       generateMipmaps: false,
       samples: WATER.reflection.samples,
     });
-    this.textureMatrix = new THREE.Matrix4();
+    this.textureMatrix = this.mirror.textureMatrix;
     this.valid = { value: 0 };
     this.size = new THREE.Vector2(4, 4);
     this.mask = WaterReflection.buildMask(setup.heights, setup.heightSize);
-    this.plane = new THREE.Plane();
-    this.planePoint = new THREE.Vector3();
     this.cameraPosition = new THREE.Vector3();
-    this.rotation = new THREE.Matrix4();
-    this.lookAt = new THREE.Vector3();
-    this.target = new THREE.Vector3();
-    this.clipPlane = new THREE.Vector4();
-    this.clipCorner = new THREE.Vector4();
     this.forward = new THREE.Vector3();
     this.bufferSize = new THREE.Vector2();
     this.savedClearColor = new THREE.Color();
@@ -113,8 +100,8 @@ export default class WaterReflection {
     if (this.valid.value > 0 && this.frame++ % interval !== 0) return;
 
     this.resize(renderer);
-    this.placeCamera(main);
-    this.clipBelowSurface();
+    this.mirror.place(main, this.cameraPosition, WATER.level);
+    this.mirror.clipBelow(WATER.reflection.clipBias);
     this.draw(renderer);
     this.valid.value = 1;
     this.rendered = true;
@@ -175,102 +162,28 @@ export default class WaterReflection {
   }
 
   private resize(renderer: THREE.WebGLRenderer): void {
-    renderer.getDrawingBufferSize(this.bufferSize);
     const dpr = Math.max(renderer.getPixelRatio(), 1e-3);
     const { scale, minCssScale } = this.params;
     const share = Math.min(1, Math.max(scale, minCssScale / dpr));
-    const width = Math.max(2, Math.round(this.bufferSize.x * share));
-    const height = Math.max(2, Math.round(this.bufferSize.y * share));
-    if (
-      this.renderTarget.width !== width ||
-      this.renderTarget.height !== height
-    ) {
-      this.renderTarget.setSize(width, height);
-    }
-    this.size.set(width, height);
-  }
-
-  private placeCamera(main: THREE.PerspectiveCamera): void {
-    const up = WaterReflection.UP;
-    const camera = this.camera;
-    const point = this.planePoint.set(0, WATER.level, 0);
-    this.rotation.extractRotation(main.matrixWorld);
-    camera.position
-      .subVectors(point, this.cameraPosition)
-      .reflect(up)
-      .negate()
-      .add(point);
-    this.lookAt
-      .set(0, 0, -1)
-      .applyMatrix4(this.rotation)
-      .add(this.cameraPosition);
-    this.target.subVectors(point, this.lookAt).reflect(up).negate().add(point);
-    camera.up.set(0, 1, 0).applyMatrix4(this.rotation).reflect(up);
-    camera.lookAt(this.target);
-    camera.near = main.near;
-    camera.far = main.far;
-    camera.fov = main.fov;
-    camera.aspect = main.aspect;
-    camera.updateMatrixWorld();
-    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-    camera.projectionMatrix.copy(main.projectionMatrix);
-    this.textureMatrix
-      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-      .multiply(camera.projectionMatrix)
-      .multiply(camera.matrixWorldInverse);
-  }
-
-  private clipBelowSurface(): void {
-    const camera = this.camera;
-    this.planePoint.y -= WATER.reflection.clipBias;
-    this.plane
-      .setFromNormalAndCoplanarPoint(WaterReflection.UP, this.planePoint)
-      .applyMatrix4(camera.matrixWorldInverse);
-    const clip = this.clipPlane.set(
-      this.plane.normal.x,
-      this.plane.normal.y,
-      this.plane.normal.z,
-      this.plane.constant,
-    );
-    const elements = camera.projectionMatrix.elements;
-    const corner = this.clipCorner.set(
-      (Math.sign(clip.x) + elements[8]) / elements[0],
-      (Math.sign(clip.y) + elements[9]) / elements[5],
-      -1,
-      (1 + elements[10]) / elements[14],
-    );
-    clip.multiplyScalar(2 / clip.dot(corner));
-    elements[2] = clip.x;
-    elements[6] = clip.y;
-    elements[10] = clip.z + 1;
-    elements[14] = clip.w;
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    fitTarget(renderer, this.renderTarget, share, this.bufferSize);
+    this.size.set(this.renderTarget.width, this.renderTarget.height);
   }
 
   private draw(renderer: THREE.WebGLRenderer): void {
-    const previousTarget = renderer.getRenderTarget();
-    const previousAlpha = renderer.getClearAlpha();
-    renderer.getClearColor(this.savedClearColor);
-    const previousShadowAuto = renderer.shadowMap.autoUpdate;
-    const previousAutoClear = renderer.autoClear;
     this.savedFogView.copy(this.fogViewInverse);
-    this.fogViewInverse.copy(this.camera.matrixWorld);
+    this.fogViewInverse.copy(this.mirror.camera.matrixWorld);
     const previousStars = this.starsOpacity.value;
     this.starsOpacity.value = 0;
-
-    renderer.shadowMap.autoUpdate = false;
-    renderer.autoClear = true;
-    renderer.setRenderTarget(this.renderTarget);
-    renderer.setClearColor(this.horizonColor, 1);
-    renderer.clear(true, true, false);
-    renderer.render(this.scene, this.camera);
-
+    renderOffscreen(
+      renderer,
+      this.scene,
+      this.mirror.camera,
+      this.renderTarget,
+      this.horizonColor,
+      this.savedClearColor,
+    );
     this.starsOpacity.value = previousStars;
     this.fogViewInverse.copy(this.savedFogView);
-    renderer.shadowMap.autoUpdate = previousShadowAuto;
-    renderer.autoClear = previousAutoClear;
-    renderer.setClearColor(this.savedClearColor, previousAlpha);
-    renderer.setRenderTarget(previousTarget);
   }
 
   private static buildMask(heights: Float32Array, size: number): Uint8Array {

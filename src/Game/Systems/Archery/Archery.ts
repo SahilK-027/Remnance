@@ -148,6 +148,10 @@ export default class Archery {
     );
   }
 
+  public setWaterLevel(level: number): void {
+    this.arrows.waterLevel = level;
+  }
+
   public setKind(kind: ArrowKind): void {
     if (kind === this.kind || !this.unlockedKinds.has(kind)) return;
     this.kind = kind;
