@@ -1,0 +1,12 @@
+vec2 fallPoint = vec2(vLavaPour.x, (vLavaPour.y - uLavaTime * uLavaFall) / uLavaCell);
+float sheet = lavaFbm(vec2(fallPoint.x * 2.5, fallPoint.y * 0.5));
+float strand = smoothstep(0.55, 0.8, lavaFbm(vec2(fallPoint.x * 6.0 + 3.0, fallPoint.y * 0.9)));
+float outline = 0.78 + 0.16 * lavaFbm(vec2(vLavaPour.x > 0.0 ? 5.0 : 11.0, fallPoint.y * 1.4));
+if (abs(vLavaPour.x) > outline) discard;
+float edge = smoothstep(outline - 0.3, outline, abs(vLavaPour.x + (sheet - 0.5) * 0.2));
+vec3 fall = mix(uLavaWarm, uLavaHot, smoothstep(0.4, 0.7, sheet));
+fall = mix(fall, uLavaHot * 1.2, strand);
+fall = mix(fall, uLavaDeep, edge * 0.75);
+normal = lavaBump(normal, (strand * 0.4 - edge * 0.6) * uLavaRelief * 0.3);
+diffuseColor.rgb = vec3(0.0);
+totalEmissiveRadiance = fall;

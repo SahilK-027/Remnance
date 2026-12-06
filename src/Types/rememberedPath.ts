@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { ShrineShaft } from './shrines';
 
 export interface PathCell {
   readonly col: number;
@@ -39,10 +40,6 @@ export interface RememberedPathEvents {
   regenerate: undefined;
 }
 
-export interface PathTrialEvents {
-  solved: undefined;
-}
-
 export interface FloorMapping {
   readonly lightOrigin: THREE.Vector2; // baked light uv at hall-local x 0, z 0
   readonly lightScale: THREE.Vector2; // per m
@@ -56,15 +53,13 @@ export interface TrialTileLook {
   readonly lamp: THREE.BufferGeometry; // frame lamp, a pair at each row's ends
 }
 
-export interface PathTrialSetup {
-  readonly parent: THREE.Object3D; // hall group, the trial lives in its local space
-  readonly gridCentre: THREE.Vector3; // hall-local
-  readonly terminal: THREE.Vector3; // hall-local terminal foot
-  readonly terminalYaw: number; // radians the terminal faces
-  readonly screen: THREE.ShaderMaterial; // the terminal's screen surface
+export interface TileGridSetup {
+  readonly parent: THREE.Object3D; // hall group, the grid lives in its local space
+  readonly centre: THREE.Vector3; // hall-local
   readonly floor: THREE.MeshStandardMaterial; // the hall marble the tiles are cut from
-  readonly floorMapping: FloorMapping;
-  readonly tile: TrialTileLook;
+  readonly mapping: FloorMapping;
+  readonly look: TrialTileLook;
+  readonly shafts: readonly ShrineShaft[]; // the beams whose landing spots light the tiles
 }
 
 export interface RememberedPathConfig {
@@ -139,6 +134,7 @@ export interface RememberedPathConfig {
   };
   readonly terminal: {
     readonly reach: number; // m from the terminal foot that E recalls
+    readonly prompt: string;
     readonly light: {
       readonly offset: readonly [number, number, number]; // m, screen centre from the terminal foot in its own frame
       readonly intensity: number;

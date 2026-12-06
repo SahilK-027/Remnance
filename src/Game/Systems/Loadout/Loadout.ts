@@ -70,6 +70,10 @@ export default class Loadout {
     return true;
   }
 
+  public loseArrow(kind: ArrowKind): void {
+    if (this.arrows.delete(kind)) this.events.emit('changed');
+  }
+
   public earnArrow(kind: ArrowKind): boolean {
     if (this.arrows.has(kind)) return false;
     this.arrows.add(kind);

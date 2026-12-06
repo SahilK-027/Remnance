@@ -1,15 +1,32 @@
 import * as THREE from 'three';
-import { BLUE_SHRINE_ASSETS, START_ASSETS } from '../Config/assets';
+import { ARCHERY } from '../Config/archery';
+import {
+  PATH_TRIAL_ASSETS,
+  SHRINE_HALL_ASSETS,
+  START_ASSETS,
+} from '../Config/assets';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
 import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
-import { SHRINE_HALL, SHRINES } from '../Config/shrines';
+import {
+  SHRINE_HALL,
+  SHRINE_HALLS,
+  SHRINE_THEMES,
+  SHRINES,
+} from '../Config/shrines';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WOLVES } from '../Config/wolves';
+import type {
+  ShrineArrow,
+  ShrineHallLayout,
+  ShrineHallName,
+  ShrineTrialHost,
+  ShrineTrialSource,
+} from '../Types/shrines';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import GpuTimer from './Core/GpuTimer';
@@ -57,11 +74,17 @@ import Crosshair from './UI/Crosshair/Crosshair';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import { firstGeometry } from './Utils/gltf';
 import { parsePlacement } from './World/Placement/parsePlacement';
+import PathTrial from './World/Shrines/RememberedPath/PathTrial';
 import ShrineHall from './World/Shrines/ShrineHall';
+import WindTrial from './World/Shrines/WindTrial/WindTrial';
 import World from './World/World';
 
 export default class Game {
   private static readonly SAVE_INTERVAL = 1; // s between handing world time and the boat to the save
+  private static readonly HALL_NAMES: readonly ShrineHallName[] = Object.keys(
+    SHRINE_HALLS,
+  ).filter((name) => Game.isHallName(name));
+  private static readonly DRY_LEVEL = -1e5; // m, waterline and arrow splash level in a hall without water
 
   private readonly time: Time;
   private readonly save: Save;
@@ -103,9 +126,13 @@ export default class Game {
   private glider: Glider | null;
   private springPads: SpringPads | null;
   private shrineHall: ShrineHall | null;
+  private windTrial: WindTrial | null; // the open Red hall's trial, wired to archery and Inyo
+  private lentAttempt: number; // the trial run the loan belongs to
+  private isLoanOpen: boolean; // the hall's arrow stays in hand until the run ends, even after its last shot
   private readonly blackout: Blackout;
   private readonly shrinePrompt: ShrinePrompt;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
+  private hallLayout: ShrineHallLayout | null; // layout of the open hall
   private shrineTravel: ShrineTravel | null;
   private readonly crosshair: Crosshair;
   private debug: Debug | null;
@@ -161,9 +188,13 @@ export default class Game {
     this.glider = null;
     this.springPads = null;
     this.shrineHall = null;
+    this.windTrial = null;
+    this.isLoanOpen = false;
+    this.lentAttempt = 0;
     this.blackout = new Blackout();
     this.shrinePrompt = new ShrinePrompt();
     this.isOpeningShrine = false;
+    this.hallLayout = null;
     this.shrineTravel = null;
     this.crosshair = new Crosshair();
     this.debug = null;
@@ -279,6 +310,8 @@ export default class Game {
     if (this.shrineHall) {
       this.world.fog.followCamera(this.camera.instance);
       this.shrineHall.update(delta, this.player?.position ?? null);
+      this.updateLava(this.shrineHall);
+      this.updateWindTrial();
       if (
         this.player &&
         this.shrineTravel?.state === 'inside' &&
@@ -286,11 +319,7 @@ export default class Game {
       )
         this.leaveShrine();
       this.shrinePrompt.show(
-        this.canRecall()
-          ? 'Recall the path'
-          : this.canClaim()
-            ? 'Wake the shrine'
-            : null,
+        this.trialPrompt() ?? (this.canClaim() ? 'Wake the shrine' : null),
       );
     } else this.updateOutsideAfterCamera(focus, delta);
     this.updatePostFx(delta);
@@ -311,7 +340,7 @@ export default class Game {
     if (
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
-      !this.tryRecall() &&
+      !this.tryTrial() &&
       !this.tryClaim() &&
       !(!this.shrineHall && this.world.shrines?.tryEnter()) &&
       !this.bees?.tryPickUp() &&
@@ -327,7 +356,8 @@ export default class Game {
     ) {
       this.boat?.interact();
     }
-    if (this.input.wasPressed('glide')) this.glider?.toggle();
+    if (this.input.wasPressed('glide') && !this.shrineHall)
+      this.glider?.toggle();
     if (this.input.wasPressed('torch')) this.torches?.toggle();
     if (this.input.wasPressed('finish') && this.player)
       this.kiro?.tryFinish(this.player.position);
@@ -339,24 +369,30 @@ export default class Game {
 
   private readonly openHall = (): ShrineHall | null => this.shrineHall;
 
-  private canRecall(): boolean {
+  private trialPrompt(): string | null {
     const { shrineHall, player } = this;
-    if (!shrineHall || !player || this.shrineTravel?.isBusy) return false;
-    return shrineHall.trial.canRecall(shrineHall.toLocal(player.position));
+    if (!shrineHall?.trial || !player || this.shrineTravel?.isBusy) return null;
+    return shrineHall.trial.prompt(shrineHall.toLocal(player.position));
   }
 
-  private tryRecall(): boolean {
-    if (!this.canRecall()) return false;
-    this.shrineHall?.trial.recall();
+  private tryTrial(): boolean {
+    if (this.trialPrompt() === null) return false;
+    this.shrineHall?.trial?.interact();
     return true;
   }
 
   private canClaim(): boolean {
     const { shrineHall, player } = this;
     const unlock = this.regionUnlock;
-    if (!shrineHall || !player || !unlock || this.shrineTravel?.isBusy)
+    const region = this.hallLayout?.region ?? null;
+    if (
+      !shrineHall ||
+      !player ||
+      !unlock ||
+      region === null ||
+      this.shrineTravel?.isBusy
+    )
       return false;
-    const region = SHRINE_HALL.region;
     if (!unlock.isUnlocked(region) || unlock.isWoken(region)) return false;
     return shrineHall.reward.canClaim(shrineHall.toLocal(player.position));
   }
@@ -367,6 +403,8 @@ export default class Game {
     const isLast = unlock.allUnlocked;
     if (isLast) unlock.finish();
     else unlock.unlockNext();
+    const arrow = this.hallArrow();
+    if (arrow) this.loadout?.earnArrow(arrow.kind);
     this.shrineHall?.reward.setState(isLast ? 'complete' : 'done');
     this.save.set('regions', unlock.saveState);
     return true;
@@ -651,27 +689,39 @@ export default class Game {
 
   private openShrineFromUrl(): void {
     const shrine = new URLSearchParams(window.location.search).get('shrine');
-    if (shrine === 'blue') this.travelToBlueShrine();
+    if (shrine && Game.isHallName(shrine)) this.travelToShrine(shrine);
   }
 
-  private travelToBlueShrine(): void {
+  private travelToShrine(name: ShrineHallName): void {
     const travel = this.shrineTravel;
-    const site = SHRINES.sites[SHRINE_HALL.region];
+    const site = SHRINES.sites[SHRINE_HALLS[name].region];
     if (!travel || this.shrineHall) return;
     this.shrinePrompt.show(null);
     this.archery?.putAway();
     travel
       .enter(site.color, async () => {
-        await this.openBlueShrine();
+        await this.openShrine(name);
         await this.compileShrineHall();
       })
       .catch(console.error);
   }
 
+  private updateLava(hall: ShrineHall): void {
+    const player = this.player;
+    if (!player || player.isDowned) return;
+    if (!hall.isInLava(player.position)) return;
+    if (!player.burn(SHRINE_HALL.lava.damage)) return;
+    this.camera.restore({
+      ...this.camera.orientation,
+      azimuth: player.facing + Math.PI,
+    });
+    this.camera.snap();
+  }
+
   private leaveShrine(): void {
     const travel = this.shrineTravel;
-    const site = SHRINES.sites[SHRINE_HALL.region];
-    if (!travel || !this.shrineHall) return;
+    const site = this.hallLayout && SHRINES.sites[this.hallLayout.region];
+    if (!travel || !site || !this.shrineHall) return;
     this.shrinePrompt.show(null);
     this.archery?.putAway();
     travel
@@ -683,8 +733,11 @@ export default class Game {
   }
 
   private closeShrineHall(point: THREE.Vector3 | null, yaw: number): void {
+    this.releaseWindTrial();
     this.shrineHall?.destroy();
     this.shrineHall = null;
+    this.hallLayout = null;
+    this.syncLoadoutArrows();
     this.world.setIndoors(null);
     this.postFx.isIndoors = false;
     const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
@@ -692,6 +745,7 @@ export default class Game {
     this.archery?.setWaterLevel(WATER.level);
     if (!this.player || !point) return;
     this.player.isIndoors = false;
+    this.player.setHallSpawn(null);
     this.player.teleport(point, yaw);
     this.camera.restore({ ...this.camera.orientation, azimuth: yaw });
     this.camera.snap();
@@ -713,11 +767,24 @@ export default class Game {
     renderer.setRenderTarget(previous);
   }
 
-  private async openBlueShrine(): Promise<void> {
+  private async openShrine(name: ShrineHallName): Promise<void> {
     if (!this.player || this.shrineHall || this.isOpeningShrine) return;
+    const layout = SHRINE_HALLS[name];
+    const theme = SHRINE_THEMES[name];
+    const trial = this.trialFor(name);
     this.isOpeningShrine = true;
     try {
-      await this.assets.load(BLUE_SHRINE_ASSETS);
+      await this.assets.load([
+        ...SHRINE_HALL_ASSETS,
+        layout.model,
+        layout.lightmap,
+        ...(layout.shafts ? [layout.shafts.model] : []),
+        ...(layout.fluid === 'water' ? (['shrinePoolModel'] as const) : []),
+        ...(layout.fluid === 'lava'
+          ? (['shrineLavaSplashModel'] as const)
+          : []),
+        ...(trial?.assets ?? []),
+      ]);
     } finally {
       this.isOpeningShrine = false;
     }
@@ -726,7 +793,8 @@ export default class Game {
     this.shrineHall = new ShrineHall({
       scene: this.world.scene,
       physics: this.physics,
-      hall: this.assets.get('blueShrineHallModel'),
+      layout,
+      hall: this.assets.get(layout.model),
       props: {
         terminal: this.assets.get('shrineTerminalModel'),
         reward_sanctum: this.assets.get('shrineRewardSanctumModel'),
@@ -736,26 +804,24 @@ export default class Game {
         lantern: this.assets.get('shrineLanternModel'),
       },
       textures: {
-        slabAlbedo: this.assets.get('blueShrineSlabAlbedo'),
-        lightmap: this.assets.get('blueShrineLightmap'),
-        slabNormal: this.assets.get('blueShrineSlabNormal'),
-        wallAlbedo: this.assets.get('blueShrineWallAlbedo'),
-        trimAlbedo: this.assets.get('blueShrineTrimAlbedo'),
-        trimEmissive: this.assets.get('blueShrineTrimEmissive'),
-        reliefAlbedo: this.assets.get('blueShrineReliefAlbedo'),
-        reliefNormal: this.assets.get('blueShrineReliefNormal'),
-        runnerAlbedo: this.assets.get('blueShrineRunnerAlbedo'),
-        runnerNormal: this.assets.get('blueShrineRunnerNormal'),
+        slabAlbedo: this.assets.get('shrineSlabAlbedo'),
+        slabNormal: this.assets.get('shrineSlabNormal'),
+        wallAlbedo: this.assets.get('shrineWallAlbedo'),
+        trimAlbedo: this.assets.get('shrineTrimAlbedo'),
+        trimEmissive: this.assets.get('shrineTrimEmissive'),
+        reliefAlbedo: this.assets.get('shrineReliefAlbedo'),
+        reliefNormal: this.assets.get('shrineReliefNormal'),
+        runnerAlbedo: this.assets.get('shrineRunnerAlbedo'),
+        runnerNormal: this.assets.get('shrineRunnerNormal'),
+        lightmap: this.assets.get(layout.lightmap),
       },
-      trialTile: {
-        geometry: firstGeometry(this.assets.get('trialTileModel')),
-        marble: this.assets.get('trialTileMarble'),
-        normal: this.assets.get('trialTileNormal'),
-        surface: this.assets.get('trialTileSurface'),
-        lamp: firstGeometry(this.assets.get('trialGridLampModel')),
-      },
-      pool: this.assets.get('shrinePoolModel'),
-      lightShafts: this.assets.get('shrineLightShaftsModel'),
+      pool:
+        layout.fluid === 'water' ? this.assets.get('shrinePoolModel') : null,
+      lavaSplash:
+        layout.fluid === 'lava'
+          ? this.assets.get('shrineLavaSplashModel')
+          : null,
+      lightShafts: layout.shafts ? this.assets.get(layout.shafts.model) : null,
       rewardScreens: {
         locked: this.assets.get('rewardScreenLocked'),
         active: this.assets.get('rewardScreenActive'),
@@ -764,21 +830,122 @@ export default class Game {
         spent: this.assets.get('rewardScreenSpent'),
       },
       noise: this.assets.get('perlinNoise'),
+      theme,
+      trial: trial?.create ?? null,
     });
-    if (this.regionUnlock?.isWoken(SHRINE_HALL.region)) this.shrineHall.wake();
+    this.hallLayout = layout;
+    this.syncLoadoutArrows();
+    if (this.regionUnlock?.isWoken(layout.region)) this.shrineHall.wake();
     this.world.attachFog([this.shrineHall.group]);
-    this.world.setIndoors(SHRINE_HALL.haze);
+    this.world.setIndoors({ ...SHRINE_HALL.haze, color: theme.haze });
     this.postFx.isIndoors = true;
     this.shrineHall.captureReflection(this.renderer.instance, this.world.scene);
+    const level = this.shrineHall.waterLevel ?? Game.DRY_LEVEL;
     const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
-    if (waterline) waterline.value = this.shrineHall.waterLevel;
-    this.archery?.setWaterLevel(this.shrineHall.waterLevel);
+    if (waterline) waterline.value = level;
+    this.archery?.setWaterLevel(level);
     const entry = new THREE.Vector3();
     const yaw = this.shrineHall.marker('entry', entry);
     this.player.isIndoors = true;
     this.player.teleport(entry, yaw);
+    this.player.setHallSpawn(entry, yaw);
     this.camera.restore({ ...this.camera.orientation, azimuth: yaw + Math.PI });
     this.camera.snap();
+  }
+
+  private trialFor(name: ShrineHallName): ShrineTrialSource | null {
+    switch (name) {
+      case 'blue':
+        return {
+          assets: PATH_TRIAL_ASSETS,
+          create: (host) =>
+            new PathTrial(host, {
+              geometry: firstGeometry(this.assets.get('trialTileModel')),
+              marble: this.assets.get('trialTileMarble'),
+              normal: this.assets.get('trialTileNormal'),
+              surface: this.assets.get('trialTileSurface'),
+              lamp: firstGeometry(this.assets.get('trialGridLampModel')),
+            }),
+        };
+      case 'red':
+        return { assets: [], create: this.openWindTrial };
+    }
+  }
+
+  private readonly openWindTrial = (host: ShrineTrialHost): WindTrial => {
+    const trial = new WindTrial(host);
+    this.windTrial = trial;
+    const archery = this.archery;
+    if (archery) {
+      archery.addHuntable(trial.target);
+      archery.fireGate = (): boolean => trial.canFire();
+      archery.aimPlane = (origin, direction): number =>
+        trial.target.aimDistance(origin, direction);
+      archery.events.on('fired', this.windShotFired);
+      archery.events.on('impact', this.windShotMissed);
+    }
+    return trial;
+  };
+
+  private readonly windShotFired = (): void => {
+    this.windTrial?.fired();
+  };
+
+  private readonly windShotMissed = (): void => {
+    this.windTrial?.missed();
+  };
+
+  private updateWindTrial(): void {
+    const trial = this.windTrial;
+    if (!trial) return;
+    if (this.archery)
+      this.archery.drift = trial.isDrifting ? trial.drift : null;
+    this.updateLoan(trial);
+    this.player?.setPush(trial.push.x, trial.push.y);
+  }
+
+  private updateLoan(trial: WindTrial): void {
+    const arrow = this.hallArrow();
+    if (!arrow) return;
+    if (trial.isDrifting && trial.attempt !== this.lentAttempt) {
+      this.lentAttempt = trial.attempt;
+      this.isLoanOpen = true;
+      this.syncLoadoutArrows();
+      this.archery?.setKind(arrow.kind);
+    } else if (!trial.isDrifting && this.isLoanOpen) {
+      this.isLoanOpen = false;
+      this.syncLoadoutArrows();
+    }
+  }
+
+  private hallArrow(): ShrineArrow | null {
+    return this.hallLayout?.arrow ?? null;
+  }
+
+  private static isHallName(name: string): name is ShrineHallName {
+    return Object.hasOwn(SHRINE_HALLS, name);
+  }
+
+  private syncLoadoutArrows(): void {
+    if (this.archery && this.loadout)
+      this.syncArrows(this.archery, this.loadout);
+  }
+
+  private releaseWindTrial(): void {
+    const trial = this.windTrial;
+    if (!trial) return;
+    const archery = this.archery;
+    if (archery) {
+      archery.removeHuntable(trial.target);
+      archery.fireGate = null;
+      archery.aimPlane = null;
+      archery.drift = null;
+      archery.events.off('fired', this.windShotFired);
+      archery.events.off('impact', this.windShotMissed);
+    }
+    this.player?.setPush(0, 0);
+    this.windTrial = null;
+    this.isLoanOpen = false;
   }
 
   private async warmUp(): Promise<void> {
@@ -1188,6 +1355,24 @@ export default class Game {
     return critters;
   }
 
+  private settleShrineArrows(loadout: Loadout): void {
+    for (const layout of Object.values(SHRINE_HALLS)) {
+      if (!layout.arrow) continue;
+      if (this.regionUnlock?.isWoken(layout.region))
+        loadout.earnArrow(layout.arrow.kind);
+      else loadout.loseArrow(layout.arrow.kind);
+    }
+  }
+
+  private syncArrows(archery: Archery, loadout: Loadout): void {
+    archery.unlockedKinds.clear();
+    for (const kind of loadout.arrows) archery.unlockedKinds.add(kind);
+    const lent = this.hallArrow();
+    if (lent && this.isLoanOpen) archery.unlockedKinds.add(lent.kind);
+    if (!archery.unlockedKinds.has(archery.kind))
+      archery.setKind(ARCHERY.defaultKind);
+  }
+
   private createLoadout(
     archery: Archery,
     kiro: Kiro,
@@ -1217,10 +1402,10 @@ export default class Game {
       reva.setOut(loadout.companion === 'reva');
       shio.setOut(loadout.companion === 'shio');
       kiro.setOut(loadout.companion === 'kiro');
-      archery.unlockedKinds.clear();
-      for (const kind of loadout.arrows) archery.unlockedKinds.add(kind);
+      this.syncArrows(archery, loadout);
       torches.refresh();
     };
+    this.settleShrineArrows(loadout);
     loadout.events.on('changed', apply);
     kiro.events.on('tamed', () => {
       loadout.earnCompanion('kiro');
@@ -1272,7 +1457,10 @@ export default class Game {
       );
     });
     shrines.events.on('enter', ({ region }) => {
-      if (region === SHRINE_HALL.region) this.travelToBlueShrine();
+      const name = Game.HALL_NAMES.find(
+        (hall) => SHRINE_HALLS[hall].region === region,
+      );
+      if (name) this.travelToShrine(name);
     });
   }
 

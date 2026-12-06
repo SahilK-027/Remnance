@@ -68,6 +68,8 @@ with d the horizontal distance and Δy the height difference. When the root is n
 
 `impact` fires on `archery.events` where an arrow sticks in the world; `fired` fires on each shot.
 
+Two hooks let a shrine trial shape a shot. `drift`, when set, carries every flying arrow sideways at that velocity and turns it to face the carried path. `fireGate`, when set, can refuse a shot before it leaves the bow. `aimPlane`, when set, gives one more surface the crosshair converges on, so aiming beside a target to allow for wind still solves the arc for the target's distance.
+
 ## 8. Trunk hits
 
 Tree colliders are boxes sized for Inyo, wider than the bark. Arrow and crosshair rays skip them with the `PHYSICS.groups.skipTrees` filter and test `Trees.raycastTrunks` instead. `TreeTrunks` keeps each species' `trunk*` meshes as triangles in model space. A ray tests loaded clusters by bounding sphere, then each tree by horizontal reach and height span, then moves into the tree's local frame (inverse yaw and scale) and tests the triangles. A tree farther than the nearest hit so far is skipped, so a long crosshair ray stays cheap.

@@ -9,6 +9,7 @@ import FloorMarker from '../RememberedPath/FloorMarker';
 export default class RewardTerminal {
   private readonly screen: THREE.ShaderMaterial;
   private readonly screens: Readonly<Record<RewardState, THREE.Texture>>;
+  private readonly colors: Readonly<Record<RewardState, number>>;
   private readonly baseColor: THREE.Color; // the screen's idle tint, restored on destroy
   private readonly ring: FloorMarker; // rune circle on the dais, tinted with the state
   private readonly foot: THREE.Vector3; // hall-local
@@ -21,11 +22,12 @@ export default class RewardTerminal {
     this.state = 'locked';
     this.screen = setup.screen;
     this.screens = setup.screens;
+    this.colors = setup.colors;
     this.baseColor = this.color.clone();
     this.ring = new FloorMarker(
       setup.parent,
       reward.ringRadius,
-      reward.colors.locked,
+      this.colors.locked,
     );
     this.ring.moveTo(this.foot, reward.ringLift);
     this.ring.setTarget(reward.ringOpacity);
@@ -69,7 +71,7 @@ export default class RewardTerminal {
   }
 
   private redraw(): void {
-    const color = SHRINE_HALL.reward.colors[this.state];
+    const color = this.colors[this.state];
     this.setUniform('uText', this.screens[this.state]);
     this.setUniform('uTextOn', 1);
     this.color.set(color);

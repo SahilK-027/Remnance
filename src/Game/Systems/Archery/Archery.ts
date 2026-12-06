@@ -63,6 +63,11 @@ export default class Archery {
   public isAiming: boolean;
   public isAimReady: boolean; // draw settled, a shot can leave
   public isPoseLocked: boolean; // debug: holds the drawn pose without the aim camera
+  public drift: THREE.Vector3 | null; // m/s every flying arrow is carried sideways, set by a wind trial
+  public fireGate: (() => boolean) | null; // refuses a shot when it returns false
+  public aimPlane:
+    | ((origin: THREE.Vector3, direction: THREE.Vector3) => number)
+    | null; // extra surface the crosshair converges on, distance or -1
 
   public constructor(setup: ArcherySetup) {
     this.scene = setup.scene;
@@ -111,6 +116,9 @@ export default class Archery {
     this.kind = ARCHERY.defaultKind;
     this.unlockedKinds = new Set(ARCHERY.kinds);
     this.events = new EventEmitter();
+    this.drift = null;
+    this.fireGate = null;
+    this.aimPlane = null;
     this.params = { ...ARCHERY.params };
     this.aimPoint = new THREE.Vector3();
     this.aimPointValid = false;
@@ -323,7 +331,7 @@ export default class Archery {
     this.updateTimers(delta);
     this.airTint.update(preset, wetness);
     this.arrows.setAirTint(this.airTint.color, this.airTint.opacity);
-    this.arrows.update(delta, this.params, cameraPosition);
+    this.arrows.update(delta, this.params, cameraPosition, this.drift);
     this.vfx.update(delta);
     this.rangeRing?.update(this.player.position, this.range, this.heightField);
   }
@@ -388,6 +396,7 @@ export default class Archery {
 
   private fire(redraw: boolean): boolean {
     if (!this.isAiming || !this.isAimReady) return false;
+    if (this.fireGate && !this.fireGate()) return false;
     this.events.emit('fired', this.kind);
     this.firePending = true;
     this.player.playRecoil();
@@ -499,6 +508,11 @@ export default class Archery {
     ) {
       hitDistance = hunt.distance;
       this.aimPoint.copy(hunt.point);
+    }
+    const plane = this.aimPlane?.(origin, direction) ?? -1;
+    if (plane > minDistance && plane < hitDistance) {
+      hitDistance = plane;
+      this.aimPoint.copy(origin).addScaledVector(direction, plane);
     }
     if (hitDistance === Infinity) {
       this.aimPoint.copy(origin).addScaledVector(direction, range);

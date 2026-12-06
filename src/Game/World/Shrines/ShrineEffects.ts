@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHRINE_EFFECTS, SHRINE_RENDER_ORDER } from '../../../Config/shrines';
+import bubbleFragment from '../../../Shaders/Shrine/bubble.frag';
+import bubbleVertex from '../../../Shaders/Shrine/bubble.vert';
+import dropletFragment from '../../../Shaders/Shrine/droplet.frag';
 import emberFragment from '../../../Shaders/Shrine/ember.frag';
 import flameFragment from '../../../Shaders/Shrine/flame.frag';
 import flameVertex from '../../../Shaders/Shrine/flame.vert';
@@ -19,11 +22,18 @@ import shaftFragment from '../../../Shaders/Shrine/shaft.frag';
 import shaftVertex from '../../../Shaders/Shrine/shaft.vert';
 import shieldFragment from '../../../Shaders/Shrine/shield.frag';
 import smokeFragment from '../../../Shaders/Shrine/smoke.frag';
+import splashFragment from '../../../Shaders/Shrine/splash.frag';
+import splashVertex from '../../../Shaders/Shrine/splash.vert';
 import surfaceVertex from '../../../Shaders/Shrine/surface.vert';
 import waterFragment from '../../../Shaders/Shrine/water.frag';
 import waterVertex from '../../../Shaders/Shrine/water.vert';
 import waves from '../../../Shaders/Shrine/waves.glsl';
-import type { ShrineParticles, ShrineSurface } from '../../../Types/shrines';
+import type {
+  ShrineParticles,
+  ShrineShaft,
+  ShrineSurface,
+  ShrineTheme,
+} from '../../../Types/shrines';
 import { meshesOf } from '../../Utils/gltf';
 import ShrineMirror from './ShrineMirror';
 import ShrineRefraction from './ShrineRefraction';
@@ -34,7 +44,10 @@ export default class ShrineEffects {
   private readonly noise: THREE.Texture;
   private readonly time: THREE.IUniform<number>; // s since the hall opened, drives every shrine shader
   private readonly waveTime: THREE.IUniform<number>; // s, slowed so the pool stays calm
-  private readonly theme: THREE.Color;
+  private readonly theme: THREE.Color; // the shrine's accent
+  private readonly shieldColors: ShrineTheme['shield'];
+  private readonly landing: THREE.Color;
+  private readonly screen: THREE.Color;
   private readonly flameBody: THREE.Color;
   private readonly flameCore: THREE.Color;
   private readonly shieldHits: THREE.Vector4[]; // xyz world hit point, w hall time it landed
@@ -48,7 +61,12 @@ export default class ShrineEffects {
   public readonly refraction: ShrineRefraction; // the hall under the pool, bent by the ripples
   public readonly materials: Map<ShrineSurface, THREE.ShaderMaterial>; // animated stand-ins for the placeholder surfaces
 
-  public constructor(noise: THREE.Texture, lightShafts: GLTF) {
+  public constructor(
+    noise: THREE.Texture,
+    lightShafts: GLTF | null,
+    shafts: readonly ShrineShaft[],
+    theme: ShrineTheme,
+  ) {
     this.noise = noise;
     this.mirror = new ShrineMirror();
     this.refraction = new ShrineRefraction();
@@ -59,7 +77,10 @@ export default class ShrineEffects {
     );
     this.shieldHitSlot = 0;
     this.waveTime = { value: 0 };
-    this.theme = new THREE.Color(SHRINE_EFFECTS.theme);
+    this.theme = new THREE.Color(theme.accent);
+    this.shieldColors = theme.shield;
+    this.landing = new THREE.Color(theme.landing);
+    this.screen = new THREE.Color(theme.screen);
     this.flameBody = new THREE.Color(SHRINE_EFFECTS.flame.body);
     this.flameCore = new THREE.Color(SHRINE_EFFECTS.flame.core);
     this.owned = [];
@@ -68,7 +89,7 @@ export default class ShrineEffects {
     this.group = new THREE.Group();
     this.materials = this.createSurfaceMaterials();
 
-    this.setShafts(lightShafts);
+    if (lightShafts && shafts.length > 0) this.setShafts(lightShafts, shafts);
   }
 
   public addFlames(points: readonly THREE.Vector3[]): void {
@@ -90,6 +111,53 @@ export default class ShrineEffects {
       { uColor: { value: new THREE.Color(SHRINE_EFFECTS.smoke.color) } },
       false,
     );
+  }
+
+  public static lavaColors(): {
+    hot: THREE.Color;
+    warm: THREE.Color;
+    deep: THREE.Color;
+  } {
+    const { hot, warm, deep, glow } = SHRINE_EFFECTS.lava;
+    return {
+      hot: new THREE.Color(hot).multiplyScalar(glow),
+      warm: new THREE.Color(warm).multiplyScalar(glow),
+      deep: new THREE.Color(deep).multiplyScalar(glow),
+    };
+  }
+
+  public addLava(
+    feet: readonly THREE.Vector3[],
+    surface: THREE.Box3,
+    splash: GLTF,
+  ): void {
+    const { lavaSplash, lavaSurface } = SHRINE_EFFECTS;
+    const { hot, warm, deep } = ShrineEffects.lavaColors();
+    const colors = {
+      uHot: { value: hot },
+      uWarm: { value: warm },
+      uDeep: { value: deep },
+    };
+    const sparks = {
+      uBody: { value: colors.uWarm.value },
+      uCore: { value: colors.uHot.value },
+    };
+    if (feet.length > 0) {
+      this.addSplashes(feet, colors, splash);
+      this.addParticles(
+        feet,
+        lavaSplash.embers,
+        dropletFragment,
+        sparks,
+        true,
+        true,
+      );
+    }
+    const spots = Array.from({ length: lavaSurface.emberSpots }, () =>
+      ShrineEffects.pointIn(surface),
+    );
+    this.addParticles(spots, lavaSurface.embers, emberFragment, sparks, true);
+    this.addBubbles(surface, colors);
   }
 
   public addMotes(bounds: THREE.Box3): void {
@@ -270,6 +338,7 @@ export default class ShrineEffects {
     fragment: string,
     uniforms: Record<string, THREE.IUniform>,
     isEmber: boolean,
+    isArc = false,
   ): void {
     const { perFlame, start, rise, drift, size, speed } = settings;
     const count = points.length * perFlame;
@@ -301,7 +370,10 @@ export default class ShrineEffects {
           uSize: { value: new THREE.Vector2(...size) },
           ...uniforms,
         },
-        defines: isEmber ? { EMBER: '' } : {},
+        defines: {
+          ...(isEmber ? { EMBER: '' } : {}),
+          ...(isArc ? { ARC: '' } : {}),
+        },
         vertexShader: particleVertex,
         fragmentShader: fragment,
         transparent: true,
@@ -316,7 +388,7 @@ export default class ShrineEffects {
   }
 
   private createSurfaceMaterials(): Map<ShrineSurface, THREE.ShaderMaterial> {
-    const { water, shield, landing, screen, portal } = SHRINE_EFFECTS;
+    const { water, shield, portal } = SHRINE_EFFECTS;
     const surface = (
       fragment: string,
       uniforms: Record<string, THREE.IUniform>,
@@ -389,8 +461,8 @@ export default class ShrineEffects {
         surface(
           shieldFragment,
           {
-            uColor: { value: new THREE.Color(shield.color) },
-            uEdge: { value: new THREE.Color(shield.hot) },
+            uColor: { value: new THREE.Color(this.shieldColors.color) },
+            uEdge: { value: new THREE.Color(this.shieldColors.hot) },
             uGridScale: { value: shield.gridScale },
             uScrollSpeed: { value: shield.scrollSpeed },
             uStrength: { value: shield.strength },
@@ -416,7 +488,7 @@ export default class ShrineEffects {
       [
         'landing',
         surface(landingFragment, {
-          uColor: { value: new THREE.Color(landing.color) },
+          uColor: { value: this.landing },
         }),
       ],
       [
@@ -424,7 +496,7 @@ export default class ShrineEffects {
         surface(
           screenFragment,
           {
-            uColor: { value: new THREE.Color(screen.color) },
+            uColor: { value: this.screen },
             uText: { value: null },
             uTextOn: { value: 0 },
           },
@@ -443,8 +515,8 @@ export default class ShrineEffects {
     return surfaces;
   }
 
-  private setShafts(model: GLTF): void {
-    const { whiten, opacity, floor, list } = SHRINE_EFFECTS.shafts;
+  private setShafts(model: GLTF, list: readonly ShrineShaft[]): void {
+    const { whiten, opacity, floor } = SHRINE_EFFECTS.shafts;
     const cones = meshesOf(model).sort((a, b) => a.name.localeCompare(b.name));
     if (cones.length !== list.length)
       throw new Error('The light-shaft model needs one cone per shaft');
@@ -484,6 +556,77 @@ export default class ShrineEffects {
     mesh.renderOrder = SHRINE_RENDER_ORDER.glow;
     mesh.frustumCulled = false;
     this.group.add(mesh);
+  }
+
+  private addSplashes(
+    feet: readonly THREE.Vector3[],
+    colors: Record<string, THREE.IUniform>,
+    model: GLTF,
+  ): void {
+    const crown = meshesOf(model)[0];
+    if (!crown) throw new Error('The lava splash model needs a mesh');
+    const geometry = this.keep(crown.geometry.clone());
+    const seeds = new Float32Array(feet.length).map(() => Math.random());
+    geometry.setAttribute(
+      'aSeed',
+      new THREE.InstancedBufferAttribute(seeds, 1),
+    );
+    const material = this.own(
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: this.time, ...colors },
+        vertexShader: splashVertex,
+        fragmentShader: splashFragment,
+      }),
+    );
+    const splashes = new THREE.InstancedMesh(geometry, material, feet.length);
+    const matrix = new THREE.Matrix4();
+    const scale = new THREE.Vector3().setScalar(SHRINE_EFFECTS.lavaSplash.size);
+    const turn = new THREE.Quaternion();
+    feet.forEach((foot, index) => {
+      splashes.setMatrixAt(index, matrix.compose(foot, turn, scale));
+    });
+    splashes.frustumCulled = false;
+    this.add(splashes);
+  }
+
+  private addBubbles(
+    surface: THREE.Box3,
+    colors: Record<string, THREE.IUniform>,
+  ): void {
+    const { bubbles, bubbleSize, bubbleRate } = SHRINE_EFFECTS.lavaSurface;
+    const positions = new Float32Array(bubbles * 3);
+    const seeds = new Float32Array(bubbles * 2);
+    for (let i = 0; i < bubbles; i++) {
+      ShrineEffects.pointIn(surface).toArray(positions, i * 3);
+      seeds[i * 2] = Math.random();
+      seeds[i * 2 + 1] = Math.random();
+    }
+    const geometry = this.keep(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 2));
+    const material = this.own(
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: this.time,
+          uRate: { value: bubbleRate },
+          uSize: { value: bubbleSize },
+          ...colors,
+        },
+        vertexShader: bubbleVertex,
+        fragmentShader: bubbleFragment,
+      }),
+    );
+    const points = new THREE.Points(geometry, material);
+    points.frustumCulled = false;
+    this.add(points);
+  }
+
+  private static pointIn(box: THREE.Box3): THREE.Vector3 {
+    return new THREE.Vector3(
+      THREE.MathUtils.lerp(box.min.x, box.max.x, Math.random()),
+      box.min.y,
+      THREE.MathUtils.lerp(box.min.z, box.max.z, Math.random()),
+    );
   }
 
   private add(mesh: THREE.InstancedMesh | THREE.Points): void {

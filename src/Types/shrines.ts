@@ -1,10 +1,15 @@
+import type { ColliderDesc } from '@dimforge/rapier3d-compat';
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type EventEmitter from '../Game/Core/EventEmitter';
 import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
-import type { TrialTileLook } from './rememberedPath';
+import type { ArrowKind } from './archery';
+import type { AssetId } from './assets';
 
-export type ShrineName = 'blue';
+export type ShrineName = 'blue' | 'red' | 'green';
+
+export type ShrineHallName = Extract<ShrineName, 'blue' | 'red'>; // shrines whose hall is built
 
 export type ShrinePropName =
   | 'terminal'
@@ -28,7 +33,12 @@ export type ShrineSurface =
   | 'portal'
   | 'screen'
   | 'flame'
-  | 'ramp';
+  | 'ramp'
+  | 'lava'
+  | 'bone'
+  | 'decor';
+
+export type ShrineFluid = 'water' | 'lava';
 
 export interface ShrineTextures {
   readonly slabAlbedo: THREE.Texture;
@@ -46,45 +56,131 @@ export interface ShrineTextures {
 export interface ShrineHallSetup {
   readonly scene: THREE.Scene;
   readonly physics: Physics;
+  readonly layout: ShrineHallLayout;
   readonly hall: GLTF;
   readonly props: Readonly<Record<ShrinePropName, GLTF>>;
   readonly textures: ShrineTextures;
-  readonly trialTile: TrialTileLook;
   readonly noise: THREE.Texture; // shared perlin noise the island water ripples with
-  readonly pool: GLTF; // pool surface grids, one per fluid mesh in the hall, in hall order
-  readonly lightShafts: GLTF; // light-shaft cones, one per configured shaft, named in shaft order
+  readonly pool: GLTF | null; // pool surface grids, one per fluid mesh in the hall, in hall order; a water hall needs it
+  readonly lavaSplash: GLTF | null; // crown splash where a pour lands; a lava hall needs it
+  readonly lightShafts: GLTF | null; // light-shaft cones, one per shaft in the layout, named in shaft order
   readonly rewardScreens: Readonly<Record<RewardState, THREE.Texture>>; // baked reward terminal text, alpha only
+  readonly theme: ShrineTheme;
+  readonly trial: ShrineTrialFactory | null; // builds the hall's trial once the shell and colliders stand
+}
+
+export interface ShrineTrialEvents {
+  solved: undefined;
+}
+
+export interface ShrineTrial {
+  readonly events: EventEmitter<ShrineTrialEvents>;
+  readonly reflective: readonly THREE.MeshStandardMaterial[]; // polished surfaces that take the hall reflection like the marble
+  prompt(feet: THREE.Vector3): string | null; // hall-local feet, the label of what interact does here
+  interact(): void;
+  solve(): void;
+  update(feet: THREE.Vector3 | null, delta: number): void; // hall-local feet
+  destroy(): void;
+}
+
+export interface ShrineTrialHost {
+  readonly group: THREE.Group; // the hall, trials live in its local space
+  readonly screen: THREE.ShaderMaterial; // the hall terminal's screen surface
+  readonly shafts: readonly ShrineShaft[]; // light shafts in this hall, empty when it has none
+  marker(name: string, position: THREE.Vector3): number; // world position of a hall marker, returns its yaw
+  shell(surface: ShrineSurface): THREE.Mesh | null; // the hall's own mesh of a surface
+  part(name: string): THREE.Group | null; // a layout part, pivoting on its node origin
+  addCollider(collider: ColliderDesc): void; // fixed to the hall, removed with it
+  shadeBakedLight(material: THREE.MeshStandardMaterial): void; // lets Inyo's live shadow darken the baked light
+}
+
+export type ShrineTrialFactory = (host: ShrineTrialHost) => ShrineTrial;
+
+export interface ShrineTrialSource {
+  readonly assets: readonly AssetId[]; // loaded with the hall
+  readonly create: ShrineTrialFactory;
+}
+
+export interface ShrineHallLayout {
+  readonly region: number; // the region whose shrine opens this hall
+  readonly model: AssetId;
+  readonly lightmap: AssetId;
+  readonly lightmapScale: number; // irradiance the brightest lightmap texel stands for, printed by the bake (times pi in three)
+  readonly fluid: ShrineFluid; // what the hall's m_fluid meshes are
+  readonly shafts: ShrineShafts | null;
+  readonly lights: readonly ShrineLight[];
+  readonly arrow: ShrineArrow | null; // earned by waking this shrine, lent for each trial run until then
+  readonly parts: readonly string[]; // hall nodes the trial moves, kept out of the static shell
+  readonly drawbridge: ShrineDrawbridge | null;
+}
+
+export interface ShrineArrow {
+  readonly kind: ArrowKind;
+}
+
+export interface ShrineDrawbridge {
+  readonly node: string; // hall node holding the leaf meshes, its origin is the hinge
+  readonly lift: number; // radians the leaf stands raised about its hinge x axis
+  readonly lowerTime: number; // s the leaf takes to swing down once the trial is solved
+}
+
+export interface ShrineShafts {
+  readonly model: AssetId; // cones named in shaft order
+  readonly list: readonly ShrineShaft[];
+}
+
+export interface ShrineHueShift {
+  readonly albedo: number; // 0 to 1, hue the painted colour of the stone textures turns
+  readonly glow: number; // 0 to 1, hue the glyph glow turns
+}
+
+export interface ShrineTheme {
+  readonly accent: number; // the colour the portal, shafts and motes derive from
+  readonly key: number; // the shadow-casting key light
+  readonly crystal: number; // glowing bulbs on the props
+  readonly placeholders: Readonly<
+    Record<'water' | 'landing' | 'veil' | 'screen', number>
+  >;
+  readonly haze: number;
+  readonly hemisphere: { readonly sky: number; readonly ground: number };
+  readonly marbleTint: number; // multiplier that pulls the warm bake toward the shrine's stone white
+  readonly shield: { readonly color: number; readonly hot: number }; // same pair as the region light wall
+  readonly landing: number;
+  readonly screen: number;
+  readonly reward: Readonly<Record<RewardState, number>>;
+  readonly hue: ShrineHueShift | null; // null keeps the textures' own colours
 }
 
 export interface ShrineHallConfig {
-  readonly region: number; // the region whose shrine opens this hall
   readonly origin: readonly [number, number, number]; // m, hall floor centre, far above the island so nothing outside shows
   readonly solidSurfaces: readonly ShrineSurface[]; // surfaces the player collides with
   readonly normalScale: number;
   readonly anisotropy: number; // texture filtering samples, keeps the floor sharp at grazing angles
   readonly key: {
-    readonly color: number;
     readonly intensity: number;
     readonly direction: readonly [number, number, number]; // hall-local, light comes from here toward the origin
   };
-  readonly lightmapScale: number; // irradiance the brightest lightmap texel stands for, printed by the bake (times pi in three)
+  readonly hueBand: readonly [number, number]; // texture saturation over which a theme's hue shift fades in, grey stone below it stays
   readonly trimGlow: number; // emissive intensity of the glyph and line glow on the trim sheet
-  readonly crystalColor: number;
   readonly crystalGlow: number; // linear multiplier above 1, so bloom catches the bulbs
-  readonly placeholderColors: Readonly<
-    Record<'water' | 'landing' | 'veil' | 'screen' | 'flame', number>
-  >;
+  readonly flameColor: number; // placeholder under the flame effect
   readonly veilOpacity: number;
-  readonly haze: ShrineHaze;
-  readonly hemisphere: {
-    readonly sky: number;
-    readonly ground: number;
-    readonly intensity: number;
-  };
+  readonly haze: Omit<ShrineHaze, 'color'>;
+  readonly hemisphere: { readonly intensity: number };
   readonly roughness: { readonly stone: number };
+  readonly lava: {
+    readonly damage: number; // hearts per touch, before Inyo is put back on safe ground
+    readonly depth: number; // m above the lava surface her feet count as in it
+  };
+  readonly bone: {
+    readonly color: number;
+    readonly roughness: number;
+    readonly under: number; // albedo kept on faces turned down, the crevices and jaw undersides
+    readonly glow: number; // self-lit share on faces turned up, so the bone stays pale under red light
+    readonly stain: number; // 0 to 1 darkness of the painted blotches
+  }; // the dragon skulls
   readonly marble: {
     readonly roughness: number; // polished floor slabs and stairs
-    readonly tint: number; // cool multiplier that pulls the warm bake back toward white stone
     readonly reflection: number; // env map intensity on the slabs only
   };
   readonly reflection: {
@@ -101,7 +197,6 @@ export interface ShrineHallConfig {
     readonly ringRadius: number; // m
     readonly ringOpacity: number;
     readonly burst: number; // ring opacity kick when the shrine wakes
-    readonly colors: Readonly<Record<RewardState, number>>;
     readonly ringLift: number; // m the ring floats above the dais
   };
   readonly terminalScreen: {
@@ -125,7 +220,6 @@ export interface ShrineHallConfig {
     readonly bakedStrength: number; // share of the baked light a shadow takes away
     readonly near: number; // m, shadow camera near plane
   };
-  readonly lights: readonly ShrineLight[];
 }
 
 export interface ShrineLight {
@@ -149,7 +243,6 @@ export interface ShrineShaft {
 }
 
 export interface ShrineEffectsConfig {
-  readonly theme: number; // shrine colour the portal, shafts and motes derive from
   readonly flame: {
     readonly width: number; // m
     readonly height: number; // m
@@ -169,7 +262,6 @@ export interface ShrineEffectsConfig {
     readonly floor: number; // 0 to 1 brightness kept where the beam lands
     readonly topRadius: number; // m
     readonly bottomRadius: number; // m
-    readonly list: readonly ShrineShaft[];
     readonly seedStart: number; // flicker phase of the first shaft
     readonly seedStep: number; // phase added per shaft
   };
@@ -223,8 +315,6 @@ export interface ShrineEffectsConfig {
   };
 
   readonly shield: {
-    readonly color: number; // same pair as the region light wall
-    readonly hot: number;
     readonly gridScale: number; // m per hex cell
     readonly scrollSpeed: number;
     readonly strength: number; // share of the light wall's glow
@@ -243,8 +333,33 @@ export interface ShrineEffectsConfig {
     readonly poolSize: number;
     readonly poolOpacity: number;
   };
-  readonly landing: { readonly color: number };
-  readonly screen: { readonly color: number };
+  readonly lava: {
+    readonly cell: number; // m, size of the rock islands and melt swirls
+    readonly crust: number; // 0 to 1, higher leaves fewer rock islands and more open melt
+    readonly flow: number; // m/s the surface drifts
+    readonly boil: number; // rate the melt churns in place and bubbles rise
+    readonly fall: number; // m/s the pours fall
+    readonly relief: number; // bump height of the rocks and ripples
+    readonly hot: number; // melt core colour
+    readonly warm: number; // melt body colour
+    readonly deep: number; // cooler red melt in the troughs
+    readonly glow: number; // melt brightness; the lava skips tone mapping so it stays saturated
+    readonly rock: number; // rock island albedo
+    readonly rim: number; // glow on the rock edges, times the melt body
+    readonly glowCut: number; // additive glow layer: melt brightness below this adds nothing
+    readonly glowGain: number; // additive glow layer: strength of what it adds
+  };
+  readonly lavaSplash: {
+    readonly size: number; // scale of the crown model where a pour lands, 1 is about 1.6 m across
+    readonly embers: ShrineParticles; // round droplets thrown up from the landing in a short arc
+  };
+  readonly lavaSurface: {
+    readonly emberSpots: number; // random spots on the lava that send up embers
+    readonly embers: ShrineParticles; // per spot
+    readonly bubbles: number;
+    readonly bubbleSize: number; // m across at full swell
+    readonly bubbleRate: number; // swell and pop cycles per second
+  };
   readonly glyphPulse: {
     readonly speed: number; // rad/s
     readonly depth: number; // 0 to 1 share of the glow that breathes
@@ -367,4 +482,5 @@ export interface RewardTerminalSetup {
   readonly foot: THREE.Vector3; // hall-local, the dais top under the terminal
   readonly screen: THREE.ShaderMaterial; // this terminal's own screen surface
   readonly screens: Readonly<Record<RewardState, THREE.Texture>>;
+  readonly colors: Readonly<Record<RewardState, number>>; // screen and ring tint per state
 }

@@ -1,9 +1,15 @@
+import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { REMEMBERED_PATH } from '../../../../Config/rememberedPath';
 import type {
-  PathTrialEvents,
-  PathTrialSetup,
+  FloorMapping,
+  TrialTileLook,
 } from '../../../../Types/rememberedPath';
+import type {
+  ShrineTrial,
+  ShrineTrialEvents,
+  ShrineTrialHost,
+} from '../../../../Types/shrines';
 import EventEmitter from '../../../Core/EventEmitter';
 import FloorMarker from './FloorMarker';
 import GridFrame from './GridFrame';
@@ -11,7 +17,10 @@ import MemoryTerminal from './MemoryTerminal';
 import RememberedPath from './RememberedPath';
 import TileGrid from './TileGrid';
 
-export default class PathTrial {
+export default class PathTrial implements ShrineTrial {
+  private static readonly GRID_MARKER = 'tile_grid';
+  private static readonly TERMINAL_MARKER = 'prop_terminal'; // the memory terminal's foot
+
   private readonly grid: TileGrid;
   private readonly path: RememberedPath;
   private readonly frame: GridFrame;
@@ -24,25 +33,43 @@ export default class PathTrial {
 
   private readonly glow: THREE.PointLight; // the screen lighting the stone around it
 
-  public readonly events: EventEmitter<PathTrialEvents>;
+  public readonly events: EventEmitter<ShrineTrialEvents>;
+  public readonly reflective: readonly THREE.MeshStandardMaterial[];
 
-  public constructor(setup: PathTrialSetup) {
+  public constructor(host: ShrineTrialHost, tile: TrialTileLook) {
     const { markers } = REMEMBERED_PATH;
+    const parent = host.group;
+    const bay = host.shell('bay');
+    const floor = bay?.material;
+    if (!bay || !(floor instanceof THREE.MeshStandardMaterial))
+      throw new Error('The Remembered Path needs a baked floor bay');
+    const gridCentre = new THREE.Vector3();
+    host.marker(PathTrial.GRID_MARKER, gridCentre);
+    PathTrial.addTileCollider(host, gridCentre);
+    gridCentre.sub(parent.position);
+    this.terminalPosition = new THREE.Vector3();
+    const terminalYaw = host.marker(
+      PathTrial.TERMINAL_MARKER,
+      this.terminalPosition,
+    );
+    this.terminalPosition.sub(parent.position);
     this.events = new EventEmitter();
     this.hasBegun = false;
     this.hasRecalled = false;
     this.misses = 0;
-    this.grid = new TileGrid(
-      setup.parent,
-      setup.gridCentre,
-      setup.floor,
-      setup.floorMapping,
-      setup.tile,
-    );
+    this.grid = new TileGrid({
+      parent,
+      centre: gridCentre,
+      floor,
+      mapping: PathTrial.floorMapping(bay.geometry),
+      look: tile,
+      shafts: host.shafts,
+    });
+    host.shadeBakedLight(this.grid.material);
+    this.reflective = [this.grid.material];
     this.path = new RememberedPath(this.grid);
-    this.frame = new GridFrame(setup.parent, this.grid, setup.tile.lamp);
-    this.terminal = new MemoryTerminal(setup.screen);
-    this.terminalPosition = setup.terminal.clone();
+    this.frame = new GridFrame(parent, this.grid, tile.lamp);
+    this.terminal = new MemoryTerminal(host.screen);
     const { light } = REMEMBERED_PATH.terminal;
     this.glow = new THREE.PointLight(
       this.terminal.color,
@@ -51,11 +78,11 @@ export default class PathTrial {
     );
     this.glow.position
       .set(...light.offset)
-      .applyAxisAngle(new THREE.Vector3(0, 1, 0), setup.terminalYaw)
-      .add(setup.terminal);
-    setup.parent.add(this.glow);
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), terminalYaw)
+      .add(this.terminalPosition);
+    parent.add(this.glow);
     this.terminalMarker = new FloorMarker(
-      setup.parent,
+      parent,
       markers.terminal.radius,
       markers.terminal.color,
     );
@@ -65,20 +92,19 @@ export default class PathTrial {
     this.listen();
   }
 
-  public get tileMaterial(): THREE.MeshStandardMaterial {
-    return this.grid.material;
-  }
-
   public get isSolved(): boolean {
     return this.grid.isSolved;
   }
 
-  public canRecall(feet: THREE.Vector3): boolean {
-    const reach = REMEMBERED_PATH.terminal.reach;
-    return (
-      !this.grid.isSolved &&
-      feet.distanceToSquared(this.terminalPosition) < reach * reach
-    );
+  public prompt(feet: THREE.Vector3): string | null {
+    const { reach, prompt } = REMEMBERED_PATH.terminal;
+    const isNear =
+      feet.distanceToSquared(this.terminalPosition) < reach * reach;
+    return !this.grid.isSolved && isNear ? prompt : null;
+  }
+
+  public interact(): void {
+    this.recall();
   }
 
   public recall(): void {
@@ -112,6 +138,46 @@ export default class PathTrial {
     this.glow.removeFromParent();
     this.glow.dispose();
     this.events.destroy();
+  }
+
+  private static addTileCollider(
+    host: ShrineTrialHost,
+    centre: THREE.Vector3,
+  ): void {
+    const { grid } = REMEMBERED_PATH;
+    const pitch = grid.tile + grid.gap;
+    host.addCollider(
+      RAPIER.ColliderDesc.cuboid(
+        (grid.cols * pitch) / 2,
+        grid.height / 2,
+        (grid.rows * pitch) / 2,
+      ).setTranslation(centre.x, centre.y + grid.height / 2, centre.z),
+    );
+  }
+
+  private static floorMapping(bay: THREE.BufferGeometry): FloorMapping {
+    const position = bay.getAttribute('position');
+    const light = bay.getAttribute('uv1');
+    let low = 0;
+    let high = 0;
+    for (let i = 1; i < position.count; i++) {
+      const sum = position.getX(i) + position.getZ(i);
+      if (sum < position.getX(low) + position.getZ(low)) low = i;
+      if (sum > position.getX(high) + position.getZ(high)) high = i;
+    }
+    const lightScale = new THREE.Vector2(
+      (light.getX(high) - light.getX(low)) /
+        (position.getX(high) - position.getX(low)),
+      (light.getY(high) - light.getY(low)) /
+        (position.getZ(high) - position.getZ(low)),
+    );
+    return {
+      lightOrigin: new THREE.Vector2(
+        light.getX(low) - position.getX(low) * lightScale.x,
+        light.getY(low) - position.getZ(low) * lightScale.y,
+      ),
+      lightScale,
+    };
   }
 
   private placeStart(): void {

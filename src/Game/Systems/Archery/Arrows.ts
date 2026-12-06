@@ -181,6 +181,7 @@ export default class Arrows {
     delta: number,
     params: Readonly<ArcheryParams>,
     cameraPosition: THREE.Vector3,
+    drift: THREE.Vector3 | null,
   ): void {
     this.time += delta;
     for (const material of Object.values(this.materials)) {
@@ -189,7 +190,7 @@ export default class Arrows {
     for (const arrow of this.arrows) {
       if (!arrow.alive) continue;
       if (arrow.stuck) this.ride(arrow);
-      else this.fly(arrow, delta, params.gravity, cameraPosition);
+      else this.fly(arrow, delta, params.gravity, cameraPosition, drift);
     }
     this.writeInstances();
   }
@@ -332,11 +333,15 @@ export default class Arrows {
     delta: number,
     gravity: number,
     cameraPosition: THREE.Vector3,
+    drift: THREE.Vector3 | null,
   ): void {
     const previous = this.previous.copy(arrow.mesh.position);
     arrow.velocity.y -= gravity * delta;
     arrow.mesh.position.addScaledVector(arrow.velocity, delta);
-    this.orient(arrow.mesh, arrow.velocity);
+    if (drift) {
+      arrow.mesh.position.addScaledVector(drift, delta);
+      this.orient(arrow.mesh, this.heading.copy(arrow.velocity).add(drift));
+    } else this.orient(arrow.mesh, arrow.velocity);
     arrow.trail.record(arrow.mesh.position);
     arrow.trail.update(cameraPosition, ARCHERY.trails[arrow.kind].width);
 

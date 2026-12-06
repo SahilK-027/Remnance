@@ -11,7 +11,11 @@ void main() {
   vLife = life;
   vPhase = aSeed.x;
   vec3 point = position;
-  point.y += life * uRise;
+  #ifdef ARC
+    point.y += 4.0 * life * (1.0 - life) * uRise;
+  #else
+    point.y += life * uRise;
+  #endif
   float wobble = uTime * 1.6 + aSeed.x * 40.0;
   point.x += cos(aSeed.z) * life * uDrift + sin(wobble) * 0.06 * life;
   point.z += sin(aSeed.z) * life * uDrift + cos(wobble * 1.3) * 0.06 * life;

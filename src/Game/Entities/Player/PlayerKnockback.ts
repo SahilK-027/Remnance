@@ -3,6 +3,7 @@ import { PLAYER } from '../../../Config/player';
 
 export default class PlayerKnockback {
   private readonly shove: { x: number; z: number }; // m/s at full strength
+  private readonly push: { x: number; z: number }; // m/s steady push, a fan's wind
   private readonly added: { x: number; z: number }; // m/s added on the last step
   private readonly velocity: { x: number; y: number; z: number };
   private timeLeft: number; // s
@@ -10,6 +11,7 @@ export default class PlayerKnockback {
 
   public constructor() {
     this.shove = { x: 0, z: 0 };
+    this.push = { x: 0, z: 0 };
     this.added = { x: 0, z: 0 };
     this.velocity = { x: 0, y: 0, z: 0 };
     this.timeLeft = 0;
@@ -23,6 +25,11 @@ export default class PlayerKnockback {
     this.shove.z = (awayZ / length) * speed;
     this.timeLeft = time;
     this.lift = up;
+  }
+
+  public setPush(x: number, z: number): void {
+    this.push.x = x;
+    this.push.z = z;
   }
 
   public stop(): void {
@@ -49,11 +56,11 @@ export default class PlayerKnockback {
   }
 
   public apply(body: RAPIER.RigidBody, fixedDelta: number): void {
-    if (this.timeLeft <= 0) return;
-    const share = this.timeLeft / PLAYER.hitKnockback.time;
+    const share = Math.max(this.timeLeft, 0) / PLAYER.hitKnockback.time;
+    this.added.x = this.push.x + this.shove.x * share;
+    this.added.z = this.push.z + this.shove.z * share;
+    if (this.added.x === 0 && this.added.z === 0) return;
     const current = body.linvel();
-    this.added.x = this.shove.x * share;
-    this.added.z = this.shove.z * share;
     this.velocity.x = current.x + this.added.x;
     this.velocity.y =
       this.lift > 0 ? Math.max(current.y, this.lift) : current.y;

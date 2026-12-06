@@ -49,6 +49,7 @@ export default class Player {
   private readonly hipsAfter: THREE.Vector3;
   private readonly body: InterpolatedBody;
   private readonly spawn: THREE.Vector3;
+  private hallSpawn: { feet: THREE.Vector3; yaw: number } | null; // where a downed Inyo wakes inside a shrine hall
   private readonly centre: THREE.Vector3; // interpolated capsule centre
   private readonly velocity: { x: number; y: number; z: number };
   private readonly spineBones: readonly THREE.Object3D[];
@@ -122,6 +123,7 @@ export default class Player {
     this.hipsBefore = new THREE.Vector3();
     this.hipsAfter = new THREE.Vector3();
     this.spawn = spawn.clone();
+    this.hallSpawn = null;
     this.position = spawn.clone();
     this.body = this.createBody(spawn);
     this.centre = new THREE.Vector3();
@@ -272,6 +274,18 @@ export default class Player {
     if (!this.health.isDowned) this.health.hurt(damage);
   }
 
+  public burn(damage: number): boolean {
+    if (this.health.isDowned) return false;
+    this.health.hurt(damage);
+    if (this.health.value <= 0 || !this.hallSpawn) return false;
+    this.teleport(this.hallSpawn.feet, this.hallSpawn.yaw);
+    return true;
+  }
+
+  public setHallSpawn(feet: THREE.Vector3 | null, yaw = 0): void {
+    this.hallSpawn = feet ? { feet: feet.clone(), yaw } : null;
+  }
+
   public setArcheryMode(params: Readonly<ArcheryParams> | null): void {
     this.archeryParams = params;
     if (!params) this.isAiming = false;
@@ -420,6 +434,10 @@ export default class Player {
     this.gliding = false;
     this.previousYaw = this.yaw;
     this.root.rotation.z = 0;
+  }
+
+  public setPush(x: number, z: number): void {
+    this.knockback.setPush(x, z);
   }
 
   public showCollider(show: boolean): void {
@@ -716,7 +734,8 @@ export default class Player {
   }
 
   private readonly respawn = (): void => {
-    this.teleport(this.spawn);
+    if (this.hallSpawn) this.teleport(this.hallSpawn.feet, this.hallSpawn.yaw);
+    else this.teleport(this.spawn);
     this.health.restore();
   };
 

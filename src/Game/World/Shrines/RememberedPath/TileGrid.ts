@@ -10,12 +10,13 @@ import liftPatch from '../../../../Shaders/Patches/TileGrid/lift.glsl';
 import vertexPatch from '../../../../Shaders/Patches/TileGrid/vertex.glsl';
 import vertexPars from '../../../../Shaders/Patches/TileGrid/vertexPars.glsl';
 import type {
-  FloorMapping,
   PathCell,
   TileGridEvents,
+  TileGridSetup,
   TileState,
   TrialTileLook,
 } from '../../../../Types/rememberedPath';
+import type { ShrineShaft } from '../../../../Types/shrines';
 import EventEmitter from '../../../Core/EventEmitter';
 import { extendShader } from '../../../Utils/shaderPatch';
 
@@ -68,13 +69,8 @@ export default class TileGrid {
   public readonly material: THREE.MeshStandardMaterial; // hall marble with the rune glow
   public isSolved: boolean;
 
-  public constructor(
-    parent: THREE.Object3D,
-    centre: THREE.Vector3,
-    floor: THREE.MeshStandardMaterial,
-    mapping: FloorMapping,
-    look: TrialTileLook,
-  ) {
+  public constructor(setup: TileGridSetup) {
+    const { parent, centre, floor, mapping, look, shafts } = setup;
     const { grid } = REMEMBERED_PATH;
     this.cols = grid.cols;
     this.rows = grid.rows;
@@ -111,7 +107,9 @@ export default class TileGrid {
       uFlowColor: { value: new THREE.Color(grid.flow) },
       uFloorLightOrigin: { value: mapping.lightOrigin.clone() },
       uFloorLightScale: { value: mapping.lightScale.clone() },
-      uShaftSpots: { value: TileGrid.shaftSpots(centre.y + grid.height) },
+      uShaftSpots: {
+        value: TileGrid.shaftSpots(centre.y + grid.height, shafts),
+      },
       uShaftColor: {
         value: new THREE.Color(grid.shaftLight.color).multiplyScalar(
           grid.shaftLight.strength,
@@ -432,9 +430,12 @@ export default class TileGrid {
     return material;
   }
 
-  private static shaftSpots(top: number): THREE.Vector3[] {
-    const { list, bottomRadius } = SHRINE_EFFECTS.shafts;
-    return list
+  private static shaftSpots(
+    top: number,
+    shafts: readonly ShrineShaft[],
+  ): THREE.Vector3[] {
+    const { bottomRadius } = SHRINE_EFFECTS.shafts;
+    return shafts
       .filter(({ bottom }) => bottom[1] < top)
       .map(({ top: from, bottom: to }) => {
         const along = (from[1] - top) / (from[1] - to[1]);
