@@ -77,6 +77,11 @@ export default class NavGrid {
     if (isSwimmer) this.openForSwimmer();
   }
 
+  public block(cells: Uint32Array): void {
+    for (const index of cells) this.costs[index] = 0;
+    this.islands.clear();
+  }
+
   public cellIndex(position: number): number {
     return Math.floor((position + this.half) / NAVIGATION.cell);
   }

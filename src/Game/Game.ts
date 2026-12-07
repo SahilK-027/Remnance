@@ -644,6 +644,7 @@ export default class Game {
           this.beachCritters,
         );
         this.bats = this.createBats(this.player, this.archery);
+        this.linkBones(this.player, this.kiro);
         this.createBorders(this.archery, this.regionUnlock);
         this.linkShrines(this.regionUnlock);
         this.mavi = this.createMavi(
@@ -1154,6 +1155,15 @@ export default class Game {
       heightField,
       camera: this.camera.instance,
       model: this.assets.get('gliderModel'),
+    });
+  }
+
+  private linkBones(player: Player, kiro: Kiro): void {
+    const { heightField } = this.world;
+    this.world.bones?.events.on('visit', (spot) => {
+      const ground = heightField?.getHeight(spot.x, spot.z) ?? spot.y;
+      player.teleport(new THREE.Vector3(spot.x, ground, spot.z));
+      kiro.warpNextFrame();
     });
   }
 

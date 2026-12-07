@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BONES } from '../../Config/bones';
 import { FLOWERS } from '../../Config/flowers';
 import { FOG } from '../../Config/fog';
 import { GRASS } from '../../Config/grass';
@@ -23,6 +24,7 @@ import EventEmitter from '../Core/EventEmitter';
 import type Physics from '../Core/Physics/Physics';
 import NavGrid from '../Sim/Navigation/NavGrid';
 import Regions from '../Sim/Regions/Regions';
+import Bones from './Bones/Bones';
 import Bushes from './Bushes/Bushes';
 import { parsePackedLeaves } from './Bushes/packedLeaves';
 import Flowers from './Flowers/Flowers';
@@ -87,6 +89,7 @@ export default class World {
   public terrain: Terrain | null;
   public terrainMaterial: TerrainMaterial | null;
   public rocks: Rocks | null;
+  public bones: Bones | null;
   public mountains: Mountains | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
@@ -133,6 +136,7 @@ export default class World {
     this.terrain = null;
     this.terrainMaterial = null;
     this.rocks = null;
+    this.bones = null;
     this.mountains = null;
     this.bushes = null;
     this.flowers = null;
@@ -244,6 +248,17 @@ export default class World {
       physics,
     });
     this.addOutside(this.rocks.group);
+
+    this.bones = new Bones({
+      skeletons: BONES.skeletons.map((skeleton) => ({
+        model: assets.get(skeleton.model),
+        collider: assets.get(skeleton.collider),
+      })),
+      placement: parsePlacement(assets.get('bonesPlacement')),
+      physics,
+    });
+    this.addOutside(this.bones.group);
+    this.navGrid.block(new Uint32Array(assets.get('bonesNavCells')));
 
     this.shrines = new Shrines({
       models: SHRINES.sites.map((site) => assets.get(site.model)),
@@ -553,6 +568,7 @@ export default class World {
       });
     }
     this.rocks?.update(focus);
+    this.bones?.update(focus);
     const wind = this.wind;
     this.bushes?.update(focus, delta, wind);
     this.flowers?.update(focus, delta, wind);
@@ -602,6 +618,7 @@ export default class World {
     this.terrainMaterial?.destroy();
     this.water?.destroy();
     this.rocks?.destroy();
+    this.bones?.destroy();
     this.shrines?.destroy();
     this.borders?.destroy();
     this.mountains?.destroy();
@@ -653,6 +670,7 @@ export default class World {
     this.wind.season = calendar.season;
     const { blendFrom, blendTo, progress } = seasons;
     this.rocks?.moss.applySeason(blendFrom, blendTo, progress);
+    this.bones?.applySeason(blendFrom, blendTo, progress);
     this.shallows?.applySeason(blendFrom, blendTo, progress);
     this.trees?.applySeason(blendFrom, blendTo, progress);
   }
