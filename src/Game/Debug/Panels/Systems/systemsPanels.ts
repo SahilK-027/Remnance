@@ -25,7 +25,7 @@ export function addSystemsPanels(
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
 
-  addArcheryPanel(folder, archery);
+  addArcheryPanel(folder, archery, loadout);
   addBoatPanel(folder, boat, player);
   addGliderPanel(folder, glider);
   addSpringPadsPanel(folder, springPads);

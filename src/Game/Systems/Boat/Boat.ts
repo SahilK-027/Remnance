@@ -30,6 +30,8 @@ export default class Boat {
   private readonly input: Input;
   private readonly player: Player;
   private readonly heightField: HeightField;
+  private readonly regionAt: BoatSetup['regionAt'];
+  private readonly isBorderOpen: BoatSetup['isBorderOpen'];
   private readonly seatAnchor: THREE.Object3D;
   private readonly hullCentre: THREE.Vector3; // m, hull box centre in boat axes
   private readonly hullHalfLength: number; // m, bow reach for the shallow-water probe
@@ -62,6 +64,8 @@ export default class Boat {
     this.input = setup.input;
     this.player = setup.player;
     this.heightField = setup.heightField;
+    this.regionAt = setup.regionAt;
+    this.isBorderOpen = setup.isBorderOpen;
     this.events = new EventEmitter();
     this.params = Boat.defaultParams();
     this.group = new THREE.Object3D();
@@ -91,7 +95,7 @@ export default class Boat {
     this.isRiding = false;
     this.speed = 0;
 
-    this.setPlacement(setup.save);
+    this.setPlacement(setup.save, setup.isRegionUnlocked);
     this.setModel();
     setup.ripples?.addCaster(this.group);
     this.scene.add(this.group);
@@ -272,7 +276,10 @@ export default class Boat {
       this.groundHit,
     );
     const depth = ground.hit ? WATER.level - ground.point.y : Infinity;
-    if (depth < BOAT.minWaterDepth) {
+    const from = this.regionAt(this.group.position.x, this.group.position.z);
+    const to = this.regionAt(probe.x, probe.z);
+    const crossesLockedBorder = from !== to && !this.isBorderOpen(from, to);
+    if (depth < BOAT.minWaterDepth || crossesLockedBorder) {
       this.speed = 0;
     } else {
       this.group.position.x = next.x;
@@ -303,8 +310,14 @@ export default class Boat {
     this.body.body.setNextKinematicRotation(this.group.quaternion);
   }
 
-  private setPlacement(save: BoatSave | null): void {
-    const saved = save?.spawn === Boat.spawnKey() ? save : null;
+  private setPlacement(
+    save: BoatSave | null,
+    isRegionUnlocked: BoatSetup['isRegionUnlocked'],
+  ): void {
+    const isCurrentSpawn = save?.spawn === Boat.spawnKey();
+    const isReachable =
+      save !== null && isRegionUnlocked(this.regionAt(save.x, save.z));
+    const saved = isCurrentSpawn && isReachable ? save : null;
     this.group.scale.setScalar(BOAT.scale);
     this.group.position.set(
       saved ? saved.x : BOAT.position[0],

@@ -109,6 +109,9 @@ export interface BoatSetup {
   readonly boat: GLTF;
   readonly oar: GLTF;
   readonly save: BoatSave | null;
+  readonly regionAt: (x: number, z: number) => number;
+  readonly isRegionUnlocked: (region: number) => boolean;
+  readonly isBorderOpen: (from: number, to: number) => boolean;
 }
 
 export interface BoatOarSetup {

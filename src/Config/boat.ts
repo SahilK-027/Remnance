@@ -1,8 +1,8 @@
 import type { BoatConfig } from '../Types/boat';
 
 export const BOAT = {
-  position: [-6, -3], // xz in the stream through the map centre
-  startYaw: 1.11, // rad, bow along the stream
+  position: [-37, 229], // xz moored on the Blue region's lake bank: 2 m deep water, 6 m from dry land, 14 m clear of the border
+  startYaw: 2.03, // rad, bow out over the lake
   scale: 1.35,
   modelYawOffset: Math.PI / 2, // hull length runs along model x, this turns +z to the bow
   interactRadius: 2.5, // m

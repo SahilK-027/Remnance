@@ -62,6 +62,7 @@ import WildWolves from './Entities/Wolves/WildWolves';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import NavGrid from './Sim/Navigation/NavGrid';
+import Regions from './Sim/Regions/Regions';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
@@ -612,7 +613,11 @@ export default class Game {
         this.shrineTravel = new ShrineTravel(this.player);
         this.hazardRecovery = new HazardRecovery(this.player);
         this.archery = this.createArchery(this.player);
-        this.boat = this.createBoat(this.player, this.archery);
+        this.boat = this.createBoat(
+          this.player,
+          this.archery,
+          this.regionUnlock,
+        );
         this.world.water?.reflection.tag(this.boat.group);
         this.glider = this.createGlider(this.player);
         this.springPads = this.createSpringPads(this.player);
@@ -1108,9 +1113,14 @@ export default class Game {
     return archery;
   }
 
-  private createBoat(player: Player, archery: Archery): Boat {
-    const { heightField } = this.world;
-    if (!heightField) throw new Error('The boat needs the loaded terrain');
+  private createBoat(
+    player: Player,
+    archery: Archery,
+    regionUnlock: RegionUnlock,
+  ): Boat {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid)
+      throw new Error('The boat needs the loaded terrain');
 
     const boat = new Boat({
       scene: this.world.scene,
@@ -1122,6 +1132,10 @@ export default class Game {
       boat: this.assets.get('boatModel'),
       oar: this.assets.get('oarModel'),
       save: this.save.get('boat'),
+      regionAt: (x, z) => navGrid.regionAt(x, z),
+      isRegionUnlocked: (region) => regionUnlock.isUnlocked(region),
+      isBorderOpen: (from, to) =>
+        regionUnlock.openPairKeys.has(Regions.pairKey(from, to)),
     });
     boat.events.on('boarded', () => {
       archery.putAway();

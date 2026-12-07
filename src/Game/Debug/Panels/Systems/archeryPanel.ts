@@ -3,6 +3,7 @@ import type { FolderApi } from 'tweakpane';
 import { ARCHERY } from '../../../../Config/archery';
 import type { ArrowKind } from '../../../../Types/archery';
 import type Archery from '../../../Systems/Archery/Archery';
+import type Loadout from '../../../Systems/Loadout/Loadout';
 import { addMaterialBinding } from '../materialBinding';
 
 const NUDGE_AXES = [
@@ -11,7 +12,11 @@ const NUDGE_AXES = [
   ['Z', new THREE.Vector3(0, 0, 1)],
 ] as const;
 
-export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
+export function addArcheryPanel(
+  parent: FolderApi,
+  archery: Archery,
+  loadout: Loadout,
+): void {
   const folder = parent.addFolder({ title: 'Archery', expanded: false });
   const view = {
     showAxes: false,
@@ -30,7 +35,7 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
   };
   syncDegrees();
 
-  addState(folder, archery);
+  addState(folder, archery, loadout);
   folder.addButton({ title: 'Toggle hold pose' }).on('click', () => {
     archery.setPoseLock(!archery.isPoseLocked);
   });
@@ -124,7 +129,7 @@ export function addArcheryPanel(parent: FolderApi, archery: Archery): void {
   });
 }
 
-function addState(folder: FolderApi, archery: Archery): void {
+function addState(folder: FolderApi, archery: Archery, loadout: Loadout): void {
   folder.addBinding(archery, 'isActive', { label: 'bow out', readonly: true });
   folder.addBinding(archery, 'isAiming', { label: 'aiming', readonly: true });
   folder.addBinding(archery, 'isAimReady', { label: 'ready', readonly: true });
@@ -137,6 +142,7 @@ function addState(folder: FolderApi, archery: Archery): void {
       return archery.kind;
     },
     set kind(kind: ArrowKind) {
+      loadout.earnArrow(kind);
       archery.setKind(kind);
     },
   };

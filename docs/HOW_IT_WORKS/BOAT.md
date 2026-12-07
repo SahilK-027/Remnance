@@ -16,6 +16,8 @@ The hull's length runs along the model's x axis. It sits in a container turned b
 
 The GLB carries a small sphere named `SittingPosition`. Its mesh is hidden and the node is the seat anchor.
 
+Each step the depth probe at the bow also reads its region. If the boat would cross into another region and that border is not open yet, the boat stops, the same as running aground.
+
 A kinematic box sized from the hull's bounds (1.5 times wider, so Inyo cannot hug the sides) follows the container every frame, so on foot or swimming she bumps into the boat. Ground rays skip kinematic bodies, so neither the boat's own depth probe nor Inyo's ground sense sees it.
 
 ## 2. Boarding and leaving
@@ -67,7 +69,7 @@ One Lambert quad over the region draws the foam with the water's light and fog: 
 
 ## 6. Save
 
-`Game` hands the boat's x, z, heading and whether Inyo is aboard to the save each second. On load the boat returns to that spot unless it was saved against a different default spawn; if Inyo was aboard, she is seated again on the first frame.
+`Game` hands the boat's x, z, heading and whether Inyo is aboard to the save each second. On load the boat returns to that spot unless it was saved against a different default spawn or the spot lies in a region that is still locked; then it starts moored on the Blue region's lake bank at (-37, 229), bow out over the lake. if Inyo was aboard, she is seated again on the first frame.
 
 ## Panel
 
