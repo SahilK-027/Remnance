@@ -117,6 +117,7 @@ export interface UnderwaterConfig {
   readonly darkness: number;
   readonly transition: number;
   readonly veil: FluidVeilConfig; // screen murk while the camera is under the surface
+  readonly nightLight: number;
 }
 
 export interface WaterSplashesConfig {
@@ -209,4 +210,5 @@ export interface WaterUpdate {
   readonly moonDirection: THREE.Vector3;
   readonly moonOpacity: number;
   readonly rain: number; // 0 to 1, rain intensity dimming the glitter
+  readonly fogColor: THREE.Color; // current day-phase fog colour, sets how lit the underwater veil is
 }

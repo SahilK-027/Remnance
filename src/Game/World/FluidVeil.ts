@@ -10,6 +10,7 @@ export default class FluidVeil {
   private readonly depth: THREE.IUniform<number>;
   private readonly strength: THREE.IUniform<number>;
   private readonly time: THREE.IUniform<number>;
+  private readonly light: THREE.IUniform<number>;
 
   public readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; // screen-filling, drawn last while the camera is under the surface
 
@@ -19,6 +20,7 @@ export default class FluidVeil {
     this.depth = { value: 0 };
     this.strength = { value: 0 };
     this.time = { value: 0 };
+    this.light = { value: 1 };
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uBody: { value: new THREE.Color(body) },
@@ -27,6 +29,7 @@ export default class FluidVeil {
         uStrength: this.strength,
         uOpacity: { value: opacity },
         uTime: this.time,
+        uLight: this.light,
       },
       vertexShader: veilVertex,
       fragmentShader: `${surfaceNoise}\n${veilFragment}`,
@@ -39,6 +42,10 @@ export default class FluidVeil {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = renderOrder;
     this.mesh.visible = false;
+  }
+
+  public set daylight(light: number) {
+    this.light.value = light;
   }
 
   public update(depth: number, delta: number): void {

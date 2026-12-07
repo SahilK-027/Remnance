@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DAY_NIGHT } from '../../../Config/dayNight';
 import { TERRAIN } from '../../../Config/terrain';
 import { WATER } from '../../../Config/water';
 import begin from '../../../Shaders/Patches/Water/begin.glsl';
@@ -30,6 +31,7 @@ export default class Water {
   private readonly cameraForward: THREE.Vector3;
   private readonly sunColor: THREE.Color;
   private readonly moonColor: THREE.Color;
+  private readonly middayLuminance: number; // linear luminance of the midday fog colour, full veil light
 
   public readonly reflection: WaterReflection;
   public readonly toonRipples: ToonRipples;
@@ -55,6 +57,9 @@ export default class Water {
       noise: setup.noise,
     });
     this.waterline = new Waterline();
+    this.middayLuminance = Water.luminance(
+      new THREE.Color(DAY_NIGHT.presets.day.fogColor),
+    );
     this.veil = new FluidVeil(
       WATER.underwater.tint,
       WATER.colorDeep,
@@ -71,6 +76,7 @@ export default class Water {
     this.updateGlitter(input);
     this.toonRipples.update(input.focus, input.delta);
     this.waterline.update(input.delta);
+    this.veil.daylight = this.daylight(input.fogColor);
   }
 
   public prepareRender(
@@ -359,6 +365,15 @@ export default class Water {
 
   private color(name: string, hex: number): void {
     (this.uniforms[name]?.value as THREE.Color).setHex(hex);
+  }
+
+  private daylight(fogColor: THREE.Color): number {
+    const share = Water.luminance(fogColor) / this.middayLuminance;
+    return THREE.MathUtils.clamp(share, WATER.underwater.nightLight, 1);
+  }
+
+  private static luminance(color: THREE.Color): number {
+    return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
   }
 
   private static createGeometry(): THREE.BufferGeometry {

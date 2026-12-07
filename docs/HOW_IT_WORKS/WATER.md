@@ -105,7 +105,7 @@ Patches chain onto a material's existing `onBeforeCompile` through `extendShader
 
 ## Under the surface
 
-When the camera dips below `WATER.level` over ground lower than the level, `FluidVeil` (shared with the shrine lava and poison, see [SHRINES.md](SHRINES.md)) fades a full-screen murk over the view, from the underwater tint toward `colorDeep` with depth, at `WATER.underwater.veil` opacity. `Game` feeds `Water.viewFrom` the camera position and the ground height under it after the camera moves; inside a hall the veil fades out.
+When the camera dips below `WATER.level` over ground lower than the level, `FluidVeil` (shared with the shrine lava and poison, see [SHRINES.md](SHRINES.md)) fades a full-screen murk over the view, from the underwater tint toward `colorDeep` with depth, at `WATER.underwater.veil` opacity (0.35). The murk is lit like the world around it: each frame `Water` compares the luminance of the current fog colour with the midday fog colour and multiplies the veil by that share, never below `nightLight` (0.12). Midday water is full tint, dusk about half, night a dim navy instead of glowing sky blue. Shrine veils keep full light. `Game` feeds `Water.viewFrom` the camera position and the ground height under it after the camera moves; inside a hall the veil fades out.
 
 ## Panel
 

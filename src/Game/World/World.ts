@@ -549,6 +549,7 @@ export default class World {
         moonDirection: this.sky.moon.direction,
         moonOpacity: this.sky.moon.opacity,
         rain: this.weather?.rain.intensity ?? 0,
+        fogColor: this.dayNight.current.fogColor,
       });
     }
     this.rocks?.update(focus);
