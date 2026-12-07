@@ -9,7 +9,7 @@ import type { AssetId } from './assets';
 
 export type ShrineName = 'blue' | 'red' | 'green';
 
-export type ShrineHallName = Extract<ShrineName, 'blue' | 'red'>; // shrines whose hall is built
+export type ShrineHallName = Extract<ShrineName, 'blue' | 'red' | 'green'>; // shrines whose hall is built
 
 export type ShrinePropName =
   | 'terminal'
@@ -35,10 +35,11 @@ export type ShrineSurface =
   | 'flame'
   | 'ramp'
   | 'lava'
+  | 'poison'
   | 'bone'
   | 'decor';
 
-export type ShrineFluid = 'water' | 'lava';
+export type ShrineFluid = 'water' | 'lava' | 'poison';
 
 export interface ShrineTextures {
   readonly slabAlbedo: THREE.Texture;
@@ -78,7 +79,9 @@ export interface ShrineTrial {
   readonly reflective: readonly THREE.MeshStandardMaterial[]; // polished surfaces that take the hall reflection like the marble
   prompt(feet: THREE.Vector3): string | null; // hall-local feet, the label of what interact does here
   interact(): void;
-  solve(): void;
+  solve(): void; // plays the trial out as if Inyo had just beaten it
+  settle(): void; // jumps straight to the solved end state, for a hall already woken
+  restart(): void; // Inyo woke at the hall entry after going down
   update(feet: THREE.Vector3 | null, delta: number): void; // hall-local feet
   destroy(): void;
 }
@@ -90,7 +93,16 @@ export interface ShrineTrialHost {
   marker(name: string, position: THREE.Vector3): number; // world position of a hall marker, returns its yaw
   shell(surface: ShrineSurface): THREE.Mesh | null; // the hall's own mesh of a surface
   part(name: string): THREE.Group | null; // a layout part, pivoting on its node origin
-  addCollider(collider: ColliderDesc): void; // fixed to the hall, removed with it
+  addCollider(collider: ColliderDesc, isCameraBlocker?: boolean): number; // fixed to the hall, removed with it; returns its handle
+  removeCollider(handle: number): void;
+  moveCollider(handle: number, x: number, y: number, z: number): void; // world centre of a collider addCollider made
+  addHazard(box: THREE.Box3): void; // hall-local surface that hurts, flat at its level
+  removeHazard(box: THREE.Box3): void;
+  bakedMaterial(
+    source: THREE.Mesh,
+    lightmap: THREE.Texture,
+    lightmapScale: number,
+  ): THREE.Material; // the hall look for the source's surface, lit by another bake; the hall owns it
   shadeBakedLight(material: THREE.MeshStandardMaterial): void; // lets Inyo's live shadow darken the baked light
 }
 
@@ -168,9 +180,8 @@ export interface ShrineHallConfig {
   readonly haze: Omit<ShrineHaze, 'color'>;
   readonly hemisphere: { readonly intensity: number };
   readonly roughness: { readonly stone: number };
-  readonly lava: {
-    readonly damage: number; // hearts per touch, before Inyo is put back on safe ground
-    readonly depth: number; // m above the lava surface her feet count as in it
+  readonly hazard: {
+    readonly depth: number; // m above the fluid surface her feet count as in it
   };
   readonly bone: {
     readonly color: number;
@@ -360,6 +371,44 @@ export interface ShrineEffectsConfig {
     readonly bubbleSize: number; // m across at full swell
     readonly bubbleRate: number; // swell and pop cycles per second
   };
+  readonly poison: {
+    readonly cell: number; // m, size of the swirls and scum patches
+    readonly flow: number; // m/s the surface drifts
+    readonly boil: number; // rate the liquid churns
+    readonly scum: number; // 0 to 1, higher leaves less scum floating on the liquid
+    readonly relief: number; // bump height of the ripples and scum
+    readonly roughness: number; // the open liquid, low so the hall lights glint on it
+    readonly scumRoughness: number; // scum and splatter
+    readonly deep: number; // dark liquid in the troughs
+    readonly body: number; // liquid body
+    readonly scumColor: number;
+    readonly glow: number; // faint glow from deep in the liquid
+    readonly glowStrength: number;
+    readonly blob: number; // 0 to 1 of a pool's half size the puddle reaches before it breaks into specks
+    readonly specks: number; // 0 to 1 cover of the splatter specks next to the puddle
+    readonly speckScale: number; // specks per m
+  };
+  readonly poisonSurface: {
+    readonly moatSpots: number; // random spots on the moat that send up fumes and bubbles
+    readonly poolSpots: number; // spots per maze pool
+    readonly maxPools: number; // pools the effect buffers leave room for
+    readonly poolCore: number; // share of a pool's side, centred, that its spots land in, so nothing rises off the floor
+    readonly fumes: ShrineParticles & {
+      readonly color: number;
+      readonly strength: number;
+      readonly spread: number; // m the wisps scatter around their spot
+    };
+    readonly bubbles: {
+      readonly perSpot: number; // bubbles clustered on each spot
+      readonly size: { readonly min: number; readonly span: number }; // m radius at full swell, skewed small
+      readonly rate: { readonly min: number; readonly span: number }; // swell and pop cycles per s
+      readonly spread: number; // m a bubble may sit off its spot
+      readonly lift: number; // m above the surface
+      readonly color: number; // film tint
+      readonly rim: number; // fresnel edge and pop ring
+    };
+  };
+  readonly fluidVeil: FluidVeilConfig;
   readonly glyphPulse: {
     readonly speed: number; // rad/s
     readonly depth: number; // 0 to 1 share of the glow that breathes
@@ -451,12 +500,13 @@ export interface ShrineTravelConfig {
   readonly dissolveIn: number; // s Inyo takes to form again
   readonly coverFade: number; // s the screen takes to go black or clear
   readonly themeLightness: readonly [number, number]; // HSL lightness clamp for the shrine colour on Inyo
-  readonly coreWhiten: number; // 0 to 1 pull of the gather core toward white
+  readonly coreLift: number; // 0 to 1 pull of the gather core toward the hot shade, never white
   readonly settle: number; // s the cover holds after the hall is built
   readonly gather: number; // s the motes swirl in before Inyo forms
   readonly gatherHandOff: number; // share of the gather after which Inyo starts forming
   readonly burn: {
-    readonly hot: number; // colour right at the burning edge
+    readonly hueTurn: number; // most the edge hue turns from the shrine's toward yellow, so red runs orange, green lime and blue cyan
+    readonly hotLightness: number; // HSL lightness of that edge shade, kept off white
     readonly edge: number; // noise width of the glowing band
     readonly scale: number; // noise cells per m on the body
     readonly glow: number;
@@ -483,4 +533,10 @@ export interface RewardTerminalSetup {
   readonly screen: THREE.ShaderMaterial; // this terminal's own screen surface
   readonly screens: Readonly<Record<RewardState, THREE.Texture>>;
   readonly colors: Readonly<Record<RewardState, number>>; // screen and ring tint per state
+}
+
+export interface FluidVeilConfig {
+  readonly opacity: number; // how much of the hall the murk hides with the camera under lava or poison
+  readonly ease: number; // per s the veil closes on in or out as the camera crosses the surface
+  readonly renderOrder: number; // after everything else in the hall
 }

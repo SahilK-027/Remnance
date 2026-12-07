@@ -111,12 +111,20 @@ export default class PathTrial implements ShrineTrial {
     this.path.reveal();
   }
 
+  public settle(): void {
+    this.solve();
+  }
+
   public solve(): void {
     this.grid.solve();
   }
 
   public regenerate(): void {
     this.path.regenerate();
+  }
+
+  public restart(): void {
+    return;
   }
 
   public update(feet: THREE.Vector3 | null, delta: number): void {

@@ -270,16 +270,9 @@ export default class Player {
     return true;
   }
 
-  public hurt(damage: number): void {
+  public hurt(damage: number): boolean {
     if (!this.health.isDowned) this.health.hurt(damage);
-  }
-
-  public burn(damage: number): boolean {
-    if (this.health.isDowned) return false;
-    this.health.hurt(damage);
-    if (this.health.value <= 0 || !this.hallSpawn) return false;
-    this.teleport(this.hallSpawn.feet, this.hallSpawn.yaw);
-    return true;
+    return !this.health.isDowned;
   }
 
   public setHallSpawn(feet: THREE.Vector3 | null, yaw = 0): void {

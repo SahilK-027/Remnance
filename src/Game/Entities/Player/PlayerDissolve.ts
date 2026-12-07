@@ -11,7 +11,7 @@ import { extendShader } from '../../Utils/shaderPatch';
 
 export default class PlayerDissolve {
   private static readonly START_SCALE = 500; // point scale until the first resize
-  private static readonly WHITE = new THREE.Color(0xffffff);
+  private static readonly WARM_HUE = 0.14; // yellow, the hue the burning edge leans toward
 
   private readonly burn: THREE.IUniform<number>;
   private readonly theme: THREE.IUniform<THREE.Color>;
@@ -34,7 +34,7 @@ export default class PlayerDissolve {
     const { burn, motes } = SHRINE_TRAVEL;
     this.burn = { value: 0 };
     this.theme = { value: new THREE.Color() };
-    this.hot = { value: new THREE.Color(burn.hot) };
+    this.hot = { value: new THREE.Color() };
     this.shape = {
       value: new THREE.Vector3(burn.edge, burn.scale, burn.glow),
     };
@@ -84,10 +84,21 @@ export default class PlayerDissolve {
       1,
       THREE.MathUtils.clamp(hsl.l, lightness[0], lightness[1]),
     );
+    const { hueTurn, hotLightness } = SHRINE_TRAVEL.burn;
+    const toward =
+      THREE.MathUtils.euclideanModulo(
+        PlayerDissolve.WARM_HUE - hsl.h + 0.5,
+        1,
+      ) - 0.5;
+    this.hot.value.setHSL(
+      hsl.h + THREE.MathUtils.clamp(toward, -hueTurn, hueTurn),
+      1,
+      hotLightness,
+    );
     this.gatherUniforms.uTheme.value.copy(this.theme.value);
     this.gatherUniforms.uCore.value
       .copy(this.theme.value)
-      .lerp(PlayerDissolve.WHITE, SHRINE_TRAVEL.coreWhiten);
+      .lerp(this.hot.value, SHRINE_TRAVEL.coreLift);
   }
 
   public setGather(progress: number, elapsed: number): void {

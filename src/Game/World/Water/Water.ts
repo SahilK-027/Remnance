@@ -16,6 +16,7 @@ import type {
   WaterUpdate,
 } from '../../../Types/water';
 import { frameShare } from '../../Utils/smoothing';
+import FluidVeil from '../FluidVeil';
 import ToonRipples from './ToonRipples';
 import Waterline from './Waterline';
 import WaterReflection from './WaterReflection';
@@ -33,6 +34,7 @@ export default class Water {
   public readonly reflection: WaterReflection;
   public readonly toonRipples: ToonRipples;
   public readonly waterline: Waterline;
+  public readonly veil: FluidVeil;
   public readonly uniforms: Record<string, THREE.IUniform>;
   public readonly glitter: WaterGlitterParams;
   public readonly material: THREE.MeshLambertMaterial;
@@ -53,6 +55,11 @@ export default class Water {
       noise: setup.noise,
     });
     this.waterline = new Waterline();
+    this.veil = new FluidVeil(
+      WATER.underwater.tint,
+      WATER.colorDeep,
+      WATER.underwater.veil,
+    );
     this.uniforms = this.createUniforms(setup);
     this.applyDefaults();
     this.material = this.createMaterial();
@@ -177,7 +184,13 @@ export default class Water {
     );
   }
 
+  public viewFrom(eye: THREE.Vector3, floor: number, delta: number): void {
+    const depth = floor < WATER.level ? WATER.level - eye.y : 0;
+    this.veil.update(depth, delta);
+  }
+
   public destroy(): void {
+    this.veil.destroy();
     this.reflection.destroy();
     this.toonRipples.destroy();
     this.mesh.geometry.dispose();

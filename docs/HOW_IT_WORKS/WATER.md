@@ -103,6 +103,10 @@ Below the surface, the final colour is tinted and darkened over `transition` met
 
 Patches chain onto a material's existing `onBeforeCompile` through `extendShader` and add a suffix to its program key, so they stack on the hurt flash and the lily float.
 
+## Under the surface
+
+When the camera dips below `WATER.level` over ground lower than the level, `FluidVeil` (shared with the shrine lava and poison, see [SHRINES.md](SHRINES.md)) fades a full-screen murk over the view, from the underwater tint toward `colorDeep` with depth, at `WATER.underwater.veil` opacity. `Game` feeds `Water.viewFrom` the camera position and the ground height under it after the camera moves; inside a hall the veil fades out.
+
 ## Panel
 
 Colours and opacities, mirror pass settings (on/off, scale, update interval, max distance, whether it drew this frame), mirror look and glitter, shore rings, contact ripples, waterline and underwater tint, surface detail (wavelets and streaks), rain splashes and ice, a wireframe toggle and the `material` dropdown. Reset restores every value, clears rain and ice and turns wireframe off.

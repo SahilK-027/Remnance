@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { FluidVeilConfig } from './shrines';
 
 export interface WaterDetailConfig {
   readonly size: number;
@@ -115,6 +116,7 @@ export interface UnderwaterConfig {
   readonly tint: number;
   readonly darkness: number;
   readonly transition: number;
+  readonly veil: FluidVeilConfig; // screen murk while the camera is under the surface
 }
 
 export interface WaterSplashesConfig {

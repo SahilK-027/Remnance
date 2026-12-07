@@ -27,3 +27,25 @@ export function randomConeDirection(
   out.divideScalar(length).sub(direction).multiplyScalar(spread).add(direction);
   return out.divideScalar(out.length() || 1);
 }
+
+export function pickRandom<T>(
+  items: readonly T[],
+  random: () => number = Math.random,
+): T {
+  const item = items[Math.floor(random() * items.length)];
+  if (item === undefined) throw new Error('Cannot pick from an empty list');
+  return item;
+}
+
+export function shuffle<T>(
+  items: T[],
+  random: () => number = Math.random,
+): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const swap = items[i] as T;
+    items[i] = items[j] as T;
+    items[j] = swap;
+  }
+  return items;
+}

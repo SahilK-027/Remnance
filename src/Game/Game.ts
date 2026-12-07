@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARCHERY } from '../Config/archery';
 import {
+  MAZE_TRIAL_ASSETS,
   PATH_TRIAL_ASSETS,
   SHRINE_HALL_ASSETS,
   START_ASSETS,
@@ -64,6 +65,7 @@ import NavGrid from './Sim/Navigation/NavGrid';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
+import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import Loadout from './Systems/Loadout/Loadout';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
@@ -74,6 +76,7 @@ import Crosshair from './UI/Crosshair/Crosshair';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import { firstGeometry } from './Utils/gltf';
 import { parsePlacement } from './World/Placement/parsePlacement';
+import MazeTrial from './World/Shrines/Maze/MazeTrial';
 import PathTrial from './World/Shrines/RememberedPath/PathTrial';
 import ShrineHall from './World/Shrines/ShrineHall';
 import WindTrial from './World/Shrines/WindTrial/WindTrial';
@@ -134,6 +137,9 @@ export default class Game {
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private hallLayout: ShrineHallLayout | null; // layout of the open hall
   private shrineTravel: ShrineTravel | null;
+  private hazardRecovery: HazardRecovery | null;
+  private wasDowned: boolean; // Inyo was down last frame, so a wake inside a hall restarts its trial
+  private hallColor: number; // the open hall's accent, Inyo burns away in it when she falls into its hazard
   private readonly crosshair: Crosshair;
   private debug: Debug | null;
   private gpuTimer: GpuTimer | null; // debug only
@@ -188,6 +194,7 @@ export default class Game {
     this.glider = null;
     this.springPads = null;
     this.shrineHall = null;
+    this.wasDowned = false;
     this.windTrial = null;
     this.isLoanOpen = false;
     this.lentAttempt = 0;
@@ -196,6 +203,8 @@ export default class Game {
     this.isOpeningShrine = false;
     this.hallLayout = null;
     this.shrineTravel = null;
+    this.hazardRecovery = null;
+    this.hallColor = 0;
     this.crosshair = new Crosshair();
     this.debug = null;
     this.gpuTimer = null;
@@ -244,6 +253,7 @@ export default class Game {
     this.blackout.destroy();
     this.shrinePrompt.destroy();
     this.shrineTravel?.destroy();
+    this.hazardRecovery?.destroy();
     this.crosshair.destroy();
     this.gpuTimer?.destroy();
     this.physics.destroy();
@@ -307,10 +317,13 @@ export default class Game {
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField, this.physics);
     this.aim();
+    this.viewWater(delta);
     if (this.shrineHall) {
       this.world.fog.followCamera(this.camera.instance);
       this.shrineHall.update(delta, this.player?.position ?? null);
-      this.updateLava(this.shrineHall);
+      this.shrineHall.viewFrom(this.camera.instance.position, delta);
+      this.updateHazard(this.shrineHall, delta);
+      this.restartOnWake(this.shrineHall);
       this.updateWindTrial();
       if (
         this.player &&
@@ -592,6 +605,7 @@ export default class Game {
         this.player = this.createPlayer(this.regionUnlock);
         this.player.dissolve.resize(this.viewport.height, this.viewport.dpr);
         this.shrineTravel = new ShrineTravel(this.player);
+        this.hazardRecovery = new HazardRecovery(this.player);
         this.archery = this.createArchery(this.player);
         this.boat = this.createBoat(this.player, this.archery);
         this.world.water?.reflection.tag(this.boat.group);
@@ -706,11 +720,26 @@ export default class Game {
       .catch(console.error);
   }
 
-  private updateLava(hall: ShrineHall): void {
+  private viewWater(delta: number): void {
+    const { water, heightField } = this.world;
+    if (!water || !heightField) return;
+    const eye = this.camera.instance.position;
+    const floor = this.shrineHall
+      ? Number.POSITIVE_INFINITY
+      : heightField.getHeight(eye.x, eye.z);
+    water.viewFrom(eye, floor, delta);
+  }
+
+  private restartOnWake(hall: ShrineHall): void {
+    const isDowned = this.player?.isDowned ?? false;
+    if (this.wasDowned && !isDowned) hall.trial?.restart();
+    this.wasDowned = isDowned;
+  }
+
+  private updateHazard(hall: ShrineHall, delta: number): void {
     const player = this.player;
-    if (!player || player.isDowned) return;
-    if (!hall.isInLava(player.position)) return;
-    if (!player.burn(SHRINE_HALL.lava.damage)) return;
+    if (!player || !this.hazardRecovery) return;
+    if (!this.hazardRecovery.update(delta, hall, this.hallColor)) return;
     this.camera.restore({
       ...this.camera.orientation,
       azimuth: player.facing + Math.PI,
@@ -771,6 +800,7 @@ export default class Game {
     if (!this.player || this.shrineHall || this.isOpeningShrine) return;
     const layout = SHRINE_HALLS[name];
     const theme = SHRINE_THEMES[name];
+    this.hallColor = theme.accent;
     const trial = this.trialFor(name);
     this.isOpeningShrine = true;
     try {
@@ -849,6 +879,7 @@ export default class Game {
     this.player.isIndoors = true;
     this.player.teleport(entry, yaw);
     this.player.setHallSpawn(entry, yaw);
+    this.hazardRecovery?.start(entry, yaw);
     this.camera.restore({ ...this.camera.orientation, azimuth: yaw + Math.PI });
     this.camera.snap();
   }
@@ -869,6 +900,19 @@ export default class Game {
         };
       case 'red':
         return { assets: [], create: this.openWindTrial };
+      case 'green':
+        return {
+          assets: MAZE_TRIAL_ASSETS,
+          create: (host) =>
+            new MazeTrial(host, {
+              pieces: this.assets.get('greenMazePiecesModel'),
+              lightmap: this.assets.get('greenMazeLightmap'),
+              screens: {
+                ready: this.assets.get('mazeScreenReady'),
+                solved: this.assets.get('mazeScreenSolved'),
+              },
+            }),
+        };
     }
   }
 

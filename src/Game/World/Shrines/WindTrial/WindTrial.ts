@@ -133,6 +133,10 @@ export default class WindTrial implements ShrineTrial {
     this.beginRound(0);
   }
 
+  public settle(): void {
+    this.solve();
+  }
+
   public solve(): void {
     const wasPassed = this.state === 'passed';
     this.state = 'passed';
@@ -167,6 +171,10 @@ export default class WindTrial implements ShrineTrial {
 
   public missed(): void {
     if (this.pending.length > 0) this.resolve(0);
+  }
+
+  public restart(): void {
+    return;
   }
 
   public update(feet: THREE.Vector3 | null, delta: number): void {

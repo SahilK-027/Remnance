@@ -482,6 +482,10 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/shrines/red_shrine_hall.glb',
   },
+  greenShrineHallModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/green_shrine_hall.glb',
+  },
   shrineTerminalModel: {
     kind: 'model',
     path: '/assets/models/shrines/shrine_terminal.glb',
@@ -597,6 +601,28 @@ export const ASSETS = {
   redShrineLightmap: {
     kind: 'texture',
     path: '/assets/textures/shrines/red_shrine_lightmap.webp',
+    colorSpace: 'srgb',
+  },
+  greenShrineLightmap: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/green_shrine_lightmap.webp',
+    colorSpace: 'srgb',
+  },
+  greenMazePiecesModel: {
+    kind: 'model',
+    path: '/assets/models/shrines/green_maze_pieces.glb',
+  },
+  mazeScreenReady: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/maze_screen_ready.png',
+  },
+  mazeScreenSolved: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/maze_screen_solved.png',
+  },
+  greenMazeLightmap: {
+    kind: 'texture',
+    path: '/assets/textures/shrines/green_maze_lightmap.webp',
     colorSpace: 'srgb',
   },
   shrineReliefAlbedo: {
@@ -794,4 +820,11 @@ export const PATH_TRIAL_ASSETS: readonly AssetId[] = [
   'trialTileNormal',
   'trialTileSurface',
   'trialGridLampModel',
+];
+
+export const MAZE_TRIAL_ASSETS: readonly AssetId[] = [
+  'greenMazePiecesModel',
+  'greenMazeLightmap',
+  'mazeScreenReady',
+  'mazeScreenSolved',
 ];

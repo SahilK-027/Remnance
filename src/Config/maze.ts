@@ -1,0 +1,38 @@
+import type { MazeConfig } from '../Types/maze';
+
+export const MAZE = {
+  marker: 'maze',
+  heartMarker: 'maze_heart',
+  heartReach: 3,
+  terminal: {
+    prompt: 'Lower the walls',
+    colors: { ready: 0x9fe08a, solved: 0xffd76e },
+  },
+  cells: 9,
+  cell: 6.5,
+  wallThickness: 1,
+  wallHeight: 7,
+  wallFoot: 1.24,
+  outerLoops: 3,
+  deadEndPools: 3,
+  lamps: 7,
+  route: [16, 30],
+  choices: 3,
+  rolls: 400,
+  deadEnd: 3,
+  lightmapScale: 1.0643,
+  sink: { time: 3.2, depth: 6.93 },
+  heartColumn: { height: 18, radius: 0.8, color: 0x9fe08a },
+  lamp: {
+    clear: 0.95,
+    radius: 0.5,
+    height: 2.9,
+    flame: 2.2,
+    color: [2.4, 1.6, 0.7],
+    halo: 2.7,
+    haloOpacity: 0.5,
+    pool: 5.4,
+    poolOpacity: 0.3,
+  },
+  pool: { size: 3, splat: 5.4, lift: 0.02 },
+} as const satisfies MazeConfig;

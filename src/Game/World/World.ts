@@ -227,7 +227,11 @@ export default class World {
         horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
       },
     });
-    this.addOutside(this.water.mesh, this.water.toonRipples.mesh);
+    this.addOutside(
+      this.water.mesh,
+      this.water.toonRipples.mesh,
+      this.water.veil.mesh,
+    );
     this.water.reflection.tag(this.sky.mesh);
     this.water.reflection.tag(this.sky.clouds.mesh);
     this.water.reflection.tagOnly(this.terrain.mirrorMesh);

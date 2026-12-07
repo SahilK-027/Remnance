@@ -115,6 +115,7 @@ export const WATER = {
     tint: 0x68c3ef,
     darkness: 0.4,
     transition: 0.1, // m over which the tint fades in at the surface
+    veil: { opacity: 0.55, ease: 10, renderOrder: 1000 },
   },
   splashes: {
     noiseFrequency: 0.4,

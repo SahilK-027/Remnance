@@ -6,6 +6,8 @@ import {
   SHRINE_HALL,
   SHRINE_RENDER_ORDER,
 } from '../../../Config/shrines';
+import surfaceBump from '../../../Shaders/Chunks/surfaceBump.glsl';
+import surfaceNoise from '../../../Shaders/Chunks/surfaceNoise.glsl';
 import bakedShadow from '../../../Shaders/Patches/BakedShadow/fragment.glsl';
 import boneFragment from '../../../Shaders/Patches/Bone/fragment.glsl';
 import boneFragmentPars from '../../../Shaders/Patches/Bone/fragmentPars.glsl';
@@ -17,6 +19,10 @@ import lavaFragmentPars from '../../../Shaders/Patches/Lava/fragmentPars.glsl';
 import lavaGlow from '../../../Shaders/Patches/Lava/glow.glsl';
 import lavaVertex from '../../../Shaders/Patches/Lava/vertex.glsl';
 import lavaVertexPars from '../../../Shaders/Patches/Lava/vertexPars.glsl';
+import poisonEmissive from '../../../Shaders/Patches/Poison/emissive.glsl';
+import poisonFragmentPars from '../../../Shaders/Patches/Poison/fragmentPars.glsl';
+import poisonVertex from '../../../Shaders/Patches/Poison/vertex.glsl';
+import poisonVertexPars from '../../../Shaders/Patches/Poison/vertexPars.glsl';
 import hueEmissive from '../../../Shaders/Patches/ShrineHue/emissive.glsl';
 import hueFragmentPars from '../../../Shaders/Patches/ShrineHue/fragmentPars.glsl';
 import hueMap from '../../../Shaders/Patches/ShrineHue/map.glsl';
@@ -37,6 +43,8 @@ import type Physics from '../../Core/Physics/Physics';
 import { meshesOf } from '../../Utils/gltf';
 import { extendShader } from '../../Utils/shaderPatch';
 import { appendTrimesh } from '../../Utils/trimesh';
+import FluidVeil from '../FluidVeil';
+import PoisonEffects from './PoisonEffects';
 import RewardTerminal from './Reward/RewardTerminal';
 import ShrineEffects from './ShrineEffects';
 
@@ -79,11 +87,20 @@ export default class ShrineHall implements ShrineTrialHost {
   }; // share of the baked light Inyo's shadow takes away
   private static readonly FLAT = 0.001; // m of height a lava triangle may span and still pool; the rest pour
   private static readonly POUR_LIFT = 0.05; // m above the lowest pour vertex that still counts as where it lands
-  private static readonly LAVA_TIME = { value: 0 }; // s the lava surface has flowed
+  private static readonly FLUID_TIME = { value: 0 }; // s the lava or poison surface has flowed
   private static readonly EXIT_MARKER = 'exit_door'; // just behind the portal veil
   private static readonly REWARD_MARKER = 'prop_reward_sanctum'; // the sanctum foot the reward terminal stands above
   private static readonly WALK_FLAGS = RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES; // merges block seams so Inyo glides over them instead of catching triangle edges
+  private static readonly SPOT_OVERSAMPLE = 4; // the moat plane runs on under the floor slabs: sample wide, keep the open ones
+  private static readonly COVER_SURFACES: readonly ShrineSurface[] = [
+    'floor',
+    'bay',
+    'runner',
+    'trim',
+  ]; // what can lie over the moat plane
+  private static readonly COVER_REACH = 6; // m above a spot searched for a cover
   private static readonly HINGE_AXIS = new THREE.Vector3(1, 0, 0); // the drawbridge leaf swings about its local x
+  private static readonly REWARD_PROP: ShrinePropName = 'terminal'; // the sanctum's terminal mount, which the reward terminal stands in for
   private static readonly MOUNT_SUFFIX = '_mount'; // an empty named <prop>_mount inside a prop places that prop on it
 
   private readonly physics: Physics;
@@ -127,7 +144,16 @@ export default class ShrineHall implements ShrineTrialHost {
   private readonly rewardFoot: THREE.Vector3; // hall-local
   private readonly exitPoint: THREE.Vector3; // world
   private readonly barrierHandles: number[];
-  private lavaBox: THREE.Box3 | null; // hall-local lava surface, flat at its level
+  private readonly hazards: THREE.Box3[]; // hall-local lava or poison surfaces, flat at their level
+  private readonly veil: FluidVeil | null; // murk over the view while the camera is under the lava or poison
+  private fluidBox: THREE.Box3 | null; // the hall's own lava or poison surface among the hazards
+  private readonly poison: PoisonEffects | null; // mist, motes and bubbles over the moat and the trial's pools
+  private poisonSpots: THREE.Vector3[]; // hall-local spots on the moat the poison effects rise from
+  private readonly textures: ShrineTextures;
+  private readonly bakedMaterials: Map<
+    THREE.Texture,
+    Map<ShrineSurface, THREE.Material>
+  >; // hall looks under other lightmaps, by lightmap
   private shellHandle: number | null; // the hall's own collider, which the orbit camera stops in front of
   private body: RAPIER.RigidBody | null;
   private readonly parts: Map<string, THREE.Group>; // named hall nodes kept apart from the shell so they can move, origin on the node
@@ -168,18 +194,19 @@ export default class ShrineHall implements ShrineTrialHost {
     const screen = this.effects.materials.get('screen');
     if (!screen) throw new Error('The shrine hall needs a terminal screen');
     this.screen = screen;
-    const isLava = setup.layout.fluid === 'lava';
+    const { fluid } = setup.layout;
+    const isLava = fluid === 'lava';
     this.materials = ShrineHall.createMaterials(
       setup.textures,
       setup.theme,
       setup.layout.lightmapScale,
-      isLava,
+      fluid,
     );
     this.propMaterials = ShrineHall.createMaterials(
       setup.textures,
       setup.theme,
       null,
-      isLava,
+      fluid,
     );
     for (const material of this.propMaterials.values())
       material.side = THREE.DoubleSide;
@@ -207,7 +234,23 @@ export default class ShrineHall implements ShrineTrialHost {
     this.barrierIndices = [];
     this.barrierHandles = [];
     this.shellHandle = null;
-    this.lavaBox = null;
+    this.hazards = [];
+    this.fluidBox = null;
+    this.poisonSpots = [];
+    const { moatSpots, poolSpots, maxPools } = SHRINE_EFFECTS.poisonSurface;
+    const { poison, lava } = SHRINE_EFFECTS;
+    this.veil =
+      fluid === 'poison'
+        ? new FluidVeil(poison.body, poison.deep, SHRINE_EFFECTS.fluidVeil)
+        : isLava
+          ? new FluidVeil(lava.warm, lava.deep, SHRINE_EFFECTS.fluidVeil)
+          : null;
+    this.poison =
+      fluid === 'poison'
+        ? new PoisonEffects(moatSpots + poolSpots * maxPools)
+        : null;
+    this.textures = setup.textures;
+    this.bakedMaterials = new Map();
     this.shieldVertices = [];
     this.shieldIndices = [];
     this.shieldHandle = null;
@@ -251,7 +294,16 @@ export default class ShrineHall implements ShrineTrialHost {
     const bounds = this.shellBounds();
     this.effects.addMotes(bounds);
     this.setShadow(bounds);
+    if (this.poison) {
+      this.group.add(this.poison.group);
+      this.poisonSpots = this.openSpots(this.poisonSpots).slice(
+        0,
+        SHRINE_EFFECTS.poisonSurface.moatSpots,
+      );
+      this.placePoison();
+    }
     this.group.add(
+      ...(this.veil ? [this.veil.mesh] : []),
       this.hemisphere,
       this.key,
       this.key.target,
@@ -311,7 +363,11 @@ export default class ShrineHall implements ShrineTrialHost {
     this.reflection = generator.fromCubemap(cubeTarget.texture);
     generator.dispose();
     cubeTarget.dispose();
-    for (const materials of [this.materials, this.propMaterials]) {
+    for (const materials of [
+      this.materials,
+      this.propMaterials,
+      ...this.bakedMaterials.values(),
+    ]) {
       for (const material of materials.values()) {
         if (!(material instanceof THREE.MeshStandardMaterial)) continue;
         material.envMap = this.reflection.texture;
@@ -355,22 +411,34 @@ export default class ShrineHall implements ShrineTrialHost {
     if (collider === this.shieldHandle) this.effects.shieldImpact(point);
   }
 
-  public isInLava(feet: THREE.Vector3): boolean {
-    const box = this.lavaBox;
-    if (!box) return false;
+  public isInHazard(feet: THREE.Vector3): boolean {
     const local = this.toLocal(feet);
-    return (
-      local.y < box.min.y + SHRINE_HALL.lava.depth &&
+    return this.hazards.some(
+      (box) =>
+        local.y < box.min.y + SHRINE_HALL.hazard.depth &&
+        local.x > box.min.x &&
+        local.x < box.max.x &&
+        local.z > box.min.z &&
+        local.z < box.max.z,
+    );
+  }
+
+  public viewFrom(eye: THREE.Vector3, delta: number): void {
+    if (!this.veil) return;
+    const box = this.fluidBox;
+    const local = this.toLocal(eye);
+    const isOver =
+      box !== null &&
       local.x > box.min.x &&
       local.x < box.max.x &&
       local.z > box.min.z &&
-      local.z < box.max.z
-    );
+      local.z < box.max.z;
+    this.veil.update(isOver ? box.max.y - local.y : 0, delta);
   }
 
   public update(delta: number, feet: THREE.Vector3 | null): void {
     this.elapsed += delta;
-    ShrineHall.LAVA_TIME.value = this.elapsed;
+    ShrineHall.FLUID_TIME.value = this.elapsed;
     if (feet) this.followShadow(feet);
     if (this.isShieldBreaking) {
       const amount = this.shieldBreak + delta / SHRINE_EFFECTS.shield.breakTime;
@@ -381,11 +449,16 @@ export default class ShrineHall implements ShrineTrialHost {
     this.trial?.update(feet ? this.toLocal(feet) : null, delta);
     this.reward.update(delta);
     this.effects.update(delta);
+    this.poison?.update(delta);
     const { speed, depth } = SHRINE_EFFECTS.glyphPulse;
     const glow =
       SHRINE_HALL.trimGlow *
       (1 - depth * 0.5 + depth * 0.5 * Math.sin(this.elapsed * speed));
-    for (const materials of [this.materials, this.propMaterials]) {
+    for (const materials of [
+      this.materials,
+      this.propMaterials,
+      ...this.bakedMaterials.values(),
+    ]) {
       const trim = materials.get('trim');
       if (trim instanceof THREE.MeshStandardMaterial)
         trim.emissiveIntensity = glow;
@@ -393,7 +466,7 @@ export default class ShrineHall implements ShrineTrialHost {
   }
 
   public wake(): void {
-    this.trial?.solve();
+    this.trial?.settle();
     this.breakShield(true);
     this.setLeaf(1);
     this.reward.setState('spent');
@@ -442,9 +515,58 @@ export default class ShrineHall implements ShrineTrialHost {
     return this.shells.get(surface) ?? null;
   }
 
-  public addCollider(collider: RAPIER.ColliderDesc): void {
+  public addCollider(
+    collider: RAPIER.ColliderDesc,
+    isCameraBlocker = false,
+  ): number {
     const world = this.physics.world;
-    if (world && this.body) world.createCollider(collider, this.body);
+    if (!world || !this.body) return -1;
+    const { handle } = world.createCollider(collider, this.body);
+    if (isCameraBlocker) this.physics.cameraBlockers.add(handle);
+    return handle;
+  }
+
+  public removeCollider(handle: number): void {
+    this.physics.cameraBlockers.delete(handle);
+    const world = this.physics.world;
+    const collider = world?.getCollider(handle);
+    if (world && collider) world.removeCollider(collider, false);
+  }
+
+  public moveCollider(handle: number, x: number, y: number, z: number): void {
+    this.physics.world
+      ?.getCollider(handle)
+      .setTranslationWrtParent({ x, y, z });
+  }
+
+  public addHazard(box: THREE.Box3): void {
+    this.hazards.push(box);
+    this.placePoison();
+  }
+
+  public removeHazard(box: THREE.Box3): void {
+    const index = this.hazards.indexOf(box);
+    if (index >= 0) this.hazards.splice(index, 1);
+    this.placePoison();
+  }
+
+  public bakedMaterial(
+    source: THREE.Mesh,
+    lightmap: THREE.Texture,
+    lightmapScale: number,
+  ): THREE.Material {
+    let materials = this.bakedMaterials.get(lightmap);
+    if (!materials) {
+      materials = ShrineHall.createMaterials(
+        { ...this.textures, lightmap },
+        this.theme,
+        lightmapScale,
+        this.layout.fluid,
+      );
+      this.bakedMaterials.set(lightmap, materials);
+    }
+    const surface = ShrineHall.surfaceOf(source, this.layout.fluid);
+    return this.materialFor(surface, source, materials);
   }
 
   public shadeBakedLight(material: THREE.MeshStandardMaterial): void {
@@ -458,6 +580,8 @@ export default class ShrineHall implements ShrineTrialHost {
     this.reward.destroy();
     this.rewardScreen.dispose();
     this.effects.destroy();
+    this.poison?.destroy();
+    this.veil?.destroy();
     this.key.dispose();
     for (const lamp of this.lamps) lamp.dispose();
     this.reflection?.dispose();
@@ -465,7 +589,11 @@ export default class ShrineHall implements ShrineTrialHost {
     const effectMaterials = new Set<THREE.Material>(
       this.effects.materials.values(),
     );
-    for (const materials of [this.materials, this.propMaterials]) {
+    for (const materials of [
+      this.materials,
+      this.propMaterials,
+      ...this.bakedMaterials.values(),
+    ]) {
       for (const material of materials.values()) {
         if (!effectMaterials.has(material)) material.dispose();
       }
@@ -564,7 +692,7 @@ export default class ShrineHall implements ShrineTrialHost {
     textures: ShrineTextures,
     theme: ShrineTheme,
     lightmapScale: number | null,
-    isLava: boolean,
+    fluid: ShrineFluid,
   ): Map<ShrineSurface, THREE.Material> {
     const { normalScale, trimGlow, crystalGlow, flameColor } = SHRINE_HALL;
     const { placeholders } = theme;
@@ -656,7 +784,8 @@ export default class ShrineHall implements ShrineTrialHost {
       ['screen', placeholder(placeholders.screen)],
       ['flame', placeholder(flameColor)],
     ]);
-    if (isLava) {
+    if (fluid === 'poison') materials.set('poison', ShrineHall.createPoison());
+    if (fluid === 'lava') {
       materials.set('lava', ShrineHall.createLava(lavaEmissive));
       materials.set('bone', ShrineHall.createBone());
     }
@@ -718,7 +847,7 @@ export default class ShrineHall implements ShrineTrialHost {
       `${body === lavaFall ? 'shrineLavaFall' : 'shrineLava'}${isGlow ? 'Glow' : ''}`,
       (shader) => {
         Object.assign(shader.uniforms, {
-          uLavaTime: ShrineHall.LAVA_TIME,
+          uLavaTime: ShrineHall.FLUID_TIME,
           uLavaCell: { value: lava.cell },
           uLavaCrust: { value: lava.crust },
           uLavaFlow: { value: lava.flow },
@@ -737,11 +866,94 @@ export default class ShrineHall implements ShrineTrialHost {
           .replace('void main() {', `${lavaVertexPars}\nvoid main() {`)
           .replace('#include <worldpos_vertex>', lavaVertex);
         shader.fragmentShader = shader.fragmentShader
-          .replace('void main() {', `${lavaFragmentPars}\nvoid main() {`)
+          .replace(
+            'void main() {',
+            `${lavaFragmentPars}\n${surfaceNoise}\n${surfaceBump}\nvoid main() {`,
+          )
           .replace('#include <emissivemap_fragment>', fragment);
       },
     );
     return material;
+  }
+
+  private static createPoison(): THREE.MeshStandardMaterial {
+    const poison = SHRINE_EFFECTS.poison;
+    const material = new THREE.MeshStandardMaterial({
+      roughness: poison.roughness,
+    });
+    extendShader(material, 'shrinePoison', (shader) => {
+      Object.assign(shader.uniforms, {
+        uPoisonTime: ShrineHall.FLUID_TIME,
+        uPoisonCell: { value: poison.cell },
+        uPoisonFlow: { value: poison.flow },
+        uPoisonBoil: { value: poison.boil },
+        uPoisonScum: { value: poison.scum },
+        uPoisonRoughness: { value: poison.roughness },
+        uPoisonScumRoughness: { value: poison.scumRoughness },
+        uPoisonRelief: { value: poison.relief },
+        uPoisonBlob: { value: poison.blob },
+        uPoisonSpecks: { value: poison.specks },
+        uPoisonSpeckScale: { value: poison.speckScale },
+        uPoisonDeep: { value: new THREE.Color(poison.deep) },
+        uPoisonBody: { value: new THREE.Color(poison.body) },
+        uPoisonScumColor: { value: new THREE.Color(poison.scumColor) },
+        uPoisonGlow: {
+          value: new THREE.Color(poison.glow).multiplyScalar(
+            poison.glowStrength,
+          ),
+        },
+      });
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', `${poisonVertexPars}\nvoid main() {`)
+        .replace('#include <worldpos_vertex>', poisonVertex);
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          'void main() {',
+          `${poisonFragmentPars}\n${surfaceNoise}\n${surfaceBump}\nvoid main() {`,
+        )
+        .replace('#include <emissivemap_fragment>', poisonEmissive);
+    });
+    return material;
+  }
+
+  private static surfacePoints(
+    geometry: THREE.BufferGeometry,
+    count: number,
+  ): THREE.Vector3[] {
+    const position = geometry.getAttribute('position');
+    const index = geometry.getIndex();
+    const corners = index ? index.count : position.count;
+    const triangles: THREE.Triangle[] = [];
+    const areas: number[] = [];
+    let total = 0;
+    for (let i = 0; i + 2 < corners; i += 3) {
+      const corner = (offset: number): THREE.Vector3 =>
+        new THREE.Vector3().fromBufferAttribute(
+          position,
+          index ? index.getX(i + offset) : i + offset,
+        );
+      const triangle = new THREE.Triangle(corner(0), corner(1), corner(2));
+      total += triangle.getArea();
+      triangles.push(triangle);
+      areas.push(total);
+    }
+    const points: THREE.Vector3[] = [];
+    for (let n = 0; n < count && total > 0; n++) {
+      const pick = Math.random() * total;
+      const triangle = triangles[areas.findIndex((area) => area >= pick)];
+      if (!triangle) continue;
+      let u = Math.random();
+      let v = Math.random();
+      if (u + v > 1) {
+        u = 1 - u;
+        v = 1 - v;
+      }
+      const point = triangle.a.clone();
+      point.addScaledVector(triangle.b.clone().sub(triangle.a), u);
+      point.addScaledVector(triangle.c.clone().sub(triangle.a), v);
+      points.push(point);
+    }
+    return points;
   }
 
   private static splitPours(geometry: THREE.BufferGeometry): THREE.Vector3[] {
@@ -874,6 +1086,48 @@ export default class ShrineHall implements ShrineTrialHost {
     this.meshes.push(glow);
   }
 
+  private static poolInset(): number {
+    const { poolCore } = SHRINE_EFFECTS.poisonSurface;
+    return 0.5 + (Math.random() - 0.5) * poolCore;
+  }
+
+  private openSpots(spots: readonly THREE.Vector3[]): THREE.Vector3[] {
+    const covers = ShrineHall.COVER_SURFACES.flatMap((surface) => {
+      const shell = this.shells.get(surface);
+      return shell ? [shell] : [];
+    });
+    this.group.updateMatrixWorld(true);
+    const reach = ShrineHall.COVER_REACH;
+    const ray = new THREE.Raycaster();
+    ray.far = reach - 0.05;
+    const down = new THREE.Vector3(0, -1, 0);
+    const origin = new THREE.Vector3();
+    return spots.filter((spot) => {
+      origin.copy(spot).applyMatrix4(this.group.matrixWorld);
+      origin.y += reach;
+      ray.set(origin, down);
+      return ray.intersectObjects(covers, false).length === 0;
+    });
+  }
+
+  private placePoison(): void {
+    if (!this.poison) return;
+    const { poolSpots } = SHRINE_EFFECTS.poisonSurface;
+    const spots = [...this.poisonSpots];
+    for (const box of this.hazards) {
+      if (box === this.fluidBox) continue;
+      for (let i = 0; i < poolSpots; i++)
+        spots.push(
+          new THREE.Vector3(
+            THREE.MathUtils.lerp(box.min.x, box.max.x, ShrineHall.poolInset()),
+            box.min.y,
+            THREE.MathUtils.lerp(box.min.z, box.max.z, ShrineHall.poolInset()),
+          ),
+        );
+    }
+    this.poison.setSpots(spots);
+  }
+
   private setGroup(): void {
     const [x, y, z] = SHRINE_HALL.origin;
     this.group.position.set(x, y, z);
@@ -908,11 +1162,20 @@ export default class ShrineHall implements ShrineTrialHost {
         continue;
       }
       const material = this.materialFor(surface, source, this.materials);
-      if (surface === 'lava') {
+      if (surface === 'lava' || surface === 'poison') {
         geometry.computeBoundingBox();
         const surfaceBox = geometry.boundingBox?.clone() ?? new THREE.Box3();
         surfaceBox.max.y = surfaceBox.min.y;
-        this.lavaBox = surfaceBox;
+        this.hazards.push(surfaceBox);
+        this.fluidBox = surfaceBox;
+      }
+      if (surface === 'poison')
+        this.poisonSpots = ShrineHall.surfacePoints(
+          geometry,
+          SHRINE_EFFECTS.poisonSurface.moatSpots * ShrineHall.SPOT_OVERSAMPLE,
+        );
+      if (surface === 'lava') {
+        const surfaceBox = this.fluidBox ?? new THREE.Box3();
         if (!this.lavaSplash)
           throw new Error('A lava hall needs the lava splash model');
         this.effects.addLava(
@@ -980,6 +1243,7 @@ export default class ShrineHall implements ShrineTrialHost {
     prop.scene.traverse((child) => {
       if (!child.name.endsWith(ShrineHall.MOUNT_SUFFIX)) return;
       const name = child.name.slice(0, -ShrineHall.MOUNT_SUFFIX.length);
+      if (name === ShrineHall.REWARD_PROP) return;
       const list = placements.get(name as ShrinePropName);
       if (!list) return;
       list.push(
@@ -1053,7 +1317,11 @@ export default class ShrineHall implements ShrineTrialHost {
 
   private setEffectMaterials(): void {
     for (const [surface, material] of this.effects.materials) {
-      for (const materials of [this.materials, this.propMaterials]) {
+      for (const materials of [
+        this.materials,
+        this.propMaterials,
+        ...this.bakedMaterials.values(),
+      ]) {
         materials.get(surface)?.dispose();
         materials.set(surface, material);
       }
