@@ -121,7 +121,7 @@ export const SHRINE_HALLS = {
     region: 1,
     model: 'redShrineHallModel',
     lightmap: 'redShrineLightmap',
-    lightmapScale: 8.09,
+    lightmapScale: 8.0944,
     fluid: 'lava',
     shafts: null,
     arrow: { kind: 'fire' },
