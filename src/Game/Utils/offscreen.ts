@@ -20,6 +20,7 @@ export function renderOffscreen(
   target: THREE.WebGLRenderTarget,
   clearColor: THREE.ColorRepresentation,
   savedClearColor: THREE.Color,
+  clearAlpha = 1,
 ): void {
   const previousTarget = renderer.getRenderTarget();
   const previousAlpha = renderer.getClearAlpha();
@@ -29,7 +30,7 @@ export function renderOffscreen(
   renderer.shadowMap.autoUpdate = false;
   renderer.autoClear = true;
   renderer.setRenderTarget(target);
-  renderer.setClearColor(clearColor, 1);
+  renderer.setClearColor(clearColor, clearAlpha);
   renderer.clear(true, true, false);
   renderer.render(scene, camera);
   renderer.shadowMap.autoUpdate = previousShadowAuto;

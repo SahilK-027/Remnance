@@ -121,4 +121,8 @@
   }
 
   diffuseColor.rgb *= ground;
+  if (uAlbedoProbe > 0.5) {
+    gl_FragColor = vec4(diffuseColor.rgb, 1.0 + grass);
+    return;
+  }
 }

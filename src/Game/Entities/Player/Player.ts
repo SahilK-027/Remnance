@@ -6,9 +6,11 @@ import type { ArcheryParams } from '../../../Types/archery';
 import type { Action } from '../../../Types/input';
 import type {
   PlayerClip,
+  PlayerEvents,
   PlayerSetup,
   StaminaUse,
 } from '../../../Types/player';
+import EventEmitter from '../../Core/EventEmitter';
 import type Input from '../../Core/Input';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import type Physics from '../../Core/Physics/Physics';
@@ -70,6 +72,7 @@ export default class Player {
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
+  public readonly events: EventEmitter<PlayerEvents>;
   public isControlLocked: boolean; // ignores movement keys while travelling
   public isMoving: boolean;
   public isSprinting: boolean;
@@ -141,6 +144,7 @@ export default class Player {
     this.isSprinting = false;
     this.isJumping = false;
     this.isAiming = false;
+    this.events = new EventEmitter();
 
     this.setModel();
     this.setEvents();
@@ -485,6 +489,7 @@ export default class Player {
   }
 
   public destroy(): void {
+    this.events.destroy();
     this.physics.removeBody(this.body);
     this.animation.destroy();
     this.health.destroy();
@@ -699,6 +704,7 @@ export default class Player {
     }
 
     this.isJumping = true;
+    this.events.emit('jumped', { moving: this.isMoving });
     this.animation.play(
       this.isMoving ? 'jumpMoving' : 'jumpInPlace',
       PLAYER.jumpFadeTime,

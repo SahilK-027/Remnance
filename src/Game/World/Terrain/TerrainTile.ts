@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAYERS } from '../../../Config/layers';
 import { TERRAIN } from '../../../Config/terrain';
 import type { TileBounds } from '../../../Types/terrain';
 import type HeightField from './HeightField';
@@ -21,6 +22,7 @@ export default class TerrainTile {
     this.step = step;
     this.mesh = new THREE.Mesh(this.build(step), material);
     this.mesh.receiveShadow = true;
+    this.mesh.layers.enable(LAYERS.groundProbe);
   }
 
   public setStep(step: number): void {

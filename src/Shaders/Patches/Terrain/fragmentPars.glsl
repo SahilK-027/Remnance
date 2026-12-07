@@ -1,6 +1,7 @@
 varying vec3 vTerrainWorldPosition;
 varying vec3 vTerrainWorldNormal;
 
+uniform float uAlbedoProbe; // 1 while the landing dust probe reads the unlit ground: rgb albedo, alpha 1 + grass
 uniform vec3 uPaintColor1;
 uniform vec3 uPaintColor2;
 uniform float uMeadowTint;

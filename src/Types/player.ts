@@ -137,6 +137,10 @@ export interface PlayerAnimationEvents {
   finished: PlayerClip;
 }
 
+export interface PlayerEvents {
+  jumped: { moving: boolean };
+}
+
 export interface PlayerHealthEvents {
   respawn: undefined;
 }

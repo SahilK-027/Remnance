@@ -1,0 +1,295 @@
+import * as THREE from 'three';
+import { LANDING_DUST } from '../../../Config/landingDust';
+import { WATER } from '../../../Config/water';
+import type { DustPlayer, LandingDustSetup } from '../../../Types/dust';
+import DustCrowns from './DustCrowns';
+import DustPuffs from './DustPuffs';
+import DustRings from './DustRings';
+import GroundColor from './GroundColor';
+
+export default class LandingDust {
+  private static readonly WISP = 1;
+  private static readonly PUFF = 0;
+
+  private readonly player: DustPlayer;
+  private readonly isInHall: () => boolean;
+  private readonly root: THREE.Group;
+  private readonly bands: Record<string, THREE.IUniform<number>>; // cel lit and shade multipliers shared by every shape
+  private readonly puffs: DustPuffs;
+  private readonly rings: DustRings;
+  private readonly crowns: DustCrowns;
+  private readonly groundColor: GroundColor;
+  private readonly dustColor: THREE.Color;
+  private readonly crestColor: THREE.Color;
+  private readonly white: THREE.Color;
+  private readonly feet: THREE.Vector3;
+  private elapsed: number;
+  private airTime: number; // s off the ground this flight
+  private peakFall: number; // m/s, fastest downward speed this flight
+  private airGlide: boolean;
+  private lastBurst: number; // s, elapsed at the last burst
+  private landTimer: number; // s until the jump clip's feet-down frame, below 0 idle
+  private jumpMoving: boolean;
+
+  public enabled: boolean;
+
+  public constructor(setup: LandingDustSetup) {
+    this.player = setup.player;
+    this.isInHall = setup.isInHall;
+    this.root = new THREE.Group();
+    this.root.name = 'LandingDust';
+    this.bands = {
+      uLitMul: { value: LANDING_DUST.litMul },
+      uShadeMul: { value: LANDING_DUST.shadeMul },
+    };
+    this.puffs = new DustPuffs(this.bands);
+    this.root.add(this.puffs.mesh);
+    this.rings = new DustRings(this.root, setup.heightField, this.bands);
+    this.crowns = new DustCrowns(this.root, setup.heightField, this.bands);
+    this.groundColor = new GroundColor(setup);
+    this.dustColor = new THREE.Color();
+    this.crestColor = new THREE.Color();
+    this.white = new THREE.Color(1, 1, 1);
+    this.feet = new THREE.Vector3();
+    this.elapsed = 0;
+    this.airTime = 0;
+    this.peakFall = 0;
+    this.airGlide = false;
+    this.lastBurst = -Infinity;
+    this.landTimer = -1;
+    this.jumpMoving = false;
+    this.enabled = LANDING_DUST.enabled;
+    setup.scene.add(this.root);
+  }
+
+  public onJump(moving: boolean): void {
+    this.jumpMoving = moving;
+    this.landTimer = moving
+      ? LANDING_DUST.landDelayMoving
+      : LANDING_DUST.landDelayInPlace;
+  }
+
+  public burst(strength: number): void {
+    const player = this.player;
+    const feet = this.feet.copy(player.position);
+    if (feet.y < WATER.level + LANDING_DUST.waterMargin) return;
+    this.lastBurst = this.elapsed;
+    const config = LANDING_DUST;
+    const color = this.dustColor;
+    const grass = this.groundColor.sample(feet.x, feet.z, color);
+    const onTurf = grass > config.turf;
+    const drape = !this.isInHall();
+    const crest = this.crestColor
+      .copy(color)
+      .lerp(this.white, config.ringLighten);
+    const pick = (range: { min: number; max: number }): number =>
+      THREE.MathUtils.lerp(range.min, range.max, strength);
+    const velocity = player.rigidBody.body.linvel();
+    const carryX = velocity.x * config.landCarry;
+    const carryZ = velocity.z * config.landCarry;
+
+    if (strength >= config.ringMinStrength && !onTurf)
+      this.rings.spawn(
+        feet,
+        pick(config.ringDiameter),
+        pick(config.ringDuration),
+        crest,
+        drape,
+      );
+    this.crowns.spawn(
+      feet,
+      pick(config.crownRadius) * (1 - 0.3 * grass),
+      pick(config.crownHeight) * (1 - 0.6 * grass),
+      pick(config.crownDuration),
+      crest,
+      drape,
+    );
+
+    const count = Math.round(
+      pick(config.puffCount) * (1 - config.grassSuppress * grass),
+    );
+    const speed = pick(config.puffSpeed) * (1 - 0.4 * grass);
+    const size = pick(config.puffSize) * (1 - config.grassShrink * grass);
+    const lift = config.grassLift * grass;
+    const life = pick(config.puffLife);
+    const startAngle = Math.random() * Math.PI * 2;
+    const clumps =
+      strength >= config.clumpMinStrength
+        ? 2 + (Math.random() < 0.5 ? 1 : 0)
+        : count;
+    const clumpAngles: number[] = [];
+    for (let k = 0; k < clumps; k++)
+      clumpAngles.push(
+        startAngle +
+          (k / clumps) * Math.PI * 2 +
+          THREE.MathUtils.randFloat(-0.4, 0.4),
+      );
+    const spread = clumps === count ? 0.3 : config.clumpSpread;
+    for (let i = 0; i < count; i++) {
+      const lead = i < clumps;
+      const angle =
+        (clumpAngles[i % clumps] ?? 0) +
+        THREE.MathUtils.randFloat(-spread, spread);
+      const dirX = Math.cos(angle);
+      const dirZ = Math.sin(angle);
+      const puffSize =
+        size *
+        (lead
+          ? THREE.MathUtils.randFloat(1.05, 1.4)
+          : THREE.MathUtils.randFloat(0.45, 1));
+      const puffSpeed =
+        speed *
+        (lead
+          ? THREE.MathUtils.randFloat(0.65, 0.9)
+          : THREE.MathUtils.randFloat(0.8, 1.3));
+      this.puffs.emit({
+        x: feet.x + dirX * config.puffSpawnRadius,
+        y: feet.y + puffSize * 0.28 + lift,
+        z: feet.z + dirZ * config.puffSpawnRadius,
+        velocityX: dirX * puffSpeed + carryX,
+        velocityY: THREE.MathUtils.randFloat(0.1, 0.5) * puffSpeed * 0.4,
+        velocityZ: dirZ * puffSpeed + carryZ,
+        life: life * THREE.MathUtils.randFloat(0.75, 1.25),
+        size: puffSize,
+        kind: LandingDust.PUFF,
+        startScale: THREE.MathUtils.randFloat(0.25, 0.45),
+        stretch: THREE.MathUtils.randFloat(0.9, 1.6),
+        spin: THREE.MathUtils.randFloat(-0.5, 0.5),
+        color,
+      });
+    }
+
+    if (strength > config.billowMinStrength && grass < 0.3) {
+      const inner = Math.round(count * 0.4);
+      for (let i = 0; i < inner; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dirX = Math.cos(angle);
+        const dirZ = Math.sin(angle);
+        const puffSize = size * THREE.MathUtils.randFloat(1.05, 1.4);
+        const puffSpeed = speed * THREE.MathUtils.randFloat(0.25, 0.45);
+        this.puffs.emit({
+          x: feet.x + dirX * 0.15,
+          y: feet.y + puffSize * 0.3,
+          z: feet.z + dirZ * 0.15,
+          velocityX: dirX * puffSpeed + carryX,
+          velocityY: THREE.MathUtils.randFloat(0.2, 0.5),
+          velocityZ: dirZ * puffSpeed + carryZ,
+          life: life * THREE.MathUtils.randFloat(1, 1.25),
+          size: puffSize,
+          kind: LandingDust.PUFF,
+          startScale: 0.3,
+          stretch: THREE.MathUtils.randFloat(1, 1.25),
+          spin: THREE.MathUtils.randFloat(-0.3, 0.3),
+          color,
+        });
+      }
+    }
+
+    if (strength >= config.wispMinStrength && !onTurf) {
+      const share =
+        (strength - config.wispMinStrength) / (1 - config.wispMinStrength);
+      const wisps = Math.round(
+        THREE.MathUtils.lerp(config.wispCount.min, config.wispCount.max, share),
+      );
+      for (let i = 0; i < wisps; i++) {
+        const angle =
+          startAngle +
+          ((i + 0.5) / wisps) * Math.PI * 2 +
+          THREE.MathUtils.randFloat(-0.3, 0.3);
+        const dirX = Math.cos(angle);
+        const dirZ = Math.sin(angle);
+        const wispSpeed = speed * THREE.MathUtils.randFloat(1.1, 1.4);
+        const wispSize = size * THREE.MathUtils.randFloat(0.55, 0.8);
+        this.puffs.emit({
+          x: feet.x + dirX * config.puffSpawnRadius * 1.5,
+          y: feet.y + wispSize * 0.5,
+          z: feet.z + dirZ * config.puffSpawnRadius * 1.5,
+          velocityX: dirX * wispSpeed + carryX,
+          velocityY: THREE.MathUtils.randFloat(0.6, 1.2) * wispSpeed * 0.4,
+          velocityZ: dirZ * wispSpeed + carryZ,
+          life: life * THREE.MathUtils.randFloat(0.55, 0.75),
+          size: wispSize,
+          kind: LandingDust.WISP,
+          startScale: 0.6,
+          stretch: THREE.MathUtils.randFloat(0.9, 1.2),
+          spin: THREE.MathUtils.randFloat(-2, 2),
+          color: crest,
+        });
+      }
+    }
+  }
+
+  public warmUp(): void {
+    this.groundColor.warmUp(this.player.position.x, this.player.position.z);
+  }
+
+  public update(delta: number): void {
+    if (!this.enabled) return;
+    this.elapsed += delta;
+    this.updateClipLanding(delta);
+    this.updateFlight(delta);
+    this.puffs.update(this.elapsed);
+    this.rings.update(delta);
+    this.crowns.update(delta);
+  }
+
+  public destroy(): void {
+    this.puffs.destroy();
+    this.rings.destroy();
+    this.crowns.destroy();
+    this.groundColor.destroy();
+    this.root.removeFromParent();
+  }
+
+  private updateClipLanding(delta: number): void {
+    if (this.landTimer < 0) return;
+    this.landTimer -= delta;
+    const player = this.player;
+    if (
+      this.landTimer < 0 &&
+      !player.isSwimming &&
+      !player.isInBoat &&
+      this.elapsed - this.lastBurst > LANDING_DUST.burstGap
+    )
+      this.burst(
+        this.jumpMoving
+          ? LANDING_DUST.jumpLandStrengthMoving
+          : LANDING_DUST.jumpLandStrength,
+      );
+  }
+
+  private updateFlight(delta: number): void {
+    const player = this.player;
+    const config = LANDING_DUST;
+    if (player.isSwimming || player.isInBoat) {
+      this.endFlight();
+      return;
+    }
+    if (!player.isGrounded || player.isGliding) {
+      this.airTime += delta;
+      this.peakFall = Math.max(
+        this.peakFall,
+        -player.rigidBody.body.linvel().y,
+      );
+      if (player.isGliding) this.airGlide = true;
+      return;
+    }
+    if (this.airTime <= 0) return;
+    if (this.airTime >= config.minAirTime) {
+      if (this.peakFall >= config.fallSpeed.min) {
+        const share =
+          (this.peakFall - config.fallSpeed.min) /
+          (config.fallSpeed.max - config.fallSpeed.min);
+        this.burst(THREE.MathUtils.clamp(share, config.fallStrengthMin, 1));
+        this.landTimer = -1;
+      } else if (this.airGlide) this.burst(config.glideLandStrength);
+    }
+    this.endFlight();
+  }
+
+  private endFlight(): void {
+    this.airTime = 0;
+    this.peakFall = 0;
+    this.airGlide = false;
+  }
+}

@@ -75,6 +75,7 @@ import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import { firstGeometry } from './Utils/gltf';
+import LandingDust from './World/Dust/LandingDust';
 import { parsePlacement } from './World/Placement/parsePlacement';
 import MazeTrial from './World/Shrines/Maze/MazeTrial';
 import PathTrial from './World/Shrines/RememberedPath/PathTrial';
@@ -121,6 +122,7 @@ export default class Game {
   private regionUnlock: RegionUnlock | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
+  private landingDust: LandingDust | null;
   private glints: PickupGlints | null;
   private readonly lastRustle: THREE.Vector3; // where a tree last shook, so one hit rustles once
   private lastRustleTime: number; // s
@@ -189,6 +191,7 @@ export default class Game {
     this.lastRustle = new THREE.Vector3();
     this.lastRustleTime = -Infinity;
     this.blood = null;
+    this.landingDust = null;
     this.isWarming = false;
     this.boat = null;
     this.glider = null;
@@ -243,6 +246,7 @@ export default class Game {
     this.reva?.destroy();
     this.beachCritters?.destroy();
     this.blood?.destroy();
+    this.landingDust?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
     this.shrineHall?.destroy();
@@ -314,6 +318,7 @@ export default class Game {
     this.updateArchery(delta);
     if (!this.shrineHall) this.updateOutside(delta);
     this.blood?.update(delta);
+    this.landingDust?.update(delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField, this.physics);
     this.aim();
@@ -615,6 +620,7 @@ export default class Game {
         this.koi = this.createKoi(this.archery);
         this.forage = this.createForage(this.player, this.archery);
         this.blood = this.createBlood(this.archery);
+        this.landingDust = this.createLandingDust(this.player);
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.pronghorns = this.createPronghorns(this.archery, this.blood);
         this.wolves = this.createWolves(
@@ -1011,6 +1017,7 @@ export default class Game {
           ...(this.reva ? [this.reva.torch] : []),
         ],
       });
+      this.landingDust?.warmUp();
     } finally {
       this.isWarming = false;
     }
@@ -1224,6 +1231,30 @@ export default class Game {
       blood.spray.spawn(point, direction);
     });
     return blood;
+  }
+
+  private createLandingDust(player: Player): LandingDust {
+    const { heightField, terrainMaterial, grass } = this.world;
+    const terrainProbe = terrainMaterial?.uniforms.uAlbedoProbe;
+    const snowMask = grass?.uniforms.uSnowMask;
+    if (!heightField || !terrainProbe || !snowMask)
+      throw new Error('Landing dust needs the loaded terrain');
+
+    const dust = new LandingDust({
+      scene: this.world.scene,
+      renderer: this.renderer.instance,
+      heightField,
+      terrainProbe: terrainProbe as THREE.IUniform<number>,
+      player,
+      snow: () => this.world.snowCover,
+      snowMask: snowMask as THREE.IUniform<THREE.Vector2>,
+      noise: this.assets.get('perlinNoise'),
+      isInHall: () => this.shrineHall !== null,
+    });
+    player.events.on('jumped', ({ moving }) => {
+      dust.onJump(moving);
+    });
+    return dust;
   }
 
   private createRabbits(archery: Archery, blood: Blood): Rabbits {

@@ -190,6 +190,7 @@ export default class TerrainMaterial {
       uWetnessShininess: { value: 0 },
       uWetnessSaturation: { value: 0 },
       uWetnessRimPower: { value: 0 },
+      uAlbedoProbe: { value: 0 },
     };
     for (const name of TerrainMaterial.SHARED_WITH_GRASS) {
       const shared = setup.grassUniforms[name];
