@@ -1,10 +1,16 @@
 import * as THREE from 'three';
 import { FOG } from '../../Config/fog';
 import { LIGHTING } from '../../Config/lighting';
+import shadowEdgeFade from '../../Shaders/Chunks/shadowEdgeFade.glsl';
 import type { DayPreset } from '../../Types/dayNight';
 import type { LightingParams, Offset } from '../../Types/lighting';
 
 export default class Lighting {
+  private static readonly PLAIN_RETURN =
+    'return mix( 1.0, shadow, shadowIntensity );';
+  private static readonly FADED_RETURN =
+    'return mix( 1.0, shadow, shadowIntensity * shadowEdgeFade( shadowCoord.xy ) );';
+
   private readonly scene: THREE.Scene;
   private readonly groundTint: THREE.Color;
   private readonly key: THREE.DirectionalLight;
@@ -16,6 +22,7 @@ export default class Lighting {
   public readonly keyDirection: THREE.Vector3; // unit vector from the key light's target to the light
 
   public constructor(scene: THREE.Scene) {
+    Lighting.installShadowFade();
     this.scene = scene;
     this.groundTint = new THREE.Color(LIGHTING.hemisphere.groundTint);
     this.key = new THREE.DirectionalLight();
@@ -99,6 +106,23 @@ export default class Lighting {
     shadow.mapSize.set(key.shadowMapSize, key.shadowMapSize);
     shadow.camera.near = key.shadowCameraNear;
     shadow.camera.far = key.shadowCameraFar;
+  }
+
+  private static installShadowFade(): void {
+    const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
+    if (chunk.includes('shadowEdgeFade')) return;
+
+    const pointShadowStart = chunk.indexOf('float getPointShadow');
+    const sunShadows = chunk.slice(0, pointShadowStart);
+    const pointShadows = chunk.slice(pointShadowStart);
+    if (pointShadowStart < 0 || !sunShadows.includes(Lighting.PLAIN_RETURN))
+      throw new Error('Shadow edge fade: three.js shadow chunk changed');
+
+    const fadedSunShadows = sunShadows.replaceAll(
+      Lighting.PLAIN_RETURN,
+      Lighting.FADED_RETURN,
+    );
+    THREE.ShaderChunk.shadowmap_pars_fragment = `${shadowEdgeFade}\n${fadedSunShadows}${pointShadows}`;
   }
 
   private addToScene(): void {
