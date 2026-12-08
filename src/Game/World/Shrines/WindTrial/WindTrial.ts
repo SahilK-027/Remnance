@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { SHRINE_COACH } from '../../../../Config/shrineHud';
 import { WIND_TRIAL } from '../../../../Config/windTrial';
+import type { ToastRequest } from '../../../../Types/hud';
+import type { TrialHudView, WindHudView } from '../../../../Types/shrineHud';
 import type {
   ShrineTrial,
   ShrineTrialEvents,
@@ -38,9 +41,14 @@ export default class WindTrial implements ShrineTrial {
   private windTo: number; // m/s along hall x, signed
   private isLastShotClose: boolean;
   private hasFeet: boolean;
+  private readonly view: WindHudView;
+  private gaugeLeft: number; // s the gauge stays after a pass, -1 when not counting
+  private gateLeft: number; // s until the next off-the-mark toast may show
 
   public readonly events: EventEmitter<ShrineTrialEvents>;
   public readonly reflective: readonly THREE.MeshStandardMaterial[];
+  public readonly title: string;
+  public readonly hud: TrialHudView;
   public readonly target: WindTarget;
   public readonly drift: THREE.Vector3; // m/s, world, carried by every arrow while the trial runs
   public wind: number; // m/s along hall x, eased
@@ -83,6 +91,28 @@ export default class WindTrial implements ShrineTrial {
     this.windTo = 0;
     this.isLastShotClose = false;
     this.hasFeet = false;
+    this.title = SHRINE_COACH.wind.title;
+    this.gaugeLeft = -1;
+    this.gateLeft = 0;
+    this.view = {
+      isShown: false,
+      round: 1,
+      rounds: WIND_TRIAL.arrows.length,
+      distance: 0,
+      speed: 0,
+      side: 1,
+      score: 0,
+      passScore: WIND_TRIAL.passScore,
+      arrowsLeft: 0,
+      arrows: WIND_TRIAL.arrows.reduce((sum, count) => sum + count, 0),
+    };
+    this.hud = {
+      timer: null,
+      ladder: null,
+      pathMap: null,
+      mazeMap: null,
+      wind: this.view,
+    };
     this.calmWind();
     this.showTerminal();
   }
@@ -97,6 +127,24 @@ export default class WindTrial implements ShrineTrial {
 
   public get push(): THREE.Vector2 {
     return this.fans.push;
+  }
+
+  public get objective(): string | null {
+    switch (this.state) {
+      case 'ready':
+        return SHRINE_COACH.wind.begin;
+      case 'failed':
+        return SHRINE_COACH.wind.retry;
+      case 'running':
+      case 'shift':
+      case 'passed':
+        return null;
+    }
+  }
+
+  public get progress(): number {
+    if (this.state === 'passed') return 1;
+    return Math.min(1, this.score / WIND_TRIAL.passScore);
   }
 
   public prompt(feet: THREE.Vector3): string | null {
@@ -130,6 +178,9 @@ export default class WindTrial implements ShrineTrial {
     this.round = 0;
     this.shiftTo = 0;
     this.state = 'shift';
+    this.gaugeLeft = -1;
+    this.view.isShown = true;
+    this.say({ text: SHRINE_COACH.wind.start, icon: 'eye', hold: 4.2 });
     this.beginRound(0);
   }
 
@@ -140,6 +191,8 @@ export default class WindTrial implements ShrineTrial {
   public solve(): void {
     const wasPassed = this.state === 'passed';
     this.state = 'passed';
+    this.view.isShown = false;
+    this.gaugeLeft = -1;
     this.pending.length = 0;
     this.chains.raiseAll();
     this.calmWind();
@@ -154,7 +207,12 @@ export default class WindTrial implements ShrineTrial {
     const reach = WIND_TRIAL.mark.radius;
     const dx = this.feet.x - this.mark.x;
     const dz = this.feet.z - this.mark.z;
-    if (this.isTooClose() || dx * dx + dz * dz > reach * reach) {
+    if (this.isTooClose()) {
+      this.gate(SHRINE_COACH.wind.tooClose);
+      return false;
+    }
+    if (dx * dx + dz * dz > reach * reach) {
+      this.gate(SHRINE_COACH.wind.offMark);
       return false;
     }
     return true;
@@ -170,7 +228,15 @@ export default class WindTrial implements ShrineTrial {
   }
 
   public missed(): void {
-    if (this.pending.length > 0) this.resolve(0);
+    if (this.pending.length === 0) return;
+    const { miss } = SHRINE_COACH.wind;
+    this.events.emit('hit', {
+      text: miss,
+      at: this.target.faceCentre,
+      isBig: false,
+      isMiss: true,
+    });
+    this.resolve(0);
   }
 
   public restart(): void {
@@ -192,6 +258,7 @@ export default class WindTrial implements ShrineTrial {
       !this.chains.isUp(this.round),
     );
     this.target.update(delta);
+    this.updateView(delta);
   }
 
   public destroy(): void {
@@ -204,12 +271,53 @@ export default class WindTrial implements ShrineTrial {
 
   private readonly handleStruck = (points: number): void => {
     if (this.pending.length === 0) return;
-    this.resolve(this.isLastShotClose ? 0 : points);
+    const scored = this.isLastShotClose ? 0 : points;
+    const { rim, bigFrom } = SHRINE_COACH.wind;
+    this.events.emit('hit', {
+      text: scored > 0 ? `+${String(scored)}` : rim,
+      at: this.target.struckAt,
+      isBig: scored >= bigFrom,
+      isMiss: false,
+    });
+    this.resolve(scored);
   };
+
+  private updateView(delta: number): void {
+    const { view } = this;
+    this.gateLeft = Math.max(0, this.gateLeft - delta);
+    view.speed = Math.abs(this.windTo);
+    if (this.windTo !== 0) view.side = Math.sign(this.windTo);
+    view.score = this.score;
+    view.arrowsLeft = this.arrowsLeft;
+    if (this.gaugeLeft < 0) return;
+    this.gaugeLeft -= delta;
+    if (this.gaugeLeft <= 0) {
+      this.gaugeLeft = -1;
+      view.isShown = false;
+    }
+  }
+
+  private gate(text: string): void {
+    if (this.gateLeft > 0) return;
+    this.gateLeft = SHRINE_COACH.wind.gateEvery;
+    this.say({ text, kind: 'warn', icon: 'steps', hold: 2.4 });
+  }
+
+  private say(toast: ToastRequest): void {
+    this.events.emit('toast', toast);
+  }
 
   private beginRound(index: number): void {
     const round = this.roll?.rounds[index];
     if (!round) return;
+    if (index > 0) {
+      const text = SHRINE_COACH.wind.turns
+        .replace('{round}', String(index + 1))
+        .replace('{rounds}', String(WIND_TRIAL.arrows.length));
+      this.say({ text, icon: 'shrine', hold: 3 });
+    }
+    this.view.round = index + 1;
+    this.view.distance = Math.round(round.distance);
     this.round = index;
     this.roundArrows = WIND_TRIAL.arrows[index] ?? 0;
     this.windTo = round.side * round.speed;
@@ -278,6 +386,7 @@ export default class WindTrial implements ShrineTrial {
 
   private pass(): void {
     this.state = 'passed';
+    this.gaugeLeft = SHRINE_COACH.wind.passHold;
     this.target.flare(1.4);
     this.chains.raise(this.round);
     this.calmWind();
@@ -287,6 +396,16 @@ export default class WindTrial implements ShrineTrial {
 
   private fail(): void {
     this.state = 'failed';
+    this.view.isShown = false;
+    this.say({
+      text: SHRINE_COACH.wind.outOfArrows.replace(
+        '{score}',
+        String(this.score),
+      ),
+      kind: 'warn',
+      icon: 'tile',
+      hold: 5.2,
+    });
     this.chains.raise(this.round);
     this.calmWind();
     this.showTerminal();

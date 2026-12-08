@@ -3,6 +3,7 @@ import { KEY_BINDINGS } from '../../../Config/input';
 import type { LessonView } from '../../../Types/lessons';
 import { keyLabel } from '../../Utils/keyLabel';
 import { elementFromTemplate } from '../../Utils/template';
+import type HudStack from '../Hud/HudStack';
 import template from './lessonTab.html?raw';
 
 export default class LessonTab {
@@ -11,8 +12,9 @@ export default class LessonTab {
   private readonly steps: HTMLElement;
   private readonly words: HTMLElement;
   private readonly keys: HTMLElement;
+  private readonly stack: HudStack;
 
-  public constructor() {
+  public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'LessonTab');
     this.title = this.part('.lesson-title');
     this.steps = this.part('.lesson-steps');
@@ -21,11 +23,12 @@ export default class LessonTab {
     this.part('.lesson-skip .lesson-key').textContent = keyLabel(
       KEY_BINDINGS.skip[0],
     );
-    document.body.appendChild(this.element);
+    this.stack = stack;
+    stack.add(this.element);
   }
 
   public show(view: LessonView | null): void {
-    this.element.classList.toggle('visible', view !== null);
+    this.stack.setVisible(this.element, view !== null);
     if (!view) return;
     this.element.dataset.icon = view.icon;
     this.element.style.setProperty(

@@ -28,6 +28,8 @@ export interface TileGridEvents {
   solve: undefined;
 }
 
+export type RevealPhase = 'trail' | 'hold' | 'fade';
+
 export interface RememberedPathEvents {
   reveal: undefined;
   hide: undefined;
@@ -38,6 +40,8 @@ export interface RememberedPathEvents {
   reset: undefined;
   abort: undefined;
   regenerate: undefined;
+  early: undefined; // a step while the path is still on show
+  casual: undefined; // a step off the start tile before the attempt is armed
 }
 
 export interface FloorMapping {

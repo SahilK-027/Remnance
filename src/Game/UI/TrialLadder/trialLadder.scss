@@ -1,0 +1,42 @@
+@use "../tokens" as *;
+
+.trial-ladder {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: unit(0.6);
+  padding: unit(0.4) unit(1.2);
+
+  i {
+    width: unit(0.9);
+    height: unit(0.9);
+    border: unit(0.1) solid rgba($sheikah, 0.45);
+    background: rgba($sheikah, 0.06);
+    transform: rotate(45deg);
+    transition:
+      background 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+
+    &.on {
+      border-color: #d8f8ff;
+      background: $sheikah;
+      box-shadow: 0 0 unit(1) $sheikah;
+    }
+
+    &.pop {
+      animation: trial-ladder-pop 0.45s ease-out;
+    }
+  }
+}
+
+@keyframes trial-ladder-pop {
+  40% {
+    transform: rotate(45deg) scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trial-ladder i.pop {
+    animation: none;
+  }
+}

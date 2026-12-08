@@ -90,6 +90,14 @@ export default class WindTarget implements Huntable {
     return this.base;
   }
 
+  public get struckAt(): THREE.Vector3 {
+    return this.struckPoint;
+  }
+
+  public get faceCentre(): THREE.Vector3 {
+    return this.centre;
+  }
+
   public place(
     position: THREE.Vector3,
     radius: number,

@@ -332,10 +332,8 @@ $u: 1vh;
   text-shadow: none;
 }
 
-body.title-open .lesson-tab,
-body.title-open .crosshair,
-body.title-open .shrine-prompt,
-body.title-open .item-get {
+body.title-open .hud,
+body.title-open .crosshair {
   visibility: hidden;
 }
 

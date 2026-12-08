@@ -1,0 +1,140 @@
+@use "../tokens" as *;
+
+$red: #ff8a6a;
+
+.wind-score {
+  @include brass-frame;
+
+  width: unit(36);
+  padding: unit(1.6) unit(2);
+  background: rgba(14, 16, 24, 0.86);
+  color: $cream;
+  font-family: $text;
+  text-shadow: $shadow;
+}
+
+.wind-score-knot {
+  @include brass-knot;
+}
+
+.wind-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.wind-score-name {
+  color: $gold;
+  font-size: unit(1.9);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.wind-score-value {
+  color: $muted;
+  font-size: unit(1.7);
+
+  b {
+    color: $cream;
+    font-size: unit(3);
+    font-weight: 800;
+  }
+}
+
+.wind-score-bar {
+  position: relative;
+  height: unit(1.8);
+  margin-top: unit(1.2);
+  border: unit(0.12) solid rgba(216, 189, 138, 0.16);
+  border-radius: unit(0.4);
+  background: rgba(255, 255, 255, 0.08);
+
+  &.pass .wind-score-fill {
+    background: linear-gradient(90deg, #5b9a2e, $stamina);
+    box-shadow: 0 0 unit(1) rgba(155, 225, 93, 0.6);
+  }
+}
+
+.wind-score-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: unit(0.3);
+  background: linear-gradient(90deg, #a5321f, $red);
+  box-shadow: 0 0 unit(1) rgba(255, 138, 106, 0.5);
+  transition:
+    width 0.5s $ease,
+    background 0.3s;
+}
+
+.wind-score-mark {
+  position: absolute;
+  top: unit(-0.9);
+  bottom: unit(-0.9);
+  left: var(--pass);
+  width: unit(0.3);
+  background: $gold;
+  box-shadow: 0 0 unit(0.8) rgba(244, 220, 160, 0.8);
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: unit(-0.4);
+    width: unit(1.1);
+    height: unit(1.1);
+    background: $gold;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  span {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + #{unit(0.4)});
+    color: $gold;
+    font-size: unit(1.35);
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+}
+
+.wind-score-arrows {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: unit(3.4);
+  padding-top: unit(1.2);
+  border-top: unit(0.1) solid rgba(216, 189, 138, 0.16);
+}
+
+.wind-score-pips {
+  display: flex;
+  gap: unit(0.45);
+
+  svg {
+    width: unit(1.3);
+    height: unit(3);
+    color: $gold;
+    transition: color 0.3s;
+
+    &.used {
+      color: rgba(239, 231, 214, 0.18);
+    }
+  }
+}
+
+.wind-score-left {
+  color: $muted;
+  font-size: unit(1.7);
+
+  b {
+    color: $cream;
+    font-size: unit(2.2);
+    font-weight: 800;
+  }
+
+  &.low b {
+    color: $red;
+  }
+}

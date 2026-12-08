@@ -163,6 +163,10 @@ export default class Player {
     return this.health.value;
   }
 
+  public get goldHearts(): number {
+    return this.health.gold;
+  }
+
   public get vitals(): { hearts: number; gold: number } {
     const { isDowned, value, gold } = this.health;
     return {

@@ -177,6 +177,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.motion.applyTransform(1);
   }
 
+  public get restLeft(): number {
+    return this.isOut ? this.wornTime : 0;
+  }
+
   public get isOut(): boolean {
     return this.isTamed && !this.isAway;
   }

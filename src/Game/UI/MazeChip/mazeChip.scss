@@ -1,0 +1,30 @@
+@use "../tokens" as *;
+
+.maze-chip {
+  display: flex;
+  align-items: center;
+  gap: unit(0.9);
+  padding: unit(0.7) unit(1.2);
+  border: unit(0.12) solid $brass-dim;
+  border-radius: unit(0.8);
+  background: rgba(12, 14, 20, 0.72);
+  color: $cream;
+  font: 700 unit(1.6) $text;
+  text-shadow: $shadow;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.maze-chip-icon {
+  width: unit(2.2);
+  height: unit(2.2);
+  color: $gold;
+}
+
+.maze-chip-key {
+  @include keycap;
+
+  min-width: 1.6em;
+  height: 1.6em;
+  font-size: 0.8em;
+}

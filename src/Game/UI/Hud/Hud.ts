@@ -1,0 +1,51 @@
+import './hud.scss';
+import type { HudRegionName } from '../../../Types/hud';
+import { elementFromTemplate } from '../../Utils/template';
+import HudStack from './HudStack';
+import template from './hud.html?raw';
+
+export default class Hud {
+  private static readonly REGIONS: readonly HudRegionName[] = [
+    'status',
+    'map',
+    'notice',
+    'actions',
+    'gear',
+    'tools',
+  ];
+
+  private readonly element: HTMLElement;
+  private readonly stacks: Map<HudRegionName, HudStack>;
+
+  public constructor() {
+    this.element = elementFromTemplate(template, 'Hud');
+    this.stacks = new Map();
+    this.setStacks();
+    document.body.appendChild(this.element);
+  }
+
+  public set hidden(hidden: boolean) {
+    this.element.classList.toggle('hidden', hidden);
+  }
+
+  public stack(name: HudRegionName): HudStack {
+    const stack = this.stacks.get(name);
+    if (!stack) throw new Error(`Hud has no ${name} region`);
+    return stack;
+  }
+
+  public destroy(): void {
+    for (const stack of this.stacks.values()) stack.destroy();
+    this.element.remove();
+  }
+
+  private setStacks(): void {
+    for (const name of Hud.REGIONS) {
+      const region = this.element.querySelector<HTMLElement>(
+        `[data-region="${name}"]`,
+      );
+      if (!region) throw new Error(`Hud template has no ${name} region`);
+      this.stacks.set(name, new HudStack(region));
+    }
+  }
+}

@@ -10,3 +10,62 @@ $glass: rgb(20, 22, 28);
 $ink: rgb(8, 9, 13);
 $danger: rgb(255, 138, 128);
 $ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+$edge: 3.2;
+$brass-dim: rgba(216, 189, 138, 0.45);
+$sheikah: rgb(159, 216, 255);
+$stamina: rgb(155, 225, 93);
+$shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+
+@mixin keycap {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 0.45em;
+  border: 0.08em solid $brass-dim;
+  border-radius: 0.36em;
+  background: linear-gradient(#2e323e, #1a1d26);
+  box-shadow:
+    0 0.18em 0 #0a0b10,
+    inset 0 0.08em 0 rgba(255, 236, 190, 0.22);
+  color: $gold;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+}
+
+@mixin brass-frame {
+  position: relative;
+  border: unit(0.15) solid $brass-dim;
+  box-shadow: 0 unit(1.2) unit(4) rgba(0, 0, 0, 0.45);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: unit(0.5);
+    border: unit(0.12) solid $line;
+    pointer-events: none;
+  }
+}
+
+@mixin brass-knot {
+  position: absolute;
+  z-index: 1;
+  width: unit(1);
+  height: unit(1);
+  background: $brass;
+  transform: rotate(45deg);
+  box-shadow: 0 0 unit(0.6) rgba(244, 220, 160, 0.6);
+
+  &.top-left {
+    left: unit(-0.55);
+    top: unit(-0.55);
+  }
+
+  &.bottom-right {
+    right: unit(-0.55);
+    bottom: unit(-0.55);
+  }
+}
+
+@function unit($count) {
+  @return calc(clamp(7.2px, min(1vh, 0.5625vw), 21.6px) * #{$count});
+}

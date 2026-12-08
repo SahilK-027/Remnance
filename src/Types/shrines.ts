@@ -6,6 +6,8 @@ import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { ArrowKind } from './archery';
 import type { AssetId } from './assets';
+import type { ToastRequest } from './hud';
+import type { TrialHit, TrialHudView } from './shrineHud';
 
 export type ShrineName = 'blue' | 'red' | 'green';
 
@@ -72,11 +74,18 @@ export interface ShrineHallSetup {
 
 export interface ShrineTrialEvents {
   solved: undefined;
+  toast: ToastRequest;
+  failed: undefined; // a wrong move the screen flashes for
+  hit: TrialHit; // score that pops where a shot landed
 }
 
 export interface ShrineTrial {
   readonly events: EventEmitter<ShrineTrialEvents>;
   readonly reflective: readonly THREE.MeshStandardMaterial[]; // polished surfaces that take the hall reflection like the marble
+  readonly title: string;
+  readonly objective: string | null; // what to do now, null hides the line
+  readonly progress: number; // 0 to 1
+  readonly hud: TrialHudView; // updated in place every frame
   prompt(feet: THREE.Vector3): string | null; // hall-local feet, the label of what interact does here
   interact(): void;
   solve(): void; // plays the trial out as if Inyo had just beaten it

@@ -542,49 +542,6 @@ export const MAIN_LOADER_TITLE = {
   ],
 } as const satisfies LoaderTitleConfig;
 
-export const SHRINE_LOADER_TITLE = {
-  sizes: [120],
-  depth: 42,
-  bevelThickness: 6,
-  bevelSize: 3.2,
-  curveSegments: 6,
-  bevelSegments: 4,
-  gap: 14,
-  space: 60,
-  back: 24,
-  phaseStep: 0.8,
-  width: 660,
-  centre: [500, 190],
-  z: 0,
-  cameraDistance: 0,
-  cameraDistancePerHeight: 1.2071, // 45° field of view
-  color: 0xcfc6b2,
-  roughness: 0.75,
-  emissiveIntensity: 0.05,
-  emissivePulse: 0.04,
-  lights: [
-    {
-      kind: 'hemisphere',
-      color: 0xf4efe4,
-      ground: 0x10131a,
-      intensity: 0.35,
-    },
-    {
-      kind: 'directional',
-      color: 0xfff4e0,
-      intensity: 1.25,
-      position: [-500, 700, 500],
-    },
-    {
-      kind: 'directional',
-      color: 0xffffff,
-      intensity: 0.9,
-      position: [200, -400, 300],
-      tinted: true,
-    },
-  ],
-} as const satisfies LoaderTitleConfig;
-
 export const SHRINE_LOADERS = {
   blue: {
     name: 'BLUE SHRINE',
@@ -616,7 +573,6 @@ export const SHRINE_LOADERS = {
 } as const satisfies ShrineLoaderEntries;
 
 export const SHRINE_LOADER = {
-  tintFollow: 0.08, // per frame toward the shrine tint
   minShown: 1.2, // s after the reveal before the screen may lift, so a cached hall never flashes it
   leave: 0.45, // s the screen takes to fade away
 } as const;

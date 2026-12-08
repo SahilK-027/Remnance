@@ -11,7 +11,7 @@
 > - **Pixel-space camera**
 > - **Per-letter pointer response**
 
-The main loader opens with the page and stays until the player presses Enter or clicks. The shrine loader covers the hall build when Inyo enters a shrine. Both live in `UI/MainLoader` and `UI/ShrineLoader`; their three.js scenes are in `Loader/`.
+The main loader opens with the page and stays until the player presses Enter or clicks. The shrine loader covers the hall build when Inyo enters a shrine. Both live in `UI/MainLoader` and `UI/ShrineLoader`. The main loader's three.js scene is in `Loader/`; the shrine loader is plain DOM and CSS, with no WebGL.
 
 ## 1. Renderer
 
@@ -27,7 +27,7 @@ Nothing shows until the art textures, the Remnant typeface and both web fonts ar
 
 The bar fills from `Assets.loadedShare(START_ASSETS)` up to `LOADER.assetShare`, jumps by `buildShare` once the world and Inyo are built, and fills once shaders are warm. A full bar waits `readyDelay`, then the bar and LOADING fade and the PRESS ENTER prompt fades in. Enter, Space or a click emits `begin`; `Game` opens the title screen and the loader fades away. The music hook goes on `begin`.
 
-The shrine loader opens when the cover is black, fills from the hall's own asset list, then compile, and lifts once the hall is ready and it has been up for `minShown`.
+The shrine loader opens when the cover is black, fills from the hall's own asset list, then compile, and lifts once the hall is ready and it has been up for `minShown`. While it covers the screen (`isCovering`, until its fade starts) `Game` skips its own render; world logic keeps running.
 
 ## 3. Season
 
@@ -45,11 +45,11 @@ The shrine loader opens when the cover is black, fills from the hall's own asset
 
 ## 5. Title
 
-`LoaderTitle` extrudes each letter of a word from the typeface with a bevel and hangs it on its own pivot. The word is a child of the camera, so parallax never moves it. Letters within reach of the pointer lift, come forward and turn toward it; the rest only bob. The main word is clay with two teal gems; the shrine word is pale stone with the shrine tint in its emissive and rim light.
+`LoaderTitle` extrudes each letter of a word from the typeface with a bevel and hangs it on its own pivot. The word is a child of the camera, so parallax never moves it. Letters within reach of the pointer lift, come forward and turn toward it; the rest only bob. The main word is clay with two teal gems.
 
-## 6. Shrine scene
+## 6. Shrine screen
 
-`ShrineLoaderScene` is one full-screen watercolour pass and the title. The pass maps the texture's lightness to a dark ramp: paper goes to slate, pigment to the tint, blooms to a lighter tint. Two texture warps scroll against each other and a flipped copy cross-fades in.
+The watercolour wash is an `<img>` a little larger than the screen that drifts and slowly zooms by a CSS transform, so only the compositor moves it. A layer of the shrine tint over it with `mix-blend-mode: color` gives the wash the shrine's hue and keeps its lightness, and a radial shade on top darkens it toward the edges with a faint tinted glow behind the name. The shrine name is Remnant text with a tinted glow, above the trial divider. A small `requestAnimationFrame` loop runs only the tips and the show and leave timers. The screen reveals once the wash image is decoded and the fonts are loaded.
 
 ## 7. Quality picker
 

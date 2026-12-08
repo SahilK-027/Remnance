@@ -1,7 +1,9 @@
 import './itemGet.scss';
+import { HUD_MOTION } from '../../../Config/hud';
 import type { RewardCard } from '../../../Types/chests';
 import EventEmitter from '../../Core/EventEmitter';
 import { elementFromTemplate } from '../../Utils/template';
+import type HudStack from '../Hud/HudStack';
 import template from './itemGet.html?raw';
 
 interface ItemGetEvents {
@@ -11,7 +13,6 @@ interface ItemGetEvents {
 export default class ItemGet {
   private static readonly HOLD = 3.6; // s the card stays without input
   private static readonly MIN_TIME = 0.8; // s before interact may close it
-  private static readonly FADE = 0.35; // s the card takes to fade out
 
   private readonly element: HTMLElement;
   private readonly art: HTMLImageElement;
@@ -19,13 +20,13 @@ export default class ItemGet {
   private readonly name: HTMLElement;
   private readonly stat: HTMLElement;
   private readonly about: HTMLElement;
+  private readonly stack: HudStack;
   private time: number; // s since shown, -1 while hidden
   private fadeTime: number; // s since closing began, -1 while open
-  private readonly waiting: RewardCard[]; // cards earned while another shows, one at a time
 
   public readonly events: EventEmitter<ItemGetEvents>;
 
-  public constructor() {
+  public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'ItemGet');
     const art = this.element.querySelector('.item-get-art');
     if (!(art instanceof HTMLImageElement)) {
@@ -38,9 +39,9 @@ export default class ItemGet {
     this.about = this.part('.item-get-about');
     this.time = -1;
     this.fadeTime = -1;
-    this.waiting = [];
     this.events = new EventEmitter();
-    document.body.appendChild(this.element);
+    this.stack = stack;
+    stack.add(this.element);
   }
 
   public get isOpen(): boolean {
@@ -48,10 +49,6 @@ export default class ItemGet {
   }
 
   public show(card: RewardCard): void {
-    if (this.time >= 0) {
-      this.waiting.push(card);
-      return;
-    }
     this.art.src = card.art;
     this.kicker.textContent = card.kicker;
     this.name.textContent = card.name;
@@ -59,10 +56,7 @@ export default class ItemGet {
     this.about.textContent = card.text;
     this.time = 0;
     this.fadeTime = -1;
-    this.element.classList.remove('visible', 'closing');
-    requestAnimationFrame(() => {
-      this.element.classList.add('visible');
-    });
+    this.stack.setVisible(this.element, true);
   }
 
   public tryClose(): boolean {
@@ -83,13 +77,10 @@ export default class ItemGet {
       return;
     }
     this.fadeTime += delta;
-    if (this.fadeTime < ItemGet.FADE) return;
+    if (this.fadeTime < HUD_MOTION.exit) return;
     this.time = -1;
     this.fadeTime = -1;
-    this.element.classList.remove('visible', 'closing');
     this.events.emit('closed');
-    const next = this.waiting.shift();
-    if (next) this.show(next);
   }
 
   public destroy(): void {
@@ -99,7 +90,7 @@ export default class ItemGet {
 
   private beginClose(): void {
     this.fadeTime = 0;
-    this.element.classList.add('closing');
+    this.stack.setVisible(this.element, false);
   }
 
   private part(selector: string): HTMLElement {

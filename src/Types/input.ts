@@ -13,7 +13,8 @@ export type Action =
   | 'glide'
   | 'torch'
   | 'skip'
-  | 'switchArrow';
+  | 'switchArrow'
+  | 'mazeMap';
 
 export type KeyBindings = Readonly<Record<Action, readonly string[]>>;
 

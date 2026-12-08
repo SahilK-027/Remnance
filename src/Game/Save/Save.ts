@@ -1,8 +1,12 @@
 import { CHESTS } from '../../Config/chests';
+import { REGION_CARD } from '../../Config/hud';
 import { LESSONS } from '../../Config/lessons';
+import { REGIONS } from '../../Config/regions';
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
+import { SHRINE_KEYS } from '../../Config/shrineKeys';
 import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
+import type { RegionCardSave } from '../../Types/hud';
 import type { KiroSave } from '../../Types/kiro';
 import type { LessonId, LessonsSave } from '../../Types/lessons';
 import type { LoadoutSave } from '../../Types/loadout';
@@ -16,6 +20,7 @@ import type {
   SaveSection,
   TimeSave,
 } from '../../Types/save';
+import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
 
 export default class Save {
@@ -112,6 +117,8 @@ export default class Save {
       chests: Save.validChests(data.chests),
       lessons: Save.validLessons(data.lessons),
       travel: Save.validTravel(data.travel),
+      regionCards: Save.validRegionCards(data.regionCards),
+      shrineKeys: Save.validShrineKeys(data.shrineKeys),
       pets: {
         isTorchOn:
           typeof data.pets?.isTorchOn === 'boolean'
@@ -129,6 +136,52 @@ export default class Save {
     return {
       opened: opened.filter(
         (id): id is string => typeof id === 'string' && ids.includes(id),
+      ),
+    };
+  }
+
+  private static validShrineKeys(
+    keys: ShrineKeysSave | undefined,
+  ): ShrineKeysSave {
+    const total = SHRINE_KEYS.perRegion * REGIONS.names.length;
+    const found: readonly unknown[] = Array.isArray(keys?.found)
+      ? keys.found
+      : [];
+    const routes: readonly unknown[] = Array.isArray(keys?.routesSeen)
+      ? keys.routesSeen
+      : [];
+    const known: readonly unknown[] = ['boat', 'glide', 'climb'];
+    return {
+      found: [
+        ...new Set(
+          found.filter(
+            (id): id is number =>
+              typeof id === 'number' &&
+              Number.isInteger(id) &&
+              id >= 0 &&
+              id < total,
+          ),
+        ),
+      ],
+      routesSeen: routes.filter((route): route is KeyRoute =>
+        known.includes(route),
+      ),
+    };
+  }
+
+  private static validRegionCards(
+    cards: RegionCardSave | undefined,
+  ): RegionCardSave {
+    const seen: readonly unknown[] = Array.isArray(cards?.seen)
+      ? cards.seen
+      : [];
+    return {
+      seen: seen.filter(
+        (region): region is number =>
+          typeof region === 'number' &&
+          Number.isInteger(region) &&
+          region >= 0 &&
+          region < REGION_CARD.titles.length,
       ),
     };
   }

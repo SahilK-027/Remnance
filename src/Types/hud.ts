@@ -1,0 +1,98 @@
+import type { KeyRoute } from './shrineKeys';
+
+export type HudRegionName =
+  | 'status'
+  | 'map'
+  | 'notice'
+  | 'actions'
+  | 'gear'
+  | 'tools';
+
+export interface HudMotionConfig {
+  readonly enter: number; // s
+  readonly exit: number; // s
+  readonly reflow: number; // s
+  readonly rise: number; // px an entering item rises from
+}
+
+export type HudIcon =
+  | 'info'
+  | 'feather'
+  | 'paw'
+  | 'meat'
+  | 'map'
+  | 'shrine'
+  | 'eye'
+  | 'steps'
+  | 'tile'
+  | 'arrow'
+  | 'check';
+
+export type ToastKind = 'info' | 'warn' | 'good';
+
+export interface ToastRequest {
+  readonly text: string;
+  readonly kind?: ToastKind;
+  readonly icon?: HudIcon;
+  readonly hold?: number; // s
+}
+
+export interface BannerRequest {
+  readonly title: string;
+  readonly kicker?: string;
+  readonly sub?: string;
+  readonly accent?: readonly [number, number, number]; // 0 to 255
+  readonly hold?: number; // s
+}
+
+export interface NoticesConfig {
+  readonly iconSheet: string;
+  readonly gap: number; // s of quiet between two centre pieces
+  readonly toastHold: number; // s
+  readonly toastChainHold: number; // s cap per toast while a queue drains
+  readonly toastWaitMax: number;
+  readonly toastStale: number; // s a waiting toast lives before it is dropped
+  readonly bannerHold: number; // s
+  readonly bannerAccent: readonly [number, number, number];
+}
+
+export interface RegionCardConfig {
+  readonly settle: number; // s inside a new region before the card shows
+  readonly firstHold: number; // s
+  readonly revisitHold: number; // s
+  readonly titles: readonly string[];
+  readonly lore: readonly string[];
+}
+
+export interface RegionCardSave {
+  readonly seen: readonly number[];
+}
+
+export interface NoticesState {
+  readonly region: number; // -1 outside every region
+  readonly isBlocked: boolean; // a menu, map, shrine or title owns the screen
+}
+
+export interface ObjectiveConfig {
+  readonly tick: number; // s between updates
+  readonly sealedNear: number; // m from a sealed shrine where its plate line shows
+  readonly compass: readonly string[]; // clockwise from north
+  readonly doneTitle: string;
+  readonly doneReason: string;
+  readonly sealedText: string;
+  readonly keysTitle: string;
+  readonly keysReason: string; // reason words when the key has no route
+}
+
+export interface ObjectiveView {
+  readonly title: string;
+  readonly count: string | null; // found / needed beside the title
+  readonly route: KeyRoute | null; // how the target key is reached
+  readonly reason: string;
+  readonly angle: number | null; // rad clockwise from camera forward, null without a target
+  readonly progress: number; // 0 to 1
+}
+
+export interface NoticesEvents {
+  regionSeen: readonly number[];
+}

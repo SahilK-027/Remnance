@@ -16,4 +16,5 @@ export const KEY_BINDINGS = {
   torch: ['KeyT'],
   skip: ['Escape'],
   switchArrow: ['KeyV'],
+  mazeMap: ['KeyZ'],
 } as const satisfies KeyBindings;

@@ -76,7 +76,7 @@ export const PLAYER = {
   hitKnockback: { speed: 4, time: 0.18, up: 0 }, // m/s away from the biter, s it eases out over, m/s up
   health: {
     max: 6, // hearts
-    goldMax: 1, // hearts, lost first, never regenerates without special type of mushroom
+    goldMax: 6, // hearts of damage the one golden heart soaks, lost first, refilled only by a Goldcap
     fallSafeHeight: 8, // m
     fallMetresPerHeart: 4, // m
     regenDelay: 25, // s after the last hit

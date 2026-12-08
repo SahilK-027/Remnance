@@ -10,11 +10,15 @@ import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
+import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
 import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
+import { REGIONS } from '../Config/regions';
+import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
+import { SHRINE_KEYS } from '../Config/shrineKeys';
 import {
   SHRINE_HALL,
   SHRINE_HALLS,
@@ -24,9 +28,11 @@ import {
 import { TITLE_SCREEN } from '../Config/titleScreen';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
+import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
 import type { AssetId } from '../Types/assets';
 import type { ChestSpot, RewardId } from '../Types/chests';
+import type { ObjectiveView } from '../Types/hud';
 import type { Season } from '../Types/seasons';
 import type {
   ShrineArrow,
@@ -78,17 +84,24 @@ import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import Lessons from './Systems/Lessons/Lessons';
 import Loadout from './Systems/Loadout/Loadout';
+import ObjectiveTracker from './Systems/Objective/ObjectiveTracker';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
+import ShrineKeys from './Systems/ShrineKeys/ShrineKeys';
 import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import TravelTracker from './Systems/Travel/TravelTracker';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
-import ItemGet from './UI/ItemGet/ItemGet';
+import Hearts from './UI/Hearts/Hearts';
+import Hud from './UI/Hud/Hud';
+import KiroRest from './UI/KiroRest/KiroRest';
 import LessonTab from './UI/LessonTab/LessonTab';
 import MainLoader from './UI/MainLoader/MainLoader';
+import Notices from './UI/Notices/Notices';
+import Objective from './UI/Objective/Objective';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
+import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
@@ -154,10 +167,14 @@ export default class Game {
   private glider: Glider | null;
   private springPads: SpringPads | null;
   private shrineHall: ShrineHall | null;
+  private shrineLoader: ShrineLoader | null; // opaque while it covers the screen, so the world is not drawn under it
   private windTrial: WindTrial | null; // the open Red hall's trial, wired to archery and Inyo
+  private mazeTrial: MazeTrial | null; // the open Green hall's trial, its map answers Z
+  private hallIntro: ShrineHallName | null; // hall whose entry banner waits until Inyo has formed inside
   private lentAttempt: number; // the trial run the loan belongs to
   private isLoanOpen: boolean; // the hall's arrow stays in hand until the run ends, even after its last shot
   private readonly blackout: Blackout;
+  private readonly hud: Hud;
   private readonly shrinePrompt: ShrinePrompt;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private hallLayout: ShrineHallLayout | null; // layout of the open hall
@@ -169,7 +186,13 @@ export default class Game {
   private chests: Chests | null;
   private readonly lessons: Lessons;
   private readonly lessonTab: LessonTab;
-  private readonly itemGet: ItemGet;
+  private readonly notices: Notices;
+  private readonly hearts: Hearts;
+  private readonly objective: Objective;
+  private readonly kiroRest: KiroRest;
+  private readonly shrineHud: ShrineHud;
+  private objectiveTracker: ObjectiveTracker | null;
+  private shrineKeys: ShrineKeys | null;
   private readonly travel: TravelTracker;
   private shrineNearText: string | null; // the outside shrine prompt, shown when no chest is in reach
   private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
@@ -235,12 +258,16 @@ export default class Game {
     this.glider = null;
     this.springPads = null;
     this.shrineHall = null;
+    this.shrineLoader = null;
     this.wasDowned = false;
     this.windTrial = null;
+    this.mazeTrial = null;
+    this.hallIntro = null;
     this.isLoanOpen = false;
     this.lentAttempt = 0;
     this.blackout = new Blackout();
-    this.shrinePrompt = new ShrinePrompt();
+    this.hud = new Hud();
+    this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.isOpeningShrine = false;
     this.hallLayout = null;
     this.shrineTravel = null;
@@ -252,8 +279,21 @@ export default class Game {
       this.save.get('lessons'),
       this.save.get('settings').lessons,
     );
-    this.lessonTab = new LessonTab();
-    this.itemGet = new ItemGet();
+    this.lessonTab = new LessonTab(this.hud.stack('actions'));
+    this.hearts = new Hearts(this.hud.stack('status'));
+    this.objective = new Objective(this.hud.stack('status'));
+    this.kiroRest = new KiroRest(this.hud.stack('status'));
+    this.shrineHud = new ShrineHud(this.hud);
+    this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
+    this.objectiveTracker = null;
+    this.shrineKeys = null;
+    this.notices = new Notices(
+      this.hud.stack('notice'),
+      this.save.get('regionCards').seen,
+    );
+    this.notices.events.on('regionSeen', (seen) => {
+      this.save.set('regionCards', { seen });
+    });
     this.travel = new TravelTracker(this.save.get('travel'));
     this.travel.events.on('reached', this.onMilestone);
     this.shrineNearText = null;
@@ -262,7 +302,7 @@ export default class Game {
     this.lessons.events.on('changed', (view) => {
       this.lessonTab.show(view);
     });
-    this.itemGet.events.on('closed', this.onCardClosed);
+    this.notices.itemGet.events.on('closed', this.onCardClosed);
     this.debug = null;
     this.gpuTimer = null;
     this.gameDestroyed = false;
@@ -316,7 +356,13 @@ export default class Game {
     this.chests?.destroy();
     this.lessons.destroy();
     this.lessonTab.destroy();
-    this.itemGet.destroy();
+    this.notices.destroy();
+    this.shrineKeys?.destroy();
+    this.hearts.destroy();
+    this.objective.destroy();
+    this.kiroRest.destroy();
+    this.shrineHud.destroy();
+    this.hud.destroy();
     this.travel.destroy();
     this.shrineTravel?.destroy();
     this.hazardRecovery?.destroy();
@@ -415,7 +461,8 @@ export default class Game {
       Math.max(this.player?.darkness ?? 0, this.shrineTravel?.cover ?? 0),
     );
     this.crosshair.update(this.archery?.wantsAimCamera ?? false);
-    this.render();
+    this.updateHud(delta);
+    if (!this.shrineLoader?.isCovering) this.render();
     this.input.clear();
     this.pointer.clear();
   };
@@ -423,7 +470,9 @@ export default class Game {
   private handleActions(): void {
     this.handleArcheryInput();
     if (this.input.wasPressed('skip')) this.lessons.skip();
-    if (this.input.wasPressed('interact') && this.itemGet.tryClose()) return;
+    if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
+    if (this.input.wasPressed('interact') && this.notices.itemGet.tryClose())
+      return;
     if (
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
@@ -468,6 +517,77 @@ export default class Game {
     return shrineHall.trial.prompt(shrineHall.toLocal(player.position));
   }
 
+  private linkTrial(name: ShrineHallName): void {
+    const trial = this.shrineHall?.trial;
+    if (!trial) return;
+    this.hallIntro = name;
+    trial.events.on('toast', (toast) => {
+      this.notices.showToast(toast);
+    });
+    trial.events.on('failed', () => {
+      this.shrineHud.flash();
+    });
+    trial.events.on('hit', (hit) => {
+      this.shrineHud.pop(hit, this.camera.instance);
+    });
+    trial.events.on('solved', () => {
+      this.notices.showBanner({
+        kicker: trial.title,
+        title: SHRINE_COACH.complete,
+        hold: 4.2,
+      });
+      this.notices.showToast({
+        text: `${TRIAL_COACH[name].held} ${SHRINE_COACH.claimToast}`,
+        kind: 'good',
+        icon: 'check',
+        hold: 6.2,
+      });
+    });
+  }
+
+  private introduceHall(): void {
+    const name = this.hallIntro;
+    const trial = this.shrineHall?.trial;
+    if (!name || !trial) return;
+    this.hallIntro = null;
+    this.notices.showBanner({
+      kicker: SHRINE_COACH.kicker,
+      title: trial.title,
+      hold: 3.6,
+    });
+    if (trial.progress >= 1) return;
+    const intro = TRIAL_COACH[name].intro.replace(
+      '{pass}',
+      String(WIND_TRIAL.passScore),
+    );
+    this.notices.showToast({
+      text: intro,
+      icon: name === 'blue' ? 'steps' : 'eye',
+      hold: 5.2,
+    });
+  }
+
+  private hallObjective(hall: ShrineHall): ObjectiveView | null {
+    const trial = hall.trial;
+    if (!trial) return null;
+    const reason =
+      trial.objective ??
+      (hall.reward.state === 'active' ? SHRINE_COACH.claim : null);
+    if (!reason) return null;
+    return {
+      title: trial.title,
+      count: null,
+      route: null,
+      reason,
+      angle: null,
+      progress: trial.progress,
+    };
+  }
+
+  private readonly toggleMazeMap = (): void => {
+    this.mazeTrial?.toggleMap();
+  };
+
   private tryTrial(): boolean {
     if (this.trialPrompt() === null) return false;
     this.shrineHall?.trial?.interact();
@@ -496,6 +616,14 @@ export default class Game {
     const isLast = unlock.allUnlocked;
     if (isLast) unlock.finish();
     else unlock.unlockNext();
+    this.notices.showToast({
+      text: isLast
+        ? SHRINE_COACH.allRevealed
+        : `${REGIONS.names[unlock.frontier] ?? ''} ${SHRINE_COACH.revealed}`,
+      kind: 'good',
+      icon: 'map',
+      hold: 4.8,
+    });
     const arrow = this.hallArrow();
     if (arrow) this.loadout?.earnArrow(arrow.kind);
     this.shrineHall?.reward.setState(isLast ? 'complete' : 'done');
@@ -504,6 +632,7 @@ export default class Game {
   }
 
   private updateOutside(delta: number): void {
+    if (this.player) this.shrineKeys?.update(delta, this.player.position);
     this.bees?.update(
       delta,
       this.world.dayNight.hour,
@@ -533,8 +662,54 @@ export default class Game {
     return this.shrineNearText;
   }
 
+  private updateHud(delta: number): void {
+    const { player, kiro } = this;
+    const isAway =
+      this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
+    const hall = this.shrineHall;
+    this.shrineHud.update(
+      hall?.trial?.hud ?? null,
+      this.camera.instance,
+      delta,
+    );
+    if (hall && !this.shrineTravel?.isBusy) this.introduceHall();
+    if (player && hall) {
+      this.hearts.update(player.hearts, player.goldHearts);
+      this.objective.show(this.hallObjective(hall));
+    } else if (player) {
+      this.hearts.update(player.hearts, player.goldHearts);
+      if (
+        this.objectiveTracker?.update(
+          delta,
+          player.position,
+          this.camera.instance,
+          isAway,
+        )
+      ) {
+        const view = this.objectiveTracker.view;
+        this.objective.show(view);
+        if (view?.route && this.shrineKeys?.markRouteSeen(view.route)) {
+          this.notices.showToast({
+            text: SHRINE_KEYS.routeToasts[view.route],
+            icon: 'map',
+            hold: 5.2,
+          });
+          this.save.set('shrineKeys', this.shrineKeys.saveState);
+        }
+      }
+    }
+    this.kiroRest.update(kiro?.restLeft ?? 0, KIRO.wornTime);
+    const navGrid = this.world.navGrid;
+    this.notices.update(delta, {
+      region:
+        player && navGrid && !isAway
+          ? navGrid.regionAt(player.position.x, player.position.z)
+          : -1,
+      isBlocked: isAway,
+    });
+  }
+
   private updateDiscovery(delta: number): void {
-    this.itemGet.update(delta);
     const player = this.player;
     if (!player) return;
     this.travel.update(
@@ -566,7 +741,7 @@ export default class Game {
         !this.shrineHall &&
         !this.shrineTravel?.isBusy &&
         (this.wolves?.huntingWolves ?? 0) === 0 &&
-        !this.itemGet.isOpen &&
+        !this.notices.isBusy &&
         !this.chests?.isOpening,
       isGrounded: player.isGrounded,
     });
@@ -589,7 +764,7 @@ export default class Game {
 
   private readonly onMilestone = (milestone: TravelMilestone): void => {
     this.grantMilestone(milestone);
-    this.itemGet.show(milestone.card);
+    this.notices.showCard(milestone.card);
   };
 
   private grantMilestone(milestone: TravelMilestone): void {
@@ -599,7 +774,7 @@ export default class Game {
 
   private readonly showRewardCard = (id: RewardId): void => {
     this.shownReward = id;
-    this.itemGet.show(CHESTS.cards[id]);
+    this.notices.showCard(CHESTS.cards[id]);
   };
 
   private readonly onCardClosed = (): void => {
@@ -875,6 +1050,7 @@ export default class Game {
         this.world.setFoliage(this.quality.foliage);
         this.world.scene.add(this.physics.group);
         this.regionUnlock = this.createRegionUnlock();
+        this.shrineKeys = this.createShrineKeys();
         this.player = this.createPlayer(this.regionUnlock);
         this.player.dissolve.resize(this.viewport.height, this.viewport.dpr);
         this.shrineTravel = new ShrineTravel(this.player);
@@ -914,6 +1090,12 @@ export default class Game {
         this.linkBones(this.player, this.kiro);
         this.createBorders(this.archery, this.regionUnlock);
         this.linkShrines(this.regionUnlock);
+        if (this.world.shrines)
+          this.objectiveTracker = new ObjectiveTracker(
+            this.regionUnlock,
+            this.world.shrines,
+            this.shrineKeys,
+          );
         this.mavi = this.createMavi(
           this.player,
           this.forage,
@@ -1009,7 +1191,8 @@ export default class Game {
     this.archery?.putAway();
     travel
       .enter(site.color, async () => {
-        const loader = new ShrineLoader(this.assets, LOADER_QUALITY, name);
+        const loader = new ShrineLoader(name);
+        this.shrineLoader = loader;
         try {
           await this.openShrine(name, (share) => {
             loader.progress = share * LOADER.assetShare;
@@ -1019,6 +1202,7 @@ export default class Game {
           loader.progress = 1;
         } finally {
           await loader.close();
+          this.shrineLoader = null;
         }
       })
       .catch(console.error);
@@ -1067,6 +1251,8 @@ export default class Game {
 
   private closeShrineHall(point: THREE.Vector3 | null, yaw: number): void {
     this.releaseWindTrial();
+    this.mazeTrial = null;
+    this.hallIntro = null;
     this.shrineHall?.destroy();
     this.shrineHall = null;
     this.hallLayout = null;
@@ -1178,6 +1364,7 @@ export default class Game {
     this.hallLayout = layout;
     this.syncLoadoutArrows();
     if (this.regionUnlock?.isWoken(layout.region)) this.shrineHall.wake();
+    this.linkTrial(name);
     this.world.attachFog([this.shrineHall.group]);
     this.world.setIndoors({ ...SHRINE_HALL.haze, color: theme.haze });
     this.postFx.isIndoors = true;
@@ -1215,15 +1402,17 @@ export default class Game {
       case 'green':
         return {
           assets: MAZE_TRIAL_ASSETS,
-          create: (host) =>
-            new MazeTrial(host, {
+          create: (host) => {
+            this.mazeTrial = new MazeTrial(host, {
               pieces: this.assets.get('greenMazePiecesModel'),
               lightmap: this.assets.get('greenMazeLightmap'),
               screens: {
                 ready: this.assets.get('mazeScreenReady'),
                 solved: this.assets.get('mazeScreenSolved'),
               },
-            }),
+            });
+            return this.mazeTrial;
+          },
         };
     }
   }
@@ -1839,6 +2028,60 @@ export default class Game {
     });
   }
 
+  private createShrineKeys(): ShrineKeys {
+    const keys = new ShrineKeys(
+      parsePlacement(this.assets.get('keysPlacement')),
+      this.save.get('shrineKeys'),
+    );
+    this.world.scene.add(keys.group);
+    keys.events.on('collected', ({ key, count }) => {
+      const { perRegion, ringArt } = SHRINE_KEYS;
+      this.save.set('shrineKeys', keys.saveState);
+      this.notices.showCard({
+        kicker:
+          count < perRegion
+            ? 'Key found'
+            : 'All keys found · the shrine can open',
+        name: key.name,
+        stat: `${String(count)} of ${String(perRegion)}`,
+        text: key.memory,
+        art: ringArt
+          .replace('{region}', String(key.region))
+          .replace('{found}', String(count)),
+      });
+      if (count < perRegion || key.region !== this.regionUnlock?.frontier)
+        return;
+      this.notices.showBanner({
+        kicker: 'All remnants found',
+        title: `The ${REGIONS.names[key.region] ?? ''} shrine is waking`,
+        sub: 'Go to it. The needle points the way',
+      });
+    });
+    return keys;
+  }
+
+  private canOpenShrine(region: number): boolean {
+    const { regionUnlock, shrineKeys } = this;
+    if (regionUnlock?.isSealed(region)) {
+      this.notices.showToast({
+        text: 'Sealed. This memory is still asleep.',
+        kind: 'warn',
+        icon: 'shrine',
+        hold: 3.6,
+      });
+      return false;
+    }
+    if (!shrineKeys || shrineKeys.hasAll(region)) return true;
+    const { perRegion } = SHRINE_KEYS;
+    this.notices.showToast({
+      text: `Sealed. The seal needs ${String(perRegion)} keys. ${String(shrineKeys.count(region))} of ${String(perRegion)} found.`,
+      kind: 'warn',
+      icon: 'shrine',
+      hold: 3.6,
+    });
+    return false;
+  }
+
   private createRegionUnlock(): RegionUnlock {
     const { regions } = this.world;
     if (!regions) throw new Error('Region unlock needs the loaded regions');
@@ -1862,6 +2105,7 @@ export default class Game {
         region === null ? null : `Enter ${shrines.siteName(region)}`;
     });
     shrines.events.on('enter', ({ region }) => {
+      if (!this.canOpenShrine(region)) return;
       const name = Game.HALL_NAMES.find(
         (hall) => SHRINE_HALLS[hall].region === region,
       );

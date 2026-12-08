@@ -1,0 +1,67 @@
+@use "../tokens" as *;
+
+.kiro-rest {
+  display: flex;
+  align-items: center;
+  gap: unit(1);
+}
+
+.kiro-rest-ring {
+  position: relative;
+  width: unit(6.2);
+  height: unit(6.2);
+
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 3.2;
+  }
+}
+
+.kiro-rest-track {
+  stroke: rgba(12, 14, 20, 0.7);
+}
+
+.kiro-rest-bar {
+  stroke: rgba(244, 220, 160, 0.55);
+  stroke-dasharray: 100;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+.kiro-rest-disc {
+  position: absolute;
+  inset: unit(0.85);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(#2a2f3d, #12141c);
+  border: unit(0.15) solid rgba(216, 189, 138, 0.45);
+
+  svg {
+    width: 58%;
+    height: 58%;
+    fill: $muted;
+  }
+}
+
+.kiro-rest-label {
+  font-size: unit(1.7);
+  font-weight: 700;
+  color: $cream;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+
+  small {
+    display: block;
+    font-size: 0.75em;
+    font-weight: 500;
+    opacity: 0.7;
+  }
+}

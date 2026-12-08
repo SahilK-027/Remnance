@@ -1,0 +1,46 @@
+@use "../tokens" as *;
+
+.path-map {
+  padding: unit(1.2) unit(1.4) unit(1);
+  border: unit(0.1) solid rgba($sheikah, 0.45);
+  border-radius: unit(0.4);
+  background: linear-gradient(
+    180deg,
+    rgba(4, 18, 28, 0.82),
+    rgba(4, 14, 22, 0.88)
+  );
+  box-shadow:
+    0 0 unit(2.2) rgba(60, 180, 255, 0.25),
+    inset 0 0 unit(1.8) rgba(60, 180, 255, 0.08);
+  font-family: $text;
+  text-align: center;
+}
+
+.path-map-title,
+.path-map-legend {
+  color: rgba($sheikah, 0.95);
+  text-transform: uppercase;
+}
+
+.path-map-title {
+  margin-bottom: unit(0.8);
+  font-size: unit(1.1);
+  letter-spacing: 0.45em;
+}
+
+.path-map-legend {
+  margin-top: unit(0.8);
+  color: rgba($sheikah, 0.6);
+  font-size: unit(0.95);
+  letter-spacing: 0.18em;
+
+  &::before {
+    content: "\2191\00a0";
+  }
+}
+
+.path-map-canvas {
+  display: block;
+  height: min(calc(var(--rows) * #{unit(2.6)}), 32vh);
+  aspect-ratio: var(--cols) / var(--rows);
+}

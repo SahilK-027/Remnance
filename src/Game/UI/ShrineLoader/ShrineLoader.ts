@@ -1,10 +1,7 @@
 import './shrineLoader.scss';
+import { ASSETS } from '../../../Config/assets';
 import { SHRINE_LOADER, SHRINE_LOADERS } from '../../../Config/loader';
-import type { LoaderFrame, LoaderQualityConfig } from '../../../Types/loader';
 import type { ShrineHallName } from '../../../Types/shrines';
-import type Assets from '../../Core/Assets';
-import LoaderLoop from '../../Loader/LoaderLoop';
-import ShrineLoaderScene from '../../Loader/ShrineLoaderScene';
 import { elementFromTemplate } from '../../Utils/template';
 import LoaderBar from '../LoaderBar/LoaderBar';
 import LoaderTips from '../LoaderTips/LoaderTips';
@@ -14,40 +11,44 @@ export default class ShrineLoader {
   private static readonly FONTS = ['100px Remnant', '600 16px "Fira Sans"'];
 
   private readonly element: HTMLElement;
-  private readonly loop: LoaderLoop;
+  private readonly wash: HTMLImageElement;
   private readonly bar: LoaderBar;
   private readonly tips: LoaderTips;
-  private scene: ShrineLoaderScene | null;
+  private frameId: number; // requestAnimationFrame id, 0 while stopped
+  private last: number; // ms, 0 before the first frame
   private shownFor: number; // s since the reveal, -1 before it
   private leftIn: number; // s left of the fade away, -1 while showing
   private onShown: (() => void) | null; // waiting close, run once minShown has passed
   private onLeft: (() => void) | null; // waiting close, run once faded away
 
-  public constructor(
-    assets: Assets,
-    quality: LoaderQualityConfig,
-    name: ShrineHallName,
-  ) {
+  public constructor(name: ShrineHallName) {
     const entry = SHRINE_LOADERS[name];
     this.element = elementFromTemplate(template, 'ShrineLoader');
-    const canvas = this.element.querySelector('.shrine-loader-canvas');
+    const wash = this.element.querySelector('.shrine-loader-wash');
+    const title = this.element.querySelector('.shrine-loader-name');
     const trial = this.element.querySelector('.shrine-loader-trial');
-    if (!(canvas instanceof HTMLCanvasElement) || !trial) {
+    if (!(wash instanceof HTMLImageElement) || !title || !trial) {
       throw new Error('ShrineLoader template is missing parts');
     }
+    this.wash = wash;
+    title.textContent = entry.name;
     trial.textContent = entry.trial;
     this.element.style.setProperty('--tint', entry.tint.join(','));
     this.bar = new LoaderBar();
     this.tips = new LoaderTips(entry.tips, 0);
     this.element.append(this.bar.element, this.tips.element);
-    this.scene = null;
+    this.frameId = 0;
+    this.last = 0;
     this.shownFor = -1;
     this.leftIn = -1;
     this.onShown = null;
     this.onLeft = null;
-    this.loop = new LoaderLoop(canvas, quality, this.frame, this.resize);
     document.body.appendChild(this.element);
-    this.load(assets, name, quality).catch(console.error);
+    this.load().catch(console.error);
+  }
+
+  public get isCovering(): boolean {
+    return this.leftIn < 0;
   }
 
   public set progress(progress: number) {
@@ -61,7 +62,7 @@ export default class ShrineLoader {
         this.onLeft = resolve;
         this.element.classList.add('leaving');
       };
-      if (!this.scene) {
+      if (this.shownFor < 0) {
         this.destroy();
         resolve();
       } else if (this.shownFor >= SHRINE_LOADER.minShown) leave();
@@ -70,57 +71,39 @@ export default class ShrineLoader {
   }
 
   public destroy(): void {
-    this.scene?.destroy();
-    this.scene = null;
-    this.loop.destroy();
+    cancelAnimationFrame(this.frameId);
+    this.frameId = 0;
     this.element.remove();
   }
 
-  private async load(
-    assets: Assets,
-    name: ShrineHallName,
-    quality: LoaderQualityConfig,
-  ): Promise<void> {
+  private async load(): Promise<void> {
+    this.wash.src = ASSETS.shrineLoaderWatercolor.path;
     await Promise.all([
-      assets.load(['shrineLoaderWatercolor', 'remnantFont']),
+      this.wash.decode(),
       ...ShrineLoader.FONTS.map((font) => document.fonts.load(font)),
     ]);
     if (!this.element.isConnected) return;
-    this.scene = new ShrineLoaderScene(
-      assets.get('shrineLoaderWatercolor'),
-      assets.get('remnantFont'),
-      SHRINE_LOADERS[name],
-      quality,
-    );
-    this.loop.start();
     this.shownFor = 0;
     this.element.classList.add('shown');
+    this.frameId = requestAnimationFrame(this.frame);
   }
 
-  private readonly frame = (frame: LoaderFrame): void => {
-    const { scene } = this;
-    if (!scene) return;
-    this.tips.update(frame.delta);
-    this.shownFor += frame.delta;
+  private readonly frame = (timestamp: number): void => {
+    const delta = this.last === 0 ? 0 : (timestamp - this.last) / 1000;
+    this.last = timestamp;
+    this.frameId = requestAnimationFrame(this.frame);
+    this.tips.update(delta);
+    this.shownFor += delta;
     if (this.onShown && this.shownFor >= SHRINE_LOADER.minShown) {
       const leave = this.onShown;
       this.onShown = null;
       leave();
     }
-    if (this.leftIn >= 0) {
-      this.leftIn -= frame.delta;
-      if (this.leftIn <= 0) {
-        const done = this.onLeft;
-        this.destroy();
-        done?.();
-        return;
-      }
-    }
-    scene.update(frame.time, this.shownFor, this.loop.pointer, frame.dpr);
-    this.loop.render(scene.scene, scene.camera);
-  };
-
-  private readonly resize = (width: number, height: number): void => {
-    this.scene?.resize(width, height);
+    if (this.leftIn < 0) return;
+    this.leftIn -= delta;
+    if (this.leftIn > 0) return;
+    const done = this.onLeft;
+    this.destroy();
+    done?.();
   };
 }

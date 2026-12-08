@@ -4,29 +4,15 @@ $glass: rgb(20, 22, 28);
 $ease: cubic-bezier(0.2, 0.9, 0.3, 1);
 
 .item-get {
-  position: fixed;
-  left: 50%;
-  top: 14%;
+  position: relative;
+  flex: none;
   width: 83vh;
   height: 28.5vh;
-  margin-left: -41.5vh;
   background: rgba($glass, 0.78);
   color: #f2efe6;
   font-size: 1.8vh;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-  pointer-events: none;
-  z-index: 95;
-  display: none;
-
-  &.visible {
-    display: block;
-    animation: item-get-open 0.5s $ease;
-  }
-
-  &.closing {
-    opacity: 0;
-    transition: opacity 0.35s;
-  }
+  animation: item-get-open 0.5s $ease;
 }
 
 .item-get-rays {

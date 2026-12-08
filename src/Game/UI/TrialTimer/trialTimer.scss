@@ -1,0 +1,53 @@
+@use "../tokens" as *;
+
+.trial-timer {
+  width: unit(26);
+  font-family: $text;
+}
+
+.trial-timer-label {
+  display: block;
+  margin-bottom: unit(0.6);
+  color: rgba($sheikah, 0.9);
+  font-size: unit(1.1);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: $shadow;
+}
+
+.trial-timer-bar {
+  height: unit(0.3);
+  overflow: hidden;
+  background: rgba($sheikah, 0.18);
+}
+
+.trial-timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, $sheikah, #d8f8ff);
+  box-shadow: 0 0 unit(0.9) $sheikah;
+  transform-origin: left center;
+}
+
+.trial-timer.urgent {
+  .trial-timer-label {
+    color: rgb(255, 200, 120);
+    animation: trial-timer-urgent 0.4s ease-in-out infinite;
+  }
+
+  .trial-timer-fill {
+    background: linear-gradient(90deg, #ff9a3c, #ffe2b0);
+    box-shadow: 0 0 unit(1.1) #ffae52;
+  }
+}
+
+@keyframes trial-timer-urgent {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trial-timer.urgent .trial-timer-label {
+    animation: none;
+  }
+}

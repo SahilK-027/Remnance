@@ -1,10 +1,12 @@
 import type { ChestsSave } from './chests';
 import type { ForageSave } from './forage';
+import type { RegionCardSave } from './hud';
 import type { KiroSave } from './kiro';
 import type { LessonsSave } from './lessons';
 import type { LoadoutSave } from './loadout';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RegionsSave } from './regions';
+import type { ShrineKeysSave } from './shrineKeys';
 import type { TravelSave } from './travel';
 import type { RainbowSave } from './weather';
 
@@ -73,6 +75,8 @@ export interface SaveData {
   readonly chests: ChestsSave;
   readonly lessons: LessonsSave;
   readonly travel: TravelSave;
+  readonly regionCards: RegionCardSave;
+  readonly shrineKeys: ShrineKeysSave;
 }
 
 export type SaveSection = keyof SaveData;

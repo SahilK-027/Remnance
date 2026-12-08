@@ -1,0 +1,61 @@
+# HUD
+
+`UI/Hud/Hud.ts` owns six screen regions. Every HUD element lives in one of them and never sets its own screen position.
+
+| Region    | Place         | Holds                                                                   |
+| --------- | ------------- | ----------------------------------------------------------------------- |
+| `status`  | top left      | hearts, objective, companion state, trial timer, row ladder, wind score |
+| `map`     | top right     | minimap, compass, wind gauge, maze map, path map                        |
+| `notice`  | top centre    | item-get card, banners, region card                                     |
+| `actions` | bottom centre | prompts, lessons, dialogue, maze map chip                               |
+| `gear`    | bottom left   | gear menu, wind trial key hint                                          |
+| `tools`   | bottom right  | tool and arrow slots                                                    |
+
+Side regions are capped at `unit(44)` wide and the centre regions fill only the space between them, so regions never touch at any window size. Bottom regions grow upward.
+
+## Stacks
+
+Each region is a `HudStack`. An element calls `stack.add(element)` once, then `stack.setVisible(element, visible)`. The stack decides when it moves:
+
+1. Leaving elements fade out in place (`HUD_MOTION.exit`).
+2. They leave the layout and the rest slide into the gap (`reflow`), measured first and last, animated by transform.
+3. Arriving elements take their space the same way, then fade and rise in (`enter`).
+
+Changes that arrive mid-move wait for the current one and run next, so two elements are never drawn in the same space. Only `transform` and `opacity` animate. With reduced motion on, every step is instant.
+
+Element order inside a region is the order they are added.
+
+## Status
+
+Top left, in order: `Hearts`, `Objective`, `KiroRest`, then the shrine trial pieces (see Shrine trials).
+
+- `Hearts` draws six red hearts filled by quarters and the golden one after them, an empty gold socket while it is spent. The golden heart holds `PLAYER.health.goldMax` (6) hearts of damage and takes damage before the red ones, so a full one is a whole extra life. It is marked in sixths, and each loss cuts the lost slice off with a short fall-and-fade so the player sees it drain, not vanish. The row shakes when hearts drop, flashes the fill when they rise, and beats the first heart at one heart or less. Hovering the golden heart opens a tip beside the row (`GOLD_HEART_TIP`): what it holds while full, how to fill it while empty. It is the only HUD part that takes the pointer.
+- `Objective` shows what to do now and a needle toward it. `Systems/Objective/ObjectiveTracker` builds the view every `OBJECTIVE.tick` from the unlock state: seek the frontier shrine while it is sealed (the plate line within `sealedNear`), find its remnants while keys are missing (needle on the nearest key, count beside the title, arc filled by the count, see SHRINE_KEYS.md), enter it once all keys are found, or free roam once every shrine is awake, without a needle. The needle angle is the target in the camera's ground frame. The reason line gives the distance and a compass word. While travelling to a shrine it hides. Inside a hall it shows the trial instead (see Shrine trials).
+- `KiroRest` shows while Kiro is worn out: a draining ring and the time left.
+
+## Notice channel
+
+`Notices` owns the top-centre region and plays one centre piece at a time: item-get cards first, then banners, then the region card. Between two pieces the centre stays quiet for `HUD_MOTION.exit + NOTICES.gap`.
+
+- Toasts wait for a free centre and play one after another, newest kept when more than `toastWaitMax` wait, dropped once older than `toastStale`. While others wait, each holds at most `toastChainHold`. A centre piece that starts clears the shown toast.
+- The region card shows after Inyo stays `REGION_CARD.settle` in a new region, never while a shrine or travel is on, and waits for queued cards and banners. The first visit shows the kicker, name and lore line for `firstHold`, later visits only the name for `revisitHold`. Seen regions are saved in `regionCards`.
+- Toast icons come from `public/assets/icons/hud_icons.svg`.
+
+## Shrine trials
+
+Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and a `hud` view (`Types/shrineHud.ts`) that it updates in place each frame. It also emits `toast`, `failed` and `hit` events. `Game` connects them: toasts go to `Notices`, `failed` flashes the screen edge red (`FailFlash`), `hit` pops the score over the world point it names (`HitPops`). `UI/ShrineHud/ShrineHud.ts` hands the view to the pieces each frame, and each piece shows itself only while its part of the view is set. All wording lives in `SHRINE_COACH` (`Config/shrineHud.ts`).
+
+- Inside a hall `Objective` takes the trial title, the objective line as its reason, no needle, and the arc filled by `progress`. With no line left and the reward waiting, it asks Inyo to take the reward. With neither it hides.
+- Once Inyo has formed inside, a banner names the trial and, unless it is already solved, a toast introduces it. Solving shows a Trial Complete banner and a toast pointing at the reward. Taking the reward toasts the region it reveals, or that every veil is lifted after the last shrine.
+- `TrialTimer` (status) shows the path reveal: "The path reveals" while it lights up, then the memorise bar draining, amber and pulsing in its last `REMEMBERED_PATH.path.urgent` seconds and while it fades.
+- `TrialLadder` (status) is one diamond per row of the path, filled as Inyo reaches each row; a newly filled one pops.
+- `PathMap` (map) draws the path grid top down while the path is on show, entrance row at the bottom: stepped tiles blue, lit route tiles joined by a glowing line, the last tile gold, a ring on the start tile, and a pulsing dot on Inyo's tile. It draws on a canvas sized by CSS and measured by a `ResizeObserver`.
+- `MazeMap` (map) draws the maze from its layout as SVG: the walls, the boundary with its four gates, the lanterns, the heart button and Inyo's arrow, turned with the camera so up on screen is the way the camera faces. It rebuilds only when the layout's `version` changes, and moves the arrow only when Inyo has moved or turned past a small step. It shows only while Inyo is among the walls and the map is open: open from the first step in for `SHRINE_COACH.maze.preview` seconds, then closed with a toast. After that, `Z` or the `MazeChip` (actions) gives `peeks` looks of `peekTime` seconds each; during the preview, and to close a look early, they toggle freely. The chip shows while Inyo is inside and says what pressing it does.
+- `WindScore` (status) shows the score against the pass mark and one pip per arrow of the run. `WindGauge` (map) joins it `SHRINE_HUD.windDelay` later: a dial whose arrow is the wind relative to the camera (up blows the way you aim), eased toward it, the speed in half m/s, strength bars, the round and the target distance. `WindHint` (gear) shows the aim and shoot keys while they are up. All three show from the start of a run, go at once on a failed run and `passHold` seconds after a pass.
+- Off-mark shots on the wind trial toast at most every `gateEvery` seconds. Each counted shot pops its points, Rim or Miss where it landed.
+
+## Sizes
+
+`unit(n)` in `tokens.scss` is 1% of a 16:9 height, clamped between the 720p and 4K sizes. HUD sizes use it.
+
+The whole HUD hides with `hud.hidden = true` and while the title screen is open.

@@ -1,0 +1,119 @@
+@use "../tokens" as *;
+
+$green: #9fe08a;
+$lamp: #ffd682;
+
+.maze-map {
+  @include brass-frame;
+
+  display: flex;
+  flex-direction: column;
+  width: unit(34);
+  padding: unit(1.2) unit(1.4) unit(1);
+  background: rgba(14, 16, 24, 0.72);
+  color: $cream;
+  font-family: $text;
+  text-shadow: $shadow;
+}
+
+.maze-map-knot {
+  @include brass-knot;
+}
+
+.maze-map-head {
+  color: $gold;
+  font-size: unit(1.6);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.maze-map-note {
+  margin-top: unit(0.3);
+  color: $muted;
+  font-size: unit(1.35);
+}
+
+.maze-map-drawing {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-top: unit(0.8);
+}
+
+.maze-map-ground {
+  fill: rgba(20, 32, 24, 0.6);
+}
+
+.maze-map-walls {
+  fill: none;
+  stroke: $green;
+  stroke-linecap: square;
+  filter: drop-shadow(0 0 0.04px rgba(159, 224, 138, 0.45));
+}
+
+.maze-map-lamps circle {
+  fill: $lamp;
+
+  &.halo {
+    fill: rgba(255, 214, 130, 0.22);
+  }
+}
+
+.maze-map-heart {
+  fill: $green;
+  filter: drop-shadow(0 0 0.1px $green);
+}
+
+.maze-map-heart-core {
+  fill: #18241b;
+}
+
+.maze-map-you-halo {
+  fill: rgba(244, 220, 160, 0.2);
+}
+
+.maze-map-you-arrow {
+  fill: $gold;
+  stroke: #1b1a17;
+  stroke-width: 0.1;
+}
+
+.maze-map-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: unit(1);
+  padding-top: unit(1);
+  border-top: unit(0.1) solid rgba(216, 189, 138, 0.16);
+  color: $muted;
+  font-size: unit(1.45);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: unit(0.7);
+  }
+
+  svg {
+    width: unit(1.5);
+    height: unit(1.5);
+    fill: $gold;
+  }
+}
+
+.maze-map-dot {
+  display: inline-block;
+  width: unit(1.2);
+  height: unit(1.2);
+  border-radius: 50%;
+
+  &.lamp {
+    background: $lamp;
+    box-shadow: 0 0 unit(0.8) $lamp;
+  }
+
+  &.button {
+    background: $green;
+    box-shadow: 0 0 unit(0.8) $green;
+  }
+}

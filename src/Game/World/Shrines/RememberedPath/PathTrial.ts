@@ -1,10 +1,14 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { REMEMBERED_PATH } from '../../../../Config/rememberedPath';
+import { SHRINE_COACH } from '../../../../Config/shrineHud';
+import type { ToastRequest } from '../../../../Types/hud';
 import type {
   FloorMapping,
+  PathCell,
   TrialTileLook,
 } from '../../../../Types/rememberedPath';
+import type { TrialHudView } from '../../../../Types/shrineHud';
 import type {
   ShrineTrial,
   ShrineTrialEvents,
@@ -32,9 +36,16 @@ export default class PathTrial implements ShrineTrial {
   private misses: number; // misses on the current path
 
   private readonly glow: THREE.PointLight; // the screen lighting the stone around it
+  private line: string | null;
+  private hasToldEarly: boolean; // once per reveal
+  private hasToldCasual: boolean; // once per path
+  private isLongerLook: boolean; // the next reveal is held longer, say so then
+  private nudgeLeft: number; // s until Inyo is pointed at the terminal again
 
   public readonly events: EventEmitter<ShrineTrialEvents>;
   public readonly reflective: readonly THREE.MeshStandardMaterial[];
+  public readonly title: string;
+  public readonly hud: TrialHudView;
 
   public constructor(host: ShrineTrialHost, tile: TrialTileLook) {
     const { markers } = REMEMBERED_PATH;
@@ -57,6 +68,12 @@ export default class PathTrial implements ShrineTrial {
     this.hasBegun = false;
     this.hasRecalled = false;
     this.misses = 0;
+    this.title = SHRINE_COACH.path.title;
+    this.line = SHRINE_COACH.path.recall;
+    this.hasToldEarly = false;
+    this.hasToldCasual = false;
+    this.isLongerLook = false;
+    this.nudgeLeft = SHRINE_COACH.path.nudgeEvery;
     this.grid = new TileGrid({
       parent,
       centre: gridCentre,
@@ -68,6 +85,13 @@ export default class PathTrial implements ShrineTrial {
     host.shadeBakedLight(this.grid.material);
     this.reflective = [this.grid.material];
     this.path = new RememberedPath(this.grid);
+    this.hud = {
+      timer: null,
+      ladder: null,
+      pathMap: null,
+      mazeMap: null,
+      wind: null,
+    };
     this.frame = new GridFrame(parent, this.grid, tile.lamp);
     this.terminal = new MemoryTerminal(host.screen);
     const { light } = REMEMBERED_PATH.terminal;
@@ -94,6 +118,16 @@ export default class PathTrial implements ShrineTrial {
 
   public get isSolved(): boolean {
     return this.grid.isSolved;
+  }
+
+  public get objective(): string | null {
+    return this.line;
+  }
+
+  public get progress(): number {
+    const ladder = this.hud.ladder;
+    if (this.grid.isSolved) return 1;
+    return ladder ? ladder.reached / ladder.rows : 0;
   }
 
   public prompt(feet: THREE.Vector3): string | null {
@@ -135,6 +169,8 @@ export default class PathTrial implements ShrineTrial {
     this.glow.color.copy(this.terminal.color);
     const left = this.path.holdLeft;
     this.terminal.setCountdown(left === null ? null : Math.ceil(left));
+    this.updateHud();
+    this.nudge(delta);
   }
 
   public destroy(): void {
@@ -188,6 +224,61 @@ export default class PathTrial implements ShrineTrial {
     };
   }
 
+  private updateHud(): void {
+    const phase = this.path.revealPhase;
+    const { hud } = this;
+    if (!phase) {
+      hud.timer = null;
+      hud.pathMap = null;
+      return;
+    }
+    const { urgent, revealHold } = REMEMBERED_PATH.path;
+    const fraction = phase === 'trail' ? 1 : this.path.holdFraction;
+    const timer = hud.timer ?? { fraction, label: '', isUrgent: false };
+    timer.fraction = phase === 'fade' ? 0 : fraction;
+    timer.label = SHRINE_COACH.path.timer[phase];
+    timer.isUrgent =
+      phase === 'fade' ||
+      (phase === 'hold' &&
+        fraction * (revealHold + this.path.extraHold) < urgent);
+    hud.timer = timer;
+    const map = hud.pathMap ?? {
+      cols: this.grid.cols,
+      rows: this.grid.rows,
+      path: this.path.path,
+      shown: this.path.shownTiles,
+      isStepped: this.isStepped,
+      playerCell: -1,
+    };
+    map.path = this.path.path;
+    map.shown = this.path.shownTiles;
+    map.playerCell = this.grid.currentCell;
+    hud.pathMap = map;
+  }
+
+  private nudge(delta: number): void {
+    if (this.hasRecalled || this.grid.isSolved) return;
+    this.nudgeLeft -= delta;
+    if (this.nudgeLeft > 0) return;
+    this.nudgeLeft = SHRINE_COACH.path.nudgeEvery;
+    this.say({ text: SHRINE_COACH.path.nudge, icon: 'eye', hold: 5.2 });
+  }
+
+  private say(toast: ToastRequest): void {
+    this.events.emit('toast', toast);
+  }
+
+  private static triesText(triesLeft: number): string {
+    const { tries } = SHRINE_COACH.path;
+    if (triesLeft > 1) return `${String(triesLeft)} ${tries.many}`;
+    return triesLeft === 1 ? tries.last : tries.none;
+  }
+
+  private readonly isStepped = (cell: PathCell): boolean => {
+    const state = this.grid.state(cell);
+    return state === 'safe' || state === 'current';
+  };
+
   private placeStart(): void {
     const { start } = this.path;
     this.grid.setBeacon(start);
@@ -208,12 +299,24 @@ export default class PathTrial implements ShrineTrial {
     path.events.on('wrong', this.handleWrong);
     path.events.on('regenerate', this.handleRegenerate);
     path.events.on('reset', this.endAttempt);
-    path.events.on('abort', this.endAttempt);
+    path.events.on('abort', this.handleAbort);
+    path.events.on('early', this.handleEarly);
+    path.events.on('casual', this.handleCasual);
     grid.events.on('solve', this.handleSolve);
   }
 
   private readonly handleReveal = (): void => {
-    if (this.hasBegun) this.endAttempt();
+    const { path } = SHRINE_COACH;
+    if (this.hasBegun) {
+      this.endAttempt();
+      this.say({ text: path.showsAgain, icon: 'steps', hold: 3.6 });
+    }
+    if (this.isLongerLook) {
+      this.isLongerLook = false;
+      this.say({ text: path.longer, icon: 'eye', hold: 3.2 });
+    }
+    this.hasToldEarly = false;
+    this.line = path.memorise;
     this.hasRecalled = true;
     this.terminalMarker.setTarget(0);
     this.grid.setBeaconTarget(this.startTarget());
@@ -223,12 +326,15 @@ export default class PathTrial implements ShrineTrial {
 
   private readonly handleHide = (): void => {
     if (this.grid.isLocked) return;
+    this.line = SHRINE_COACH.path.walk;
     this.terminal.setMode(this.hasBegun ? 'walking' : 'ready');
     this.grid.setBeaconTarget(this.startTarget());
   };
 
   private readonly handleBegin = (): void => {
     this.hasBegun = true;
+    this.line = SHRINE_COACH.path.stay;
+    this.hud.ladder = { reached: 0, rows: this.grid.rows };
     this.terminal.setRows(0, this.grid.rows);
     this.terminal.setMode('walking');
     this.grid.setBeaconTarget(0);
@@ -243,26 +349,59 @@ export default class PathTrial implements ShrineTrial {
   }): void => {
     this.terminal.setRows(row + 1, rows);
     this.frame.setProgress(row + 1);
+    this.hud.ladder = { reached: row + 1, rows };
+    const { halfway, oneRow } = SHRINE_COACH.path;
+    if (row + 1 === Math.ceil(rows / 2))
+      this.say({ text: halfway, icon: 'steps', hold: 2.6 });
+    else if (row === rows - 2)
+      this.say({ text: oneRow, kind: 'good', icon: 'check', hold: 2.4 });
   };
 
   private readonly handleWrong = ({
+    steps,
     triesLeft,
   }: {
+    readonly steps: number;
     readonly triesLeft: number;
   }): void => {
+    const coach = SHRINE_COACH.path;
+    const tries = PathTrial.triesText(triesLeft);
+    this.events.emit('failed');
+    if (!this.hasRecalled) {
+      this.say({
+        text: `${coach.notOnPath} · ${tries}`,
+        kind: 'warn',
+        icon: 'tile',
+        hold: 4.6,
+      });
+      this.line = coach.recallUnseen;
+    } else {
+      const got = steps === 1 ? '1 tile' : `${String(steps)} tiles`;
+      const text =
+        steps > 0
+          ? `${coach.wrong}, ${got} right before that · ${tries}`
+          : `${coach.wrong} · ${tries}`;
+      this.say({ text, kind: 'warn', icon: 'tile', hold: 4.6 });
+      this.line = steps > 0 ? coach.recallFlash : coach.recallRetry;
+    }
     const { assistAfter, assistStep, assistMax } = REMEMBERED_PATH.path;
     this.terminal.setTries(triesLeft);
     this.terminal.setMode('failed');
     this.misses++;
     const bonus =
       Math.min(assistMax, Math.max(0, this.misses - assistAfter)) * assistStep;
-    if (bonus > this.path.extraHold) this.path.extraHold = bonus;
+    if (bonus <= this.path.extraHold) return;
+    this.path.extraHold = bonus;
+    this.isLongerLook = true;
   };
 
   private readonly handleRegenerate = (): void => {
     this.hasRecalled = false;
     this.hasBegun = false;
     this.misses = 0;
+    this.hasToldCasual = false;
+    this.line = SHRINE_COACH.path.recallNew;
+    this.say({ text: SHRINE_COACH.path.changed, icon: 'shrine', hold: 4.8 });
     this.placeStart();
     this.grid.setBeaconTarget(0);
     this.terminal.setTries(null);
@@ -273,13 +412,34 @@ export default class PathTrial implements ShrineTrial {
 
   private readonly endAttempt = (): void => {
     this.hasBegun = false;
+    this.hud.ladder = null;
     if (!this.path.isRevealing) this.terminal.setMode('ready');
     this.frame.setProgress(0);
     this.terminalMarker.setTarget(1);
     this.grid.setBeaconTarget(this.startTarget());
   };
 
+  private readonly handleAbort = (): void => {
+    this.endAttempt();
+    this.line = SHRINE_COACH.path.walk;
+    this.say({ text: SHRINE_COACH.path.abandoned, icon: 'steps', hold: 3.6 });
+  };
+
+  private readonly handleEarly = (): void => {
+    if (this.hasToldEarly) return;
+    this.hasToldEarly = true;
+    this.say({ text: SHRINE_COACH.path.early, icon: 'eye', hold: 3 });
+  };
+
+  private readonly handleCasual = (): void => {
+    if (this.hasToldCasual || this.hasRecalled) return;
+    this.hasToldCasual = true;
+    this.say({ text: SHRINE_COACH.path.casual, icon: 'shrine', hold: 4.8 });
+  };
+
   private readonly handleSolve = (): void => {
+    this.line = null;
+    this.hud.ladder = null;
     this.terminal.setMode('solved');
     this.frame.setSolved(true);
     this.terminalMarker.setTarget(0);

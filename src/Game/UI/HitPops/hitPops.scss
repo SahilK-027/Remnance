@@ -1,0 +1,74 @@
+@use "../tokens" as *;
+
+.hit-pops {
+  position: fixed;
+  inset: 0;
+  z-index: 70; // over the game, under the HUD
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hit-pop {
+  position: absolute;
+  color: $gold;
+  font: 800 unit(2.6) $text;
+  text-shadow:
+    0 0 unit(1.2) rgba(244, 220, 160, 0.7),
+    $shadow;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: hit-pop 1.3s $ease both;
+
+  &.big {
+    color: #fff;
+    font-size: unit(3.6);
+  }
+
+  &.miss {
+    color: $danger;
+    font-size: unit(2);
+    text-shadow: $shadow;
+  }
+}
+
+@keyframes hit-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -110%) scale(1.15);
+  }
+
+  30% {
+    transform: translate(-50%, -120%) scale(1);
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -190%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hit-pop {
+    animation-name: hit-pop-fade;
+  }
+}
+
+@keyframes hit-pop-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

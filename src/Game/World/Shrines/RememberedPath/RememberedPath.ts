@@ -2,6 +2,7 @@ import { REMEMBERED_PATH } from '../../../../Config/rememberedPath';
 import type {
   PathCell,
   RememberedPathEvents,
+  RevealPhase,
 } from '../../../../Types/rememberedPath';
 import EventEmitter from '../../../Core/EventEmitter';
 import { seededRandom } from '../../../Utils/random';
@@ -61,6 +62,21 @@ export default class RememberedPath {
 
   public get isArmed(): boolean {
     return this.last !== null;
+  }
+
+  public get revealPhase(): RevealPhase | null {
+    if (!this.isRevealing) return null;
+    if (this.revealTime < this.trailEnd) return 'trail';
+    return this.revealTime < this.offStart ? 'hold' : 'fade';
+  }
+
+  public get holdFraction(): number {
+    const hold = REMEMBERED_PATH.path.revealHold + this.extraHold;
+    return Math.max(0, Math.min(1, (this.offStart - this.revealTime) / hold));
+  }
+
+  public get shownTiles(): Uint8Array {
+    return this.shown;
   }
 
   public get holdLeft(): number | null {
@@ -255,10 +271,14 @@ export default class RememberedPath {
   }
 
   private readonly handleStep = (cell: PathCell): void => {
-    if (this.isRevealing) return;
+    if (this.isRevealing) {
+      this.events.emit('early');
+      return;
+    }
     const isStart = cell.col === this.start.col && cell.row === this.start.row;
     if (!this.last && !isStart) {
       this.grid.pulse(cell, 0.3);
+      this.events.emit('casual');
       return;
     }
     if (!this.isValid(cell)) {

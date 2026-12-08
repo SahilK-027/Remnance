@@ -1,0 +1,222 @@
+@use "../tokens" as *;
+
+.hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: unit(0.35);
+  filter: drop-shadow(0 unit(0.15) unit(0.25) rgba(0, 0, 0, 0.6));
+
+  &.hit {
+    animation: hearts-hit 0.35s ease-out;
+  }
+
+  &.heal .heart-fill {
+    animation: hearts-heal 0.6s ease-out;
+  }
+
+  &.low .heart:first-of-type {
+    animation: hearts-low 0.7s ease-in-out infinite;
+  }
+}
+
+.hearts-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.heart {
+  --fill: 0;
+  flex: none;
+  width: unit(3.1);
+  height: unit(2.9);
+  overflow: visible;
+}
+
+.heart-socket {
+  fill: rgba(0, 0, 0, 0.55);
+  stroke: #f3ead6;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.heart-fill {
+  fill: #e8332b;
+  clip-path: inset(0 calc((1 - var(--fill)) * 100%) 0 0);
+}
+
+.heart-glint,
+.heart-shine,
+.heart-cut,
+.heart-ticks {
+  display: none;
+}
+
+.heart.gold {
+  .heart-socket {
+    fill: rgba(0, 0, 0, 0.35);
+    stroke: url(#heart-gold-rim);
+    stroke-width: 1.8;
+  }
+
+  .heart-fill {
+    fill: url(#heart-gold-body);
+  }
+
+  .heart-ticks {
+    display: block;
+    stroke: rgba(70, 40, 6, 0.55);
+    stroke-width: 0.5;
+  }
+
+  .heart-cut {
+    --cut-from: 0;
+    --cut-to: 0;
+    fill: #fff2c4;
+    clip-path: inset(
+      0 calc((1 - var(--cut-to)) * 100%) 0 calc(var(--cut-from) * 100%)
+    );
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  &.cut .heart-cut {
+    display: block;
+    animation: hearts-cut 0.7s ease-out both;
+  }
+
+  .heart-glint {
+    display: block;
+    fill: none;
+    stroke: #fffbe6;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    opacity: 0.9;
+  }
+
+  &:not(.empty) {
+    filter: drop-shadow(0 0 unit(0.5) rgba(255, 196, 64, 0.75));
+    animation: hearts-gold-breath 3.2s ease-in-out infinite;
+
+    .heart-shine {
+      display: block;
+
+      rect {
+        transform: translateX(-26px);
+        animation: hearts-shine 3.6s 0.6s ease-in-out infinite;
+      }
+    }
+  }
+
+  &.empty .heart-glint {
+    stroke: #ffe7a3;
+    stroke-width: 0.9;
+    opacity: 0.5;
+  }
+}
+
+@keyframes hearts-hit {
+  0% {
+    transform: scale(1.12);
+  }
+
+  25% {
+    transform: translateX(unit(-0.5));
+  }
+
+  50% {
+    transform: translateX(unit(0.4));
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hearts-heal {
+  0% {
+    fill: #fff2c4;
+  }
+
+  100% {
+    fill: #e8332b;
+  }
+}
+
+@keyframes hearts-cut {
+  0% {
+    opacity: 1;
+    fill: #fff2c4;
+    transform: none;
+  }
+
+  25% {
+    opacity: 1;
+    fill: #ffd769;
+  }
+
+  100% {
+    opacity: 0;
+    fill: #b8740f;
+    transform: translate(1.5px, 5px) rotate(14deg);
+  }
+}
+
+@keyframes hearts-low {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes hearts-shine {
+  0%,
+  55% {
+    transform: translateX(-26px);
+  }
+
+  85%,
+  100% {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes hearts-gold-breath {
+  50% {
+    filter: drop-shadow(0 0 unit(1) rgba(255, 210, 90, 0.95));
+  }
+}
+
+.hearts-tip {
+  position: relative;
+  display: inline-flex;
+  cursor: help;
+  pointer-events: auto;
+
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: 50%;
+    left: calc(100% + #{unit(1.4)});
+    z-index: 1;
+    width: unit(34);
+    padding: unit(1.2) unit(1.6);
+    border-left: unit(0.5) solid #ffc93c;
+    background: rgba($glass, 0.66);
+    color: $cream;
+    font: 400 unit(1.6) / 1.45 $text;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    transform: translate(unit(-0.4), -50%);
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease;
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}

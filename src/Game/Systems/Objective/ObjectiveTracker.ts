@@ -1,0 +1,136 @@
+import type * as THREE from 'three';
+import { OBJECTIVE } from '../../../Config/hud';
+import { SHRINE_KEYS } from '../../../Config/shrineKeys';
+import type { ObjectiveView } from '../../../Types/hud';
+import type Shrines from '../../World/Shrines/Shrines';
+import type RegionUnlock from '../RegionUnlock/RegionUnlock';
+import type ShrineKeys from '../ShrineKeys/ShrineKeys';
+
+export default class ObjectiveTracker {
+  private readonly regionUnlock: RegionUnlock;
+  private readonly shrines: Shrines;
+  private readonly keys: ShrineKeys;
+  private sinceTick: number; // s
+  private current: ObjectiveView | null;
+
+  public constructor(
+    regionUnlock: RegionUnlock,
+    shrines: Shrines,
+    keys: ShrineKeys,
+  ) {
+    this.regionUnlock = regionUnlock;
+    this.shrines = shrines;
+    this.keys = keys;
+    this.sinceTick = Number.POSITIVE_INFINITY;
+    this.current = null;
+  }
+
+  public get view(): ObjectiveView | null {
+    return this.current;
+  }
+
+  public update(
+    delta: number,
+    player: THREE.Vector3,
+    camera: THREE.Camera,
+    isInside: boolean,
+  ): boolean {
+    this.sinceTick += delta;
+    if (this.sinceTick < OBJECTIVE.tick) return false;
+    this.sinceTick = 0;
+    this.current = isInside ? null : this.build(player, camera);
+    return true;
+  }
+
+  private build(player: THREE.Vector3, camera: THREE.Camera): ObjectiveView {
+    const { regionUnlock, shrines, keys } = this;
+    const region = regionUnlock.frontier;
+    const shrineX = shrines.positions[region * 2] ?? 0;
+    const shrineZ = shrines.positions[region * 2 + 1] ?? 0;
+    const name = shrines.siteName(region);
+    if (regionUnlock.isSealed(region)) {
+      const shrine = this.aim(shrineX, shrineZ, player, camera);
+      return {
+        title:
+          shrine.distance < OBJECTIVE.sealedNear
+            ? OBJECTIVE.sealedText
+            : `Seek the ${name}`,
+        count: null,
+        route: null,
+        reason: `${String(shrine.distance)} m ${shrine.direction}`,
+        angle: shrine.angle,
+        progress: 1,
+      };
+    }
+    if (regionUnlock.isComplete) {
+      return {
+        title: OBJECTIVE.doneTitle,
+        count: null,
+        route: null,
+        reason: OBJECTIVE.doneReason,
+        angle: null,
+        progress: 0,
+      };
+    }
+    const { perRegion, themed } = SHRINE_KEYS;
+    const found = keys.count(region);
+    const key =
+      found < perRegion ? keys.nearest(region, player.x, player.z) : null;
+    if (key) {
+      const target = this.aim(key.x, key.z, player, camera);
+      const words =
+        themed.find((theme) => theme.route === key.route)?.routeWords ??
+        OBJECTIVE.keysReason;
+      return {
+        title: OBJECTIVE.keysTitle,
+        count: `${String(found)}/${String(perRegion)}`,
+        route: key.route,
+        reason: `${String(target.distance)} m · ${words}`,
+        angle: target.angle,
+        progress: found / perRegion,
+      };
+    }
+    const shrine = this.aim(shrineX, shrineZ, player, camera);
+    return {
+      title: `Enter the ${name}`,
+      count: null,
+      route: null,
+      reason: `All ${String(perRegion)} remnants found. ${String(shrine.distance)} m ${shrine.direction}`,
+      angle: shrine.angle,
+      progress: 1,
+    };
+  }
+
+  private aim(
+    x: number,
+    z: number,
+    player: THREE.Vector3,
+    camera: THREE.Camera,
+  ): { distance: number; direction: string; angle: number } {
+    const awayX = x - player.x;
+    const awayZ = z - player.z;
+    return {
+      distance: Math.round(Math.hypot(awayX, awayZ)),
+      direction: ObjectiveTracker.compass(awayX, awayZ),
+      angle: ObjectiveTracker.bearing(awayX, awayZ, camera),
+    };
+  }
+
+  private static bearing(
+    awayX: number,
+    awayZ: number,
+    camera: THREE.Camera,
+  ): number {
+    const matrix = camera.matrixWorld.elements;
+    const forward = -(awayX * matrix[8] + awayZ * matrix[10]);
+    const right = awayX * matrix[0] + awayZ * matrix[2];
+    return Math.atan2(right, forward);
+  }
+
+  private static compass(awayX: number, awayZ: number): string {
+    const { compass } = OBJECTIVE;
+    const step = (Math.PI * 2) / compass.length;
+    const index = Math.round(Math.atan2(awayX, -awayZ) / step);
+    return compass[(index + compass.length) % compass.length] ?? '';
+  }
+}
