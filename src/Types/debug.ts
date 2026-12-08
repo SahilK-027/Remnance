@@ -31,6 +31,7 @@ import type Lessons from '../Game/Systems/Lessons/Lessons';
 import type Loadout from '../Game/Systems/Loadout/Loadout';
 import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
 import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
+import type TravelTracker from '../Game/Systems/Travel/TravelTracker';
 import type Chests from '../Game/World/Chests/Chests';
 import type RegionBorders from '../Game/World/Regions/RegionBorders';
 import type ShrineHall from '../Game/World/Shrines/ShrineHall';
@@ -81,4 +82,5 @@ export interface PlayerDebugTargets {
   chests: Chests;
   lessons: Lessons;
   showCard: (id: RewardId) => void; // previews a reward card without the chest
+  travel: TravelTracker;
 }

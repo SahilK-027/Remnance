@@ -49,6 +49,19 @@ Opened chest ids save in `chests.opened`; opened chests load with the lid open a
 
 The outside prompt shows `Open` when a chest is in reach, otherwise the shrine entry text.
 
+## Travel and companions
+
+`Systems/Travel/TravelTracker.ts` counts horizontal metres Inyo moves each frame, saved in `travel`. `total` counts every way of moving, `onFoot` walking and running only, `swum` swimming out of the boat. A frame step over `TRAVEL.maxStep` (60 m) is a teleport and is skipped; nothing counts inside shrine halls or during shrine travel.
+
+| Milestone | Distance      | Grants            |
+| --------- | ------------- | ----------------- |
+| `mavi`    | 400 m total   | Mavi, Mavi outfit |
+| `shio`    | 2 km swum     | Shio              |
+| `reva`    | 6 km total    | Reva, Reva outfit |
+| `jungle`  | 20 km on foot | Jungle outfit     |
+
+Crossing a milestone emits `reached`; Game adds the companion and outfit to the loadout and shows the milestone's card. The first companion earned comes out on its own (`Loadout.earnCompanion`). Cards earned while another shows wait their turn in `ItemGet`. On load, milestones already passed are granted quietly, so older saves catch up without cards. Outfits are recorded in the loadout until the inventory can wear them.
+
 ## Debug
 
 `?mode=debug` → Systems → Discovery:
@@ -56,3 +69,4 @@ The outside prompt shows `Open` when a chest is in reach, otherwise the shrine e
 - **Lessons**: enabled toggle, showing and seen read-outs, Show each lesson (ignores seen), Skip, Reset seen.
 - **Chests**: opened read-out; per chest Go to (teleports Inyo in front of it), Open now, Preview card; Close all; material dropdown.
 - **Gear**: bow and paraglider toggles.
+- **Travel**: total, on foot and swum read-outs; +100 m and +1000 m walked or swum buttons, which cross milestones and show their cards.

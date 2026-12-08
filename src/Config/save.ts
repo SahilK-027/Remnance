@@ -21,4 +21,5 @@ export const SAVE_DEFAULTS = {
   player: null,
   chests: { opened: [] },
   lessons: { seen: [] },
+  travel: { total: 0, onFoot: 0, swum: 0 },
 } as const satisfies SaveData;

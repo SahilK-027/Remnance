@@ -16,6 +16,7 @@ import type {
   SaveSection,
   TimeSave,
 } from '../../Types/save';
+import type { TravelSave } from '../../Types/travel';
 
 export default class Save {
   private static readonly KEY = 'remnance.save';
@@ -110,6 +111,7 @@ export default class Save {
       player: Save.validPlayer(data.player) ? data.player : null,
       chests: Save.validChests(data.chests),
       lessons: Save.validLessons(data.lessons),
+      travel: Save.validTravel(data.travel),
       pets: {
         isTorchOn:
           typeof data.pets?.isTorchOn === 'boolean'
@@ -183,6 +185,18 @@ export default class Save {
       Number.isInteger(regions.unlockedCount) &&
       typeof regions.finished === 'boolean'
     );
+  }
+
+  private static validTravel(travel: TravelSave | undefined): TravelSave {
+    const metres = (value: unknown): number =>
+      typeof value === 'number' && Number.isFinite(value) && value > 0
+        ? value
+        : 0;
+    return {
+      total: metres(travel?.total),
+      onFoot: metres(travel?.onFoot),
+      swum: metres(travel?.swum),
+    };
   }
 
   private static validLoadout(

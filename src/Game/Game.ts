@@ -31,6 +31,7 @@ import type {
   ShrineTrialHost,
   ShrineTrialSource,
 } from '../Types/shrines';
+import type { TravelMilestone } from '../Types/travel';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import GpuTimer from './Core/GpuTimer';
@@ -76,6 +77,7 @@ import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
 import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
+import TravelTracker from './Systems/Travel/TravelTracker';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
 import ItemGet from './UI/ItemGet/ItemGet';
@@ -155,6 +157,7 @@ export default class Game {
   private readonly lessons: Lessons;
   private readonly lessonTab: LessonTab;
   private readonly itemGet: ItemGet;
+  private readonly travel: TravelTracker;
   private shrineNearText: string | null; // the outside shrine prompt, shown when no chest is in reach
   private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
   private shownReward: RewardId | null; // the reward on the open item card
@@ -231,6 +234,8 @@ export default class Game {
     );
     this.lessonTab = new LessonTab();
     this.itemGet = new ItemGet();
+    this.travel = new TravelTracker(this.save.get('travel'));
+    this.travel.events.on('reached', this.onMilestone);
     this.shrineNearText = null;
     this.isChestLock = false;
     this.shownReward = null;
@@ -289,6 +294,7 @@ export default class Game {
     this.lessons.destroy();
     this.lessonTab.destroy();
     this.itemGet.destroy();
+    this.travel.destroy();
     this.shrineTravel?.destroy();
     this.hazardRecovery?.destroy();
     this.crosshair.destroy();
@@ -504,6 +510,11 @@ export default class Game {
     this.itemGet.update(delta);
     const player = this.player;
     if (!player) return;
+    this.travel.update(
+      player.position,
+      player,
+      this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false),
+    );
     if (this.isChestLock && !this.chests?.isOpening) {
       this.isChestLock = false;
       player.isControlLocked = false;
@@ -548,6 +559,16 @@ export default class Game {
     this.showRewardCard(spot.reward);
     if (this.chests) this.save.set('chests', this.chests.saveState);
   };
+
+  private readonly onMilestone = (milestone: TravelMilestone): void => {
+    this.grantMilestone(milestone);
+    this.itemGet.show(milestone.card);
+  };
+
+  private grantMilestone(milestone: TravelMilestone): void {
+    if (milestone.companion) this.loadout?.earnCompanion(milestone.companion);
+    if (milestone.outfit) this.loadout?.earnOutfit(milestone.outfit);
+  }
 
   private readonly showRewardCard = (id: RewardId): void => {
     this.shownReward = id;
@@ -710,6 +731,7 @@ export default class Game {
     if (this.loadout) this.save.set('loadout', this.loadout.saveState);
     if (this.chests) this.save.set('chests', this.chests.saveState);
     this.save.set('lessons', this.lessons.saveState);
+    this.save.set('travel', this.travel.saveState);
     this.save.set('settings', { lessons: this.lessons.isEnabled });
     if (this.regionUnlock) {
       this.save.set('regions', this.regionUnlock.saveState);
@@ -819,6 +841,8 @@ export default class Game {
           this.shio,
         );
         this.chests = this.createChests();
+        for (const milestone of this.travel.passed())
+          this.grantMilestone(milestone);
         this.linkLessons(this.player, this.archery, this.kiro);
         if (isFreshGame)
           this.lessons.offer('firstSteps', LESSONS.firstStepsDelay);
@@ -871,6 +895,7 @@ export default class Game {
           chests: this.chests,
           lessons: this.lessons,
           showCard: this.showRewardCard,
+          travel: this.travel,
         });
         this.openShrineFromUrl();
         return this.warmUp();
@@ -1886,6 +1911,7 @@ export default class Game {
         chests: this.chests,
         lessons: this.lessons,
         showCard: this.showRewardCard,
+        travel: this.travel,
       });
     }
   }

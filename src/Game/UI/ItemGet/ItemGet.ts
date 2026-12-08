@@ -21,6 +21,7 @@ export default class ItemGet {
   private readonly about: HTMLElement;
   private time: number; // s since shown, -1 while hidden
   private fadeTime: number; // s since closing began, -1 while open
+  private readonly waiting: RewardCard[]; // cards earned while another shows, one at a time
 
   public readonly events: EventEmitter<ItemGetEvents>;
 
@@ -37,6 +38,7 @@ export default class ItemGet {
     this.about = this.part('.item-get-about');
     this.time = -1;
     this.fadeTime = -1;
+    this.waiting = [];
     this.events = new EventEmitter();
     document.body.appendChild(this.element);
   }
@@ -46,6 +48,10 @@ export default class ItemGet {
   }
 
   public show(card: RewardCard): void {
+    if (this.time >= 0) {
+      this.waiting.push(card);
+      return;
+    }
     this.art.src = card.art;
     this.kicker.textContent = card.kicker;
     this.name.textContent = card.name;
@@ -82,6 +88,8 @@ export default class ItemGet {
     this.fadeTime = -1;
     this.element.classList.remove('visible', 'closing');
     this.events.emit('closed');
+    const next = this.waiting.shift();
+    if (next) this.show(next);
   }
 
   public destroy(): void {

@@ -8,6 +8,7 @@ import type { GearId } from '../../../../Types/loadout';
 import type Player from '../../../Entities/Player/Player';
 import type Lessons from '../../../Systems/Lessons/Lessons';
 import type Loadout from '../../../Systems/Loadout/Loadout';
+import type TravelTracker from '../../../Systems/Travel/TravelTracker';
 import type Chests from '../../../World/Chests/Chests';
 import { addMaterialBinding } from '../materialBinding';
 
@@ -17,6 +18,7 @@ interface DiscoveryTargets {
   readonly chests: Chests;
   readonly lessons: Lessons;
   readonly showCard: (id: RewardId) => void;
+  readonly travel: TravelTracker;
 }
 
 const GO_TO_OFFSET = 2.4; // m in front of the chest Inyo lands
@@ -29,6 +31,7 @@ export function addDiscoveryPanel(
   addLessonsFolder(folder, targets.lessons);
   addChestsFolder(folder, targets);
   addGearFolder(folder, targets.loadout);
+  addTravelFolder(folder, targets.travel);
 }
 
 function addLessonsFolder(parent: FolderApi, lessons: Lessons): void {
@@ -105,6 +108,44 @@ function addGearFolder(parent: FolderApi, loadout: Loadout): void {
     folder.addBinding(state, id).on('change', ({ value }) => {
       if (value) loadout.earnGear(id);
       else loadout.loseGear(id);
+    });
+  }
+}
+
+const TRAVEL_STEPS: readonly number[] = [100, 1000]; // m added per debug press
+
+function addTravelFolder(parent: FolderApi, travel: TravelTracker): void {
+  const folder = parent.addFolder({ title: 'Travel', expanded: false });
+  const view = {
+    get total(): number {
+      return Math.round(travel.saveState.total);
+    },
+    get onFoot(): number {
+      return Math.round(travel.saveState.onFoot);
+    },
+    get swum(): number {
+      return Math.round(travel.saveState.swum);
+    },
+  };
+  folder.addBinding(view, 'total', { readonly: true, label: 'total m' });
+  folder.addBinding(view, 'onFoot', { readonly: true, label: 'on foot m' });
+  folder.addBinding(view, 'swum', { readonly: true, label: 'swum m' });
+  for (const metres of TRAVEL_STEPS) {
+    folder
+      .addButton({ title: `+${String(metres)} m walked` })
+      .on('click', () => {
+        travel.add(metres, {
+          isSwimming: false,
+          isInBoat: false,
+          isGliding: false,
+        });
+      });
+    folder.addButton({ title: `+${String(metres)} m swum` }).on('click', () => {
+      travel.add(metres, {
+        isSwimming: true,
+        isInBoat: false,
+        isGliding: false,
+      });
     });
   }
 }

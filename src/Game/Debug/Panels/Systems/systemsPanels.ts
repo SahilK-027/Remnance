@@ -25,6 +25,7 @@ export function addSystemsPanels(
     chests,
     lessons,
     showCard,
+    travel,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
@@ -37,5 +38,12 @@ export function addSystemsPanels(
   addRegionUnlockPanel(folder, regionUnlock);
   addRegionBordersPanel(folder, borders);
   addShrineTrialPanel(folder, shrineHall);
-  addDiscoveryPanel(folder, { player, loadout, chests, lessons, showCard });
+  addDiscoveryPanel(folder, {
+    player,
+    loadout,
+    chests,
+    lessons,
+    showCard,
+    travel,
+  });
 }

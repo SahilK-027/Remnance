@@ -3,7 +3,7 @@ import type { ArrowKind } from './archery';
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
 export type GearId = 'bow' | 'glider';
-export type OutfitId = 'blackmagic';
+export type OutfitId = 'blackmagic' | 'mavi' | 'reva' | 'jungle';
 
 export interface LoadoutSave {
   readonly companion: CompanionId | null;
