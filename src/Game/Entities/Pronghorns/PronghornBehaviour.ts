@@ -61,6 +61,7 @@ export default class PronghornBehaviour {
   private readonly regions: Regions;
   private readonly clips: PronghornClips;
   private readonly landRadius: number; // m from the island centre a pronghorn stays inside
+  private readonly alive: Pronghorn[]; // reused each herd update, the herd's living members
 
   public constructor(
     heightField: HeightField,
@@ -72,6 +73,7 @@ export default class PronghornBehaviour {
     this.navGrid = navGrid;
     this.regions = regions;
     this.clips = clips;
+    this.alive = [];
     this.landRadius =
       TERRAIN.islandRadius - TERRAIN.beachWidth - PRONGHORNS.coastMargin;
   }
@@ -85,16 +87,19 @@ export default class PronghornBehaviour {
     isPanicking: boolean,
     isNight: boolean,
   ): void {
-    const alive = herd.members.filter((animal) =>
-      PronghornBehaviour.isAlive(animal),
-    );
+    const alive = this.alive;
+    alive.length = 0;
+    let nearest = Infinity;
+    for (const animal of herd.members) {
+      if (!PronghornBehaviour.isAlive(animal)) continue;
+      alive.push(animal);
+      nearest = Math.min(
+        nearest,
+        Math.hypot(animal.x - threatX, animal.z - threatZ),
+      );
+    }
     if (alive.length === 0) return;
     this.updateLookout(herd, alive, delta);
-    const nearest = Math.min(
-      ...alive.map((animal) =>
-        Math.hypot(animal.x - threatX, animal.z - threatZ),
-      ),
-    );
     if (herd.isFleeing) {
       const pressed = nearest < fearRadius * PronghornBehaviour.PRESSED_SHARE;
       if ((isPanicking && nearest < fearRadius) || pressed) {

@@ -8,6 +8,7 @@ import type {
   CrownPalette,
   TreeCrownsSetup,
 } from '../../../Types/treeCrowns';
+import { castShadowFromFront } from '../../Utils/shadowFront';
 import type BushLeafMaterial from '../Bushes/BushLeafMaterial';
 import { createLeafTexture } from '../Bushes/leafTexture';
 import { LEAF_ROW_FIELDS, unpackLeaves } from '../Bushes/packedLeaves';
@@ -25,6 +26,9 @@ export default class TreeCrowns {
   private readonly spawnTimes: Float32Array; // per crown, s on the bush grow clock
   private readonly fadeOutTimes: Float32Array; // per crown, LONG_AGO when not fading
   private readonly slots: Int32Array; // first drawn slot of each crown, -1 when not drawn
+  private readonly crownPositions: Float32Array; // x, z per crown
+  private readonly shadowFocus: THREE.Vector2; // where the shadow-casting crowns were last picked
+  private shadowSlots: number; // leading slots that cast shadows
   private readonly fading: number[]; // crowns shrinking out
   private readonly leafTexture: THREE.DataTexture;
   private readonly uniforms: CrownLeafUniforms;
@@ -65,6 +69,9 @@ export default class TreeCrowns {
     this.spawnTimes = new Float32Array(count).fill(TreeCrowns.LONG_AGO);
     this.fadeOutTimes = new Float32Array(count).fill(TreeCrowns.LONG_AGO);
     this.slots = new Int32Array(count).fill(-1);
+    this.crownPositions = TreeCrowns.positions(rows, crowns.fieldCount);
+    this.shadowFocus = new THREE.Vector2(Infinity, Infinity);
+    this.shadowSlots = 0;
     this.fading = [];
     this.leafTexture = createLeafTexture(
       unpackLeaves(leaves, TreeCrowns.parents(rows, crowns.fieldCount)),
@@ -166,10 +173,16 @@ export default class TreeCrowns {
     this.shakeStart = this.leafMaterial.growTime;
   }
 
-  public update(): void {
+  public update(focus: THREE.Vector3): void {
     const now = this.leafMaterial.growTime;
     this.updateShake(now);
     this.dropFaded(now);
+    const movedX = focus.x - this.shadowFocus.x;
+    const movedZ = focus.z - this.shadowFocus.y;
+    if (movedX * movedX + movedZ * movedZ >= TREE_CROWNS.shadowStep ** 2) {
+      this.shadowFocus.set(focus.x, focus.z);
+      this.isDirty = true;
+    }
     if (!this.isDirty || now - this.lastRepack < TREE_CROWNS.repackGap) return;
     this.lastRepack = now;
     this.repack();
@@ -244,16 +257,37 @@ export default class TreeCrowns {
 
   private repack(): void {
     this.isDirty = false;
-    const { leavesPerCrown } = TREE_CROWNS;
+    const nearSlots = this.writeCrowns(0, true);
+    this.shadowSlots = nearSlots;
+    const slot = this.writeCrowns(nearSlots, false);
+    this.geometry.instanceCount = slot;
+    for (const attribute of [
+      this.leafIndices,
+      this.leafSpawnTimes,
+      this.leafFadeOutTimes,
+    ]) {
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0, slot);
+      attribute.needsUpdate = true;
+    }
+  }
+
+  private writeCrowns(firstSlot: number, near: boolean): number {
+    const { leavesPerCrown, shadowRadius } = TREE_CROWNS;
     const indices = this.leafIndices.array;
     const spawnTimes = this.leafSpawnTimes.array;
     const fadeOutTimes = this.leafFadeOutTimes.array;
-    let slot = 0;
+    const radiusSquared = shadowRadius * shadowRadius;
+    let slot = firstSlot;
     for (let crown = 0; crown < this.visible.length; crown++) {
       if (!this.visible[crown]) {
         this.slots[crown] = -1;
         continue;
       }
+      const dx = (this.crownPositions[crown * 2] ?? 0) - this.shadowFocus.x;
+      const dz = (this.crownPositions[crown * 2 + 1] ?? 0) - this.shadowFocus.y;
+      const isNear = dx * dx + dz * dz < radiusSquared;
+      if (isNear !== near) continue;
       this.slots[crown] = slot;
       const spawnTime = this.spawnTimes[crown] ?? TreeCrowns.LONG_AGO;
       const fadeOutTime = this.fadeOutTimes[crown] ?? TreeCrowns.LONG_AGO;
@@ -265,16 +299,7 @@ export default class TreeCrowns {
         slot++;
       }
     }
-    this.geometry.instanceCount = slot;
-    for (const attribute of [
-      this.leafIndices,
-      this.leafSpawnTimes,
-      this.leafFadeOutTimes,
-    ]) {
-      attribute.clearUpdateRanges();
-      attribute.addUpdateRange(0, slot);
-      attribute.needsUpdate = true;
-    }
+    return slot;
   }
 
   private updateShake(now: number): void {
@@ -326,6 +351,7 @@ export default class TreeCrowns {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    castShadowFromFront(mesh, this.geometry, () => this.shadowSlots);
     return mesh;
   }
 
@@ -376,6 +402,19 @@ export default class TreeCrowns {
       start += list?.length ?? 0;
     }
     return starts;
+  }
+
+  private static positions(
+    rows: Float32Array,
+    fieldCount: number,
+  ): Float32Array {
+    const count = rows.length / fieldCount;
+    const positions = new Float32Array(count * 2);
+    for (let crown = 0; crown < count; crown++) {
+      positions[crown * 2] = rows[crown * fieldCount + CROWN_FIELD.x] ?? 0;
+      positions[crown * 2 + 1] = rows[crown * fieldCount + CROWN_FIELD.z] ?? 0;
+    }
+    return positions;
   }
 
   private static parents(rows: Float32Array, fieldCount: number): LeafParents {

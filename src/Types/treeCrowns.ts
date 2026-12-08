@@ -19,6 +19,8 @@ export interface TreeCrownsConfig {
   readonly windMult: number;
   readonly levelShare: readonly [number, number, number];
   readonly repackGap: number;
+  readonly shadowRadius: number;
+  readonly shadowStep: number;
   readonly dropAfter: number;
   readonly shake: {
     readonly radius: number;

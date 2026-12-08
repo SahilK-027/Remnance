@@ -326,7 +326,7 @@ export default class Trees {
     for (const levels of this.batches) {
       for (const batch of levels) batch.flush();
     }
-    this.crowns.update();
+    this.crowns.update(position);
     this.warm = true;
   }
 

@@ -193,9 +193,11 @@ export default class SpringPads {
         this.animate(pad, delta);
       this.writeInstances(pad, drawn++);
     }
-    for (const mesh of [...this.plates, ...this.coils]) {
-      mesh.count = drawn;
-      mesh.instanceMatrix.needsUpdate = true;
+    for (const meshes of [this.plates, this.coils]) {
+      for (const mesh of meshes) {
+        mesh.count = drawn;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
     }
     this.glyphOpacity.needsUpdate = true;
     this.fx.update(delta);

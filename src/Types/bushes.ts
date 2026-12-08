@@ -13,6 +13,8 @@ export interface BushesConfig {
   readonly unloadMargin: number;
   readonly minMove: number;
   readonly gridCellSize: number;
+  readonly shadowRadius: number;
+  readonly shadowStep: number;
   readonly colors: BushColorsConfig;
   readonly colorVariation: number;
   readonly variationTiling: number;

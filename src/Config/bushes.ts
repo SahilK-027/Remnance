@@ -6,6 +6,8 @@ export const BUSHES = {
   unloadMargin: 20, // m, unloads past sqrt(activeRadius² + unloadMargin²)
   minMove: 0.5, // m Inyo moves before the next streaming pass
   gridCellSize: 40, // m
+  shadowRadius: 20, // m, bushes farther from Inyo never reach the 14 m shadow box (12 m ground reach at 45°, plus the 4 m step), so the shadow pass skips them
+  shadowStep: 4, // m Inyo moves before the shadow-casting bushes are picked again
   colors: {
     shadow: 0x011c01,
     mid: 0x254207,

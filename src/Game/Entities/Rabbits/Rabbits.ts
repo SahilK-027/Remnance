@@ -46,6 +46,7 @@ export default class Rabbits
   private static readonly RESPAWN_GRAZE = { min: 1, range: 6 }; // s
 
   private readonly heightField: HeightField;
+  private readonly rayCentre: THREE.Vector3; // reused by raycast
   private readonly behaviour: RabbitBehaviour;
   private readonly rig: AnimalRig;
   private readonly bodyCentre: THREE.Vector3; // m in holder space, hit sphere and arrow anchor
@@ -72,6 +73,7 @@ export default class Rabbits
 
   public constructor(setup: RabbitsSetup) {
     this.heightField = setup.heightField;
+    this.rayCentre = new THREE.Vector3();
     this.behaviour = new RabbitBehaviour(
       setup.heightField,
       setup.navGrid,
@@ -280,7 +282,7 @@ export default class Rabbits
     hit: HuntHit,
   ): boolean {
     let found = false;
-    const centre = new THREE.Vector3();
+    const centre = this.rayCentre;
     for (const group of this.groups) {
       if (!group.isActive) continue;
       for (const rabbit of group.members) {

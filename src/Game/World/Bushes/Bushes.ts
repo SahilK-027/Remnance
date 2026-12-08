@@ -9,6 +9,7 @@ import type {
 import type { PlacementSet } from '../../../Types/placement';
 import type { SeasonBushConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
+import { castShadowFromFront } from '../../Utils/shadowFront';
 import ClusterStreaming from '../Placement/ClusterStreaming';
 import BushLeafMaterial from './BushLeafMaterial';
 import { createLeafTexture, LEAVES_PER_ROW } from './leafTexture';
@@ -19,6 +20,10 @@ export default class Bushes {
 
   private readonly centers: Float32Array; // x, z per cluster
   private readonly leafStart: Uint32Array; // first leaf of each cluster, plus one end
+  private readonly bushPositions: Float32Array; // x, z per bush
+  private readonly leavesPerBush: number;
+  private readonly shadowFocus: THREE.Vector2; // where the shadow-casting bushes were last picked
+  private shadowSlots: number; // leading slots that cast shadows
   private readonly streaming: ClusterStreaming;
   private readonly spawnTimes: Float32Array; // s on the grow clock, per cluster
   private readonly leafTexture: THREE.DataTexture;
@@ -42,6 +47,10 @@ export default class Bushes {
       this.centers.length / 2,
       leafCount,
     );
+    this.bushPositions = Bushes.positions(placement);
+    this.leavesPerBush = leafCount / (this.bushPositions.length / 2);
+    this.shadowFocus = new THREE.Vector2(Infinity, Infinity);
+    this.shadowSlots = 0;
     this.streaming = new ClusterStreaming({
       centers: this.centers,
       cellSize: BUSHES.gridCellSize,
@@ -119,7 +128,15 @@ export default class Bushes {
   public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
     this.material.update(focus, delta, wind);
     const { activeRadius } = this.params;
-    if (this.streaming.update(focus.x, focus.z, activeRadius)) this.fillSlots();
+    const streamed = this.streaming.update(focus.x, focus.z, activeRadius);
+    const movedX = focus.x - this.shadowFocus.x;
+    const movedZ = focus.z - this.shadowFocus.y;
+    const movedFar =
+      movedX * movedX + movedZ * movedZ >= BUSHES.shadowStep ** 2;
+    if (streamed || movedFar) {
+      this.shadowFocus.set(focus.x, focus.z);
+      this.fillSlots();
+    }
     this.warm = true;
   }
 
@@ -141,28 +158,57 @@ export default class Bushes {
     mesh.customDepthMaterial = this.material.depthMaterial;
     mesh.castShadow = true;
     mesh.frustumCulled = false;
+    castShadowFromFront(mesh, this.geometry, () => this.shadowSlots);
     return mesh;
   }
 
   private fillSlots(): void {
-    const indices = this.leafIndices.array;
-    const spawnTimes = this.leafSpawnTimes.array;
-    let slot = 0;
-    for (const cluster of this.streaming.loadedClusters) {
-      const spawnTime = this.spawnTimes[cluster] ?? Bushes.LONG_AGO;
-      const end = this.leafStart[cluster + 1] ?? 0;
-      for (let leaf = this.leafStart[cluster] ?? 0; leaf < end; leaf++) {
-        indices[slot] = leaf;
-        spawnTimes[slot] = spawnTime;
-        slot++;
-      }
-    }
+    const nearSlots = this.writeBushes(0, true);
+    this.shadowSlots = nearSlots;
+    const slot = this.writeBushes(nearSlots, false);
     this.geometry.instanceCount = slot;
     for (const attribute of [this.leafIndices, this.leafSpawnTimes]) {
       attribute.clearUpdateRanges();
       attribute.addUpdateRange(0, slot);
       attribute.needsUpdate = true;
     }
+  }
+
+  private writeBushes(firstSlot: number, near: boolean): number {
+    const indices = this.leafIndices.array;
+    const spawnTimes = this.leafSpawnTimes.array;
+    const radiusSquared = BUSHES.shadowRadius * BUSHES.shadowRadius;
+    const perBush = this.leavesPerBush;
+    let slot = firstSlot;
+    for (const cluster of this.streaming.loadedClusters) {
+      const spawnTime = this.spawnTimes[cluster] ?? Bushes.LONG_AGO;
+      const firstBush = (this.leafStart[cluster] ?? 0) / perBush;
+      const endBush = (this.leafStart[cluster + 1] ?? 0) / perBush;
+      for (let bush = firstBush; bush < endBush; bush++) {
+        const dx = (this.bushPositions[bush * 2] ?? 0) - this.shadowFocus.x;
+        const dz = (this.bushPositions[bush * 2 + 1] ?? 0) - this.shadowFocus.y;
+        const isNear = dx * dx + dz * dz < radiusSquared;
+        if (isNear !== near) continue;
+        for (let leaf = bush * perBush; leaf < (bush + 1) * perBush; leaf++) {
+          indices[slot] = leaf;
+          spawnTimes[slot] = spawnTime;
+          slot++;
+        }
+      }
+    }
+    return slot;
+  }
+
+  private static positions(placement: PlacementSet): Float32Array {
+    const rows = placement.types[0] ?? new Float32Array();
+    const { fieldCount } = placement;
+    const bushCount = rows.length / fieldCount;
+    const positions = new Float32Array(bushCount * 2);
+    for (let bush = 0; bush < bushCount; bush++) {
+      positions[bush * 2] = rows[bush * fieldCount + BUSH_FIELD.x] ?? 0;
+      positions[bush * 2 + 1] = rows[bush * fieldCount + BUSH_FIELD.z] ?? 0;
+    }
+    return positions;
   }
 
   private static parents(

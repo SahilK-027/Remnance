@@ -152,6 +152,8 @@ export const TREE_CROWNS = {
   windMult: 2.2, // crown leaves sway this many times a ground bush
   levelShare: [1, 0.6, 0.35], // share of each tree's crowns kept at full, mid and far detail
   repackGap: 0.12, // s between rebuilds of the drawn list while clusters keep changing
+  shadowRadius: 50, // m, crowns farther from Inyo never reach the 14 m shadow box: tallest top 21 m + 4.8 m crown + 12 m ground reach at 45° + 6 m step = 44 m
+  shadowStep: 6, // m Inyo moves before the shadow-casting crowns are picked again
   shake: {
     radius: 3.5, // m around the hit where crown leaves shake
     amount: 0.32, // m, leaf swing at the hit

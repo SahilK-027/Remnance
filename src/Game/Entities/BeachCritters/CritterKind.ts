@@ -37,6 +37,7 @@ export default class CritterKind
   private static readonly ALARM_DASH = 1; // s a turtle startled by a kill keeps fleeing
 
   private readonly heightField: HeightField;
+  private readonly rayCentre: THREE.Vector3; // reused by raycast
   private readonly motion: CritterMotion;
   private readonly root: THREE.Object3D;
   private readonly rig: AnimalRig;
@@ -60,6 +61,7 @@ export default class CritterKind
     this.name = setup.name;
     this.config = setup.config;
     this.heightField = setup.heightField;
+    this.rayCentre = new THREE.Vector3();
     this.motion = motion;
     this.root = setup.root;
     this.snowLift = setup.snowLift;
@@ -241,7 +243,7 @@ export default class CritterKind
     hit: HuntHit,
   ): boolean {
     let found = false;
-    const centre = new THREE.Vector3();
+    const centre = this.rayCentre;
     for (const critter of this.critters) {
       if (!critter.isActive || critter.clock.state > CRITTER_STATE.hide) {
         continue;

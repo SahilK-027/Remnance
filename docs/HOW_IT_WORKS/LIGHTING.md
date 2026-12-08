@@ -16,7 +16,7 @@ The picture only covers a 14 × 14 m box around Inyo (`shadowCameraSize` 7, half
 
 Redrawing the shadow only every second frame would save half the caster pass (about 7 ms with a forest in view), but the light would have to stand still between redraws and Inyo's own shadow would lag one frame behind the pose. Running, landing or blending from run to idle, the shadow on the body visibly steps; it reads as stutter.
 
-So the shadow is redrawn every frame. The saving goes elsewhere: the box is small, so when vegetation lands, casters outside it are skipped instead of drawn into the shadow pass.
+So the shadow is redrawn every frame. The saving goes elsewhere: the box is small, so vegetation outside it is skipped instead of drawn into the shadow pass. Bushes and tree crowns put the leaves near Inyo at the front of their drawn list (bushes within 20 m, crowns within 50 m: the tallest crown top is 21 m up, and at the light's 45° angle its shadow falls that far). Around the shadow draw, `castShadowFromFront` (`Utils/shadowFront.ts`) uses three.js's `onBeforeShadow` and `onAfterShadow` to cut the instance count to that front part and put it back. One mesh, one draw, no copy. The front is picked again after Inyo moves 4 m (bushes) or 6 m (crowns).
 
 ### Soft edge
 
