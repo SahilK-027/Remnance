@@ -10,7 +10,7 @@ import type {
 } from '../../../Types/kiro';
 import type { WolfSenses } from '../../../Types/wolves';
 import type EventEmitter from '../../Core/EventEmitter';
-import type HuntRing from './HuntRing';
+import type HuntMark from './HuntMark';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroHunter {
@@ -18,7 +18,7 @@ export default class KiroHunter {
   private static readonly WALK_AREA = 2; // m round prey that must be walkable
 
   private readonly motion: KiroMotion;
-  private readonly ring: HuntRing;
+  private readonly mark: HuntMark;
   private readonly events: EventEmitter<KiroEvents>;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly prey: readonly (readonly [KiroPreyKind, KiroPreySource])[];
@@ -34,13 +34,13 @@ export default class KiroHunter {
 
   public constructor(
     motion: KiroMotion,
-    ring: HuntRing,
+    mark: HuntMark,
     events: EventEmitter<KiroEvents>,
     camera: THREE.PerspectiveCamera,
     prey: readonly (readonly [KiroPreyKind, KiroPreySource])[],
   ) {
     this.motion = motion;
-    this.ring = ring;
+    this.mark = mark;
     this.events = events;
     this.camera = camera;
     this.prey = prey;
@@ -147,15 +147,15 @@ export default class KiroHunter {
     else if (current?.prey !== chosen.prey) this.marked = chosen;
   }
 
-  public showRing(isBowOut: boolean): void {
+  public showMark(isBowOut: boolean): void {
     const hunt = this.hunt;
     const quarry = hunt?.quarry ?? this.marked;
     const isChasing = !!hunt && !hunt.isCarrying && hunt.doneTime <= 0;
     if (quarry && (isChasing || (!hunt && isBowOut))) {
-      const { prey } = quarry;
-      this.ring.show(prey.x, prey.y, prey.z);
+      const { prey, kind } = quarry;
+      this.mark.show(prey.x, prey.y, prey.z, kind, isChasing);
     } else {
-      this.ring.hide();
+      this.mark.hide();
     }
   }
 

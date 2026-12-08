@@ -1,5 +1,7 @@
+import type { ChestsSave } from './chests';
 import type { ForageSave } from './forage';
 import type { KiroSave } from './kiro';
+import type { LessonsSave } from './lessons';
 import type { LoadoutSave } from './loadout';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RegionsSave } from './regions';
@@ -13,6 +15,7 @@ export interface QualitySave {
 
 export interface SettingsSave extends QualitySave {
   readonly pauseOnBlur: boolean;
+  readonly lessons: boolean; // tutorial lessons shown
 }
 
 export interface TimeSave {
@@ -65,6 +68,8 @@ export interface SaveData {
   readonly loadout: LoadoutSave | null; // null until the first write
   readonly regions: RegionsSave | null; // null until the first write
   readonly player: PlayerSave | null; // null until the first write
+  readonly chests: ChestsSave;
+  readonly lessons: LessonsSave;
 }
 
 export type SaveSection = keyof SaveData;

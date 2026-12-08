@@ -1,6 +1,10 @@
+import { CHESTS } from '../../Config/chests';
+import { LESSONS } from '../../Config/lessons';
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
+import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
 import type { KiroSave } from '../../Types/kiro';
+import type { LessonId, LessonsSave } from '../../Types/lessons';
 import type { LoadoutSave } from '../../Types/loadout';
 import type { RegionsSave } from '../../Types/regions';
 import type {
@@ -104,12 +108,38 @@ export default class Save {
       loadout: Save.validLoadout(data.loadout) ? data.loadout : null,
       regions: Save.validRegions(data.regions) ? data.regions : null,
       player: Save.validPlayer(data.player) ? data.player : null,
+      chests: Save.validChests(data.chests),
+      lessons: Save.validLessons(data.lessons),
       pets: {
         isTorchOn:
           typeof data.pets?.isTorchOn === 'boolean'
             ? data.pets.isTorchOn
             : SAVE_DEFAULTS.pets.isTorchOn,
       },
+    };
+  }
+
+  private static validChests(chests: ChestsSave | undefined): ChestsSave {
+    const ids = CHESTS.spots.map((spot) => spot.id);
+    const opened: readonly unknown[] = Array.isArray(chests?.opened)
+      ? chests.opened
+      : [];
+    return {
+      opened: opened.filter(
+        (id): id is string => typeof id === 'string' && ids.includes(id),
+      ),
+    };
+  }
+
+  private static validLessons(lessons: LessonsSave | undefined): LessonsSave {
+    const ids: readonly string[] = Object.keys(LESSONS.lessons);
+    const seen: readonly unknown[] = Array.isArray(lessons?.seen)
+      ? lessons.seen
+      : [];
+    return {
+      seen: seen.filter(
+        (id): id is LessonId => typeof id === 'string' && ids.includes(id),
+      ),
     };
   }
 
@@ -162,6 +192,8 @@ export default class Save {
       !!loadout &&
       Array.isArray(loadout.companions) &&
       Array.isArray(loadout.arrows) &&
+      (loadout.gear === undefined || Array.isArray(loadout.gear)) &&
+      (loadout.outfits === undefined || Array.isArray(loadout.outfits)) &&
       (loadout.lockDay === null || Number.isInteger(loadout.lockDay))
     );
   }

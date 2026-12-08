@@ -106,7 +106,12 @@ export interface KiroConfig {
     readonly carryRun: number; // m from her, further he runs with it
     readonly carryHeight: number; // times his height, where the body hangs
     readonly after: number; // s he stands over it looking up at her
-    readonly ringSize: number; // times the screen height
+    readonly mark: {
+      readonly markSize: number; // times the screen height
+      readonly markLift: Readonly<Record<KiroPreyKind, number>>; // m from the prey's feet to the mark's foot
+      readonly bob: { readonly height: number; readonly speed: number }; // m, cycles per s
+      readonly pulse: { readonly size: number; readonly speed: number }; // extra scale while chasing, cycles per s
+    };
   };
   readonly errands: {
     readonly every: TimeRange; // s standing before the next
@@ -229,7 +234,8 @@ export interface KiroSetup {
   readonly target: WolfTarget;
   readonly band: GLTF;
   readonly bandTexture: THREE.Texture;
-  readonly ringTexture: THREE.Texture;
+  readonly markSeenTexture: THREE.Texture;
+  readonly markChaseTexture: THREE.Texture;
   readonly camera: THREE.PerspectiveCamera;
   readonly prey: readonly (readonly [KiroPreyKind, KiroPreySource])[]; // rabbits first, the nearest-prey fallback skips pronghorn
   readonly isBowOut: () => boolean;

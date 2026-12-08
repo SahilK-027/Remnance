@@ -1,5 +1,6 @@
 import './shrinePrompt.scss';
 import { KEY_BINDINGS } from '../../../Config/input';
+import { keyLabel } from '../../Utils/keyLabel';
 import { elementFromTemplate } from '../../Utils/template';
 import template from './shrinePrompt.html?raw';
 
@@ -16,7 +17,7 @@ export default class ShrinePrompt {
     this.label = label;
     const key = this.element.querySelector<HTMLElement>('.shrine-prompt-key');
     if (!key) throw new Error('ShrinePrompt template has no key');
-    key.textContent = KEY_BINDINGS.interact[0].replace(/^Key/, '');
+    key.textContent = keyLabel(KEY_BINDINGS.interact[0]);
     document.body.appendChild(this.element);
   }
 

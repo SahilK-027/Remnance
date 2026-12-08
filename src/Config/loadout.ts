@@ -5,5 +5,6 @@ export const LOADOUT: LoadoutConfig = {
   birds: ['mavi', 'reva'],
   startCompanions: [],
   startArrows: ['basic'],
+  startGear: [],
   testingUnlocked: true,
 };

@@ -1,37 +1,66 @@
-$text: rgba(255, 255, 255, 0.95);
-$panel: rgba(10, 14, 20, 0.55);
-$shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+$text: #efe7d6;
+$gold: #f4dca0;
+$brass-dim: rgba(216, 189, 138, 0.45);
+$glass: rgb(20, 22, 28);
+$ease: cubic-bezier(0.2, 0.9, 0.3, 1);
 
 .shrine-prompt {
   position: fixed;
   left: 50%;
-  bottom: 22%;
+  bottom: 24%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 14px 6px 6px;
-  border-radius: 6px;
-  background: $panel;
+  gap: 0.55em;
+  padding: 0.28em 2.4em 0.28em 0.3em;
+  background: linear-gradient(
+    90deg,
+    rgba($glass, 0.72),
+    rgba($glass, 0.5) 60%,
+    rgba($glass, 0)
+  );
   color: $text;
-  font-size: 15px;
-  text-shadow: $shadow;
-  transform: translateX(-50%);
+  font-size: 1.9vh;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  transform: translate(-50%, 0.6em);
   pointer-events: none;
   z-index: 90;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition:
+    opacity 0.25s,
+    transform 0.3s $ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 2.2em;
+    right: 1.4em;
+    bottom: 0;
+    height: 0.08em;
+    background: linear-gradient(90deg, $gold, transparent);
+    opacity: 0.7;
+  }
 
   &.visible {
     opacity: 1;
+    transform: translate(-50%, 0);
   }
 }
 
 .shrine-prompt-key {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid $text;
-  border-radius: 4px;
-  font-weight: 600;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding: 0 0.45em;
+  border: 0.08em solid $brass-dim;
+  border-radius: 0.36em;
+  background: linear-gradient(#2e323e, #1a1d26);
+  box-shadow:
+    0 0.18em 0 #0a0b10,
+    inset 0 0.08em 0 rgba(255, 236, 190, 0.22);
+  color: $gold;
+  font-size: 0.82em;
+  line-height: 1;
+  text-shadow: none;
 }

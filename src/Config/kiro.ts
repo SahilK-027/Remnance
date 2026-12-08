@@ -75,7 +75,12 @@ export const KIRO = {
     carryRun: 14,
     carryHeight: 0.62,
     after: 1.6,
-    ringSize: 0.075,
+    mark: {
+      markSize: 0.045,
+      markLift: { rabbit: 0.55, crab: 0.4, turtle: 0.6, pronghorn: 1.7 },
+      bob: { height: 0.08, speed: 0.7 },
+      pulse: { size: 0.12, speed: 1.25 },
+    },
   },
   errands: {
     every: { min: 5, range: 5 },

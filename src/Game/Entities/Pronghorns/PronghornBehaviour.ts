@@ -30,7 +30,7 @@ export default class PronghornBehaviour {
   private static readonly MIN_PIVOT_SHARE = 0.6; // of the turn clip a short standing turn still takes
   private static readonly SLOPE_STEP = 1; // m each side of a slope sample
   private static readonly SPOT_TRIES = 6;
-  private static readonly FLEE_CHECKS = [0.25, 0.5, 0.75, 1]; // shares of the way tested for open ground
+  private static readonly PATH_CHECKS = [0.25, 0.5, 0.75, 1]; // shares of the way tested for open ground
   private static readonly FLEE_JITTER = 0.2; // rad
   private static readonly FLEE_LEASH_WEIGHT = 0.01; // score lost per m past the leash
   private static readonly FLEE_CLIMB_WEIGHT = 0.05; // score lost per m the flee point sits above the herd
@@ -444,8 +444,14 @@ export default class PronghornBehaviour {
     const distance = Math.hypot(toX, toZ);
     if (distance < 0.01) return;
     const step = Math.min(distance, PRONGHORNS.drift.speed * delta);
-    herd.x += (toX / distance) * step;
-    herd.z += (toZ / distance) * step;
+    const nextX = herd.x + (toX / distance) * step;
+    const nextZ = herd.z + (toZ / distance) * step;
+    if (!this.passable(nextX, nextZ, herd.region)) {
+      herd.driftTimer = 0;
+      return;
+    }
+    herd.x = nextX;
+    herd.z = nextZ;
   }
 
   private updateRest(
@@ -590,16 +596,9 @@ export default class PronghornBehaviour {
           (Math.random() - 0.5) * PronghornBehaviour.FLEE_JITTER;
         const dirX = Math.sin(awayYaw + offset);
         const dirZ = Math.cos(awayYaw + offset);
-        const open = PronghornBehaviour.FLEE_CHECKS.every((check) =>
-          this.passable(
-            centreX + dirX * distance * check,
-            centreZ + dirZ * distance * check,
-            herd.region,
-          ),
-        );
-        if (!open) continue;
         const x = centreX + dirX * distance;
         const z = centreZ + dirZ * distance;
+        if (!this.isPathOpen(centreX, centreZ, x, z, herd.region)) continue;
         if (!this.walkable(x, z, herd.region)) continue;
         const along = THREE.MathUtils.clamp(
           (threatX - centreX) * dirX + (threatZ - centreZ) * dirZ,
@@ -665,19 +664,44 @@ export default class PronghornBehaviour {
       const distance = Math.sqrt(Math.random()) * radius;
       const x = aroundX + Math.cos(angle) * distance;
       const z = aroundZ + Math.sin(angle) * distance;
-      if (this.walkable(x, z, herd.region)) return [x, z];
+      if (
+        this.walkable(x, z, herd.region) &&
+        this.isPathOpen(herd.x, herd.z, x, z, herd.region)
+      )
+        return [x, z];
     }
     return null;
   }
 
+  private isPathOpen(
+    fromX: number,
+    fromZ: number,
+    toX: number,
+    toZ: number,
+    region: number,
+  ): boolean {
+    return PronghornBehaviour.PATH_CHECKS.every((share) =>
+      this.passable(
+        fromX + (toX - fromX) * share,
+        fromZ + (toZ - fromZ) * share,
+        region,
+      ),
+    );
+  }
+
   private place(animal: Pronghorn): [number, number] {
-    const { mother } = animal;
-    const anchor =
-      mother && PronghornBehaviour.isAlive(mother) ? mother : animal.herd;
+    const anchor = PronghornBehaviour.anchor(animal);
     return [
       anchor.x + Math.sin(animal.slotAngle) * animal.slotDistance,
       anchor.z + Math.cos(animal.slotAngle) * animal.slotDistance,
     ];
+  }
+
+  private settleHere(animal: Pronghorn): void {
+    const anchor = PronghornBehaviour.anchor(animal);
+    animal.slotAngle = Math.atan2(animal.x - anchor.x, animal.z - anchor.z);
+    animal.slotDistance = Math.hypot(animal.x - anchor.x, animal.z - anchor.z);
+    animal.slotTimer = rollRange(PRONGHORNS.slotTime);
   }
 
   private distanceToPlace(animal: Pronghorn): number {
@@ -770,7 +794,7 @@ export default class PronghornBehaviour {
           PronghornBehaviour.BLOCKED_REPICK,
         );
         if (animal.clock.state === PRONGHORN_STATE.walk) {
-          PronghornBehaviour.pickSlot(animal);
+          this.settleHere(animal);
           this.startGrazing(animal);
         }
       } else {
@@ -860,6 +884,11 @@ export default class PronghornBehaviour {
     animal.slotAngle = Math.random() * PronghornBehaviour.FULL_TURN;
     animal.slotDistance = rollRange(spacing);
     animal.slotTimer = rollRange(PRONGHORNS.slotTime);
+  }
+
+  private static anchor(animal: Pronghorn): { x: number; z: number } {
+    const { mother } = animal;
+    return mother && PronghornBehaviour.isAlive(mother) ? mother : animal.herd;
   }
 
   private static isAlive(animal: Pronghorn): boolean {

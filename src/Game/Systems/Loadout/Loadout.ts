@@ -4,8 +4,10 @@ import type { ArrowKind } from '../../../Types/archery';
 import type {
   CompanionChoice,
   CompanionId,
+  GearId,
   LoadoutEvents,
   LoadoutSave,
+  OutfitId,
 } from '../../../Types/loadout';
 import EventEmitter from '../../Core/EventEmitter';
 
@@ -15,6 +17,8 @@ export default class Loadout {
   private lockDay: number | null;
 
   public readonly arrows: Set<ArrowKind>;
+  public readonly gear: Set<GearId>;
+  public readonly outfits: Set<OutfitId>;
   public readonly events: EventEmitter<LoadoutEvents>;
   public companion: CompanionId | null;
 
@@ -32,6 +36,8 @@ export default class Loadout {
       ...(save?.arrows ?? LOADOUT.startArrows),
       ...(LOADOUT.testingUnlocked ? ARCHERY.kinds : []),
     ]);
+    this.gear = new Set(save?.gear ?? LOADOUT.startGear);
+    this.outfits = new Set(save?.outfits ?? []);
     const saved = save?.companion ?? null;
     this.companion =
       saved && this.companions.has(saved) ? saved : this.firstEarned();
@@ -54,6 +60,8 @@ export default class Loadout {
       lockDay: this.lockDay,
       companions: [...this.companions],
       arrows: [...this.arrows],
+      gear: [...this.gear],
+      outfits: [...this.outfits],
     };
   }
 
@@ -77,6 +85,24 @@ export default class Loadout {
   public earnArrow(kind: ArrowKind): boolean {
     if (this.arrows.has(kind)) return false;
     this.arrows.add(kind);
+    this.events.emit('changed');
+    return true;
+  }
+
+  public earnGear(id: GearId): boolean {
+    if (this.gear.has(id)) return false;
+    this.gear.add(id);
+    this.events.emit('changed');
+    return true;
+  }
+
+  public loseGear(id: GearId): void {
+    if (this.gear.delete(id)) this.events.emit('changed');
+  }
+
+  public earnOutfit(id: OutfitId): boolean {
+    if (this.outfits.has(id)) return false;
+    this.outfits.add(id);
     this.events.emit('changed');
     return true;
   }

@@ -1,0 +1,212 @@
+import { KEY_BINDINGS } from '../../../Config/input';
+import { LESSONS } from '../../../Config/lessons';
+import type {
+  Lesson,
+  LessonGate,
+  LessonId,
+  LessonKey,
+  LessonSignal,
+  LessonStep,
+  LessonsEvents,
+  LessonsSave,
+  LessonView,
+} from '../../../Types/lessons';
+import EventEmitter from '../../Core/EventEmitter';
+import { keyLabel } from '../../Utils/keyLabel';
+
+interface Offer {
+  readonly id: LessonId;
+  wait: number; // s spent waiting for a calm moment, negative while still delayed
+}
+
+interface Showing {
+  readonly id: LessonId;
+  step: number;
+  time: number; // s on screen
+  okTime: number; // s since the current step finished, -1 while open
+}
+
+export default class Lessons {
+  private static readonly MOUSE_LABEL = 'Mouse';
+
+  private readonly seen: Set<LessonId>;
+  private readonly offers: Offer[];
+  private showing: Showing | null;
+  private isShown: boolean; // the tab is up, false while a fight or card hides it
+  private gapTime: number; // s since the last lesson ended
+
+  public readonly events: EventEmitter<LessonsEvents>;
+  public isEnabled: boolean;
+
+  public constructor(save: LessonsSave | undefined, isEnabled: boolean) {
+    this.seen = new Set(save?.seen ?? []);
+    this.offers = [];
+    this.showing = null;
+    this.isShown = false;
+    this.gapTime = LESSONS.gap;
+    this.events = new EventEmitter();
+    this.isEnabled = isEnabled;
+  }
+
+  public get saveState(): LessonsSave {
+    return { seen: [...this.seen] };
+  }
+
+  public get activeId(): LessonId | null {
+    return this.showing?.id ?? null;
+  }
+
+  public hasSeen(id: LessonId): boolean {
+    return this.seen.has(id);
+  }
+
+  public offer(id: LessonId, delay = 0): void {
+    if (!this.isEnabled || this.seen.has(id)) return;
+    this.seen.add(id);
+    this.offers.push({ id, wait: -delay });
+  }
+
+  public show(id: LessonId): void {
+    this.end();
+    this.begin(id);
+  }
+
+  public reset(): void {
+    this.end();
+    this.seen.clear();
+    this.offers.length = 0;
+  }
+
+  public signal(signal: LessonSignal): void {
+    const showing = this.showing;
+    if (!showing || !this.isShown || showing.okTime >= 0) return;
+    const step = LESSONS.lessons[showing.id].steps[showing.step];
+    if (step?.doneOn !== signal) return;
+    showing.okTime = 0;
+    this.emitView();
+  }
+
+  public skip(): boolean {
+    if (!this.showing || !this.isShown) return false;
+    this.end();
+    return true;
+  }
+
+  public update(delta: number, gate: LessonGate): void {
+    if (!this.isEnabled) {
+      this.end();
+      this.offers.length = 0;
+      return;
+    }
+    this.ageOffers(delta, gate.isCalm);
+    const showing = this.showing;
+    if (!showing) {
+      this.gapTime += delta;
+      if (this.gapTime >= LESSONS.gap && gate.isCalm) this.startNext(gate);
+      return;
+    }
+    if (!gate.isCalm) {
+      this.hide();
+      return;
+    }
+    if (!this.isShown) {
+      this.isShown = true;
+      this.emitView();
+    }
+    this.advance(showing, delta);
+  }
+
+  public destroy(): void {
+    this.events.destroy();
+  }
+
+  private ageOffers(delta: number, isCalm: boolean): void {
+    for (const offer of this.offers) {
+      if (offer.wait < 0 || !isCalm) offer.wait += delta;
+    }
+    const kept = this.offers.filter((offer) => offer.wait < LESSONS.waitLimit);
+    this.offers.splice(0, this.offers.length, ...kept);
+  }
+
+  private startNext(gate: LessonGate): void {
+    const index = this.offers.findIndex(
+      (offer) =>
+        offer.wait >= 0 &&
+        (gate.isGrounded || LESSONS.lessons[offer.id].isLive),
+    );
+    const offer = this.offers[index];
+    if (!offer) return;
+    this.offers.splice(index, 1);
+    this.begin(offer.id);
+  }
+
+  private advance(showing: Showing, delta: number): void {
+    const lesson = LESSONS.lessons[showing.id];
+    showing.time += delta;
+    if (showing.okTime >= 0) {
+      showing.okTime += delta;
+      if (showing.okTime < LESSONS.okTime) return;
+      showing.step += 1;
+      showing.okTime = -1;
+      if (showing.step >= lesson.steps.length) {
+        this.end();
+        return;
+      }
+      this.emitView();
+      return;
+    }
+    if (showing.time >= lesson.life) this.end();
+  }
+
+  private begin(id: LessonId): void {
+    this.seen.add(id);
+    this.showing = { id, step: 0, time: 0, okTime: -1 };
+    this.isShown = true;
+    this.emitView();
+  }
+
+  private hide(): void {
+    if (!this.isShown) return;
+    this.isShown = false;
+    this.events.emit('changed', null);
+  }
+
+  private end(): void {
+    if (!this.showing) return;
+    this.showing = null;
+    this.isShown = false;
+    this.gapTime = 0;
+    this.events.emit('changed', null);
+  }
+
+  private emitView(): void {
+    const showing = this.showing;
+    if (!showing) return;
+    const lesson = LESSONS.lessons[showing.id];
+    const step = lesson.steps[showing.step];
+    if (step) this.events.emit('changed', Lessons.view(showing, lesson, step));
+  }
+
+  private static view(
+    showing: Showing,
+    lesson: Lesson,
+    step: LessonStep,
+  ): LessonView {
+    const isOk = showing.okTime >= 0;
+    return {
+      id: showing.id,
+      title: lesson.title,
+      icon: lesson.icon,
+      stepCount: lesson.steps.length,
+      doneCount: showing.step + (isOk ? 1 : 0),
+      text: step.text,
+      keys: step.keys.map((key) => Lessons.label(key)),
+      isOk,
+    };
+  }
+
+  private static label(key: LessonKey): string {
+    if (key === 'mouse') return Lessons.MOUSE_LABEL;
+    return keyLabel(KEY_BINDINGS[key][0]);
+  }
+}

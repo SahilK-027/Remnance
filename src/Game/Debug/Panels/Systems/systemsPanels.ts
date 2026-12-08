@@ -2,6 +2,7 @@ import type { FolderApi } from 'tweakpane';
 import type { PlayerDebugTargets } from '../../../../Types/debug';
 import { addArcheryPanel } from './archeryPanel';
 import { addBoatPanel } from './boatPanel';
+import { addDiscoveryPanel } from './discoveryPanel';
 import { addGliderPanel } from './gliderPanel';
 import { addLoadoutPanel } from './loadoutPanel';
 import { addRegionBordersPanel } from './regionBordersPanel';
@@ -21,6 +22,9 @@ export function addSystemsPanels(
     regionUnlock,
     borders,
     shrineHall,
+    chests,
+    lessons,
+    showCard,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
@@ -33,4 +37,5 @@ export function addSystemsPanels(
   addRegionUnlockPanel(folder, regionUnlock);
   addRegionBordersPanel(folder, borders);
   addShrineTrialPanel(folder, shrineHall);
+  addDiscoveryPanel(folder, { player, loadout, chests, lessons, showCard });
 }

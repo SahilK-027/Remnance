@@ -1,0 +1,179 @@
+$gold: rgb(244, 220, 160);
+$brass: #f4dca0;
+$glass: rgb(20, 22, 28);
+$ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+.item-get {
+  position: fixed;
+  left: 50%;
+  top: 14%;
+  width: 83vh;
+  height: 28.5vh;
+  margin-left: -41.5vh;
+  background: rgba($glass, 0.78);
+  color: #f2efe6;
+  font-size: 1.8vh;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  z-index: 95;
+  display: none;
+
+  &.visible {
+    display: block;
+    animation: item-get-open 0.5s $ease;
+  }
+
+  &.closing {
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+}
+
+.item-get-rays {
+  position: absolute;
+  left: 2.6vh;
+  top: 2.2vh;
+  width: 24vh;
+  height: 24vh;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    rgba($gold, 0.85) 0 3deg,
+    transparent 3deg 9deg
+  );
+  mask: radial-gradient(
+    circle,
+    #000 18%,
+    rgba(0, 0, 0, 0.6) 45%,
+    transparent 70%
+  );
+  animation: item-get-spin 30s linear infinite;
+}
+
+.item-get-art {
+  position: absolute;
+  left: 6.3vh;
+  top: 5.9vh;
+  width: 16.7vh;
+  height: 16.7vh;
+  object-fit: contain;
+  filter: drop-shadow(0 0.5vh 1vh rgba(0, 0, 0, 0.6));
+  animation:
+    item-get-pop 0.55s $ease 0.12s both,
+    item-get-bob 2.6s ease-in-out 0.7s infinite;
+}
+
+.item-get-text {
+  position: absolute;
+  left: 30vh;
+  top: 3.1vh;
+  right: 6vh;
+  animation: item-get-rise 0.45s $ease 0.18s both;
+
+  p {
+    margin: 0;
+    font-size: 2.3vh;
+    line-height: 1.35;
+  }
+}
+
+.item-get-kicker {
+  display: block;
+  margin-bottom: 0.4vh;
+  font-size: 1.4vh;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: $gold;
+}
+
+.item-get-name {
+  margin: 0;
+  font-size: 4.1vh;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.item-get-tags {
+  display: flex;
+  align-items: center;
+  gap: 1.3vh;
+  margin: 0.9vh 0 1.1vh;
+}
+
+.item-get-new {
+  padding: 0.15vh 0.9vh;
+  border-radius: 0.4vh;
+  background: $brass;
+  color: #1b1a17;
+  font-size: 1.3vh;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-shadow: none;
+}
+
+.item-get-stat {
+  padding: 0.3vh 1vh;
+  border: 0.15vh solid rgba(155, 225, 93, 0.6);
+  color: #c9f0a4;
+  font-size: 1.7vh;
+  font-weight: 700;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.item-get-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.3vh;
+  transform-origin: left;
+  transform: scaleX(var(--left, 1));
+  background: linear-gradient(
+    90deg,
+    rgba($gold, 0),
+    rgba($gold, 0.9) 20%,
+    rgba($gold, 0.9) 80%,
+    rgba($gold, 0)
+  );
+}
+
+@keyframes item-get-open {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes item-get-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-8deg);
+  }
+}
+
+@keyframes item-get-bob {
+  50% {
+    transform: translateY(-0.6vh);
+  }
+}
+
+@keyframes item-get-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1vh);
+  }
+}
+
+@keyframes item-get-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

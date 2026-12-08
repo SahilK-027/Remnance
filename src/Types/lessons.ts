@@ -1,0 +1,71 @@
+import type { Action } from './input';
+
+export type LessonId =
+  | 'firstSteps'
+  | 'bow'
+  | 'arrows'
+  | 'glide'
+  | 'tame'
+  | 'kiro';
+
+export type LessonSignal =
+  | 'moved'
+  | 'jumped'
+  | 'sprinted'
+  | 'bowDrawn'
+  | 'shot'
+  | 'glided'
+  | 'kiroSent'
+  | 'arrowSwitched'
+  | 'wolfDecided';
+
+export type LessonIcon = 'walk' | 'bow' | 'arrows' | 'glide' | 'paw';
+
+export type LessonKey = Action | 'mouse';
+
+export interface LessonStep {
+  readonly text: string;
+  readonly keys: readonly LessonKey[];
+  readonly doneOn: LessonSignal;
+}
+
+export interface Lesson {
+  readonly title: string;
+  readonly icon: LessonIcon;
+  readonly steps: readonly LessonStep[];
+  readonly life: number; // s on screen before it ends unfinished
+  readonly isLive: boolean; // may show off the ground (mid-glide)
+}
+
+export interface LessonsConfig {
+  readonly lessons: Readonly<Record<LessonId, Lesson>>;
+  readonly okTime: number; // s a finished step shows gold before the next
+  readonly gap: number; // s between one lesson ending and the next showing
+  readonly waitLimit: number; // s an offered lesson waits for a calm moment before it is dropped
+  readonly firstStepsDelay: number; // s after a fresh start before the first lesson
+  readonly tameDistance: number; // m from the downed wolf the taming lesson is offered
+}
+
+export interface LessonView {
+  readonly id: LessonId;
+  readonly title: string;
+  readonly icon: LessonIcon;
+  readonly stepCount: number;
+  readonly doneCount: number;
+  readonly text: string;
+  readonly keys: readonly string[]; // labels, `W`, `Space`, `Mouse`
+  readonly isOk: boolean; // the step just finished, shown gold
+}
+
+export interface LessonGate {
+  readonly isCalm: boolean; // no fight, menu, card, travel or shrine
+  readonly isGrounded: boolean;
+}
+
+export interface LessonsSave {
+  readonly seen: readonly LessonId[];
+}
+
+export interface LessonsEvents {
+  changed: LessonView | null;
+}

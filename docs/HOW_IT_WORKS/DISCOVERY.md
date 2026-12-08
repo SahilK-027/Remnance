@@ -1,0 +1,58 @@
+# Discovery
+
+How the game teaches controls and hands out gear: six short lessons, reward chests, and the Kiro hunt mark.
+
+## Files
+
+| File                                     | What it does                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `Systems/Lessons/Lessons.ts`             | Lesson queue, step progress, skip, saved seen list                |
+| `UI/LessonTab/`                          | Lesson tab: medallion disc, rim progress, step diamonds, one line |
+| `World/Chests/Chests.ts`                 | Chest spots, lid clip, colliders, open state, glow timing         |
+| `World/Chests/ChestGlow.ts`              | Additive light shafts and core over an opening chest              |
+| `UI/ItemGet/`                            | Reward card in the upper third of the screen                      |
+| `Entities/Kiro/HuntMark.ts`              | Paw-over-chevron above prey Kiro marks (KIRO.md)                  |
+| `Config/lessons.ts`, `Config/chests.ts`  | Lesson text and keys, chest spots, rewards, cards, glow           |
+| `Debug/Panels/Systems/discoveryPanel.ts` | Debug controls                                                    |
+
+## Lessons
+
+Six lessons, each shown at most once per save. Only actions with no on-screen prompt and a key nobody would guess get one; pickups, chests and shrines teach themselves through the E prompt.
+
+| Lesson       | Offered                                                             | Steps                      |
+| ------------ | ------------------------------------------------------------------- | -------------------------- |
+| `firstSteps` | 1.5 s into a fresh game (no player save)                            | Move, Jump, Sprint         |
+| `bow`        | When the bow reward card closes                                     | Draw, Release to shoot     |
+| `arrows`     | Bow drawn with a second arrow kind owned                            | Switch arrows (`V`)        |
+| `glide`      | When the paraglider reward card closes                              | Glide                      |
+| `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`) or finish (`F`) |
+| `kiro`       | First time the hunt mark shows with Kiro tamed                      | Send Kiro (`R`)            |
+
+`offer(id, delay)` marks the lesson seen and queues it. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on the ground (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
+
+Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no reward card up, no chest lid opening. If the moment stops being calm while a lesson shows, the tab hides and comes back when calm again; its timer pauses.
+
+Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`skip` action). The saved setting `settings.lessons` turns all lessons off.
+
+## Chests
+
+Six chests in `CHESTS.spots`. Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. Testing unlocks do not give gear; use the debug Gear toggles.
+
+Pressing interact within `reach` m of a closed chest (outside shrine halls) opens it:
+
+1. Lid clip `Open` plays once and clamps. Inyo is control-locked for `lockTime` s, only if nothing else had locked her.
+2. Glow shafts rise between `glow.rise.start` and `glow.rise.end` s.
+3. At `cardDelay` s the `opened` event applies the reward (gear and outfit into the loadout; food is recorded in the opened list only, until the inventory exists) and the reward card shows.
+4. The card holds 3.6 s, or closes on interact after 0.8 s. Closing it fades the glow over `glow.fade` s and offers the matching lesson.
+
+Opened chest ids save in `chests.opened`; opened chests load with the lid open and no glow. The glow mesh is one merged geometry, hidden when its intensity is 0, so shader warm-up compiles it at load.
+
+The outside prompt shows `Open` when a chest is in reach, otherwise the shrine entry text.
+
+## Debug
+
+`?mode=debug` → Systems → Discovery:
+
+- **Lessons**: enabled toggle, showing and seen read-outs, Show each lesson (ignores seen), Skip, Reset seen.
+- **Chests**: opened read-out; per chest Go to (teleports Inyo in front of it), Open now, Preview card; Close all; material dropdown.
+- **Gear**: bow and paraglider toggles.

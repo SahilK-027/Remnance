@@ -11,6 +11,7 @@ export const ASSETS = {
   boatModel: { kind: 'model', path: '/assets/models/boat/boat.glb' },
   oarModel: { kind: 'model', path: '/assets/models/boat/oar.glb' },
   gliderModel: { kind: 'model', path: '/assets/models/glider/glider.glb' },
+  chestModel: { kind: 'model', path: '/assets/models/chest/chest.glb' },
   arrowGlowLightning: {
     kind: 'texture',
     path: '/assets/textures/archery/arrow_glow_lightning.webp',
@@ -298,9 +299,14 @@ export const ASSETS = {
     colorSpace: 'srgb',
     repeat: true,
   },
-  kiroHuntRingTexture: {
+  kiroHuntMarkSeenTexture: {
     kind: 'texture',
-    path: '/assets/textures/wolf/kiro_hunt_ring.webp',
+    path: '/assets/textures/wolf/kiro_hunt_mark_seen.webp',
+    colorSpace: 'srgb',
+  },
+  kiroHuntMarkChaseTexture: {
+    kind: 'texture',
+    path: '/assets/textures/wolf/kiro_hunt_mark_chase.webp',
     colorSpace: 'srgb',
   },
   wolfBrownTexture: {
@@ -687,6 +693,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'boatModel',
   'oarModel',
   'gliderModel',
+  'chestModel',
   'arrowGlowLightning',
   'arrowGlowFire',
   'arrowGlowPoison',
@@ -776,7 +783,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'wolfKiroClips',
   'kiroBandModel',
   'kiroBandTexture',
-  'kiroHuntRingTexture',
+  'kiroHuntMarkSeenTexture',
+  'kiroHuntMarkChaseTexture',
   'wolfBrownTexture',
   'wolfGreyTexture',
   'wolfPlacement',

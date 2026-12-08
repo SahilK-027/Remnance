@@ -6,9 +6,11 @@ import {
   SHRINE_HALL_ASSETS,
   START_ASSETS,
 } from '../Config/assets';
+import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
+import { LESSONS } from '../Config/lessons';
 import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
@@ -21,6 +23,7 @@ import {
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WOLVES } from '../Config/wolves';
+import type { ChestSpot, RewardId } from '../Types/chests';
 import type {
   ShrineArrow,
   ShrineHallLayout,
@@ -67,6 +70,7 @@ import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
+import Lessons from './Systems/Lessons/Lessons';
 import Loadout from './Systems/Loadout/Loadout';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
@@ -74,8 +78,11 @@ import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
+import ItemGet from './UI/ItemGet/ItemGet';
+import LessonTab from './UI/LessonTab/LessonTab';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import { firstGeometry } from './Utils/gltf';
+import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
 import { parsePlacement } from './World/Placement/parsePlacement';
 import MazeTrial from './World/Shrines/Maze/MazeTrial';
@@ -144,6 +151,13 @@ export default class Game {
   private wasDowned: boolean; // Inyo was down last frame, so a wake inside a hall restarts its trial
   private hallColor: number; // the open hall's accent, Inyo burns away in it when she falls into its hazard
   private readonly crosshair: Crosshair;
+  private chests: Chests | null;
+  private readonly lessons: Lessons;
+  private readonly lessonTab: LessonTab;
+  private readonly itemGet: ItemGet;
+  private shrineNearText: string | null; // the outside shrine prompt, shown when no chest is in reach
+  private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
+  private shownReward: RewardId | null; // the reward on the open item card
   private debug: Debug | null;
   private gpuTimer: GpuTimer | null; // debug only
   private gameDestroyed: boolean;
@@ -210,6 +224,20 @@ export default class Game {
     this.hazardRecovery = null;
     this.hallColor = 0;
     this.crosshair = new Crosshair();
+    this.chests = null;
+    this.lessons = new Lessons(
+      this.save.get('lessons'),
+      this.save.get('settings').lessons,
+    );
+    this.lessonTab = new LessonTab();
+    this.itemGet = new ItemGet();
+    this.shrineNearText = null;
+    this.isChestLock = false;
+    this.shownReward = null;
+    this.lessons.events.on('changed', (view) => {
+      this.lessonTab.show(view);
+    });
+    this.itemGet.events.on('closed', this.onCardClosed);
     this.debug = null;
     this.gpuTimer = null;
     this.gameDestroyed = false;
@@ -257,6 +285,10 @@ export default class Game {
     this.postFx.destroy();
     this.blackout.destroy();
     this.shrinePrompt.destroy();
+    this.chests?.destroy();
+    this.lessons.destroy();
+    this.lessonTab.destroy();
+    this.itemGet.destroy();
     this.shrineTravel?.destroy();
     this.hazardRecovery?.destroy();
     this.crosshair.destroy();
@@ -304,6 +336,7 @@ export default class Game {
     if (!this.time.update(timestamp) || this.isWarming) return;
     const delta = this.time.delta;
     if (!this.shrineTravel?.isBusy) this.handleActions();
+    this.updateDiscovery(delta);
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
@@ -356,12 +389,15 @@ export default class Game {
 
   private handleActions(): void {
     this.handleArcheryInput();
+    if (this.input.wasPressed('skip')) this.lessons.skip();
+    if (this.input.wasPressed('interact') && this.itemGet.tryClose()) return;
     if (
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
       !this.tryTrial() &&
       !this.tryClaim() &&
       !(!this.shrineHall && this.world.shrines?.tryEnter()) &&
+      !this.tryOpenChest() &&
       !this.bees?.tryPickUp() &&
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
@@ -375,12 +411,17 @@ export default class Game {
     ) {
       this.boat?.interact();
     }
-    if (this.input.wasPressed('glide') && !this.shrineHall)
+    if (
+      this.input.wasPressed('glide') &&
+      !this.shrineHall &&
+      this.loadout?.gear.has('glider')
+    )
       this.glider?.toggle();
     if (this.input.wasPressed('torch')) this.torches?.toggle();
     if (this.input.wasPressed('finish') && this.player)
       this.kiro?.tryFinish(this.player.position);
     if (this.input.wasPressed('hunt') && this.archery?.isActive) {
+      if (this.kiro?.isMarking) this.lessons.signal('kiroSent');
       this.kiro?.sendHunt();
       this.shio?.tryHunt();
     }
@@ -444,6 +485,111 @@ export default class Game {
       this.bats?.update(delta, this.player.position);
       this.glints?.update(delta, this.player.position);
     }
+    this.chests?.update(delta);
+  }
+
+  private tryOpenChest(): boolean {
+    const { player, chests } = this;
+    if (!player || !chests || this.shrineHall) return false;
+    return chests.tryOpen(player.position);
+  }
+
+  private outsidePrompt(): string | null {
+    const { player, chests } = this;
+    if (player && chests?.canOpen(player.position)) return 'Open';
+    return this.shrineNearText;
+  }
+
+  private updateDiscovery(delta: number): void {
+    this.itemGet.update(delta);
+    const player = this.player;
+    if (!player) return;
+    if (this.isChestLock && !this.chests?.isOpening) {
+      this.isChestLock = false;
+      player.isControlLocked = false;
+    }
+    if (player.isMoving) this.lessons.signal('moved');
+    if (player.isSprinting && player.isMoving) this.lessons.signal('sprinted');
+    if (this.archery?.isActive) this.lessons.signal('bowDrawn');
+    if (this.glider?.isGliding) this.lessons.signal('glided');
+    if (this.kiro?.isMarking && this.kiro.isTamed) this.lessons.offer('kiro');
+    if (this.archery?.isActive && this.archery.unlockedKinds.size > 1)
+      this.lessons.offer('arrows');
+    const downed = this.wolves?.tameable;
+    if (
+      downed &&
+      !this.kiro?.isTamed &&
+      Math.hypot(downed.x - player.position.x, downed.z - player.position.z) <
+        LESSONS.tameDistance
+    )
+      this.lessons.offer('tame');
+    this.lessons.update(delta, {
+      isCalm:
+        !this.shrineHall &&
+        !this.shrineTravel?.isBusy &&
+        (this.wolves?.huntingWolves ?? 0) === 0 &&
+        !this.itemGet.isOpen &&
+        !this.chests?.isOpening,
+      isGrounded: player.isGrounded,
+    });
+  }
+
+  private readonly onChestOpening = (): void => {
+    const player = this.player;
+    if (!player || player.isControlLocked) return;
+    player.isControlLocked = true;
+    this.isChestLock = true;
+  };
+
+  private readonly onChestOpened = (spot: ChestSpot): void => {
+    const reward = CHESTS.rewards[spot.reward];
+    if (reward.kind === 'gear') this.loadout?.earnGear(reward.gear);
+    else if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
+    this.showRewardCard(spot.reward);
+    if (this.chests) this.save.set('chests', this.chests.saveState);
+  };
+
+  private readonly showRewardCard = (id: RewardId): void => {
+    this.shownReward = id;
+    this.itemGet.show(CHESTS.cards[id]);
+  };
+
+  private readonly onCardClosed = (): void => {
+    this.chests?.releaseGlow();
+    const reward = this.shownReward ? CHESTS.rewards[this.shownReward] : null;
+    this.shownReward = null;
+    if (reward?.kind !== 'gear') return;
+    this.lessons.offer(reward.gear === 'bow' ? 'bow' : 'glide');
+  };
+
+  private linkLessons(player: Player, archery: Archery, kiro: Kiro): void {
+    player.events.on('jumped', () => {
+      this.lessons.signal('jumped');
+    });
+    archery.events.on('fired', () => {
+      this.lessons.signal('shot');
+    });
+    kiro.events.on('tamed', () => {
+      this.lessons.signal('wolfDecided');
+    });
+    kiro.events.on('finished', () => {
+      this.lessons.signal('wolfDecided');
+    });
+  }
+
+  private createChests(): Chests {
+    const heightField = this.world.heightField;
+    if (!heightField) throw new Error('Chests need the loaded terrain');
+    const chests = new Chests({
+      scene: this.world.scene,
+      physics: this.physics,
+      heightField,
+      model: this.assets.get('chestModel'),
+      save: this.save.get('chests'),
+    });
+    chests.events.on('opening', this.onChestOpening);
+    chests.events.on('opened', this.onChestOpened);
+    return chests;
   }
 
   private updateOutsideAfterCamera(focus: THREE.Vector3, delta: number): void {
@@ -465,6 +611,8 @@ export default class Game {
       );
       this.world.updateWeather(this.player, this.camera.instance, delta);
     }
+    if (!this.shrineTravel?.isBusy)
+      this.shrinePrompt.show(this.outsidePrompt());
   }
 
   private handleArcheryInput(): void {
@@ -472,10 +620,15 @@ export default class Game {
     if (!archery) return;
     if (
       this.input.wasPressed('archery') &&
+      (archery.isActive || this.loadout?.gear.has('bow')) &&
       !this.boat?.isRiding &&
       !this.glider?.isGliding
     ) {
       archery.toggle();
+    }
+    if (this.input.wasPressed('switchArrow') && archery.isActive) {
+      const before = archery.kind;
+      if (archery.cycleKind() !== before) this.lessons.signal('arrowSwitched');
     }
     archery.setAimHeld(this.input.isHeld('aim'));
     if (this.pointer.wasClicked('left')) archery.release();
@@ -555,6 +708,9 @@ export default class Game {
     if (this.boat) this.save.set('boat', this.boat.snapshot);
     if (this.kiro) this.save.set('kiro', this.kiro.saveState);
     if (this.loadout) this.save.set('loadout', this.loadout.saveState);
+    if (this.chests) this.save.set('chests', this.chests.saveState);
+    this.save.set('lessons', this.lessons.saveState);
+    this.save.set('settings', { lessons: this.lessons.isEnabled });
     if (this.regionUnlock) {
       this.save.set('regions', this.regionUnlock.saveState);
     }
@@ -604,6 +760,7 @@ export default class Game {
     Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
+        const isFreshGame = this.save.get('player') === null;
         this.world.load(this.assets, this.physics);
         this.world.setFoliage(this.quality.foliage);
         this.world.scene.add(this.physics.group);
@@ -661,6 +818,10 @@ export default class Game {
           this.reva,
           this.shio,
         );
+        this.chests = this.createChests();
+        this.linkLessons(this.player, this.archery, this.kiro);
+        if (isFreshGame)
+          this.lessons.offer('firstSteps', LESSONS.firstStepsDelay);
         this.glints = new PickupGlints(this.archery.effects, [
           { source: this.rabbits, radius: PICKUP_GLINT.radius },
           { source: this.koi, radius: PICKUP_GLINT.radius },
@@ -679,6 +840,7 @@ export default class Game {
           ...this.kiro.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
           ...this.bats.bodies,
+          this.chests.group,
         ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
         const borders = this.world.borders;
@@ -706,6 +868,9 @@ export default class Game {
           borders,
           blood: this.blood,
           shrineHall: this.openHall,
+          chests: this.chests,
+          lessons: this.lessons,
+          showCard: this.showRewardCard,
         });
         this.openShrineFromUrl();
         return this.warmUp();
@@ -1423,7 +1588,8 @@ export default class Game {
       target: player,
       band: this.assets.get('kiroBandModel'),
       bandTexture: this.assets.get('kiroBandTexture'),
-      ringTexture: this.assets.get('kiroHuntRingTexture'),
+      markSeenTexture: this.assets.get('kiroHuntMarkSeenTexture'),
+      markChaseTexture: this.assets.get('kiroHuntMarkChaseTexture'),
       camera: this.camera.instance,
       prey: [
         ['rabbit', rabbits],
@@ -1551,9 +1717,8 @@ export default class Game {
     regionUnlock.events.on('unlock', aim);
     regionUnlock.events.on('finish', aim);
     shrines.events.on('nearChanged', ({ region }) => {
-      this.shrinePrompt.show(
-        region === null ? null : `Enter ${shrines.siteName(region)}`,
-      );
+      this.shrineNearText =
+        region === null ? null : `Enter ${shrines.siteName(region)}`;
     });
     shrines.events.on('enter', ({ region }) => {
       const name = Game.HALL_NAMES.find(
@@ -1692,7 +1857,8 @@ export default class Game {
       this.loadout &&
       this.regionUnlock &&
       this.world.borders &&
-      this.blood
+      this.blood &&
+      this.chests
     ) {
       this.debug.addPlayer({
         player: this.player,
@@ -1717,6 +1883,9 @@ export default class Game {
         borders: this.world.borders,
         blood: this.blood,
         shrineHall: this.openHall,
+        chests: this.chests,
+        lessons: this.lessons,
+        showCard: this.showRewardCard,
       });
     }
   }

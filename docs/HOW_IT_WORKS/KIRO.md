@@ -3,6 +3,7 @@
 ## Concepts used
 
 > [!NOTE]
+>
 > - **A wolf record moved by the wild wolves' body**
 > - **One brain split by job: motion, follow, idle, defence, hunt**
 > - **A slot at Inyo's right, a step back, paced along her heading**
@@ -21,10 +22,10 @@
 | `KiroFollow.ts`  | The slot by her, pacing her run, the hold spot while she is off the ground |
 | `KiroIdle.ts`    | Standing by: watching, turning in an arc, errands, look round, howl, lie   |
 | `KiroDefence.ts` | Watching wolves, asking Inyo, the fight and the pin                        |
-| `KiroHunter.ts`  | Marking prey, the chase, the carry back, the hunt ring                     |
+| `KiroHunter.ts`  | Marking prey, the chase, the carry back, the hunt mark                     |
 | `KiroWarp.ts`    | Warp phases and the spark pool                                             |
 | `KiroCross.ts`   | Trotting over a region border on a checked straight strip                  |
-| `HuntRing.ts`    | The screen-sized ring over marked prey                                     |
+| `HuntMark.ts`    | The screen-sized paw-over-chevron above marked prey                        |
 
 Numbers live in `Config/kiro.ts`.
 
@@ -112,7 +113,7 @@ R sends him; R again calls him back. He runs at 10.5 m/s and the prey flees from
 
 He loses the trail (`lostTrail`) when the prey is gone, he is 50 m from her, 14 s pass, or he has no route for 2 s. A wolf, the boat, the glider or water ends the hunt; anything in his jaws is dropped.
 
-The hunt ring is a sprite over the marked prey, 0.075 of the screen height, drawn on top.
+The hunt mark is a paw over a chevron, a sprite anchored at its bottom above the marked prey's head, 0.045 of the screen height and drawn on top. The lift above the feet is per prey kind (`KIRO.hunt.mark.markLift`). Outline texture means Kiro sees it (bow out); the filled gold texture with a slow scale pulse means he is chasing. It bobs gently. `Kiro.isMarking` is true while it shows, which offers the Kiro lesson the first time.
 
 ## 8. Save
 

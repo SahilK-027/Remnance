@@ -27,12 +27,15 @@ import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
 import type Boat from '../Game/Systems/Boat/Boat';
 import type Glider from '../Game/Systems/Glider/Glider';
+import type Lessons from '../Game/Systems/Lessons/Lessons';
 import type Loadout from '../Game/Systems/Loadout/Loadout';
 import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
 import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
+import type Chests from '../Game/World/Chests/Chests';
 import type RegionBorders from '../Game/World/Regions/RegionBorders';
 import type ShrineHall from '../Game/World/Shrines/ShrineHall';
 import type World from '../Game/World/World';
+import type { RewardId } from './chests';
 
 export interface DebugTargets {
   readonly time: Time;
@@ -75,4 +78,7 @@ export interface PlayerDebugTargets {
   borders: RegionBorders;
   blood: Blood;
   shrineHall: () => ShrineHall | null; // the open shrine hall
+  chests: Chests;
+  lessons: Lessons;
+  showCard: (id: RewardId) => void; // previews a reward card without the chest
 }

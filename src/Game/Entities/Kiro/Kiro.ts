@@ -23,7 +23,7 @@ import type NavGrid from '../../Sim/Navigation/NavGrid';
 import type HeightField from '../../World/Terrain/HeightField';
 import type WildWolves from '../Wolves/WildWolves';
 import type WolfRig from '../Wolves/WolfRig';
-import HuntRing from './HuntRing';
+import HuntMark from './HuntMark';
 import KiroCross from './KiroCross';
 import KiroDefence from './KiroDefence';
 import KiroFollow from './KiroFollow';
@@ -39,6 +39,9 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private static readonly DRY_STEP = 0.5; // m between height samples on the line to a landing spot
   private static readonly WADE = 0.3; // m under the water level the line to a landing spot may dip
   private static readonly TRYING_FROM = 8; // m from her his getting nowhere counts as lost
+  private static readonly STALL_FROM = 16; // m from her not closing in counts as lost
+  private static readonly STALL = 5; // s without closing in before he warps
+  private static readonly PROGRESS = 1; // m closer that counts as closing in
   private static readonly WORN_LIE_SPEED = 1.6; // LieDown time scale when worn out
   private static readonly WARP_BACK = 3; // m behind her the landing spot is sought first
   private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
@@ -55,7 +58,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private readonly rig: WolfRig;
   private readonly motion: KiroMotion;
   private readonly warp: KiroWarp;
-  private readonly ring: HuntRing;
+  private readonly mark: HuntMark;
   private readonly defence: KiroDefence;
   private readonly hunter: KiroHunter;
   private readonly idle: KiroIdle;
@@ -73,6 +76,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private hurtAt: number; // clock s
   private regenTime: number; // s toward the next hp
   private lostTime: number; // s getting nowhere
+  private closest: number; // m, nearest he has been to her since he last closed in
+  private stallTime: number; // s since he last closed in on her
   private isCutOff: boolean; // water or a drop parts his ground from hers
   private crossTime: number; // s she has been in another region
   private sizeFrom: number;
@@ -122,11 +127,11 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.heightField,
     );
     this.warp = new KiroWarp(this.root, this.camera, setup.pixelHeight);
-    this.ring = new HuntRing(
+    this.mark = new HuntMark(
       this.root,
-      setup.ringTexture,
+      setup.markSeenTexture,
+      setup.markChaseTexture,
       this.camera,
-      KIRO.hunt.ringSize,
     );
     this.defence = new KiroDefence(
       this.motion,
@@ -136,7 +141,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     );
     this.hunter = new KiroHunter(
       this.motion,
-      this.ring,
+      this.mark,
       this.events,
       this.camera,
       setup.prey,
@@ -155,6 +160,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.hurtAt = -Infinity;
     this.regenTime = 0;
     this.lostTime = 0;
+    this.closest = Infinity;
+    this.stallTime = 0;
     this.isCutOff = false;
     this.crossTime = 0;
     this.sizeFrom = 1;
@@ -176,6 +183,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public get isTargetable(): boolean {
     return this.isOut && !this.warp.isActive && this.wornTime <= 0;
+  }
+
+  public get isMarking(): boolean {
+    return this.mark.isVisible;
   }
 
   public get fighting(): Wolf | null {
@@ -244,7 +255,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.defence.drop();
     this.hunter.end();
     this.warp.end(this.rig);
-    this.ring.hide();
+    this.mark.hide();
   }
 
   public knockOut(): void {
@@ -282,7 +293,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public update(delta: number): void {
     if (!this.isOut) {
-      this.ring.hide();
+      this.mark.hide();
       return;
     }
     this.withBeach(() => {
@@ -329,14 +340,20 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.rig.uniforms.uCutOn.value = stage === 'dissolve' ? 1 : 0;
     this.warp.setWarmUp(on);
     if (on)
-      this.ring.show(holder.position.x, holder.position.y, holder.position.z);
-    else this.ring.hide();
+      this.mark.show(
+        holder.position.x,
+        holder.position.y,
+        holder.position.z,
+        'rabbit',
+        true,
+      );
+    else this.mark.hide();
   }
 
   public destroy(): void {
     this.hunter.end();
     this.warp.destroy();
-    this.ring.destroy();
+    this.mark.destroy();
     this.rig.destroy();
     this.wolves.setCompanion(null);
     this.root.removeFromParent();
@@ -514,7 +531,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     motion.applyTransform(delta);
     this.warp.updateSparks(delta, this.rig, this.body);
     this.rig.update(delta, motion.look);
-    hunter.showRing(this.isBowOut());
+    this.mark.update(delta);
+    hunter.showMark(this.isBowOut());
   }
 
   private tryWarp(inyo: Readonly<WolfSenses>, delta: number): boolean {
@@ -580,11 +598,23 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       herIsland >= 0 && this.grid.islandAt(body.x, body.z) !== herIsland;
     const isLost =
       this.isCutOff ||
-      (distance > Kiro.TRYING_FROM && body.stuckTime > Kiro.STUCK);
+      (distance > Kiro.TRYING_FROM &&
+        (body.stuckTime > Kiro.STUCK || !body.routeOk)) ||
+      this.isStalled(distance, delta);
     this.lostTime = isLost
       ? this.lostTime + delta
       : Math.max(0, this.lostTime - delta);
     return this.lostTime > (this.isCutOff ? KIRO.cutOffTime : KIRO.lostTime);
+  }
+
+  private isStalled(distance: number, delta: number): boolean {
+    if (distance < Kiro.STALL_FROM || distance < this.closest - Kiro.PROGRESS) {
+      this.closest = distance;
+      this.stallTime = 0;
+      return false;
+    }
+    this.stallTime += delta;
+    return this.stallTime > Kiro.STALL;
   }
 
   private landing(
@@ -645,6 +675,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     const { x, z } = point;
     this.warp.toYaw = Math.atan2(inyo.x - x, inyo.z - z);
     this.lostTime = 0;
+    this.closest = Infinity;
+    this.stallTime = 0;
     this.isCutOff = false;
     motion.isMoving = false;
     motion.isResting = false;
