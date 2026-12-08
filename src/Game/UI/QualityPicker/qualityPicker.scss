@@ -1,0 +1,185 @@
+@use "../tokens" as *;
+
+$u: 1vh;
+
+.quality-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  font-family: $text;
+  color: $cream;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+
+  &.open {
+    opacity: 1;
+  }
+}
+
+.quality-picker-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 50%,
+    rgba($glass, 0.35),
+    rgba($glass, 0.45)
+  );
+  backdrop-filter: blur(calc(#{$u} * 0.8));
+}
+
+.quality-picker-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - #{$u} * 32);
+  text-align: center;
+
+  small {
+    font-size: calc(#{$u} * 1.5);
+    font-weight: 600;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: $brass;
+  }
+
+  h2 {
+    margin-top: calc(#{$u} * 1.2);
+    font: 400 calc(#{$u} * 6) / 1 $display;
+    letter-spacing: 0.1em;
+    color: #f3e6c4;
+    text-shadow: 0 calc(#{$u} * 0.4) calc(#{$u} * 2) rgba(0, 0, 0, 0.8);
+  }
+}
+
+.quality-picker-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - #{$u} * 6);
+  display: flex;
+  justify-content: center;
+  gap: calc(#{$u} * 18);
+
+  &.four {
+    gap: calc(#{$u} * 9);
+  }
+}
+
+.quality-picker-option {
+  position: relative;
+  width: calc(#{$u} * 22);
+  padding: calc(#{$u} * 1.6) 0;
+  text-align: center;
+  cursor: pointer;
+
+  b {
+    display: block;
+    font: 400 calc(#{$u} * 4.4) / 1 $display;
+    letter-spacing: 0.08em;
+    color: $muted;
+    transition:
+      color 0.2s,
+      text-shadow 0.2s,
+      transform 0.25s $ease;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    bottom: 0;
+    height: calc(#{$u} * 0.25);
+    background: linear-gradient(90deg, transparent, $gold, transparent);
+    transform: scaleX(0);
+    transition: transform 0.3s $ease;
+  }
+
+  &.selected b {
+    color: $gold;
+    text-shadow: 0 0 calc(#{$u} * 2) rgba($gold, 0.35);
+    transform: scale(1.06);
+  }
+
+  &.selected::after {
+    transform: scaleX(1);
+  }
+}
+
+.quality-picker-recommended {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + #{$u} * 2);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(#{$u} * 1);
+  font-size: calc(#{$u} * 1.7);
+  font-style: italic;
+  color: $cream;
+  white-space: nowrap;
+
+  i {
+    width: 0;
+    height: 0;
+    border: calc(#{$u} * 0.8) solid transparent;
+    border-bottom: calc(#{$u} * 1.2) solid $gold;
+    border-top: 0;
+  }
+}
+
+.quality-picker-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + #{$u} * 16);
+  margin: 0;
+  text-align: center;
+  font-size: calc(#{$u} * 1.9);
+  color: $muted;
+}
+
+.quality-picker-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(#{$u} * 6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(#{$u} * 1);
+  font-size: calc(#{$u} * 1.6);
+  color: $muted;
+
+  b {
+    color: $gold;
+    font-weight: 500;
+  }
+}
+
+.quality-picker-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(#{$u} * 3);
+  height: calc(#{$u} * 3);
+  padding: 0 calc(#{$u} * 0.6);
+  border: calc(#{$u} * 0.15) solid rgba($brass, 0.45);
+  border-radius: calc(#{$u} * 0.5);
+  color: $gold;
+  font-size: calc(#{$u} * 1.4);
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.quality-picker-dot {
+  width: calc(#{$u} * 0.5);
+  height: calc(#{$u} * 0.5);
+  margin: 0 calc(#{$u} * 1.6);
+  border-radius: 50%;
+  background: rgba($brass, 0.45);
+}

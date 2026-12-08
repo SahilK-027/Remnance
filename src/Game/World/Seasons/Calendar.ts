@@ -3,6 +3,7 @@ import { DAY_NIGHT } from '../../../Config/dayNight';
 import type { TimeSave } from '../../../Types/save';
 import type { CalendarEvents, Season } from '../../../Types/seasons';
 import EventEmitter from '../../Core/EventEmitter';
+import { seasonOfDay } from '../../Utils/season';
 
 export default class Calendar {
   private static readonly MIDNIGHT_BEFORE = 23; // h, last hour seen before a wrap
@@ -25,7 +26,7 @@ export default class Calendar {
     this.daysPerYear = CALENDAR.daysPerSeason * CALENDAR.seasons.length;
     this.day = this.wrapDay(CALENDAR.startDay);
     this.year = 1;
-    this.season = this.seasonOf(this.day);
+    this.season = seasonOfDay(this.day);
     this.lastBloodMoonDay = this.totalDays;
     this.lastHour = 0;
     this.bloodMoonTonight = false;
@@ -60,7 +61,7 @@ export default class Calendar {
     if (saved.day > this.daysPerYear) return;
     this.day = saved.day;
     this.year = saved.year;
-    this.season = this.seasonOf(this.day);
+    this.season = seasonOfDay(this.day);
     this.lastBloodMoonDay = saved.lastBloodMoonDay;
     this.lastHour = hour;
     this.checkBloodMoon();
@@ -82,7 +83,7 @@ export default class Calendar {
 
   public setDay(day: number): void {
     this.day = Math.max(1, Math.min(day, this.daysPerYear));
-    this.season = this.seasonOf(this.day);
+    this.season = seasonOfDay(this.day);
     this.bloodMoonTonight = false;
     this.auroraTonight = false;
     this.emitDay();
@@ -94,7 +95,7 @@ export default class Calendar {
     const from = this.season;
     this.year += yearsAdvanced;
     this.day = this.wrapDay(target);
-    this.season = this.seasonOf(this.day);
+    this.season = seasonOfDay(this.day);
     this.bloodMoonTonight = false;
     this.auroraTonight = false;
     if (yearsAdvanced > 0) this.events.emit('yearChanged', { year: this.year });
@@ -125,7 +126,7 @@ export default class Calendar {
       this.year++;
       this.events.emit('yearChanged', { year: this.year });
     }
-    const season = this.seasonOf(this.day);
+    const season = seasonOfDay(this.day);
     if (season !== this.season) {
       const from = this.season;
       this.season = season;
@@ -165,10 +166,5 @@ export default class Calendar {
       ((((day - 1) % this.daysPerYear) + this.daysPerYear) % this.daysPerYear) +
       1
     );
-  }
-
-  private seasonOf(day: number): Season {
-    const index = Math.floor((day - 1) / CALENDAR.daysPerSeason);
-    return CALENDAR.seasons[index] ?? 'spring';
   }
 }

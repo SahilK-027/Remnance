@@ -17,6 +17,7 @@ export interface QualitySave {
 export interface SettingsSave extends QualitySave {
   readonly pauseOnBlur: boolean;
   readonly lessons: boolean; // tutorial lessons shown
+  readonly qualityPicked: boolean; // the first-launch quality screen was answered
 }
 
 export interface TimeSave {

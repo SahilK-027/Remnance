@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { Font, FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { ASSETS } from '../../Config/assets';
@@ -22,6 +23,7 @@ export default class Assets {
   private readonly modelLoader: GLTFLoader;
   private readonly textureLoader: THREE.TextureLoader;
   private readonly cubeTextureLoader: THREE.CubeTextureLoader;
+  private readonly fontLoader: FontLoader;
   private readonly items: Map<AssetId, AssetTypes[keyof AssetTypes]>;
   private readonly requests: Map<AssetId, Promise<void>>; // in flight or done, failed ones are removed so they can be retried
   private assetsDestroyed: boolean;
@@ -34,6 +36,7 @@ export default class Assets {
     this.modelLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
     this.cubeTextureLoader = new THREE.CubeTextureLoader();
+    this.fontLoader = new FontLoader();
     this.items = new Map();
     this.requests = new Map();
     this.assetsDestroyed = false;
@@ -52,6 +55,12 @@ export default class Assets {
 
   public has(id: AssetId): boolean {
     return this.items.has(id);
+  }
+
+  public loadedShare(ids: readonly AssetId[]): number {
+    let loaded = 0;
+    for (const id of ids) if (this.items.has(id)) loaded++;
+    return ids.length > 0 ? loaded / ids.length : 1;
   }
 
   public get<Id extends AssetId>(id: Id): AssetOf<Id> {
@@ -125,6 +134,8 @@ export default class Assets {
         return this.loadCubeTexture(source);
       case 'binary':
         return this.loadBinary(source);
+      case 'font':
+        return this.fontLoader.loadAsync(source.path);
     }
   }
 
@@ -159,7 +170,7 @@ export default class Assets {
   }
 
   private dispose(item: AssetTypes[keyof AssetTypes]): void {
-    if (item instanceof ArrayBuffer) return;
+    if (item instanceof ArrayBuffer || item instanceof Font) return;
     if (item instanceof THREE.Texture) item.dispose();
     else item.scene.traverse(this.disposeObject);
   }

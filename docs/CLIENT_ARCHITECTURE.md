@@ -16,6 +16,7 @@ src/
     Sim/            logic the server also needs, no three.js
     UI/             one folder per component (.ts, .html, .scss)
     PostFx/         post-processing
+    Loader/         loading screen scenes: main and shrine art, 3D title, weather
     Audio/          sfx, ambience, music
     Save/           save read/write
     Debug/          debug tools, only with ?mode=debug

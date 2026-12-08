@@ -1,0 +1,32 @@
+@use "../tokens" as *;
+
+.loader-tips {
+  position: fixed;
+  left: 50%;
+  bottom: 4.5vh;
+  transform: translateX(-50%);
+  width: min(80vw, 760px);
+  text-align: center;
+  font: 500 clamp(13px, 1.6vh, 17px) / 1.45 $text;
+  color: var(--tip);
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+
+  small {
+    display: block;
+    font: var(--tip-label-weight, 500) clamp(10px, 1.15vh, 12px) $text;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--tip-label);
+    margin-bottom: 0.5em;
+  }
+}
+
+.loader-tips-text {
+  display: block;
+  transition: opacity 0.6s ease;
+
+  &.out {
+    opacity: 0;
+  }
+}

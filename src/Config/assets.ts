@@ -1,6 +1,38 @@
 import type { AssetId, AssetSource } from '../Types/assets';
 
 export const ASSETS = {
+  loaderPlate: {
+    kind: 'texture',
+    path: '/assets/textures/loader/loader_plate_albedo.webp',
+    flipY: true,
+  },
+  loaderFoliageLeft: {
+    kind: 'texture',
+    path: '/assets/textures/loader/loader_foliage_left_albedo.webp',
+    flipY: true,
+  },
+  loaderFoliageRight: {
+    kind: 'texture',
+    path: '/assets/textures/loader/loader_foliage_right_albedo.webp',
+    flipY: true,
+  },
+  loaderLeaves: {
+    kind: 'texture',
+    path: '/assets/textures/loader/loader_leaves_albedo.webp',
+    flipY: true,
+  },
+  loaderNoise: {
+    kind: 'texture',
+    path: '/assets/textures/loader/loader_noise.webp',
+    flipY: true,
+    repeat: true,
+  },
+  shrineLoaderWatercolor: {
+    kind: 'texture',
+    path: '/assets/textures/loader/shrine_loader_watercolor_albedo.webp',
+  },
+  remnantFont: { kind: 'font', path: '/assets/fonts/remnant_typeface.json' },
+  loaderBird: { kind: 'binary', path: '/assets/data/loader_bird.bin' },
   inyoModel: {
     kind: 'model',
     path: '/assets/models/player/inyo.glb',
@@ -870,3 +902,13 @@ export const MAZE_TRIAL_ASSETS: readonly AssetId[] = [
   'mazeScreenReady',
   'mazeScreenSolved',
 ];
+
+export const MAIN_LOADER_ASSETS = [
+  'loaderPlate',
+  'loaderFoliageLeft',
+  'loaderFoliageRight',
+  'loaderLeaves',
+  'loaderNoise',
+  'loaderBird',
+  'remnantFont',
+] as const satisfies readonly AssetId[];

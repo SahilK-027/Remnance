@@ -1,0 +1,353 @@
+@use "../tokens" as *;
+
+$u: 1vh;
+
+.title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+  font-family: $text;
+  color: $cream;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  user-select: none;
+  -webkit-user-select: none;
+
+  &.open {
+    display: block;
+    animation: title-screen-in 0.8s ease;
+  }
+
+  :where(button) {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-shadow: inherit;
+  }
+}
+
+.title-screen-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba($ink, 0.84) 0,
+      rgba($ink, 0.8) calc(#{$u} * 14),
+      rgba($ink, 0.68) calc(#{$u} * 30),
+      rgba($ink, 0.5) calc(#{$u} * 46),
+      rgba($ink, 0.3) calc(#{$u} * 60),
+      rgba($ink, 0.15) calc(#{$u} * 72),
+      rgba($ink, 0.05) calc(#{$u} * 84),
+      transparent calc(#{$u} * 96)
+    ),
+    linear-gradient(
+      180deg,
+      rgba($ink, 0.4) 0,
+      rgba($ink, 0.12) 14%,
+      transparent 30%
+    ),
+    linear-gradient(
+      0deg,
+      rgba($ink, 0.6) 0,
+      rgba($ink, 0.22) 12%,
+      transparent 26%
+    );
+}
+
+.title-screen-rail {
+  position: absolute;
+  left: calc(#{$u} * 9);
+  top: 50%;
+  width: calc(#{$u} * 56);
+  height: 0;
+}
+
+.title-screen-logo {
+  position: absolute;
+  left: 0;
+  top: calc(#{$u} * -33);
+}
+
+.title-screen-name {
+  font: 400 calc(#{$u} * 8.2) / 1 $display;
+  letter-spacing: 0.11em;
+  color: #f6ead0;
+  white-space: nowrap;
+  text-shadow:
+    0 calc(#{$u} * 0.4) calc(#{$u} * 2.4) rgba(0, 0, 0, 0.75),
+    0 0 calc(#{$u} * 0.2) rgba(0, 0, 0, 0.6);
+}
+
+.title-screen-sub {
+  display: flex;
+  align-items: center;
+  gap: calc(#{$u} * 1.6);
+  margin-top: calc(#{$u} * 1.5);
+  font: 400 calc(#{$u} * 1.75) $display;
+  letter-spacing: 0.52em;
+  color: $gold;
+  white-space: nowrap;
+
+  &::after {
+    content: "";
+    flex: 1;
+    height: calc(#{$u} * 0.14);
+    background: linear-gradient(90deg, $line, transparent);
+  }
+}
+
+.title-screen-menu {
+  position: absolute;
+  left: 0;
+  top: calc(#{$u} * -7);
+  width: calc(#{$u} * 46);
+  display: flex;
+  flex-direction: column;
+}
+
+.title-screen-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: calc(#{$u} * 6.4);
+  padding-left: calc(#{$u} * 0.4);
+  font-size: calc(#{$u} * 2.5);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: $muted;
+  text-align: left;
+  transition:
+    color 0.15s,
+    padding 0.25s $ease;
+
+  i {
+    position: absolute;
+    left: calc(#{$u} * 0.4);
+    width: calc(#{$u} * 1);
+    height: calc(#{$u} * 1);
+    background: $gold;
+    opacity: 0;
+    transform: rotate(45deg) scale(0.4);
+    transition: 0.25s $ease;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(#{$u} * 0.14);
+    background: linear-gradient(90deg, rgba($brass, 0.16), transparent 80%);
+  }
+
+  &.selected {
+    padding-left: calc(#{$u} * 3);
+    font-weight: 700;
+    color: $gold;
+
+    i {
+      opacity: 1;
+      transform: rotate(45deg);
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba($gold, 0.12), transparent 75%);
+    }
+
+    &::after {
+      height: calc(#{$u} * 0.2);
+      background: linear-gradient(
+        90deg,
+        $gold,
+        rgba($gold, 0.25) 55%,
+        transparent
+      );
+    }
+  }
+}
+
+.title-screen-note {
+  position: absolute;
+  left: 0;
+  top: calc(#{$u} * 21);
+  width: calc(#{$u} * 52);
+  font-size: calc(#{$u} * 1.75);
+  line-height: 1.5;
+  color: $muted;
+
+  b {
+    font-weight: 600;
+    color: $cream;
+  }
+}
+
+.title-screen-card {
+  position: absolute;
+  left: 0;
+  top: calc(#{$u} * -7);
+  width: calc(#{$u} * 50);
+  display: none;
+  flex-direction: column;
+  gap: calc(#{$u} * 1.6);
+  padding: calc(#{$u} * 3) calc(#{$u} * 3.4);
+  background: rgba($glass, 0.66);
+  border: calc(#{$u} * 0.15) solid $line;
+  animation: title-screen-card 0.3s $ease;
+
+  h3 {
+    margin: 0;
+    font-size: calc(#{$u} * 2.6);
+    font-weight: 700;
+    color: $gold;
+  }
+
+  p {
+    margin: 0;
+    font-size: calc(#{$u} * 1.8);
+    line-height: 1.55;
+    color: $muted;
+  }
+
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: calc(#{$u} * 0.7) calc(#{$u} * 2.4);
+    font-size: calc(#{$u} * 1.8);
+  }
+
+  dt {
+    color: $faint;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.title-screen[data-mode="confirm"] .title-screen-confirm,
+.title-screen[data-mode="credits"] .title-screen-credits {
+  display: flex;
+}
+
+.title-screen[data-mode="confirm"],
+.title-screen[data-mode="credits"] {
+  .title-screen-menu,
+  .title-screen-note {
+    visibility: hidden;
+  }
+}
+
+.title-screen-buttons {
+  display: flex;
+  gap: calc(#{$u} * 1.4);
+  margin-top: calc(#{$u} * 0.8);
+}
+
+.title-screen-button {
+  height: calc(#{$u} * 5);
+  padding: 0 calc(#{$u} * 2.6);
+  border: calc(#{$u} * 0.15) solid $line;
+  background: rgba($cream, 0.05);
+  font-size: calc(#{$u} * 1.9);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  &.selected {
+    background: $gold;
+    border-color: $gold;
+    color: #14171a;
+    text-shadow: none;
+  }
+
+  &.danger {
+    border-color: rgba($danger, 0.55);
+    color: $danger;
+  }
+
+  &.danger.selected {
+    background: $danger;
+    border-color: $danger;
+    color: #14171a;
+  }
+}
+
+.title-screen-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(#{$u} * 7.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(#{$u} * 6);
+}
+
+.title-screen-foot > .title-screen-version {
+  font-size: calc(#{$u} * 1.5);
+  letter-spacing: 0.08em;
+  color: $faint;
+}
+
+.title-screen-hints {
+  display: flex;
+  gap: calc(#{$u} * 3.4);
+  font-size: calc(#{$u} * 1.75);
+  color: $muted;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: calc(#{$u} * 0.8);
+  }
+}
+
+.title-screen-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(#{$u} * 2.7);
+  height: calc(#{$u} * 2.7);
+  padding: 0 calc(#{$u} * 0.43);
+  border-radius: 99px;
+  background: $gold;
+  color: #14171a;
+  font-size: calc(#{$u} * 1.35);
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+  text-shadow: none;
+}
+
+body.title-open .lesson-tab,
+body.title-open .crosshair,
+body.title-open .shrine-prompt,
+body.title-open .item-get {
+  visibility: hidden;
+}
+
+@keyframes title-screen-card {
+  from {
+    opacity: 0;
+    transform: translateY(calc(#{$u} * 1.2));
+  }
+}
+
+@keyframes title-screen-in {
+  from {
+    opacity: 0;
+  }
+}

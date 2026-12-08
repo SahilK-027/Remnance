@@ -2,6 +2,7 @@ import type {
   FoliageReach,
   FoliageReachConfig,
   QualityAutoConfig,
+  QualityOption,
   QualityTier,
   QualityTierConfig,
 } from '../Types/quality';
@@ -37,4 +38,32 @@ export const QUALITY_MACHINE = {
   minCores: 5, // fewer logical cores caps the guess at low
   minMemory: 5, // GB, less caps the guess at low
   maxScreenPixels: 9e6, // backbuffer pixels at up to 2× pixel ratio, above this the guess drops a tier
+} as const;
+
+export const QUALITY_OPTIONS = [
+  {
+    tier: 'low',
+    label: 'Low',
+    note: 'Softer picture, smoothest play. Best for laptops and integrated graphics.',
+  },
+  {
+    tier: 'medium',
+    label: 'Medium',
+    note: 'A balance of sharpness and speed.',
+  },
+  {
+    tier: 'high',
+    label: 'High',
+    note: 'Sharpest picture. Needs a strong graphics card.',
+  },
+  {
+    tier: 'ultra',
+    label: 'Ultra',
+    note: 'Renders above your screen’s resolution for the cleanest edges. For gaming PCs with a dedicated graphics card.',
+  },
+] as const satisfies readonly QualityOption[];
+
+export const QUALITY_PICKER = {
+  ultraFrom: ['high', 'ultra'], // guesses that are offered Ultra too
+  fade: 0.35, // s
 } as const;

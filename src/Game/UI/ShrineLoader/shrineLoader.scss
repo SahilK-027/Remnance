@@ -1,0 +1,167 @@
+@use "../tokens" as *;
+
+$chalk: #e9e3d4;
+$night: #0d1118;
+$u: calc(min(96vw, 106vh) / 1000);
+
+.shrine-loader {
+  --tint: 79, 214, 224;
+  --bar-back: rgba(233, 227, 212, 0.08);
+  --bar-edge: rgba(233, 227, 212, 0.22);
+  --bar-diamond: #{$night};
+  --bar-diamond-edge: rgba(233, 227, 212, 0.55);
+  --bar-fade: 0.35;
+  --bar-glow: 1.4vh;
+  --bar-glow-alpha: 0.7;
+  --word: rgba(233, 227, 212, 0.6);
+  --tip: #{$chalk};
+  --tip-label: rgba(var(--tint), 0.8);
+  --tip-label-weight: 600;
+
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  background: $night;
+  color: $chalk;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity 0.45s ease;
+
+  &.leaving {
+    opacity: 0;
+  }
+}
+
+.shrine-loader-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+
+  .shown & {
+    opacity: 1;
+  }
+}
+
+.shrine-loader-box {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(96vw, 106vh);
+  aspect-ratio: 2 / 1;
+  pointer-events: none;
+}
+
+.shrine-loader-rise {
+  .shown & {
+    animation: shrine-loader-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+
+.shrine-loader-gem {
+  position: absolute;
+  top: calc(#{$u} * 176);
+  width: calc(#{$u} * 28);
+  height: calc(#{$u} * 28);
+  border: calc(#{$u} * 8) solid rgb(var(--tint));
+  transform: rotate(45deg);
+
+  &.left {
+    left: calc(#{$u} * 11);
+  }
+
+  &.right {
+    left: calc(#{$u} * 961);
+  }
+}
+
+.shrine-loader-divider {
+  position: absolute;
+  top: calc(#{$u} * 258);
+  left: calc(#{$u} * 138);
+  width: calc(#{$u} * 725);
+  height: calc(#{$u} * 30);
+  color: rgba(var(--tint), 0.85);
+
+  .shown & {
+    animation-delay: 0.18s;
+  }
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: calc(#{$u} * 3);
+    width: calc(#{$u} * 325);
+  }
+
+  &::before {
+    left: 0;
+    background: linear-gradient(90deg, transparent, currentColor);
+  }
+
+  &::after {
+    right: 0;
+    background: linear-gradient(90deg, currentColor, transparent);
+  }
+
+  i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(#{$u} * 19);
+    height: calc(#{$u} * 19);
+    border: calc(#{$u} * 5) solid currentColor;
+    transform: translate(-50%, -35%) rotate(45deg);
+  }
+}
+
+.shrine-loader-trial {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(#{$u} * 302);
+  margin: 0;
+  text-align: center;
+  font: 400 calc(#{$u} * 34) / 1 $display;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  color: $chalk;
+
+  .shown & {
+    animation-delay: 0.22s;
+  }
+}
+
+.shrine-loader-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #0b0e13;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+
+  .shown & {
+    opacity: 0;
+  }
+}
+
+@keyframes shrine-loader-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shrine-loader-rise {
+    animation: none !important;
+  }
+}

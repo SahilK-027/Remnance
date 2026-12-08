@@ -6,6 +6,7 @@ export const SAVE_DEFAULTS = {
   settings: {
     pauseOnBlur: true,
     lessons: true,
+    qualityPicked: false,
     quality: 'auto',
     measuredQuality: null,
     foliage: 'auto',

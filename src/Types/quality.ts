@@ -27,3 +27,13 @@ export interface QualityAutoConfig {
 export interface QualityEvents {
   changed: undefined;
 }
+
+export interface QualityOption {
+  readonly tier: QualityTier;
+  readonly label: string;
+  readonly note: string;
+}
+
+export interface QualityPickerEvents {
+  chosen: QualityTier;
+}

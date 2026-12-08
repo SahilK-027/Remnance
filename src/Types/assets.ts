@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Font } from 'three/addons/loaders/FontLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { ASSETS } from '../Config/assets';
 
@@ -7,6 +8,7 @@ export interface AssetTypes {
   readonly texture: THREE.Texture;
   readonly cubeTexture: THREE.CubeTexture;
   readonly binary: ArrayBuffer;
+  readonly font: Font;
 }
 
 export type AssetKind = keyof AssetTypes;

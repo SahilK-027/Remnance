@@ -1,0 +1,32 @@
+<div class="main-loader">
+  <canvas class="main-loader-canvas" aria-hidden="true"></canvas>
+  <svg class="main-loader-art" viewBox="367 157 1000 500" role="img" aria-label="Remnance, The Lost Woods. Loading.">
+    <defs>
+      <linearGradient id="main-loader-fade-left" gradientUnits="userSpaceOnUse" x1="505" x2="830">
+        <stop stop-color="#6b543d" stop-opacity="0" />
+        <stop offset="1" stop-color="#5a4531" />
+      </linearGradient>
+      <linearGradient id="main-loader-fade-right" gradientUnits="userSpaceOnUse" x1="905" x2="1230">
+        <stop stop-color="#5a4531" />
+        <stop offset="1" stop-color="#6b543d" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <g class="main-loader-rise" fill="none" stroke="#35c3cf" stroke-width="8">
+      <path d="M392 296l14 14-14 14-14-14z" />
+      <path d="M1342 296l14 14-14 14-14-14z" />
+    </g>
+    <path class="main-loader-rise late" d="M505 390l325-2v4z" fill="url(#main-loader-fade-left)" />
+    <path class="main-loader-rise late" d="M1230 390l-325-2v4z" fill="url(#main-loader-fade-right)" />
+    <path class="main-loader-rise late" d="M867 377l13 13-13 13-13-13z" fill="none" stroke="#4d3b2b" stroke-width="5" />
+    <text class="main-loader-rise late main-loader-subtitle" x="866" y="440" font-size="34" textLength="500" lengthAdjust="spacing">THE LOST WOODS</text>
+  </svg>
+  <div class="main-loader-prompt">
+    <div class="main-loader-row">
+      <span class="main-loader-word">PRESS</span>
+      <span class="main-loader-key">ENTER</span>
+      <span class="main-loader-word">TO BEGIN</span>
+    </div>
+    <div class="main-loader-alt">or click anywhere</div>
+  </div>
+  <div class="main-loader-veil"></div>
+</div>

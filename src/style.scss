@@ -1,3 +1,25 @@
+@use "Game/UI/tokens" as *;
+
+@font-face {
+  font-family: "Remnant";
+  src: url("/assets/fonts/remnant.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Fira Sans";
+  font-weight: 500;
+  src: url("/assets/fonts/fira_sans_medium.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fira Sans";
+  font-weight: 600 900;
+  src: url("/assets/fonts/fira_sans_semibold.woff2") format("woff2");
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -12,6 +34,8 @@ body {
   height: 100%;
   overflow: hidden;
   background: #000;
+  font-family: $text;
+  font-weight: 500;
 }
 
 #game-canvas {

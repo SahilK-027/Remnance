@@ -11,6 +11,7 @@ import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { KEY_BINDINGS } from '../Config/input';
 import { LESSONS } from '../Config/lessons';
+import { LOADER, LOADER_QUALITY } from '../Config/loader';
 import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
@@ -20,10 +21,13 @@ import {
   SHRINE_THEMES,
   SHRINES,
 } from '../Config/shrines';
+import { TITLE_SCREEN } from '../Config/titleScreen';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WOLVES } from '../Config/wolves';
+import type { AssetId } from '../Types/assets';
 import type { ChestSpot, RewardId } from '../Types/chests';
+import type { Season } from '../Types/seasons';
 import type {
   ShrineArrow,
   ShrineHallLayout,
@@ -31,6 +35,7 @@ import type {
   ShrineTrialHost,
   ShrineTrialSource,
 } from '../Types/shrines';
+import type { TitleNote } from '../Types/titleScreen';
 import type { TravelMilestone } from '../Types/travel';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
@@ -82,8 +87,13 @@ import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
 import ItemGet from './UI/ItemGet/ItemGet';
 import LessonTab from './UI/LessonTab/LessonTab';
+import MainLoader from './UI/MainLoader/MainLoader';
+import QualityPicker from './UI/QualityPicker/QualityPicker';
+import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
+import TitleScreen from './UI/TitleScreen/TitleScreen';
 import { firstGeometry } from './Utils/gltf';
+import { seasonOfDay } from './Utils/season';
 import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
 import { parsePlacement } from './World/Placement/parsePlacement';
@@ -109,6 +119,9 @@ export default class Game {
   private readonly pointer: Pointer;
   private readonly pause: Pause;
   private readonly assets: Assets;
+  private mainLoader: MainLoader | null; // until the player presses to begin
+  private readonly titleScreen: TitleScreen;
+  private readonly hadSave: boolean; // the save held a game when the page opened
   private readonly camera: Camera;
   private readonly physics: Physics;
   private readonly world: World;
@@ -179,6 +192,13 @@ export default class Game {
     this.pointer = new Pointer(canvas);
     this.pause = new Pause();
     this.assets = new Assets(this.renderer.instance);
+    this.hadSave = this.save.get('player') !== null;
+    this.mainLoader = new MainLoader(
+      this.assets,
+      LOADER_QUALITY,
+      this.savedSeason(),
+    );
+    this.titleScreen = new TitleScreen();
     this.camera = new Camera(this.pointer);
     this.physics = new Physics();
     this.world = new World();
@@ -252,6 +272,7 @@ export default class Game {
     this.resize();
     this.setPause();
     this.setQuality();
+    this.setTitle();
     this.renderer.setAnimationLoop(this.update);
     this.setAssets();
     this.setDebug();
@@ -289,6 +310,8 @@ export default class Game {
     this.world.destroy();
     this.postFx.destroy();
     this.blackout.destroy();
+    this.mainLoader?.destroy();
+    this.titleScreen.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
@@ -337,8 +360,12 @@ export default class Game {
   private readonly update = (timestamp: number): void => {
     this.quality.update(
       timestamp,
-      this.player !== null && !this.pause.isPaused && !document.hidden,
+      this.player !== null &&
+        !this.mainLoader &&
+        !this.pause.isPaused &&
+        !document.hidden,
     );
+    if (this.mainLoader) return;
     if (!this.time.update(timestamp) || this.isWarming) return;
     const delta = this.time.delta;
     if (!this.shrineTravel?.isBusy) this.handleActions();
@@ -778,7 +805,68 @@ export default class Game {
     this.quality.events.on('changed', this.applyQuality);
   }
 
+  private setTitle(): void {
+    this.mainLoader?.events.on('begin', this.onBegin);
+    this.titleScreen.events.on('newGame', () => {
+      this.save.set('settings', { qualityPicked: false });
+      this.save.reset();
+      window.location.reload();
+    });
+  }
+
+  private savedSeason(): Season {
+    const time = this.save.get('time');
+    return time ? seasonOfDay(time.day) : 'spring';
+  }
+
+  private readonly onBegin = (): void => {
+    this.mainLoader?.close();
+    this.mainLoader = null;
+    this.debug?.removeLoader();
+    if (this.save.get('settings').qualityPicked) {
+      this.showTitle();
+      return;
+    }
+    const picker = new QualityPicker(this.quality.guess);
+    picker.events.on('chosen', (tier) => {
+      this.quality.choice = tier === this.quality.guess ? 'auto' : tier;
+      this.save.set('settings', { qualityPicked: true });
+      this.showTitle();
+    });
+  };
+
+  private showTitle(): void {
+    this.titleScreen.show({ hasSave: this.hadSave, note: this.saveNote() });
+  }
+
+  private saveNote(): TitleNote {
+    const regions = this.regionUnlock;
+    const { calendar } = this.world;
+    const open = regions
+      ? `${String(regions.unlocked.length)} of ${String(regions.sequence.length)} regions open`
+      : '';
+    return [
+      { text: TITLE_SCREEN.place, isBold: true },
+      { text: ` · ${open} · ` },
+      {
+        text: `${TITLE_SCREEN.seasonNames[calendar.season]}, day ${String(calendar.dayInSeason)}`,
+      },
+    ];
+  }
+
+  private readonly onStartProgress = (): void => {
+    if (this.mainLoader)
+      this.mainLoader.progress =
+        this.assets.loadedShare(START_ASSETS) * LOADER.assetShare;
+  };
+
+  private finishLoading(): void {
+    this.assets.events.off('progress', this.onStartProgress);
+    if (this.mainLoader) this.mainLoader.progress = 1;
+  }
+
   private setAssets(): void {
+    this.assets.events.on('progress', this.onStartProgress);
     Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
       .then(() => {
         if (this.gameDestroyed) return;
@@ -898,7 +986,12 @@ export default class Game {
           travel: this.travel,
         });
         this.openShrineFromUrl();
+        if (this.mainLoader)
+          this.mainLoader.progress = LOADER.assetShare + LOADER.buildShare;
         return this.warmUp();
+      })
+      .then(() => {
+        this.finishLoading();
       })
       .catch(console.error);
   }
@@ -916,8 +1009,17 @@ export default class Game {
     this.archery?.putAway();
     travel
       .enter(site.color, async () => {
-        await this.openShrine(name);
-        await this.compileShrineHall();
+        const loader = new ShrineLoader(this.assets, LOADER_QUALITY, name);
+        try {
+          await this.openShrine(name, (share) => {
+            loader.progress = share * LOADER.assetShare;
+          });
+          loader.progress = LOADER.assetShare + LOADER.buildShare;
+          await this.compileShrineHall();
+          loader.progress = 1;
+        } finally {
+          await loader.close();
+        }
       })
       .catch(console.error);
   }
@@ -998,26 +1100,34 @@ export default class Game {
     renderer.setRenderTarget(previous);
   }
 
-  private async openShrine(name: ShrineHallName): Promise<void> {
+  private async openShrine(
+    name: ShrineHallName,
+    onProgress: (share: number) => void,
+  ): Promise<void> {
     if (!this.player || this.shrineHall || this.isOpeningShrine) return;
     const layout = SHRINE_HALLS[name];
     const theme = SHRINE_THEMES[name];
     this.hallColor = theme.accent;
     const trial = this.trialFor(name);
+    const ids: readonly AssetId[] = [
+      ...SHRINE_HALL_ASSETS,
+      layout.model,
+      layout.lightmap,
+      ...(layout.shafts ? [layout.shafts.model] : []),
+      ...(layout.fluid === 'water' ? (['shrinePoolModel'] as const) : []),
+      ...(layout.fluid === 'lava' ? (['shrineLavaSplashModel'] as const) : []),
+      ...(trial?.assets ?? []),
+    ];
+    const onAsset = (): void => {
+      onProgress(this.assets.loadedShare(ids));
+    };
     this.isOpeningShrine = true;
+    this.assets.events.on('progress', onAsset);
     try {
-      await this.assets.load([
-        ...SHRINE_HALL_ASSETS,
-        layout.model,
-        layout.lightmap,
-        ...(layout.shafts ? [layout.shafts.model] : []),
-        ...(layout.fluid === 'water' ? (['shrinePoolModel'] as const) : []),
-        ...(layout.fluid === 'lava'
-          ? (['shrineLavaSplashModel'] as const)
-          : []),
-        ...(trial?.assets ?? []),
-      ]);
+      onAsset();
+      await this.assets.load(ids);
     } finally {
+      this.assets.events.off('progress', onAsset);
       this.isOpeningShrine = false;
     }
     if (this.gameDestroyed) return;
@@ -1262,7 +1372,15 @@ export default class Game {
     } else if (kept) {
       feetY = floor + 1;
     }
+    const spawnYaw = kept
+      ? usable.yaw
+      : Math.atan2(shrine.x - spot.x, shrine.z - spot.z);
     if (kept && usable.camera) this.camera.restore(usable.camera);
+    else
+      this.camera.restore({
+        ...this.camera.orientation,
+        azimuth: spawnYaw + Math.PI,
+      });
     this.camera.snap();
 
     return new Player({
@@ -1272,9 +1390,7 @@ export default class Game {
       input: this.input,
       model: this.assets.get('inyoModel'),
       spawn: new THREE.Vector3(spot.x, feetY, spot.z),
-      spawnYaw: kept
-        ? usable.yaw
-        : Math.atan2(shrine.x - spot.x, shrine.z - spot.z),
+      spawnYaw,
       spawnSwimming: swimming,
       vitals: saved ? { hearts: saved.hearts, gold: saved.gold } : null,
     });
@@ -1861,6 +1977,7 @@ export default class Game {
       physics: this.physics,
       world: this.world,
     });
+    if (this.mainLoader) this.debug.addLoader(this.mainLoader);
     if (
       this.player &&
       this.archery &&
