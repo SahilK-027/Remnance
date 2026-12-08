@@ -41,6 +41,7 @@ import type {
   ShrineTrialHost,
   ShrineTrialSource,
 } from '../Types/shrines';
+import type { SaveSummary } from '../Types/systemMenu';
 import type { TitleNote } from '../Types/titleScreen';
 import type { TravelMilestone } from '../Types/travel';
 import Assets from './Core/Assets';
@@ -93,6 +94,7 @@ import SpringPads from './Systems/SpringPads/SpringPads';
 import TravelTracker from './Systems/Travel/TravelTracker';
 import Blackout from './UI/Blackout/Blackout';
 import Crosshair from './UI/Crosshair/Crosshair';
+import GearMenu from './UI/GearMenu/GearMenu';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
 import KiroRest from './UI/KiroRest/KiroRest';
@@ -104,6 +106,7 @@ import QualityPicker from './UI/QualityPicker/QualityPicker';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
+import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import { firstGeometry } from './Utils/gltf';
 import { seasonOfDay } from './Utils/season';
@@ -191,6 +194,8 @@ export default class Game {
   private readonly objective: Objective;
   private readonly kiroRest: KiroRest;
   private readonly shrineHud: ShrineHud;
+  private readonly gearMenu: GearMenu;
+  private readonly systemMenu: SystemMenu;
   private objectiveTracker: ObjectiveTracker | null;
   private shrineKeys: ShrineKeys | null;
   private readonly travel: TravelTracker;
@@ -285,6 +290,14 @@ export default class Game {
     this.kiroRest = new KiroRest(this.hud.stack('status'));
     this.shrineHud = new ShrineHud(this.hud);
     this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
+    this.gearMenu = new GearMenu(this.hud.stack('gear'));
+    this.systemMenu = new SystemMenu({
+      quality: this.quality,
+      time: this.time,
+      viewport: this.viewport,
+      audio: this.save.get('settings').audio,
+      minimap: this.save.get('settings').minimap,
+    });
     this.objectiveTracker = null;
     this.shrineKeys = null;
     this.notices = new Notices(
@@ -313,6 +326,7 @@ export default class Game {
     this.setPause();
     this.setQuality();
     this.setTitle();
+    this.setMenus();
     this.renderer.setAnimationLoop(this.update);
     this.setAssets();
     this.setDebug();
@@ -352,6 +366,8 @@ export default class Game {
     this.blackout.destroy();
     this.mainLoader?.destroy();
     this.titleScreen.destroy();
+    this.gearMenu.destroy();
+    this.systemMenu.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
@@ -469,7 +485,8 @@ export default class Game {
 
   private handleActions(): void {
     this.handleArcheryInput();
-    if (this.input.wasPressed('skip')) this.lessons.skip();
+    if (this.input.wasPressed('menu') && !this.lessons.skip())
+      this.openSystemMenu();
     if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
     if (this.input.wasPressed('interact') && this.notices.itemGet.tryClose())
       return;
@@ -989,6 +1006,49 @@ export default class Game {
     });
   }
 
+  private setMenus(): void {
+    this.gearMenu.events.on('picked', (target) => {
+      if (target === 'system') this.openSystemMenu();
+    });
+    this.systemMenu.events.on('closed', () => {
+      this.pause.remove('menu');
+    });
+    this.systemMenu.events.on('title', () => {
+      this.showTitle();
+    });
+    this.systemMenu.events.on('reset', () => {
+      this.save.reset();
+      window.location.reload();
+    });
+    this.systemMenu.events.on('audio', (audio) => {
+      this.save.set('settings', { audio });
+    });
+    this.systemMenu.events.on('minimap', (minimap) => {
+      this.save.set('settings', { minimap });
+    });
+  }
+
+  private openSystemMenu(): void {
+    if (this.systemMenu.isOpen || this.titleScreen.isOpen || !this.player)
+      return;
+    this.systemMenu.show(this.saveSummary());
+    this.pause.add('menu');
+  }
+
+  private saveSummary(): SaveSummary {
+    const regions = this.regionUnlock;
+    const { calendar } = this.world;
+    return {
+      keys:
+        this.shrineKeys?.saveState.found.length ??
+        this.save.get('shrineKeys').found.length,
+      regionsOpen: regions?.unlocked.length ?? 0,
+      regionTotal: regions?.sequence.length ?? 0,
+      season: TITLE_SCREEN.seasonNames[calendar.season],
+      day: calendar.dayInSeason,
+    };
+  }
+
   private savedSeason(): Season {
     const time = this.save.get('time');
     return time ? seasonOfDay(time.day) : 'spring';
@@ -1015,17 +1075,14 @@ export default class Game {
   }
 
   private saveNote(): TitleNote {
-    const regions = this.regionUnlock;
-    const { calendar } = this.world;
-    const open = regions
-      ? `${String(regions.unlocked.length)} of ${String(regions.sequence.length)} regions open`
+    const summary = this.saveSummary();
+    const open = this.regionUnlock
+      ? `${String(summary.regionsOpen)} of ${String(summary.regionTotal)} regions open`
       : '';
     return [
       { text: TITLE_SCREEN.place, isBold: true },
       { text: ` · ${open} · ` },
-      {
-        text: `${TITLE_SCREEN.seasonNames[calendar.season]}, day ${String(calendar.dayInSeason)}`,
-      },
+      { text: `${summary.season}, day ${String(summary.day)}` },
     ];
   }
 

@@ -32,7 +32,7 @@ Six lessons, each shown at most once per save. Only actions with no on-screen pr
 
 Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no reward card up, no chest lid opening. If the moment stops being calm while a lesson shows, the tab hides and comes back when calm again; its timer pauses.
 
-Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`skip` action). The saved setting `settings.lessons` turns all lessons off.
+Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
 
 ## Chests
 

@@ -54,6 +54,10 @@ Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and
 - `WindScore` (status) shows the score against the pass mark and one pip per arrow of the run. `WindGauge` (map) joins it `SHRINE_HUD.windDelay` later: a dial whose arrow is the wind relative to the camera (up blows the way you aim), eased toward it, the speed in half m/s, strength bars, the round and the target distance. `WindHint` (gear) shows the aim and shoot keys while they are up. All three show from the start of a run, go at once on a failed run and `passHold` seconds after a pass.
 - Off-mark shots on the wind trial toast at most every `gateEvery` seconds. Each counted shot pops its points, Rim or Miss where it landed.
 
+## Gear
+
+`UI/GearMenu/GearMenu.ts` is the gear at the bottom of the `gear` region. A click turns it and fans Map, Inventory and Menu out on a quarter arc from straight up to straight right, each disc wearing its key (`GEAR_MENU.items` in `Config/systemMenu.ts`). Picking one, clicking the gear again or leaving it untouched for `closeAfter` seconds folds them back in reverse order. Moving the pointer over it restarts that wait. A pick emits `picked`; Menu opens the System menu ([SYSTEM_MENU.md](SYSTEM_MENU.md)), Map and Inventory have nothing to open yet.
+
 ## Sizes
 
 `unit(n)` in `tokens.scss` is 1% of a 16:9 height, clamped between the 720p and 4K sizes. HUD sizes use it.

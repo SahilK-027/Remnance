@@ -60,9 +60,54 @@ $shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     top: unit(-0.55);
   }
 
+  &.top-right {
+    right: unit(-0.55);
+    top: unit(-0.55);
+  }
+
+  &.bottom-left {
+    left: unit(-0.55);
+    bottom: unit(-0.55);
+  }
+
   &.bottom-right {
     right: unit(-0.55);
     bottom: unit(-0.55);
+  }
+}
+
+@mixin gem {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 2em;
+  height: 2em;
+  padding: 0 0.32em;
+  border-radius: 99px;
+  background: $gold;
+  color: #14171a;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+  text-shadow: none;
+}
+
+@mixin brackets($arm, $thick, $color: $gold) {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient($color, $color) top left / #{$arm} #{$thick} no-repeat,
+      linear-gradient($color, $color) top left / #{$thick} #{$arm} no-repeat,
+      linear-gradient($color, $color) top right / #{$arm} #{$thick} no-repeat,
+      linear-gradient($color, $color) top right / #{$thick} #{$arm} no-repeat,
+      linear-gradient($color, $color) bottom left / #{$arm} #{$thick} no-repeat,
+      linear-gradient($color, $color) bottom left / #{$thick} #{$arm} no-repeat,
+      linear-gradient($color, $color) bottom right / #{$arm} #{$thick} no-repeat,
+      linear-gradient($color, $color) bottom right / #{$thick} #{$arm} no-repeat;
+    filter: drop-shadow(0 0 #{$thick} $gold);
   }
 }
 

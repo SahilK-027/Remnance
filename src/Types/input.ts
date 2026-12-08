@@ -12,7 +12,9 @@ export type Action =
   | 'hunt'
   | 'glide'
   | 'torch'
-  | 'skip'
+  | 'menu'
+  | 'map'
+  | 'inventory'
   | 'switchArrow'
   | 'mazeMap';
 

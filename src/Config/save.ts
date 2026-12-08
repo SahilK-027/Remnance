@@ -1,4 +1,5 @@
 import type { SaveData } from '../Types/save';
+import { AUDIO_DEFAULTS } from './systemMenu';
 
 export const SAVE_VERSION = 1; // raise when a section changes shape
 
@@ -10,6 +11,8 @@ export const SAVE_DEFAULTS = {
     quality: 'auto',
     measuredQuality: null,
     foliage: 'auto',
+    audio: AUDIO_DEFAULTS,
+    minimap: 'rotate',
   },
   time: null,
   boat: null,

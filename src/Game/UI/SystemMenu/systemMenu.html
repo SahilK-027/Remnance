@@ -1,0 +1,132 @@
+<div class="system-menu">
+  <div class="system-menu-top">
+    <div class="system-menu-tabs">
+      <button class="system-menu-tab" type="button" data-jump="inventory"><span class="system-menu-gem">Q</span>Inventory</button>
+      <div class="system-menu-title"><i></i>System<i></i></div>
+      <button class="system-menu-tab" type="button" data-jump="map">Map<span class="system-menu-gem">E</span></button>
+    </div>
+  </div>
+  <div class="system-menu-body">
+    <div class="system-menu-frame">
+      <i class="system-menu-knot top-left"></i><i class="system-menu-knot top-right"></i><i class="system-menu-knot bottom-left"></i><i class="system-menu-knot bottom-right"></i>
+      <nav class="system-menu-nav">
+        <div class="system-menu-kicker">Settings</div>
+        <div class="system-menu-list"></div>
+        <div class="system-menu-spacer"></div>
+        <button class="system-menu-link system-menu-exit" type="button" data-act="exit"><svg aria-hidden="true"><use data-icon="exit"/></svg>Return to title</button>
+      </nav>
+      <div class="system-menu-page">
+        <div class="system-menu-head"><h2></h2><p></p></div>
+        <div class="system-menu-content"></div>
+        <div class="system-menu-help"><i></i><span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="system-menu-bottom">
+    <span class="system-menu-action">Section <span class="system-menu-gem small">↑</span><span class="system-menu-gem small">↓</span></span>
+    <span class="system-menu-action">Adjust <span class="system-menu-gem small">Click</span></span>
+    <span class="system-menu-action">Back <span class="system-menu-gem small">Esc</span></span>
+  </div>
+  <div class="system-menu-modal">
+    <div class="system-menu-card">
+      <h3>Return to title?</h3>
+      <p>Your progress is saved. You can pick up where you left off with Continue.</p>
+      <div class="system-menu-buttons">
+        <button class="system-menu-button primary" type="button" data-act="title">Return to title</button>
+        <button class="system-menu-button" type="button" data-act="stay">Stay</button>
+      </div>
+    </div>
+  </div>
+
+  <template data-part="link">
+    <button class="system-menu-link" type="button"><svg aria-hidden="true"><use/></svg><span></span></button>
+  </template>
+
+  <template data-part="audio">
+    <div class="system-menu-section">Output</div>
+    <div class="system-menu-row" data-help="mute">
+      <span>Sound</span>
+      <span class="system-menu-switch"><button type="button" data-mute="false">On</button><button type="button" data-mute="true">Off</button></span>
+    </div>
+    <div class="system-menu-master"></div>
+    <div class="system-menu-section">Mix</div>
+    <div class="system-menu-mix"></div>
+  </template>
+
+  <template data-part="slider">
+    <label class="system-menu-row">
+      <span class="system-menu-row-label"></span>
+      <span class="system-menu-slider"><input type="range" min="0" max="100" step="1"><output></output></span>
+    </label>
+  </template>
+
+  <template data-part="graphics">
+    <div class="system-menu-section">Quality</div>
+    <div class="system-menu-choices" data-list="quality"></div>
+    <p class="system-menu-note" data-note="quality"></p>
+    <div class="system-menu-section">Foliage distance</div>
+    <div class="system-menu-choices" data-list="foliage"></div>
+    <p class="system-menu-note" data-note="foliage"></p>
+    <div class="system-menu-section">Right now</div>
+    <div class="system-menu-facts">
+      <div><span>Quality</span><b data-fact="quality"></b></div>
+      <div><span>Render scale</span><b data-fact="scale"></b></div>
+      <div><span>Frame rate</span><b data-fact="fps"></b></div>
+    </div>
+  </template>
+
+  <template data-part="choice">
+    <button class="system-menu-choice" type="button"><b></b><span class="system-menu-pips"></span><span class="system-menu-reach"><i></i></span><small></small></button>
+  </template>
+
+  <template data-part="interface">
+    <div class="system-menu-section">Minimap</div>
+    <div class="system-menu-cards"></div>
+  </template>
+
+  <template data-part="minimap">
+    <button class="system-menu-card-choice" type="button">
+      <span class="minimap-preview">
+        <span class="minimap-preview-disc">
+          <span class="minimap-preview-land"></span>
+          <span class="minimap-preview-spin"><i class="minimap-preview-shrine"></i></span>
+          <svg class="minimap-preview-you" aria-hidden="true"><use data-icon="view-cone"/></svg>
+        </span>
+        <span class="minimap-preview-north">N</span>
+      </span>
+      <span class="system-menu-card-text"><b></b><small></small></span>
+    </button>
+  </template>
+
+  <template data-part="controls">
+    <div class="system-menu-binds"></div>
+  </template>
+
+  <template data-part="group">
+    <div class="system-menu-group"><div class="system-menu-section"></div></div>
+  </template>
+
+  <template data-part="bind">
+    <div class="system-menu-bind"><span class="system-menu-key"></span><span></span></div>
+  </template>
+
+  <template data-part="progress">
+    <div class="system-menu-section">This save</div>
+    <div class="system-menu-save">
+      <div><small>Keys found</small><b data-save="keys"></b></div>
+      <div><small>Regions open</small><b><span data-save="regions"></span> <span class="system-menu-of" data-save="regionTotal"></span></b></div>
+      <div><small>Season</small><b><span data-save="season"></span> <span class="system-menu-of" data-save="day"></span></b></div>
+    </div>
+    <div class="system-menu-section">Reset</div>
+    <div class="system-menu-danger">
+      <p></p>
+      <div class="system-menu-buttons idle">
+        <button class="system-menu-button danger" type="button" data-act="reset">Reset progress</button>
+      </div>
+      <div class="system-menu-buttons asking">
+        <button class="system-menu-button primary" type="button" data-act="reset-no">Never mind</button>
+        <button class="system-menu-button danger" type="button" data-act="reset-yes">Erase everything</button>
+      </div>
+    </div>
+  </template>
+</div>

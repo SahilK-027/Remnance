@@ -21,7 +21,7 @@ export default class LessonTab {
     this.words = this.part('.lesson-words');
     this.keys = this.part('.lesson-keys');
     this.part('.lesson-skip .lesson-key').textContent = keyLabel(
-      KEY_BINDINGS.skip[0],
+      KEY_BINDINGS.menu[0],
     );
     this.stack = stack;
     stack.add(this.element);

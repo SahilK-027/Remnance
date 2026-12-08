@@ -7,6 +7,7 @@ import type { LoadoutSave } from './loadout';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RegionsSave } from './regions';
 import type { ShrineKeysSave } from './shrineKeys';
+import type { AudioSave, MinimapMode } from './systemMenu';
 import type { TravelSave } from './travel';
 import type { RainbowSave } from './weather';
 
@@ -20,6 +21,8 @@ export interface SettingsSave extends QualitySave {
   readonly pauseOnBlur: boolean;
   readonly lessons: boolean; // tutorial lessons shown
   readonly qualityPicked: boolean; // the first-launch quality screen was answered
+  readonly audio: AudioSave;
+  readonly minimap: MinimapMode;
 }
 
 export interface TimeSave {
