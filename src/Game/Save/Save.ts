@@ -198,6 +198,7 @@ export default class Save {
       seen: seen.filter(
         (id): id is LessonId => typeof id === 'string' && ids.includes(id),
       ),
+      isWolfWarned: lessons?.isWolfWarned === true,
     };
   }
 

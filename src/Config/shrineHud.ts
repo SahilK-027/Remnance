@@ -16,7 +16,6 @@ export const SHRINE_COACH = {
   claim: 'Take the reward, then touch the shrine stone to lift the wall',
   claimToast: 'Claim your reward on the platform.',
   revealed: 'region revealed on your map',
-  allRevealed: 'Every veil is lifted. The island remembers.',
   path: {
     title: 'The Remembered Path',
     intro: 'Walk the path as it was remembered.',

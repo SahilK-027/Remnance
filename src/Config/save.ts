@@ -24,7 +24,7 @@ export const SAVE_DEFAULTS = {
   regions: null,
   player: null,
   chests: { opened: [] },
-  lessons: { seen: [] },
+  lessons: { seen: [], isWolfWarned: false },
   travel: { total: 0, onFoot: 0, swum: 0 },
   achievements: null,
   regionCards: { seen: [] },

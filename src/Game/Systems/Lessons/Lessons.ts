@@ -34,12 +34,14 @@ export default class Lessons {
   private showing: Showing | null;
   private isShown: boolean; // the tab is up, false while a fight or card hides it
   private gapTime: number; // s since the last lesson ended
+  private wolfWarned: boolean;
 
   public readonly events: EventEmitter<LessonsEvents>;
   public isEnabled: boolean;
 
   public constructor(save: LessonsSave | undefined, isEnabled: boolean) {
     this.seen = new Set(save?.seen ?? []);
+    this.wolfWarned = save?.isWolfWarned ?? false;
     this.offers = [];
     this.showing = null;
     this.isShown = false;
@@ -49,11 +51,19 @@ export default class Lessons {
   }
 
   public get saveState(): LessonsSave {
-    return { seen: [...this.seen] };
+    return { seen: [...this.seen], isWolfWarned: this.wolfWarned };
   }
 
   public get activeId(): LessonId | null {
     return this.showing?.id ?? null;
+  }
+
+  public get isWolfWarned(): boolean {
+    return this.wolfWarned;
+  }
+
+  public markWolfWarned(): void {
+    this.wolfWarned = true;
   }
 
   public hasSeen(id: LessonId): boolean {
@@ -74,6 +84,7 @@ export default class Lessons {
   public reset(): void {
     this.end();
     this.seen.clear();
+    this.wolfWarned = false;
     this.offers.length = 0;
   }
 

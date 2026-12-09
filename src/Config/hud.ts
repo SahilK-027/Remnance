@@ -1,4 +1,5 @@
 import type {
+  FieldNoticesConfig,
   HudMotionConfig,
   NoticesConfig,
   ObjectiveConfig,
@@ -29,6 +30,23 @@ export const NOTICES = {
   bannerHold: 3.4,
   bannerAccent: [255, 217, 102],
 } as const satisfies NoticesConfig;
+
+export const FIELD_NOTICES = {
+  kiroWorn: 'Kiro is worn out',
+  kiroShore: 'Kiro waits on the shore',
+  kiroLostTrail: 'Kiro lost the trail',
+  revaStruck: 'Reva struck a bat and broke the charge',
+  glideTooLowGround: 'Too low to glide. Jump from a ledge or a peak.',
+  glideTooLowAir: 'Too low to glide. Needs {need} m, you have {have} m.',
+  glideRepeat: 20,
+  revealedKicker: 'Region revealed',
+  revealedTitle: 'The {region} woods remember.',
+  finishKicker: 'Every veil lifted',
+  finishSub: 'The island remembers',
+  wolfScent:
+    'A wolf has your scent. Ready your bow with {bow}, hold {aim} to aim',
+  wolfNear: 20,
+} as const satisfies FieldNoticesConfig;
 
 export const REGION_CARD = {
   settle: 2,

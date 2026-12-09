@@ -64,6 +64,7 @@ export interface LessonGate {
 
 export interface LessonsSave {
   readonly seen: readonly LessonId[];
+  readonly isWolfWarned: boolean; // the first-wolf scent toast has shown
 }
 
 export interface LessonsEvents {

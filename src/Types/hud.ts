@@ -45,6 +45,22 @@ export interface BannerRequest {
   readonly hold?: number; // s
 }
 
+export interface FieldNoticesConfig {
+  readonly kiroWorn: string;
+  readonly kiroShore: string;
+  readonly kiroLostTrail: string;
+  readonly revaStruck: string;
+  readonly glideTooLowGround: string;
+  readonly glideTooLowAir: string; // {need} and {have} in m
+  readonly glideRepeat: number; // s before the too-low toast may show again
+  readonly revealedKicker: string;
+  readonly revealedTitle: string; // {region}: the shrine just woken
+  readonly finishKicker: string;
+  readonly finishSub: string;
+  readonly wolfScent: string; // {bow} and {aim}: key labels
+  readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast
+}
+
 export interface NoticesConfig {
   readonly iconSheet: string;
   readonly gap: number; // s of quiet between two centre pieces

@@ -9,6 +9,8 @@ import {
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
+import { GLIDER } from '../Config/glider';
+import { FIELD_NOTICES } from '../Config/hud';
 import { KEY_BINDINGS } from '../Config/input';
 import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
@@ -121,6 +123,7 @@ import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
 import { isDebugMode } from './Utils/debugMode';
 import { firstGeometry } from './Utils/gltf';
+import { keyLabel } from './Utils/keyLabel';
 import { seasonOfDay } from './Utils/season';
 import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
@@ -136,6 +139,7 @@ export default class Game {
   private static readonly HALL_NAMES: readonly ShrineHallName[] = Object.keys(
     SHRINE_HALLS,
   ).filter((name) => Game.isHallName(name));
+  private static readonly WOLF_SEEN_LIFT = 0.6; // m above a wolf's feet the first-wolf screen check looks
   private static readonly DRY_LEVEL = -1e5; // m, waterline and arrow splash level in a hall without water
 
   private readonly time: Time;
@@ -193,6 +197,8 @@ export default class Game {
   private readonly hud: Hud;
   private readonly shrinePrompt: ShrinePrompt;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
+  private readonly wolfSeen: THREE.Vector3; // scratch for the first-wolf screen check
+  private tooLowAt: number; // s of game time the too-low-to-glide toast last showed
   private hallLayout: ShrineHallLayout | null; // layout of the open hall
   private shrineTravel: ShrineTravel | null;
   private hazardRecovery: HazardRecovery | null;
@@ -294,6 +300,8 @@ export default class Game {
     this.hud = new Hud();
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.isOpeningShrine = false;
+    this.tooLowAt = -Infinity;
+    this.wolfSeen = new THREE.Vector3();
     this.hallLayout = null;
     this.shrineTravel = null;
     this.hazardRecovery = null;
@@ -693,15 +701,18 @@ export default class Game {
     const unlock = this.regionUnlock;
     if (!this.canClaim() || !unlock) return false;
     const isLast = unlock.allUnlocked;
+    const woken = REGIONS.names[this.hallLayout?.region ?? -1] ?? '';
     if (isLast) unlock.finish();
     else unlock.unlockNext();
-    this.notices.showToast({
-      text: isLast
-        ? SHRINE_COACH.allRevealed
+    this.notices.showBanner({
+      kicker: isLast
+        ? FIELD_NOTICES.finishKicker
+        : FIELD_NOTICES.revealedKicker,
+      title: FIELD_NOTICES.revealedTitle.replace('{region}', woken),
+      sub: isLast
+        ? FIELD_NOTICES.finishSub
         : `${REGIONS.names[unlock.frontier] ?? ''} ${SHRINE_COACH.revealed}`,
-      kind: 'good',
-      icon: 'map',
-      hold: 4.8,
+      hold: 4.2,
     });
     const arrow = this.hallArrow();
     if (arrow) this.loadout?.earnArrow(arrow.kind);
@@ -748,7 +759,31 @@ export default class Game {
   }
 
   private toggleGlide(): void {
-    if (this.hasGlider) this.glider?.toggle();
+    const glider = this.glider;
+    if (!this.hasGlider || !glider) return;
+    if (!glider.isGliding && !glider.isGateOpen) this.warnTooLow(glider);
+    glider.toggle();
+  }
+
+  private warnTooLow(glider: Glider): void {
+    const player = this.player;
+    if (!player || glider.cooldownShare > 0 || this.shrineHall) return;
+    if (player.isInBoat || player.isBowOut || player.isSwimming) return;
+    if (this.time.elapsed - this.tooLowAt < FIELD_NOTICES.glideRepeat) return;
+    this.tooLowAt = this.time.elapsed;
+    this.notices.showToast({
+      text: player.isGrounded
+        ? FIELD_NOTICES.glideTooLowGround
+        : FIELD_NOTICES.glideTooLowAir
+            .replace('{need}', String(Math.round(GLIDER.minDeployClearance)))
+            .replace(
+              '{have}',
+              String(Math.max(0, Math.round(player.feetClearance))),
+            ),
+      kind: 'warn',
+      icon: 'info',
+      hold: 4.2,
+    });
   }
 
   private get canToggleBow(): boolean {
@@ -846,6 +881,7 @@ export default class Game {
       this.isChestLock = false;
       player.isControlLocked = false;
     }
+    this.warnFirstWolf(player);
     if (player.isMoving) this.lessons.signal('moved');
     if (player.isSprinting && player.isMoving) this.lessons.signal('sprinted');
     if (this.archery?.isActive) this.lessons.signal('bowDrawn');
@@ -944,6 +980,52 @@ export default class Game {
     });
     kiro.events.on('finished', () => {
       this.lessons.signal('wolfDecided');
+    });
+  }
+
+  private warnFirstWolf(player: Player): void {
+    const { wolves, loadout, lessons } = this;
+    if (lessons.isWolfWarned || !wolves || !loadout?.gear.has('bow')) return;
+    const { x, z } = player.position;
+    const wolf = wolves.threat(x, z);
+    if (!wolf) return;
+    const near = FIELD_NOTICES.wolfNear;
+    if ((wolf.x - x) ** 2 + (wolf.z - z) ** 2 > near * near) return;
+    this.wolfSeen.set(wolf.x, wolf.y + Game.WOLF_SEEN_LIFT, wolf.z);
+    this.wolfSeen.project(this.camera.instance);
+    const { x: screenX, y: screenY, z: depth } = this.wolfSeen;
+    if (depth >= 1 || Math.abs(screenX) > 0.8 || Math.abs(screenY) > 0.85)
+      return;
+    lessons.markWolfWarned();
+    this.notices.showToast({
+      text: FIELD_NOTICES.wolfScent
+        .replace('{bow}', keyLabel(KEY_BINDINGS.archery[0]))
+        .replace('{aim}', keyLabel(KEY_BINDINGS.aim[0])),
+      kind: 'warn',
+      icon: 'paw',
+      hold: 5.2,
+    });
+  }
+
+  private linkFieldNotices(kiro: Kiro, reva: Reva): void {
+    kiro.events.on('worn', () => {
+      this.notices.showToast({ text: FIELD_NOTICES.kiroWorn, icon: 'paw' });
+    });
+    kiro.events.on('waitsOnShore', () => {
+      this.notices.showToast({ text: FIELD_NOTICES.kiroShore, icon: 'paw' });
+    });
+    kiro.events.on('lostTrail', () => {
+      this.notices.showToast({
+        text: FIELD_NOTICES.kiroLostTrail,
+        icon: 'paw',
+      });
+    });
+    reva.events.on('struck', (isKill) => {
+      if (!isKill) return;
+      this.notices.showToast({
+        text: FIELD_NOTICES.revaStruck,
+        icon: 'feather',
+      });
     });
   }
 
@@ -1302,6 +1384,7 @@ export default class Game {
         for (const milestone of this.travel.passed())
           this.grantMilestone(milestone);
         this.linkLessons(this.player, this.archery, this.kiro);
+        this.linkFieldNotices(this.kiro, this.reva);
         if (isFreshGame)
           this.lessons.offer('firstSteps', LESSONS.firstStepsDelay);
         this.glints = new PickupGlints(this.archery.effects, [
