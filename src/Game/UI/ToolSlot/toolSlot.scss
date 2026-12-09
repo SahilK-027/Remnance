@@ -38,6 +38,18 @@
     border-color: $brass;
   }
 
+  &.cooldown {
+    pointer-events: none;
+    background: conic-gradient(
+      rgba(244, 220, 160, 0.45) calc(var(--cooldown, 0) * 360deg),
+      #12141b 0
+    );
+
+    svg {
+      opacity: 0.55;
+    }
+  }
+
   &.active {
     border-color: $gold;
     color: #fff;

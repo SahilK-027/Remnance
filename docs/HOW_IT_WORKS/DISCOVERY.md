@@ -40,7 +40,7 @@ Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`,
 
 ## Chests
 
-Six chests in `CHESTS.spots`. Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. Testing unlocks do not give gear; use the debug Gear toggles.
+Six chests in `CHESTS.spots`. Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. `LOADOUT.testingUnlocked` works only with `?mode=debug`: it gives every companion but Kiro and every arrow kind, and shrines asleep keep their arrow. It gives no gear; use the debug Gear toggles. Without `?mode=debug` everything is earned in play.
 
 Pressing interact within `reach` m of a closed chest (outside shrine halls) opens it:
 

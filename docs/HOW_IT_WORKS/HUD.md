@@ -60,8 +60,10 @@ Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and
 
 ## Tool slots
 
-`UI/ToolSlot/ToolSlot.ts` is a round slot in the `tools` region: an icon from the HUD sheet, its key cap on the left, and a click that does what the key does. A slot shows only while its tool can be used and glows gold while the tool is on.
+`UI/ToolSlot/ToolSlot.ts` is a round slot in the `tools` region: an icon from the HUD sheet, its key cap on the left, and a click that does what the key does. A slot shows only while its tool can be used and glows gold while the tool is on. A slot with a cooldown fills its face clockwise with the share left and ignores clicks until it is ready.
 
+- Glide: shows while the paraglider is owned, Inyo is outside a shrine and either gliding or at a spot the glide gate allows. Lit while gliding; the repack time after landing sweeps the face. Click or `G` toggles it.
+- Bow: shows while the bow is owned (or out) and Inyo is not in the boat or gliding, shrines included. Lit while the bow is out. Click or `B` draws or puts it away.
 - Torch: shows at night while a bird carrying the torch is with Inyo, outside shrines. Lit while the torch burns. Click or `T` toggles it through `TorchSwitch`, and the first time it shows the Torch lesson is offered.
 
 ## Stamina wheel

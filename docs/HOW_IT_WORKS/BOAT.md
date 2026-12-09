@@ -22,6 +22,8 @@ A kinematic box sized from the hull's bounds (1.5 times wider, so Inyo cannot hu
 
 ## 2. Boarding and leaving
 
+Within `interactRadius` of the boat the interact prompt reads Paddle boat; while seated it reads Leave boat. Interact boards or leaves when nothing nearer claims the key (chests, pickups, shrines come first).
+
 Boarding puts the bow away, makes the capsule kinematic, plays `sitting_idle` and moves the oar to the seated grip. `B` does nothing while seated.
 
 Each frame the seat anchor's world position plus `sitOffset` (boat axes: x starboard, y up, z bow) becomes Inyo's feet, and the boat's yaw plus `seatYawOffset` becomes hers. The bob runs before the seat snap so she rides the same frame's height.

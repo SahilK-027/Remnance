@@ -12,7 +12,7 @@ Every mesh becomes a trimesh collider on one fixed body, and that collider block
 
 ## Activation
 
-The activation spot sits `forwardOffset` toward the map centre, on the standing base. Within `activateRadius` of it the base embers fade in, `Shrines` emits `nearChanged` and the enter prompt shows. Pressing interact there emits `enter`, and `Game` opens the hall whose `SHRINE_HALLS` entry has that region. `?shrine=blue` or `?shrine=red` in the URL opens a hall at start.
+The activation spot sits `forwardOffset` toward the map centre, on the standing base. Within `activateRadius` of it the base embers fade in, `Shrines` emits `nearChanged` and the enter prompt shows. Pressing interact there emits `enter`, and `Game` opens the hall whose `SHRINE_HALLS` entry has that region. With `?mode=debug`, `?shrine=blue`, `?shrine=red` or `?shrine=green` in the URL opens a hall at start.
 
 ## Entering
 
@@ -94,7 +94,7 @@ The Green hall's trial lives in `World/Shrines/Maze`. The hall model holds only 
 
 ### Shrine arrows
 
-A layout's `arrow` names the arrow its shrine gives (Red: fire). Each trial run lends it: Archery switches to it as the run starts, the trial's own shot count (`WIND_TRIAL.arrows`) caps how many shots it lets off, and the arrow stays in hand until the run ends, passed or failed. Waking the shrine earns the arrow for good through `Loadout.earnArrow`. Whenever the loan ends or the hall closes, Archery falls back to its default kind if the arrow was in hand. On load, a woken shrine's arrow is earned and an unwoken one's is removed, so the testing unlock never hands out a shrine arrow.
+A layout's `arrow` names the arrow its shrine gives (Blue: lightning, Red: fire, Green: poison). The Red wind trial lends its arrow each run: Archery switches to it as the run starts, the trial's own shot count (`WIND_TRIAL.arrows`) caps how many shots it lets off, and the arrow stays in hand until the run ends, passed or failed. Waking the shrine earns the arrow for good through `Loadout.earnArrow`. Whenever the loan ends or the hall closes, Archery falls back to its default kind if the arrow was in hand. On load, a woken shrine's arrow is earned and an unwoken one's is removed, so the testing unlock never hands out a shrine arrow.
 
 ## Reward
 

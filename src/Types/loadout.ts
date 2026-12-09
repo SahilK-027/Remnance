@@ -47,7 +47,7 @@ export interface LoadoutConfig {
   readonly startCompanions: readonly CompanionId[];
   readonly startArrows: readonly ArrowKind[];
   readonly startGear: readonly GearId[];
-  readonly testingUnlocked: boolean; // everything but Kiro unlocked until the travel tracker and shrines exist
+  readonly testingUnlocked: boolean; // with ?mode=debug, every companion but Kiro and every arrow kind from the start
 }
 
 export type OutfitAsset =

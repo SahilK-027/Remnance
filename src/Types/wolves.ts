@@ -41,6 +41,7 @@ export interface WolfPackConfig {
   readonly matesGap: number; // m packmates never stand inside
   readonly flee: number; // chance the rest run home once half the pack is down
   readonly guardFlee: number; // the same for a shrine guard pack
+  readonly guardShrines: readonly number[]; // places in the unlock order whose shrine is guarded while asleep, 0 first
   readonly kiroShare: number; // times a wolf's pull to Kiro while a packmate is already on him
 }
 
@@ -486,6 +487,7 @@ export interface WolvesSetup {
   readonly pawSink: WolfPawSink;
   readonly attachFog: (root: THREE.Object3D) => void; // rigs built after load need the fog uniforms too
   readonly isKiroTamed: boolean;
+  readonly isGuarded: (region: number) => boolean; // that region's shrine is guarded right now
   readonly kiroCoat: WolfCoat | null;
   readonly downed: WolfDownedSave | null; // the tameable wolf lying where it fell
 }

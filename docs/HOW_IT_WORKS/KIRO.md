@@ -46,7 +46,7 @@ The first wolf Inyo downs lies alive (WOLVES.md). Within 3.2 m and 2.5 m of heig
 | E   | Tames it: the wild slot goes to respawn, Kiro takes its pose, coat and size, plays GetUp, eases to size 1 |
 | F   | Finishes it (Death and blood)                                                                             |
 
-Once he is tamed the wild wolves take the other coat, and packmates come out on their own. Shrine guards still wait for the debug `packs out` toggle.
+Once he is tamed the wild wolves take the other coat, and packmates come out on their own. Shrine guards come out at the 2nd and 3rd shrines in the unlock order while those sleep (WOLVES.md).
 
 ## 3. Following
 

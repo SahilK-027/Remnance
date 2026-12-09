@@ -113,7 +113,7 @@ export const SHRINE_HALLS = {
         decay: 1.7,
       },
     ],
-    arrow: null,
+    arrow: { kind: 'lightning' },
     parts: [],
     drawbridge: null,
   },
@@ -175,7 +175,7 @@ export const SHRINE_HALLS = {
     lightmapScale: 1.8973,
     fluid: 'poison',
     shafts: null,
-    arrow: null,
+    arrow: { kind: 'poison' },
     parts: [],
     drawbridge: {
       node: 'bridge_leaf',

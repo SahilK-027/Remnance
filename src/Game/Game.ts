@@ -119,6 +119,7 @@ import StaminaWheel from './UI/StaminaWheel/StaminaWheel';
 import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
+import { isDebugMode } from './Utils/debugMode';
 import { firstGeometry } from './Utils/gltf';
 import { seasonOfDay } from './Utils/season';
 import Chests from './World/Chests/Chests';
@@ -206,7 +207,9 @@ export default class Game {
   private readonly objective: Objective;
   private readonly kiroRest: KiroRest;
   private readonly staminaWheel: StaminaWheel;
+  private readonly glideSlot: ToolSlot;
   private readonly torchSlot: ToolSlot;
+  private readonly bowSlot: ToolSlot;
   private readonly shrineHud: ShrineHud;
   private readonly gearMenu: GearMenu;
   private readonly regionNag: RegionNag;
@@ -305,6 +308,15 @@ export default class Game {
     this.hearts = new Hearts(this.hud.stack('status'));
     this.objective = new Objective(this.hud.stack('status'));
     this.kiroRest = new KiroRest(this.hud.stack('status'));
+    this.glideSlot = new ToolSlot(
+      this.hud.stack('tools'),
+      'glide',
+      'glide',
+      'Glide',
+      () => {
+        this.toggleGlide();
+      },
+    );
     this.torchSlot = new ToolSlot(
       this.hud.stack('tools'),
       'torch',
@@ -312,6 +324,15 @@ export default class Game {
       'Torch',
       () => {
         this.toggleTorch();
+      },
+    );
+    this.bowSlot = new ToolSlot(
+      this.hud.stack('tools'),
+      'bow',
+      'archery',
+      'Bow',
+      () => {
+        this.toggleBow();
       },
     );
     this.staminaWheel = new StaminaWheel((element) => {
@@ -420,6 +441,8 @@ export default class Game {
     this.kiroRest.destroy();
     this.staminaWheel.destroy();
     this.torchSlot.destroy();
+    this.glideSlot.destroy();
+    this.bowSlot.destroy();
     this.shrineHud.destroy();
     this.hud.destroy();
     this.travel.destroy();
@@ -554,12 +577,7 @@ export default class Game {
     ) {
       this.boat?.interact();
     }
-    if (
-      this.input.wasPressed('glide') &&
-      !this.shrineHall &&
-      this.loadout?.gear.has('glider')
-    )
-      this.glider?.toggle();
+    if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
     if (this.input.wasPressed('finish') && this.player)
       this.kiro?.tryFinish(this.player.position);
@@ -720,7 +738,27 @@ export default class Game {
   private outsidePrompt(): string | null {
     const { player, chests } = this;
     if (player && chests?.canOpen(player.position)) return 'Open';
+    if (this.boat?.isRiding) return 'Leave boat';
+    if (this.boat?.isPlayerNear) return 'Paddle boat';
     return this.shrineNearText;
+  }
+
+  private get hasGlider(): boolean {
+    return !this.shrineHall && (this.loadout?.gear.has('glider') ?? false);
+  }
+
+  private toggleGlide(): void {
+    if (this.hasGlider) this.glider?.toggle();
+  }
+
+  private get canToggleBow(): boolean {
+    const archery = this.archery;
+    if (!archery || this.boat?.isRiding || this.glider?.isGliding) return false;
+    return archery.isActive || (this.loadout?.gear.has('bow') ?? false);
+  }
+
+  private toggleBow(): void {
+    if (this.canToggleBow) this.archery?.toggle();
   }
 
   private toggleTorch(): void {
@@ -767,6 +805,16 @@ export default class Game {
       }
     }
     this.kiroRest.update(kiro?.restLeft ?? 0, KIRO.wornTime);
+    const glider = this.hasGlider && !isAway ? this.glider : null;
+    this.glideSlot.update(
+      glider !== null && (glider.isGliding || glider.isGateOpen),
+      glider?.isGliding ?? false,
+      glider?.isGliding ? 0 : (glider?.cooldownShare ?? 0),
+    );
+    this.bowSlot.update(
+      this.canToggleBow && !(this.shrineTravel?.isBusy ?? false),
+      this.archery?.isActive ?? false,
+    );
     const canTorch = !isAway && (this.torches?.canToggle ?? false);
     this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
     if (canTorch) this.lessons.offer('torch');
@@ -935,14 +983,7 @@ export default class Game {
   private handleArcheryInput(): void {
     const archery = this.archery;
     if (!archery) return;
-    if (
-      this.input.wasPressed('archery') &&
-      (archery.isActive || this.loadout?.gear.has('bow')) &&
-      !this.boat?.isRiding &&
-      !this.glider?.isGliding
-    ) {
-      archery.toggle();
-    }
+    if (this.input.wasPressed('archery')) this.toggleBow();
     if (this.input.wasPressed('switchArrow') && archery.isActive) {
       const before = archery.kind;
       if (archery.cycleKind() !== before) this.lessons.signal('arrowSwitched');
@@ -1321,6 +1362,7 @@ export default class Game {
   }
 
   private openShrineFromUrl(): void {
+    if (!isDebugMode()) return;
     const shrine = new URLSearchParams(window.location.search).get('shrine');
     if (shrine && Game.isHallName(shrine)) this.travelToShrine(shrine);
   }
@@ -2014,6 +2056,15 @@ export default class Game {
       model: this.assets.get('wolfModel'),
       kiroClips: this.assets.get('wolfKiroClips'),
       isKiroTamed: !!kiroSave?.isTamed,
+      isGuarded: (region) => {
+        const unlock = this.regionUnlock;
+        if (!unlock) return false;
+        const place = unlock.sequence.indexOf(region);
+        return (
+          WOLVES.wild.pack.guardShrines.some((guarded) => guarded === place) &&
+          !unlock.isWoken(region)
+        );
+      },
       kiroCoat: kiroSave?.coat ?? null,
       downed: kiroSave?.downed ?? null,
       brown: this.assets.get('wolfBrownTexture'),
@@ -2124,10 +2175,9 @@ export default class Game {
 
   private settleShrineArrows(loadout: Loadout): void {
     for (const layout of Object.values(SHRINE_HALLS)) {
-      if (!layout.arrow) continue;
       if (this.regionUnlock?.isWoken(layout.region))
         loadout.earnArrow(layout.arrow.kind);
-      else loadout.loseArrow(layout.arrow.kind);
+      else if (!loadout.isTesting) loadout.loseArrow(layout.arrow.kind);
     }
   }
 
@@ -2411,8 +2461,7 @@ export default class Game {
   }
 
   private setDebug(): void {
-    const mode = new URLSearchParams(window.location.search).get('mode');
-    if (mode === 'debug') this.loadDebug().catch(console.error);
+    if (isDebugMode()) this.loadDebug().catch(console.error);
   }
 
   private async loadDebug(): Promise<void> {

@@ -136,6 +136,7 @@ export const WOLVES = {
       matesGap: 1.4,
       flee: 0.6,
       guardFlee: 0.25,
+      guardShrines: [1, 2],
       kiroShare: 0.5,
     },
     rushSpeed: 10,

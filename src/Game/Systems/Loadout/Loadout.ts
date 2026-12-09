@@ -10,6 +10,7 @@ import type {
   OutfitId,
 } from '../../../Types/loadout';
 import EventEmitter from '../../Core/EventEmitter';
+import { isDebugMode } from '../../Utils/debugMode';
 
 export default class Loadout {
   private readonly companions: Set<CompanionId>;
@@ -20,13 +21,15 @@ export default class Loadout {
   public readonly gear: Set<GearId>;
   public readonly outfits: Set<OutfitId>;
   public readonly events: EventEmitter<LoadoutEvents>;
+  public readonly isTesting: boolean; // ?mode=debug with testingUnlocked
   public companion: CompanionId | null;
   public outfit: OutfitId;
 
   public constructor(save: LoadoutSave | null, day: () => number) {
     this.day = day;
     this.events = new EventEmitter();
-    const testing = LOADOUT.testingUnlocked
+    this.isTesting = LOADOUT.testingUnlocked && isDebugMode();
+    const testing = this.isTesting
       ? LOADOUT.companions.filter((id) => id !== 'kiro')
       : [];
     this.companions = new Set([
@@ -35,7 +38,7 @@ export default class Loadout {
     ]);
     this.arrows = new Set([
       ...(save?.arrows ?? LOADOUT.startArrows),
-      ...(LOADOUT.testingUnlocked ? ARCHERY.kinds : []),
+      ...(this.isTesting ? ARCHERY.kinds : []),
     ]);
     this.gear = new Set(save?.gear ?? LOADOUT.startGear);
     this.outfits = new Set(save?.outfits ?? []);

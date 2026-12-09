@@ -11,6 +11,7 @@ export default class ToolSlot {
   private readonly element: HTMLButtonElement;
   private readonly stack: HudStack;
   private readonly onPress: () => void;
+  private shownCooldown: number; // percent of the repack left on the face
 
   public constructor(
     stack: HudStack,
@@ -31,13 +32,19 @@ export default class ToolSlot {
     element.setAttribute('aria-label', label);
     this.stack = stack;
     this.onPress = onPress;
+    this.shownCooldown = 0;
     element.addEventListener('click', this.onClick);
     stack.add(element);
   }
 
-  public update(isShown: boolean, isActive: boolean): void {
+  public update(isShown: boolean, isActive: boolean, cooldown = 0): void {
     this.stack.setVisible(this.element, isShown);
     this.element.classList.toggle('active', isActive);
+    const percent = cooldown > 0 ? Math.max(1, Math.round(cooldown * 100)) : 0;
+    if (percent === this.shownCooldown) return;
+    this.shownCooldown = percent;
+    this.element.classList.toggle('cooldown', percent > 0);
+    this.element.style.setProperty('--cooldown', String(percent / 100));
   }
 
   public destroy(): void {
