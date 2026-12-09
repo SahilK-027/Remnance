@@ -3,7 +3,7 @@ import { MAZE } from '../../../Config/maze';
 import { SHRINE_HUD } from '../../../Config/shrineHud';
 import type { MazeLamp, MazeLayout } from '../../../Types/maze';
 import type { MazeMapView } from '../../../Types/shrineHud';
-import { elementFromTemplate } from '../../Utils/template';
+import { elementFromTemplate, templatePart } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
 import template from './mazeMap.html?raw';
 
@@ -33,14 +33,54 @@ export default class MazeMap {
 
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'MazeMap');
-    this.note = this.part('.maze-map-note', HTMLElement);
-    this.drawing = this.part('.maze-map-drawing', SVGSVGElement);
-    this.ground = this.part('.maze-map-ground', SVGRectElement);
-    this.walls = this.part('.maze-map-walls', SVGPathElement);
-    this.lamps = this.part('.maze-map-lamps', SVGGElement);
-    this.heart = this.part('.maze-map-heart', SVGCircleElement);
-    this.heartCore = this.part('.maze-map-heart-core', SVGCircleElement);
-    this.you = this.part('.maze-map-you', SVGGElement);
+    this.note = templatePart(
+      this.element,
+      '.maze-map-note',
+      HTMLElement,
+      'MazeMap',
+    );
+    this.drawing = templatePart(
+      this.element,
+      '.maze-map-drawing',
+      SVGSVGElement,
+      'MazeMap',
+    );
+    this.ground = templatePart(
+      this.element,
+      '.maze-map-ground',
+      SVGRectElement,
+      'MazeMap',
+    );
+    this.walls = templatePart(
+      this.element,
+      '.maze-map-walls',
+      SVGPathElement,
+      'MazeMap',
+    );
+    this.lamps = templatePart(
+      this.element,
+      '.maze-map-lamps',
+      SVGGElement,
+      'MazeMap',
+    );
+    this.heart = templatePart(
+      this.element,
+      '.maze-map-heart',
+      SVGCircleElement,
+      'MazeMap',
+    );
+    this.heartCore = templatePart(
+      this.element,
+      '.maze-map-heart-core',
+      SVGCircleElement,
+      'MazeMap',
+    );
+    this.you = templatePart(
+      this.element,
+      '.maze-map-you',
+      SVGGElement,
+      'MazeMap',
+    );
     this.version = -1;
     this.shownX = Number.NaN;
     this.shownY = Number.NaN;
@@ -108,17 +148,6 @@ export default class MazeMap {
       'transform',
       `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${degrees.toFixed(1)}) scale(${String(SHRINE_HUD.mazeYou)})`,
     );
-  }
-
-  private part<T extends Element>(
-    selector: string,
-    kind: abstract new () => T,
-  ): T {
-    const found = this.element.querySelector(selector);
-    if (!(found instanceof kind)) {
-      throw new Error(`MazeMap template has no ${selector}`);
-    }
-    return found;
   }
 
   private static wallPath(layout: MazeLayout): string {

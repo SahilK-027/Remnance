@@ -772,6 +772,106 @@ export const ASSETS = {
     path: '/assets/textures/shrines/shrine_runner_normal.webp',
     repeat: true,
   },
+  mapTile00: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_0_0.webp',
+  },
+  mapTile10: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_1_0.webp',
+  },
+  mapTile20: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_2_0.webp',
+  },
+  mapTile30: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_3_0.webp',
+  },
+  mapTile40: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_4_0.webp',
+  },
+  mapTile01: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_0_1.webp',
+  },
+  mapTile11: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_1_1.webp',
+  },
+  mapTile21: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_2_1.webp',
+  },
+  mapTile31: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_3_1.webp',
+  },
+  mapTile41: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_4_1.webp',
+  },
+  mapTile02: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_0_2.webp',
+  },
+  mapTile12: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_1_2.webp',
+  },
+  mapTile22: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_2_2.webp',
+  },
+  mapTile32: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_3_2.webp',
+  },
+  mapTile42: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_4_2.webp',
+  },
+  mapTile03: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_0_3.webp',
+  },
+  mapTile13: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_1_3.webp',
+  },
+  mapTile23: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_2_3.webp',
+  },
+  mapTile33: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_3_3.webp',
+  },
+  mapTile43: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_4_3.webp',
+  },
+  mapTile04: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_0_4.webp',
+  },
+  mapTile14: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_1_4.webp',
+  },
+  mapTile24: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_2_4.webp',
+  },
+  mapTile34: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_3_4.webp',
+  },
+  mapTile44: {
+    kind: 'image',
+    path: '/assets/textures/map/map_tile_4_4.webp',
+  },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [

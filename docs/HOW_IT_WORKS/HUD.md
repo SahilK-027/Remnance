@@ -5,11 +5,11 @@
 | Region    | Place         | Holds                                                                   |
 | --------- | ------------- | ----------------------------------------------------------------------- |
 | `status`  | top left      | hearts, objective, companion state, trial timer, row ladder, wind score |
-| `map`     | top right     | minimap, compass, wind gauge, maze map, path map, region reminder badge |
+| `map`     | top right     | wind gauge, maze map, path map, region reminder badge                   |
 | `notice`  | top centre    | item-get card, banners, region card                                     |
 | `actions` | bottom centre | prompts, lessons, dialogue, maze map chip                               |
 | `gear`    | bottom left   | gear menu, wind trial key hint                                          |
-| `tools`   | bottom right  | tool and arrow slots                                                    |
+| `tools`   | bottom right  | tool and arrow slots, above the minimap                                 |
 
 Side regions are capped at `unit(44)` wide and the centre regions fill only the space between them, so regions never touch at any window size. Bottom regions grow upward.
 
@@ -32,6 +32,19 @@ Top left, in order: `Hearts`, `Objective`, `KiroRest`, then the shrine trial pie
 - `Hearts` draws six red hearts filled by quarters and the golden one after them, an empty gold socket while it is spent. The golden heart holds `PLAYER.health.goldMax` (6) hearts of damage and takes damage before the red ones, so a full one is a whole extra life. It is marked in sixths, and each loss cuts the lost slice off with a short fall-and-fade so the player sees it drain, not vanish. The row shakes when hearts drop, flashes the fill when they rise, and beats the first heart at one heart or less. Hovering the golden heart opens a tip beside the row (`GOLD_HEART_TIP`): what it holds while full, how to fill it while empty. It is the only HUD part that takes the pointer.
 - `Objective` shows what to do now and a needle toward it. `Systems/Objective/ObjectiveTracker` builds the view every `OBJECTIVE.tick` from the unlock state: seek the frontier shrine while it is sealed (the plate line within `sealedNear`), find its remnants while keys are missing (needle on the nearest key, count beside the title, arc filled by the count, see SHRINE_KEYS.md), enter it once all keys are found, or free roam once every shrine is awake, without a needle. The needle angle is the target in the camera's ground frame. The reason line gives the distance and a compass word. While travelling to a shrine it hides. Inside a hall it shows the trial instead (see Shrine trials).
 - `KiroRest` shows while Kiro is worn out: a draining ring and the time left.
+
+## Minimap
+
+`UI/Minimap/Minimap.ts` sits outside the regions in the bottom right corner, and the `tools` region starts above it. Its sizes are the HUD's pixel sizes at 1536 x 864, scaled by `unit()`. A brass-rimmed disc shows `MINIMAP.viewRadius` metres around Inyo, with compass letters and notches outside the rim, Inyo's arrow and view cone, a boat blip and a paw for a downed wolf waiting to be tamed.
+
+- Terrain comes from 25 baked tiles (`textures/map/map_tile_<column>_<row>.webp`, 640 px, lossless, 5 x 5 over ±641 m). Column 0 is the +X edge and row 0 the -Z edge. They load as `image` assets, decoded off the main thread to an `ImageBitmap`.
+- A 640 px patch canvas covers `patchSize` metres around Inyo. It copies tile pixels 1:1 with `drawImage`, at most four tiles. Once Inyo drifts `rebake` metres from the patch centre, the tiles for the new patch load, it is painted, and tiles it no longer needs are released. The tiles under the spawn load alongside the shader warm-up, so the map is complete before the reveal.
+- The canvas moves by one CSS transform (pan, zoom, `scaleY(-1)`, and turn in rotating mode), written at `tickRate` Hz and only when it changes. The heading eases toward the camera's at `turnRate`.
+- Rotating mode turns the terrain, compass and notches with the camera; the arrow and cone point up. North-up mode keeps the map still and turns the arrow and cone. The Interface page of the System menu switches it live.
+- Inside a shrine the map shows the spot beside the shrine Inyo will come back to.
+- The boat blip hides within `boatInset` px of the rim; the paw is held `wolfInset` px inside it.
+
+`UI/CalendarRing/CalendarRing.ts` sits in the minimap's box: a ring with a warm day half and a cool night half, ticks every three hours and a sun or moon bead at the game hour (noon at the top). The season medallion at the upper left wears the season's glyph and colour, with one bead per day of the season, lit up to today, and it pulses when the season turns. The time and season line sits under the ring. The page changes only when the shown minute does. The ring hides inside a shrine.
 
 ## Notice channel
 

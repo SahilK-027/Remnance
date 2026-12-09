@@ -1,0 +1,43 @@
+<div class="minimap">
+  <div class="minimap-dial">
+    <div class="minimap-notches"><i class="minimap-notch"></i><i class="minimap-notch square"></i></div>
+    <div class="minimap-disc">
+      <canvas class="minimap-terrain" width="640" height="640"></canvas>
+      <div class="minimap-overlay">
+        <svg class="minimap-cone" viewBox="0 0 175 175" aria-hidden="true">
+          <defs><clipPath id="minimap-cone-clip"><circle cx="87.5" cy="87.5" r="87.5"/></clipPath></defs>
+          <polygon points="87.5,87.5 18.44,-2.5 156.56,-2.5" clip-path="url(#minimap-cone-clip)"/>
+        </svg>
+        <div class="minimap-blips">
+          <svg class="minimap-boat" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <g transform="rotate(36 15.6 10.6)">
+              <line x1="15.6" y1="5" x2="15.6" y2="14.2" stroke="#e8dcc0" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M14.55 14 q1.05-.5 2.1 0 l0 3.7 q-1.05 .95-2.1 0 z" fill="#e8dcc0"/>
+            </g>
+            <path d="M1.8 10.2 C2.7 12.2 3.8 13.1 5.2 13.1 L18.8 13.1 C20.2 13.1 21.3 12.2 22.2 10.2 C21.4 16.3 17.6 17.5 12 17.5 C6.4 17.5 2.6 16.3 1.8 10.2 Z" fill="#e8dcc0" stroke="#6d6047" stroke-width=".9" stroke-linejoin="round"/>
+          </svg>
+          <div class="minimap-wolf" hidden><svg aria-hidden="true"><use data-icon="paw"/></svg></div>
+        </div>
+        <svg class="minimap-arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <filter id="minimap-arrow-glow">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path d="M12 2 L20 20 L12 16 L4 20 Z" fill="#e8c44a" stroke="#b29534" stroke-width="1" stroke-linejoin="round" filter="url(#minimap-arrow-glow)"/>
+        </svg>
+      </div>
+    </div>
+    <div class="minimap-compass">
+      <span class="minimap-point major north" style="--angle: 0deg">N</span>
+      <span class="minimap-point" style="--angle: 45deg">NE</span>
+      <span class="minimap-point major" style="--angle: 90deg">E</span>
+      <span class="minimap-point" style="--angle: 135deg">SE</span>
+      <span class="minimap-point major" style="--angle: 180deg">S</span>
+      <span class="minimap-point" style="--angle: 225deg">SW</span>
+      <span class="minimap-point major" style="--angle: 270deg">W</span>
+      <span class="minimap-point" style="--angle: 315deg">NW</span>
+    </div>
+  </div>
+</div>

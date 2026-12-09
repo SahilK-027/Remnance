@@ -141,6 +141,8 @@ export default class Assets {
         return this.loadCubeTexture(source);
       case 'binary':
         return this.loadBinary(source);
+      case 'image':
+        return this.loadImage(source);
       case 'font':
         return this.fontLoader.loadAsync(source.path);
     }
@@ -176,8 +178,18 @@ export default class Assets {
     return response.arrayBuffer();
   }
 
+  private async loadImage(source: AssetSource): Promise<ImageBitmap> {
+    const response = await fetch(source.path);
+    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+    return createImageBitmap(await response.blob());
+  }
+
   private dispose(item: AssetTypes[keyof AssetTypes]): void {
     if (item instanceof ArrayBuffer || item instanceof Font) return;
+    if (item instanceof ImageBitmap) {
+      item.close();
+      return;
+    }
     if (item instanceof THREE.Texture) item.dispose();
     else item.scene.traverse(this.disposeObject);
   }

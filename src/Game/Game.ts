@@ -50,7 +50,7 @@ import type {
   ShrineTrialHost,
   ShrineTrialSource,
 } from '../Types/shrines';
-import type { SaveSummary } from '../Types/systemMenu';
+import type { MinimapMode, SaveSummary } from '../Types/systemMenu';
 import type { TitleNote } from '../Types/titleScreen';
 import type { TravelMilestone } from '../Types/travel';
 import Assets from './Core/Assets';
@@ -103,6 +103,7 @@ import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import TravelTracker from './Systems/Travel/TravelTracker';
 import Blackout from './UI/Blackout/Blackout';
+import CalendarRing from './UI/CalendarRing/CalendarRing';
 import Crosshair from './UI/Crosshair/Crosshair';
 import GearMenu from './UI/GearMenu/GearMenu';
 import Hearts from './UI/Hearts/Hearts';
@@ -110,6 +111,7 @@ import Hud from './UI/Hud/Hud';
 import KiroRest from './UI/KiroRest/KiroRest';
 import LessonTab from './UI/LessonTab/LessonTab';
 import MainLoader from './UI/MainLoader/MainLoader';
+import Minimap from './UI/Minimap/Minimap';
 import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
@@ -219,6 +221,10 @@ export default class Game {
   private readonly shrineHud: ShrineHud;
   private readonly gearMenu: GearMenu;
   private readonly regionNag: RegionNag;
+  private readonly minimap: Minimap;
+  private readonly calendarRing: CalendarRing;
+  private readonly mapForward: THREE.Vector3;
+  private minimapMode: MinimapMode;
   private readonly systemMenu: SystemMenu;
   private objectiveTracker: ObjectiveTracker | null;
   private shrineKeys: ShrineKeys | null;
@@ -346,6 +352,11 @@ export default class Game {
     this.staminaWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     });
+    this.minimap = new Minimap((element) => {
+      this.hud.attach(element);
+    }, this.assets);
+    this.mapForward = new THREE.Vector3();
+    this.minimapMode = this.save.get('settings').minimap;
     this.shrineHud = new ShrineHud(this.hud);
     this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
     this.gearMenu = new GearMenu(this.hud.stack('gear'));
@@ -383,6 +394,10 @@ export default class Game {
     this.gameDestroyed = false;
     this.sinceSave = 0;
     this.world.restoreTime(this.save.get('time'));
+    this.calendarRing = new CalendarRing(
+      this.minimap.root,
+      this.world.calendar,
+    );
     this.achievements = new Achievements(
       this.world.calendar,
       { bloodMoon: this.world.bloodMoon, aurora: this.world.aurora },
@@ -437,6 +452,8 @@ export default class Game {
     this.achievements.destroy();
     this.gearMenu.destroy();
     this.regionNag.destroy();
+    this.calendarRing.destroy();
+    this.minimap.destroy();
     this.systemMenu.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
@@ -554,6 +571,7 @@ export default class Game {
     this.crosshair.update(this.archery?.wantsAimCamera ?? false);
     this.updateHud(delta);
     if (!this.shrineLoader?.isCovering) this.render();
+    this.updateMinimap(delta);
     this.input.clear();
     this.pointer.clear();
   };
@@ -799,6 +817,23 @@ export default class Game {
   private toggleTorch(): void {
     if (!this.torches?.canToggle) return;
     this.torches.toggle();
+  }
+
+  private updateMinimap(delta: number): void {
+    const { player } = this;
+    if (!player) return;
+    const outside = this.shrineHall ? this.shrineTravel?.returnPoint : null;
+    const tameable = this.kiro?.isTamed ? null : this.wolves?.tameable;
+    this.camera.instance.getWorldDirection(this.mapForward);
+    this.minimap.update(delta, {
+      position: outside ?? player.position,
+      forward: this.mapForward,
+      mode: this.minimapMode,
+      boat: this.boat?.group.position ?? null,
+      wolf: tameable?.agent ?? null,
+    });
+    this.calendarRing.hidden = this.shrineHall !== null;
+    this.calendarRing.update(this.world.dayNight.hour);
   }
 
   private updateHud(delta: number): void {
@@ -1230,6 +1265,7 @@ export default class Game {
       this.save.set('settings', { audio });
     });
     this.systemMenu.events.on('minimap', (minimap) => {
+      this.minimapMode = minimap;
       this.save.set('settings', { minimap });
     });
   }
@@ -1300,6 +1336,7 @@ export default class Game {
 
   private finishLoading(): void {
     this.assets.events.off('progress', this.onStartProgress);
+    this.minimap.show(true);
     if (this.mainLoader) this.mainLoader.progress = 1;
   }
 
@@ -1441,7 +1478,10 @@ export default class Game {
         this.openShrineFromUrl();
         if (this.mainLoader)
           this.mainLoader.progress = LOADER.assetShare + LOADER.buildShare;
-        return this.warmUp();
+        return Promise.all([
+          this.warmUp(),
+          this.minimap.load(this.player.position),
+        ]);
       })
       .then(() => {
         this.finishLoading();

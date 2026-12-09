@@ -1,6 +1,7 @@
 @use "../tokens" as *;
 
 $side: unit(44);
+$minimap-top: unit(33); // above the minimap and its calendar ring, bottom right
 
 .hud {
   position: fixed;
@@ -46,9 +47,16 @@ $side: unit(44);
   max-height: 46vh;
 }
 
+.hud-gear {
+  bottom: unit($edge);
+}
+
+.hud-tools {
+  bottom: $minimap-top;
+}
+
 .hud-gear,
 .hud-tools {
-  bottom: unit($edge);
   justify-content: flex-end;
   max-height: 46vh;
 }

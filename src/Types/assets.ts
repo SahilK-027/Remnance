@@ -8,6 +8,7 @@ export interface AssetTypes {
   readonly texture: THREE.Texture;
   readonly cubeTexture: THREE.CubeTexture;
   readonly binary: ArrayBuffer;
+  readonly image: ImageBitmap;
   readonly font: Font;
 }
 

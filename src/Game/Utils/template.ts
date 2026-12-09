@@ -10,3 +10,16 @@ export function elementFromTemplate(
   }
   return element;
 }
+
+export function templatePart<Kind extends Element>(
+  root: ParentNode,
+  selector: string,
+  kind: abstract new () => Kind,
+  name: string,
+): Kind {
+  const found = root.querySelector(selector);
+  if (!(found instanceof kind)) {
+    throw new Error(`${name} template has no ${selector}`);
+  }
+  return found;
+}

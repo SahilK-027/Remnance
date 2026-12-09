@@ -1,0 +1,135 @@
+@use "sass:math";
+@use "../tokens" as *;
+
+@function px($count) {
+  @return unit(math.div($count, 8.64));
+}
+
+.calendar-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: $cream;
+  font-family: $text;
+  text-shadow: $shadow;
+  pointer-events: none;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  &[data-season="spring"] {
+    --season: #f2a9c4;
+  }
+
+  &[data-season="rain"] {
+    --season: #6fd6cc;
+  }
+
+  &[data-season="autumn"] {
+    --season: #f0964a;
+  }
+
+  &[data-season="winter"] {
+    --season: #a9d8ff;
+  }
+
+  &.night .calendar-ring-sun,
+  &:not(.night) .calendar-ring-moon {
+    display: none;
+  }
+
+  &.changed .calendar-ring-medal {
+    animation: calendar-ring-pulse 1.2s $ease;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+.calendar-ring-day,
+.calendar-ring-night {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.calendar-ring-day {
+  stroke: rgba(244, 220, 160, 0.8);
+}
+
+.calendar-ring-night {
+  stroke: rgba(150, 175, 255, 0.45);
+}
+
+.calendar-ring-ticks line {
+  stroke: rgba(239, 231, 214, 0.6);
+  stroke-width: 2;
+}
+
+.calendar-ring-disc {
+  fill: rgba(14, 16, 24, 0.88);
+  stroke: $brass;
+  stroke-width: 2;
+}
+
+.calendar-ring-glyph {
+  color: var(--season, #fff);
+  fill: currentColor;
+}
+
+.calendar-ring-pip {
+  fill: rgba(14, 16, 24, 0.8);
+  stroke: rgba(239, 231, 214, 0.7);
+  stroke-width: 1;
+
+  &.on {
+    fill: var(--season, #fff);
+    stroke: $cream;
+    filter: drop-shadow(0 0 3px var(--season, #fff));
+  }
+}
+
+.calendar-ring-sun {
+  fill: $gold;
+  filter: drop-shadow(0 0 6px $gold);
+}
+
+.calendar-ring-moon {
+  fill: #dfe8ff;
+  filter: drop-shadow(0 0 5px rgba(190, 210, 255, 0.95));
+}
+
+.calendar-ring-label {
+  position: absolute;
+  left: 50%;
+  bottom: px(-6);
+  font-size: px(15);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.calendar-ring-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-ring-date {
+  margin-left: px(8);
+  color: $muted;
+}
+
+@keyframes calendar-ring-pulse {
+  0% {
+    transform: scale(1);
+  }
+
+  30% {
+    transform: scale(1.5);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}

@@ -1,0 +1,206 @@
+@use "sass:math";
+@use "../tokens" as *;
+
+$size: 175;
+$border: 3;
+$pad: 15;
+$dial: $size + $pad * 2;
+$ring: 264;
+$right: -4.5; // old px, ring centre 127.5 from the right edge at 1536 x 864
+$bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
+
+@function px($count) {
+  @return unit(math.div($count, 8.64));
+}
+
+.minimap {
+  position: absolute;
+  right: px($right);
+  bottom: px($bottom);
+  width: px($ring);
+  height: px($ring);
+  font-family: $text;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.minimap-dial {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: px($dial);
+  height: px($dial);
+  transform: translate(-50%, -50%);
+}
+
+.minimap-notches {
+  position: absolute;
+  top: px($pad);
+  left: px($pad);
+  z-index: 1;
+  width: px($size);
+  height: px($size);
+}
+
+.minimap-notch {
+  position: absolute;
+  inset: px($size * 0.025);
+  border-radius: px(12);
+  background: rgba(0, 0, 0, 0.2);
+  transform: rotate(45deg);
+
+  &.square {
+    transform: none;
+  }
+}
+
+.minimap-disc {
+  position: absolute;
+  top: px($pad);
+  left: px($pad);
+  z-index: 2;
+  box-sizing: content-box;
+  width: px($size);
+  height: px($size);
+  overflow: hidden;
+  border: px($border) solid $brass;
+  border-radius: 50%;
+  background: #12283a;
+  box-shadow:
+    0 px(4) px(12) rgba(0, 0, 0, 0.6),
+    0 0 0 px(1) rgba(0, 0, 0, 0.35),
+    inset 0 0 px(20) rgba(0, 0, 0, 0.4);
+}
+
+.minimap-terrain {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: px($size);
+  height: px($size);
+  transform: translate(-50%, -50%) scaleY(-1);
+}
+
+.minimap-overlay,
+.minimap-cone,
+.minimap-blips {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.minimap-overlay {
+  z-index: 3;
+}
+
+.minimap-cone {
+  z-index: 2;
+  transform-origin: 50% 50%;
+
+  polygon {
+    fill: rgba(255, 255, 255, 0.2);
+    stroke: rgba(232, 201, 109, 0.4);
+    stroke-width: 1;
+  }
+}
+
+.minimap-blips {
+  z-index: 4;
+}
+
+.minimap-boat {
+  position: absolute;
+  width: px(26);
+  height: px(26);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 px(3) rgba(0, 0, 0, 0.9));
+}
+
+.minimap-wolf {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: px(20);
+  height: px(20);
+  border: px(1.5) solid $gold;
+  border-radius: 50%;
+  background: rgba(14, 16, 24, 0.92);
+  box-shadow:
+    0 0 0 px(1) rgba(14, 16, 24, 0.9),
+    0 px(1) px(4) rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%);
+
+  &[hidden] {
+    display: none;
+  }
+
+  svg {
+    width: px(12);
+    height: px(12);
+    fill: $gold;
+  }
+}
+
+.minimap-arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  width: px(22);
+  height: px(22);
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+  animation: minimap-beep 1.5s ease-in-out infinite;
+}
+
+.minimap-compass {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.minimap-point {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: $gold;
+  font-size: px(8);
+  font-weight: 600;
+  opacity: 0.75;
+  text-shadow:
+    0 0 px(4) rgba(0, 0, 0, 0.95),
+    0 0 px(8) rgba(0, 0, 0, 0.8),
+    0 0 px(2) rgba(200, 168, 75, 0.4);
+  transform: translate(-50%, -50%) rotate(var(--angle))
+    translateY(px(-(math.div($size, 2) + $border + 8)));
+  user-select: none;
+
+  &.major {
+    font-size: px(12);
+    font-weight: 700;
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle))
+      translateY(px(-(math.div($size, 2) + $border + 8)))
+      rotate(calc(-1 * var(--angle)));
+  }
+
+  &.north {
+    color: #ff7a6b;
+  }
+}
+
+@keyframes minimap-beep {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 px(6) rgba(255, 165, 0, 0.9));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 px(14) rgb(255, 165, 0))
+      drop-shadow(0 0 px(24) rgba(232, 196, 74, 0.7));
+  }
+}

@@ -22,6 +22,7 @@ import EventEmitter from '../../Core/EventEmitter';
 import type Quality from '../../Core/Quality';
 import type Time from '../../Core/Time';
 import type Viewport from '../../Core/Viewport';
+import { linkIcons } from '../../Utils/icons';
 import { keyLabel } from '../../Utils/keyLabel';
 import { elementFromTemplate } from '../../Utils/template';
 import template from './systemMenu.html?raw';
@@ -69,7 +70,7 @@ export default class SystemMenu {
     this.isAskingReset = false;
     this.fpsTimer = 0;
     this.events = new EventEmitter();
-    this.setIcons(this.element);
+    linkIcons(this.element);
     this.links = this.setLinks();
     this.setListeners();
     document.body.appendChild(this.element);
@@ -124,7 +125,7 @@ export default class SystemMenu {
     if (!(copy instanceof DocumentFragment)) {
       throw new Error(`SystemMenu ${name} part did not copy`);
     }
-    this.setIcons(copy);
+    linkIcons(copy);
     return copy;
   }
 
@@ -134,15 +135,6 @@ export default class SystemMenu {
       throw new Error(`SystemMenu ${name} part has no element`);
     }
     return element;
-  }
-
-  private setIcons(root: ParentNode): void {
-    for (const use of root.querySelectorAll<SVGUseElement>('use[data-icon]')) {
-      use.setAttribute(
-        'href',
-        `${NOTICES.iconSheet}#${use.dataset.icon ?? ''}`,
-      );
-    }
   }
 
   private setLinks(): HTMLButtonElement[] {
