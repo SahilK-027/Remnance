@@ -64,7 +64,7 @@ Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and
 
 - Glide: shows while the paraglider is owned, Inyo is outside a shrine and either gliding or at a spot the glide gate allows. Lit while gliding; the repack time after landing sweeps the face. Click or `G` toggles it.
 - Bow: shows while the bow is owned (or out) and Inyo is not in the boat or gliding, shrines included. Lit while the bow is out. Click or `B` draws or puts it away.
-- Torch: shows at night while a bird carrying the torch is with Inyo, outside shrines. Lit while the torch burns. Click or `T` toggles it through `TorchSwitch`, and the first time it shows the Torch lesson is offered.
+- Torch: shows at night while a bird carrying the torch is with Inyo, outside shrines. Lit while the torch burns. Click or `T` toggles it through `TorchSwitch`.
 
 ## Stamina wheel
 

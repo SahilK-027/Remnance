@@ -6,8 +6,7 @@ export type LessonId =
   | 'arrows'
   | 'glide'
   | 'tame'
-  | 'kiro'
-  | 'torch';
+  | 'kiro';
 
 export type LessonSignal =
   | 'moved'
@@ -18,10 +17,9 @@ export type LessonSignal =
   | 'glided'
   | 'kiroSent'
   | 'arrowSwitched'
-  | 'wolfDecided'
-  | 'torchToggled';
+  | 'wolfDecided';
 
-export type LessonIcon = 'walk' | 'bow' | 'arrows' | 'glide' | 'paw' | 'torch';
+export type LessonIcon = 'walk' | 'bow' | 'arrows' | 'glide' | 'paw';
 
 export type LessonKey = Action | 'mouse';
 
@@ -36,7 +34,7 @@ export interface Lesson {
   readonly icon: LessonIcon;
   readonly steps: readonly LessonStep[];
   readonly life: number; // s on screen before it ends unfinished
-  readonly isLive: boolean; // may show off the ground (mid-glide)
+  readonly isLive: boolean; // may show while Inyo is off foot (mid-glide)
 }
 
 export interface LessonsConfig {
@@ -60,8 +58,8 @@ export interface LessonView {
 }
 
 export interface LessonGate {
-  readonly isCalm: boolean; // no fight, menu, card, travel or shrine
-  readonly isGrounded: boolean;
+  readonly isCalm: boolean; // no fight, bat attack, Kiro question, card, travel or shrine
+  readonly isOnFoot: boolean; // grounded, not gliding, paddling, swimming or downed
 }
 
 export interface LessonsSave {

@@ -105,7 +105,10 @@ export default class Lessons {
       if (this.gapTime >= LESSONS.gap && gate.isCalm) this.startNext(gate);
       return;
     }
-    if (!gate.isCalm) {
+    if (
+      !gate.isCalm ||
+      !(gate.isOnFoot || LESSONS.lessons[showing.id].isLive)
+    ) {
       this.hide();
       return;
     }
@@ -131,8 +134,7 @@ export default class Lessons {
   private startNext(gate: LessonGate): void {
     const index = this.offers.findIndex(
       (offer) =>
-        offer.wait >= 0 &&
-        (gate.isGrounded || LESSONS.lessons[offer.id].isLive),
+        offer.wait >= 0 && (gate.isOnFoot || LESSONS.lessons[offer.id].isLive),
     );
     const offer = this.offers[index];
     if (!offer) return;

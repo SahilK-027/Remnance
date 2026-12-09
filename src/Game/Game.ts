@@ -764,7 +764,6 @@ export default class Game {
   private toggleTorch(): void {
     if (!this.torches?.canToggle) return;
     this.torches.toggle();
-    this.lessons.signal('torchToggled');
   }
 
   private updateHud(delta: number): void {
@@ -817,7 +816,6 @@ export default class Game {
     );
     const canTorch = !isAway && (this.torches?.canToggle ?? false);
     this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
-    if (canTorch) this.lessons.offer('torch');
     if (player)
       this.staminaWheel.update(
         player.staminaFraction,
@@ -869,8 +867,15 @@ export default class Game {
         !this.shrineTravel?.isBusy &&
         (this.wolves?.huntingWolves ?? 0) === 0 &&
         !this.notices.isBusy &&
-        !this.chests?.isOpening,
-      isGrounded: player.isGrounded,
+        !this.chests?.isOpening &&
+        !this.bats?.isAttacking &&
+        !this.kiro?.isAsking &&
+        !player.isDowned,
+      isOnFoot:
+        player.isGrounded &&
+        !player.isGliding &&
+        !player.isInBoat &&
+        !player.isSwimming,
     });
   }
 

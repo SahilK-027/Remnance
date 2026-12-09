@@ -193,6 +193,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     return this.mark.isVisible;
   }
 
+  public get isAsking(): boolean {
+    return this.defence.isAsking;
+  }
+
   public get fighting(): Wolf | null {
     return this.defence.fight?.wolf ?? null;
   }

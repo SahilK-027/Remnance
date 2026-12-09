@@ -1,6 +1,6 @@
 # Discovery
 
-How the game teaches controls and hands out gear: seven short lessons, reward chests, and the Kiro hunt mark.
+How the game teaches controls and hands out gear: six short lessons, reward chests, and the Kiro hunt mark.
 
 ## Files
 
@@ -30,13 +30,12 @@ Six lessons, each shown at most once per save. Only actions with no on-screen pr
 | `glide`      | When the paraglider reward card closes                              | Glide                      |
 | `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`) or finish (`F`) |
 | `kiro`       | First time the hunt mark shows with Kiro tamed                      | Send Kiro (`R`)            |
-| `torch`      | First time the torch slot shows                                     | Douse, then relight (`T`)  |
 
-`offer(id, delay)` marks the lesson seen and queues it. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on the ground (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
+`offer(id, delay)` marks the lesson seen and queues it. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on foot: grounded, not gliding, paddling or swimming (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
 
-Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no reward card up, no chest lid opening. If the moment stops being calm while a lesson shows, the tab hides and comes back when calm again; its timer pauses.
+Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no bat swarm attacking, no Kiro question waiting, Inyo not downed, no reward card up, no chest lid opening. If the moment stops being calm, or a lesson that is not `isLive` loses its footing, while it shows, the tab hides and comes back when calm again; its timer pauses.
 
-Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`), `torchToggled` (torch key or slot pressed while it can toggle). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
+Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
 
 ## Chests
 
