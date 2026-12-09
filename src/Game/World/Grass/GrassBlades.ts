@@ -70,6 +70,10 @@ export default class GrassBlades {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     mesh.perObjectFrustumCulled = false;
+    mesh.boundingSphere = new THREE.Sphere(
+      new THREE.Vector3(),
+      this.tileSize * Math.SQRT1_2,
+    );
     return mesh;
   }
 

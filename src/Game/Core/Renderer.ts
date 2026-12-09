@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isDebugMode } from '../Utils/debugMode';
 
 export default class Renderer {
   public readonly instance: THREE.WebGLRenderer;
@@ -12,6 +13,7 @@ export default class Renderer {
     this.instance.shadowMap.enabled = true;
     this.instance.shadowMap.type = THREE.PCFShadowMap;
     this.instance.info.autoReset = false;
+    this.instance.debug.checkShaderErrors = isDebugMode();
   }
 
   public get context(): WebGL2RenderingContext {

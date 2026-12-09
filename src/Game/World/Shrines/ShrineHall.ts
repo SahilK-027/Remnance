@@ -355,6 +355,7 @@ export default class ShrineHall implements ShrineTrialHost {
     this.effects.group.visible = false;
     const shadowAuto = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     cubeCamera.update(renderer, scene);
     renderer.shadowMap.autoUpdate = shadowAuto;
     this.effects.group.visible = true;

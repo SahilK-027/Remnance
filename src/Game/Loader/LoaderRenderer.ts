@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LOADER } from '../../Config/loader';
 import type { LoaderQualityConfig } from '../../Types/loader';
+import { isDebugMode } from '../Utils/debugMode';
 
 export default class LoaderRenderer {
   private ratio: number;
@@ -16,6 +17,7 @@ export default class LoaderRenderer {
       powerPreference: 'high-performance',
     });
     this.instance.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.instance.debug.checkShaderErrors = isDebugMode();
     this.ratio = Math.min(window.devicePixelRatio, quality.maxDpr);
     this.windowStart = 0;
     this.windowFrames = 0;

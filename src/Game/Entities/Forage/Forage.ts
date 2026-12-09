@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FORAGE, FORAGE_KIND, FORAGE_STATE } from '../../../Config/forage';
+import { TERRAIN } from '../../../Config/terrain';
 import type { Huntable, HuntHit } from '../../../Types/archery';
 import type {
   ForageEvents,
@@ -322,6 +323,10 @@ export default class Forage implements Huntable {
     );
     mesh.name = 'Forage';
     mesh.frustumCulled = false;
+    mesh.boundingSphere = new THREE.Sphere(
+      new THREE.Vector3(),
+      TERRAIN.islandRadius,
+    );
     mesh.castShadow = FORAGE.castShadow;
     mesh.receiveShadow = true;
     return mesh;
