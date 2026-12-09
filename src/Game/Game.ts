@@ -831,6 +831,7 @@ export default class Game {
       mode: this.minimapMode,
       boat: this.boat?.group.position ?? null,
       wolf: tameable?.agent ?? null,
+      unlocked: this.regionUnlock?.unlocked ?? [],
     });
     this.calendarRing.hidden = this.shrineHall !== null;
     this.calendarRing.update(this.world.dayNight.hour);

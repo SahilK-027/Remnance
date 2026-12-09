@@ -3,6 +3,7 @@
 ## Concepts used
 
 > [!NOTE]
+>
 > - **Own renderer, own canvas**
 > - **Veil until everything can show**
 > - **Real progress, not a timer**
@@ -31,7 +32,7 @@ The shrine loader opens when the cover is black, fills from the hall's own asset
 
 ## 3. Season
 
-`Game` reads `time.day` from the save before the loader opens and turns it into a season with `seasonOfDay`, the same helper `Calendar` uses. No save gives spring. Every background material includes `Chunks/loaderSeason.glsl`: greens are pulled toward the season's hue, saturation and warmth change, winter lifts toward white. Spring leaves the art as painted.
+`Game` reads `time.day` from the save before the loader opens and turns it into a season with `seasonOfDay`, the same helper `Calendar` uses. No save gives spring. Every background material includes `Chunks/loaderSeason.glsl`: greens are pulled toward the season's hue, varied a little across each object by its own UV so a moving leaf keeps its colour, saturation and warmth change, winter lifts toward white. Spring leaves the art as painted.
 
 `Loader/weather.frag` is one full-screen pass: two layers of diagonal rain and a darker top for the rain season, three layers of drifting snow for winter. The layer counts are defines from `LOADER_QUALITY`. The debug panel (UI > Loader) switches season and blends to it.
 

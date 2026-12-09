@@ -15,14 +15,27 @@ export interface MinimapConfig {
   readonly boatInset: number; // px inside the rim where the boat drops off
   readonly wolfInset: number; // px inside the rim the paw is held at
   readonly tiles: readonly (readonly MapTileId[])[]; // [row][column]
+  readonly fogTiles: readonly (readonly (MapFogId | null)[])[]; // [row][column], swirl ink, open ocean clear, null where all clear
+  readonly lockedBorder: MapBorderStyle; // between two locked regions
+  readonly borderShadow: MapBorderStyle; // under the gold dash
+  readonly openBorder: MapBorderStyle; // where either side is open
 }
 
 export type MapTileId = Extract<AssetId, `mapTile${string}`>;
+export type MapFogId = Extract<AssetId, `mapFog${string}`>;
 
 export interface MapTile {
   readonly id: MapTileId;
+  readonly fog: MapFogId | null;
   readonly column: number;
   readonly row: number;
+}
+
+export interface MapBorderStyle {
+  readonly color: string;
+  readonly width: number; // m
+  readonly alpha: number;
+  readonly dash: readonly number[]; // m, empty for solid
 }
 
 export interface MinimapView {
@@ -31,6 +44,7 @@ export interface MinimapView {
   readonly mode: MinimapMode;
   readonly boat: { readonly x: number; readonly z: number } | null;
   readonly wolf: { readonly x: number; readonly z: number } | null; // downed wolf waiting to be tamed
+  readonly unlocked: readonly number[]; // open regions
 }
 
 export interface CalendarRingConfig {

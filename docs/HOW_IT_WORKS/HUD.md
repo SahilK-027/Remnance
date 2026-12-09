@@ -9,7 +9,7 @@
 | `notice`  | top centre    | item-get card, banners, region card                                     |
 | `actions` | bottom centre | prompts, lessons, dialogue, maze map chip                               |
 | `gear`    | bottom left   | gear menu, wind trial key hint                                          |
-| `tools`   | bottom right  | tool and arrow slots, above the minimap                                 |
+| `tools`   | bottom right  | tool and arrow slots, left of the minimap                               |
 
 Side regions are capped at `unit(44)` wide and the centre regions fill only the space between them, so regions never touch at any window size. Bottom regions grow upward.
 
@@ -35,12 +35,13 @@ Top left, in order: `Hearts`, `Objective`, `KiroRest`, then the shrine trial pie
 
 ## Minimap
 
-`UI/Minimap/Minimap.ts` sits outside the regions in the bottom right corner, and the `tools` region starts above it. Its sizes are the HUD's pixel sizes at 1536 x 864, scaled by `unit()`. A brass-rimmed disc shows `MINIMAP.viewRadius` metres around Inyo, with compass letters and notches outside the rim, Inyo's arrow and view cone, a boat blip and a paw for a downed wolf waiting to be tamed.
+`UI/Minimap/Minimap.ts` sits outside the regions in the bottom right corner, and the `tools` region sits to its left. Its sizes are the HUD's pixel sizes at 1536 x 864, scaled by `unit()`. A brass-rimmed disc shows `MINIMAP.viewRadius` metres around Inyo, with compass letters and notches outside the rim, Inyo's arrow and view cone, a boat blip and a paw for a downed wolf waiting to be tamed.
 
 - Terrain comes from 25 baked tiles (`textures/map/map_tile_<column>_<row>.webp`, 640 px, lossless, 5 x 5 over ±641 m). Column 0 is the +X edge and row 0 the -Z edge. They load as `image` assets, decoded off the main thread to an `ImageBitmap`.
 - A 640 px patch canvas covers `patchSize` metres around Inyo. It copies tile pixels 1:1 with `drawImage`, at most four tiles. Once Inyo drifts `rebake` metres from the patch centre, the tiles for the new patch load, it is painted, and tiles it no longer needs are released. The tiles under the spawn load alongside the shader warm-up, so the map is complete before the reveal.
 - The canvas moves by one CSS transform (pan, zoom, `scaleY(-1)`, and turn in rotating mode), written at `tickRate` Hz and only when it changes. The heading eases toward the camera's at `turnRate`.
 - Rotating mode turns the terrain, compass and notches with the camera; the arrow and cone point up. North-up mode keeps the map still and turns the arrow and cone. The Interface page of the System menu switches it live.
+- Fog of war covers regions that are still locked. Its swirl ink is baked like the terrain, as `map_fog_<column>_<row>.webp` (RGBA, open ocean past 470 m left clear, inland water inked; the four all-clear corner tiles are not shipped). `map_regions.bin` holds the 512 x 512 region-id grid and the map's border segments, traced from that same grid so the lines sit on the fog edge. On a patch move or an unlock, a 640 px alpha mask is written from the open regions: each pixel blends the open flags of its four grid points and smoothsteps the blend, skipping the blend inside a region. The fog tiles are drawn, the mask cuts them with one `destination-in` draw over the whole canvas, then the borders are stroked: a faint blue dash between two locked regions, a dark line under a gold dash wherever a side is open. The fog canvas shares the terrain's transform.
 - Inside a shrine the map shows the spot beside the shrine Inyo will come back to.
 - The boat blip hides within `boatInset` px of the rim; the paw is held `wolfInset` px inside it.
 

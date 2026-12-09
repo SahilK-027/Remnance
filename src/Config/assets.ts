@@ -872,6 +872,91 @@ export const ASSETS = {
     kind: 'image',
     path: '/assets/textures/map/map_tile_4_4.webp',
   },
+  mapFog10: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_1_0.webp',
+  },
+  mapFog20: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_2_0.webp',
+  },
+  mapFog30: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_3_0.webp',
+  },
+  mapFog01: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_0_1.webp',
+  },
+  mapFog11: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_1_1.webp',
+  },
+  mapFog21: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_2_1.webp',
+  },
+  mapFog31: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_3_1.webp',
+  },
+  mapFog41: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_4_1.webp',
+  },
+  mapFog02: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_0_2.webp',
+  },
+  mapFog12: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_1_2.webp',
+  },
+  mapFog22: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_2_2.webp',
+  },
+  mapFog32: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_3_2.webp',
+  },
+  mapFog42: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_4_2.webp',
+  },
+  mapFog03: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_0_3.webp',
+  },
+  mapFog13: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_1_3.webp',
+  },
+  mapFog23: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_2_3.webp',
+  },
+  mapFog33: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_3_3.webp',
+  },
+  mapFog43: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_4_3.webp',
+  },
+  mapFog14: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_1_4.webp',
+  },
+  mapFog24: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_2_4.webp',
+  },
+  mapFog34: {
+    kind: 'image',
+    path: '/assets/textures/map/map_fog_3_4.webp',
+  },
+  mapRegions: { kind: 'binary', path: '/assets/data/map_regions.bin' },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [

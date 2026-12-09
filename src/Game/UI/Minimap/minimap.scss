@@ -74,7 +74,8 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
     inset 0 0 px(20) rgba(0, 0, 0, 0.4);
 }
 
-.minimap-terrain {
+.minimap-terrain,
+.minimap-fog {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -91,6 +92,10 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.minimap-fog {
+  z-index: 2;
 }
 
 .minimap-overlay {

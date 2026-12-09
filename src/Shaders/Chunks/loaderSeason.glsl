@@ -17,10 +17,10 @@ vec3 hsvToRgb(vec3 c) {
   return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 
-vec3 seasonColor(vec3 color) {
+vec3 seasonColor(vec3 color, vec2 spot) {
   vec3 hsv = rgbToHsv(color);
   float green = smoothstep(0.11, 0.17, hsv.x) * (1.0 - smoothstep(0.55, 0.62, hsv.x)) * smoothstep(0.05, 0.16, hsv.y);
-  float vary = sin(gl_FragCoord.x * 0.006 + gl_FragCoord.y * 0.004) * 0.5 + 0.5;
+  float vary = sin(spot.x * 6.0 + spot.y * 4.0) * 0.5 + 0.5;
   float target = uSeasonHue + (vary - 0.5) * 0.07 + (hsv.x - 0.3) * -0.08 * uSeasonMix;
   hsv.x = mix(hsv.x, target, green * uSeasonMix);
   hsv.y = clamp(hsv.y * mix(1.0, uSeasonSaturation, green * uSeasonMix + 0.35), 0.0, 1.0);

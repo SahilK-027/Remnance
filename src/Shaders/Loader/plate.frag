@@ -31,5 +31,5 @@ void main() {
   float cloud = smoothstep(0.47, 0.68, density) * smoothstep(0.5, 0.86, vUv.y);
   float lit = clamp((density - above) * 7.0 + 0.5, 0.0, 1.0);
   color = mix(color, mix(vec3(0.79, 0.82, 0.8), vec3(1.0, 0.965, 0.875), lit), cloud * 0.72);
-  gl_FragColor = vec4(seasonColor(color), 1.0);
+  gl_FragColor = vec4(seasonColor(color, vUv), 1.0);
 }

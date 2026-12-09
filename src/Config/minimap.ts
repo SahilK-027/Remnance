@@ -23,6 +23,21 @@ export const MINIMAP = {
     ['mapTile03', 'mapTile13', 'mapTile23', 'mapTile33', 'mapTile43'],
     ['mapTile04', 'mapTile14', 'mapTile24', 'mapTile34', 'mapTile44'],
   ],
+  fogTiles: [
+    [null, 'mapFog10', 'mapFog20', 'mapFog30', null],
+    ['mapFog01', 'mapFog11', 'mapFog21', 'mapFog31', 'mapFog41'],
+    ['mapFog02', 'mapFog12', 'mapFog22', 'mapFog32', 'mapFog42'],
+    ['mapFog03', 'mapFog13', 'mapFog23', 'mapFog33', 'mapFog43'],
+    [null, 'mapFog14', 'mapFog24', 'mapFog34', null],
+  ],
+  lockedBorder: { color: '#7fd4e6', width: 1.5, alpha: 0.35, dash: [7, 6] },
+  borderShadow: {
+    color: 'rgba(20, 12, 4, 0.85)',
+    width: 4.5,
+    alpha: 1,
+    dash: [],
+  },
+  openBorder: { color: '#ffd35c', width: 2.25, alpha: 0.95, dash: [9, 5.5] },
 } as const satisfies MinimapConfig;
 
 export const CALENDAR_RING = {

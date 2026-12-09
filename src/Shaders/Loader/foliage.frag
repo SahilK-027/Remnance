@@ -21,5 +21,5 @@ void main() {
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0) color.a = 0.0;
   float light = texture2D(uNoise, vUv * 1.3 + vec2(uTime * 0.02, uPhase)).r - 0.5;
   color.rgb += vec3(0.1, 0.085, 0.03) * light;
-  gl_FragColor = vec4(seasonColor(color.rgb), color.a);
+  gl_FragColor = vec4(seasonColor(color.rgb, vUv), color.a);
 }

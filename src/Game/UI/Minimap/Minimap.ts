@@ -1,10 +1,17 @@
 import './minimap.scss';
 import * as THREE from 'three';
 import { MINIMAP } from '../../../Config/minimap';
-import type { MapTile, MapTileId, MinimapView } from '../../../Types/minimap';
+import type {
+  MapBorderStyle,
+  MapFogId,
+  MapTile,
+  MapTileId,
+  MinimapView,
+} from '../../../Types/minimap';
 import type Assets from '../../Core/Assets';
 import { linkIcons } from '../../Utils/icons';
 import { elementFromTemplate, templatePart } from '../../Utils/template';
+import MapRegions from './MapRegions';
 import template from './minimap.html?raw';
 
 export default class Minimap {
@@ -13,6 +20,10 @@ export default class Minimap {
   private readonly element: HTMLElement;
   private readonly terrain: HTMLCanvasElement;
   private readonly paint: CanvasRenderingContext2D;
+  private readonly fogCanvas: HTMLCanvasElement;
+  private readonly fog: CanvasRenderingContext2D;
+  private readonly mask: ImageData; // fog alpha for the patch
+  private readonly maskPaint: OffscreenCanvasRenderingContext2D; // holds the mask to cut the fog ink with
   private readonly cone: SVGElement;
   private readonly arrow: SVGElement;
   private readonly compass: HTMLElement;
@@ -21,7 +32,11 @@ export default class Minimap {
   private readonly wolf: HTMLElement;
   private readonly assets: Assets;
   private readonly patchCentre: { x: number; z: number };
-  private held: readonly MapTileId[]; // tiles the shown or loading patch needs
+  private held: readonly (MapTileId | MapFogId)[]; // tiles the shown patch needs
+  private regions: MapRegions | null;
+  private patchColumn: number; // baked grid column of patch pixel 0
+  private patchRow: number;
+  private shownOpen: number; // open region count the fog was painted for
   private isLoading: boolean;
   private sinceTick: number; // s since the last transform write
   private heading: number; // radians, eased camera heading
@@ -43,6 +58,27 @@ export default class Minimap {
     if (!paint) throw new Error('Minimap canvas has no 2d context');
     this.paint = paint;
     this.paint.imageSmoothingEnabled = false;
+    this.fogCanvas = templatePart(
+      this.element,
+      '.minimap-fog',
+      HTMLCanvasElement,
+      'Minimap',
+    );
+    const fog = this.fogCanvas.getContext('2d');
+    if (!fog) throw new Error('Minimap fog canvas has no 2d context');
+    this.fog = fog;
+    this.fog.imageSmoothingEnabled = false;
+    this.mask = new ImageData(MINIMAP.patchPixels, MINIMAP.patchPixels);
+    const maskPaint = new OffscreenCanvas(
+      MINIMAP.patchPixels,
+      MINIMAP.patchPixels,
+    ).getContext('2d');
+    if (!maskPaint) throw new Error('Minimap mask has no 2d context');
+    this.maskPaint = maskPaint;
+    this.regions = null;
+    this.patchColumn = 0;
+    this.patchRow = 0;
+    this.shownOpen = -1;
     this.cone = templatePart(
       this.element,
       '.minimap-cone',
@@ -99,8 +135,10 @@ export default class Minimap {
     return this.element;
   }
 
-  public load(position: THREE.Vector3): Promise<void> {
-    return this.movePatch(position.x, position.z);
+  public async load(position: THREE.Vector3): Promise<void> {
+    await this.assets.load(['mapRegions']);
+    this.regions = new MapRegions(this.assets.get('mapRegions'));
+    await this.movePatch(position.x, position.z);
   }
 
   public show(visible: boolean): void {
@@ -114,6 +152,7 @@ export default class Minimap {
     this.sinceTick = 0;
     this.turn(view.forward, step);
     this.followPatch(view.position);
+    this.followUnlocks(view.unlocked);
     const isRotating = view.mode === 'rotate';
     const degrees = THREE.MathUtils.radToDeg(this.heading);
     this.placeTerrain(view.position, isRotating, degrees);
@@ -131,6 +170,7 @@ export default class Minimap {
   public destroy(): void {
     for (const id of this.held) this.assets.release(id);
     this.held = [];
+    this.assets.release('mapRegions');
     this.element.remove();
   }
 
@@ -142,6 +182,13 @@ export default class Minimap {
     this.heading += difference * MINIMAP.turnRate * step;
     if (this.heading > Math.PI) this.heading -= Math.PI * 2;
     if (this.heading < -Math.PI) this.heading += Math.PI * 2;
+  }
+
+  private followUnlocks(unlocked: readonly number[]): void {
+    if (!this.regions || unlocked.length === this.shownOpen) return;
+    this.regions.setOpen(unlocked);
+    this.shownOpen = unlocked.length;
+    if (!this.isLoading) this.paintFog(this.regions);
   }
 
   private followPatch(position: THREE.Vector3): void {
@@ -157,37 +204,116 @@ export default class Minimap {
     const column = Math.round((MINIMAP.origin - x) / MINIMAP.pitch - half);
     const row = Math.round((z + MINIMAP.origin) / MINIMAP.pitch - half);
     const tiles = Minimap.tilesFor(column, row);
+    const ids = tiles.flatMap((tile) =>
+      tile.fog ? [tile.id, tile.fog] : [tile.id],
+    );
     this.isLoading = true;
     try {
-      await this.assets.load(tiles.map((tile) => tile.id));
+      await this.assets.load(ids);
     } finally {
       this.isLoading = false;
     }
-    this.paintPatch(column, row, tiles);
-    for (const id of this.held) {
-      if (!tiles.some((tile) => tile.id === id)) this.assets.release(id);
-    }
-    this.held = tiles.map((tile) => tile.id);
+    this.patchColumn = column;
+    this.patchRow = row;
     this.patchCentre.x = MINIMAP.origin - (column + half) * MINIMAP.pitch;
     this.patchCentre.z = -MINIMAP.origin + (row + half) * MINIMAP.pitch;
+    this.paintTiles(this.paint, tiles, (tile) => tile.id);
+    if (this.regions) this.paintFog(this.regions);
+    for (const id of this.held) {
+      if (!ids.includes(id)) this.assets.release(id);
+    }
+    this.held = ids;
     this.placeTerrain(this.shownAt, this.shownRotating, this.shownDegrees);
   }
 
-  private paintPatch(
-    column: number,
-    row: number,
-    tiles: readonly MapTile[],
+  private paintFog(regions: MapRegions): void {
+    const size = MINIMAP.patchPixels;
+    const alpha = this.mask.data;
+    for (let y = 0; y < size; y++) {
+      const z = -MINIMAP.origin + (this.patchRow + y) * MINIMAP.pitch;
+      for (let x = 0; x < size; x++) {
+        const worldX = MINIMAP.origin - (this.patchColumn + x) * MINIMAP.pitch;
+        alpha[(y * size + x) * 4 + 3] = Math.round(
+          255 * (1 - regions.visibility(worldX, z)),
+        );
+      }
+    }
+    this.maskPaint.putImageData(this.mask, 0, 0);
+    this.fog.clearRect(0, 0, size, size);
+    this.paintTiles(
+      this.fog,
+      Minimap.tilesFor(this.patchColumn, this.patchRow),
+      (tile) => tile.fog,
+    );
+    this.fog.globalCompositeOperation = 'destination-in';
+    this.fog.drawImage(this.maskPaint.canvas, 0, 0);
+    this.fog.globalCompositeOperation = 'source-over';
+    this.paintBorders(regions);
+  }
+
+  private paintBorders(regions: MapRegions): void {
+    const scale = (MINIMAP.patchPixels - 1) / MINIMAP.patchSize;
+    const { x: centreX, z: centreZ } = this.patchCentre;
+    const open = new Path2D();
+    const locked = new Path2D();
+    const { ends, pairs } = regions;
+    for (let n = 0; n < pairs.length / 2; n++) {
+      const a = pairs[n * 2] ?? -1;
+      const b = pairs[n * 2 + 1] ?? -1;
+      const isLocked = a >= 0 && !regions.isOpen(a) && !regions.isOpen(b);
+      const path = isLocked ? locked : open;
+      path.moveTo(
+        (0.5 - ((ends[n * 4] ?? 0) - centreX) / MINIMAP.patchSize) *
+          (MINIMAP.patchPixels - 1),
+        (((ends[n * 4 + 1] ?? 0) - centreZ) / MINIMAP.patchSize + 0.5) *
+          (MINIMAP.patchPixels - 1),
+      );
+      path.lineTo(
+        (0.5 - ((ends[n * 4 + 2] ?? 0) - centreX) / MINIMAP.patchSize) *
+          (MINIMAP.patchPixels - 1),
+        (((ends[n * 4 + 3] ?? 0) - centreZ) / MINIMAP.patchSize + 0.5) *
+          (MINIMAP.patchPixels - 1),
+      );
+    }
+    this.fog.lineCap = 'round';
+    this.strokeBorder(locked, MINIMAP.lockedBorder, scale);
+    this.strokeBorder(open, MINIMAP.borderShadow, scale);
+    this.strokeBorder(open, MINIMAP.openBorder, scale);
+    this.fog.setLineDash([]);
+    this.fog.globalAlpha = 1;
+  }
+
+  private strokeBorder(
+    path: Path2D,
+    style: MapBorderStyle,
+    scale: number,
   ): void {
+    this.fog.strokeStyle = style.color;
+    this.fog.lineWidth = style.width * scale;
+    this.fog.globalAlpha = style.alpha;
+    this.fog.setLineDash(style.dash.map((length) => length * scale));
+    this.fog.stroke(path);
+  }
+
+  private paintTiles(
+    paint: CanvasRenderingContext2D,
+    tiles: readonly MapTile[],
+    pick: (tile: MapTile) => MapTileId | MapFogId | null,
+  ): void {
+    const column = this.patchColumn;
+    const row = this.patchRow;
     const size = MINIMAP.patchPixels;
     const tileSize = MINIMAP.tilePixels;
     for (const tile of tiles) {
+      const id = pick(tile);
+      if (!id) continue;
       const left = Math.max(column, tile.column * tileSize);
       const top = Math.max(row, tile.row * tileSize);
       const right = Math.min(column + size, (tile.column + 1) * tileSize);
       const bottom = Math.min(row + size, (tile.row + 1) * tileSize);
       if (right <= left || bottom <= top) continue;
-      this.paint.drawImage(
-        this.assets.get(tile.id),
+      paint.drawImage(
+        this.assets.get(id),
         left - tile.column * tileSize,
         top - tile.row * tileSize,
         right - left,
@@ -217,6 +343,7 @@ export default class Minimap {
     if (transform === this.shownTerrain) return;
     this.shownTerrain = transform;
     this.terrain.style.transform = transform;
+    this.fogCanvas.style.transform = transform;
   }
 
   private placeCompass(transform: string): void {
@@ -288,7 +415,14 @@ export default class Minimap {
         tileColumn++
       ) {
         const id = MINIMAP.tiles[tileRow]?.[tileColumn];
-        if (id) tiles.push({ id, column: tileColumn, row: tileRow });
+        const fog = MINIMAP.fogTiles[tileRow]?.[tileColumn];
+        if (id)
+          tiles.push({
+            id,
+            fog: fog ?? null,
+            column: tileColumn,
+            row: tileRow,
+          });
       }
     }
     return tiles;
