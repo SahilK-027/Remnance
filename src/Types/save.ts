@@ -5,6 +5,7 @@ import type { RegionCardSave } from './hud';
 import type { KiroSave } from './kiro';
 import type { LessonsSave } from './lessons';
 import type { LoadoutSave } from './loadout';
+import type { MarkersSave, TrailSave } from './mainMap';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RegionsSave } from './regions';
 import type { ShrineKeysSave } from './shrineKeys';
@@ -81,6 +82,8 @@ export interface SaveData {
   readonly travel: TravelSave;
   readonly regionCards: RegionCardSave;
   readonly shrineKeys: ShrineKeysSave;
+  readonly markers: MarkersSave;
+  readonly trail: TrailSave;
   readonly achievements: AchievementsSave | null; // null until the first write
 }
 

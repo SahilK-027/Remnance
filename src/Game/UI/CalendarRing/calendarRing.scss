@@ -1,9 +1,4 @@
-@use "sass:math";
 @use "../tokens" as *;
-
-@function px($count) {
-  @return unit(math.div($count, 8.64));
-}
 
 .calendar-ring {
   position: absolute;

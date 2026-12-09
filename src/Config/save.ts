@@ -29,4 +29,6 @@ export const SAVE_DEFAULTS = {
   achievements: null,
   regionCards: { seen: [] },
   shrineKeys: { found: [], routesSeen: [] },
+  markers: { pins: [] },
+  trail: { points: [] },
 } as const satisfies SaveData;

@@ -1,6 +1,7 @@
 import { CHESTS } from '../../Config/chests';
 import { REGION_CARD } from '../../Config/hud';
 import { LESSONS } from '../../Config/lessons';
+import { MARKERS, TRAIL } from '../../Config/mainMap';
 import { REGIONS } from '../../Config/regions';
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import { SEASONS } from '../../Config/seasons';
@@ -12,6 +13,7 @@ import type { RegionCardSave } from '../../Types/hud';
 import type { KiroSave } from '../../Types/kiro';
 import type { LessonId, LessonsSave } from '../../Types/lessons';
 import type { LoadoutSave } from '../../Types/loadout';
+import type { MarkerPin, MarkersSave, TrailSave } from '../../Types/mainMap';
 import type { RegionsSave } from '../../Types/regions';
 import type {
   BoatSave,
@@ -121,6 +123,8 @@ export default class Save {
       travel: Save.validTravel(data.travel),
       regionCards: Save.validRegionCards(data.regionCards),
       shrineKeys: Save.validShrineKeys(data.shrineKeys),
+      markers: Save.validMarkers(data.markers),
+      trail: Save.validTrail(data.trail),
       achievements: Save.validAchievements(data.achievements),
       pets: {
         isTorchOn:
@@ -186,6 +190,43 @@ export default class Save {
           region >= 0 &&
           region < REGION_CARD.titles.length,
       ),
+    };
+  }
+
+  private static validTrail(trail: TrailSave | undefined): TrailSave {
+    const points: readonly unknown[] = Array.isArray(trail?.points)
+      ? trail.points
+      : [];
+    const isValid =
+      points.length % 2 === 0 &&
+      points.every(
+        (value) => typeof value === 'number' && Number.isFinite(value),
+      );
+    return {
+      points: isValid ? (points as number[]).slice(-TRAIL.maxPoints * 2) : [],
+    };
+  }
+
+  private static validMarkers(markers: MarkersSave | undefined): MarkersSave {
+    const pins: readonly unknown[] = Array.isArray(markers?.pins)
+      ? markers.pins
+      : [];
+    const kinds: readonly string[] = MARKERS.order;
+    return {
+      pins: pins
+        .filter(
+          (pin): pin is MarkerPin =>
+            typeof pin === 'object' &&
+            pin !== null &&
+            'kind' in pin &&
+            'x' in pin &&
+            'z' in pin &&
+            typeof pin.kind === 'string' &&
+            kinds.includes(pin.kind) &&
+            Number.isFinite(pin.x) &&
+            Number.isFinite(pin.z),
+        )
+        .slice(0, MARKERS.max),
     };
   }
 

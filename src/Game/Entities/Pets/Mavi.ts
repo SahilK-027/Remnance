@@ -66,6 +66,7 @@ export default class Mavi {
       carried: setup.carried,
       isOpen: setup.isOpen,
       isIndoors: setup.isIndoors,
+      isMarked: setup.isMarked,
     });
   }
 

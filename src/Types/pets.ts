@@ -147,6 +147,7 @@ export interface BoneSteeringConfig {
 }
 
 export interface ForagerConfig {
+  readonly toast: string; // shown with each new find
   readonly every: number; // s of play between finds
   readonly retry: number; // s, nothing found, look again this soon
   readonly radius: number; // m from Inyo
@@ -181,6 +182,7 @@ export interface MaviSetup {
   readonly carried: (food: string) => number;
   readonly isOpen: (x: number, z: number) => boolean; // unlocked region
   readonly isIndoors: () => boolean; // inside a shrine
+  readonly isMarked: () => boolean; // the food pin is still on the map
 }
 
 export interface ForagerSetup {
@@ -191,6 +193,7 @@ export interface ForagerSetup {
   readonly carried: (food: string) => number;
   readonly isOpen: (x: number, z: number) => boolean;
   readonly isIndoors: () => boolean;
+  readonly isMarked: () => boolean;
 }
 
 export type RevaOrder = 'hunt' | 'stay';

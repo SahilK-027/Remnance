@@ -20,7 +20,7 @@ import {
   OUTFIT_TEXTURES,
   OUTFITS,
 } from '../Config/outfits';
-import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
+import { MAVI, MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
 import { REGION_NAG, REGIONS } from '../Config/regions';
@@ -95,12 +95,14 @@ import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import Lessons from './Systems/Lessons/Lessons';
 import Loadout from './Systems/Loadout/Loadout';
+import Markers from './Systems/Markers/Markers';
 import ObjectiveTracker from './Systems/Objective/ObjectiveTracker';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
 import ShrineKeys from './Systems/ShrineKeys/ShrineKeys';
 import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
+import Trail from './Systems/Trail/Trail';
 import TravelTracker from './Systems/Travel/TravelTracker';
 import Blackout from './UI/Blackout/Blackout';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
@@ -111,6 +113,8 @@ import Hud from './UI/Hud/Hud';
 import KiroRest from './UI/KiroRest/KiroRest';
 import LessonTab from './UI/LessonTab/LessonTab';
 import MainLoader from './UI/MainLoader/MainLoader';
+import MainMap from './UI/MainMap/MainMap';
+import MapRegions from './UI/Minimap/MapRegions';
 import Minimap from './UI/Minimap/Minimap';
 import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
@@ -222,8 +226,12 @@ export default class Game {
   private readonly gearMenu: GearMenu;
   private readonly regionNag: RegionNag;
   private readonly minimap: Minimap;
+  private readonly mainMap: MainMap;
+  private readonly markers: Markers;
+  private readonly trail: Trail;
   private readonly calendarRing: CalendarRing;
   private readonly mapForward: THREE.Vector3;
+  private mapRegions: MapRegions | null;
   private minimapMode: MinimapMode;
   private readonly systemMenu: SystemMenu;
   private objectiveTracker: ObjectiveTracker | null;
@@ -356,6 +364,10 @@ export default class Game {
       this.hud.attach(element);
     }, this.assets);
     this.mapForward = new THREE.Vector3();
+    this.markers = new Markers(this.save.get('markers'));
+    this.mapRegions = null;
+    this.trail = new Trail(this.save.get('trail'));
+    this.mainMap = new MainMap(this.markers, this.trail);
     this.minimapMode = this.save.get('settings').minimap;
     this.shrineHud = new ShrineHud(this.hud);
     this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
@@ -454,6 +466,8 @@ export default class Game {
     this.regionNag.destroy();
     this.calendarRing.destroy();
     this.minimap.destroy();
+    this.mainMap.destroy();
+    this.markers.destroy();
     this.systemMenu.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
@@ -495,6 +509,10 @@ export default class Game {
   };
 
   private readonly resize = (): void => {
+    if (this.mainMap.isOpen) {
+      this.mainMap.resize();
+      return;
+    }
     const { width, height, dpr } = this.viewport;
     this.camera.resize(width, height);
     this.renderer.resize(width, height, dpr);
@@ -519,6 +537,10 @@ export default class Game {
         !document.hidden,
     );
     if (this.mainLoader) return;
+    if (this.mainMap.isOpen) {
+      this.updateMainMap(timestamp);
+      return;
+    }
     if (!this.time.update(timestamp) || this.isWarming) return;
     const delta = this.time.delta;
     if (!this.shrineTravel?.isBusy) this.handleActions();
@@ -572,6 +594,7 @@ export default class Game {
     this.updateHud(delta);
     if (!this.shrineLoader?.isCovering) this.render();
     this.updateMinimap(delta);
+    this.updateTrail(delta);
     this.input.clear();
     this.pointer.clear();
   };
@@ -581,6 +604,7 @@ export default class Game {
     if (this.input.wasPressed('menu') && !this.lessons.skip())
       this.openSystemMenu();
     if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
+    if (this.input.wasPressed('map')) this.openMap();
     if (this.input.wasPressed('interact') && this.notices.itemGet.tryClose())
       return;
     if (
@@ -832,9 +856,95 @@ export default class Game {
       boat: this.boat?.group.position ?? null,
       wolf: tameable?.agent ?? null,
       unlocked: this.regionUnlock?.unlocked ?? [],
+      pins: this.markers.pins,
     });
     this.calendarRing.hidden = this.shrineHall !== null;
     this.calendarRing.update(this.world.dayNight.hour);
+  }
+
+  private updateTrail(delta: number): void {
+    const { player } = this;
+    if (!player || this.shrineHall) return;
+    if (this.trail.update(delta, player.position))
+      this.save.set('trail', this.trail.saveState);
+  }
+
+  private mapPosition(player: Player): THREE.Vector3 {
+    const outside = this.shrineHall ? this.shrineTravel?.returnPoint : null;
+    return outside ?? player.position;
+  }
+
+  private openMap(): void {
+    const { player } = this;
+    if (
+      !player ||
+      this.systemMenu.isOpen ||
+      this.titleScreen.isOpen ||
+      this.shrineTravel?.isBusy
+    )
+      return;
+    this.mainMap.open(this.mapPosition(player));
+  }
+
+  private updateMainMap(timestamp: number): void {
+    const { player } = this;
+    if (!player) return;
+    const position = this.mapPosition(player);
+    const tameable = this.kiro?.isTamed ? null : this.wolves?.tameable;
+    this.camera.instance.getWorldDirection(this.mapForward);
+    this.mainMap.update(timestamp, {
+      position,
+      forward: this.mapForward,
+      boat: this.boat?.group.position ?? null,
+      wolf: tameable?.agent ?? null,
+      region: this.mapRegions?.regionAt(position.x, position.z) ?? -1,
+      hour: this.world.dayNight.hour,
+    });
+  }
+
+  private async loadMaps(player: Player): Promise<void> {
+    const { regions, forestCover, calendar } = this.world;
+    const unlock = this.regionUnlock;
+    await this.assets.load(['mapRegions', 'mapHeights']);
+    const mapRegions = new MapRegions(this.assets.get('mapRegions'));
+    this.mapRegions = mapRegions;
+    const loads = [this.minimap.load(player.position, mapRegions)];
+    if (regions && forestCover && unlock && this.world.shrines) {
+      loads.push(
+        this.mainMap.load({
+          renderer: this.renderer.instance,
+          heights: this.assets.get('mapHeights'),
+          regions: mapRegions,
+          seeds: regions.seeds,
+          shrines: this.world.shrines.positions,
+          springs: this.springPads?.positions ?? null,
+          cover: forestCover,
+          unlock,
+          calendar,
+        }),
+      );
+      this.linkMap(unlock);
+    }
+    await Promise.all(loads);
+  }
+
+  private linkMap(unlock: RegionUnlock): void {
+    unlock.events.on('unlock', ({ region }) => {
+      const { player } = this;
+      if (!player) return;
+      const woken = unlock.sequence[unlock.unlocked.length - 2] ?? null;
+      this.mainMap.playUnlock(region, woken, this.mapPosition(player));
+    });
+    unlock.events.on('finish', ({ region }) => {
+      this.mainMap.revealRegion(region);
+    });
+    this.mavi?.events.on('foodSpotted', (spot) => {
+      this.markers.setFood(spot);
+      this.notices.showToast({ text: MAVI.forager.toast, icon: 'feather' });
+    });
+    this.mavi?.events.on('foodGone', () => {
+      this.markers.setFood(null);
+    });
   }
 
   private updateHud(delta: number): void {
@@ -1251,6 +1361,28 @@ export default class Game {
   private setMenus(): void {
     this.gearMenu.events.on('picked', (target) => {
       if (target === 'system') this.openSystemMenu();
+      else if (target === 'map') this.openMap();
+    });
+    this.systemMenu.events.on('jump', (target) => {
+      if (target === 'map') this.openMap();
+    });
+    this.minimap.events.on('pressed', () => {
+      this.openMap();
+    });
+    this.mainMap.events.on('opened', () => {
+      this.pause.add('map');
+      this.hud.hidden = true;
+    });
+    this.mainMap.events.on('closed', () => {
+      this.pause.remove('map');
+      this.hud.hidden = false;
+      this.resize();
+    });
+    this.mainMap.events.on('jump', (target) => {
+      if (target === 'system') this.openSystemMenu();
+    });
+    this.markers.events.on('changed', () => {
+      this.save.set('markers', this.markers.saveState);
     });
     this.systemMenu.events.on('closed', () => {
       this.pause.remove('menu');
@@ -1479,10 +1611,7 @@ export default class Game {
         this.openShrineFromUrl();
         if (this.mainLoader)
           this.mainLoader.progress = LOADER.assetShare + LOADER.buildShare;
-        return Promise.all([
-          this.warmUp(),
-          this.minimap.load(this.player.position),
-        ]);
+        return Promise.all([this.warmUp(), this.loadMaps(this.player)]);
       })
       .then(() => {
         this.finishLoading();
@@ -2548,6 +2677,7 @@ export default class Game {
       carried: () => 0,
       isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
       isIndoors: () => false,
+      isMarked: () => this.markers.pins.some((pin) => pin.kind === 'food'),
     });
   }
 

@@ -9,10 +9,6 @@ $ring: 264;
 $right: -4.5; // old px, ring centre 127.5 from the right edge at 1536 x 864
 $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
 
-@function px($count) {
-  @return unit(math.div($count, 8.64));
-}
-
 .minimap {
   position: absolute;
   right: px($right);
@@ -59,6 +55,8 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
 .minimap-disc {
   position: absolute;
   top: px($pad);
+  pointer-events: auto;
+  cursor: pointer;
   left: px($pad);
   z-index: 2;
   box-sizing: content-box;
@@ -115,6 +113,75 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
 
 .minimap-blips {
   z-index: 4;
+}
+
+.minimap-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+
+.minimap-pin {
+  position: absolute;
+  width: px(16);
+  height: px(16);
+  transform: translate(-50%, -50%);
+  color: var(--glow);
+  animation: minimap-pin-pulse 3s ease-in-out infinite;
+
+  &[hidden] {
+    display: none;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .map-pin-food {
+    display: none;
+  }
+
+  &.food {
+    .map-pin-food {
+      display: inline;
+    }
+
+    .map-pin-seal {
+      display: none;
+    }
+  }
+
+  .map-pin-stroke {
+    stroke: var(--mark);
+  }
+
+  .map-pin-pulse {
+    stroke: var(--glow);
+  }
+
+  .map-pin-gem {
+    fill: var(--glow);
+    stroke: var(--mark);
+  }
+}
+
+@keyframes minimap-pin-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: drop-shadow(0 0 px(3) currentColor)
+      drop-shadow(0 0 px(6) currentColor);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    filter: drop-shadow(0 0 px(6) currentColor)
+      drop-shadow(0 0 px(10) currentColor) drop-shadow(0 0 px(14) currentColor);
+  }
 }
 
 .minimap-boat {

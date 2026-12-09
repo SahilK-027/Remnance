@@ -5,8 +5,10 @@ export default class MapRegions {
   private static readonly VERSION = 1;
 
   private readonly ids: Int8Array; // region id per grid point, row 0 at z = -half
-  private readonly size: number; // grid points per side
   private readonly open: Uint8Array; // 1 per open region id
+
+  public readonly size: number; // grid points per side
+  public readonly idBytes: Uint8Array; // the same ids as bytes, for a texture
 
   public readonly ends: Float32Array; // x1, z1, x2, z2 per border segment
   public readonly pairs: Int8Array; // regions a, b per segment, -1 -1 on the outer ring
@@ -22,6 +24,7 @@ export default class MapRegions {
     const segments = count ?? 0;
     let offset = MapRegions.HEADER_WORDS * 4;
     this.ids = new Int8Array(buffer, offset, this.size * this.size);
+    this.idBytes = new Uint8Array(buffer, offset, this.size * this.size);
     offset += Math.ceil((this.size * this.size) / 4) * 4;
     this.ends = new Float32Array(buffer, offset, segments * 4);
     offset += segments * 16;
@@ -62,6 +65,18 @@ export default class MapRegions {
       (bottomLeft * (1 - alongX) + bottomRight * alongX) * alongZ;
     const share = Math.min(1, Math.max(0, (blend - 0.25) / 0.5));
     return share * share * (3 - 2 * share);
+  }
+
+  public regionAt(x: number, z: number): number {
+    const last = this.size - 1;
+    const col = Math.round((x / TERRAIN.width + 0.5) * last);
+    const row = Math.round((z / TERRAIN.depth + 0.5) * last);
+    return (
+      this.ids[
+        Math.max(0, Math.min(last, row)) * this.size +
+          Math.max(0, Math.min(last, col))
+      ] ?? -1
+    );
   }
 
   private openAt(index: number): number {

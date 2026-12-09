@@ -24,7 +24,7 @@ import type Time from '../../Core/Time';
 import type Viewport from '../../Core/Viewport';
 import { linkIcons } from '../../Utils/icons';
 import { keyLabel } from '../../Utils/keyLabel';
-import { elementFromTemplate } from '../../Utils/template';
+import { clonePart, elementFromTemplate } from '../../Utils/template';
 import template from './systemMenu.html?raw';
 
 export default class SystemMenu {
@@ -130,10 +130,8 @@ export default class SystemMenu {
   }
 
   private cloneOne(name: string): HTMLElement {
-    const element = this.clone(name).firstElementChild;
-    if (!(element instanceof HTMLElement)) {
-      throw new Error(`SystemMenu ${name} part has no element`);
-    }
+    const element = clonePart(this.element, name, 'SystemMenu');
+    linkIcons(element);
     return element;
   }
 

@@ -64,7 +64,8 @@ export default class MaviForager {
       !this.setup.isOpen(spot.x, spot.z) ||
       distance < config.handedOver ||
       distance > config.leash ||
-      !this.setup.forage.isPickable(spot)
+      !this.setup.forage.isPickable(spot) ||
+      !this.setup.isMarked()
     )
       this.drop();
   }

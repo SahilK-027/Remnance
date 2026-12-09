@@ -1,17 +1,26 @@
 import './minimap.scss';
 import * as THREE from 'three';
+import { MARKERS, MINIMAP_ROUTES } from '../../../Config/mainMap';
 import { MINIMAP } from '../../../Config/minimap';
 import type {
-  MapBorderStyle,
   MapFogId,
   MapTile,
   MapTileId,
+  MinimapEvents,
   MinimapView,
 } from '../../../Types/minimap';
 import type Assets from '../../Core/Assets';
+import EventEmitter from '../../Core/EventEmitter';
+import { cssHex } from '../../Utils/cssColor';
 import { linkIcons } from '../../Utils/icons';
-import { elementFromTemplate, templatePart } from '../../Utils/template';
-import MapRegions from './MapRegions';
+import { setPinLook } from '../../Utils/pinLook';
+import { drawRegionBorders } from '../../Utils/regionBorders';
+import {
+  clonePart,
+  elementFromTemplate,
+  templatePart,
+} from '../../Utils/template';
+import type MapRegions from './MapRegions';
 import template from './minimap.html?raw';
 
 export default class Minimap {
@@ -30,6 +39,10 @@ export default class Minimap {
   private readonly notches: HTMLElement;
   private readonly boat: SVGElement;
   private readonly wolf: HTMLElement;
+  private readonly disc: HTMLElement;
+  private readonly pins: HTMLElement[];
+  private readonly routes: CanvasRenderingContext2D;
+  private hasRoutes: boolean; // the routes canvas holds lines
   private readonly assets: Assets;
   private readonly patchCentre: { x: number; z: number };
   private held: readonly (MapTileId | MapFogId)[]; // tiles the shown patch needs
@@ -45,6 +58,8 @@ export default class Minimap {
   private shownRotating: boolean;
   private shownDegrees: number;
   private shownCompass: string;
+
+  public readonly events: EventEmitter<MinimapEvents>;
 
   public constructor(attach: (element: HTMLElement) => void, assets: Assets) {
     this.element = elementFromTemplate(template, 'Minimap');
@@ -115,6 +130,16 @@ export default class Minimap {
       HTMLElement,
       'Minimap',
     );
+    this.pins = this.setPins();
+    const routes = templatePart(
+      this.element,
+      '.minimap-routes',
+      HTMLCanvasElement,
+      'Minimap',
+    ).getContext('2d');
+    if (!routes) throw new Error('Minimap routes canvas has no 2d context');
+    this.routes = routes;
+    this.hasRoutes = false;
     this.assets = assets;
     this.patchCentre = { x: Number.POSITIVE_INFINITY, z: 0 };
     this.held = [];
@@ -126,6 +151,14 @@ export default class Minimap {
     this.shownRotating = false;
     this.shownDegrees = 0;
     this.shownCompass = '';
+    this.disc = templatePart(
+      this.element,
+      '.minimap-disc',
+      HTMLElement,
+      'Minimap',
+    );
+    this.events = new EventEmitter();
+    this.disc.addEventListener('click', this.onPress);
     linkIcons(this.element);
     this.element.hidden = true;
     attach(this.element);
@@ -135,9 +168,11 @@ export default class Minimap {
     return this.element;
   }
 
-  public async load(position: THREE.Vector3): Promise<void> {
-    await this.assets.load(['mapRegions']);
-    this.regions = new MapRegions(this.assets.get('mapRegions'));
+  public async load(
+    position: THREE.Vector3,
+    regions: MapRegions,
+  ): Promise<void> {
+    this.regions = regions;
     await this.movePatch(position.x, position.z);
   }
 
@@ -165,14 +200,21 @@ export default class Minimap {
       : `translate(-50%, -50%) rotate(${(-degrees).toFixed(2)}deg)`;
     this.placeBoat(view, isRotating);
     this.placeWolf(view, isRotating);
+    this.placePins(view, isRotating);
+    this.drawRoutes(view, isRotating);
   }
 
   public destroy(): void {
     for (const id of this.held) this.assets.release(id);
     this.held = [];
-    this.assets.release('mapRegions');
+    this.disc.removeEventListener('click', this.onPress);
+    this.events.destroy();
     this.element.remove();
   }
+
+  private readonly onPress = (): void => {
+    this.events.emit('pressed');
+  };
 
   private turn(forward: THREE.Vector3, step: number): void {
     const target = Math.atan2(forward.x, forward.z);
@@ -252,47 +294,20 @@ export default class Minimap {
   }
 
   private paintBorders(regions: MapRegions): void {
-    const scale = (MINIMAP.patchPixels - 1) / MINIMAP.patchSize;
+    const span = MINIMAP.patchPixels - 1;
     const { x: centreX, z: centreZ } = this.patchCentre;
-    const open = new Path2D();
-    const locked = new Path2D();
-    const { ends, pairs } = regions;
-    for (let n = 0; n < pairs.length / 2; n++) {
-      const a = pairs[n * 2] ?? -1;
-      const b = pairs[n * 2 + 1] ?? -1;
-      const isLocked = a >= 0 && !regions.isOpen(a) && !regions.isOpen(b);
-      const path = isLocked ? locked : open;
-      path.moveTo(
-        (0.5 - ((ends[n * 4] ?? 0) - centreX) / MINIMAP.patchSize) *
-          (MINIMAP.patchPixels - 1),
-        (((ends[n * 4 + 1] ?? 0) - centreZ) / MINIMAP.patchSize + 0.5) *
-          (MINIMAP.patchPixels - 1),
-      );
-      path.lineTo(
-        (0.5 - ((ends[n * 4 + 2] ?? 0) - centreX) / MINIMAP.patchSize) *
-          (MINIMAP.patchPixels - 1),
-        (((ends[n * 4 + 3] ?? 0) - centreZ) / MINIMAP.patchSize + 0.5) *
-          (MINIMAP.patchPixels - 1),
-      );
-    }
-    this.fog.lineCap = 'round';
-    this.strokeBorder(locked, MINIMAP.lockedBorder, scale);
-    this.strokeBorder(open, MINIMAP.borderShadow, scale);
-    this.strokeBorder(open, MINIMAP.openBorder, scale);
-    this.fog.setLineDash([]);
-    this.fog.globalAlpha = 1;
-  }
-
-  private strokeBorder(
-    path: Path2D,
-    style: MapBorderStyle,
-    scale: number,
-  ): void {
-    this.fog.strokeStyle = style.color;
-    this.fog.lineWidth = style.width * scale;
-    this.fog.globalAlpha = style.alpha;
-    this.fog.setLineDash(style.dash.map((length) => length * scale));
-    this.fog.stroke(path);
+    drawRegionBorders(
+      this.fog,
+      regions,
+      (x) => (0.5 - (x - centreX) / MINIMAP.patchSize) * span,
+      (z) => ((z - centreZ) / MINIMAP.patchSize + 0.5) * span,
+      {
+        locked: MINIMAP.lockedBorder,
+        shadow: MINIMAP.borderShadow,
+        open: MINIMAP.openBorder,
+      },
+      span / MINIMAP.patchSize,
+    );
   }
 
   private paintTiles(
@@ -363,6 +378,74 @@ export default class Minimap {
     const isInside = Math.hypot(spot.x, spot.y) < rim;
     this.boat.toggleAttribute('hidden', !isInside);
     if (isInside) Minimap.place(this.boat, spot.x, spot.y);
+  }
+
+  private setPins(): HTMLElement[] {
+    const layer = templatePart(
+      this.element,
+      '.minimap-blips',
+      HTMLElement,
+      'Minimap',
+    );
+    const pins: HTMLElement[] = [];
+    for (let i = 0; i <= MARKERS.max; i++) {
+      const pin = clonePart(this.element, 'pin', 'Minimap');
+      layer.append(pin);
+      pins.push(pin);
+    }
+    return pins;
+  }
+
+  private placePins(view: MinimapView, isRotating: boolean): void {
+    const rim = 0.5 - MINIMAP_ROUTES.inset / Minimap.DISC;
+    this.pins.forEach((element, index) => {
+      const pin = view.pins[index];
+      if (!pin) {
+        element.hidden = true;
+        return;
+      }
+      const spot = this.project(view, pin, isRotating);
+      const isInside = Math.hypot(spot.x, spot.y) < rim;
+      element.hidden = !isInside;
+      if (!isInside) return;
+      Minimap.place(element, spot.x, spot.y);
+      setPinLook(element, pin.kind);
+    });
+  }
+
+  private drawRoutes(view: MinimapView, isRotating: boolean): void {
+    const paint = this.routes;
+    const size = Minimap.DISC;
+    if (view.pins.length === 0) {
+      if (this.hasRoutes) paint.clearRect(0, 0, size, size);
+      this.hasRoutes = false;
+      return;
+    }
+    paint.clearRect(0, 0, size, size);
+    this.hasRoutes = true;
+    const centre = size / 2;
+    paint.lineWidth = MINIMAP_ROUTES.width;
+    paint.lineCap = 'round';
+    paint.setLineDash(MINIMAP_ROUTES.dash);
+    for (const pin of view.pins) {
+      const spot = this.project(view, pin, isRotating);
+      const distance = Math.hypot(spot.x, spot.y);
+      const isOutside = distance > 0.5;
+      const pull = isOutside ? 0.5 / distance : 1;
+      paint.strokeStyle = cssHex(MARKERS.looks[pin.kind].color);
+      paint.globalAlpha = isOutside
+        ? MINIMAP_ROUTES.edgeAlpha
+        : MINIMAP_ROUTES.alpha;
+      paint.beginPath();
+      paint.moveTo(centre, centre);
+      paint.lineTo(
+        centre + spot.x * pull * size,
+        centre + spot.y * pull * size,
+      );
+      paint.stroke();
+    }
+    paint.setLineDash([]);
+    paint.globalAlpha = 1;
   }
 
   private placeWolf(view: MinimapView, isRotating: boolean): void {

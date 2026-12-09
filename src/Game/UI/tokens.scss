@@ -1,3 +1,4 @@
+@use "sass:math";
 $display: "Remnant", serif;
 $text: "Fira Sans", "Segoe UI", sans-serif;
 $cream: #efe7d6;
@@ -113,4 +114,9 @@ $shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 
 @function unit($count) {
   @return calc(clamp(7.2px, min(1vh, 0.5625vw), 21.6px) * #{$count});
+}
+
+// px laid out at 1536 x 864, where 8.64 px make one unit
+@function px($count) {
+  @return unit(math.div($count, 8.64));
 }

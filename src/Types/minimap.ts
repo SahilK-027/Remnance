@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { AssetId } from './assets';
+import type { MarkerPin } from './mainMap';
 import type { MinimapMode } from './systemMenu';
 
 export interface MinimapConfig {
@@ -45,6 +46,7 @@ export interface MinimapView {
   readonly boat: { readonly x: number; readonly z: number } | null;
   readonly wolf: { readonly x: number; readonly z: number } | null; // downed wolf waiting to be tamed
   readonly unlocked: readonly number[]; // open regions
+  readonly pins: readonly MarkerPin[];
 }
 
 export interface CalendarRingConfig {
@@ -58,4 +60,8 @@ export interface CalendarRingConfig {
   readonly pipRadius: number; // svg units
   readonly nightStart: number; // h the moon bead takes over
   readonly nightEnd: number; // h the sun bead returns
+}
+
+export interface MinimapEvents {
+  pressed: undefined;
 }

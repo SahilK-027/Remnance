@@ -23,3 +23,19 @@ export function templatePart<Kind extends Element>(
   }
   return found;
 }
+
+export function clonePart(
+  root: ParentNode,
+  part: string,
+  name: string,
+): HTMLElement {
+  const found = root.querySelector(`template[data-part="${part}"]`);
+  if (!(found instanceof HTMLTemplateElement)) {
+    throw new Error(`${name} template has no ${part} part`);
+  }
+  const element = found.content.firstElementChild?.cloneNode(true);
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`${name} ${part} part has no element`);
+  }
+  return element;
+}

@@ -957,6 +957,7 @@ export const ASSETS = {
     path: '/assets/textures/map/map_fog_3_4.webp',
   },
   mapRegions: { kind: 'binary', path: '/assets/data/map_regions.bin' },
+  mapHeights: { kind: 'binary', path: '/assets/data/map_heights.bin' },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
