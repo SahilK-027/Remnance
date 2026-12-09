@@ -1,4 +1,4 @@
-import type { RegionsConfig } from '../Types/regions';
+import type { RegionNagConfig, RegionsConfig } from '../Types/regions';
 
 export const REGIONS: RegionsConfig = {
   version: 1,
@@ -46,3 +46,10 @@ export const REGIONS: RegionsConfig = {
     mirrorHeight: 12, // m above the water the reflected glow fades out by
   },
 };
+
+export const REGION_NAG = {
+  waiting:
+    'The {region} region is waiting. Use the terminal in your latest shrine to open it on the map.',
+  last: 'The last veil is waiting. Use the terminal in your latest shrine to lift it.',
+  hold: 6.5,
+} as const satisfies RegionNagConfig;

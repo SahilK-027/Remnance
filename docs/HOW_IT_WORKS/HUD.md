@@ -5,7 +5,7 @@
 | Region    | Place         | Holds                                                                   |
 | --------- | ------------- | ----------------------------------------------------------------------- |
 | `status`  | top left      | hearts, objective, companion state, trial timer, row ladder, wind score |
-| `map`     | top right     | minimap, compass, wind gauge, maze map, path map                        |
+| `map`     | top right     | minimap, compass, wind gauge, maze map, path map, region reminder badge |
 | `notice`  | top centre    | item-get card, banners, region card                                     |
 | `actions` | bottom centre | prompts, lessons, dialogue, maze map chip                               |
 | `gear`    | bottom left   | gear menu, wind trial key hint                                          |
@@ -57,6 +57,20 @@ Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and
 ## Gear
 
 `UI/GearMenu/GearMenu.ts` is the gear at the bottom of the `gear` region. A click turns it and fans Map, Inventory and Menu out on a quarter arc from straight up to straight right, each disc wearing its key (`GEAR_MENU.items` in `Config/systemMenu.ts`). Picking one, clicking the gear again or leaving it untouched for `closeAfter` seconds folds them back in reverse order. Moving the pointer over it restarts that wait. A pick emits `picked`; Menu opens the System menu ([SYSTEM_MENU.md](SYSTEM_MENU.md)), Map and Inventory have nothing to open yet.
+
+## Tool slots
+
+`UI/ToolSlot/ToolSlot.ts` is a round slot in the `tools` region: an icon from the HUD sheet, its key cap on the left, and a click that does what the key does. A slot shows only while its tool can be used and glows gold while the tool is on.
+
+- Torch: shows at night while a bird carrying the torch is with Inyo, outside shrines. Lit while the torch burns. Click or `T` toggles it through `TorchSwitch`, and the first time it shows the Torch lesson is offered.
+
+## Stamina wheel
+
+`UI/StaminaWheel/StaminaWheel.ts` sits outside the regions, beside Inyo's chest: each frame after the camera moves it projects the point `STAMINA_WHEEL.chest` of her height up from her feet and eases toward it, `unit(6)` to the right. It shows while stamina is under full or locked and fades out in place once full.
+
+- The green arc is what is left, emptying clockwise from twelve o'clock.
+- Spending opens a slice that gathers everything spent for a random `sliceLife`, heating yellow to red, then cuts: its red glow fades over `cutFade` and a new slice opens.
+- Under `critical` the green blinks red. Emptied, the wheel refills solid red with a grey rim, then blinks white when full.
 
 ## Sizes
 

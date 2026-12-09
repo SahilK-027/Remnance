@@ -1,6 +1,6 @@
 # Discovery
 
-How the game teaches controls and hands out gear: six short lessons, reward chests, and the Kiro hunt mark.
+How the game teaches controls and hands out gear: seven short lessons, reward chests, and the Kiro hunt mark.
 
 ## Files
 
@@ -14,6 +14,9 @@ How the game teaches controls and hands out gear: six short lessons, reward ches
 | `Entities/Kiro/HuntMark.ts`              | Paw-over-chevron above prey Kiro marks (KIRO.md)                  |
 | `Config/lessons.ts`, `Config/chests.ts`  | Lesson text and keys, chest spots, rewards, cards, glow           |
 | `Debug/Panels/Systems/discoveryPanel.ts` | Debug controls                                                    |
+| `Systems/Achievements/Achievements.ts`   | Season and sky event outfits                                      |
+| `Config/outfits.ts`                      | Outfit names, accents, card art, textures                         |
+| `UI/RegionNag/`                          | Badge that repeats the skipped-claim reminder                     |
 
 ## Lessons
 
@@ -27,12 +30,13 @@ Six lessons, each shown at most once per save. Only actions with no on-screen pr
 | `glide`      | When the paraglider reward card closes                              | Glide                      |
 | `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`) or finish (`F`) |
 | `kiro`       | First time the hunt mark shows with Kiro tamed                      | Send Kiro (`R`)            |
+| `torch`      | First time the torch slot shows                                     | Douse, then relight (`T`)  |
 
 `offer(id, delay)` marks the lesson seen and queues it. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on the ground (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
 
 Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no reward card up, no chest lid opening. If the moment stops being calm while a lesson shows, the tab hides and comes back when calm again; its timer pauses.
 
-Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
+Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`), `torchToggled` (torch key or slot pressed while it can toggle). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
 
 ## Chests
 
@@ -61,6 +65,33 @@ The outside prompt shows `Open` when a chest is in reach, otherwise the shrine e
 | `jungle`  | 20 km on foot | Jungle outfit     |
 
 Crossing a milestone emits `reached`; Game adds the companion and outfit to the loadout and shows the milestone's card. The first companion earned comes out on its own (`Loadout.earnCompanion`). Cards earned while another shows wait their turn in `ItemGet`. On load, milestones already passed are granted quietly, so older saves catch up without cards. Outfits are recorded in the loadout until the inventory can wear them.
+
+## Outfits
+
+Inyo has twelve outfits (`OutfitId`). Sunny Fields is the model's own look and always owned. The others are earned:
+
+| Outfit                          | Earned                                       |
+| ------------------------------- | -------------------------------------------- |
+| Black Magic                     | Chest                                        |
+| Mavi, Reva, Jungle              | Travel milestones                            |
+| Kiro                            | Taming Kiro; brown or grey to match his coat |
+| Spring, Monsoon, Autumn, Winter | Living through that whole season             |
+| Blood Moon, Aurora              | Watching the event                           |
+
+`Loadout` keeps the earned set and the worn outfit (`outfit` in the `loadout` save). `wear` emits `worn`, and `Game` loads that outfit's texture by asset id, swaps it onto Inyo with `Player.wearOutfit`, then releases the texture worn before. Only the worn texture is loaded: at start it loads with the start assets, so Inyo never shows the wrong look. `wearOutfit` changes each body material's `map` in place and puts the model's own map back for Sunny Fields; a cloned material would lose the fog and dissolve patches.
+
+## Achievements
+
+`Achievements` watches the calendar and the sky:
+
+- **Seasons**: a season counts only when the game starts on its first day or the previous season turns over into it. Each `dayChanged` adds a day. When it turns over with at least `daysPerSeason - 1` days counted, that season's outfit is earned. A debug season skip turns it over too early, so it earns nothing. The season and its day count are saved in `achievements`.
+- **Blood moon, aurora**: every `poll` seconds, while the event is `active`, its time adds up, and the time spent outside a shrine hall counts as watched. When it ends, the outfit is earned if at least `witnessShare` of it was watched.
+
+An `earned` outfit goes through `Loadout.earnOutfit`. When it is new, an Outfit reward card shows the reason.
+
+## Skipped claim
+
+Leaving the frontier shrine while its reward waits on the terminal (`active`) and regions are still locked calls `RegionUnlock.skipClaim`. The first time a toast names the region that is waiting, or the last veil. After that the `RegionNag` badge (map region, hidden in shrines) stays until the next claim; clicking it shows the toast again. Both flags are saved with the regions.
 
 ## Debug
 

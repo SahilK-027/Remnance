@@ -34,6 +34,10 @@ export default class Hud {
     return stack;
   }
 
+  public attach(element: HTMLElement): void {
+    this.element.appendChild(element);
+  }
+
   public destroy(): void {
     for (const stack of this.stacks.values()) stack.destroy();
     this.element.remove();

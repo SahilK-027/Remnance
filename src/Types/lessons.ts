@@ -6,7 +6,8 @@ export type LessonId =
   | 'arrows'
   | 'glide'
   | 'tame'
-  | 'kiro';
+  | 'kiro'
+  | 'torch';
 
 export type LessonSignal =
   | 'moved'
@@ -17,9 +18,10 @@ export type LessonSignal =
   | 'glided'
   | 'kiroSent'
   | 'arrowSwitched'
-  | 'wolfDecided';
+  | 'wolfDecided'
+  | 'torchToggled';
 
-export type LessonIcon = 'walk' | 'bow' | 'arrows' | 'glide' | 'paw';
+export type LessonIcon = 'walk' | 'bow' | 'arrows' | 'glide' | 'paw' | 'torch';
 
 export type LessonKey = Action | 'mouse';
 

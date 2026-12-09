@@ -26,6 +26,7 @@ export const SAVE_DEFAULTS = {
   chests: { opened: [] },
   lessons: { seen: [] },
   travel: { total: 0, onFoot: 0, swum: 0 },
+  achievements: null,
   regionCards: { seen: [] },
   shrineKeys: { found: [], routesSeen: [] },
 } as const satisfies SaveData;

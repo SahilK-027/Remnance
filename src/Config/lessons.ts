@@ -73,6 +73,20 @@ export const LESSONS: LessonsConfig = {
       life: 14,
       isLive: false,
     },
+    torch: {
+      title: 'Torch',
+      icon: 'torch',
+      steps: [
+        {
+          text: 'Your bird lights its torch at night. Douse it',
+          keys: ['torch'],
+          doneOn: 'torchToggled',
+        },
+        { text: 'Light it again', keys: ['torch'], doneOn: 'torchToggled' },
+      ],
+      life: 16,
+      isLive: false,
+    },
   },
   okTime: 0.7,
   gap: 0.3,

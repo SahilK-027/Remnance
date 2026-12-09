@@ -3,6 +3,7 @@ import type {
   NoticesConfig,
   ObjectiveConfig,
   RegionCardConfig,
+  StaminaWheelConfig,
 } from '../Types/hud';
 
 export const HUD_MOTION = {
@@ -60,3 +61,11 @@ export const OBJECTIVE = {
   keysTitle: "Find the shrine's remnants",
   keysReason: 'follow the needle',
 } as const satisfies ObjectiveConfig;
+
+export const STAMINA_WHEEL = {
+  chest: 0.75, // anchor height on Inyo, share of her height
+  sliceLife: [0.35, 0.7], // s a spending slice gathers before it cuts
+  cutFade: 0.18, // s a cut slice keeps its red glow
+  critical: 0.25, // below this share the green blinks red
+  follow: 18, // 1/s screen position easing
+} as const satisfies StaminaWheelConfig;

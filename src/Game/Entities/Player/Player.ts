@@ -69,6 +69,10 @@ export default class Player {
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
   private gliding: boolean; // the glider owns velocity and heading
 
+  private readonly ownMaps: Map<
+    THREE.MeshStandardMaterial,
+    THREE.Texture | null
+  >; // the model's own look, back when Sunny Fields is worn
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
@@ -146,6 +150,7 @@ export default class Player {
     this.isAiming = false;
     this.events = new EventEmitter();
 
+    this.ownMaps = new Map();
     this.setModel();
     this.setEvents();
     this.update(1, 0);
@@ -177,6 +182,10 @@ export default class Player {
 
   public get staminaFraction(): number {
     return this.stamina.fraction;
+  }
+
+  public get isExhausted(): boolean {
+    return this.stamina.isExhausted;
   }
 
   public get isGrounded(): boolean {
@@ -245,6 +254,15 @@ export default class Player {
     const bone = this.root.getObjectByName(name);
     if (!bone) throw new Error(`Inyo bone "${name}" is missing`);
     return bone;
+  }
+
+  public wearOutfit(texture: THREE.Texture | null): void {
+    for (const [material, own] of this.ownMaps) {
+      const map = texture ?? own;
+      if (material.map === map) continue;
+      if (!material.map !== !map) material.needsUpdate = true;
+      material.map = map;
+    }
   }
 
   public teleport(feet: THREE.Vector3, yaw?: number): void {
@@ -751,6 +769,7 @@ export default class Player {
       child.frustumCulled = false;
       if (child.material instanceof THREE.MeshStandardMaterial) {
         child.material.side = THREE.FrontSide;
+        this.ownMaps.set(child.material, child.material.map);
       }
     });
     this.scene.add(this.root);

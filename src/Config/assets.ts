@@ -37,6 +37,66 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/player/inyo.glb',
   },
+  inyoOutfitAurora: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_aurora_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitAutumn: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_autumn_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitBlackMagic: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_blackmagic_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitBloodMoon: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_bloodmoon_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitJungle: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_jungle_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitMavi: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_mavi_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitMonsoon: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_monsoon_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitReva: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_reva_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitSpring: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_spring_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitWinter: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_winter_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitKiroBrown: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_kiro_brown_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  inyoOutfitKiroGrey: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_kiro_grey_albedo.webp',
+    colorSpace: 'srgb',
+  },
   bowModel: { kind: 'model', path: '/assets/models/archery/bow.glb' },
   arrowModel: { kind: 'model', path: '/assets/models/archery/arrow.glb' },
   quiverModel: { kind: 'model', path: '/assets/models/archery/quiver.glb' },

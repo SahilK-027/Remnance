@@ -96,3 +96,11 @@ export interface ObjectiveView {
 export interface NoticesEvents {
   regionSeen: readonly number[];
 }
+
+export interface StaminaWheelConfig {
+  readonly chest: number;
+  readonly sliceLife: readonly [number, number];
+  readonly cutFade: number;
+  readonly critical: number;
+  readonly follow: number;
+}

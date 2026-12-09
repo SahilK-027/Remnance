@@ -3,7 +3,9 @@ import { REGION_CARD } from '../../Config/hud';
 import { LESSONS } from '../../Config/lessons';
 import { REGIONS } from '../../Config/regions';
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
+import { SEASONS } from '../../Config/seasons';
 import { SHRINE_KEYS } from '../../Config/shrineKeys';
+import type { AchievementsSave } from '../../Types/achievements';
 import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
 import type { RegionCardSave } from '../../Types/hud';
@@ -119,6 +121,7 @@ export default class Save {
       travel: Save.validTravel(data.travel),
       regionCards: Save.validRegionCards(data.regionCards),
       shrineKeys: Save.validShrineKeys(data.shrineKeys),
+      achievements: Save.validAchievements(data.achievements),
       pets: {
         isTorchOn:
           typeof data.pets?.isTorchOn === 'boolean'
@@ -238,6 +241,19 @@ export default class Save {
       Number.isInteger(regions.unlockedCount) &&
       typeof regions.finished === 'boolean'
     );
+  }
+
+  private static validAchievements(
+    achievements: AchievementsSave | null | undefined,
+  ): AchievementsSave | null {
+    if (!achievements) return null;
+    const season = Object.hasOwn(SEASONS.looks, achievements.season ?? '')
+      ? achievements.season
+      : null;
+    const days = Number.isFinite(achievements.days)
+      ? Math.max(0, Math.floor(achievements.days))
+      : 0;
+    return { season, days };
   }
 
   private static validTravel(travel: TravelSave | undefined): TravelSave {

@@ -21,6 +21,7 @@ export default class Loadout {
   public readonly outfits: Set<OutfitId>;
   public readonly events: EventEmitter<LoadoutEvents>;
   public companion: CompanionId | null;
+  public outfit: OutfitId;
 
   public constructor(save: LoadoutSave | null, day: () => number) {
     this.day = day;
@@ -42,6 +43,8 @@ export default class Loadout {
     this.companion =
       saved && this.companions.has(saved) ? saved : this.firstEarned();
     this.lockDay = save?.lockDay ?? null;
+    const worn = save?.outfit ?? 'sunny';
+    this.outfit = this.hasOutfit(worn) ? worn : 'sunny';
   }
 
   public get bird(): CompanionId | null {
@@ -62,6 +65,7 @@ export default class Loadout {
       arrows: [...this.arrows],
       gear: [...this.gear],
       outfits: [...this.outfits],
+      outfit: this.outfit,
     };
   }
 
@@ -100,9 +104,22 @@ export default class Loadout {
     if (this.gear.delete(id)) this.events.emit('changed');
   }
 
+  public hasOutfit(id: OutfitId): boolean {
+    return id === 'sunny' || this.outfits.has(id);
+  }
+
   public earnOutfit(id: OutfitId): boolean {
-    if (this.outfits.has(id)) return false;
+    if (this.hasOutfit(id)) return false;
     this.outfits.add(id);
+    this.events.emit('outfit', id);
+    this.events.emit('changed');
+    return true;
+  }
+
+  public wear(id: OutfitId): boolean {
+    if (!this.hasOutfit(id) || this.outfit === id) return false;
+    this.outfit = id;
+    this.events.emit('worn', id);
     this.events.emit('changed');
     return true;
   }

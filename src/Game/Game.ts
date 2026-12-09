@@ -13,10 +13,15 @@ import { KEY_BINDINGS } from '../Config/input';
 import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
+import {
+  KIRO_OUTFIT_TEXTURES,
+  OUTFIT_TEXTURES,
+  OUTFITS,
+} from '../Config/outfits';
 import { MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
-import { REGIONS } from '../Config/regions';
+import { REGION_NAG, REGIONS } from '../Config/regions';
 import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
 import { SHRINE_KEYS } from '../Config/shrineKeys';
 import {
@@ -30,9 +35,11 @@ import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
+import type { EarnedOutfit } from '../Types/achievements';
 import type { AssetId } from '../Types/assets';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ObjectiveView } from '../Types/hud';
+import type { OutfitAsset, OutfitId } from '../Types/loadout';
 import type { Season } from '../Types/seasons';
 import type {
   ShrineArrow,
@@ -79,6 +86,7 @@ import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import NavGrid from './Sim/Navigation/NavGrid';
 import Regions from './Sim/Regions/Regions';
+import Achievements from './Systems/Achievements/Achievements';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
@@ -103,11 +111,14 @@ import MainLoader from './UI/MainLoader/MainLoader';
 import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
+import RegionNag from './UI/RegionNag/RegionNag';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
+import StaminaWheel from './UI/StaminaWheel/StaminaWheel';
 import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
+import ToolSlot from './UI/ToolSlot/ToolSlot';
 import { firstGeometry } from './Utils/gltf';
 import { seasonOfDay } from './Utils/season';
 import Chests from './World/Chests/Chests';
@@ -158,6 +169,7 @@ export default class Game {
   private reva: Reva | null;
   private torches: TorchSwitch | null;
   private loadout: Loadout | null;
+  private wornAsset: OutfitAsset | null; // outfit texture on Inyo, null for Sunny Fields
   private regionUnlock: RegionUnlock | null;
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
@@ -193,12 +205,16 @@ export default class Game {
   private readonly hearts: Hearts;
   private readonly objective: Objective;
   private readonly kiroRest: KiroRest;
+  private readonly staminaWheel: StaminaWheel;
+  private readonly torchSlot: ToolSlot;
   private readonly shrineHud: ShrineHud;
   private readonly gearMenu: GearMenu;
+  private readonly regionNag: RegionNag;
   private readonly systemMenu: SystemMenu;
   private objectiveTracker: ObjectiveTracker | null;
   private shrineKeys: ShrineKeys | null;
   private readonly travel: TravelTracker;
+  private readonly achievements: Achievements;
   private shrineNearText: string | null; // the outside shrine prompt, shown when no chest is in reach
   private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
   private shownReward: RewardId | null; // the reward on the open item card
@@ -251,6 +267,7 @@ export default class Game {
     this.reva = null;
     this.torches = null;
     this.loadout = null;
+    this.wornAsset = null;
     this.regionUnlock = null;
     this.beachCritters = null;
     this.glints = null;
@@ -288,9 +305,25 @@ export default class Game {
     this.hearts = new Hearts(this.hud.stack('status'));
     this.objective = new Objective(this.hud.stack('status'));
     this.kiroRest = new KiroRest(this.hud.stack('status'));
+    this.torchSlot = new ToolSlot(
+      this.hud.stack('tools'),
+      'torch',
+      'torch',
+      'Torch',
+      () => {
+        this.toggleTorch();
+      },
+    );
+    this.staminaWheel = new StaminaWheel((element) => {
+      this.hud.attach(element);
+    });
     this.shrineHud = new ShrineHud(this.hud);
     this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
     this.gearMenu = new GearMenu(this.hud.stack('gear'));
+    this.regionNag = new RegionNag(this.hud.stack('map'));
+    this.regionNag.events.on('pressed', () => {
+      this.remindClaim();
+    });
     this.systemMenu = new SystemMenu({
       quality: this.quality,
       time: this.time,
@@ -321,6 +354,12 @@ export default class Game {
     this.gameDestroyed = false;
     this.sinceSave = 0;
     this.world.restoreTime(this.save.get('time'));
+    this.achievements = new Achievements(
+      this.world.calendar,
+      { bloodMoon: this.world.bloodMoon, aurora: this.world.aurora },
+      this.save.get('achievements'),
+    );
+    this.achievements.events.on('earned', this.onOutfitEarned);
 
     this.resize();
     this.setPause();
@@ -366,7 +405,9 @@ export default class Game {
     this.blackout.destroy();
     this.mainLoader?.destroy();
     this.titleScreen.destroy();
+    this.achievements.destroy();
     this.gearMenu.destroy();
+    this.regionNag.destroy();
     this.systemMenu.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
@@ -377,6 +418,8 @@ export default class Game {
     this.hearts.destroy();
     this.objective.destroy();
     this.kiroRest.destroy();
+    this.staminaWheel.destroy();
+    this.torchSlot.destroy();
     this.shrineHud.destroy();
     this.hud.destroy();
     this.travel.destroy();
@@ -432,6 +475,7 @@ export default class Game {
     const delta = this.time.delta;
     if (!this.shrineTravel?.isBusy) this.handleActions();
     this.updateDiscovery(delta);
+    this.achievements.update(delta, this.shrineHall === null);
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
@@ -516,7 +560,7 @@ export default class Game {
       this.loadout?.gear.has('glider')
     )
       this.glider?.toggle();
-    if (this.input.wasPressed('torch')) this.torches?.toggle();
+    if (this.input.wasPressed('torch')) this.toggleTorch();
     if (this.input.wasPressed('finish') && this.player)
       this.kiro?.tryFinish(this.player.position);
     if (this.input.wasPressed('hunt') && this.archery?.isActive) {
@@ -679,11 +723,18 @@ export default class Game {
     return this.shrineNearText;
   }
 
+  private toggleTorch(): void {
+    if (!this.torches?.canToggle) return;
+    this.torches.toggle();
+    this.lessons.signal('torchToggled');
+  }
+
   private updateHud(delta: number): void {
     const { player, kiro } = this;
     const isAway =
       this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
     const hall = this.shrineHall;
+    this.regionNag.show(!isAway && (this.regionUnlock?.isNagOpen ?? false));
     this.shrineHud.update(
       hall?.trial?.hud ?? null,
       this.camera.instance,
@@ -716,6 +767,17 @@ export default class Game {
       }
     }
     this.kiroRest.update(kiro?.restLeft ?? 0, KIRO.wornTime);
+    const canTorch = !isAway && (this.torches?.canToggle ?? false);
+    this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
+    if (canTorch) this.lessons.offer('torch');
+    if (player)
+      this.staminaWheel.update(
+        player.staminaFraction,
+        player.isExhausted,
+        player.position,
+        this.camera.instance,
+        delta,
+      );
     const navGrid = this.world.navGrid;
     this.notices.update(delta, {
       region:
@@ -777,6 +839,21 @@ export default class Game {
     else if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
     this.showRewardCard(spot.reward);
     if (this.chests) this.save.set('chests', this.chests.saveState);
+  };
+
+  private readonly onOutfitEarned = ({
+    outfit,
+    reason,
+  }: EarnedOutfit): void => {
+    if (!this.loadout?.earnOutfit(outfit)) return;
+    const { name, art } = OUTFITS[outfit];
+    this.notices.showCard({
+      kicker: 'Outfit',
+      name,
+      stat: null,
+      text: reason,
+      art: art ?? '',
+    });
   };
 
   private readonly onMilestone = (milestone: TravelMilestone): void => {
@@ -951,6 +1028,7 @@ export default class Game {
     if (this.chests) this.save.set('chests', this.chests.saveState);
     this.save.set('lessons', this.lessons.saveState);
     this.save.set('travel', this.travel.saveState);
+    this.save.set('achievements', this.achievements.saveState);
     this.save.set('settings', { lessons: this.lessons.isEnabled });
     if (this.regionUnlock) {
       this.save.set('regions', this.regionUnlock.saveState);
@@ -1099,7 +1177,13 @@ export default class Game {
 
   private setAssets(): void {
     this.assets.events.on('progress', this.onStartProgress);
-    Promise.all([this.assets.load(START_ASSETS), this.physics.load()])
+    const outfit = this.save.get('loadout')?.outfit ?? 'sunny';
+    const outfitAsset = this.outfitAsset(outfit);
+    Promise.all([
+      this.assets.load(START_ASSETS),
+      this.assets.load(outfitAsset ? [outfitAsset] : []),
+      this.physics.load(),
+    ])
       .then(() => {
         if (this.gameDestroyed) return;
         const isFreshGame = this.save.get('player') === null;
@@ -1167,6 +1251,7 @@ export default class Game {
           this.reva,
           this.shio,
         );
+        this.dressInyo(this.player, this.loadout);
         this.chests = this.createChests();
         for (const milestone of this.travel.passed())
           this.grantMilestone(milestone);
@@ -1298,12 +1383,42 @@ export default class Game {
     if (!travel || !site || !this.shrineHall) return;
     this.shrinePrompt.show(null);
     this.archery?.putAway();
+    this.checkSkippedClaim();
     travel
       .leave(site.color, () => {
         this.closeShrineHall(travel.returnPoint, travel.returnYaw + Math.PI);
         return Promise.resolve();
       })
       .catch(console.error);
+  }
+
+  private checkSkippedClaim(): void {
+    const unlock = this.regionUnlock;
+    const region = this.hallLayout?.region ?? null;
+    if (
+      !unlock ||
+      unlock.isComplete ||
+      region !== unlock.frontier ||
+      this.shrineHall?.reward.state !== 'active'
+    )
+      return;
+    const step = unlock.skipClaim();
+    this.save.set('regions', unlock.saveState);
+    if (step === 'toast') this.remindClaim();
+  }
+
+  private remindClaim(): void {
+    const next = this.regionUnlock?.next ?? null;
+    const text =
+      next === null
+        ? REGION_NAG.last
+        : REGION_NAG.waiting.replace('{region}', REGIONS.names[next] ?? '');
+    this.notices.showToast({
+      text,
+      kind: 'warn',
+      icon: 'map',
+      hold: REGION_NAG.hold,
+    });
   }
 
   private closeShrineHall(point: THREE.Vector3 | null, yaw: number): void {
@@ -2025,6 +2140,44 @@ export default class Game {
       archery.setKind(ARCHERY.defaultKind);
   }
 
+  private outfitAsset(id: OutfitId): OutfitAsset | null {
+    if (id === 'sunny') return null;
+    if (id === 'kiro')
+      return KIRO_OUTFIT_TEXTURES[this.save.get('kiro')?.coat ?? 'brown'];
+    return OUTFIT_TEXTURES[id];
+  }
+
+  private dressInyo(player: Player, loadout: Loadout): void {
+    const asset = this.outfitAsset(loadout.outfit);
+    if (asset && this.assets.has(asset)) {
+      player.wearOutfit(this.assets.get(asset));
+      this.wornAsset = asset;
+    } else this.wearOutfit(player, loadout.outfit);
+    loadout.events.on('worn', (id) => {
+      this.wearOutfit(player, id);
+    });
+  }
+
+  private wearOutfit(player: Player, id: OutfitId): void {
+    const asset = this.outfitAsset(id);
+    const shown = this.wornAsset;
+    if (!asset) {
+      player.wearOutfit(null);
+      if (shown) this.assets.release(shown);
+      this.wornAsset = null;
+      return;
+    }
+    this.assets
+      .load([asset])
+      .then(() => {
+        if (this.gameDestroyed || this.loadout?.outfit !== id) return;
+        player.wearOutfit(this.assets.get(asset));
+        if (shown && shown !== asset) this.assets.release(shown);
+        this.wornAsset = asset;
+      })
+      .catch(console.error);
+  }
+
   private createLoadout(
     archery: Archery,
     kiro: Kiro,
@@ -2061,8 +2214,12 @@ export default class Game {
     loadout.events.on('changed', apply);
     kiro.events.on('tamed', () => {
       loadout.earnCompanion('kiro');
+      loadout.earnOutfit('kiro');
     });
-    if (kiro.isTamed) loadout.earnCompanion('kiro');
+    if (kiro.isTamed) {
+      loadout.earnCompanion('kiro');
+      loadout.earnOutfit('kiro');
+    }
     apply();
     this.torches = torches;
     return loadout;

@@ -1,5 +1,9 @@
 import { REGIONS } from '../../../Config/regions';
-import type { RegionsSave, RegionUnlockEvents } from '../../../Types/regions';
+import type {
+  RegionNagStep,
+  RegionsSave,
+  RegionUnlockEvents,
+} from '../../../Types/regions';
 import EventEmitter from '../../Core/EventEmitter';
 import Regions from '../../Sim/Regions/Regions';
 import { seededRandom } from '../../Utils/random';
@@ -14,6 +18,8 @@ export default class RegionUnlock {
   private openPairs: Set<string>;
   private unlockedCount: number;
   private finished: boolean;
+  private nagShown: boolean;
+  private nagOpenValue: boolean;
 
   public readonly sequence: readonly number[];
   public readonly events: EventEmitter<RegionUnlockEvents>;
@@ -33,6 +39,8 @@ export default class RegionUnlock {
     this.unlockedCount = valid?.unlockedCount ?? 1;
     this.finished = (valid?.finished ?? false) && this.allUnlocked;
     this.openPairs = this.computeOpenPairs();
+    this.nagShown = valid?.nagShown ?? false;
+    this.nagOpenValue = valid?.nagOpen ?? false;
   }
 
   public get saveState(): RegionsSave {
@@ -41,7 +49,13 @@ export default class RegionUnlock {
       sequence: this.sequence,
       unlockedCount: this.unlockedCount,
       finished: this.finished,
+      nagShown: this.nagShown,
+      nagOpen: this.nagOpenValue,
     };
+  }
+
+  public get isNagOpen(): boolean {
+    return this.nagOpenValue;
   }
 
   public get unlocked(): readonly number[] {
@@ -83,8 +97,18 @@ export default class RegionUnlock {
     return REGIONS.unlock.pinned && !this.openRegions.includes(region);
   }
 
+  public skipClaim(): RegionNagStep {
+    if (!this.nagShown) {
+      this.nagShown = true;
+      return 'toast';
+    }
+    this.nagOpenValue = true;
+    return 'badge';
+  }
+
   public unlockNext(): number | null {
     if (this.allUnlocked) return null;
+    this.nagOpenValue = false;
     const before = this.openPairs;
     this.unlockedCount++;
     this.openPairs = this.computeOpenPairs();
@@ -97,6 +121,7 @@ export default class RegionUnlock {
   public finish(): boolean {
     if (!this.allUnlocked || this.finished) return false;
     this.finished = true;
+    this.nagOpenValue = false;
     this.events.emit('finish', { region: this.frontier });
     return true;
   }

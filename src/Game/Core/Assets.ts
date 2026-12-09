@@ -77,6 +77,13 @@ export default class Assets {
     if (errors.length > 0) throw new AggregateError(errors, 'Assets failed');
   }
 
+  public release(id: AssetId): void {
+    const item = this.items.get(id);
+    if (item) this.dispose(item);
+    this.items.delete(id);
+    this.requests.delete(id);
+  }
+
   public destroy(): void {
     this.assetsDestroyed = true;
     for (const item of this.items.values()) this.dispose(item);

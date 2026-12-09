@@ -1,0 +1,108 @@
+@use "../tokens" as *;
+
+.stamina-wheel {
+  --green: #00f74a;
+  --red: #ff3d1f;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: unit(5.2);
+  height: unit(5.2);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(var(--x, 0), var(--y, 0))
+    translate(calc(-50% + #{unit(6)}), -50%);
+  transition: opacity 0.4s ease 0.35s;
+
+  &.visible {
+    opacity: 1;
+    transition: opacity 0.12s ease;
+  }
+
+  svg {
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1) rotate(-90deg);
+    overflow: visible;
+    filter: drop-shadow(0 0 unit(0.25) rgba(0, 0, 0, 0.45));
+  }
+
+  circle {
+    fill: none;
+  }
+
+  &.low .stamina-wheel-left {
+    animation: stamina-low 0.4s steps(1, end) infinite;
+  }
+
+  &.locked .stamina-wheel-left {
+    stroke: var(--red);
+  }
+
+  &.locked .stamina-wheel-rim {
+    stroke: rgba(70, 72, 76, 0.8);
+  }
+
+  &.refilled .stamina-wheel-left {
+    animation: stamina-refilled 0.35s ease-out;
+  }
+}
+
+.stamina-wheel-base,
+.stamina-wheel-arc {
+  stroke-width: 14;
+  stroke-linecap: butt;
+}
+
+.stamina-wheel-base {
+  stroke: rgba(70, 72, 76, 0.7);
+}
+
+.stamina-wheel-arc {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.stamina-wheel-cut {
+  stroke: var(--red);
+  filter: drop-shadow(0 0 unit(0.35) var(--red));
+}
+
+.stamina-wheel-slice {
+  stroke: var(--heat, #ffe23a);
+  filter: drop-shadow(0 0 unit(0.3) var(--heat, #ffb020));
+}
+
+.stamina-wheel-left {
+  stroke: var(--green);
+}
+
+.stamina-wheel-gap {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 0.7;
+}
+
+.stamina-wheel-rim {
+  stroke: var(--green);
+  stroke-width: 2;
+}
+
+@keyframes stamina-low {
+  0% {
+    stroke: var(--green);
+  }
+
+  50% {
+    stroke: var(--red);
+  }
+}
+
+@keyframes stamina-refilled {
+  0% {
+    stroke: #fff;
+  }
+
+  100% {
+    stroke: var(--green);
+  }
+}

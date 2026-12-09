@@ -27,6 +27,16 @@ export interface RegionsSave {
   readonly sequence: readonly number[]; // unlock order, first is the start region
   readonly unlockedCount: number; // regions of the sequence open, from 1
   readonly finished: boolean; // last shrine woken
+  readonly nagShown?: boolean; // the skipped-claim toast has shown once, missing in older saves
+  readonly nagOpen?: boolean; // the reminder badge waits for the next claim
+}
+
+export type RegionNagStep = 'toast' | 'badge';
+
+export interface RegionNagConfig {
+  readonly waiting: string; // {region} filled in
+  readonly last: string;
+  readonly hold: number; // s
 }
 
 export interface RegionUnlockEvents {
@@ -117,4 +127,8 @@ export interface LightWallUniforms {
   readonly uHits: THREE.IUniform<THREE.Vector4[]>;
   readonly uStrength: THREE.IUniform<number>;
   readonly uGlowHeight: THREE.IUniform<number>;
+}
+
+export interface RegionNagEvents {
+  pressed: undefined;
 }

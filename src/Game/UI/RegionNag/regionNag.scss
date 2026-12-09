@@ -1,0 +1,15 @@
+@use "../tokens" as *;
+
+.region-nag {
+  width: unit(3);
+  height: unit(3);
+  padding: 0;
+  border: unit(0.12) solid $brass;
+  border-radius: 50%;
+  background: rgba($glass, 0.78);
+  box-shadow: 0 0 unit(1.2) rgba(244, 220, 160, 0.55);
+  color: $gold;
+  font: 700 unit(1.75) $text;
+  cursor: pointer;
+  pointer-events: auto;
+}

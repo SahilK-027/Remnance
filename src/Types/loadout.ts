@@ -1,9 +1,28 @@
+import type { KIRO_OUTFIT_TEXTURES, OUTFIT_TEXTURES } from '../Config/outfits';
 import type { ArrowKind } from './archery';
 
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
 export type GearId = 'bow' | 'glider';
-export type OutfitId = 'blackmagic' | 'mavi' | 'reva' | 'jungle';
+export type OutfitId =
+  | 'sunny'
+  | 'blackmagic'
+  | 'mavi'
+  | 'reva'
+  | 'jungle'
+  | 'kiro'
+  | 'spring'
+  | 'monsoon'
+  | 'autumn'
+  | 'winter'
+  | 'bloodmoon'
+  | 'aurora';
+
+export interface OutfitConfig {
+  readonly name: string;
+  readonly accent: readonly [number, number, number]; // 0 to 255, unlock panel rays
+  readonly art: string | null; // reward card picture, null where the outfit comes on a companion's card
+}
 
 export interface LoadoutSave {
   readonly companion: CompanionId | null;
@@ -12,11 +31,14 @@ export interface LoadoutSave {
   readonly arrows: readonly ArrowKind[];
   readonly gear?: readonly GearId[]; // missing in saves from before chests
   readonly outfits?: readonly OutfitId[]; // missing in saves from before chests
+  readonly outfit?: OutfitId; // worn, missing in saves from before outfits could be worn
 }
 
 export interface LoadoutEvents {
   changed: undefined;
   joined: CompanionId; // newly earned
+  outfit: OutfitId; // newly earned
+  worn: OutfitId;
 }
 
 export interface LoadoutConfig {
@@ -27,3 +49,7 @@ export interface LoadoutConfig {
   readonly startGear: readonly GearId[];
   readonly testingUnlocked: boolean; // everything but Kiro unlocked until the travel tracker and shrines exist
 }
+
+export type OutfitAsset =
+  | (typeof OUTFIT_TEXTURES)[keyof typeof OUTFIT_TEXTURES]
+  | (typeof KIRO_OUTFIT_TEXTURES)[keyof typeof KIRO_OUTFIT_TEXTURES];

@@ -1,3 +1,4 @@
+import type { AchievementsSave } from './achievements';
 import type { ChestsSave } from './chests';
 import type { ForageSave } from './forage';
 import type { RegionCardSave } from './hud';
@@ -80,6 +81,7 @@ export interface SaveData {
   readonly travel: TravelSave;
   readonly regionCards: RegionCardSave;
   readonly shrineKeys: ShrineKeysSave;
+  readonly achievements: AchievementsSave | null; // null until the first write
 }
 
 export type SaveSection = keyof SaveData;
