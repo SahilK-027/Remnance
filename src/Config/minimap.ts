@@ -1,4 +1,8 @@
-import type { CalendarRingConfig, MinimapConfig } from '../Types/minimap';
+import type {
+  CalendarPopupConfig,
+  CalendarRingConfig,
+  MinimapConfig,
+} from '../Types/minimap';
 
 const TILE_PIXELS = 640;
 const TILES_PER_SIDE = 5;
@@ -52,3 +56,21 @@ export const CALENDAR_RING = {
   nightStart: 18,
   nightEnd: 6,
 } as const satisfies CalendarRingConfig;
+
+export const CALENDAR_POPUP = {
+  seasonColors: {
+    spring: '#f2a9c4',
+    rain: '#6fd6cc',
+    autumn: '#f0964a',
+    winter: '#a9d8ff',
+  },
+  bloodColor: '#e04a3a',
+  auroraColor: '#7dffb0',
+  moonColor: '#e9e2cf',
+  bloodNote:
+    'The sky turns red for one night. Stand outside under it to earn the Blood Moon outfit.',
+  auroraNote:
+    'Green light ripples over the mountains. Watch it to earn the Aurora outfit.',
+  seasonNote:
+    '{season} begins. The island changes colour and its creatures change their habits.',
+} as const satisfies CalendarPopupConfig;

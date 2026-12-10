@@ -3,13 +3,15 @@ import { CALENDAR } from '../../../Config/calendar';
 import { NOTICES } from '../../../Config/hud';
 import { CALENDAR_RING } from '../../../Config/minimap';
 import { TITLE_SCREEN } from '../../../Config/titleScreen';
-import { elementFromTemplate, templatePart } from '../../Utils/template';
+import {
+  elementFromTemplate,
+  svgElement,
+  templatePart,
+} from '../../Utils/template';
 import type Calendar from '../../World/Seasons/Calendar';
 import template from './calendarRing.html?raw';
 
 export default class CalendarRing {
-  private static readonly SVG = 'http://www.w3.org/2000/svg';
-
   private readonly element: HTMLElement;
   private readonly medal: SVGElement;
   private readonly glyph: SVGUseElement;
@@ -64,6 +66,10 @@ export default class CalendarRing {
     host.append(this.element);
   }
 
+  public get timeText(): string {
+    return this.time.textContent;
+  }
+
   public set hidden(hidden: boolean) {
     this.element.hidden = hidden;
   }
@@ -107,11 +113,12 @@ export default class CalendarRing {
           i * CALENDAR_RING.pipStep,
         CALENDAR_RING.medalDistance + CALENDAR_RING.pipLift,
       );
-      const pip = document.createElementNS(CalendarRing.SVG, 'circle');
-      pip.classList.add('calendar-ring-pip');
-      pip.setAttribute('cx', x.toFixed(2));
-      pip.setAttribute('cy', y.toFixed(2));
-      pip.setAttribute('r', String(CALENDAR_RING.pipRadius));
+      const pip = svgElement('circle', {
+        class: 'calendar-ring-pip',
+        cx: x.toFixed(2),
+        cy: y.toFixed(2),
+        r: CALENDAR_RING.pipRadius,
+      });
       group.append(pip);
       pips.push(pip);
     }

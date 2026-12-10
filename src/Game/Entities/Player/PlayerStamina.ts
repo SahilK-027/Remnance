@@ -5,10 +5,12 @@ export default class PlayerStamina {
   private restTime: number; // s since the last drain
 
   public value: number;
+  public bonus: number; // extra pool from cooked dishes
   public isExhausted: boolean; // emptied, locked until full again
 
   public constructor() {
     this.restTime = 0;
+    this.bonus = 0;
     this.value = PLAYER.stamina.max;
     this.isExhausted = false;
   }
@@ -19,6 +21,34 @@ export default class PlayerStamina {
 
   public get fraction(): number {
     return this.value / PLAYER.stamina.max;
+  }
+
+  public get bonusRings(): number {
+    return this.bonus / PlayerStamina.ring();
+  }
+
+  public get isBonusFull(): boolean {
+    return (
+      this.bonus >= PlayerStamina.ring() * PLAYER.stamina.bonusRings - 1e-3
+    );
+  }
+
+  public get isFull(): boolean {
+    return this.value >= PLAYER.stamina.max - 1e-3 && !this.isExhausted;
+  }
+
+  public addBonus(rings: number): void {
+    const ring = PlayerStamina.ring();
+    this.bonus = Math.min(
+      ring * PLAYER.stamina.bonusRings,
+      this.bonus + rings * ring,
+    );
+  }
+
+  public refill(): void {
+    this.value = PLAYER.stamina.max;
+    this.isExhausted = false;
+    this.restTime = 0;
   }
 
   public step(fixedDelta: number, use: StaminaUse): void {
@@ -32,7 +62,10 @@ export default class PlayerStamina {
 
     if (drain > 0) {
       this.restTime = 0;
-      this.value = Math.max(0, this.value - drain * fixedDelta);
+      const amount = drain * fixedDelta;
+      const fromBonus = Math.min(this.bonus, amount);
+      this.bonus -= fromBonus;
+      this.value = Math.max(0, this.value - (amount - fromBonus));
       if (this.value <= 0) this.isExhausted = true;
     } else {
       this.restTime += fixedDelta;
@@ -51,5 +84,9 @@ export default class PlayerStamina {
     this.value = PLAYER.stamina.max;
     this.isExhausted = false;
     this.restTime = 0;
+  }
+
+  private static ring(): number {
+    return PLAYER.stamina.max * PLAYER.stamina.bonusRing;
   }
 }

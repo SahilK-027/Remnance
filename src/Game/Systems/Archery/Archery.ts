@@ -6,6 +6,7 @@ import type {
   ArcheryParams,
   ArcherySetup,
   ArrowKind,
+  ArrowPreviewKit,
   BloodHit,
   Huntable,
   TrunkRaycaster,
@@ -140,6 +141,10 @@ export default class Archery {
 
   public get wantsAimCamera(): boolean {
     return this.isAiming && !this.isPoseLocked;
+  }
+
+  public get previewKit(): ArrowPreviewKit {
+    return this.arrows.previewKit;
   }
 
   public get flyingCount(): number {

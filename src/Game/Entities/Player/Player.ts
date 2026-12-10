@@ -4,6 +4,7 @@ import { ARCHERY } from '../../../Config/archery';
 import { PLAYER } from '../../../Config/player';
 import type { ArcheryParams } from '../../../Types/archery';
 import type { Action } from '../../../Types/input';
+import type { FoodEffect } from '../../../Types/inventory';
 import type {
   PlayerClip,
   PlayerEvents,
@@ -180,6 +181,10 @@ export default class Player {
     };
   }
 
+  public get bonusRings(): number {
+    return this.stamina.bonusRings;
+  }
+
   public get staminaFraction(): number {
     return this.stamina.fraction;
   }
@@ -250,10 +255,33 @@ export default class Player {
     return this.isAiming && this.animation.current !== 'arrowDraw';
   }
 
+  public canEat(food: FoodEffect): boolean {
+    const { health, stamina } = this;
+    if (health.isDowned) return false;
+    return (
+      (food.hearts > 0 && health.value < PLAYER.health.max) ||
+      (food.refills && !stamina.isFull) ||
+      (food.gold && health.gold < PLAYER.health.goldMax) ||
+      (food.stamina > 0 && !stamina.isBonusFull)
+    );
+  }
+
+  public eat(food: FoodEffect): boolean {
+    if (this.health.isDowned) return false;
+    this.health.heal(food.hearts, food.gold);
+    if (food.stamina > 0) this.stamina.addBonus(food.stamina);
+    if (food.refills) this.stamina.refill();
+    return true;
+  }
+
   public bone(name: string): THREE.Object3D {
     const bone = this.root.getObjectByName(name);
     if (!bone) throw new Error(`Inyo bone "${name}" is missing`);
     return bone;
+  }
+
+  public get baseMaps(): ReadonlyMap<THREE.Material, THREE.Texture | null> {
+    return this.ownMaps;
   }
 
   public wearOutfit(texture: THREE.Texture | null): void {

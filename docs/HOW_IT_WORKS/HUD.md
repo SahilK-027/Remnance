@@ -48,6 +48,8 @@ Top left, in order: `Hearts`, `Objective`, `KiroRest`, then the shrine trial pie
 
 `UI/CalendarRing/CalendarRing.ts` sits in the minimap's box: a ring with a warm day half and a cool night half, ticks every three hours and a sun or moon bead at the game hour (noon at the top). The season medallion at the upper left wears the season's glyph and colour, with one bead per day of the season, lit up to today, and it pulses when the season turns. The time and season line sits under the ring. The page changes only when the shown minute does. The ring hides inside a shrine.
 
+`UI/CalendarPopup/CalendarPopup.ts` puts a calendar button on the ring, mirroring the season medallion at the upper right. The button, or Calendar in the Outfits tab, opens a panel above it while the game keeps running. The panel shows the year and the date and time, a year wheel, a list of what's coming up and this season's moons. The wheel has four season bands, one bead per day (gold when past, ringed for today), a dot on each full-moon day (red for a blood moon, green for an aurora) and tonight's moon in the middle. The list holds the blood moon, the aurora and the next season, soonest first. Clicking a row marks its day on the wheel and shows its note. The panel redraws once per shown minute and on a new day. It closes on the button, on Esc (before the System menu gets it), on Close or on a click outside. It hides inside a shrine.
+
 ## Notice channel
 
 `Notices` owns the top-centre region and plays one centre piece at a time: item-get cards first, then banners, then the region card. Between two pieces the centre stays quiet for `HUD_MOTION.exit + NOTICES.gap`.

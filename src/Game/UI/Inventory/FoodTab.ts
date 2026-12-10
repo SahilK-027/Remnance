@@ -1,0 +1,853 @@
+import type * as THREE from 'three';
+import { COOKING, FOOD } from '../../../Config/inventory';
+import type {
+  BagEntry,
+  Dish,
+  DishStack,
+  FoodCategory,
+  FoodEffect,
+  FoodTabParts,
+  PreviewSources,
+} from '../../../Types/inventory';
+import type Cooking from '../../Systems/Inventory/Cooking';
+import type Inventory from '../../Systems/Inventory/Inventory';
+import { clonePart, cloneSvgPart, templatePart } from '../../Utils/template';
+import CookPot from './CookPot';
+import FoodModels from './FoodModels';
+import type ItemPreview from './ItemPreview';
+import type PreviewModels from './PreviewModels';
+
+export default class FoodTab {
+  private static readonly COLUMNS = 5;
+  private static readonly MESSAGE_TIME = 1400; // ms a "Hearts are full" line stays
+  private static readonly RING_NAMES: Readonly<Record<string, string>> = {
+    '0.5': 'Half a',
+    '0.75': '¾',
+    '1': 'Full',
+    '1.25': '1¼',
+    '1.5': '1½',
+  };
+
+  private readonly root: HTMLElement;
+  private readonly bag: HTMLElement;
+  private readonly name: HTMLElement;
+  private readonly meta: HTMLElement;
+  private readonly stat: HTMLElement;
+  private readonly potUi: HTMLElement;
+  private readonly slots: HTMLElement;
+  private readonly dishName: HTMLElement;
+  private readonly why: HTMLElement;
+  private readonly cookButton: HTMLButtonElement;
+  private readonly result: HTMLElement;
+  private readonly panel: HTMLElement;
+  private readonly flash: HTMLElement;
+  private readonly preview: ItemPreview;
+  private readonly models: PreviewModels;
+  private readonly sources: () => PreviewSources;
+  private readonly dishModels: Map<string, THREE.Object3D>; // dish icon key → fitted model
+  private readonly inventory: Inventory;
+  private readonly cooking: Cooking;
+  private readonly canEat: (food: FoodEffect) => boolean;
+  private readonly eatFood: (food: FoodEffect) => void;
+  private readonly inPot: string[]; // ingredient ids
+  private readonly spots: number[]; // pot spot per ingredient, parallel to inPot
+  private readonly pages: { ingredient: number; dish: number };
+  private entries: BagEntry[];
+  private filter: FoodCategory | 'all';
+  private selected: number;
+  private hovered: BagEntry | null;
+  private viewed: DishStack | null; // dish shown over the pot
+  private isResultUp: boolean;
+  private isCooking: boolean; // Cook pressed, the boil runs until the reveal
+  private isActive: boolean; // the Food tab is on show
+  private pot: CookPot | null;
+  private messageTimer: number; // setTimeout id, 0 when no message is up
+
+  public constructor(parts: FoodTabParts) {
+    this.root = parts.root;
+    this.bag = this.part('.inventory-list');
+    this.name = this.part('.food-head h3');
+    this.meta = this.part('.food-meta');
+    this.stat = this.part('.food-stat');
+    this.potUi = this.part('.food-pot-ui');
+    this.slots = this.part('.food-slots');
+    this.dishName = this.part('.food-dish-name');
+    this.why = this.part('.food-preview .food-why');
+    this.cookButton = templatePart(
+      this.root,
+      '[data-act="cook"]',
+      HTMLButtonElement,
+      'InventoryMenu',
+    );
+    this.result = this.part('.food-result');
+    this.panel = this.part('.food-panel');
+    this.flash = this.part('.food-flash');
+    this.preview = parts.preview;
+    this.models = parts.models;
+    this.sources = parts.sources;
+    this.dishModels = new Map();
+    this.inventory = parts.inventory;
+    this.cooking = parts.cooking;
+    this.canEat = parts.canEat;
+    this.eatFood = parts.eat;
+    this.inPot = [];
+    this.spots = [];
+    this.pages = { ingredient: 0, dish: 0 };
+    this.entries = [];
+    this.filter = 'all';
+    this.selected = 0;
+    this.hovered = null;
+    this.viewed = null;
+    this.isResultUp = false;
+    this.isCooking = false;
+    this.isActive = false;
+    this.pot = null;
+    this.messageTimer = 0;
+    this.preview.onBaked(this.onBaked);
+  }
+
+  public render(): void {
+    this.isActive = true;
+    this.bag.className = 'inventory-list food-list';
+    this.entries = this.listEntries();
+    if (this.viewed && !this.inventory.dishes.includes(this.viewed)) {
+      this.viewed = null;
+      this.pot?.showDish(null);
+    }
+    this.selected = Math.min(
+      this.selected,
+      Math.max(0, this.entries.length - 1),
+    );
+    this.bakeDishes();
+    this.renderBag();
+    this.renderHead();
+    this.renderPot();
+    const pot = this.cookPot();
+    if (pot) pot.mount(this.panel);
+  }
+
+  public pause(): void {
+    if (!this.isActive) return;
+    this.isActive = false;
+    if (this.isResultUp) {
+      this.isResultUp = false;
+      this.isCooking = false;
+      this.pot?.showDish(null);
+      this.pot?.endCook();
+    } else if (this.isCooking) {
+      this.isCooking = false;
+      this.pot?.cancel();
+    }
+    this.hovered = null;
+    this.pot?.stop();
+  }
+
+  public destroy(): void {
+    this.preview.offBaked(this.onBaked);
+    this.pot?.destroy();
+    for (const model of this.dishModels.values()) FoodModels.disposeOwn(model);
+    this.dishModels.clear();
+  }
+
+  public click(target: Element): boolean {
+    const action = target.closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (action === 'cook') this.cook();
+    else if (action === 'take') this.take();
+    else if (action === 'back') this.view(null);
+    else if (action === 'eat' && this.viewed) {
+      this.eat({ kind: 'dish', stack: this.viewed });
+    } else if (!this.clickBag(target)) return false;
+    return true;
+  }
+
+  public hover(target: Element | null): void {
+    const tile = target?.closest<HTMLElement>('.food-list [data-index]');
+    const entry = tile
+      ? (this.entries[Number(tile.dataset.index)] ?? null)
+      : null;
+    if (entry === this.hovered) return;
+    this.hovered = entry;
+    this.renderHead();
+  }
+
+  public key(code: string): boolean {
+    if (this.isResultUp) {
+      if (['Enter', 'Space', 'KeyC', 'KeyF'].includes(code)) this.take();
+      return true;
+    }
+    switch (code) {
+      case 'KeyC':
+        this.cook();
+        return true;
+      case 'KeyX':
+        this.clearPot();
+        return true;
+      case 'KeyF': {
+        const shown = this.viewed
+          ? ({ kind: 'dish', stack: this.viewed } as const)
+          : this.entries[this.selected];
+        const entry = this.hovered ?? shown;
+        if (entry) this.eat(entry);
+        return true;
+      }
+      case 'Enter':
+      case 'Space':
+        this.activate(this.selected);
+        return true;
+      case 'ArrowRight':
+      case 'KeyD':
+        this.move(1);
+        return true;
+      case 'ArrowLeft':
+      case 'KeyA':
+        this.move(-1);
+        return true;
+      case 'ArrowDown':
+      case 'KeyS':
+        this.move(FoodTab.COLUMNS);
+        return true;
+      case 'ArrowUp':
+      case 'KeyW':
+        this.move(-FoodTab.COLUMNS);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  public close(): void {
+    this.pause();
+    this.isResultUp = false;
+    this.hovered = null;
+    this.viewed = null;
+    window.clearTimeout(this.messageTimer);
+    this.messageTimer = 0;
+  }
+
+  private readonly onBaked = (key: string): void => {
+    if (this.isActive && key.startsWith('dish-')) this.renderBag();
+  };
+
+  private cookPot(): CookPot | null {
+    if (this.pot) return this.pot;
+    const { food, steamPuff } = this.sources();
+    if (!food || !steamPuff) return null;
+    this.pot = new CookPot(food, steamPuff);
+    this.pot.onFlash = (opacity) => {
+      this.flash.style.opacity = opacity > 0.004 ? opacity.toFixed(3) : '0';
+    };
+    this.pot.setItems(this.inPot, this.spots);
+    return this.pot;
+  }
+
+  private static dishKey(stack: DishStack): string {
+    return `dish-${stack.id}-${[...stack.keys].sort().join('.')}`;
+  }
+
+  private dishModel(stack: DishStack): THREE.Object3D | null {
+    const key = FoodTab.dishKey(stack);
+    const cached = this.dishModels.get(key);
+    if (cached) return cached;
+    const { food } = this.sources();
+    if (!food) return null;
+    const model = food.dish(
+      this.cooking.recipe(stack.id).vessel,
+      stack.keys,
+      (id) => this.cooking.ingredient(id).category,
+    );
+    this.dishModels.set(key, model);
+    return model;
+  }
+
+  private bakeDishes(): void {
+    const entries = [];
+    for (const stack of this.inventory.dishes) {
+      const model = this.dishModel(stack);
+      if (!model) continue;
+      entries.push({
+        key: FoodTab.dishKey(stack),
+        make: () => this.models.dish(model.clone()),
+      });
+    }
+    const current = this.entries[this.selected];
+    this.preview.enqueue(
+      entries,
+      current?.kind === 'dish' ? FoodTab.dishKey(current.stack) : null,
+    );
+  }
+
+  private part(selector: string): HTMLElement {
+    return templatePart(this.root, selector, HTMLElement, 'InventoryMenu');
+  }
+
+  private clone(name: string): HTMLElement {
+    return clonePart(this.root, name, 'InventoryMenu');
+  }
+
+  private listEntries(): BagEntry[] {
+    const entries: BagEntry[] = [];
+    for (const food of FOOD) {
+      const count = this.inventory.count(food.id);
+      if (count <= 0) continue;
+      const { category } = this.cooking.ingredient(food.id);
+      if (this.filter !== 'all' && category !== this.filter) continue;
+      const used = this.inPot.filter((id) => id === food.id).length;
+      entries.push({
+        kind: 'ingredient',
+        id: food.id,
+        left: Math.max(0, count - used),
+      });
+    }
+    for (const stack of this.inventory.dishes)
+      entries.push({ kind: 'dish', stack });
+    return entries;
+  }
+
+  private renderBag(): void {
+    const ingredients = this.entries.filter(
+      (entry) => entry.kind === 'ingredient',
+    );
+    const dishes = this.entries.filter((entry) => entry.kind === 'dish');
+    const isBagEmpty = this.inventory.total === 0;
+    const perPage = isBagEmpty ? FoodTab.COLUMNS : FoodTab.COLUMNS * 2;
+    const current = this.entries[this.selected];
+    if (current?.kind === 'ingredient') {
+      this.pages.ingredient = Math.floor(
+        ingredients.indexOf(current) / perPage,
+      );
+    } else if (current) {
+      this.pages.dish = Math.floor(dishes.indexOf(current) / FoodTab.COLUMNS);
+    }
+    this.bag.replaceChildren(
+      this.section(
+        'Ingredients',
+        'ingredient',
+        ingredients.length,
+        perPage,
+        true,
+      ),
+      ...this.emptyNote(isBagEmpty, ingredients.length),
+      this.pager('ingredient', ingredients, perPage),
+      this.section('Dishes', 'dish', dishes.length, FoodTab.COLUMNS, false),
+      this.pager('dish', dishes, FoodTab.COLUMNS),
+    );
+  }
+
+  private section(
+    title: string,
+    id: 'ingredient' | 'dish',
+    count: number,
+    perPage: number,
+    hasChips: boolean,
+  ): HTMLElement {
+    const element = this.clone('section');
+    templatePart(
+      element,
+      '.food-section-name',
+      HTMLElement,
+      'InventoryMenu',
+    ).textContent = title;
+    const pageCount = Math.max(1, Math.ceil(count / perPage));
+    templatePart(
+      element,
+      '.food-page-label',
+      HTMLElement,
+      'InventoryMenu',
+    ).textContent =
+      pageCount > 1
+        ? `Page ${String(this.pages[id] + 1)} of ${String(pageCount)}`
+        : '';
+    const chips = templatePart(
+      element,
+      '.food-chips',
+      HTMLElement,
+      'InventoryMenu',
+    );
+    if (hasChips) {
+      const filters: (FoodCategory | 'all')[] = [
+        'all',
+        'meat',
+        'fish',
+        'mush',
+        'fruit',
+        'nut',
+      ];
+      for (const filter of filters) {
+        const chip = this.clone('chip');
+        chip.textContent =
+          filter === 'all' ? 'All' : COOKING.categoryNames[filter];
+        chip.dataset.filter = filter;
+        chip.classList.toggle('on', filter === this.filter);
+        chips.append(chip);
+      }
+    } else if (count === 0) {
+      chips.textContent = 'Cook something and it lands here';
+      chips.classList.add('food-note');
+    }
+    return element;
+  }
+
+  private emptyNote(
+    isBagEmpty: boolean,
+    ingredientCount: number,
+  ): HTMLElement[] {
+    if (isBagEmpty) return [this.clone('empty-bag')];
+    if (ingredientCount > 0 || this.filter === 'all') return [];
+    const note = this.clone('empty-bag');
+    note.classList.add('slim');
+    templatePart(note, 'small', HTMLElement, 'InventoryMenu').textContent =
+      `No ${COOKING.categoryNames[this.filter].toLowerCase()} in your bag.`;
+    return [note];
+  }
+
+  private pager(
+    id: 'ingredient' | 'dish',
+    list: readonly BagEntry[],
+    perPage: number,
+  ): HTMLElement {
+    const element = this.clone('pager');
+    element.dataset.pager = id;
+    const track = templatePart(
+      element,
+      '.food-track',
+      HTMLElement,
+      'InventoryMenu',
+    );
+    const pageCount = Math.max(1, Math.ceil(list.length / perPage));
+    this.pages[id] = Math.min(Math.max(0, this.pages[id]), pageCount - 1);
+    for (let page = 0; page < pageCount; page++) {
+      const grid = this.clone('food-grid');
+      const slice = list.slice(page * perPage, (page + 1) * perPage);
+      for (const entry of slice) grid.append(this.tile(entry));
+      for (let i = slice.length; i < perPage; i++)
+        grid.append(this.clone('empty-tile'));
+      track.append(grid);
+    }
+    track.style.transform = `translateX(${String(-this.pages[id] * 100)}%)`;
+    const dots = templatePart(
+      element,
+      '.food-dots',
+      HTMLElement,
+      'InventoryMenu',
+    );
+    if (pageCount > 1) {
+      for (let page = 0; page < pageCount; page++) {
+        const dot = document.createElement('i');
+        dot.dataset.dot = String(page);
+        dot.classList.toggle('on', page === this.pages[id]);
+        dots.append(dot);
+      }
+    } else dots.remove();
+    for (const chevron of element.querySelectorAll<HTMLElement>(
+      '.food-chevron',
+    )) {
+      const step = Number(chevron.dataset.turn);
+      const next = this.pages[id] + step;
+      chevron.hidden = next < 0 || next >= pageCount;
+    }
+    return element;
+  }
+
+  private tile(entry: BagEntry): HTMLElement {
+    const tile = this.clone('food-tile');
+    const index = this.entries.indexOf(entry);
+    tile.dataset.index = String(index);
+    tile.classList.toggle('selected', index === this.selected);
+    const image = templatePart(tile, 'img', HTMLImageElement, 'InventoryMenu');
+    const count = templatePart(
+      tile,
+      '.inventory-count',
+      HTMLElement,
+      'InventoryMenu',
+    );
+    const actions = templatePart(
+      tile,
+      '.food-tile-actions',
+      HTMLElement,
+      'InventoryMenu',
+    );
+    if (entry.kind === 'ingredient') {
+      image.src = this.foodIcon(entry.id);
+      count.textContent = `×${String(entry.left)}`;
+      tile.classList.toggle('used', entry.left <= 0);
+      if (entry.left <= 0) actions.remove();
+      else if (!this.cooking.ingredient(entry.id).isRaw) {
+        actions.querySelector('[data-tile="eat"]')?.remove();
+      }
+    } else {
+      const baked = this.preview.icon(FoodTab.dishKey(entry.stack));
+      const firstKey = entry.stack.keys[0];
+      if (baked) image.src = baked;
+      else if (firstKey) image.src = this.foodIcon(firstKey);
+      count.textContent = `×${String(entry.stack.count)}`;
+      tile.classList.toggle('viewed', entry.stack === this.viewed);
+      actions.remove();
+    }
+    return tile;
+  }
+
+  private foodIcon(id: string): string {
+    return FOOD.find((food) => food.id === id)?.icon ?? '';
+  }
+
+  private renderHead(): void {
+    if (this.messageTimer) return;
+    const entry =
+      this.hovered ??
+      (this.viewed ? ({ kind: 'dish', stack: this.viewed } as const) : null);
+    if (entry?.kind === 'ingredient') {
+      const food = FOOD.find((item) => item.id === entry.id);
+      const ingredient = this.cooking.ingredient(entry.id);
+      this.name.textContent = food?.name ?? '';
+      this.meta.textContent = `Ingredient · ${COOKING.categoryNames[ingredient.category]} · ${food?.source ?? ''}`;
+      if (ingredient.isRaw) {
+        this.fillEffects(
+          this.stat,
+          this.rawEffect(entry.id),
+          'raw · click to add to the pot',
+        );
+      } else this.say(this.stat, 'Cook only · click to add to the pot', 'dim');
+    } else if (entry?.kind === 'dish') {
+      const recipe = this.cooking.recipe(entry.stack.id);
+      this.name.textContent = recipe.name;
+      this.meta.textContent = `Dish · ${recipe.text}`;
+      this.fillEffects(this.stat, this.dishEffect(entry.stack), '');
+    } else {
+      this.name.textContent = 'Cooking Pot';
+      this.meta.textContent = 'Campfire';
+      this.say(
+        this.stat,
+        this.inventory.total
+          ? 'Hover food for details. Click it into the pot; F eats fruit and nuts raw.'
+          : 'Your bag is empty. Bring back something to cook.',
+        'dim',
+      );
+    }
+  }
+
+  private renderPot(): void {
+    const isViewing = this.viewed !== null || this.isResultUp;
+    this.potUi.classList.toggle('hidden', isViewing);
+    if (this.viewed && !this.isResultUp) {
+      const card = this.clone('dish-view');
+      const eat = templatePart(
+        card,
+        '[data-act="eat"]',
+        HTMLButtonElement,
+        'InventoryMenu',
+      );
+      eat.disabled = !this.canEat(this.dishEffect(this.viewed));
+      this.result.replaceChildren(card);
+      this.result.classList.add('on', 'bare');
+    } else if (!this.isResultUp) {
+      this.result.replaceChildren();
+      this.result.classList.remove('on', 'bare');
+    }
+    const slots: HTMLElement[] = [];
+    for (let i = 0; i < COOKING.potSize; i++) {
+      const slot = this.clone('slot');
+      const id = this.inPot[i];
+      if (!id) slot.querySelector('img')?.remove();
+      if (id) {
+        slot.classList.add('full');
+        slot.dataset.pot = String(i);
+        templatePart(slot, 'img', HTMLImageElement, 'InventoryMenu').src =
+          this.foodIcon(id);
+      }
+      slots.push(slot);
+    }
+    this.slots.replaceChildren(...slots);
+    const dish = this.cooking.resolve(this.inPot);
+    const isKnown = dish !== null && this.inventory.isKnown(dish.recipe.id);
+    this.dishName.classList.toggle('unknown', !isKnown);
+    if (dish) {
+      this.dishName.textContent = isKnown
+        ? dish.recipe.name
+        : '??? (new recipe)';
+      this.fillEffects(this.why, FoodTab.effectOf(dish), '');
+    } else {
+      this.dishName.textContent = 'Empty pot';
+      this.say(
+        this.why,
+        this.inventory.total
+          ? `Add 1 to ${String(COOKING.potSize)} ingredients.`
+          : 'Nothing in the bag to cook.',
+        'dim',
+      );
+    }
+    this.cookButton.disabled =
+      this.inPot.length === 0 || this.isResultUp || this.isCooking;
+  }
+
+  private fillEffects(
+    target: HTMLElement,
+    effect: FoodEffect,
+    note: string,
+  ): void {
+    const hearts = this.clone('hearts');
+    for (let left = effect.hearts; left > 0; left--) {
+      const heart = cloneSvgPart(this.root, 'heart', 'InventoryMenu');
+      heart.style.setProperty('--fill', String(Math.min(1, left)));
+      hearts.append(heart);
+    }
+    const parts: Element[] = [hearts];
+    const ring =
+      FoodTab.RING_NAMES[String(effect.stamina)] ?? String(effect.stamina);
+    if (effect.stamina)
+      parts.push(this.effect(`${ring} bonus stamina ring`, ''));
+    if (effect.refills) parts.push(this.effect('Refills stamina', ''));
+    if (effect.gold) parts.push(this.effect('Golden heart', 'gold'));
+    if (note) parts.push(this.effect(note, 'dim'));
+    target.replaceChildren(...parts);
+  }
+
+  private effect(text: string, tone: string): HTMLElement {
+    const element = this.clone('effect');
+    element.textContent = text;
+    if (tone === 'dim' || tone === 'warn') element.className = `food-${tone}`;
+    else if (tone) element.classList.add(tone);
+    return element;
+  }
+
+  private say(target: HTMLElement, text: string, tone: string): void {
+    target.replaceChildren(this.effect(text, tone));
+  }
+
+  private warn(text: string): void {
+    this.say(this.stat, text, 'warn');
+    window.clearTimeout(this.messageTimer);
+    this.messageTimer = window.setTimeout(() => {
+      this.messageTimer = 0;
+      this.renderHead();
+    }, FoodTab.MESSAGE_TIME);
+  }
+
+  private rawEffect(id: string): FoodEffect {
+    const ingredient = this.cooking.ingredient(id);
+    return {
+      hearts: ingredient.heal,
+      stamina: 0,
+      gold: id === COOKING.goldId,
+      refills: ingredient.refills,
+    };
+  }
+
+  private dishEffect(stack: DishStack): FoodEffect {
+    return {
+      hearts: stack.hearts,
+      stamina: this.cooking.resolve(stack.keys)?.stamina ?? 0,
+      gold: stack.keys.includes(COOKING.goldId),
+      refills: false,
+    };
+  }
+
+  private static effectOf(dish: Dish): FoodEffect {
+    return {
+      hearts: dish.hearts,
+      stamina: dish.stamina,
+      gold: dish.gold,
+      refills: false,
+    };
+  }
+
+  private clickBag(target: Element): boolean {
+    const turn = target.closest<HTMLElement>('[data-turn], [data-dot]');
+    const pager = turn?.closest<HTMLElement>('[data-pager]');
+    if (turn && pager) {
+      const id = pager.dataset.pager === 'dish' ? 'dish' : 'ingredient';
+      if (turn.dataset.dot === undefined)
+        this.pages[id] += Number(turn.dataset.turn);
+      else this.pages[id] = Number(turn.dataset.dot);
+      this.selected = this.firstOnPage(id);
+      this.render();
+      return true;
+    }
+    const chip = target.closest<HTMLElement>('[data-filter]');
+    if (chip) {
+      this.filter = FoodTab.asFilter(chip.dataset.filter);
+      this.pages.ingredient = 0;
+      this.selected = 0;
+      this.render();
+      return true;
+    }
+    const slot = target.closest<HTMLElement>('[data-pot]');
+    if (slot) {
+      this.takeOut(Number(slot.dataset.pot));
+      return true;
+    }
+    const tile = target.closest<HTMLElement>('[data-index]');
+    if (!tile) return false;
+    const index = Number(tile.dataset.index);
+    const entry = this.entries[index];
+    this.selected = index;
+    const action = target.closest<HTMLElement>('[data-tile]')?.dataset.tile;
+    if (entry && action === 'eat') this.eat(entry);
+    else if (entry?.kind === 'ingredient' && action === 'cook')
+      this.add(entry.id);
+    else this.activate(index);
+    this.render();
+    return true;
+  }
+
+  private firstOnPage(id: 'ingredient' | 'dish'): number {
+    const kind = id === 'dish' ? 'dish' : 'ingredient';
+    const list = this.entries.filter((entry) => entry.kind === kind);
+    const perPage =
+      id === 'dish' || this.inventory.total === 0
+        ? FoodTab.COLUMNS
+        : FoodTab.COLUMNS * 2;
+    const entry = list[this.pages[id] * perPage];
+    return entry ? this.entries.indexOf(entry) : this.selected;
+  }
+
+  private move(step: number): void {
+    if (this.entries.length === 0) return;
+    this.selected = Math.max(
+      0,
+      Math.min(this.entries.length - 1, this.selected + step),
+    );
+    this.render();
+  }
+
+  private activate(index: number): void {
+    if (this.isResultUp) {
+      this.take();
+      return;
+    }
+    const entry = this.entries[index];
+    if (!entry) return;
+    if (entry.kind === 'ingredient') this.add(entry.id);
+    else this.view(this.viewed === entry.stack ? null : entry.stack);
+  }
+
+  private view(stack: DishStack | null): void {
+    this.viewed = stack;
+    this.pot?.showDish(stack ? this.dishModel(stack) : null);
+    this.render();
+  }
+
+  private add(id: string): void {
+    if (this.isResultUp || this.isCooking) return;
+    if (this.inPot.length >= COOKING.potSize) {
+      this.warn('The pot is full.');
+      return;
+    }
+    const used = this.inPot.filter((key) => key === id).length;
+    if (this.inventory.count(id) - used <= 0) return;
+    if (this.viewed) this.view(null);
+    let spot = 0;
+    while (this.spots.includes(spot)) spot++;
+    this.inPot.push(id);
+    this.spots.push(spot);
+    this.pot?.setItems(this.inPot, this.spots);
+    this.pot?.drop(spot);
+    this.render();
+  }
+
+  private takeOut(index: number): void {
+    if (this.isResultUp || this.isCooking) return;
+    this.inPot.splice(index, 1);
+    this.spots.splice(index, 1);
+    this.pot?.setItems(this.inPot, this.spots);
+    this.render();
+  }
+
+  private clearPot(): void {
+    if (this.isResultUp || this.isCooking || this.inPot.length === 0) return;
+    this.inPot.length = 0;
+    this.spots.length = 0;
+    this.pot?.setItems([], []);
+    this.render();
+  }
+
+  private cook(): void {
+    if (this.isResultUp || this.isCooking || this.inPot.length === 0) return;
+    if (this.viewed) this.view(null);
+    this.isCooking = true;
+    this.renderPot();
+    const pot = this.cookPot();
+    if (pot) pot.cook(this.finishCook);
+    else this.finishCook();
+  }
+
+  private readonly finishCook = (): void => {
+    const keys = [...this.inPot];
+    const dish = this.cooking.resolve(keys);
+    if (!dish) {
+      this.isCooking = false;
+      return;
+    }
+    this.inPot.length = 0;
+    this.spots.length = 0;
+    this.pot?.setItems([], []);
+    this.isResultUp = true;
+    for (const key of keys) this.inventory.remove(key);
+    const { stack, isNew } = this.inventory.addDish(dish, keys);
+    this.pot?.showDish(this.dishModel(stack), true);
+    const card = this.clone('result');
+    templatePart(card, '.food-new', HTMLElement, 'InventoryMenu').hidden =
+      !isNew;
+    templatePart(card, 'h4', HTMLElement, 'InventoryMenu').textContent =
+      dish.recipe.name;
+    templatePart(card, 'p', HTMLElement, 'InventoryMenu').textContent =
+      dish.recipe.text;
+    this.fillEffects(
+      templatePart(card, '.food-why', HTMLElement, 'InventoryMenu'),
+      FoodTab.effectOf(dish),
+      '',
+    );
+    this.result.replaceChildren(card);
+    this.result.classList.remove('bare');
+    this.result.classList.add('on');
+    this.render();
+  };
+
+  private take(): void {
+    if (!this.isResultUp) return;
+    this.isResultUp = false;
+    this.isCooking = false;
+    this.pot?.showDish(null);
+    this.pot?.endCook();
+    this.render();
+  }
+
+  private eat(entry: BagEntry): void {
+    if (this.isResultUp || this.isCooking) return;
+    if (entry.kind === 'ingredient') {
+      if (entry.left <= 0) {
+        this.warn('That one is in the pot.');
+        return;
+      }
+      if (!this.cooking.ingredient(entry.id).isRaw) {
+        this.warn('Cook it first: click it into the pot.');
+        return;
+      }
+      const effect = this.rawEffect(entry.id);
+      if (!this.canEat(effect)) {
+        this.warn(
+          effect.refills
+            ? 'Hearts and stamina are already full.'
+            : 'Hearts are already full.',
+        );
+        return;
+      }
+      this.eatFood(effect);
+      this.inventory.remove(entry.id);
+    } else {
+      const effect = this.dishEffect(entry.stack);
+      if (!this.canEat(effect)) {
+        this.warn('Nothing to gain: hearts are full.');
+        return;
+      }
+      this.eatFood(effect);
+      this.inventory.removeDish(entry.stack);
+    }
+    this.hovered = null;
+    this.warn('Eaten.');
+  }
+
+  private static asFilter(value: string | undefined): FoodCategory | 'all' {
+    const filters: readonly string[] = ['meat', 'fish', 'mush', 'fruit', 'nut'];
+    return value && filters.includes(value) ? (value as FoodCategory) : 'all';
+  }
+}

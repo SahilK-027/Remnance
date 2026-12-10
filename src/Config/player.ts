@@ -72,6 +72,8 @@ export const PLAYER = {
     regenDelay: 0.5, // s
     regenRate: 20, // per s
     exhaustedRegenScale: 0.667,
+    bonusRing: 0.4, // share of max one cooked bonus ring holds; spent first, never regenerates
+    bonusRings: 1.5, // most bonus rings held at once
   },
   hitKnockback: { speed: 4, time: 0.18, up: 0 }, // m/s away from the biter, s it eases out over, m/s up
   health: {

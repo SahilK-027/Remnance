@@ -12,17 +12,29 @@ export default class ObjectiveTracker {
   private readonly keys: ShrineKeys;
   private sinceTick: number; // s
   private current: ObjectiveView | null;
+  private pinned: number | null; // key id picked in the Inventory, wins over the nearest one
 
   public constructor(
     regionUnlock: RegionUnlock,
     shrines: Shrines,
     keys: ShrineKeys,
+    pinnedKey: number | null,
   ) {
     this.regionUnlock = regionUnlock;
     this.shrines = shrines;
     this.keys = keys;
     this.sinceTick = Number.POSITIVE_INFINITY;
     this.current = null;
+    this.pinned = pinnedKey;
+  }
+
+  public get pinnedKey(): number | null {
+    return this.pinned;
+  }
+
+  public pin(key: number): void {
+    this.pinned = this.pinned === key ? null : key;
+    this.sinceTick = Number.POSITIVE_INFINITY;
   }
 
   public get view(): ObjectiveView | null {
@@ -74,8 +86,13 @@ export default class ObjectiveTracker {
     }
     const { perRegion, themed } = SHRINE_KEYS;
     const found = keys.count(region);
+    if (this.pinned !== null && keys.saveState.found.includes(this.pinned)) {
+      this.pinned = null;
+    }
+    const pinned = keys.keys.find((entry) => entry.id === this.pinned);
     const key =
-      found < perRegion ? keys.nearest(region, player.x, player.z) : null;
+      pinned ??
+      (found < perRegion ? keys.nearest(region, player.x, player.z) : null);
     if (key) {
       const target = this.aim(key.x, key.z, player, camera);
       const words =

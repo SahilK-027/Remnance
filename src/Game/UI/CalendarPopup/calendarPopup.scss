@@ -1,0 +1,332 @@
+@use "../tokens" as *;
+
+$faint-line: rgba(216, 189, 138, 0.16);
+$button: 34;
+$button-right: 28; // old px, the season medal mirrored to +52 degrees, from the ring box right
+$button-bottom: 213.3; // old px, same point from the ring box bottom
+$moon-dark: #2a2d38;
+
+.calendar-popup {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  font-family: $text;
+  color: $cream;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.calendar-popup-button {
+  position: absolute;
+  right: px($button-right - $button * 0.5);
+  bottom: px($button-bottom - $button * 0.5);
+  display: grid;
+  place-items: center;
+  width: px($button);
+  height: px($button);
+  padding: 0;
+  border: px(2) solid $brass;
+  border-radius: 50%;
+  background: rgba(14, 16, 24, 0.88);
+  color: $gold;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    border-color 0.2s,
+    transform 0.2s $ease;
+
+  svg {
+    width: px(18);
+    height: px(18);
+    fill: currentColor;
+  }
+
+  &:hover {
+    border-color: $gold;
+    transform: scale(1.08);
+  }
+
+  &.on {
+    border-color: $gold;
+    box-shadow: 0 0 px(12) rgba(244, 220, 160, 0.6);
+  }
+}
+
+.calendar-popup-panel {
+  position: absolute;
+  right: px(34.5);
+  bottom: px($button-bottom + 30);
+  z-index: 1;
+  display: none;
+  width: px(560);
+  padding: px(20) px(22) px(14);
+  border: px(1.5) solid $brass-dim;
+  border-radius: px(8);
+  background: rgba($glass, 0.9);
+  box-shadow: 0 px(10) px(30) rgba(0, 0, 0, 0.6);
+  transform-origin: 100% 100%;
+  pointer-events: auto;
+
+  &.open {
+    display: block;
+    animation: calendar-popup-in 0.35s $ease both;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: px(6);
+    bottom: px(-11);
+    border: px(10) solid transparent;
+    border-top-color: rgba($glass, 0.9);
+    border-bottom: 0;
+  }
+}
+
+.calendar-popup-knot {
+  position: absolute;
+  width: px(12);
+  height: px(12);
+  border: px(1.5) solid $brass;
+  background: #12141b;
+  transform: rotate(45deg);
+
+  &.top-left {
+    left: px(-6);
+    top: px(-6);
+  }
+
+  &.top-right {
+    right: px(-6);
+    top: px(-6);
+  }
+}
+
+.calendar-popup-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: px(10);
+  border-bottom: px(1.2) solid $faint-line;
+
+  b {
+    font: 700 px(22) $display;
+    letter-spacing: 0.06em;
+    color: $gold;
+  }
+
+  span {
+    font-size: px(14.5);
+    color: $muted;
+  }
+}
+
+.calendar-popup-body {
+  display: grid;
+  grid-template-columns: px(210) 1fr;
+  gap: px(20);
+  align-items: start;
+  margin: px(16) 0 px(12);
+}
+
+.calendar-popup-wheel {
+  width: px(210);
+  height: px(210);
+}
+
+.calendar-popup-wheel-face {
+  fill: rgba(10, 12, 18, 0.6);
+  stroke: rgba(216, 189, 138, 0.45);
+  stroke-width: 1.5;
+}
+
+.calendar-popup-wheel-inner {
+  fill: none;
+  stroke: rgba(216, 189, 138, 0.18);
+}
+
+.calendar-popup-band {
+  fill: none;
+}
+
+.calendar-popup-glyph {
+  color: rgba(20, 22, 30, 0.85);
+  fill: currentColor;
+
+  &.current {
+    color: #14161e;
+  }
+}
+
+.calendar-popup-bead {
+  fill: rgba(14, 16, 24, 0.9);
+  stroke: rgba(239, 231, 214, 0.6);
+  stroke-width: 1.3;
+
+  &.past {
+    fill: $gold;
+  }
+}
+
+.calendar-popup-today-ring {
+  fill: none;
+  stroke-width: 2;
+}
+
+.calendar-popup-today {
+  fill: #fff;
+}
+
+.calendar-popup-mark-ring {
+  fill: none;
+  stroke: $gold;
+  stroke-width: 3;
+}
+
+.calendar-popup-mark {
+  fill: $gold;
+}
+
+.calendar-popup-full-moon {
+  fill: #e9e2cf;
+  fill-opacity: 0.7;
+
+  &.special {
+    fill-opacity: 1;
+  }
+}
+
+.calendar-popup-moon-dark {
+  fill: $moon-dark;
+  stroke: rgba(216, 189, 138, 0.4);
+}
+
+.calendar-popup-moon-shade {
+  fill: $moon-dark;
+
+  &.full {
+    display: none;
+  }
+}
+
+.calendar-popup-wheel-day {
+  font: 800 32px $text;
+  fill: $gold;
+}
+
+.calendar-popup-events {
+  display: flex;
+  flex-direction: column;
+  gap: px(6);
+}
+
+.calendar-popup-event {
+  display: flex;
+  align-items: center;
+  gap: px(10);
+  padding: px(7) px(10);
+  border: px(1.2) solid transparent;
+  border-radius: px(5);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &.on {
+    border-color: $brass-dim;
+    background: rgba(216, 189, 138, 0.08);
+  }
+
+  svg {
+    flex: none;
+    width: px(20);
+    height: px(20);
+    fill: currentColor;
+  }
+
+  b {
+    font-size: px(16);
+  }
+
+  small {
+    display: block;
+    font-size: px(13);
+    color: $muted;
+  }
+
+  em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: px(14);
+    color: $gold;
+    white-space: nowrap;
+  }
+}
+
+.calendar-popup-note {
+  margin-top: px(10);
+  font-size: px(14.5);
+  line-height: 1.5;
+  color: $muted;
+}
+
+.calendar-popup-moons {
+  display: flex;
+  justify-content: space-between;
+  padding: px(10) px(20);
+  border-top: px(1.2) solid $faint-line;
+}
+
+.calendar-popup-moon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: px(6);
+  font-size: px(13);
+  color: $muted;
+
+  svg {
+    width: px(30);
+    height: px(30);
+  }
+
+  &.today {
+    color: $gold;
+    font-weight: 800;
+  }
+}
+
+.calendar-popup-close {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: px(8);
+  width: 100%;
+  margin-top: px(6);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: px(13.5);
+  color: $muted;
+  cursor: pointer;
+}
+
+.calendar-popup-key {
+  @include keycap;
+
+  min-width: px(22);
+  height: px(22);
+  font-size: px(11);
+}
+
+@keyframes calendar-popup-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}

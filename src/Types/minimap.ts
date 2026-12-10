@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { AssetId } from './assets';
 import type { MarkerPin } from './mainMap';
+import type { Season } from './seasons';
 import type { MinimapMode } from './systemMenu';
 
 export interface MinimapConfig {
@@ -60,6 +61,30 @@ export interface CalendarRingConfig {
   readonly pipRadius: number; // svg units
   readonly nightStart: number; // h the moon bead takes over
   readonly nightEnd: number; // h the sun bead returns
+}
+
+export interface CalendarPopupConfig {
+  readonly seasonColors: Readonly<Record<Season, string>>;
+  readonly bloodColor: string; // blood moon dot, row icon and disc
+  readonly auroraColor: string; // aurora moon dot, row icon and disc
+  readonly moonColor: string; // an ordinary full moon
+  readonly bloodNote: string;
+  readonly auroraNote: string;
+  readonly seasonNote: string; // {season} is the coming season's name
+}
+
+export type CalendarEntryId = 'blood' | 'aurora' | 'season';
+
+export interface CalendarEntry {
+  readonly id: CalendarEntryId;
+  readonly icon: string;
+  readonly color: string;
+  readonly name: string;
+  readonly detail: string;
+  readonly days: number; // 0 is tonight
+  readonly note: string;
+  readonly season: number; // season index the day falls in
+  readonly day: number; // day in that season, from 0
 }
 
 export interface MinimapEvents {

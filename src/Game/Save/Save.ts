@@ -1,5 +1,6 @@
 import { CHESTS } from '../../Config/chests';
 import { REGION_CARD } from '../../Config/hud';
+import { FOOD, RECIPES } from '../../Config/inventory';
 import { LESSONS } from '../../Config/lessons';
 import { MARKERS, TRAIL } from '../../Config/mainMap';
 import { REGIONS } from '../../Config/regions';
@@ -10,6 +11,7 @@ import type { AchievementsSave } from '../../Types/achievements';
 import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
 import type { RegionCardSave } from '../../Types/hud';
+import type { DishStack, InventorySave } from '../../Types/inventory';
 import type { KiroSave } from '../../Types/kiro';
 import type { LessonId, LessonsSave } from '../../Types/lessons';
 import type { LoadoutSave } from '../../Types/loadout';
@@ -123,8 +125,14 @@ export default class Save {
       travel: Save.validTravel(data.travel),
       regionCards: Save.validRegionCards(data.regionCards),
       shrineKeys: Save.validShrineKeys(data.shrineKeys),
+      objective: {
+        pinnedKey: Number.isInteger(data.objective?.pinnedKey)
+          ? (data.objective?.pinnedKey ?? null)
+          : null,
+      },
       markers: Save.validMarkers(data.markers),
       trail: Save.validTrail(data.trail),
+      inventory: Save.validInventory(data.inventory),
       achievements: Save.validAchievements(data.achievements),
       pets: {
         isTorchOn:
@@ -204,6 +212,43 @@ export default class Save {
       );
     return {
       points: isValid ? (points as number[]).slice(-TRAIL.maxPoints * 2) : [],
+    };
+  }
+
+  private static validInventory(
+    inventory: InventorySave | undefined,
+  ): InventorySave {
+    const ids = FOOD.map((food) => food.id);
+    const food: Record<string, number> = {};
+    for (const id of ids) {
+      const count: unknown = inventory?.food[id];
+      if (typeof count === 'number' && Number.isInteger(count) && count > 0) {
+        food[id] = count;
+      }
+    }
+    const dishes: readonly unknown[] = Array.isArray(inventory?.dishes)
+      ? inventory.dishes
+      : [];
+    const known: readonly unknown[] = Array.isArray(inventory?.known)
+      ? inventory.known
+      : [];
+    const recipes = RECIPES.map((recipe) => recipe.id);
+    return {
+      food,
+      dishes: dishes.filter(
+        (dish): dish is DishStack =>
+          typeof dish === 'object' &&
+          dish !== null &&
+          recipes.includes((dish as DishStack).id) &&
+          typeof (dish as DishStack).hearts === 'number' &&
+          Number.isInteger((dish as DishStack).count) &&
+          (dish as DishStack).count > 0 &&
+          Array.isArray((dish as DishStack).keys) &&
+          (dish as DishStack).keys.every((key) => ids.includes(key)),
+      ),
+      known: known.filter(
+        (id): id is string => typeof id === 'string' && recipes.includes(id),
+      ),
     };
   }
 

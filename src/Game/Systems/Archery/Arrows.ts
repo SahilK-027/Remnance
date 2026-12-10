@@ -12,6 +12,7 @@ import type {
   ArcheryEvents,
   ArcheryParams,
   ArrowKind,
+  ArrowPreviewKit,
   ArrowsSetup,
   BloodHit,
   CrownHit,
@@ -66,6 +67,7 @@ export default class Arrows {
   private readonly partMatrix: THREE.Matrix4; // model part inside the arrow's frame
   private readonly instanceMatrix: THREE.Matrix4;
   private readonly axis: THREE.Vector3;
+  private readonly model: THREE.Object3D;
   private readonly tipDistance: number; // m, origin to tip along the axis after scale
   private readonly rayHit: RayHit;
   private readonly terrainHit: RayHit;
@@ -99,6 +101,7 @@ export default class Arrows {
     this.vfx = setup.vfx;
     this.huntables = setup.huntables;
     this.axis = new THREE.Vector3(...ARCHERY.arrowForwardAxis).normalize();
+    this.model = setup.model;
     this.waterLevel = WATER.level;
     this.tipDistance =
       Arrows.measureTip(setup.model, this.axis) * ARCHERY.arrowScale;
@@ -125,6 +128,16 @@ export default class Arrows {
     this.events = new EventEmitter();
 
     this.setPool();
+  }
+
+  public get previewKit(): ArrowPreviewKit {
+    return {
+      model: this.model,
+      axis: this.axis,
+      tipDistance: this.tipDistance,
+      trails: this.materials,
+      glows: this.glowMaterials,
+    };
   }
 
   public get flying(): number {

@@ -48,6 +48,8 @@ export interface StaminaConfig {
   readonly regenDelay: number;
   readonly regenRate: number;
   readonly exhaustedRegenScale: number;
+  readonly bonusRing: number;
+  readonly bonusRings: number;
 }
 
 export interface StaminaUse {

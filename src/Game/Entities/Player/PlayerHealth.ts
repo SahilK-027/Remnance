@@ -78,6 +78,12 @@ export default class PlayerHealth {
     }
   }
 
+  public heal(hearts: number, gold: boolean): void {
+    const { max, goldMax } = PLAYER.health;
+    this.value = Math.min(max, PlayerHealth.round(this.value + hearts));
+    if (gold) this.gold = goldMax;
+  }
+
   public load(hearts: number, gold: number): void {
     const { max, goldMax } = PLAYER.health;
     this.value = THREE.MathUtils.clamp(hearts, 0.25, max);

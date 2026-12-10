@@ -1,7 +1,8 @@
 import type { AchievementsSave } from './achievements';
 import type { ChestsSave } from './chests';
 import type { ForageSave } from './forage';
-import type { RegionCardSave } from './hud';
+import type { ObjectiveSave, RegionCardSave } from './hud';
+import type { InventorySave } from './inventory';
 import type { KiroSave } from './kiro';
 import type { LessonsSave } from './lessons';
 import type { LoadoutSave } from './loadout';
@@ -82,8 +83,10 @@ export interface SaveData {
   readonly travel: TravelSave;
   readonly regionCards: RegionCardSave;
   readonly shrineKeys: ShrineKeysSave;
+  readonly objective: ObjectiveSave;
   readonly markers: MarkersSave;
   readonly trail: TrailSave;
+  readonly inventory: InventorySave;
   readonly achievements: AchievementsSave | null; // null until the first write
 }
 

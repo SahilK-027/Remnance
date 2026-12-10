@@ -100,6 +100,10 @@ export interface ObjectiveConfig {
   readonly keysReason: string; // reason words when the key has no route
 }
 
+export interface ObjectiveSave {
+  readonly pinnedKey: number | null; // key id picked in the Inventory
+}
+
 export interface ObjectiveView {
   readonly title: string;
   readonly count: string | null; // found / needed beside the title

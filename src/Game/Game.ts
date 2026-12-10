@@ -12,9 +12,11 @@ import { FORAGE } from '../Config/forage';
 import { GLIDER } from '../Config/glider';
 import { FIELD_NOTICES } from '../Config/hud';
 import { KEY_BINDINGS } from '../Config/input';
+import { FOOD } from '../Config/inventory';
 import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
+import { LOADOUT } from '../Config/loadout';
 import {
   KIRO_OUTFIT_TEXTURES,
   OUTFIT_TEXTURES,
@@ -41,6 +43,7 @@ import type { EarnedOutfit } from '../Types/achievements';
 import type { AssetId } from '../Types/assets';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ObjectiveView } from '../Types/hud';
+import type { GuideFlag, InventoryWorld } from '../Types/inventory';
 import type { OutfitAsset, OutfitId } from '../Types/loadout';
 import type { Season } from '../Types/seasons';
 import type {
@@ -93,6 +96,8 @@ import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
+import Cooking from './Systems/Inventory/Cooking';
+import Inventory from './Systems/Inventory/Inventory';
 import Lessons from './Systems/Lessons/Lessons';
 import Loadout from './Systems/Loadout/Loadout';
 import Markers from './Systems/Markers/Markers';
@@ -105,11 +110,14 @@ import SpringPads from './Systems/SpringPads/SpringPads';
 import Trail from './Systems/Trail/Trail';
 import TravelTracker from './Systems/Travel/TravelTracker';
 import Blackout from './UI/Blackout/Blackout';
+import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
 import Crosshair from './UI/Crosshair/Crosshair';
 import GearMenu from './UI/GearMenu/GearMenu';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
+import FoodModels from './UI/Inventory/FoodModels';
+import InventoryMenu from './UI/Inventory/InventoryMenu';
 import KiroRest from './UI/KiroRest/KiroRest';
 import LessonTab from './UI/LessonTab/LessonTab';
 import MainLoader from './UI/MainLoader/MainLoader';
@@ -213,6 +221,8 @@ export default class Game {
   private readonly crosshair: Crosshair;
   private chests: Chests | null;
   private readonly lessons: Lessons;
+  private readonly guideFlags: Set<GuideFlag>; // guide rules learned from moments nothing else records
+  private foodModelsValue: FoodModels | null; // built once food, pot and ramp assets are loaded
   private readonly lessonTab: LessonTab;
   private readonly notices: Notices;
   private readonly hearts: Hearts;
@@ -229,11 +239,14 @@ export default class Game {
   private readonly mainMap: MainMap;
   private readonly markers: Markers;
   private readonly trail: Trail;
+  private readonly inventory: Inventory;
   private readonly calendarRing: CalendarRing;
+  private readonly calendarPopup: CalendarPopup;
   private readonly mapForward: THREE.Vector3;
   private mapRegions: MapRegions | null;
   private minimapMode: MinimapMode;
   private readonly systemMenu: SystemMenu;
+  private readonly inventoryMenu: InventoryMenu;
   private objectiveTracker: ObjectiveTracker | null;
   private shrineKeys: ShrineKeys | null;
   private readonly travel: TravelTracker;
@@ -367,6 +380,23 @@ export default class Game {
     this.markers = new Markers(this.save.get('markers'));
     this.mapRegions = null;
     this.trail = new Trail(this.save.get('trail'));
+    this.inventory = new Inventory(this.save.get('inventory'));
+    this.inventory.events.on('change', () => {
+      this.save.set('inventory', this.inventory.saveState);
+    });
+    this.guideFlags = new Set(['always']);
+    this.foodModelsValue = null;
+    this.inventoryMenu = new InventoryMenu(
+      this.inventory,
+      new Cooking(),
+      {
+        canEat: (food) => this.player?.canEat(food) ?? false,
+        eat: (food) => {
+          this.player?.eat(food);
+        },
+      },
+      () => this.inventoryWorld(),
+    );
     this.mainMap = new MainMap(this.markers, this.trail);
     this.minimapMode = this.save.get('settings').minimap;
     this.shrineHud = new ShrineHud(this.hud);
@@ -407,6 +437,10 @@ export default class Game {
     this.sinceSave = 0;
     this.world.restoreTime(this.save.get('time'));
     this.calendarRing = new CalendarRing(
+      this.minimap.root,
+      this.world.calendar,
+    );
+    this.calendarPopup = new CalendarPopup(
       this.minimap.root,
       this.world.calendar,
     );
@@ -465,10 +499,13 @@ export default class Game {
     this.gearMenu.destroy();
     this.regionNag.destroy();
     this.calendarRing.destroy();
+    this.calendarPopup.destroy();
     this.minimap.destroy();
     this.mainMap.destroy();
     this.markers.destroy();
     this.systemMenu.destroy();
+    this.inventoryMenu.destroy();
+    this.foodModelsValue?.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
@@ -601,10 +638,15 @@ export default class Game {
 
   private handleActions(): void {
     this.handleArcheryInput();
-    if (this.input.wasPressed('menu') && !this.lessons.skip())
+    if (
+      this.input.wasPressed('menu') &&
+      !this.calendarPopup.close() &&
+      !this.lessons.skip()
+    )
       this.openSystemMenu();
     if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
     if (this.input.wasPressed('map')) this.openMap();
+    if (this.input.wasPressed('inventory')) this.openInventory();
     if (this.input.wasPressed('interact') && this.notices.itemGet.tryClose())
       return;
     if (
@@ -860,6 +902,8 @@ export default class Game {
     });
     this.calendarRing.hidden = this.shrineHall !== null;
     this.calendarRing.update(this.world.dayNight.hour);
+    this.calendarPopup.hidden = this.shrineHall !== null;
+    this.calendarPopup.update(this.world.dayNight.hour);
   }
 
   private updateTrail(delta: number): void {
@@ -1333,6 +1377,19 @@ export default class Game {
     this.gpuTimer?.end();
   }
 
+  private pickUpFood(id: string): void {
+    const food = FOOD.find((entry) => entry.id === id);
+    if (!food) return;
+    const { count, isNew } = this.inventory.add(id);
+    this.notices.showCard({
+      kicker: isNew ? 'New' : '',
+      name: food.name,
+      stat: `×${String(count)}`,
+      text: food.text,
+      art: food.icon,
+    });
+  }
+
   private setPause(): void {
     this.pause.setPauseOnBlur(this.save.get('settings').pauseOnBlur);
     this.pause.events.on('paused', () => {
@@ -1362,8 +1419,27 @@ export default class Game {
     this.gearMenu.events.on('picked', (target) => {
       if (target === 'system') this.openSystemMenu();
       else if (target === 'map') this.openMap();
+      else this.openInventory();
+    });
+    this.inventoryMenu.events.on('opened', () => {
+      this.pause.add('menu');
+    });
+    this.inventoryMenu.events.on('closed', () => {
+      this.pause.remove('menu');
+    });
+    this.inventoryMenu.events.on('jump', (target) => {
+      if (target === 'map') this.openMap();
+      else this.openSystemMenu();
+    });
+    this.inventoryMenu.events.on('calendar', () => {
+      this.calendarPopup.show();
+    });
+    this.inventoryMenu.events.on('showOnMap', (at) => {
+      if (at) this.mainMap.open(at);
+      else this.openMap();
     });
     this.systemMenu.events.on('jump', (target) => {
+      if (target === 'inventory') this.openInventory();
       if (target === 'map') this.openMap();
     });
     this.minimap.events.on('pressed', () => {
@@ -1380,6 +1456,7 @@ export default class Game {
     });
     this.mainMap.events.on('jump', (target) => {
       if (target === 'system') this.openSystemMenu();
+      else this.openInventory();
     });
     this.markers.events.on('changed', () => {
       this.save.set('markers', this.markers.saveState);
@@ -1401,6 +1478,24 @@ export default class Game {
       this.minimapMode = minimap;
       this.save.set('settings', { minimap });
     });
+  }
+
+  private openInventory(): void {
+    const { player } = this;
+    if (
+      !player ||
+      this.systemMenu.isOpen ||
+      this.inventoryMenu.isOpen ||
+      this.titleScreen.isOpen ||
+      this.shrineTravel?.isBusy
+    )
+      return;
+    this.inventoryMenu.setVitals(
+      player.hearts,
+      PLAYER.health.max,
+      player.goldHearts,
+    );
+    this.inventoryMenu.show();
   }
 
   private openSystemMenu(): void {
@@ -1534,6 +1629,7 @@ export default class Game {
             this.regionUnlock,
             this.world.shrines,
             this.shrineKeys,
+            this.save.get('objective').pinnedKey,
           );
         this.mavi = this.createMavi(
           this.player,
@@ -2107,6 +2203,7 @@ export default class Game {
     });
     boat.events.on('boarded', () => {
       archery.putAway();
+      this.guideFlags.add('boat');
     });
     return boat;
   }
@@ -2173,6 +2270,9 @@ export default class Game {
     bees.events.on('sting', (damage) => {
       player.hurt(damage);
     });
+    bees.events.on('honeyPicked', (count) => {
+      for (let i = 0; i < count; i++) this.pickUpFood('honey');
+    });
     return bees;
   }
 
@@ -2188,6 +2288,9 @@ export default class Game {
       cooldowns: this.save.get('hunts'),
     });
     archery.addHuntable(koi);
+    koi.events.on('caught', () => {
+      this.pickUpFood('rawFish');
+    });
     return koi;
   }
 
@@ -2206,6 +2309,9 @@ export default class Game {
     forage.fill(player.position);
     forage.events.on('shaken', this.rustleTree);
     archery.addHuntable(forage);
+    forage.events.on('picked', (food) => {
+      this.pickUpFood(food);
+    });
     return forage;
   }
 
@@ -2268,6 +2374,9 @@ export default class Game {
       bloodPools: blood.pools,
     });
     archery.addHuntable(rabbits);
+    rabbits.events.on('caught', () => {
+      this.pickUpFood('rawMeat');
+    });
     return rabbits;
   }
 
@@ -2291,6 +2400,9 @@ export default class Game {
       bloodPools: blood.pools,
     });
     archery.addHuntable(pronghorns);
+    pronghorns.events.on('caught', () => {
+      this.pickUpFood('venison');
+    });
     return pronghorns;
   }
 
@@ -2375,6 +2487,9 @@ export default class Game {
       wolves.noteImpact(point);
     });
     archery.addHuntable(wolves);
+    wolves.events.on('meatPicked', () => {
+      this.pickUpFood('wolfMeat');
+    });
     return wolves;
   }
 
@@ -2428,6 +2543,9 @@ export default class Game {
       snowLift: () => this.world.snowCover?.lyingLift ?? 0,
     });
     for (const kind of critters.kinds) archery.addHuntable(kind);
+    critters.events.on('caught', (kind) => {
+      this.pickUpFood(kind === 'crab' ? 'crabMeat' : 'turtleMeat');
+    });
     return critters;
   }
 
@@ -2446,6 +2564,142 @@ export default class Game {
     if (lent && this.isLoanOpen) archery.unlockedKinds.add(lent.kind);
     if (!archery.unlockedKinds.has(archery.kind))
       archery.setKind(ARCHERY.defaultKind);
+  }
+
+  private foodModels(): FoodModels | null {
+    if (this.foodModelsValue) return this.foodModelsValue;
+    const { assets } = this;
+    if (
+      !assets.has('foodModel') ||
+      !assets.has('cookPotModel') ||
+      !assets.has('toonRamp')
+    )
+      return null;
+    this.foodModelsValue = new FoodModels(
+      assets.get('foodModel'),
+      assets.get('cookPotModel'),
+      assets.get('toonRamp'),
+    );
+    return this.foodModelsValue;
+  }
+
+  private inventoryWorld(): InventoryWorld {
+    const { assets, regionUnlock, shrineKeys, loadout } = this;
+    const model = <
+      Id extends
+        | 'inyoModel'
+        | 'maviModel'
+        | 'revaModel'
+        | 'shioModel'
+        | 'wolfModel',
+    >(
+      id: Id,
+    ) => (assets.has(id) ? assets.get(id) : null);
+    const coatId =
+      this.kiro?.coat === 'grey' ? 'wolfGreyTexture' : 'wolfBrownTexture';
+    const outfitTexture = (id: OutfitId) => {
+      const asset = this.outfitAsset(id);
+      return asset && assets.has(asset) ? assets.get(asset) : null;
+    };
+    return {
+      preview: {
+        inyo: model('inyoModel'),
+        baseMaps: this.player?.baseMaps ?? new Map(),
+        mavi: model('maviModel'),
+        reva: model('revaModel'),
+        shio: model('shioModel'),
+        wolf: model('wolfModel'),
+        coat: assets.has(coatId) ? assets.get(coatId) : null,
+        arrowKit: this.archery?.previewKit ?? null,
+        outfitTexture,
+        hasOutfitTexture: (id) =>
+          this.outfitAsset(id) === null || outfitTexture(id) !== null,
+        loadOutfit: async (id) => {
+          const asset = this.outfitAsset(id);
+          if (asset) await assets.load([asset]);
+        },
+        releaseOutfit: (id) => {
+          const asset = this.outfitAsset(id);
+          if (
+            asset &&
+            asset !== this.wornAsset &&
+            asset !== this.outfitAsset(loadout?.outfit ?? 'sunny')
+          )
+            assets.release(asset);
+        },
+        food: this.foodModels(),
+        steamPuff: assets.has('steamPuffTexture')
+          ? assets.get('steamPuffTexture')
+          : null,
+      },
+      keys: shrineKeys,
+      regionUnlock,
+      shrineNames: REGIONS.names.map(
+        (name, region) =>
+          this.world.shrines?.siteName(region) ?? `${name} Shrine`,
+      ),
+      loadout,
+      archery: this.archery,
+      travel: this.travel,
+      calendar: this.world.calendar,
+      hour: this.world.dayNight.hour,
+      clockText: this.calendarRing.timeText,
+      player: this.player?.position ?? null,
+      tameableWolf: this.kiro?.isTamed
+        ? null
+        : (this.wolves?.tameable?.agent ?? null),
+      kiroCoat: this.kiro?.coat ?? 'brown',
+      trackedKey: this.objectiveTracker?.pinnedKey ?? null,
+      isLearned: (flag) => this.isLearned(flag),
+      isSolved: (region) =>
+        regionUnlock !== null &&
+        region === regionUnlock.frontier &&
+        regionUnlock.saveState.nagShown === true,
+      track: (key) => {
+        if (!this.objectiveTracker) return;
+        this.objectiveTracker.pin(key);
+        this.save.set('objective', {
+          pinnedKey: this.objectiveTracker.pinnedKey,
+        });
+      },
+    };
+  }
+
+  private isLearned(flag: GuideFlag): boolean {
+    const { loadout, regionUnlock } = this;
+    switch (flag) {
+      case 'wolf':
+        return (
+          (this.kiro?.isTamed ?? false) ||
+          this.wolves?.tameable != null ||
+          (loadout?.gear.has('bow') ?? false)
+        );
+      case 'kiro':
+        return this.kiro?.isTamed ?? false;
+      case 'secondCompanion':
+        return (
+          LOADOUT.companions.filter((id) => loadout?.hasCompanion(id)).length >=
+          2
+        );
+      case 'reva':
+        return loadout?.hasCompanion('reva') ?? false;
+      case 'mavi':
+        return loadout?.hasCompanion('mavi') ?? false;
+      case 'glide':
+        return this.lessons.hasSeen('glide');
+      case 'route':
+        return (this.shrineKeys?.saveState.routesSeen.length ?? 0) > 0;
+      case 'trial':
+        return (
+          (regionUnlock?.unlocked.length ?? 0) > 1 ||
+          regionUnlock?.saveState.nagShown === true
+        );
+      case 'always':
+      case 'fell':
+      case 'bats':
+      case 'boat':
+        return this.guideFlags.has(flag);
+    }
   }
 
   private outfitAsset(id: OutfitId): OutfitAsset | null {
@@ -2716,6 +2970,12 @@ export default class Game {
     });
     bats.effects = archery.effects;
     archery.addHuntable(bats);
+    bats.events.on('engaged', () => {
+      this.guideFlags.add('bats');
+    });
+    bats.events.on('wingPicked', () => {
+      this.pickUpFood('batWing');
+    });
     return bats;
   }
 

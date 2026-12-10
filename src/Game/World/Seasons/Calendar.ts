@@ -103,6 +103,22 @@ export default class Calendar {
     this.emitDay();
   }
 
+  public daysUntil(event: 'bloodMoon' | 'aurora'): number | null {
+    const perSeason = CALENDAR.daysPerSeason;
+    const winterFullMoon = 3 * perSeason + CALENDAR.fullMoonDay;
+    for (let ahead = 0; ahead <= this.daysPerYear * 2; ahead++) {
+      const absolute = (this.year - 1) * this.daysPerYear + this.day + ahead;
+      const year = Math.floor((absolute - 1) / this.daysPerYear) + 1;
+      const day = ((absolute - 1) % this.daysPerYear) + 1;
+      const isMatch =
+        event === 'bloodMoon'
+          ? day === CALENDAR.fullMoonDay && year % 2 === 1
+          : day === winterFullMoon;
+      if (isMatch) return ahead;
+    }
+    return null;
+  }
+
   public update(hour: number): void {
     if (
       hour < Calendar.MIDNIGHT_AFTER &&

@@ -241,6 +241,14 @@ export interface ArcherySetup {
   readonly skullTexture: THREE.Texture;
 }
 
+export interface ArrowPreviewKit {
+  readonly model: THREE.Object3D;
+  readonly axis: THREE.Vector3;
+  readonly tipDistance: number; // m, origin to tip along the axis
+  readonly trails: Readonly<Record<ArrowKind, THREE.ShaderMaterial>>;
+  readonly glows: Readonly<Record<GlowingArrowKind, THREE.SpriteMaterial>>;
+}
+
 export interface ArrowsSetup {
   readonly scene: THREE.Scene;
   readonly physics: Physics;

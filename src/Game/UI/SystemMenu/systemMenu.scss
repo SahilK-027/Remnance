@@ -49,19 +49,19 @@ $dim: rgba(239, 231, 214, 0.7);
     animation: system-menu-in 0.28s $ease;
   }
 
-  :where(button) {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-shadow: inherit;
-    cursor: pointer;
-  }
-
   template {
     display: none;
   }
+}
+
+:where(.system-menu) :where(button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
 }
 
 @keyframes system-menu-in {
