@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type EventEmitter from '../Game/Core/EventEmitter';
 import type Archery from '../Game/Systems/Archery/Archery';
 import type Cooking from '../Game/Systems/Inventory/Cooking';
 import type Inventory from '../Game/Systems/Inventory/Inventory';
@@ -95,6 +96,7 @@ export interface FoodTabParts {
   readonly cooking: Cooking;
   readonly canEat: (food: FoodEffect) => boolean;
   readonly eat: (food: FoodEffect) => void;
+  readonly events: EventEmitter<InventoryMenuEvents>;
 }
 
 export interface InventoryMenuEvents {
@@ -103,6 +105,10 @@ export interface InventoryMenuEvents {
   jump: 'map' | 'system';
   calendar: undefined;
   showOnMap: { readonly x: number; readonly z: number } | null; // null opens the map on Inyo
+  potAdded: undefined;
+  cookStarted: undefined;
+  cooked: undefined;
+  denied: undefined;
 }
 
 export type InventoryCategory =

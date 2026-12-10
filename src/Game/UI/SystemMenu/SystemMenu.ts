@@ -80,6 +80,10 @@ export default class SystemMenu {
     return this.isOpenValue;
   }
 
+  public set audioSettings(audio: AudioSave) {
+    this.audio = audio;
+  }
+
   public show(summary: SaveSummary): void {
     if (this.isOpenValue) return;
     this.isOpenValue = true;

@@ -62,6 +62,10 @@ export default class TitleScreen {
     return this.isOpenValue;
   }
 
+  public get isOnCredits(): boolean {
+    return this.isOpenValue && this.mode === 'credits';
+  }
+
   public show(view: TitleView): void {
     if (this.isOpenValue) return;
     this.isOpenValue = true;

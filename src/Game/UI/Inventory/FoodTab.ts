@@ -7,8 +7,10 @@ import type {
   FoodCategory,
   FoodEffect,
   FoodTabParts,
+  InventoryMenuEvents,
   PreviewSources,
 } from '../../../Types/inventory';
+import type EventEmitter from '../../Core/EventEmitter';
 import type Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
 import { clonePart, cloneSvgPart, templatePart } from '../../Utils/template';
@@ -48,6 +50,7 @@ export default class FoodTab {
   private readonly inventory: Inventory;
   private readonly cooking: Cooking;
   private readonly canEat: (food: FoodEffect) => boolean;
+  private readonly events: EventEmitter<InventoryMenuEvents>;
   private readonly eatFood: (food: FoodEffect) => void;
   private readonly inPot: string[]; // ingredient ids
   private readonly spots: number[]; // pot spot per ingredient, parallel to inPot
@@ -89,6 +92,7 @@ export default class FoodTab {
     this.inventory = parts.inventory;
     this.cooking = parts.cooking;
     this.canEat = parts.canEat;
+    this.events = parts.events;
     this.eatFood = parts.eat;
     this.inPot = [];
     this.spots = [];
@@ -614,6 +618,7 @@ export default class FoodTab {
   }
 
   private warn(text: string): void {
+    this.events.emit('denied');
     this.say(this.stat, text, 'warn');
     window.clearTimeout(this.messageTimer);
     this.messageTimer = window.setTimeout(() => {
@@ -738,6 +743,7 @@ export default class FoodTab {
     let spot = 0;
     while (this.spots.includes(spot)) spot++;
     this.inPot.push(id);
+    this.events.emit('potAdded');
     this.spots.push(spot);
     this.pot?.setItems(this.inPot, this.spots);
     this.pot?.drop(spot);
@@ -764,6 +770,7 @@ export default class FoodTab {
     if (this.isResultUp || this.isCooking || this.inPot.length === 0) return;
     if (this.viewed) this.view(null);
     this.isCooking = true;
+    this.events.emit('cookStarted');
     this.renderPot();
     const pot = this.cookPot();
     if (pot) pot.cook(this.finishCook);
@@ -781,6 +788,7 @@ export default class FoodTab {
     this.spots.length = 0;
     this.pot?.setItems([], []);
     this.isResultUp = true;
+    this.events.emit('cooked');
     for (const key of keys) this.inventory.remove(key);
     const { stack, isNew } = this.inventory.addDish(dish, keys);
     this.pot?.showDish(this.dishModel(stack), true);

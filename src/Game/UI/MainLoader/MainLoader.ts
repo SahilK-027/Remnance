@@ -11,7 +11,8 @@ import type Assets from '../../Core/Assets';
 import EventEmitter from '../../Core/EventEmitter';
 import LoaderLoop from '../../Loader/LoaderLoop';
 import MainLoaderScene from '../../Loader/MainLoaderScene';
-import { elementFromTemplate } from '../../Utils/template';
+import { linkIcons, setIcon } from '../../Utils/icons';
+import { elementFromTemplate, templatePart } from '../../Utils/template';
 import LoaderBar from '../LoaderBar/LoaderBar';
 import LoaderTips from '../LoaderTips/LoaderTips';
 import template from './mainLoader.html?raw';
@@ -21,6 +22,9 @@ export default class MainLoader {
   private static readonly LEAVE = 0.8; // s the screen takes to fade away
 
   private readonly element: HTMLElement;
+  private readonly sound: HTMLButtonElement;
+  private readonly soundIcon: SVGUseElement;
+  private readonly soundLabel: HTMLElement;
   private readonly loop: LoaderLoop;
   private readonly bar: LoaderBar;
   private readonly tips: LoaderTips;
@@ -32,6 +36,7 @@ export default class MainLoader {
   private isReady: boolean;
   private hasBegun: boolean;
   private leftIn: number; // s left of the fade away, -1 while showing
+  private isMuted: boolean;
 
   public readonly events: EventEmitter<LoaderEvents>;
 
@@ -39,8 +44,28 @@ export default class MainLoader {
     assets: Assets,
     quality: LoaderQualityConfig,
     season: Season,
+    isMuted: boolean,
   ) {
     this.element = elementFromTemplate(template, 'MainLoader');
+    linkIcons(this.element);
+    this.sound = templatePart(
+      this.element,
+      '.main-loader-sound',
+      HTMLButtonElement,
+      'MainLoader',
+    );
+    this.soundIcon = templatePart(
+      this.element,
+      '.main-loader-sound-icon',
+      SVGUseElement,
+      'MainLoader',
+    );
+    this.soundLabel = templatePart(
+      this.element,
+      '.main-loader-sound-label',
+      HTMLElement,
+      'MainLoader',
+    );
     const canvas = this.element.querySelector('.main-loader-canvas');
     if (!(canvas instanceof HTMLCanvasElement)) {
       throw new Error('MainLoader template has no canvas');
@@ -59,6 +84,8 @@ export default class MainLoader {
     this.isReady = false;
     this.hasBegun = false;
     this.leftIn = -1;
+    this.isMuted = isMuted;
+    this.showSound();
     this.events = new EventEmitter();
     this.loop = new LoaderLoop(canvas, quality, this.frame, this.resize);
     document.body.appendChild(this.element);
@@ -90,6 +117,7 @@ export default class MainLoader {
   public destroy(): void {
     window.removeEventListener('keydown', this.onKey, true);
     window.removeEventListener('pointerdown', this.onPointer);
+    this.sound.removeEventListener('click', this.onSound);
     this.scene?.destroy();
     this.loop.destroy();
     this.events.destroy();
@@ -130,6 +158,17 @@ export default class MainLoader {
     this.element.classList.add('ready');
     window.addEventListener('keydown', this.onKey, true);
     window.addEventListener('pointerdown', this.onPointer);
+    this.sound.addEventListener('click', this.onSound);
+  }
+
+  private showSound(): void {
+    const { soundLabels } = MAIN_LOADER;
+    this.sound.classList.toggle('off', this.isMuted);
+    this.sound.setAttribute('aria-pressed', String(!this.isMuted));
+    this.soundLabel.textContent = this.isMuted
+      ? soundLabels.off
+      : soundLabels.on;
+    setIcon(this.soundIcon, this.isMuted ? 'speaker-off' : 'speaker');
   }
 
   private begin(): void {
@@ -171,12 +210,21 @@ export default class MainLoader {
 
   private readonly onKey = (event: KeyboardEvent): void => {
     if ((event.key !== 'Enter' && event.key !== ' ') || event.repeat) return;
+    if (event.target === this.sound) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     this.begin();
   };
 
-  private readonly onPointer = (): void => {
+  private readonly onPointer = (event: PointerEvent): void => {
+    if (event.target instanceof Node && this.sound.contains(event.target))
+      return;
     this.begin();
+  };
+
+  private readonly onSound = (): void => {
+    this.isMuted = !this.isMuted;
+    this.showSound();
+    this.events.emit('sound', this.isMuted);
   };
 }

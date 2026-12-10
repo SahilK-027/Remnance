@@ -111,6 +111,7 @@ export type ShrineLoaderEntries = Readonly<
 
 export interface LoaderEvents {
   begin: undefined;
+  sound: boolean; // true when muted
 }
 
 export interface MainLoaderArt {

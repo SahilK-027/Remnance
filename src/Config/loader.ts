@@ -88,6 +88,7 @@ export const MAIN_LOADER = {
   narrowWidth: 700, // px, narrower screens show fewer leaves
   narrowLeaves: 16,
   depth: 1000, // px from the camera to the screen plane
+  soundLabels: { on: 'Sound On', off: 'Sound Off' },
   tips: [
     'Chests hide more than food. The bow and the paraglider wait in two of them.',
     'Hold the bow and Kiro marks prey with a paw. Press R and he hunts it.',

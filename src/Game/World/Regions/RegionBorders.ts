@@ -13,6 +13,10 @@ export default class RegionBorders {
   public readonly wall: LightWall;
   public readonly group: THREE.Group;
 
+  public get wallNearest(): THREE.Vector3 | null {
+    return this.wall.nearest;
+  }
+
   public constructor({
     scene,
     regions,

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
 import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
 import type { Huntable, HuntHit } from '../../../Types/archery';
+import type { SoundPlayer } from '../../../Types/audio';
 import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
@@ -72,6 +73,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private readonly heightField: HeightField;
   private readonly grid: NavGrid;
   private readonly template: WolfTemplate;
+  private readonly sound: SoundPlayer;
   private readonly target: WolfTarget;
   private readonly senses: WolfSenses;
   private readonly kiro: WolfQuarry; // Kiro as a target, refreshed each frame
@@ -113,6 +115,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   public frame: number;
 
   public constructor(setup: WolvesSetup) {
+    this.sound = setup.sound;
     this.heightField = setup.heightField;
     this.grid = setup.navGrid;
     this.target = setup.target;
@@ -237,6 +240,13 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     return this.wolves.filter(
       (wolf) => wolf.isShown && WolfBrain.isHunting(wolf.clock.state),
     ).length;
+  }
+
+  public get isHuntingInyo(): boolean {
+    return this.wolves.some(
+      (wolf) =>
+        wolf.isShown && WolfBrain.isHunting(wolf.clock.state) && !wolf.isOnKiro,
+    );
   }
 
   public get cooldowns(): Record<string, number> {
@@ -724,6 +734,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
             this.template,
             this.kiroCoat ? this.pickCoat() : coat > 0 ? this.grey : this.brown,
             read(fields.size) || 1,
+            this.sound,
           );
     const wolf = this.wolfRecord({
       index: this.wolves.length,
@@ -880,7 +891,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     size: number,
     isKiro: boolean,
   ): WolfRig {
-    const rig = new WolfRig(this.template, coat, size, isKiro);
+    const rig = new WolfRig(this.template, coat, size, this.sound, isKiro);
     rig.pawSink = this.pawSink;
     rig.play('Idle', { fade: 0 });
     this.attachFog(rig.holder);

@@ -8,6 +8,7 @@ import type {
   ArrowKind,
   ArrowPreviewKit,
   BloodHit,
+  ElementBurst,
   Huntable,
   TrunkRaycaster,
 } from '../../../Types/archery';
@@ -89,6 +90,7 @@ export default class Archery {
     this.huntables = new Huntables();
     this.arrows = new Arrows({
       scene: setup.scene,
+      sound: setup.sound,
       physics: setup.physics,
       heightField: setup.heightField,
       playerBody: setup.player.rigidBody,
@@ -130,6 +132,7 @@ export default class Archery {
 
     this.props.park(this.scene);
     this.arrows.events.on('impact', this.forwardImpact);
+    this.vfx.events.on('burst', this.forwardBurst);
     this.arrows.events.on('deflected', this.forwardDeflected);
     this.arrows.events.on('bled', this.forwardBled);
     this.arrows.events.on('brushed', this.forwardBrushed);
@@ -344,6 +347,7 @@ export default class Archery {
   public destroy(): void {
     this.showRangeRing(false);
     this.arrows.events.off('impact', this.forwardImpact);
+    this.vfx.events.off('burst', this.forwardBurst);
     this.arrows.events.off('deflected', this.forwardDeflected);
     this.arrows.events.off('bled', this.forwardBled);
     this.arrows.events.off('brushed', this.forwardBrushed);
@@ -558,6 +562,10 @@ export default class Archery {
 
   private readonly forwardImpact = (point: THREE.Vector3): void => {
     this.events.emit('impact', point);
+  };
+
+  private readonly forwardBurst = (burst: ElementBurst): void => {
+    this.events.emit('burst', burst);
   };
 
   private readonly forwardDeflected = (

@@ -10,6 +10,7 @@ import type {
   FearRadius,
   TimeRange,
 } from './animals';
+import type { SoundPosition } from './audio';
 import type { BloodPoolSpawner } from './blood';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
@@ -87,6 +88,7 @@ export interface Rabbit extends AnimalBody {
 
 export interface RabbitEvents {
   caught: boolean; // white coat
+  fled: SoundPosition; // the first of a group to bolt
 }
 
 export interface RabbitsSetup {

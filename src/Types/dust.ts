@@ -105,3 +105,7 @@ export interface DustDecal {
   time: number;
   duration: number;
 }
+
+export interface LandingDustEvents {
+  landed: number; // strength 0 to 1, on dry ground
+}

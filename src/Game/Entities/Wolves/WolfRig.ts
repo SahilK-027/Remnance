@@ -8,6 +8,7 @@ import iris from '../../../Shaders/Patches/WolfLook/iris.glsl';
 import irisEmissive from '../../../Shaders/Patches/WolfLook/irisEmissive.glsl';
 import vertex from '../../../Shaders/Patches/WolfLook/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/WolfLook/vertexPars.glsl';
+import type { SoundName, SoundPlayer } from '../../../Types/audio';
 import type {
   WolfBodyHit,
   WolfContact,
@@ -21,6 +22,8 @@ import NeckBand from './NeckBand';
 import type WolfTemplate from './WolfTemplate';
 
 export default class WolfRig {
+  private static readonly VOICE_LIFT = 0.6; // m above the holder, × size
+
   private static readonly EYE_MATERIAL = 'Mt_Eye';
   private static readonly TORSO_CONTACTS: readonly (readonly [
     string,
@@ -49,6 +52,8 @@ export default class WolfRig {
   private static readonly TELEPORT_SPEED = 25; // m/s of the body that is a warp, not a stride
   private static readonly DETERMINANT_EPSILON = 1e-9;
 
+  private readonly sound: SoundPlayer;
+  private readonly voicePosition: THREE.Vector3;
   private readonly template: WolfTemplate;
   private readonly isStandard: boolean; // Standard coat and eyes, else Lambert
   private readonly scaler: THREE.Group;
@@ -94,9 +99,12 @@ export default class WolfRig {
     template: WolfTemplate,
     coat: THREE.Texture,
     sizeScale: number,
+    sound: SoundPlayer,
     isStandard = false,
   ) {
     this.template = template;
+    this.sound = sound;
+    this.voicePosition = new THREE.Vector3();
     this.isStandard = isStandard;
     this.coat = coat;
     this.sizeScale = sizeScale;
@@ -247,6 +255,7 @@ export default class WolfRig {
     }
     this.current = action;
     this.currentName = name;
+    this.voice(name);
     return clip.duration;
   }
 
@@ -576,5 +585,27 @@ export default class WolfRig {
         );
       },
     );
+  }
+
+  private voice(clip: string): void {
+    const name = WolfRig.voiceFor(clip);
+    if (!name) return;
+    const at = this.holder.getWorldPosition(this.voicePosition);
+    at.y += WolfRig.VOICE_LIFT * this.sizeScale;
+    this.sound.play(name, {
+      position: at,
+      pitch: (clip === 'Death' ? 0.85 : 1) / this.sizeScale,
+    });
+  }
+
+  private static voiceFor(clip: string): SoundName | null {
+    if (clip.startsWith('Attack')) return 'wolf_snarl_bark';
+    if (clip === 'Roar') {
+      return Math.random() < 0.5 ? 'wolf_growl' : 'wolf_snarl_bark';
+    }
+    if (clip === 'Notice') return 'wolf_growl';
+    if (clip === 'Flinch' || clip === 'Death') return 'wolf_yelp';
+    if (clip === 'Howl') return 'wolf_howl';
+    return null;
   }
 }

@@ -1,0 +1,303 @@
+import { PLAYER_SOUNDS } from '../../Config/audio';
+import { WATER } from '../../Config/water';
+import type { AchievementsEvents } from '../../Types/achievements';
+import type { ArcheryEvents } from '../../Types/archery';
+import type { SoundPlayer, SoundPosition } from '../../Types/audio';
+import type { BatsEvents } from '../../Types/bats';
+import type { CritterEvents } from '../../Types/beachCritters';
+import type { BeesEvents } from '../../Types/bees';
+import type { BoatEvents } from '../../Types/boat';
+import type { BonesEvents } from '../../Types/bones';
+import type { CelestialEvents } from '../../Types/celestial';
+import type { ChestsEvents } from '../../Types/chests';
+import type { ForageEvents } from '../../Types/forage';
+import type { InventoryMenuEvents } from '../../Types/inventory';
+import type { KiroEvents } from '../../Types/kiro';
+import type { KoiEvents } from '../../Types/koi';
+import type { LoadoutEvents } from '../../Types/loadout';
+import type { MainMapEvents } from '../../Types/mainMap';
+import type { MaviEvents, RevaEvents } from '../../Types/pets';
+import type { PronghornEvents } from '../../Types/pronghorns';
+import type { RabbitEvents } from '../../Types/rabbits';
+import type { RegionUnlockEvents } from '../../Types/regions';
+import type { TileGridEvents } from '../../Types/rememberedPath';
+import type { ShrineKeysEvents } from '../../Types/shrineKeys';
+import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
+import type { SpringPadsEvents } from '../../Types/springPads';
+import type { TravelEvents } from '../../Types/travel';
+import type { LightningEvents } from '../../Types/weather';
+import type { WolvesEvents } from '../../Types/wolves';
+import type EventEmitter from '../Core/EventEmitter';
+
+export default class EventSounds {
+  private static readonly CLOSE_THUNDER = 70; // m, nearer strikes crack instead of rumble
+  private static readonly THUNDER_DELAY_MAX = 6; // s, sound travel delay cap
+
+  private readonly sound: SoundPlayer;
+  private shots: number; // arrows loosed, paces the effort voice
+  private readonly inyo: () => SoundPosition | undefined;
+
+  public constructor(
+    sound: SoundPlayer,
+    inyo: () => SoundPosition | undefined,
+  ) {
+    this.sound = sound;
+    this.inyo = inyo;
+    this.shots = 0;
+  }
+
+  public archery(events: EventEmitter<ArcheryEvents>): void {
+    const { sound } = this;
+    events.on('fired', () => {
+      sound.play(Math.random() < 0.5 ? 'bow_release' : 'bow_release_alt');
+      this.shots++;
+      if (this.shots % PLAYER_SOUNDS.attackVoiceEvery === 1) {
+        sound.play('inyo_attack', { position: this.inyo(), volume: 0.8 });
+      }
+    });
+    events.on('kindChanged', () => {
+      sound.play('quiver', { volume: 0.7 });
+    });
+    events.on('impact', (point) => {
+      sound.play(point.y < WATER.level ? 'hit_water' : 'hit_wood', {
+        position: point,
+        volume: point.y < WATER.level ? 0.5 : 1,
+      });
+    });
+    events.on('deflected', ({ point }) => {
+      sound.play('hit_rock', { position: point, pitch: 1.4 });
+    });
+    events.on('bled', ({ point }) => {
+      sound.play('hit_flesh', { position: point });
+    });
+    events.on('brushed', (point) => {
+      sound.play('bush_rustle', { position: point });
+    });
+    events.on('burst', ({ point, kind }) => {
+      sound.play(`${kind}_hit`, { position: point });
+    });
+  }
+
+  public animals(sources: {
+    readonly rabbits: EventEmitter<RabbitEvents> | null;
+    readonly pronghorns: EventEmitter<PronghornEvents> | null;
+    readonly critters: EventEmitter<CritterEvents> | null;
+    readonly koi: EventEmitter<KoiEvents> | null;
+    readonly bees: EventEmitter<BeesEvents> | null;
+    readonly wolves: EventEmitter<WolvesEvents> | null;
+  }): void {
+    const { sound } = this;
+    sources.rabbits?.on('fled', (at) => {
+      sound.play('rabbit_rustle', { position: at });
+    });
+    sources.rabbits?.on('caught', () => {
+      sound.play('rabbit_squeal', { position: this.inyo() });
+    });
+    sources.pronghorns?.on('caught', () => {
+      sound.play('hit_flesh', { position: this.inyo(), pitch: 0.8 });
+    });
+    sources.critters?.on('caught', () => {
+      sound.play('crab_scuttle', { position: this.inyo() });
+    });
+    sources.koi?.on('caught', () => {
+      sound.play('fish_splash', { position: this.inyo() });
+    });
+    sources.bees?.on('sting', () => {
+      sound.play('bee_swarm', { position: this.inyo(), volume: 0.6 });
+    });
+    sources.wolves?.on('bit', () => {
+      sound.play('bite_crunch', { position: this.inyo() });
+    });
+  }
+
+  public pets(sources: {
+    readonly kiro: EventEmitter<KiroEvents> | null;
+    readonly reva: EventEmitter<RevaEvents> | null;
+    readonly mavi: EventEmitter<MaviEvents> | null;
+    readonly loadout: EventEmitter<LoadoutEvents> | null;
+  }): void {
+    const { sound } = this;
+    sources.kiro?.on('tamed', () => {
+      sound.play('sting_discovery', { volume: 0.7 });
+    });
+    sources.kiro?.on('fed', () => {
+      sound.play('bite_crunch', { position: this.inyo(), pitch: 1.1 });
+    });
+    sources.kiro?.on('asked', () => {
+      sound.play('inyo_whistle_sharp', { position: this.inyo() });
+    });
+    sources.reva?.on('asked', () => {
+      sound.play('owl_hoot', { position: this.inyo() });
+      sound.play('inyo_whistle_call', { position: this.inyo(), delay: 0.9 });
+    });
+    sources.reva?.on('dove', () => {
+      sound.play('wing_flaps', { position: this.inyo() });
+      sound.play('whoosh', { position: this.inyo(), pitch: 0.8, volume: 0.6 });
+    });
+    sources.reva?.on('struck', () => {
+      sound.play('bat_screech', { position: this.inyo() });
+    });
+    sources.mavi?.on('foodSpotted', () => {
+      sound.play('macaw', { position: this.inyo(), volume: 0.8 });
+    });
+    sources.loadout?.on('joined', () => {
+      sound.play('sting_discovery', { volume: 0.7 });
+    });
+  }
+
+  public items(sources: {
+    readonly forage: EventEmitter<ForageEvents> | null;
+    readonly chests: EventEmitter<ChestsEvents> | null;
+    readonly keys: EventEmitter<ShrineKeysEvents> | null;
+    readonly bones: EventEmitter<BonesEvents> | null;
+    readonly boat: EventEmitter<BoatEvents> | null;
+  }): void {
+    const { sound } = this;
+    sources.forage?.on('picked', () => {
+      sound.play('pluck', { position: this.inyo() });
+    });
+    sources.forage?.on('goldcapPicked', () => {
+      sound.play('pluck', { position: this.inyo() });
+    });
+    sources.forage?.on('shaken', (point) => {
+      sound.play('bush_rustle', { position: point });
+      sound.play('fruit_drop', { position: point, delay: 0.5 });
+    });
+    sources.chests?.on('opening', ({ x, z }) => {
+      const y = this.inyo()?.y ?? 0;
+      sound.play('chest_open', { position: { x, y, z } });
+    });
+    sources.keys?.on('collected', () => {
+      sound.play('tile_chime', { pitch: 1.5 });
+    });
+    sources.bones?.on('visit', (spot) => {
+      sound.play('creak', { position: spot, volume: 0.5 });
+    });
+    sources.boat?.on('boarded', () => {
+      sound.play('creak', { position: this.inyo() });
+    });
+  }
+
+  public world(sources: {
+    readonly bloodMoon: EventEmitter<CelestialEvents>;
+    readonly aurora: EventEmitter<CelestialEvents>;
+    readonly achievements: EventEmitter<AchievementsEvents>;
+    readonly travel: EventEmitter<TravelEvents>;
+  }): void {
+    const { sound } = this;
+    sources.bloodMoon.on('start', () => {
+      sound.play('sting_blood_moon');
+    });
+    sources.aurora.on('start', () => {
+      sound.play('shimmer', { volume: 0.5, pitch: 0.8 });
+    });
+    sources.achievements.on('earned', () => {
+      sound.play('sting_discovery');
+    });
+    sources.travel.on('reached', () => {
+      sound.play('sting_discovery', { volume: 0.7 });
+    });
+  }
+
+  public weather(lightning: EventEmitter<LightningEvents>): void {
+    lightning.on('struck', (distance) => {
+      const isClose = distance < EventSounds.CLOSE_THUNDER;
+      this.sound.play(isClose ? 'thunder_close' : 'thunder_far', {
+        delay: Math.min(EventSounds.THUNDER_DELAY_MAX, distance / 343),
+      });
+    });
+  }
+
+  public springPads(events: EventEmitter<SpringPadsEvents>): void {
+    events.on('launched', (at) => {
+      this.sound.play('spring_boing', { position: at });
+    });
+  }
+
+  public bats(events: EventEmitter<BatsEvents>): void {
+    events.on('engaged', () => {
+      this.sound.play('bat_screech', { position: this.inyo(), volume: 0.9 });
+    });
+    events.on('wingPicked', () => {
+      this.sound.play('pluck', { position: this.inyo() });
+    });
+  }
+
+  public shrines(sources: {
+    readonly shrines: EventEmitter<ShrinesEvents> | null;
+    readonly regionUnlock: EventEmitter<RegionUnlockEvents> | null;
+  }): void {
+    const { sound } = this;
+    sources.shrines?.on('enter', () => {
+      sound.play('teleport');
+    });
+    sources.regionUnlock?.on('unlock', () => {
+      sound.play('sting_region_unlocked');
+      sound.play('fog_wipe_swell', { delay: 0.6 });
+      sound.play('wall_dissolve', { delay: 1.2, volume: 0.8 });
+    });
+  }
+
+  public trial(events: EventEmitter<ShrineTrialEvents>): void {
+    const { sound } = this;
+    events.on('solved', () => {
+      sound.play('sting_solved');
+      sound.play('inyo_yay', { delay: 0.8, volume: 0.8 });
+      sound.play('wake', { delay: 1.2, volume: 0.7 });
+    });
+    events.on('failed', () => {
+      sound.play('ui_denied');
+    });
+    events.on('hit', () => {
+      sound.play('tile_chime', { pitch: 1.2, volume: 0.7 });
+    });
+  }
+
+  public tiles(events: EventEmitter<TileGridEvents>): void {
+    const { sound } = this;
+    events.on('step', ({ col }) => {
+      sound.play('tile_chime', { pitch: 1 + (col % 5) * 0.12 });
+    });
+    events.on('fail', () => {
+      sound.play('ui_denied');
+    });
+    events.on('reset', () => {
+      sound.play('stone_grind', { volume: 0.6 });
+    });
+  }
+
+  public menus(sources: {
+    readonly inventory: EventEmitter<InventoryMenuEvents>;
+    readonly map: EventEmitter<MainMapEvents>;
+    readonly reward: EventEmitter<{ opened: undefined }>;
+  }): void {
+    const { sound } = this;
+    sources.inventory.on('opened', () => {
+      sound.play('ui_menu_open');
+    });
+    sources.inventory.on('closed', () => {
+      sound.play('ui_click');
+    });
+    sources.map.on('opened', () => {
+      sound.play('ui_map_unfold');
+    });
+    sources.map.on('closed', () => {
+      sound.play('ui_click');
+    });
+    sources.inventory.on('potAdded', () => {
+      sound.play('fruit_drop', { volume: 0.6, pitch: 1.2 });
+    });
+    sources.inventory.on('cookStarted', () => {
+      sound.play('pot_boil', { fadeIn: 0.3 });
+    });
+    sources.inventory.on('cooked', () => {
+      sound.play('ui_item_get');
+    });
+    sources.inventory.on('denied', () => {
+      sound.play('ui_denied');
+    });
+    sources.reward.on('opened', () => {
+      sound.play('ui_item_get');
+    });
+  }
+}

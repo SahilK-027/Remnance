@@ -171,11 +171,13 @@ export default class ShrineHall implements ShrineTrialHost {
   public readonly screen: THREE.ShaderMaterial; // the hall terminal's screen
   public readonly shafts: readonly ShrineShaft[];
   public readonly trial: ShrineTrial | null;
+  public readonly region: number;
   public readonly reward: RewardTerminal; // the unlock terminal on the sanctum dais
 
   public constructor(setup: ShrineHallSetup) {
     this.physics = setup.physics;
     this.layout = setup.layout;
+    this.region = setup.layout.region;
     this.shafts = setup.layout.shafts?.list ?? [];
     this.localPoint = new THREE.Vector3();
     this.shells = new Map();

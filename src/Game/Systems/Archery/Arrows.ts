@@ -20,6 +20,7 @@ import type {
   Huntable,
   TrunkRaycaster,
 } from '../../../Types/archery';
+import type { SoundHandle, SoundPlayer } from '../../../Types/audio';
 import type { RayHit } from '../../../Types/physics';
 import EventEmitter from '../../Core/EventEmitter';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
@@ -45,9 +46,11 @@ interface Arrow {
   huntIndex: number;
   crownX: number; // last crown flown through, so each crown rustles once per arrow
   crownZ: number;
+  flight: SoundHandle | null; // whoosh loop of a glowing arrow in the air
 }
 
 export default class Arrows {
+  private readonly sound: SoundPlayer;
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
   private readonly heightField: HeightField;
@@ -91,6 +94,7 @@ export default class Arrows {
   >;
 
   public constructor(setup: ArrowsSetup) {
+    this.sound = setup.sound;
     this.scene = setup.scene;
     this.physics = setup.physics;
     this.heightField = setup.heightField;
@@ -174,6 +178,7 @@ export default class Arrows {
     arrow.trail.mesh.material = this.materials[kind];
     arrow.trail.reset();
     this.showGlow(arrow, kind);
+    this.startFlight(arrow, origin);
     this.writeInstances();
   }
 
@@ -203,7 +208,10 @@ export default class Arrows {
     for (const arrow of this.arrows) {
       if (!arrow.alive) continue;
       if (arrow.stuck) this.ride(arrow);
-      else this.fly(arrow, delta, params.gravity, cameraPosition, drift);
+      else {
+        this.fly(arrow, delta, params.gravity, cameraPosition, drift);
+        arrow.flight?.setPosition(arrow.mesh.position);
+      }
     }
     this.writeInstances();
   }
@@ -253,6 +261,7 @@ export default class Arrows {
         huntIndex: -1,
         crownX: NaN,
         crownZ: NaN,
+        flight: null,
       });
     }
   }
@@ -300,7 +309,25 @@ export default class Arrows {
     return oldest;
   }
 
+  private startFlight(arrow: Arrow, origin: THREE.Vector3): void {
+    this.endFlight(arrow);
+    if (arrow.kind === 'basic') {
+      this.sound.play('arrow_flyby', { position: origin, delay: 0.08 });
+      return;
+    }
+    arrow.flight = this.sound.loop(`${arrow.kind}_flight`, {
+      position: origin,
+      fadeIn: 0.05,
+    });
+  }
+
+  private endFlight(arrow: Arrow): void {
+    arrow.flight?.stop(0.15);
+    arrow.flight = null;
+  }
+
   private retire(arrow: Arrow): void {
+    this.endFlight(arrow);
     arrow.alive = false;
     arrow.stuck = false;
     arrow.huntable = null;
@@ -458,6 +485,7 @@ export default class Arrows {
       .addScaledVector(segment, ARCHERY.embedDepth - this.tipDistance);
     arrow.velocity.set(0, 0, 0);
     arrow.stuck = true;
+    this.endFlight(arrow);
     arrow.glow.visible = false;
     arrow.trail.reset();
     if (huntable) {

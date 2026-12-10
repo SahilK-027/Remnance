@@ -11,9 +11,11 @@ import opacityVertexPars from '../../../Shaders/Patches/InstanceOpacity/vertexPa
 import type { PlacementSet } from '../../../Types/placement';
 import type {
   SpringPad,
+  SpringPadsEvents,
   SpringPadsParams,
   SpringPadsSetup,
 } from '../../../Types/springPads';
+import EventEmitter from '../../Core/EventEmitter';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import type Physics from '../../Core/Physics/Physics';
 import type Player from '../../Entities/Player/Player';
@@ -57,7 +59,10 @@ export default class SpringPads {
   public readonly coils: THREE.InstancedMesh[];
   public readonly positions: Float32Array; // x, z per pad
 
+  public readonly events: EventEmitter<SpringPadsEvents>;
+
   public constructor(setup: SpringPadsSetup) {
+    this.events = new EventEmitter();
     this.physics = setup.physics;
     this.player = setup.player;
     this.params = SpringPads.defaultParams();
@@ -204,6 +209,7 @@ export default class SpringPads {
   }
 
   public destroy(): void {
+    this.events.destroy();
     for (const body of this.bodies) this.physics.removeBody(body);
     this.group.removeFromParent();
     this.fx.destroy();
@@ -247,6 +253,7 @@ export default class SpringPads {
     });
     pad.time = 0;
     pad.cooldown = cooldown;
+    this.events.emit('launched', pad.group.position);
     this.fx.start(pad.group.position, pad.yaw);
   }
 

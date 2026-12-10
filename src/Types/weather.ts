@@ -259,3 +259,7 @@ export interface WeatherSystems {
   readonly mistTexture: THREE.Texture;
   readonly sky: MistSkyUniforms;
 }
+
+export interface LightningEvents {
+  struck: number; // m from the focus
+}

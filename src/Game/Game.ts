@@ -41,6 +41,7 @@ import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
 import type { EarnedOutfit } from '../Types/achievements';
 import type { AssetId } from '../Types/assets';
+import type { MusicStage } from '../Types/audio';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ObjectiveView } from '../Types/hud';
 import type { GuideFlag, InventoryWorld } from '../Types/inventory';
@@ -53,9 +54,18 @@ import type {
   ShrineTrialHost,
   ShrineTrialSource,
 } from '../Types/shrines';
-import type { MinimapMode, SaveSummary } from '../Types/systemMenu';
+import type { AudioSave, MinimapMode, SaveSummary } from '../Types/systemMenu';
 import type { TitleNote } from '../Types/titleScreen';
 import type { TravelMilestone } from '../Types/travel';
+import AmbienceMixer from './Audio/AmbienceMixer';
+import EventSounds from './Audio/EventSounds';
+import HallSounds from './Audio/HallSounds';
+import Mixer from './Audio/Mixer';
+import Music from './Audio/Music';
+import MusicDirector from './Audio/MusicDirector';
+import PlayerSounds from './Audio/PlayerSounds';
+import SoundEngine from './Audio/SoundEngine';
+import WallSounds from './Audio/WallSounds';
 import Assets from './Core/Assets';
 import Camera from './Core/Camera';
 import GpuTimer from './Core/GpuTimer';
@@ -149,6 +159,7 @@ import WindTrial from './World/Shrines/WindTrial/WindTrial';
 import World from './World/World';
 
 export default class Game {
+  private static readonly AUDIO_STEP_MAX = 0.1; // s, longest audio step after a stalled frame
   private static readonly SAVE_INTERVAL = 1; // s between handing world time and the boat to the save
   private static readonly HALL_NAMES: readonly ShrineHallName[] = Object.keys(
     SHRINE_HALLS,
@@ -242,6 +253,17 @@ export default class Game {
   private readonly inventory: Inventory;
   private readonly calendarRing: CalendarRing;
   private readonly calendarPopup: CalendarPopup;
+  private readonly mixer: Mixer;
+  private readonly music: Music;
+  private readonly musicDirector: MusicDirector;
+  private readonly soundEngine: SoundEngine;
+  private readonly ambience: AmbienceMixer;
+  private readonly playerSounds: PlayerSounds;
+  private readonly eventSounds: EventSounds;
+  private readonly hallSounds: HallSounds;
+  private readonly wallSounds: WallSounds;
+  private hasPlayBegun: boolean; // Continue pressed on the title screen
+  private audioTime: number; // ms, timestamp of the last audio update, -1 before the first
   private readonly mapForward: THREE.Vector3;
   private mapRegions: MapRegions | null;
   private minimapMode: MinimapMode;
@@ -271,17 +293,41 @@ export default class Game {
     this.input = new Input(KEY_BINDINGS);
     this.pointer = new Pointer(canvas);
     this.pause = new Pause();
+    this.mixer = new Mixer(this.save.get('settings').audio);
+    this.music = new Music(this.mixer.context, this.mixer.musicInput);
+    this.musicDirector = new MusicDirector(this.music);
+    this.soundEngine = new SoundEngine(
+      this.mixer.context,
+      this.mixer.busInputs,
+    );
+    this.soundEngine.preload('core', true).catch(console.error);
+    this.hasPlayBegun = false;
+    this.audioTime = -1;
     this.assets = new Assets(this.renderer.instance);
     this.hadSave = this.save.get('player') !== null;
     this.mainLoader = new MainLoader(
       this.assets,
       LOADER_QUALITY,
       this.savedSeason(),
+      this.save.get('settings').audio.isMuted,
     );
     this.titleScreen = new TitleScreen();
     this.camera = new Camera(this.pointer);
     this.physics = new Physics();
     this.world = new World();
+    this.ambience = new AmbienceMixer(this.soundEngine, this.world);
+    this.playerSounds = new PlayerSounds({
+      sound: this.soundEngine,
+      world: this.world,
+      isInHall: () => this.shrineHall !== null,
+      boatSpeed: () => this.boat?.speed ?? 0,
+      isThreatened: () => this.isInyoThreatened(),
+    });
+    this.hallSounds = new HallSounds(this.soundEngine);
+    this.wallSounds = new WallSounds(this.soundEngine);
+    this.eventSounds = new EventSounds(this.soundEngine, () =>
+      this.player ? this.player.position : undefined,
+    );
     this.postFx = new PostFx(
       this.renderer.instance,
       this.world.scene,
@@ -392,7 +438,9 @@ export default class Game {
       {
         canEat: (food) => this.player?.canEat(food) ?? false,
         eat: (food) => {
-          this.player?.eat(food);
+          if (!this.player?.eat(food)) return;
+          this.soundEngine.play('eat');
+          this.soundEngine.play('ui_heal', { delay: 0.6 });
         },
       },
       () => this.inventoryWorld(),
@@ -505,6 +553,13 @@ export default class Game {
     this.markers.destroy();
     this.systemMenu.destroy();
     this.inventoryMenu.destroy();
+    this.music.destroy();
+    this.ambience.destroy();
+    this.playerSounds.destroy();
+    this.hallSounds.destroy();
+    this.wallSounds.destroy();
+    this.soundEngine.destroy();
+    this.mixer.destroy();
     this.foodModelsValue?.destroy();
     this.shrinePrompt.destroy();
     this.chests?.destroy();
@@ -566,6 +621,7 @@ export default class Game {
   };
 
   private readonly update = (timestamp: number): void => {
+    this.updateAudio(timestamp);
     this.quality.update(
       timestamp,
       this.player !== null &&
@@ -601,6 +657,7 @@ export default class Game {
     this.landingDust?.update(delta);
     const focus = this.player?.position ?? this.emptyFocus;
     this.camera.update(delta, focus, this.world.heightField, this.physics);
+    this.updateSound(delta);
     this.aim();
     this.viewWater(delta);
     if (this.shrineHall) {
@@ -676,7 +733,11 @@ export default class Game {
     if (this.input.wasPressed('hunt') && this.archery?.isActive) {
       if (this.kiro?.isMarking) this.lessons.signal('kiroSent');
       this.kiro?.sendHunt();
-      this.shio?.tryHunt();
+      if (this.shio?.tryHunt()) {
+        this.soundEngine.play('otter_chirp', {
+          position: this.player?.position,
+        });
+      }
     }
   }
 
@@ -692,6 +753,8 @@ export default class Game {
     const trial = this.shrineHall?.trial;
     if (!trial) return;
     this.hallIntro = name;
+    this.eventSounds.trial(trial.events);
+    if (trial instanceof PathTrial) this.eventSounds.tiles(trial.tileEvents);
     trial.events.on('toast', (toast) => {
       this.notices.showToast(toast);
     });
@@ -1158,6 +1221,58 @@ export default class Game {
     this.lessons.offer(reward.gear === 'bow' ? 'bow' : 'glide');
   };
 
+  private linkSounds(): void {
+    const { eventSounds, playerSounds, player, landingDust } = this;
+    if (player) {
+      playerSounds.attach(player);
+      player.events.on('jumped', () => {
+        playerSounds.onJump();
+      });
+      player.events.on('respawned', () => {
+        playerSounds.onRespawn();
+      });
+    }
+    landingDust?.events.on('landed', (strength) => {
+      playerSounds.onLand(strength);
+    });
+    if (this.archery) eventSounds.archery(this.archery.events);
+    eventSounds.animals({
+      rabbits: this.rabbits?.events ?? null,
+      pronghorns: this.pronghorns?.events ?? null,
+      critters: this.beachCritters?.events ?? null,
+      koi: this.koi?.events ?? null,
+      bees: this.bees?.events ?? null,
+      wolves: this.wolves?.events ?? null,
+    });
+    eventSounds.pets({
+      kiro: this.kiro?.events ?? null,
+      reva: this.reva?.events ?? null,
+      mavi: this.mavi?.events ?? null,
+      loadout: this.loadout?.events ?? null,
+    });
+    eventSounds.items({
+      forage: this.forage?.events ?? null,
+      chests: this.chests?.events ?? null,
+      keys: this.shrineKeys?.events ?? null,
+      bones: this.world.bones?.events ?? null,
+      boat: this.boat?.events ?? null,
+    });
+    eventSounds.world({
+      bloodMoon: this.world.bloodMoon.events,
+      aurora: this.world.aurora.events,
+      achievements: this.achievements.events,
+      travel: this.travel.events,
+    });
+    if (this.world.weather)
+      eventSounds.weather(this.world.weather.lightning.events);
+    if (this.bats) eventSounds.bats(this.bats.events);
+    if (this.springPads) eventSounds.springPads(this.springPads.events);
+    eventSounds.shrines({
+      shrines: this.world.shrines?.events ?? null,
+      regionUnlock: this.regionUnlock?.events ?? null,
+    });
+  }
+
   private linkLessons(player: Player, archery: Archery, kiro: Kiro): void {
     player.events.on('jumped', () => {
       this.lessons.signal('jumped');
@@ -1392,6 +1507,7 @@ export default class Game {
 
   private setPause(): void {
     this.pause.setPauseOnBlur(this.save.get('settings').pauseOnBlur);
+    this.pause.events.on('changed', this.onPauseChanged);
     this.pause.events.on('paused', () => {
       this.time.pause();
     });
@@ -1408,6 +1524,12 @@ export default class Game {
 
   private setTitle(): void {
     this.mainLoader?.events.on('begin', this.onBegin);
+    this.mainLoader?.events.on('sound', (isMuted) => {
+      this.setAudio({ ...this.save.get('settings').audio, isMuted });
+    });
+    this.titleScreen.events.on('continue', () => {
+      this.hasPlayBegun = true;
+    });
     this.titleScreen.events.on('newGame', () => {
       this.save.set('settings', { qualityPicked: false });
       this.save.reset();
@@ -1420,6 +1542,11 @@ export default class Game {
       if (target === 'system') this.openSystemMenu();
       else if (target === 'map') this.openMap();
       else this.openInventory();
+    });
+    this.eventSounds.menus({
+      inventory: this.inventoryMenu.events,
+      map: this.mainMap.events,
+      reward: this.notices.itemGet.events,
     });
     this.inventoryMenu.events.on('opened', () => {
       this.pause.add('menu');
@@ -1472,7 +1599,7 @@ export default class Game {
       window.location.reload();
     });
     this.systemMenu.events.on('audio', (audio) => {
-      this.save.set('settings', { audio });
+      this.setAudio(audio);
     });
     this.systemMenu.events.on('minimap', (minimap) => {
       this.minimapMode = minimap;
@@ -1519,12 +1646,84 @@ export default class Game {
     };
   }
 
+  private setAudio(audio: AudioSave): void {
+    this.save.set('settings', { audio });
+    this.mixer.audio = audio;
+    this.systemMenu.audioSettings = audio;
+  }
+
+  private updateAudio(timestamp: number): void {
+    const delta =
+      this.audioTime < 0
+        ? 0
+        : Math.min((timestamp - this.audioTime) / 1000, Game.AUDIO_STEP_MAX);
+    this.audioTime = timestamp;
+    const { mixer } = this;
+    mixer.update(delta);
+    if (mixer.isAway) return;
+    this.musicDirector.update(delta, {
+      stage: this.musicStage(),
+      shrine: this.shrineHall?.region ?? null,
+      isThreatened: this.isInyoThreatened(),
+      isBowOut: this.player?.isBowOut ?? false,
+      hour: this.world.dayNight.hour,
+    });
+  }
+
+  private isInyoThreatened(): boolean {
+    if (this.player?.isDowned ?? false) return false;
+    return (
+      (this.wolves?.isHuntingInyo ?? false) || (this.bats?.isAttacking ?? false)
+    );
+  }
+
+  private updateSound(delta: number): void {
+    this.playerSounds.update(delta);
+    this.hallSounds.update(this.shrineHall?.region ?? null);
+    if (this.player) {
+      this.wallSounds.update(
+        this.shrineHall ? null : (this.world.borders?.wallNearest ?? null),
+        this.player.position,
+      );
+    }
+    this.soundEngine.update(this.camera.instance, delta);
+    const { player, regionUnlock } = this;
+    const { navGrid } = this.world;
+    const position = player?.position ?? this.emptyFocus;
+    this.ambience.update(delta, {
+      isActive:
+        player !== null && this.shrineHall === null && this.hasPlayBegun,
+      position,
+      isSealed:
+        navGrid !== null &&
+        (regionUnlock?.isSealed(navGrid.regionAt(position.x, position.z)) ??
+          false),
+      isThreatened: this.isInyoThreatened(),
+    });
+  }
+
+  private readonly onPauseChanged = (): void => {
+    const { pause, mixer } = this;
+    const isAway = pause.has('hidden') || pause.has('blur');
+    mixer.setAway(isAway, pause.has('hidden'));
+    mixer.isMenuOpen = pause.has('menu') || pause.has('map');
+    this.music.setAway(isAway);
+  };
+
+  private musicStage(): MusicStage {
+    if (this.mainLoader) return 'loading';
+    if (this.titleScreen.isOnCredits) return 'credits';
+    if (this.titleScreen.isOpen || !this.hasPlayBegun) return 'title';
+    return 'play';
+  }
+
   private savedSeason(): Season {
     const time = this.save.get('time');
     return time ? seasonOfDay(time.day) : 'spring';
   }
 
   private readonly onBegin = (): void => {
+    this.mixer.unlock();
     this.mainLoader?.close();
     this.mainLoader = null;
     this.debug?.removeLoader();
@@ -1651,6 +1850,7 @@ export default class Game {
           this.grantMilestone(milestone);
         this.linkLessons(this.player, this.archery, this.kiro);
         this.linkFieldNotices(this.kiro, this.reva);
+        this.linkSounds();
         if (isFreshGame)
           this.lessons.offer('firstSteps', LESSONS.firstStepsDelay);
         this.glints = new PickupGlints(this.archery.effects, [
@@ -2159,6 +2359,7 @@ export default class Game {
 
     const archery = new Archery({
       scene: this.world.scene,
+      sound: this.soundEngine,
       physics: this.physics,
       heightField,
       player,
@@ -2419,6 +2620,7 @@ export default class Game {
     const pawRadius = WOLVES.paws.radius;
     const kiroSave = this.save.get('kiro');
     const wolves = new WildWolves({
+      sound: this.soundEngine,
       scene: this.world.scene,
       heightField,
       navGrid,

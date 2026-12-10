@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { LANDING_DUST } from '../../../Config/landingDust';
 import { WATER } from '../../../Config/water';
-import type { DustPlayer, LandingDustSetup } from '../../../Types/dust';
+import type {
+  DustPlayer,
+  LandingDustEvents,
+  LandingDustSetup,
+} from '../../../Types/dust';
+import EventEmitter from '../../Core/EventEmitter';
 import DustCrowns from './DustCrowns';
 import DustPuffs from './DustPuffs';
 import DustRings from './DustRings';
@@ -33,8 +38,11 @@ export default class LandingDust {
 
   public enabled: boolean;
 
+  public readonly events: EventEmitter<LandingDustEvents>;
+
   public constructor(setup: LandingDustSetup) {
     this.player = setup.player;
+    this.events = new EventEmitter();
     this.isInHall = setup.isInHall;
     this.root = new THREE.Group();
     this.root.name = 'LandingDust';
@@ -73,6 +81,7 @@ export default class LandingDust {
     const player = this.player;
     const feet = this.feet.copy(player.position);
     if (feet.y < WATER.level + LANDING_DUST.waterMargin) return;
+    this.events.emit('landed', strength);
     this.lastBurst = this.elapsed;
     const config = LANDING_DUST;
     const color = this.dustColor;
@@ -234,6 +243,7 @@ export default class LandingDust {
   }
 
   public destroy(): void {
+    this.events.destroy();
     this.puffs.destroy();
     this.rings.destroy();
     this.crowns.destroy();

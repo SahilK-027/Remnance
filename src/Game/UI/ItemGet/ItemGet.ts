@@ -7,6 +7,7 @@ import type HudStack from '../Hud/HudStack';
 import template from './itemGet.html?raw';
 
 interface ItemGetEvents {
+  opened: undefined;
   closed: undefined;
 }
 
@@ -57,6 +58,7 @@ export default class ItemGet {
     this.time = 0;
     this.fadeTime = -1;
     this.stack.setVisible(this.element, true);
+    this.events.emit('opened');
   }
 
   public tryClose(): boolean {

@@ -6,6 +6,7 @@ import type Player from '../Game/Entities/Player/Player';
 import type ArrowVfx from '../Game/Systems/Archery/ArrowVfx';
 import type Huntables from '../Game/Systems/Archery/Huntables';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { SoundPlayer } from './audio';
 import type { HitEffect } from './blood';
 import type { RayHit } from './physics';
 
@@ -200,6 +201,16 @@ export interface ArcheryEvents {
   deflected: { readonly point: THREE.Vector3; readonly collider: number };
   bled: BloodHit;
   brushed: THREE.Vector3; // an arrow flew through a tree crown here
+  burst: ElementBurst;
+}
+
+export interface ElementBurst {
+  readonly point: THREE.Vector3;
+  readonly kind: GlowingArrowKind;
+}
+
+export interface ArrowVfxEvents {
+  burst: ElementBurst;
 }
 
 export interface BloodHit {
@@ -230,6 +241,7 @@ export interface TrunkRaycaster {
 
 export interface ArcherySetup {
   readonly scene: THREE.Scene;
+  readonly sound: SoundPlayer;
   readonly physics: Physics;
   readonly heightField: HeightField;
   readonly player: Player;
@@ -251,6 +263,7 @@ export interface ArrowPreviewKit {
 
 export interface ArrowsSetup {
   readonly scene: THREE.Scene;
+  readonly sound: SoundPlayer;
   readonly physics: Physics;
   readonly heightField: HeightField;
   readonly playerBody: InterpolatedBody;

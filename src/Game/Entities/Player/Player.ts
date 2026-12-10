@@ -213,6 +213,14 @@ export default class Player {
     return this.gliding;
   }
 
+  public get isFalling(): boolean {
+    return this.ground.isFalling;
+  }
+
+  public get isSlipping(): boolean {
+    return this.slide.isSlipping;
+  }
+
   public get isDowned(): boolean {
     return this.health.isDowned;
   }
@@ -786,6 +794,7 @@ export default class Player {
     if (this.hallSpawn) this.teleport(this.hallSpawn.feet, this.hallSpawn.yaw);
     else this.teleport(this.spawn);
     this.health.restore();
+    this.events.emit('respawned');
   };
 
   private setModel(): void {

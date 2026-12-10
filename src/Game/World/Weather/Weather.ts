@@ -108,6 +108,14 @@ export default class Weather {
     this.seasons.events.on('transitionComplete', this.onTransitionComplete);
   }
 
+  public get isRaining(): boolean {
+    return this.rain.falling;
+  }
+
+  public get isSnowing(): boolean {
+    return this.snowfall.falling;
+  }
+
   public get rainbowSave(): RainbowSave {
     return { year: this.rainbowYear, count: this.rainbow.count };
   }

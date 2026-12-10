@@ -23,19 +23,26 @@ export default class Pause {
     return this.pauseOnBlurEnabled;
   }
 
+  public has(reason: PauseReason): boolean {
+    return this.reasons.has(reason);
+  }
+
   public setPauseOnBlur(enabled: boolean): void {
     this.pauseOnBlurEnabled = enabled;
     if (!enabled) this.remove('blur');
   }
 
   public add(reason: PauseReason): void {
+    if (this.reasons.has(reason)) return;
     const wasPaused = this.isPaused;
     this.reasons.add(reason);
+    this.events.emit('changed');
     if (!wasPaused) this.events.emit('paused');
   }
 
   public remove(reason: PauseReason): void {
     if (!this.reasons.delete(reason)) return;
+    this.events.emit('changed');
     if (!this.isPaused) this.events.emit('resumed');
   }
 

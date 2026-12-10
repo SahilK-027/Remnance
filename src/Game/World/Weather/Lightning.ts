@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { WEATHER } from '../../../Config/weather';
 import fragmentShader from '../../../Shaders/Weather/Lightning/bolt.frag';
 import vertexShader from '../../../Shaders/Weather/Lightning/bolt.vert';
+import type { LightningEvents } from '../../../Types/weather';
+import EventEmitter from '../../Core/EventEmitter';
 import { rollRange } from '../../Utils/random';
 import type HeightField from '../Terrain/HeightField';
 
@@ -32,11 +34,13 @@ export default class Lightning {
   private readonly direction: THREE.Vector3;
 
   public readonly group: THREE.Group;
+  public readonly events: EventEmitter<LightningEvents>;
   public enabled: boolean;
   public untilNext: number; // s
 
   public constructor(heightField: HeightField) {
     this.heightField = heightField;
+    this.events = new EventEmitter();
     this.bolts = [];
     this.layerColors = WEATHER.lightning.layers.map(
       (layer) => new THREE.Color(layer.color),
@@ -71,6 +75,7 @@ export default class Lightning {
     const x = focus.x + Math.sin(angle) * distance;
     const z = focus.z + Math.cos(angle) * distance;
     const ground = this.heightField.getHeight(x, z);
+    this.events.emit('struck', distance);
     const height = rollRange(settings.height);
     const roughness = rollRange(settings.roughness);
     const top = new THREE.Vector3(

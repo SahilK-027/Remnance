@@ -78,6 +78,7 @@ export default class InventoryMenu {
       cooking,
       canEat: player.canEat,
       eat: player.eat,
+      events: this.events,
     });
     this.journey = new JourneyTab(this.parts);
     this.guide = new GuideTab(this.parts);

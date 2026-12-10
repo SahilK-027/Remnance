@@ -160,6 +160,50 @@ $brown: rgba(90, 69, 49, 1);
   color: rgba($brown, 0.6);
 }
 
+.main-loader-sound {
+  position: fixed;
+  right: 3.2vh;
+  bottom: 3vh;
+  display: flex;
+  align-items: center;
+  gap: 1vh;
+  padding: 0.9vh 1.6vh;
+  border: 0.2vh solid rgba($brown, 0.35);
+  border-radius: 99px;
+  background: rgba(248, 234, 203, 0.55);
+  color: $brown;
+  font: 500 clamp(10px, 1.4vh, 14px) $text;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.9s ease 0.3s,
+    border-color 0.2s,
+    background-color 0.2s;
+
+  svg {
+    width: 2.2vh;
+    height: 2.2vh;
+  }
+
+  .ready & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgba($brown, 0.7);
+    background: rgba(248, 234, 203, 0.85);
+  }
+
+  &.off {
+    color: rgba($brown, 0.6);
+  }
+}
+
 .main-loader-veil {
   position: fixed;
   inset: 0;

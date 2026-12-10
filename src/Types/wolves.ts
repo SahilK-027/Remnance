@@ -5,6 +5,7 @@ import type WolfRig from '../Game/Entities/Wolves/WolfRig';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange, TurnBendConfig } from './animals';
+import type { SoundPlayer } from './audio';
 import type { BloodPool, BloodPoolSpawner } from './blood';
 import type { NavPath, SteerAgent } from './navigation';
 import type { PlacementSet } from './placement';
@@ -476,6 +477,7 @@ export interface WolvesSetup {
   readonly target: WolfTarget;
   readonly prey: WolfPreySource;
   readonly bloodPools: BloodPoolSpawner;
+  readonly sound: SoundPlayer;
   readonly camera: THREE.Camera;
   readonly cooldowns: Readonly<Record<string, number>>;
   readonly waterLevel: number; // m

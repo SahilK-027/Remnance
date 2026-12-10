@@ -40,6 +40,9 @@ export default class LightWall {
   private filled: number; // vertices written
   private lastX: number;
   private lastZ: number;
+  private lastY: number;
+  private readonly nearestPoint: THREE.Vector3; // closest standing wall point to the focus
+  private nearestSquared: number; // m², Infinity with no wall in the window
   private activeHits: number;
   private dirty: boolean;
 
@@ -70,6 +73,9 @@ export default class LightWall {
     this.stamp = 0;
     this.filled = 0;
     this.lastX = 0;
+    this.lastY = 0;
+    this.nearestPoint = new THREE.Vector3();
+    this.nearestSquared = Infinity;
     this.lastZ = 0;
     this.activeHits = 0;
     this.dirty = true;
@@ -88,6 +94,10 @@ export default class LightWall {
     this.mesh = this.createMesh(this.material);
     this.mirror = this.createMesh(this.mirrorMaterial);
     this.mirror.layers.set(LAYERS.reflection);
+  }
+
+  public get nearest(): THREE.Vector3 | null {
+    return this.nearestSquared < Infinity ? this.nearestPoint : null;
   }
 
   public get drawnSegments(): number {
@@ -151,6 +161,7 @@ export default class LightWall {
     const { minMove } = REGIONS.wall;
     if (!this.dirty && dx * dx + dz * dz < minMove * minMove) return;
     this.lastX = focus.x;
+    this.lastY = focus.y;
     this.lastZ = focus.z;
     this.dirty = false;
     this.fillWindow(focus.x, focus.z);
@@ -176,6 +187,7 @@ export default class LightWall {
   private fillWindow(x: number, z: number): void {
     this.stamp++;
     this.filled = 0;
+    this.nearestSquared = Infinity;
     if (this.params.revealAll) {
       for (let i = 0; i < this.segmentPairs.length; i++) this.take(i);
     } else {
@@ -216,6 +228,7 @@ export default class LightWall {
     const z2 = this.segments[offset + 3] ?? 0;
     const u0 = this.segments[offset + 4] ?? 0;
     const u1 = this.segments[offset + 5] ?? 0;
+    this.measure(x1, z1, x2, z2);
     this.push(x1, bottom, z1, u0);
     this.push(x2, bottom, z2, u1);
     this.push(x2, top, z2, u1);
@@ -223,6 +236,26 @@ export default class LightWall {
     this.push(x2, top, z2, u1);
     this.push(x1, top, z1, u0);
   };
+
+  private measure(x1: number, z1: number, x2: number, z2: number): void {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const lengthSquared = dx * dx + dz * dz;
+    const along =
+      lengthSquared > 0
+        ? THREE.MathUtils.clamp(
+            ((this.lastX - x1) * dx + (this.lastZ - z1) * dz) / lengthSquared,
+            0,
+            1,
+          )
+        : 0;
+    const x = x1 + dx * along;
+    const z = z1 + dz * along;
+    const squared = (x - this.lastX) ** 2 + (z - this.lastZ) ** 2;
+    if (squared >= this.nearestSquared) return;
+    this.nearestSquared = squared;
+    this.nearestPoint.set(x, this.lastY, z);
+  }
 
   private push(x: number, y: number, z: number, u: number): void {
     const vertex = this.filled;

@@ -73,3 +73,7 @@ export interface SpringPad {
   time: number; // s since the launch, negative when idle
   cooldown: number; // s
 }
+
+export interface SpringPadsEvents {
+  launched: THREE.Vector3; // the pad's centre
+}

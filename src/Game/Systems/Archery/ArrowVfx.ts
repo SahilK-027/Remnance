@@ -13,7 +13,8 @@ import sparkleFragmentShader from '../../../Shaders/Archery/sparkle.frag';
 import sparkleVertexShader from '../../../Shaders/Archery/sparkle.vert';
 import zapFragmentShader from '../../../Shaders/Archery/zap.frag';
 import zapVertexShader from '../../../Shaders/Archery/zap.vert';
-import type { ArrowKind } from '../../../Types/archery';
+import type { ArrowKind, ArrowVfxEvents } from '../../../Types/archery';
+import EventEmitter from '../../Core/EventEmitter';
 import { randomConeDirection } from '../../Utils/random';
 import ChainBolts from './ChainBolts';
 import FireBlasts from './FireBlasts';
@@ -137,7 +138,10 @@ export default class ArrowVfx {
   private readonly cloudPoint: THREE.Vector3;
   private time: number; // s, drives the particle shader
 
+  public readonly events: EventEmitter<ArrowVfxEvents>;
+
   public constructor(scene: THREE.Scene, skullTexture: THREE.Texture) {
+    this.events = new EventEmitter();
     this.root = new THREE.Group();
     this.root.name = 'ArrowVfx';
     scene.add(this.root);
@@ -403,6 +407,7 @@ export default class ArrowVfx {
     kind: ArrowKind,
     scale: number,
   ): void {
+    if (kind !== 'basic') this.events.emit('burst', { point, kind });
     const config = ARCHERY.vfx;
     const up = ArrowVfx.UP;
     const size = Math.max(0.3, scale);
@@ -596,6 +601,7 @@ export default class ArrowVfx {
   }
 
   public destroy(): void {
+    this.events.destroy();
     this.particles.destroy();
     for (const spray of [this.embers, this.sparkles, this.zaps, this.skulls]) {
       spray.pool.destroy();
@@ -614,6 +620,7 @@ export default class ArrowVfx {
     direction: THREE.Vector3,
     kind: Exclude<ArrowKind, 'basic'>,
   ): void {
+    this.events.emit('burst', { point, kind });
     if (kind === 'fire') this.fireImpact(point, direction);
     else if (kind === 'lightning') this.lightningImpact(point, direction);
     else this.poisonImpact(point);

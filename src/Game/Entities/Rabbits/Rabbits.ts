@@ -74,10 +74,12 @@ export default class Rabbits
   public constructor(setup: RabbitsSetup) {
     this.heightField = setup.heightField;
     this.rayCentre = new THREE.Vector3();
+    this.events = new EventEmitter();
     this.behaviour = new RabbitBehaviour(
       setup.heightField,
       setup.navGrid,
       setup.regions,
+      this.events,
     );
     this.isWinter = setup.isWinter;
     this.snowLift = setup.snowLift;
@@ -104,7 +106,6 @@ export default class Rabbits
     this.fear = new PlayerFear();
     this.predator = { x: 0, z: 0, radius: 0 };
     this.dissolve = new CorpseDissolve();
-    this.events = new EventEmitter();
     this.frame = 0;
     this.createRabbits(setup, idle, hop);
     this.restoreCooldowns(setup.cooldowns);

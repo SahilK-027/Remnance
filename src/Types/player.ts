@@ -141,6 +141,7 @@ export interface PlayerAnimationEvents {
 
 export interface PlayerEvents {
   jumped: { moving: boolean };
+  respawned: undefined;
 }
 
 export interface PlayerHealthEvents {

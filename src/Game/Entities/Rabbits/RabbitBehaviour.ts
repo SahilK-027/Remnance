@@ -2,7 +2,12 @@ import type * as THREE from 'three';
 import { RABBIT_STATE, RABBITS } from '../../../Config/rabbits';
 import { TERRAIN } from '../../../Config/terrain';
 import { WATER } from '../../../Config/water';
-import type { Rabbit, RabbitsConfig } from '../../../Types/rabbits';
+import type {
+  Rabbit,
+  RabbitEvents,
+  RabbitsConfig,
+} from '../../../Types/rabbits';
+import type EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import { capTurn } from '../../Sim/Movement/turning';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
@@ -40,6 +45,7 @@ export default class RabbitBehaviour {
   private static readonly FLEE_TURN = 2; // turn rate multiplier while fleeing
   private static readonly CROSSFADE = 0.2; // s between clips
 
+  private readonly events: EventEmitter<RabbitEvents>;
   private readonly heightField: HeightField;
   private readonly navGrid: NavGrid;
   private readonly regions: Regions;
@@ -50,7 +56,9 @@ export default class RabbitBehaviour {
     heightField: HeightField,
     navGrid: NavGrid,
     regions: Regions,
+    events: EventEmitter<RabbitEvents>,
   ) {
+    this.events = events;
     this.heightField = heightField;
     this.navGrid = navGrid;
     this.regions = regions;
@@ -82,6 +90,13 @@ export default class RabbitBehaviour {
       rabbit.startle = rollRange(config.startle);
       rabbit.fleeTimer = 0;
       rabbit.cornered = 0;
+      if (group.alarm <= 0) {
+        this.events.emit('fled', {
+          x: rabbit.x,
+          y: this.heightField.getHeight(rabbit.x, rabbit.z),
+          z: rabbit.z,
+        });
+      }
       group.alarm = config.alarmTime;
       this.play(rabbit, rabbit.idle, 1);
     }

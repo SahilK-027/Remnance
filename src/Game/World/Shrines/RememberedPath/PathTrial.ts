@@ -6,6 +6,7 @@ import type { ToastRequest } from '../../../../Types/hud';
 import type {
   FloorMapping,
   PathCell,
+  TileGridEvents,
   TrialTileLook,
 } from '../../../../Types/rememberedPath';
 import type { TrialHudView } from '../../../../Types/shrineHud';
@@ -114,6 +115,9 @@ export default class PathTrial implements ShrineTrial {
     this.terminalMarker.setTarget(1);
     this.placeStart();
     this.listen();
+  }
+  public get tileEvents(): EventEmitter<TileGridEvents> {
+    return this.grid.events;
   }
 
   public get isSolved(): boolean {
