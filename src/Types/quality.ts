@@ -26,6 +26,7 @@ export interface QualityAutoConfig {
 
 export interface QualityEvents {
   changed: undefined;
+  lowered: QualityTier;
 }
 
 export interface QualityOption {

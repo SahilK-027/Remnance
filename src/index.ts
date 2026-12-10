@@ -1,4 +1,7 @@
 import Game from './Game/Game';
+import { consoleBanner } from './Game/Utils/gameConsole';
+
+consoleBanner();
 
 const canvas = document.getElementById(
   'game-canvas',

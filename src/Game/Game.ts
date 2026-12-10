@@ -25,6 +25,7 @@ import {
 import { MAVI, MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
+import { QUALITY_OPTIONS } from '../Config/quality';
 import { REGION_NAG, REGIONS } from '../Config/regions';
 import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
 import { SHRINE_KEYS } from '../Config/shrineKeys';
@@ -46,6 +47,7 @@ import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ObjectiveView } from '../Types/hud';
 import type { GuideFlag, InventoryWorld } from '../Types/inventory';
 import type { OutfitAsset, OutfitId } from '../Types/loadout';
+import type { QualityTier } from '../Types/quality';
 import type { Season } from '../Types/seasons';
 import type {
   ShrineArrow,
@@ -149,6 +151,7 @@ import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
 import { isDebugMode } from './Utils/debugMode';
+import { consoleNote, consoleSetup } from './Utils/gameConsole';
 import { firstGeometry } from './Utils/gltf';
 import { keyLabel } from './Utils/keyLabel';
 import { seasonOfDay } from './Utils/season';
@@ -1546,6 +1549,9 @@ export default class Game {
 
   private setQuality(): void {
     this.quality.events.on('changed', this.applyQuality);
+    this.quality.events.on('lowered', (tier) => {
+      consoleNote('quality', `Auto lowered to ${Game.qualityLabel(tier)}`);
+    });
   }
 
   private setTitle(): void {
@@ -1808,7 +1814,19 @@ export default class Game {
         this.assets.loadedShare(START_ASSETS) * LOADER.assetShare;
   };
 
+  private static qualityLabel(tier: QualityTier): string {
+    return (
+      QUALITY_OPTIONS.find((option) => option.tier === tier)?.label ?? tier
+    );
+  }
+
   private finishLoading(): void {
+    consoleSetup({
+      quality: Game.qualityLabel(this.quality.tier),
+      isAuto: this.quality.choice === 'auto',
+      gpu: this.quality.gpu,
+      pixelRatio: this.viewport.dpr,
+    });
     this.assets.events.off('progress', this.onStartProgress);
     this.minimap.show(true);
     if (this.mainLoader) this.mainLoader.progress = 1;

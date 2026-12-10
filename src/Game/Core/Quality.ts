@@ -178,6 +178,7 @@ export default class Quality {
     this.settling = true;
     this.calmWindows = 0;
     this.events.emit('changed');
+    this.events.emit('lowered', lower);
   }
 
   private pickTier(): QualityTier {

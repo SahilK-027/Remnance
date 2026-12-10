@@ -57,3 +57,7 @@ A fixed tier stops the watch and is saved as chosen.
 `Core` > `Quality`: tier and foliage choices, the tier and reach in use, pixel ratio, GPU name, guess, measured tier, whether Auto is watching and the last window's fps. Reset returns to `auto`, foliage `auto`, and forgets the measured tier.
 
 `Stats` shows the GPU time of each frame in ms, from a timer query (`Core/GpuTimer.ts`, `EXT_disjoint_timer_query_webgl2`). The timer only exists in debug mode. Results arrive a few frames late, so four queries stay in flight; a frame the GPU flags as disjoint is dropped. Where the extension is missing (Safari), Stats says so.
+
+## Browser console
+
+`Utils/gameConsole.ts` writes the only console output in normal play, never per frame. At boot, `consoleBanner` prints the gold REMNANCE block title, a short note and the links in `Config/console.ts`. When loading finishes, `consoleSetup` prints a YOUR SETUP card: quality tier and whether Auto picked it, the GPU name made readable by `gpuLabel`, render scale and screen size. When Auto steps a tier down, `Quality` emits `lowered` and `consoleNote` prints a tagged line.
