@@ -1,4 +1,10 @@
-export type PauseReason = 'hidden' | 'blur' | 'menu' | 'map' | 'debug';
+export type PauseReason =
+  | 'hidden'
+  | 'blur'
+  | 'menu'
+  | 'map'
+  | 'debug'
+  | 'ending';
 
 export interface PauseEvents {
   paused: undefined;

@@ -28,6 +28,7 @@ export const MAVI_FLIGHT: BirdFlightConfig = {
   aimPark: { distance: 6, height: 1, side: 0 },
   bob: { amplitude: 0.12, frequency: 4 },
   clearance: 0.8,
+  cameraClearance: 1.6,
   roam: {
     kind: 'waypoint',
     speed: 1.4,

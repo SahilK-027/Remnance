@@ -47,6 +47,7 @@ import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ObjectiveView } from '../Types/hud';
 import type { GuideFlag, InventoryWorld } from '../Types/inventory';
 import type { OutfitAsset, OutfitId } from '../Types/loadout';
+import type { BirdFlightConfig } from '../Types/pets';
 import type { QualityTier } from '../Types/quality';
 import type { Season } from '../Types/seasons';
 import type {
@@ -127,6 +128,7 @@ import Blackout from './UI/Blackout/Blackout';
 import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
 import Crosshair from './UI/Crosshair/Crosshair';
+import Ending from './UI/Ending/Ending';
 import GearMenu from './UI/GearMenu/GearMenu';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
@@ -162,6 +164,7 @@ import MazeTrial from './World/Shrines/Maze/MazeTrial';
 import PathTrial from './World/Shrines/RememberedPath/PathTrial';
 import ShrineHall from './World/Shrines/ShrineHall';
 import WindTrial from './World/Shrines/WindTrial/WindTrial';
+import type HeightField from './World/Terrain/HeightField';
 import World from './World/World';
 
 export default class Game {
@@ -184,6 +187,7 @@ export default class Game {
   private readonly assets: Assets;
   private mainLoader: MainLoader | null; // until the player presses to begin
   private isIntroPlaying: boolean;
+  private ending: Ending | null;
   private readonly titleScreen: TitleScreen;
   private readonly hadSave: boolean; // the save held a game when the page opened
   private readonly camera: Camera;
@@ -315,6 +319,7 @@ export default class Game {
     this.assets = new Assets(this.renderer.instance);
     this.hadSave = this.save.get('player') !== null;
     this.isIntroPlaying = false;
+    this.ending = null;
     this.mainLoader = new MainLoader(
       this.assets,
       LOADER_QUALITY,
@@ -1693,8 +1698,10 @@ export default class Game {
     const { mixer } = this;
     mixer.update(delta);
     if (mixer.isAway) return;
+    const stage = this.musicStage();
+    mixer.isWorldMuted = stage !== 'play';
     this.musicDirector.update(delta, {
-      stage: this.musicStage(),
+      stage,
       shrine: this.shrineHall?.region ?? null,
       isThreatened: this.isInyoThreatened(),
       isBowOut: this.player?.isBowOut ?? false,
@@ -1745,7 +1752,7 @@ export default class Game {
   private musicStage(): MusicStage {
     if (this.mainLoader) return 'loading';
     if (this.isIntroPlaying) return 'intro';
-    if (this.titleScreen.isOnCredits) return 'credits';
+    if (this.titleScreen.isOnCredits || this.ending) return 'credits';
     if (this.titleScreen.isOpen || !this.hasPlayBegun) return 'title';
     return 'play';
   }
@@ -1778,6 +1785,29 @@ export default class Game {
     });
     intro.play();
   }
+
+  private readonly playEnding = (): void => {
+    if (this.ending) return;
+    const summary = this.saveSummary();
+    const ending = new Ending({
+      shrines: `${String(summary.regionsOpen)} / ${String(summary.regionTotal)}`,
+      keys: summary.keys,
+      season: summary.season,
+      day: summary.day,
+    });
+    this.ending = ending;
+    this.archery?.putAway();
+    this.input.clear();
+    this.pause.add('ending');
+    this.save.set('settings', { endingSeen: true });
+    ending.events.on('chosen', (choice) => {
+      this.ending = null;
+      this.pause.remove('ending');
+      this.input.clear();
+      if (choice === 'title') this.showTitle();
+    });
+    ending.play();
+  };
 
   private pickQuality(): void {
     if (this.save.get('settings').qualityPicked) {
@@ -1967,6 +1997,7 @@ export default class Game {
           chests: this.chests,
           lessons: this.lessons,
           showCard: this.showRewardCard,
+          playEnding: this.playEnding,
           travel: this.travel,
         });
         this.openShrineFromUrl();
@@ -2049,6 +2080,13 @@ export default class Game {
       .leave(site.color, () => {
         this.closeShrineHall(travel.returnPoint, travel.returnYaw + Math.PI);
         return Promise.resolve();
+      })
+      .then(() => {
+        if (
+          this.regionUnlock?.isComplete &&
+          !this.save.get('settings').endingSeen
+        )
+          this.playEnding();
       })
       .catch(console.error);
   }
@@ -3192,7 +3230,7 @@ export default class Game {
       model: this.assets.get('maviModel'),
       torchModel: this.assets.get('torchModel'),
       player,
-      bounds: new FlightBounds(heightField, MAVI_FLIGHT.clearance),
+      bounds: this.flightBounds(heightField, MAVI_FLIGHT),
       forage,
       healthShare: () => player.hearts / PLAYER.health.max,
       carried: () => 0,
@@ -3200,6 +3238,19 @@ export default class Game {
       isIndoors: () => false,
       isMarked: () => this.markers.pins.some((pin) => pin.kind === 'food'),
     });
+  }
+
+  private flightBounds(
+    heightField: HeightField,
+    config: BirdFlightConfig,
+  ): FlightBounds {
+    const bounds = new FlightBounds(
+      heightField,
+      config.clearance,
+      config.cameraClearance,
+    );
+    bounds.camera = this.camera.instance.position;
+    return bounds;
   }
 
   private createReva(player: Player, bats: Bats): Reva {
@@ -3211,7 +3262,7 @@ export default class Game {
       model: this.assets.get('revaModel'),
       torchModel: this.assets.get('torchModel'),
       player,
-      bounds: new FlightBounds(heightField, REVA_FLIGHT.clearance),
+      bounds: this.flightBounds(heightField, REVA_FLIGHT),
       bats,
     });
   }
@@ -3321,6 +3372,7 @@ export default class Game {
         chests: this.chests,
         lessons: this.lessons,
         showCard: this.showRewardCard,
+        playEnding: this.playEnding,
         travel: this.travel,
       });
     }

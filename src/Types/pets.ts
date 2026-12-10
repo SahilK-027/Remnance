@@ -111,6 +111,7 @@ export interface BirdFlightConfig {
   }; // m behind the aim camera
   readonly bob: { readonly amplitude: number; readonly frequency: number }; // m, rad/s
   readonly clearance: number; // m over ground and water
+  readonly cameraClearance: number; // m the bird keeps from the camera, so it never fills the view
   readonly roam: BirdRoamConfig;
   readonly turn: BirdTurnConfig;
 }

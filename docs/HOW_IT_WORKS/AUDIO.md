@@ -12,6 +12,8 @@ music decks → menu duck → menu low-pass → music bus ─┐
 
 The System menu's sliders set the buses. A slider value becomes gain through a square (`MIXER.taper`), so the slider feels even across its travel. The music bus also carries `MIXER.musicLevel`, which leaves room for effects and ambience at full settings. Mute sets the master to 0. Every change is a short ramp, never a jump.
 
+Outside play (loading, title, intro, credits) `Mixer.isWorldMuted` fades the ambient and effects buses to 0 over `MIXER.worldFade`, so only music and the intro track are heard. `Game` sets it each audio step from the music stage.
+
 The context starts suspended. The begin press on the loading screen calls `unlock()` inside that click or key press, so the browser lets sound start. The same screen has a Sound On / Off button: it writes `settings.audio.isMuted`, the same value the System menu's mute shows.
 
 `Pause` emits `changed` whenever a reason comes or goes. When the tab hides, the context suspends at once. When the window loses focus (with Pause on blur on), the master fades out over a fraction of a second and the context then suspends. Coming back resumes and fades in. An open menu or map ducks the music to half and muffles it with a low-pass filter, so the score stays under the menu instead of stopping.

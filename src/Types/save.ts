@@ -25,6 +25,7 @@ export interface SettingsSave extends QualitySave {
   readonly lessons: boolean; // tutorial lessons shown
   readonly qualityPicked: boolean; // the first-launch quality screen was answered
   readonly introSeen: boolean; // the story intro played for this game
+  readonly endingSeen: boolean; // the credits played after the last shrine woke
   readonly audio: AudioSave;
   readonly minimap: MinimapMode;
 }

@@ -5,6 +5,7 @@ import type RegionUnlock from '../../../Systems/RegionUnlock/RegionUnlock';
 export function addRegionUnlockPanel(
   parent: FolderApi,
   regionUnlock: RegionUnlock,
+  playEnding: () => void,
 ): void {
   const folder = parent.addFolder({ title: 'Region unlock', expanded: false });
   const name = (region: number | null): string =>
@@ -37,4 +38,5 @@ export function addRegionUnlockPanel(
   folder.addButton({ title: 'Finish' }).on('click', () => {
     regionUnlock.finish();
   });
+  folder.addButton({ title: 'Play ending' }).on('click', playEnding);
 }

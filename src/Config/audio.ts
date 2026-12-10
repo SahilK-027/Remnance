@@ -17,6 +17,7 @@ export const MIXER = {
   menuLowpass: 900,
   openLowpass: 20000,
   menuRamp: 0.25,
+  worldFade: 0.4,
 } as const satisfies MixerConfig;
 
 export const MUSIC = {

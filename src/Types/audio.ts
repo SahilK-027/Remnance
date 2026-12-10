@@ -42,6 +42,7 @@ export interface MixerConfig {
   readonly menuLowpass: number; // Hz, music behind a menu sounds muffled
   readonly openLowpass: number; // Hz, the filter while nothing covers the game
   readonly menuRamp: number; // s time constant of the menu duck
+  readonly worldFade: number; // s time constant of the world mute on title, intro and credits
 }
 
 export interface MusicConfig {

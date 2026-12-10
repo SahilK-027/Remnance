@@ -14,6 +14,7 @@ export default class Mixer {
   private settings: AudioSave;
   private away: boolean;
   private menuOpen: boolean;
+  private worldMuted: boolean; // world ambience and effects silenced for title, intro and credits
   private unlocked: boolean; // the begin press let the context start
   private suspendIn: number; // s until the faded-out context suspends, -1 when not waiting
 
@@ -30,6 +31,7 @@ export default class Mixer {
     this.settings = settings;
     this.away = false;
     this.menuOpen = false;
+    this.worldMuted = false;
     this.unlocked = false;
     this.suspendIn = -1;
     this.setGraph();
@@ -71,6 +73,12 @@ export default class Mixer {
       now,
       MIXER.menuRamp,
     );
+  }
+
+  public set isWorldMuted(muted: boolean) {
+    if (muted === this.worldMuted) return;
+    this.worldMuted = muted;
+    this.applyLevels(MIXER.worldFade);
   }
 
   public unlock(): void {
@@ -129,8 +137,9 @@ export default class Mixer {
       this.away || this.settings.isMuted ? 0 : this.level('master'),
     );
     set(this.music, this.level('music') * MIXER.musicLevel);
-    set(this.ambient, this.level('ambient') * MIXER.ambientLevel);
-    set(this.effects, this.level('effects') * MIXER.effectsLevel);
+    const world = this.worldMuted ? 0 : 1;
+    set(this.ambient, world * this.level('ambient') * MIXER.ambientLevel);
+    set(this.effects, world * this.level('effects') * MIXER.effectsLevel);
   }
 
   private level(name: VolumeName): number {

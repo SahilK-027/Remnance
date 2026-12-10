@@ -9,6 +9,7 @@ export const SAVE_DEFAULTS = {
     lessons: true,
     qualityPicked: false,
     introSeen: false,
+    endingSeen: false,
     quality: 'auto',
     measuredQuality: null,
     foliage: 'auto',

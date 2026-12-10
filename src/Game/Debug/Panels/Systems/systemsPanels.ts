@@ -26,6 +26,7 @@ export function addSystemsPanels(
     lessons,
     showCard,
     travel,
+    playEnding,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
@@ -35,7 +36,7 @@ export function addSystemsPanels(
   addGliderPanel(folder, glider);
   addSpringPadsPanel(folder, springPads);
   addLoadoutPanel(folder, loadout);
-  addRegionUnlockPanel(folder, regionUnlock);
+  addRegionUnlockPanel(folder, regionUnlock, playEnding);
   addRegionBordersPanel(folder, borders);
   addShrineTrialPanel(folder, shrineHall);
   addDiscoveryPanel(folder, {

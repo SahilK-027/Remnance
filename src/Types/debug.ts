@@ -82,5 +82,6 @@ export interface PlayerDebugTargets {
   chests: Chests;
   lessons: Lessons;
   showCard: (id: RewardId) => void; // previews a reward card without the chest
+  playEnding: () => void; // plays the ending and credits
   travel: TravelTracker;
 }
