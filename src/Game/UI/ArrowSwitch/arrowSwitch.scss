@@ -1,0 +1,266 @@
+@use "../tokens" as *;
+
+$slot: 12;
+
+.arrow-switch {
+  position: fixed;
+  top: 24%;
+  right: 0;
+  left: 0;
+  z-index: 120;
+  font-family: $text;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(unit(-1.5));
+  transition:
+    opacity 0.18s,
+    transform 0.25s $ease;
+
+  &.open {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.arrow-switch-name {
+  height: unit(4);
+  color: $cream;
+  font: italic 600 unit(3.1) $text;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-shadow: $shadow;
+
+  &.locked {
+    color: $muted;
+  }
+}
+
+.arrow-switch-pips {
+  display: flex;
+  margin: unit(0.5) 0 unit(1.4);
+  justify-content: center;
+  gap: unit(0.55);
+
+  i {
+    width: unit(0.5);
+    height: unit(0.5);
+    border-radius: 50%;
+    background: rgba(239, 231, 214, 0.35);
+  }
+
+  i.on {
+    background: $gold;
+    box-shadow: 0 0 unit(0.6) rgba(244, 220, 160, 0.8);
+  }
+}
+
+.arrow-switch-rail {
+  position: relative;
+  height: unit($slot + 2);
+  margin: unit(-1) 0;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 22%,
+    #000 78%,
+    transparent 100%
+  );
+}
+
+.arrow-switch-track {
+  position: absolute;
+  top: unit(1);
+  left: 50%;
+  display: flex;
+  gap: unit(1.6);
+  transform: translateX(unit(var(--offset, -6)));
+  transition: transform 0.26s $ease;
+}
+
+.arrow-switch-slot {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: unit($slot);
+  height: unit($slot);
+  place-items: center;
+  border: unit(0.18) solid rgba(216, 189, 138, 0.32);
+  border-radius: unit(0.5);
+  background: rgba(20, 22, 28, 0.55);
+
+  .arrow-switch-icon {
+    grid-area: 1 / 1;
+    width: 78%;
+    height: 78%;
+    filter: drop-shadow(0 unit(0.3) unit(0.4) rgba(0, 0, 0, 0.6));
+  }
+
+  .arrow-switch-lock {
+    display: none;
+    grid-area: 1 / 1;
+    width: 34%;
+    height: 34%;
+    opacity: 0.9;
+  }
+
+  &.locked {
+    .arrow-switch-icon {
+      filter: grayscale(1);
+      opacity: 0.28;
+    }
+
+    .arrow-switch-lock {
+      display: block;
+    }
+
+    .arrow-switch-tag {
+      display: none;
+    }
+  }
+
+  &.equipped {
+    border-color: $gold;
+    background: linear-gradient(
+      160deg,
+      rgba(244, 220, 160, 0.95),
+      rgba(196, 160, 96, 0.95)
+    );
+
+    .arrow-switch-icon {
+      filter: drop-shadow(0 unit(0.2) unit(0.3) rgba(60, 40, 10, 0.55));
+    }
+  }
+}
+
+.arrow-switch-tag {
+  position: absolute;
+  right: unit(-0.4);
+  bottom: unit(-0.4);
+  min-width: unit(3.6);
+  padding: unit(0.25) unit(0.6);
+  border: 1px solid rgba(216, 189, 138, 0.4);
+  border-radius: unit(0.4);
+  background: #111;
+  color: $cream;
+  font: 800 unit(1.7) $text;
+  text-align: center;
+}
+
+.arrow-switch-cursor {
+  position: absolute;
+  top: unit(1);
+  left: 50%;
+  width: unit($slot);
+  height: unit($slot);
+  transform: translateX(-50%);
+
+  b {
+    position: absolute;
+    width: unit(2.2);
+    height: unit(2.2);
+    border: unit(0.35) solid $gold;
+    filter: drop-shadow(0 0 unit(0.5) rgba(244, 220, 160, 0.7));
+    animation: arrow-switch-bracket 1.4s ease-in-out infinite;
+  }
+
+  b:nth-child(1) {
+    top: unit(-0.6);
+    left: unit(-0.6);
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  b:nth-child(2) {
+    top: unit(-0.6);
+    right: unit(-0.6);
+    border-bottom: 0;
+    border-left: 0;
+  }
+
+  b:nth-child(3) {
+    bottom: unit(-0.6);
+    left: unit(-0.6);
+    border-top: 0;
+    border-right: 0;
+  }
+
+  b:nth-child(4) {
+    right: unit(-0.6);
+    bottom: unit(-0.6);
+    border-top: 0;
+    border-left: 0;
+  }
+}
+
+.arrow-switch-sub {
+  height: unit(2.2);
+  margin-top: unit(0.9);
+  color: $muted;
+  font: 500 unit(1.65) $text;
+  text-align: center;
+  text-shadow: $shadow;
+}
+
+.arrow-switch-hint {
+  display: flex;
+  margin-top: unit(1.4);
+  align-items: center;
+  justify-content: center;
+  gap: unit(0.9);
+  color: $muted;
+  font: 700 unit(1.6) $text;
+  text-shadow: $shadow;
+}
+
+.arrow-switch-gap {
+  width: unit(2);
+}
+
+.arrow-switch-key,
+.arrow-chip-key {
+  display: inline-grid;
+  min-width: unit(2.8);
+  height: unit(2.8);
+  padding: 0 unit(0.5);
+  place-items: center;
+  border: unit(0.18) solid $brass;
+  border-radius: 50%;
+  color: $gold;
+  font: 800 unit(1.5) $text;
+}
+
+.arrow-chip {
+  display: flex;
+  align-items: center;
+  gap: unit(0.8);
+  color: $cream;
+  font: 700 unit(1.6) $text;
+  text-shadow: $shadow;
+  pointer-events: none;
+
+  .arrow-chip-key {
+    font-size: unit(1.3);
+  }
+}
+
+.arrow-chip-icon {
+  display: grid;
+  width: unit(5.2);
+  height: unit(5.2);
+  place-items: center;
+  border: unit(0.15) solid rgba(216, 189, 138, 0.4);
+  border-radius: unit(0.4);
+  background: rgba(20, 22, 28, 0.55);
+
+  img {
+    width: 80%;
+    height: 80%;
+  }
+}
+
+@keyframes arrow-switch-bracket {
+  50% {
+    transform: scale(1.12);
+  }
+}

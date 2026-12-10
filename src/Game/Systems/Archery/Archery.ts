@@ -174,13 +174,6 @@ export default class Archery {
     this.events.emit('kindChanged', kind);
   }
 
-  public cycleKind(): ArrowKind {
-    const owned = ARCHERY.kinds.filter((kind) => this.unlockedKinds.has(kind));
-    const next = owned[(owned.indexOf(this.kind) + 1) % owned.length];
-    if (next) this.setKind(next);
-    return this.kind;
-  }
-
   public toggle(): void {
     if (this.isActive) this.exit();
     else this.enter();

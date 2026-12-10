@@ -80,7 +80,7 @@ Each arrow draws a camera-facing ribbon through its last 40 positions. A new pos
 
 ## 10. Arrow kinds
 
-Four kinds, switched in order basic, lightning, fire, poison (`Archery.cycleKind`, `setKind`). Only kinds in `Archery.unlockedKinds` are offered; every kind is in it until saves track shrine unlocks. An arrow keeps the kind it was loosed with, so switching never restyles one in the air.
+Four kinds in order basic, lightning, fire, poison, set with `Archery.setKind`. Only kinds in `Archery.unlockedKinds` are offered; every kind is in it until saves track shrine unlocks. An arrow keeps the kind it was loosed with, so switching never restyles one in the air.
 
 Each kind has its own trail shader in `Shaders/Archery/`:
 
@@ -90,6 +90,10 @@ Each kind has its own trail shader in `Shaders/Archery/`:
 - **poison**: slow blobby noise, a lazily wobbling acid core and bubbles that drift through and fade toward the tail.
 
 The three energy kinds blend additively and carry a glow sprite at 0.9 of the tip distance, shown only while the arrow flies. The glow images are baked radial gradients in `assets/textures/archery/arrow_glow_<kind>.webp`.
+
+### Switch rail
+
+`UI/ArrowSwitch` owns V through window capture listeners, so A, D, the arrow keys and the wheel go to the rail instead of Inyo or the camera while V is held. Pressing V opens the rail at once. Releasing V without moving equips the next unlocked kind; after moving with the wheel, A·D or ←→, it equips the kind under the cursor if unlocked. The rail lingers 0.5 s after release. It works whenever play has begun and nothing pauses the game, bow out or not. Locked kinds show a lock and the shrine that earns them. `ArrowChip` in the tools stack shows the equipped kind while the bow is out.
 
 ## 11. Flight and impact effects
 

@@ -119,6 +119,8 @@ import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import Trail from './Systems/Trail/Trail';
 import TravelTracker from './Systems/Travel/TravelTracker';
+import ArrowChip from './UI/ArrowSwitch/ArrowChip';
+import ArrowSwitch from './UI/ArrowSwitch/ArrowSwitch';
 import Blackout from './UI/Blackout/Blackout';
 import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
@@ -245,6 +247,8 @@ export default class Game {
   private readonly glideSlot: ToolSlot;
   private readonly torchSlot: ToolSlot;
   private readonly bowSlot: ToolSlot;
+  private readonly arrowChip: ArrowChip;
+  private readonly arrowSwitch: ArrowSwitch;
   private readonly shrineHud: ShrineHud;
   private readonly gearMenu: GearMenu;
   private readonly regionNag: RegionNag;
@@ -419,6 +423,15 @@ export default class Game {
         this.toggleBow();
       },
     );
+    this.arrowChip = new ArrowChip(this.hud.stack('tools'));
+    this.arrowSwitch = new ArrowSwitch({
+      equipped: ARCHERY.defaultKind,
+      unlocked: new Set(),
+    });
+    this.arrowSwitch.events.on('picked', (kind) => {
+      this.archery?.setKind(kind);
+      this.lessons.signal('arrowSwitched');
+    });
     this.staminaWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     });
@@ -577,6 +590,7 @@ export default class Game {
     this.torchSlot.destroy();
     this.glideSlot.destroy();
     this.bowSlot.destroy();
+    this.arrowSwitch.destroy();
     this.shrineHud.destroy();
     this.hud.destroy();
     this.travel.destroy();
@@ -1105,6 +1119,7 @@ export default class Game {
       this.canToggleBow && !(this.shrineTravel?.isBusy ?? false),
       this.archery?.isActive ?? false,
     );
+    this.updateArrowSwitch();
     const canTorch = !isAway && (this.torches?.canToggle ?? false);
     this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
     if (player)
@@ -1379,12 +1394,20 @@ export default class Game {
     const archery = this.archery;
     if (!archery) return;
     if (this.input.wasPressed('archery')) this.toggleBow();
-    if (this.input.wasPressed('switchArrow') && archery.isActive) {
-      const before = archery.kind;
-      if (archery.cycleKind() !== before) this.lessons.signal('arrowSwitched');
-    }
     archery.setAimHeld(this.input.isHeld('aim'));
     if (this.pointer.wasClicked('left')) archery.release();
+  }
+
+  private updateArrowSwitch(): void {
+    const archery = this.archery;
+    this.arrowSwitch.isAvailable =
+      archery !== null && this.hasPlayBegun && !this.pause.isPaused;
+    if (!archery) return;
+    this.arrowSwitch.update({
+      equipped: archery.kind,
+      unlocked: archery.unlockedKinds,
+    });
+    this.arrowChip.update(archery.kind, archery.isActive);
   }
 
   private updateArchery(delta: number): void {
