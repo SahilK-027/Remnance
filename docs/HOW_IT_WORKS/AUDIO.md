@@ -74,17 +74,16 @@ Placed sounds go through an equal-power panner with inverse roll-off and a low-p
 
 `Audio/AmbienceMixer.ts` scores each ambience loop from 0 to 1 four times a second from where Inyo stands and what the sky does, and eases each loop toward its score over a few seconds. A loop streams in when its score passes 0.02 and is dropped after 4 quiet seconds, so only the few loops that matter are decoded.
 
-| Loop                                | Score                                                                                 |
-| ----------------------------------- | ------------------------------------------------------------------------------------- |
-| forest_day, meadow, forest_night    | the land bed: open ground (no canopy) leans to meadow by day, night uses forest_night |
-| winter                              | the land bed in winter                                                                |
-| deep_woods                          | the deep-forest mask                                                                  |
-| mountain_wind                       | height above the land                                                                 |
-| lake_shore                          | share of a 14 m ring around Inyo under water                                          |
-| ocean                               | distance toward the island edge                                                       |
-| eerie_mist                          | standing in a region still under the curse, or the blood moon                         |
-| rain_light, rain_heavy, rain_leaves | rain; a lightning strike turns it heavy for 45 s; leaves under canopy                 |
-| wind_soft, wind_gusts, blizzard     | calm wind, the live gust, falling snow                                                |
+| Loop                                | Score                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| meadow, forest_night                | the land bed: meadow on open ground by day, forest_night everywhere at night; forest by day has only birdsong |
+| winter                              | the land bed in winter                                                                                        |
+| mountain_wind                       | height above the land                                                                                         |
+| lake_shore                          | share of a 14 m ring around Inyo under water                                                                  |
+| ocean                               | distance toward the island edge                                                                               |
+| eerie_mist                          | standing in a region still under the curse, or the blood moon                                                 |
+| rain_light, rain_heavy, rain_leaves | rain; a lightning strike turns it heavy for 45 s; leaves under canopy                                         |
+| wind_gusts, blizzard                | the live gust, falling snow                                                                                   |
 
 Songbirds call from 8 to 25 m away every 10 to 25 s in day forest and meadow, never in rain, snow or winter. Ambience drops to 60 % while something hunts Inyo, and is silent inside shrine halls and before play begins.
 

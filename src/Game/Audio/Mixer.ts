@@ -40,6 +40,10 @@ export default class Mixer {
     return this.menuDuck;
   }
 
+  public get masterInput(): AudioNode {
+    return this.master;
+  }
+
   public get busInputs(): Readonly<Record<SoundBus, AudioNode>> {
     return { effects: this.effects, ambient: this.ambient };
   }
@@ -125,8 +129,8 @@ export default class Mixer {
       this.away || this.settings.isMuted ? 0 : this.level('master'),
     );
     set(this.music, this.level('music') * MIXER.musicLevel);
-    set(this.ambient, this.level('ambient'));
-    set(this.effects, this.level('effects'));
+    set(this.ambient, this.level('ambient') * MIXER.ambientLevel);
+    set(this.effects, this.level('effects') * MIXER.effectsLevel);
   }
 
   private level(name: VolumeName): number {

@@ -126,6 +126,7 @@ import Crosshair from './UI/Crosshair/Crosshair';
 import GearMenu from './UI/GearMenu/GearMenu';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
+import Intro from './UI/Intro/Intro';
 import FoodModels from './UI/Inventory/FoodModels';
 import InventoryMenu from './UI/Inventory/InventoryMenu';
 import KiroRest from './UI/KiroRest/KiroRest';
@@ -177,6 +178,7 @@ export default class Game {
   private readonly pause: Pause;
   private readonly assets: Assets;
   private mainLoader: MainLoader | null; // until the player presses to begin
+  private isIntroPlaying: boolean;
   private readonly titleScreen: TitleScreen;
   private readonly hadSave: boolean; // the save held a game when the page opened
   private readonly camera: Camera;
@@ -305,6 +307,7 @@ export default class Game {
     this.audioTime = -1;
     this.assets = new Assets(this.renderer.instance);
     this.hadSave = this.save.get('player') !== null;
+    this.isIntroPlaying = false;
     this.mainLoader = new MainLoader(
       this.assets,
       LOADER_QUALITY,
@@ -1531,7 +1534,7 @@ export default class Game {
       this.hasPlayBegun = true;
     });
     this.titleScreen.events.on('newGame', () => {
-      this.save.set('settings', { qualityPicked: false });
+      this.save.set('settings', { qualityPicked: false, introSeen: false });
       this.save.reset();
       window.location.reload();
     });
@@ -1712,6 +1715,7 @@ export default class Game {
 
   private musicStage(): MusicStage {
     if (this.mainLoader) return 'loading';
+    if (this.isIntroPlaying) return 'intro';
     if (this.titleScreen.isOnCredits) return 'credits';
     if (this.titleScreen.isOpen || !this.hasPlayBegun) return 'title';
     return 'play';
@@ -1727,6 +1731,26 @@ export default class Game {
     this.mainLoader?.close();
     this.mainLoader = null;
     this.debug?.removeLoader();
+    if (!this.save.get('settings').introSeen) {
+      this.playIntro();
+      return;
+    }
+    this.pickQuality();
+  };
+
+  private playIntro(): void {
+    const intro = new Intro(this.mixer.context, this.mixer.masterInput);
+    this.isIntroPlaying = true;
+    intro.events.on('finished', () => {
+      this.isIntroPlaying = false;
+      this.save.set('settings', { introSeen: true });
+      this.input.clear();
+      this.pickQuality();
+    });
+    intro.play();
+  }
+
+  private pickQuality(): void {
     if (this.save.get('settings').qualityPicked) {
       this.showTitle();
       return;
@@ -1737,7 +1761,7 @@ export default class Game {
       this.save.set('settings', { qualityPicked: true });
       this.showTitle();
     });
-  };
+  }
 
   private showTitle(): void {
     this.titleScreen.show({ hasSave: this.hadSave, note: this.saveNote() });

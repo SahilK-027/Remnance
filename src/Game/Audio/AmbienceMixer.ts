@@ -23,9 +23,7 @@ interface AmbienceChannel {
 
 export default class AmbienceMixer {
   private static readonly LOOPS: readonly AmbienceLoop[] = [
-    'forest_day',
     'forest_night',
-    'deep_woods',
     'meadow',
     'lake_shore',
     'ocean',
@@ -35,7 +33,6 @@ export default class AmbienceMixer {
     'rain_light',
     'rain_heavy',
     'rain_leaves',
-    'wind_soft',
     'wind_gusts',
     'blizzard',
   ];
@@ -172,11 +169,10 @@ export default class AmbienceMixer {
       THREE.MathUtils.clamp(1 - deep - altitude, 0, 1) * (1 - 0.6 * ocean);
     const meadow = smoothstep(open, 0.35, 0.75) * (1 - night);
     const bed = land * (1 - winter);
-    targets.set('forest_day', bed * (1 - night) * (1 - meadow));
+    const dayForest = bed * (1 - night) * (1 - meadow);
     targets.set('meadow', bed * meadow);
     targets.set('forest_night', bed * night);
     targets.set('winter', land * winter);
-    targets.set('deep_woods', deep * (1 - altitude));
     targets.set('mountain_wind', altitude);
     targets.set('lake_shore', smoothstep(water, 0.05, 0.5) * (1 - ocean));
     targets.set('ocean', ocean);
@@ -200,15 +196,12 @@ export default class AmbienceMixer {
     targets.set('blizzard', isSnowing ? 0.4 + 0.6 * altitude : 0);
     const gust = Math.min(1, world.wind.gust);
     targets.set(
-      'wind_soft',
-      (1 - altitude) * (0.6 + 0.4 * night) * (isSnowing ? 0.3 : 1),
+      'wind_gusts',
+      gust * (0.4 + 0.6 * altitude) * (1 - AMBIENCE.canopyHush * deep),
     );
-    targets.set('wind_gusts', gust * (0.4 + 0.6 * altitude));
 
     const isQuietSky = isRaining || isSnowing || winter === 1;
-    this.birds = isQuietSky
-      ? 0
-      : (targets.get('forest_day') ?? 0) + (targets.get('meadow') ?? 0);
+    this.birds = isQuietSky ? 0 : dayForest + (targets.get('meadow') ?? 0);
     this.inyoAt = state.position;
     this.nightWeight = isRaining ? 0 : night;
   }

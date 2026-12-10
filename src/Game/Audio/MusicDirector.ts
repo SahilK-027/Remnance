@@ -47,6 +47,7 @@ export default class MusicDirector {
   private pick(state: MusicState): MusicScene | null {
     switch (state.stage) {
       case 'loading':
+      case 'intro':
         return null;
       case 'title':
         return 'title';

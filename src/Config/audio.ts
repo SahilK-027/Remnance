@@ -7,7 +7,9 @@ import type {
 } from '../Types/audio';
 
 export const MIXER = {
-  musicLevel: 0.4,
+  musicLevel: 0.3,
+  effectsLevel: 0.4,
+  ambientLevel: 0.35,
   taper: 2,
   ramp: 0.08,
   awayFade: 0.15,
@@ -37,11 +39,11 @@ export const MUSIC = {
     credits: 1,
     world: 0.85,
     shrine: 0.8,
-    hunting: 0.7,
+    hunting: 0.55,
     danger: 0.8,
   },
   fades: { first: 0.15, scene: 3, worldIn: 6, danger: 2, calm: 5 },
-  firstWorldDelay: 20,
+  firstWorldDelay: 4,
   returnDelay: 30,
   worldGap: { min: 60, range: 90 },
   shrineGap: { min: 30, range: 30 },
@@ -68,6 +70,7 @@ export const AMBIENCE: AmbienceConfig = {
   birdRing: [8, 25],
   birdLift: 4,
   birdMin: 0.3,
+  canopyHush: 1,
   howlGap: { min: 90, range: 120 },
   howlRing: [150, 300],
   howlMin: 0.6,

@@ -6,7 +6,7 @@ export type MusicScene =
   | 'hunting'
   | 'danger';
 
-export type MusicStage = 'loading' | 'title' | 'credits' | 'play';
+export type MusicStage = 'loading' | 'intro' | 'title' | 'credits' | 'play';
 
 export interface GapRange {
   readonly min: number; // s
@@ -33,6 +33,8 @@ export interface MusicFades {
 
 export interface MixerConfig {
   readonly musicLevel: number; // music bus gain at full settings, leaves room for effects
+  readonly ambientLevel: number; // ambience bus gain at full settings, beds stay under everything
+  readonly effectsLevel: number; // effects bus gain at full settings, keeps one-shots near the music
   readonly taper: number; // slider to gain exponent, 2 makes the slider feel even
   readonly ramp: number; // s time constant of a settings change
   readonly awayFade: number; // s time constant while the tab or window loses focus
@@ -143,9 +145,7 @@ export type SoundName =
   | 'fruit_drop'
   | 'quiver'
   | 'shimmer'
-  | 'deep_woods'
   | 'eerie_mist'
-  | 'forest_day'
   | 'forest_night'
   | 'lake_shore'
   | 'meadow'
@@ -159,7 +159,6 @@ export type SoundName =
   | 'thunder_close'
   | 'thunder_far'
   | 'wind_gusts'
-  | 'wind_soft'
   | 'bat_screech'
   | 'bats'
   | 'crab_scuttle'
@@ -294,6 +293,7 @@ export interface AmbienceConfig {
   readonly birdGap: GapRange; // s between songbird calls
   readonly birdRing: readonly [number, number]; // m from Inyo a bird calls from
   readonly birdLift: number; // m above Inyo
+  readonly canopyHush: number; // share of wind the deep forest canopy blocks
   readonly birdMin: number; // bird weight below which no bird calls
   readonly howlGap: GapRange; // s between far pack howls at night
   readonly howlRing: readonly [number, number]; // m from Inyo a far pack howls from
@@ -308,9 +308,7 @@ export interface AmbienceState {
 }
 
 export type AmbienceLoop =
-  | 'forest_day'
   | 'forest_night'
-  | 'deep_woods'
   | 'meadow'
   | 'lake_shore'
   | 'ocean'
@@ -320,7 +318,6 @@ export type AmbienceLoop =
   | 'rain_light'
   | 'rain_heavy'
   | 'rain_leaves'
-  | 'wind_soft'
   | 'wind_gusts'
   | 'blizzard';
 
