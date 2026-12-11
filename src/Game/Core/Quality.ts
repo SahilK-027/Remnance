@@ -104,6 +104,7 @@ export default class Quality {
     else this.watching = false;
     this.tierValue = this.pickTier();
     this.events.emit('changed');
+    this.events.emit('chosen', choice);
   }
 
   public get foliageChoice(): FoliageChoice {
@@ -156,7 +157,9 @@ export default class Quality {
       return;
     }
     this.calmWindows++;
-    if (this.calmWindows >= QUALITY_AUTO.calmWindows) this.watching = false;
+    if (this.calmWindows < QUALITY_AUTO.calmWindows) return;
+    this.watching = false;
+    this.events.emit('settled', this.tierValue);
   }
 
   private startWatch(): void {

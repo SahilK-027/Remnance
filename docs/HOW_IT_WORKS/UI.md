@@ -1,0 +1,3 @@
+## Mobile gate
+
+`index.ts` checks the device before anything loads. A phone-sized screen (short side under `MOBILE_GATE.minScreenSide`, 600 px) or a touch-only device (no fine pointer) gets `UI/MobileGate`: the loader's paper, watercolour plate, swaying foliage and falling leaves, the REMNANCE title and "The woods wait on a computer". The game module is never imported, so no assets download and nothing reaches the GPU. On a bigger screen, a mouse or trackpad anywhere lets the device in. The check reads the physical screen, not the window, so a small desktop window still plays. There is no way past the gate.

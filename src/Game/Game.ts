@@ -42,6 +42,7 @@ import { WATER } from '../Config/water';
 import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
 import type { EarnedOutfit } from '../Types/achievements';
+import type { AnalyticsProps } from '../Types/analytics';
 import type { AssetId } from '../Types/assets';
 import type { MusicStage } from '../Types/audio';
 import type { ChestSpot, RewardId } from '../Types/chests';
@@ -63,6 +64,9 @@ import type { AudioSave, MinimapMode, SaveSummary } from '../Types/systemMenu';
 import type { TabActivity, TabState } from '../Types/tabTitle';
 import type { TitleNote } from '../Types/titleScreen';
 import type { TravelMilestone } from '../Types/travel';
+import type Analytics from './Analytics/Analytics';
+import { loadStats } from './Analytics/loadStats';
+import PerfSampler from './Analytics/PerfSampler';
 import AmbienceMixer from './Audio/AmbienceMixer';
 import EventSounds from './Audio/EventSounds';
 import HallSounds from './Audio/HallSounds';
@@ -157,8 +161,9 @@ import TabTitle from './UI/TabTitle/TabTitle';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
 import { isDebugMode } from './Utils/debugMode';
-import { consoleNote, consoleSetup } from './Utils/gameConsole';
+import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
 import { firstGeometry } from './Utils/gltf';
+import { gpuTier } from './Utils/gpuTier';
 import { keyLabel } from './Utils/keyLabel';
 import { seasonOfDay } from './Utils/season';
 import Chests from './World/Chests/Chests';
@@ -193,6 +198,8 @@ export default class Game {
   private isIntroPlaying: boolean;
   private ending: Ending | null;
   private readonly tabTitle: TabTitle;
+  private readonly analytics: Analytics;
+  private readonly perfSampler: PerfSampler;
   private readonly hazardSound: THREE.Vector3; // nearest lava or poison point the hall bed plays from
   private readonly titleScreen: TitleScreen;
   private readonly hadSave: boolean; // the save held a game when the page opened
@@ -300,7 +307,9 @@ export default class Game {
   private gameDestroyed: boolean;
   private sinceSave: number; // s
 
-  public constructor(canvas: HTMLCanvasElement) {
+  public constructor(canvas: HTMLCanvasElement, analytics: Analytics) {
+    this.analytics = analytics;
+    this.perfSampler = new PerfSampler(analytics);
     this.time = new Time();
     this.save = new Save();
     this.renderer = new Renderer(canvas);
@@ -670,6 +679,11 @@ export default class Game {
       return;
     }
     if (!this.time.update(timestamp) || this.isWarming) return;
+    this.perfSampler.frame(
+      timestamp,
+      this.musicStage() === 'play' && !this.pause.isPaused && !document.hidden,
+      this.perfDetails,
+    );
     const delta = this.time.delta;
     if (!this.shrineTravel?.isBusy) this.handleActions();
     this.updateDiscovery(delta);
@@ -1565,6 +1579,19 @@ export default class Game {
 
   private setQuality(): void {
     this.quality.events.on('changed', this.applyQuality);
+    this.quality.events.on('chosen', (choice) => {
+      this.analytics.track('quality_set', {
+        choice,
+        recommended: this.quality.guess,
+      });
+    });
+    this.quality.events.on('settled', (tier) => {
+      this.analytics.track(
+        'auto_quality',
+        { settled: tier, guess: this.quality.guess },
+        'auto_quality',
+      );
+    });
     this.quality.events.on('lowered', (tier) => {
       consoleNote('quality', `Auto lowered to ${Game.qualityLabel(tier)}`);
     });
@@ -1835,6 +1862,15 @@ export default class Game {
     };
   };
 
+  private readonly perfDetails = (): AnalyticsProps => ({
+    quality: this.quality.tier,
+    auto: this.quality.choice === 'auto',
+    render_scale: this.viewport.dpr,
+    gpu: gpuLabel(this.quality.gpu),
+    gpu_tier: gpuTier(this.quality.gpu),
+    in_shrine: this.shrineHall !== null,
+  });
+
   private endingStats(): EndingStats {
     const summary = this.saveSummary();
     return {
@@ -1911,6 +1947,22 @@ export default class Game {
       pixelRatio: this.viewport.dpr,
     });
     this.assets.events.off('progress', this.onStartProgress);
+    this.analytics.track(
+      'game_ready',
+      {
+        bootSec: performance.now() / 1000,
+        quality: this.quality.tier,
+        auto: this.quality.choice === 'auto',
+        recommended: this.quality.guess,
+        gpu: this.quality.gpu,
+        cores: navigator.hardwareConcurrency,
+        dpr: this.viewport.dpr,
+        screen: `${String(screen.width)}x${String(screen.height)}`,
+        returning: this.save.get('settings').introSeen,
+        ...loadStats(),
+      },
+      'game_ready',
+    );
     this.minimap.show(true);
     if (this.mainLoader) this.mainLoader.progress = 1;
   }

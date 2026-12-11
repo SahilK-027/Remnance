@@ -1,0 +1,199 @@
+@use "../tokens" as *;
+
+$paper: linear-gradient(#d9d9cc, #f8eacb 45%, #dfe0c4);
+$brown: rgb(90, 69, 49);
+$leaves: url("/assets/textures/loader/loader_leaves_albedo.webp");
+
+.mobile-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px
+    max(28px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: $paper;
+  font-family: $text;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-gate-plate {
+  position: absolute;
+  inset: 0;
+  background: url("/assets/textures/loader/loader_plate_albedo.webp")
+    center / cover;
+  opacity: 0.9;
+}
+
+.mobile-gate-foliage {
+  position: absolute;
+  bottom: 0;
+  height: 42vh;
+  max-height: 46vw;
+  pointer-events: none;
+  transform-origin: bottom center;
+  animation: mobile-gate-sway 7s ease-in-out infinite;
+
+  &.left {
+    left: -6vw;
+  }
+
+  &.right {
+    right: -6vw;
+    animation-delay: -3.5s;
+  }
+}
+
+.mobile-gate-leaf {
+  position: absolute;
+  top: -18vmin;
+  width: 15vmin;
+  aspect-ratio: 110 / 119;
+  background: $leaves no-repeat 0 0 / 385% 100%;
+  opacity: 0.9;
+  animation: mobile-gate-fall 12s linear infinite;
+
+  &:nth-of-type(2) {
+    left: 6%;
+  }
+
+  &:nth-of-type(3) {
+    left: 30%;
+    width: 12vmin;
+    background-position-x: 36%;
+    animation-delay: -3s;
+  }
+
+  &:nth-of-type(4) {
+    left: 62%;
+    width: 13vmin;
+    background-position-x: 63.7%;
+    animation-delay: -7s;
+  }
+
+  &:nth-of-type(5) {
+    left: 84%;
+    width: 10vmin;
+    background-position-x: 95.5%;
+    animation-delay: -10s;
+  }
+}
+
+.mobile-gate-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 440px);
+  text-align: center;
+}
+
+.mobile-gate-logo {
+  font: 400 clamp(44px, 14vw, 76px) / 1 $display;
+  letter-spacing: 0.02em;
+  color: #e48a43;
+  text-shadow:
+    0 2px 0 #b9612a,
+    0 6px 18px rgba(120, 70, 30, 0.25);
+}
+
+.mobile-gate-rule {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 86%;
+  margin-top: 10px;
+
+  i {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, $brown);
+
+    &:last-child {
+      background: linear-gradient(90deg, $brown, transparent);
+    }
+  }
+
+  b {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #4d3b2b;
+    transform: rotate(45deg);
+  }
+}
+
+.mobile-gate-subtitle {
+  margin-top: 10px;
+  padding-left: 0.42em;
+  font: 400 clamp(15px, 4.4vw, 22px) $display;
+  letter-spacing: 0.42em;
+  color: #46372a;
+}
+
+.mobile-gate-message {
+  margin-top: clamp(28px, 6vh, 48px);
+
+  h2 {
+    font: 600 clamp(19px, 5.2vw, 24px) / 1.25 $text;
+    letter-spacing: 0.01em;
+    color: #6a4f37;
+  }
+
+  p {
+    max-width: 300px;
+    margin: 10px auto 0;
+    font: 500 15px / 1.55 $text;
+    color: rgba($brown, 0.78);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .mobile-gate-logo {
+    font-size: clamp(40px, 9vh, 56px);
+  }
+
+  .mobile-gate-message {
+    margin-top: 16px;
+
+    p {
+      margin-top: 6px;
+    }
+  }
+
+  .mobile-gate-foliage {
+    height: 60vh;
+  }
+}
+
+@keyframes mobile-gate-sway {
+  50% {
+    rotate: 1.6deg;
+  }
+}
+
+@keyframes mobile-gate-fall {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+
+  50% {
+    translate: 6vw 55vh;
+    rotate: 160deg;
+  }
+
+  100% {
+    translate: -2vw 115vh;
+    rotate: 320deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-gate-foliage,
+  .mobile-gate-leaf {
+    animation: none;
+  }
+}
