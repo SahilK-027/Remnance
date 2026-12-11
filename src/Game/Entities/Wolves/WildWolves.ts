@@ -581,7 +581,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   }
 
   public createKiroRig(coat: WolfCoat): WolfRig {
-    return this.buildRig(this.coatTexture(coat), 1, true);
+    return this.buildRig(this.coatTexture(coat), 1);
   }
 
   public createKiroBody(rig: WolfRig, x: number, z: number, yaw: number): Wolf {
@@ -872,17 +872,13 @@ export default class WildWolves implements Huntable, WarmUpTarget {
 
   private ensureRig(wolf: Wolf): WolfRig {
     if (wolf.rig) return wolf.rig;
-    const rig = this.buildRig(this.pickCoat(), 1, false);
+    const rig = this.buildRig(this.pickCoat(), 1);
     wolf.rig = rig;
     return rig;
   }
 
-  private buildRig(
-    coat: THREE.Texture,
-    size: number,
-    isKiro: boolean,
-  ): WolfRig {
-    const rig = new WolfRig(this.template, coat, size, this.sound, isKiro);
+  private buildRig(coat: THREE.Texture, size: number): WolfRig {
+    const rig = new WolfRig(this.template, coat, size, this.sound);
     rig.pawSink = this.pawSink;
     rig.play('Idle', { fade: 0 });
     this.attachFog(rig.holder);

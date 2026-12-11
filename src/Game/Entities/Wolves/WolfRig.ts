@@ -100,7 +100,7 @@ export default class WolfRig {
     coat: THREE.Texture,
     sizeScale: number,
     sound: SoundPlayer,
-    isStandard = false,
+    isStandard = true,
   ) {
     this.template = template;
     this.sound = sound;

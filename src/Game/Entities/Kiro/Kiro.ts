@@ -193,6 +193,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     return this.mark.isVisible;
   }
 
+  public get isAwaitingOrder(): boolean {
+    return this.defence.isAwaitingOrder;
+  }
+
   public get isAsking(): boolean {
     return this.defence.isAsking;
   }
@@ -219,6 +223,14 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public get bodies(): readonly THREE.Object3D[] {
     return [this.rig.holder];
+  }
+
+  public canFeed(feet: THREE.Vector3): boolean {
+    return (
+      this.isTamed &&
+      this.wornTime > 0 &&
+      this.motion.distanceTo(feet.x, feet.z) <= KIRO.tameRadius
+    );
   }
 
   public tryInteract(feet: THREE.Vector3): boolean {

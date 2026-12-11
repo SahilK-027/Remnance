@@ -301,6 +301,11 @@ export default class Rabbits
     const rabbit = this.rabbits[index];
     if (!rabbit || rabbit.clock.state > RABBIT_STATE.flee) return;
     enterState(rabbit.clock, RABBIT_STATE.dying);
+    this.events.emit('hit', {
+      x: rabbit.x,
+      y: this.heightField.getHeight(rabbit.x, rabbit.z),
+      z: rabbit.z,
+    });
     rabbit.timer = RABBITS.deathTime;
     rabbit.speed = 0;
     this.restPose(rabbit);

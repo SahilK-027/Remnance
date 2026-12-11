@@ -33,12 +33,17 @@ export const NOTICES = {
 
 export const FIELD_NOTICES = {
   kiroWorn: 'Kiro is worn out',
+  kiroSenses: 'Kiro senses wolves',
+  revaSenses: 'Reva senses bats',
   kiroShore: 'Kiro waits on the shore',
   kiroLostTrail: 'Kiro lost the trail',
   revaStruck: 'Reva struck a bat and broke the charge',
   glideTooLowGround: 'Too low to glide. Jump from a ledge or a peak.',
   glideTooLowAir: 'Too low to glide. Needs {need} m, you have {have} m.',
   glideRepeat: 20,
+  noBow: 'No bow yet. Search the chests to find one.',
+  noGlider: 'No glider yet. Search the chests to find one.',
+  missingRepeat: 8,
   revealedKicker: 'Region revealed',
   revealedTitle: 'The {region} woods remember.',
   finishKicker: 'Every veil lifted',

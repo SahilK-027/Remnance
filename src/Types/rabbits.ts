@@ -89,6 +89,7 @@ export interface Rabbit extends AnimalBody {
 export interface RabbitEvents {
   caught: boolean; // white coat
   fled: SoundPosition; // the first of a group to bolt
+  hit: SoundPosition; // struck down by an arrow
 }
 
 export interface RabbitsSetup {

@@ -47,12 +47,17 @@ export interface BannerRequest {
 
 export interface FieldNoticesConfig {
   readonly kiroWorn: string;
+  readonly kiroSenses: string;
+  readonly revaSenses: string;
   readonly kiroShore: string;
   readonly kiroLostTrail: string;
   readonly revaStruck: string;
   readonly glideTooLowGround: string;
   readonly glideTooLowAir: string; // {need} and {have} in m
   readonly glideRepeat: number; // s before the too-low toast may show again
+  readonly noBow: string;
+  readonly noGlider: string;
+  readonly missingRepeat: number; // s before a missing-gear toast may show again
   readonly revealedKicker: string;
   readonly revealedTitle: string; // {region}: the shrine just woken
   readonly finishKicker: string;
@@ -125,4 +130,9 @@ export interface StaminaWheelConfig {
   readonly cutFade: number;
   readonly critical: number;
   readonly follow: number;
+}
+
+export interface PetCallView {
+  readonly text: string; // who sensed what
+  readonly icon: string; // symbol id in the HUD icon sheet
 }

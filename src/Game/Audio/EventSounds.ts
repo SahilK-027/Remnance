@@ -93,18 +93,18 @@ export default class EventSounds {
     sources.rabbits?.on('fled', (at) => {
       sound.play('rabbit_rustle', { position: at });
     });
-    sources.rabbits?.on('caught', () => {
-      sound.play('rabbit_squeal', { position: this.inyo() });
+    sources.rabbits?.on('hit', (at) => {
+      sound.play('rabbit_squeal', { position: at });
     });
-    sources.pronghorns?.on('caught', () => {
-      sound.play('hit_flesh', { position: this.inyo(), pitch: 0.8 });
-    });
-    sources.critters?.on('caught', () => {
-      sound.play('crab_scuttle', { position: this.inyo() });
-    });
-    sources.koi?.on('caught', () => {
-      sound.play('fish_splash', { position: this.inyo() });
-    });
+    const pluck = (): void => {
+      sound.play('pluck', { position: this.inyo() });
+    };
+    sources.rabbits?.on('caught', pluck);
+    sources.pronghorns?.on('caught', pluck);
+    sources.critters?.on('caught', pluck);
+    sources.koi?.on('caught', pluck);
+    sources.wolves?.on('meatPicked', pluck);
+    sources.bees?.on('honeyPicked', pluck);
     sources.bees?.on('sting', () => {
       sound.play('bee_swarm', { position: this.inyo(), volume: 0.6 });
     });

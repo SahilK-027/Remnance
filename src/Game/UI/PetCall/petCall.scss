@@ -1,0 +1,92 @@
+@use "../tokens";
+
+$text: #efe7d6;
+$gold: #f4dca0;
+$brass: #d8bd8a;
+$glass: rgb(20, 22, 28);
+
+.pet-call {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.35em 2.6em 0.45em 0.35em;
+  background: linear-gradient(
+    90deg,
+    rgba($glass, 0.78),
+    rgba($glass, 0.55) 60%,
+    rgba($glass, 0)
+  );
+  color: $text;
+  font-size: 1.9vh;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 3.4em;
+    right: 1.4em;
+    bottom: 0;
+    height: 0.08em;
+    background: linear-gradient(90deg, $gold, transparent);
+    opacity: 0.7;
+  }
+}
+
+.pet-call-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  border: 0.12em solid rgba($brass, 0.7);
+  border-radius: 50%;
+  background: rgba($glass, 0.85);
+  color: $gold;
+  animation: pet-call-pulse 1.4s ease-in-out infinite;
+
+  svg {
+    width: 1.4em;
+    height: 1.4em;
+    fill: currentcolor;
+  }
+}
+
+.pet-call-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+.pet-call-kicker {
+  color: $brass;
+  font-size: 0.68em;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.pet-call-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.pet-call-key {
+  @include tokens.keycap;
+
+  min-width: 1.75em;
+  height: 1.75em;
+  font-size: 0.82em;
+}
+
+@keyframes pet-call-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba($gold, 0.45);
+  }
+
+  50% {
+    box-shadow: 0 0 0 0.35em rgba($gold, 0);
+  }
+}

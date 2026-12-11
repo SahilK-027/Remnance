@@ -40,8 +40,8 @@ export const KIRO = {
   regenEvery: 6,
   wornTime: 30,
   ask: {
-    glance: { min: 0.7, range: 0.6 },
-    at: 1.3,
+    glance: { min: 0.2, range: 0.4 },
+    at: 0.6,
     answerTime: 7,
     near: 28,
     calm: 4,

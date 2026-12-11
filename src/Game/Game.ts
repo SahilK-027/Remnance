@@ -152,6 +152,7 @@ import MapRegions from './UI/Minimap/MapRegions';
 import Minimap from './UI/Minimap/Minimap';
 import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
+import PetCall from './UI/PetCall/PetCall';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import RegionNag from './UI/RegionNag/RegionNag';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
@@ -247,9 +248,11 @@ export default class Game {
   private readonly blackout: Blackout;
   private readonly hud: Hud;
   private readonly shrinePrompt: ShrinePrompt;
+  private readonly petCall: PetCall;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3; // scratch for the first-wolf screen check
   private tooLowAt: number; // s of game time the too-low-to-glide toast last showed
+  private missingAt: number; // s of game time a no-bow or no-glider toast last showed
   private hallLayout: ShrineHallLayout | null; // layout of the open hall
   private shrineTravel: ShrineTravel | null;
   private hazardRecovery: HazardRecovery | null;
@@ -266,6 +269,7 @@ export default class Game {
   private readonly objective: Objective;
   private readonly kiroRest: KiroRest;
   private readonly staminaWheel: StaminaWheel;
+  private readonly kiroWheel: StaminaWheel; // fills over Kiro while he rests
   private readonly glideSlot: ToolSlot;
   private readonly torchSlot: ToolSlot;
   private readonly bowSlot: ToolSlot;
@@ -406,8 +410,10 @@ export default class Game {
     this.blackout = new Blackout();
     this.hud = new Hud();
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
+    this.petCall = new PetCall(this.hud.stack('actions'));
     this.isOpeningShrine = false;
     this.tooLowAt = -Infinity;
+    this.missingAt = -Infinity;
     this.wolfSeen = new THREE.Vector3();
     this.hallLayout = null;
     this.shrineTravel = null;
@@ -460,6 +466,9 @@ export default class Game {
       this.lessons.signal('arrowSwitched');
     });
     this.staminaWheel = new StaminaWheel((element) => {
+      this.hud.attach(element);
+    });
+    this.kiroWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     });
     this.minimap = new Minimap((element) => {
@@ -605,6 +614,7 @@ export default class Game {
     this.mixer.destroy();
     this.foodModelsValue?.destroy();
     this.shrinePrompt.destroy();
+    this.petCall.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
     this.lessonTab.destroy();
@@ -614,6 +624,7 @@ export default class Game {
     this.objective.destroy();
     this.kiroRest.destroy();
     this.staminaWheel.destroy();
+    this.kiroWheel.destroy();
     this.torchSlot.destroy();
     this.glideSlot.destroy();
     this.bowSlot.destroy();
@@ -779,9 +790,17 @@ export default class Game {
     }
     if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
-    if (this.input.wasPressed('finish') && this.player)
+    if (
+      this.input.wasPressed('finish') &&
+      !this.tryAnswerPet('stay') &&
+      this.player
+    )
       this.kiro?.tryFinish(this.player.position);
-    if (this.input.wasPressed('hunt') && this.archery?.isActive) {
+    if (
+      this.input.wasPressed('hunt') &&
+      !this.tryAnswerPet('attack') &&
+      this.archery?.isActive
+    ) {
       if (this.kiro?.isMarking) this.lessons.signal('kiroSent');
       this.kiro?.sendHunt();
       if (this.shio?.tryHunt()) {
@@ -952,6 +971,7 @@ export default class Game {
   private outsidePrompt(): string | null {
     const { player, chests } = this;
     if (player && chests?.canOpen(player.position)) return 'Open';
+    if (player && this.kiro?.canFeed(player.position)) return 'Heal Kiro';
     if (this.boat?.isRiding) return 'Leave boat';
     if (this.boat?.isPlayerNear) return 'Paddle boat';
     if (this.springPads?.canUse) return 'Launch';
@@ -977,6 +997,8 @@ export default class Game {
 
   private toggleGlide(): void {
     const glider = this.glider;
+    if (!this.hasGlider && !this.loadout?.gear.has('glider'))
+      this.warnMissing(FIELD_NOTICES.noGlider);
     if (!this.hasGlider || !glider) return;
     if (!glider.isGliding && !glider.isGateOpen) this.warnTooLow(glider);
     glider.toggle();
@@ -1011,6 +1033,16 @@ export default class Game {
 
   private toggleBow(): void {
     if (this.canToggleBow) this.archery?.toggle();
+    else if (!this.loadout?.gear.has('bow'))
+      this.warnMissing(FIELD_NOTICES.noBow);
+  }
+
+  private warnMissing(text: string): void {
+    if (this.shrineHall || !this.player) return;
+    if (this.time.elapsed - this.missingAt < FIELD_NOTICES.missingRepeat)
+      return;
+    this.missingAt = this.time.elapsed;
+    this.notices.showToast({ text, kind: 'warn', icon: 'info', hold: 3.6 });
   }
 
   private toggleTorch(): void {
@@ -1175,6 +1207,7 @@ export default class Game {
     this.updateArrowSwitch();
     const canTorch = !isAway && (this.torches?.canToggle ?? false);
     this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
+    this.updateKiroWheel(delta);
     if (player)
       this.staminaWheel.update(
         player.staminaFraction,
@@ -1455,6 +1488,43 @@ export default class Game {
     }
     if (!this.shrineTravel?.isBusy)
       this.shrinePrompt.show(this.outsidePrompt());
+    this.showOrderPrompts();
+  }
+
+  private updateKiroWheel(delta: number): void {
+    const kiro = this.kiro;
+    const body = kiro?.bodies[0];
+    if (!kiro || !body) return;
+    const rest = kiro.restLeft;
+    this.kiroWheel.update(
+      1 - rest / KIRO.wornTime,
+      rest > 0,
+      body.position,
+      this.camera.instance,
+      delta,
+    );
+  }
+
+  private showOrderPrompts(): void {
+    this.petCall.show(
+      this.kiro?.isAwaitingOrder
+        ? { text: FIELD_NOTICES.kiroSenses, icon: 'paw' }
+        : this.reva?.isAsking
+          ? { text: FIELD_NOTICES.revaSenses, icon: 'ability-bat' }
+          : null,
+    );
+  }
+
+  private tryAnswerPet(order: 'attack' | 'stay'): boolean {
+    if (this.kiro?.isAwaitingOrder) {
+      this.kiro.answer(order === 'attack' ? 'sic' : 'stay');
+      return true;
+    }
+    if (this.reva?.isAsking) {
+      this.reva.answer(order === 'attack' ? 'hunt' : 'stay');
+      return true;
+    }
+    return false;
   }
 
   private handleArcheryInput(): void {

@@ -52,6 +52,10 @@ export default class KiroDefence {
     this.fight = null;
   }
 
+  public get isAwaitingOrder(): boolean {
+    return this.ask?.isPut ?? false;
+  }
+
   public get isAsking(): boolean {
     return this.ask !== null;
   }
