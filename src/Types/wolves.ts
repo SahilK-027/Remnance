@@ -42,7 +42,7 @@ export interface WolfPackConfig {
   readonly matesGap: number; // m packmates never stand inside
   readonly flee: number; // chance the rest run home once half the pack is down
   readonly guardFlee: number; // the same for a shrine guard pack
-  readonly guardShrines: readonly number[]; // places in the unlock order whose shrine is guarded while asleep, 0 first
+  readonly guardCounts: readonly number[]; // guards out by region (Blue, Red, Green) while its shrine sleeps
   readonly kiroShare: number; // times a wolf's pull to Kiro while a packmate is already on him
 }
 

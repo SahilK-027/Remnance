@@ -39,9 +39,11 @@ export default class Save {
   private dirty: boolean;
   private sinceWrite: number; // s
   private isImported: boolean; // this run converted an earlier release's save
+  private isSealed: boolean; // reset for a new game, no more writes before the reload
 
   public constructor() {
     this.isImported = false;
+    this.isSealed = false;
     this.data = this.read();
     this.dirty = this.isImported;
     this.sinceWrite = 0;
@@ -61,6 +63,7 @@ export default class Save {
     section: Section,
     changes: Partial<SaveData[Section]>,
   ): void {
+    if (this.isSealed) return;
     this.data = {
       ...this.data,
       [section]: { ...this.data[section], ...changes },
@@ -72,6 +75,7 @@ export default class Save {
     this.data = { ...SAVE_DEFAULTS, settings: this.data.settings };
     this.dirty = true;
     this.write();
+    this.isSealed = true;
   }
 
   public update(delta: number): void {
@@ -473,7 +477,7 @@ export default class Save {
 
   private readonly write = (): void => {
     this.sinceWrite = 0;
-    if (!this.dirty) return;
+    if (!this.dirty || this.isSealed) return;
     const file: SaveFile = { version: SAVE_VERSION, data: this.data };
     this.dirty = !this.writeText(Save.KEY, JSON.stringify(file));
   };

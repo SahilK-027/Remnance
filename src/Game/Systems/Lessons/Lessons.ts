@@ -87,6 +87,16 @@ export default class Lessons {
     this.begin(id);
   }
 
+  public withdraw(id: LessonId): void {
+    const queued = this.offers.findIndex((offer) => offer.id === id);
+    if (queued >= 0) this.offers.splice(queued, 1);
+    if (this.showing?.id !== id || this.showing.okTime >= 0) return;
+    this.showing = null;
+    this.isShown = false;
+    this.gapTime = 0;
+    this.events.emit('changed', null);
+  }
+
   public show(id: LessonId): void {
     this.end();
     this.begin(id);

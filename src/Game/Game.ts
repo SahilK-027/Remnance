@@ -1220,7 +1220,9 @@ export default class Game {
       Math.hypot(downed.x - player.position.x, downed.z - player.position.z) <
         LESSONS.tameDistance;
     if (isNearDowned) this.lessons.preempt('tame');
-    else if (player.hearts < PLAYER.health.max) this.lessons.offer('heal');
+    else this.lessons.withdraw('tame');
+    if (!isNearDowned && player.hearts < PLAYER.health.max)
+      this.lessons.offer('heal');
     this.lessons.update(delta, {
       isCalm:
         !this.shrineHall &&
@@ -2873,12 +2875,7 @@ export default class Game {
       isKiroTamed: !!kiroSave?.isTamed,
       isGuarded: (region) => {
         const unlock = this.regionUnlock;
-        if (!unlock) return false;
-        const place = unlock.sequence.indexOf(region);
-        return (
-          WOLVES.wild.pack.guardShrines.some((guarded) => guarded === place) &&
-          !unlock.isWoken(region)
-        );
+        return !!unlock && !unlock.isWoken(region);
       },
       kiroCoat: kiroSave?.coat ?? null,
       downed: kiroSave?.downed ?? null,

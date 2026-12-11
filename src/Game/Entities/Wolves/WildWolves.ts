@@ -897,7 +897,10 @@ export default class WildWolves implements Huntable, WarmUpTarget {
 
   private isExtraOut(wolf: Wolf): boolean {
     if (this.arePacksOut) return true;
-    if (wolf.pack.isGuard) return this.isGuarded(wolf.pack.region);
+    if (wolf.pack.isGuard) {
+      const count = WOLVES.wild.pack.guardCounts[wolf.pack.region] ?? 0;
+      return wolf.mate < count && this.isGuarded(wolf.pack.region);
+    }
     return this.isKiroTamed;
   }
 
