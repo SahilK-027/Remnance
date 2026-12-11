@@ -92,7 +92,7 @@ export default class MapSlate {
   private showClock(hour: number): void {
     const open = this.unlock.unlocked.length;
     const total = this.unlock.sequence.length;
-    this.share.textContent = `${((open / total) * 100).toFixed(0)}/100%`;
+    this.share.textContent = `${((open / total) * 100).toFixed(0)}% revealed`;
     const hours = Math.floor(hour);
     const minutes = Math.floor((hour - hours) * 60);
     const { season, dayInSeason } = this.calendar;

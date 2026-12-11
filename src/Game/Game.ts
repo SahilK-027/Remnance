@@ -1668,6 +1668,7 @@ export default class Game {
       this.pause.remove('map');
       this.hud.hidden = false;
       this.resize();
+      if (!this.pause.isPaused) this.render();
     });
     this.mainMap.events.on('jump', (target) => {
       if (target === 'system') this.openSystemMenu();
