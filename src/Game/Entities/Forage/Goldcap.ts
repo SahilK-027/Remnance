@@ -87,14 +87,19 @@ export default class Goldcap {
     return !!entry && this.day() >= entry.readyDay;
   }
 
-  public tryCollect(feet: THREE.Vector3): number {
+  public canCollect(feet: THREE.Vector3): boolean {
     const land = this.shownLand;
     const spot = this.spotOf(land);
-    if (!spot || !this.isReady(land)) return -1;
+    if (!spot || !this.isReady(land)) return false;
     const [x, y, z] = spot;
     const reach = FORAGE.reach;
-    if ((x - feet.x) ** 2 + (z - feet.z) ** 2 > reach * reach) return -1;
-    if (Math.abs(y - feet.y) > FORAGE.reachHeight) return -1;
+    if ((x - feet.x) ** 2 + (z - feet.z) ** 2 > reach * reach) return false;
+    return Math.abs(y - feet.y) <= FORAGE.reachHeight;
+  }
+
+  public tryCollect(feet: THREE.Vector3): number {
+    if (!this.canCollect(feet)) return -1;
+    const land = this.shownLand;
     const entry = this.lands[land];
     if (!entry) return -1;
     entry.step++;

@@ -176,6 +176,7 @@ export default class FoodTab {
 
   public key(code: string): boolean {
     if (this.isResultUp) {
+      if (code === 'Escape') return false;
       if (['Enter', 'Space', 'KeyC', 'KeyF'].includes(code)) this.take();
       return true;
     }

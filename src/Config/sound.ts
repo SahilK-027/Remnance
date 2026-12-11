@@ -348,7 +348,8 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
   pluck: { group: 'world', level: -25 },
   pot_boil: {
     group: 'world',
-    level: -23,
+    level: -15,
+    maxDelay: 0.5,
     refDist: 2,
     maxDist: 15,
     maxVoices: 1,
@@ -611,6 +612,7 @@ export const SOUND_PRELOAD: Readonly<
     'ui_heal',
     'ui_heartbeat',
     'ui_map_unfold',
+    'pot_boil',
     'land',
     'land_gravel',
     'ledge_grab',

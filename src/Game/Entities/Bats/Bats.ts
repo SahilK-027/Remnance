@@ -185,22 +185,12 @@ export default class Bats implements Huntable, WarmUpTarget {
     return true;
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.findCollectable(feet) !== null;
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
-    let nearest: Bat | null = null;
-    let nearestDistance = BATS.collectRadius * BATS.collectRadius;
-    for (const swarm of this.swarms) {
-      if (!swarm.isActive) continue;
-      for (const bat of swarm.members) {
-        if (bat.clock.state !== BAT_STATE.dead || bat === this.dissolve.body) {
-          continue;
-        }
-        const distance =
-          (bat.position.x - feet.x) ** 2 + (bat.position.z - feet.z) ** 2;
-        if (distance > nearestDistance) continue;
-        nearest = bat;
-        nearestDistance = distance;
-      }
-    }
+    const nearest = this.findCollectable(feet);
     if (!nearest) return false;
     this.finishCollect();
     this.dissolve.startOn(nearest, nearest.holder, nearest.meshes);
@@ -1220,5 +1210,24 @@ export default class Bats implements Huntable, WarmUpTarget {
     return x * x + y * y + z * z <= BATS.hitRadius * BATS.hitRadius
       ? along
       : -1;
+  }
+
+  private findCollectable(feet: THREE.Vector3): Bat | null {
+    let nearest: Bat | null = null;
+    let nearestDistance = BATS.collectRadius * BATS.collectRadius;
+    for (const swarm of this.swarms) {
+      if (!swarm.isActive) continue;
+      for (const bat of swarm.members) {
+        if (bat.clock.state !== BAT_STATE.dead || bat === this.dissolve.body) {
+          continue;
+        }
+        const distance =
+          (bat.position.x - feet.x) ** 2 + (bat.position.z - feet.z) ** 2;
+        if (distance > nearestDistance) continue;
+        nearest = bat;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
   }
 }

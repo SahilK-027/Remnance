@@ -150,20 +150,12 @@ export default class Koi implements Huntable {
     }
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.findCollectable(feet) !== null;
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
-    let nearest: Fish | null = null;
-    let nearestDistance = KOI.collectRadius * KOI.collectRadius;
-    for (const fish of this.fish) {
-      if (fish.clock.state !== KOI_STATE.floating || fish === this.collecting) {
-        continue;
-      }
-      const dx = fish.position.x - feet.x;
-      const dz = fish.position.z - feet.z;
-      const distance = dx * dx + dz * dz;
-      if (distance > nearestDistance) continue;
-      nearest = fish;
-      nearestDistance = distance;
-    }
+    const nearest = this.findCollectable(feet);
     if (!nearest) return false;
     this.finishCollect();
     this.extendCooldown(nearest, KOI.floatTime);
@@ -645,5 +637,22 @@ export default class Koi implements Huntable {
       fearSpeed: KOI.fearSpeed,
       fearRate: KOI.fearRate,
     };
+  }
+
+  private findCollectable(feet: THREE.Vector3): Fish | null {
+    let nearest: Fish | null = null;
+    let nearestDistance = KOI.collectRadius * KOI.collectRadius;
+    for (const fish of this.fish) {
+      if (fish.clock.state !== KOI_STATE.floating || fish === this.collecting) {
+        continue;
+      }
+      const dx = fish.position.x - feet.x;
+      const dz = fish.position.z - feet.z;
+      const distance = dx * dx + dz * dz;
+      if (distance > nearestDistance) continue;
+      nearest = fish;
+      nearestDistance = distance;
+    }
+    return nearest;
   }
 }

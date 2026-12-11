@@ -161,21 +161,12 @@ export default class Rabbits
     }
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.findCollectable(feet) !== null;
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
-    let nearest: Rabbit | null = null;
-    let nearestDistance = RABBITS.collectRadius * RABBITS.collectRadius;
-    for (const rabbit of this.dead) {
-      if (
-        rabbit.clock.state !== RABBIT_STATE.dead ||
-        rabbit === this.dissolve.body
-      ) {
-        continue;
-      }
-      const distance = (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
-      if (distance > nearestDistance) continue;
-      nearest = rabbit;
-      nearestDistance = distance;
-    }
+    const nearest = this.findCollectable(feet);
     if (!nearest) return false;
     this.finishCollect();
     this.setCooldown(nearest, RABBITS.respawnTime);
@@ -726,5 +717,23 @@ export default class Rabbits
       roughness: RABBITS.roughness,
       metalness: 0,
     });
+  }
+
+  private findCollectable(feet: THREE.Vector3): Rabbit | null {
+    let nearest: Rabbit | null = null;
+    let nearestDistance = RABBITS.collectRadius * RABBITS.collectRadius;
+    for (const rabbit of this.dead) {
+      if (
+        rabbit.clock.state !== RABBIT_STATE.dead ||
+        rabbit === this.dissolve.body
+      ) {
+        continue;
+      }
+      const distance = (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
+      if (distance > nearestDistance) continue;
+      nearest = rabbit;
+      nearestDistance = distance;
+    }
+    return nearest;
   }
 }

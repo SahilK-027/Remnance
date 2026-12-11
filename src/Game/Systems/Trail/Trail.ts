@@ -17,7 +17,7 @@ export default class Trail {
     this.start = 0;
     this.sinceSave = 0;
     this.count = 0;
-    this.isShown = false;
+    this.isShown = true;
     this.changes = 0;
     for (let i = 0; i + 1 < save.points.length; i += 2) {
       this.push(save.points[i] ?? 0, save.points[i + 1] ?? 0);

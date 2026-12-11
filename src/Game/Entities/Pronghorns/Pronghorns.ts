@@ -230,21 +230,12 @@ export default class Pronghorns
     return this.animals.map((animal) => animal.holder);
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.findCollectable(feet) !== null;
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
-    let nearest: Pronghorn | null = null;
-    let nearestDistance = PRONGHORNS.collectRadius ** 2;
-    for (const animal of this.dead) {
-      if (
-        animal.clock.state !== PRONGHORN_STATE.dead ||
-        animal === this.dissolve.body
-      ) {
-        continue;
-      }
-      const distance = (animal.x - feet.x) ** 2 + (animal.z - feet.z) ** 2;
-      if (distance > nearestDistance) continue;
-      nearest = animal;
-      nearestDistance = distance;
-    }
+    const nearest = this.findCollectable(feet);
     if (!nearest) return false;
     this.finishCollect();
     this.setCooldown(nearest, PRONGHORNS.respawnTime);
@@ -1023,5 +1014,23 @@ export default class Pronghorns
       roughness: PRONGHORNS.roughness,
       metalness: 0,
     });
+  }
+
+  private findCollectable(feet: THREE.Vector3): Pronghorn | null {
+    let nearest: Pronghorn | null = null;
+    let nearestDistance = PRONGHORNS.collectRadius ** 2;
+    for (const animal of this.dead) {
+      if (
+        animal.clock.state !== PRONGHORN_STATE.dead ||
+        animal === this.dissolve.body
+      ) {
+        continue;
+      }
+      const distance = (animal.x - feet.x) ** 2 + (animal.z - feet.z) ** 2;
+      if (distance > nearestDistance) continue;
+      nearest = animal;
+      nearestDistance = distance;
+    }
+    return nearest;
   }
 }

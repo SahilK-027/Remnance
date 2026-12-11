@@ -79,6 +79,10 @@ export default class BeachCritters {
     for (const kind of this.kinds) kind.forEachGlint(visit);
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.kinds.some((one) => one.nearestCorpse(feet).critter !== null);
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
     let best: CritterKind | null = null;
     let bestCritter: Critter | null = null;

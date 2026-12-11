@@ -101,4 +101,5 @@ export interface ForageSetup {
   readonly saved: ForageSave | null;
   readonly day: () => number; // game days elapsed
   readonly groundHeight: (x: number, z: number) => number;
+  readonly snowLift: () => number; // m the ground sits under the snow layer
 }

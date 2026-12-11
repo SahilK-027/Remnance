@@ -7,9 +7,9 @@ import type {
 } from '../Types/audio';
 
 export const MIXER = {
-  musicLevel: 0.3,
-  effectsLevel: 0.4,
-  ambientLevel: 0.35,
+  musicLevel: 0.5,
+  effectsLevel: 0.7,
+  ambientLevel: 0.6,
   taper: 2,
   ramp: 0.08,
   awayFade: 0.15,

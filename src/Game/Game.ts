@@ -948,7 +948,20 @@ export default class Game {
     if (player && chests?.canOpen(player.position)) return 'Open';
     if (this.boat?.isRiding) return 'Leave boat';
     if (this.boat?.isPlayerNear) return 'Paddle boat';
+    if (player && this.forage?.canCollect(player.position)) return 'Pick up';
+    if (player && this.canCollectCatch(player.position)) return 'Collect';
     return this.shrineNearText;
+  }
+
+  private canCollectCatch(feet: THREE.Vector3): boolean {
+    return (
+      (this.koi?.canCollect(feet) ?? false) ||
+      (this.rabbits?.canCollect(feet) ?? false) ||
+      (this.pronghorns?.canCollect(feet) ?? false) ||
+      (this.wolves?.canCollect(feet) ?? false) ||
+      (this.beachCritters?.canCollect(feet) ?? false) ||
+      (this.bats?.canCollect(feet) ?? false)
+    );
   }
 
   private get hasGlider(): boolean {
@@ -2714,6 +2727,7 @@ export default class Game {
       saved: this.save.get('forage'),
       day: () => this.world.dayNight.dayCount,
       groundHeight: (x, z) => heightField.getHeight(x, z),
+      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
     });
     forage.fill(player.position);
     forage.events.on('shaken', this.rustleTree);

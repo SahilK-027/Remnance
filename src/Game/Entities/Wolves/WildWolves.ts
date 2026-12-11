@@ -387,21 +387,12 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     }
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.findCollectable(feet) !== null;
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
-    let nearest: Wolf | null = null;
-    let nearestDistance = this.config.collectRadius ** 2;
-    for (const wolf of this.wolves) {
-      if (
-        !wolf.isShown ||
-        wolf.clock.state !== WOLF_STATE.dead ||
-        wolf.isLooted
-      )
-        continue;
-      const distance = (wolf.x - feet.x) ** 2 + (wolf.z - feet.z) ** 2;
-      if (distance >= nearestDistance) continue;
-      nearest = wolf;
-      nearestDistance = distance;
-    }
+    const nearest = this.findCollectable(feet);
     if (!nearest) return false;
     nearest.isLooted = true;
     enterState(nearest.clock, WOLF_STATE.fade);
@@ -1466,5 +1457,23 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       enterState(wolf.clock, WOLF_STATE.gone);
       wolf.timer = (until - now) / 1000;
     }
+  }
+
+  private findCollectable(feet: THREE.Vector3): Wolf | null {
+    let nearest: Wolf | null = null;
+    let nearestDistance = this.config.collectRadius ** 2;
+    for (const wolf of this.wolves) {
+      if (
+        !wolf.isShown ||
+        wolf.clock.state !== WOLF_STATE.dead ||
+        wolf.isLooted
+      )
+        continue;
+      const distance = (wolf.x - feet.x) ** 2 + (wolf.z - feet.z) ** 2;
+      if (distance >= nearestDistance) continue;
+      nearest = wolf;
+      nearestDistance = distance;
+    }
+    return nearest;
   }
 }

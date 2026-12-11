@@ -48,6 +48,7 @@ export default class Forage implements Huntable {
   };
   private static readonly SAVE_PREFIX = 'forage:';
   private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
+  private static readonly SNOW_STEP = 0.01; // m the snow must change before lying items are redrawn
   private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the item
 
   private readonly spots: ForageSpot[];
@@ -66,6 +67,8 @@ export default class Forage implements Huntable {
   private readonly dissolve: PickupDissolve;
   private dissolving: number; // spot being picked up, -1 while none
   private scanTime: number; // s to the next streaming pass
+  private readonly snowLift: () => number; // m the ground sits under the snow layer
+  private snowShown: number; // snow lift the lying items were last drawn at
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
@@ -85,6 +88,8 @@ export default class Forage implements Huntable {
     const geometries = Forage.collectGeometries(setup.model);
     this.dissolve = new PickupDissolve();
     this.dissolving = -1;
+    this.snowLift = setup.snowLift;
+    this.snowShown = 0;
     this.bounds = new THREE.Box3();
     this.material = Forage.createMaterial(this.dissolve);
     this.mesh = Forage.createMesh(geometries, this.material);
@@ -158,6 +163,10 @@ export default class Forage implements Huntable {
     this.goldcap.forEachGlint(visit);
   }
 
+  public canCollect(feet: THREE.Vector3): boolean {
+    return this.goldcap.canCollect(feet) || this.nearestPickable(feet) >= 0;
+  }
+
   public tryCollect(feet: THREE.Vector3): boolean {
     const land = this.goldcap.tryCollect(feet);
     if (land >= 0) {
@@ -222,6 +231,7 @@ export default class Forage implements Huntable {
     for (const index of this.falling) this.fall(index, delta);
     if (this.dissolve.update(delta)) this.hide(this.dissolving);
     this.goldcap.update(delta, feet);
+    this.followSnow();
     if ((this.scanTime -= delta) > 0) return;
     this.scanTime = FORAGE.scanEvery;
     this.scan(feet, FORAGE.showBudget);
@@ -612,7 +622,7 @@ export default class Forage implements Huntable {
     const reach =
       Math.max(this.size.x, this.size.y, this.size.z) * spot.scale +
       Forage.DISSOLVE_MARGIN;
-    const base = spot.y + FORAGE.lift[spot.item];
+    const base = spot.y + FORAGE.lift[spot.item] + this.snowShown;
     this.dissolving = index;
     this.dissolve.instance = spot.instance;
     this.dissolve.start(base - reach, base + reach);
@@ -628,7 +638,7 @@ export default class Forage implements Huntable {
     const share = THREE.MathUtils.clamp((spot.homeY - spot.y) / drop, 0, 1);
     spot.x = spot.hangX + (spot.landX - spot.hangX) * share;
     spot.z = spot.hangZ + (spot.landZ - spot.hangZ) * share;
-    if (spot.y <= spot.groundY) {
+    if (spot.y <= spot.groundY + this.snowShown) {
       spot.y = spot.groundY;
       spot.state = FORAGE_STATE.ready;
       spot.isHanging = false;
@@ -637,9 +647,23 @@ export default class Forage implements Huntable {
     this.write(spot);
   }
 
+  private followSnow(): void {
+    const lift = this.snowLift();
+    if (Math.abs(lift - this.snowShown) < Forage.SNOW_STEP) return;
+    this.snowShown = lift;
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (spot && !spot.isHanging && spot.state !== FORAGE_STATE.falling)
+        this.write(spot);
+    }
+  }
+
   private write(spot: ForageSpot): void {
     if (spot.instance < 0) return;
-    const lift = spot.isHanging ? 0 : FORAGE.lift[spot.item];
+    const lift = spot.isHanging
+      ? 0
+      : FORAGE.lift[spot.item] +
+        (spot.state === FORAGE_STATE.falling ? 0 : this.snowShown);
     this.position.set(spot.x, spot.y + lift, spot.z);
     const lying =
       spot.item === 'coconut' &&
