@@ -14,7 +14,7 @@ import type { ShrineKey } from '../../../Types/shrineKeys';
 import { seededRandom } from '../../Utils/random';
 
 export default class KeyOrbs {
-  private static readonly RENDER_ORDER = -20; // after the sky, before the cloud dome that writes depth
+  private static readonly RENDER_ORDER = 1; // after the water, so its blend does not wash over the orbs
   private static readonly GEM_GAIN = 1.7;
   private static readonly RING_GAIN = 1.3;
   private static readonly RING_ALPHA = 0.55;

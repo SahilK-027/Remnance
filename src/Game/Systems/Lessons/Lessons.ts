@@ -77,6 +77,16 @@ export default class Lessons {
     this.offers.push({ id, wait: -delay });
   }
 
+  public preempt(id: LessonId): void {
+    if (!this.isEnabled || this.seen.has(id)) return;
+    const showing = this.showing;
+    if (showing?.id === id) return;
+    if (showing) this.offers.unshift({ id: showing.id, wait: 0 });
+    const queued = this.offers.findIndex((offer) => offer.id === id);
+    if (queued >= 0) this.offers.splice(queued, 1);
+    this.begin(id);
+  }
+
   public show(id: LessonId): void {
     this.end();
     this.begin(id);

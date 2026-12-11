@@ -57,7 +57,7 @@ export const SHRINE_HALL = {
     canvas: 512,
     textWidth: 0.68,
     fontName: 'Remnant',
-    fontUrl: '/assets/fonts/remnant.ttf',
+    fontUrl: '/assets/fonts/remnant.woff2',
     lineWidth: 2,
     ornamentAlpha: 0.55,
     ornamentGap: 22,

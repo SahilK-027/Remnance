@@ -46,7 +46,6 @@ export default class LoadoutTabs {
   private readonly parts: MenuParts;
   private readonly preview: ItemPreview;
   private readonly models: PreviewModels;
-  private readonly seenOutfits: Set<OutfitId>; // owned when the menu last closed, the rest show NEW
   private tileKeys: string; // keys of the grid on show, to only flip classes when the selection moves
   private isFetching: boolean;
 
@@ -58,7 +57,6 @@ export default class LoadoutTabs {
     this.parts = parts;
     this.preview = preview;
     this.models = models;
-    this.seenOutfits = new Set();
     this.tileKeys = '';
     this.isFetching = false;
     for (const companion of INVENTORY_COMPANIONS)
@@ -77,8 +75,6 @@ export default class LoadoutTabs {
   }
 
   public close(world: InventoryWorld): void {
-    for (const outfit of INVENTORY_OUTFITS)
-      if (world.loadout?.hasOutfit(outfit.id)) this.seenOutfits.add(outfit.id);
     this.releaseOutfits(world, null);
   }
 
@@ -156,7 +152,7 @@ export default class LoadoutTabs {
         id: arrow.id,
         isOwned: loadout?.arrows.has(arrow.id) ?? false,
         isActive: world.archery?.kind === arrow.id,
-        isNew: false,
+        isNew: loadout?.isFresh('arrows', arrow.id) ?? false,
         make: preview.arrowKit
           ? () =>
               this.models.arrow(LoadoutTabs.need(preview.arrowKit), arrow.id)
@@ -169,7 +165,7 @@ export default class LoadoutTabs {
         id: companion.id,
         isOwned: loadout?.hasCompanion(companion.id) ?? false,
         isActive: loadout?.companion === companion.id,
-        isNew: false,
+        isNew: loadout?.isFresh('companions', companion.id) ?? false,
         make: this.companionMaker(companion.id, world),
       }));
     }
@@ -181,7 +177,7 @@ export default class LoadoutTabs {
         id: outfit.id,
         isOwned,
         isActive,
-        isNew: isOwned && !isActive && !this.seenOutfits.has(outfit.id),
+        isNew: loadout?.isFresh('outfits', outfit.id) ?? false,
         make: this.outfitMaker(outfit.id, world),
       };
     });
@@ -359,9 +355,12 @@ export default class LoadoutTabs {
     const arrow = LoadoutTabs.need(
       INVENTORY_ARROWS.find((entry) => entry.id === row.id),
     );
-    const note = row.isOwned
-      ? [' Press ', this.parts.gem('V'), ' while holding the bow to switch.']
-      : [];
+    const hasBow = world.loadout?.gear.has('bow') ?? false;
+    const note =
+      row.isOwned && hasBow
+        ? [' Press ', this.parts.gem('V'), ' while holding the bow to switch.']
+        : [];
+    const { needsBow } = INVENTORY_MENU;
     return {
       row,
       name: arrow.name,
@@ -369,7 +368,11 @@ export default class LoadoutTabs {
       state: !row.isOwned ? 'Locked' : row.isActive ? 'Equipped' : '',
       stateIcon: !row.isOwned ? 'lock' : row.isActive ? 'tick' : null,
       body: [this.paragraph(arrow.blurb, ...note)],
-      earn: row.isOwned ? [] : this.earnLine('How to unlock', arrow.earn),
+      earn: !row.isOwned
+        ? this.earnLine('How to unlock', arrow.earn)
+        : hasBow
+          ? []
+          : this.earnLine(needsBow.title, needsBow.text),
       actions:
         row.isOwned && world.loadout
           ? [

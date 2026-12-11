@@ -4,9 +4,9 @@ const ART = '/assets/textures/rewards';
 
 export const CHESTS: ChestsConfig = {
   spots: [
-    { id: 'blueBow', x: -12, z: 138, yaw: -0.34, reward: 'bow' }, // 14 m from the fresh start
-    { id: 'blueGlider', x: -154, z: 120, yaw: 1.35, reward: 'glider' }, // hilltop 22 m over its foot
-    { id: 'blueFood', x: -18, z: 280, yaw: 2.6, reward: 'goldcap' },
+    { id: 'blueBow', x: -12, z: 138, yaw: -0.34, reward: 'goldcap' }, // 14 m from the fresh start
+    { id: 'blueGlider', x: 82.3, z: 200.9, yaw: 1.2, reward: 'glider' }, // inside the T Rex ribcage
+    { id: 'blueFood', x: -18, z: 280, yaw: 2.6, reward: 'bow' }, // 17 m from the Blue Shrine
     { id: 'redFood', x: -196, z: -168, yaw: 0.54, reward: 'embercap' },
     {
       id: 'greenOutfit',

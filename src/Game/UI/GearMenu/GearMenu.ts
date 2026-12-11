@@ -36,6 +36,13 @@ export default class GearMenu {
     stack.setVisible(this.element, true);
   }
 
+  public setDot(target: GearItem['target'], isOn: boolean): void {
+    this.gear.classList.toggle('has-new', isOn);
+    this.element
+      .querySelector(`.gear-menu-disc[data-target="${target}"]`)
+      ?.classList.toggle('has-new', isOn);
+  }
+
   public destroy(): void {
     window.clearTimeout(this.closeTimer);
     this.element.removeEventListener('click', this.onClick);

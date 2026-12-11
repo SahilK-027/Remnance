@@ -11,9 +11,10 @@ import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { GLIDER } from '../Config/glider';
-import { FIELD_NOTICES } from '../Config/hud';
+import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
+import { INVENTORY_ARROWS } from '../Config/inventoryMenu';
 import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
@@ -43,6 +44,7 @@ import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
 import type { EarnedOutfit } from '../Types/achievements';
 import type { AnalyticsProps } from '../Types/analytics';
+import type { ArrowKind } from '../Types/archery';
 import type { AssetId } from '../Types/assets';
 import type { MusicStage } from '../Types/audio';
 import type { ChestSpot, RewardId } from '../Types/chests';
@@ -865,6 +867,9 @@ export default class Game {
       reason,
       angle: null,
       progress: trial.progress,
+      tint:
+        (this.hallLayout && SHRINES.sites[this.hallLayout.region]?.color) ??
+        OBJECTIVE.tint,
     };
   }
 
@@ -912,7 +917,8 @@ export default class Game {
       hold: 4.2,
     });
     const arrow = this.hallArrow();
-    if (arrow) this.loadout?.earnArrow(arrow.kind);
+    if (arrow && this.loadout?.earnArrow(arrow.kind))
+      this.showArrowCard(arrow.kind);
     this.shrineHall?.reward.setState(isLast ? 'complete' : 'done');
     this.save.set('regions', unlock.saveState);
     return true;
@@ -948,6 +954,7 @@ export default class Game {
     if (player && chests?.canOpen(player.position)) return 'Open';
     if (this.boat?.isRiding) return 'Leave boat';
     if (this.boat?.isPlayerNear) return 'Paddle boat';
+    if (this.springPads?.canUse) return 'Launch';
     if (player && this.forage?.canCollect(player.position)) return 'Pick up';
     if (player && this.canCollectCatch(player.position)) return 'Collect';
     return this.shrineNearText;
@@ -1207,13 +1214,13 @@ export default class Game {
     if (this.archery?.isActive && this.archery.unlockedKinds.size > 1)
       this.lessons.offer('arrows');
     const downed = this.wolves?.tameable;
-    if (
-      downed &&
+    const isNearDowned =
+      !!downed &&
       !this.kiro?.isTamed &&
       Math.hypot(downed.x - player.position.x, downed.z - player.position.z) <
-        LESSONS.tameDistance
-    )
-      this.lessons.offer('tame');
+        LESSONS.tameDistance;
+    if (isNearDowned) this.lessons.preempt('tame');
+    else if (player.hearts < PLAYER.health.max) this.lessons.offer('heal');
     this.lessons.update(delta, {
       isCalm:
         !this.shrineHall &&
@@ -1270,6 +1277,18 @@ export default class Game {
   private grantMilestone(milestone: TravelMilestone): void {
     if (milestone.companion) this.loadout?.earnCompanion(milestone.companion);
     if (milestone.outfit) this.loadout?.earnOutfit(milestone.outfit);
+  }
+
+  private showArrowCard(kind: ArrowKind): void {
+    const info = INVENTORY_ARROWS.find((entry) => entry.id === kind);
+    if (!info) return;
+    this.notices.showCard({
+      kicker: 'New arrow',
+      name: info.name,
+      stat: null,
+      text: info.blurb,
+      art: `/assets/icons/arrow_${kind}.svg`,
+    });
   }
 
   private readonly showRewardCard = (id: RewardId): void => {
@@ -1712,6 +1731,7 @@ export default class Game {
       player.goldHearts,
     );
     this.inventoryMenu.show();
+    this.lessons.signal('inventoryOpened');
   }
 
   private openSystemMenu(): void {
@@ -3198,7 +3218,14 @@ export default class Game {
       torches.refresh();
     };
     this.settleShrineArrows(loadout);
+    const markNew = (): void => {
+      const isNew = loadout.hasFresh();
+      this.gearMenu.setDot('inventory', isNew);
+      this.systemMenu.setInventoryDot(isNew);
+    };
     loadout.events.on('changed', apply);
+    loadout.events.on('changed', markNew);
+    markNew();
     kiro.events.on('tamed', () => {
       loadout.earnCompanion('kiro');
       loadout.earnOutfit('kiro');
@@ -3275,27 +3302,22 @@ export default class Game {
     const hall = Game.HALL_NAMES.find(
       (name) => SHRINE_HALLS[name].region === region,
     );
-    if (
-      hall &&
+    const needsBow =
+      hall !== undefined &&
       SHRINE_HALLS[hall].needsBow &&
-      !(this.loadout?.gear.has('bow') ?? false)
-    ) {
-      this.notices.showToast({
-        text: 'Sealed. The trial inside needs a bow. Find it in a hidden chest in the jungle.',
-        kind: 'warn',
-        icon: 'shrine',
-        hold: 3.6,
-      });
-      return false;
-    }
-    if (!shrineKeys || shrineKeys.hasAll(region)) return true;
+      !(this.loadout?.gear.has('bow') ?? false);
+    const hasKeys = !shrineKeys || shrineKeys.hasAll(region);
+    if (!needsBow && hasKeys) return true;
     const { perRegion } = SHRINE_KEYS;
-    this.notices.showToast({
-      text: `Sealed. The seal needs ${String(perRegion)} keys. ${String(shrineKeys.count(region))} of ${String(perRegion)} found.`,
-      kind: 'warn',
-      icon: 'shrine',
-      hold: 3.6,
-    });
+    const found = shrineKeys?.count(region) ?? perRegion;
+    const keys = `${String(perRegion)} remnants, ${String(found)} of ${String(perRegion)} found`;
+    const text =
+      !hasKeys && needsBow
+        ? `Sealed. The seal needs ${keys}, and the trial inside needs a bow.`
+        : needsBow
+          ? 'Sealed. The trial inside needs a bow. Search the chests.'
+          : `Sealed. The seal needs ${keys}.`;
+    this.notices.showToast({ text, kind: 'warn', icon: 'shrine', hold: 4.2 });
     return false;
   }
 

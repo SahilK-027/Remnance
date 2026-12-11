@@ -90,6 +90,7 @@ export interface NoticesState {
 }
 
 export interface ObjectiveConfig {
+  readonly tint: number; // hex, fallback needle and count colour
   readonly tick: number; // s between updates
   readonly sealedNear: number; // m from a sealed shrine where its plate line shows
   readonly compass: readonly string[]; // clockwise from north
@@ -111,6 +112,7 @@ export interface ObjectiveView {
   readonly reason: string;
   readonly angle: number | null; // rad clockwise from camera forward, null without a target
   readonly progress: number; // 0 to 1
+  readonly tint: number; // hex, the shrine region's colour
 }
 
 export interface NoticesEvents {

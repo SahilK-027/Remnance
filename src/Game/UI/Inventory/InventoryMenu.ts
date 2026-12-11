@@ -9,6 +9,7 @@ import type {
   InventoryMenuEvents,
   InventoryWorld,
 } from '../../../Types/inventory';
+import type { FreshCategory } from '../../../Types/loadout';
 import EventEmitter from '../../Core/EventEmitter';
 import type Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
@@ -40,6 +41,7 @@ export default class InventoryMenu {
   private readonly world: () => InventoryWorld;
   private vitals: { hearts: number; max: number; gold: number };
   private category: number; // index into INVENTORY_CATEGORIES
+  private viewed: FreshCategory | null; // pick tab on screen, marked seen when left
   private isOpenValue: boolean;
   private isPrebaked: boolean;
 
@@ -64,6 +66,7 @@ export default class InventoryMenu {
     this.selected = new Map();
     this.vitals = { hearts: 0, max: 0, gold: 0 };
     this.category = 0;
+    this.viewed = null;
     this.isOpenValue = false;
     this.isPrebaked = false;
     this.events = new EventEmitter();
@@ -121,6 +124,7 @@ export default class InventoryMenu {
     this.isOpenValue = false;
     this.preview.stop();
     this.food.close();
+    this.leaveViewed(null);
     this.loadout.close(this.world());
     this.element.classList.remove('open');
     document.body.classList.remove('menu-open');
@@ -203,8 +207,18 @@ export default class InventoryMenu {
       this.preview.stop();
       this.loadout.forget();
     }
+    this.leaveViewed(hasView ? id : null);
     this.categories.forEach((button, index) => {
       button.classList.toggle('active', index === this.category);
+      const entry = INVENTORY_CATEGORIES[index]?.id;
+      const isPick =
+        entry === 'arrows' || entry === 'companions' || entry === 'outfits';
+      button.classList.toggle(
+        'has-new',
+        isPick &&
+          index !== this.category &&
+          (world.loadout?.hasFresh(entry) ?? false),
+      );
     });
     this.when.textContent = this.whenText(world);
     const verb = category?.verb ?? null;
@@ -219,6 +233,12 @@ export default class InventoryMenu {
       this.food.render();
       this.renderHearts();
     } else this.loadout.render(id, world, selected);
+  }
+
+  private leaveViewed(next: FreshCategory | null): void {
+    if (this.viewed && this.viewed !== next)
+      this.world().loadout?.markSeen(this.viewed);
+    this.viewed = next;
   }
 
   private renderHearts(): void {

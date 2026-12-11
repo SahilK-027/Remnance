@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { OBJECTIVE } from '../../../Config/hud';
 import { SHRINE_KEYS } from '../../../Config/shrineKeys';
+import { SHRINES } from '../../../Config/shrines';
 import type { ObjectiveView } from '../../../Types/hud';
 import type Shrines from '../../World/Shrines/Shrines';
 import type RegionUnlock from '../RegionUnlock/RegionUnlock';
@@ -60,6 +61,7 @@ export default class ObjectiveTracker {
     const shrineX = shrines.positions[region * 2] ?? 0;
     const shrineZ = shrines.positions[region * 2 + 1] ?? 0;
     const name = shrines.siteName(region);
+    const tint = SHRINES.sites[region]?.color ?? OBJECTIVE.tint;
     if (regionUnlock.isSealed(region)) {
       const shrine = this.aim(shrineX, shrineZ, player, camera);
       return {
@@ -72,6 +74,7 @@ export default class ObjectiveTracker {
         reason: `${String(shrine.distance)} m ${shrine.direction}`,
         angle: shrine.angle,
         progress: 1,
+        tint,
       };
     }
     if (regionUnlock.isComplete) {
@@ -82,6 +85,7 @@ export default class ObjectiveTracker {
         reason: OBJECTIVE.doneReason,
         angle: null,
         progress: 0,
+        tint,
       };
     }
     const { perRegion, themed } = SHRINE_KEYS;
@@ -105,6 +109,7 @@ export default class ObjectiveTracker {
         reason: `${String(target.distance)} m · ${words}`,
         angle: target.angle,
         progress: found / perRegion,
+        tint,
       };
     }
     const shrine = this.aim(shrineX, shrineZ, player, camera);
@@ -115,6 +120,7 @@ export default class ObjectiveTracker {
       reason: `All ${String(perRegion)} remnants found. ${String(shrine.distance)} m ${shrine.direction}`,
       angle: shrine.angle,
       progress: 1,
+      tint,
     };
   }
 

@@ -16,6 +16,18 @@ $slate: radial-gradient(circle at 40% 30%, #363b4a, #12141b 78%);
 }
 
 .gear-menu-gear {
+  &.has-new::after {
+    content: "";
+    position: absolute;
+    top: 8%;
+    right: 8%;
+    width: unit(0.9);
+    height: unit(0.9);
+    border-radius: 50%;
+    background: #ff7a59;
+    box-shadow: 0 0 0 unit(0.18) rgba(0, 0, 0, 0.55);
+  }
+
   position: absolute;
   inset: 0;
   display: grid;
@@ -163,5 +175,21 @@ $slate: radial-gradient(circle at 40% 30%, #363b4a, #12141b 78%);
   .gear-menu-arc,
   .gear-menu-gear svg {
     transition-duration: 0s;
+  }
+}
+
+.gear-menu-disc {
+  position: relative;
+
+  &.has-new::after {
+    content: "";
+    position: absolute;
+    top: 8%;
+    right: 8%;
+    width: unit(0.9);
+    height: unit(0.9);
+    border-radius: 50%;
+    background: #ff7a59;
+    box-shadow: 0 0 0 unit(0.18) rgba(0, 0, 0, 0.55);
   }
 }

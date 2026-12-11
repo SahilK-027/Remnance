@@ -61,6 +61,7 @@ export const REGION_CARD = {
 } as const satisfies RegionCardConfig;
 
 export const OBJECTIVE = {
+  tint: 0x9fd8ff, // fallback needle and count colour
   tick: 0.1,
   sealedNear: 30,
   compass: [

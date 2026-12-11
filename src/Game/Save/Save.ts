@@ -372,6 +372,7 @@ export default class Save {
       Array.isArray(loadout.arrows) &&
       (loadout.gear === undefined || Array.isArray(loadout.gear)) &&
       (loadout.outfits === undefined || Array.isArray(loadout.outfits)) &&
+      (loadout.fresh === undefined || Array.isArray(loadout.fresh)) &&
       (loadout.lockDay === null || Number.isInteger(loadout.lockDay))
     );
   }

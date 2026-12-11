@@ -43,6 +43,10 @@ export default class Objective {
     if (view.angle !== null) {
       this.needle.style.transform = `rotate(${view.angle.toFixed(3)}rad)`;
     }
+    this.element.style.setProperty(
+      '--objective-tint',
+      `#${view.tint.toString(16).padStart(6, '0')}`,
+    );
     this.setProgress(Math.round(view.progress * 100));
   }
 

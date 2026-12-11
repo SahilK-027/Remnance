@@ -4,6 +4,8 @@ import type { ArrowKind } from '../../../Types/archery';
 import type {
   CompanionChoice,
   CompanionId,
+  FreshCategory,
+  FreshKey,
   GearId,
   LoadoutEvents,
   LoadoutSave,
@@ -14,6 +16,7 @@ import { isDebugMode } from '../../Utils/debugMode';
 
 export default class Loadout {
   private readonly companions: Set<CompanionId>;
+  private readonly fresh: Set<FreshKey>; // earned, not yet seen in the inventory
   private readonly day: () => number;
   private lockDay: number | null;
 
@@ -46,6 +49,7 @@ export default class Loadout {
     this.companion =
       saved && this.companions.has(saved) ? saved : this.firstEarned();
     this.lockDay = save?.lockDay ?? null;
+    this.fresh = new Set(save?.fresh ?? []);
     const worn = save?.outfit ?? 'sunny';
     this.outfit = this.hasOutfit(worn) ? worn : 'sunny';
   }
@@ -69,7 +73,24 @@ export default class Loadout {
       gear: [...this.gear],
       outfits: [...this.outfits],
       outfit: this.outfit,
+      fresh: [...this.fresh],
     };
+  }
+
+  public isFresh(category: FreshCategory, id: string): boolean {
+    return this.fresh.has(`${category}:${id}`);
+  }
+
+  public hasFresh(category: FreshCategory | null = null): boolean {
+    if (!category) return this.fresh.size > 0;
+    return [...this.fresh].some((key) => key.startsWith(`${category}:`));
+  }
+
+  public markSeen(category: FreshCategory): void {
+    let isChanged = false;
+    for (const key of this.fresh)
+      if (key.startsWith(`${category}:`)) isChanged = this.fresh.delete(key);
+    if (isChanged) this.events.emit('changed');
   }
 
   public hasCompanion(id: CompanionId): boolean {
@@ -79,6 +100,7 @@ export default class Loadout {
   public earnCompanion(id: CompanionId): boolean {
     if (this.companions.has(id)) return false;
     this.companions.add(id);
+    this.fresh.add(`companions:${id}`);
     this.companion ??= id;
     this.events.emit('joined', id);
     this.events.emit('changed');
@@ -92,6 +114,7 @@ export default class Loadout {
   public earnArrow(kind: ArrowKind): boolean {
     if (this.arrows.has(kind)) return false;
     this.arrows.add(kind);
+    this.fresh.add(`arrows:${kind}`);
     this.events.emit('changed');
     return true;
   }
@@ -114,6 +137,7 @@ export default class Loadout {
   public earnOutfit(id: OutfitId): boolean {
     if (this.hasOutfit(id)) return false;
     this.outfits.add(id);
+    this.fresh.add(`outfits:${id}`);
     this.events.emit('outfit', id);
     this.events.emit('changed');
     return true;

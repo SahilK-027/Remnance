@@ -40,6 +40,15 @@
   transition: transform 0.1s linear;
 }
 
+.objective-arc,
+.objective-glow {
+  stroke: var(--objective-tint, #9fd8ff);
+}
+
+.objective-needle-tip {
+  fill: var(--objective-tint, #9fd8ff);
+}
+
 .objective-arc {
   transition: stroke-dasharray 0.8s $ease;
 }
@@ -72,7 +81,7 @@
   font-size: unit(1.6);
   font-weight: 800;
   font-style: normal;
-  color: #bfe6ff;
+  color: var(--objective-tint, #bfe6ff);
   letter-spacing: 0.04em;
 
   &:empty {

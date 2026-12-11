@@ -84,6 +84,12 @@ export default class SystemMenu {
     this.audio = audio;
   }
 
+  public setInventoryDot(isOn: boolean): void {
+    this.element
+      .querySelector('[data-jump="inventory"]')
+      ?.classList.toggle('has-new', isOn);
+  }
+
   public show(summary: SaveSummary): void {
     if (this.isOpenValue) return;
     this.isOpenValue = true;

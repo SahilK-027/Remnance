@@ -146,6 +146,18 @@ $empty-line: rgba(255, 250, 240, 0.08);
 }
 
 .inventory-category {
+  &.has-new::after {
+    content: "";
+    position: absolute;
+    top: 8%;
+    right: 8%;
+    width: unit(0.9);
+    height: unit(0.9);
+    border-radius: 50%;
+    background: #ff7a59;
+    box-shadow: 0 0 0 unit(0.18) rgba(0, 0, 0, 0.55);
+  }
+
   position: relative;
   flex: none;
   width: fit(4.6);

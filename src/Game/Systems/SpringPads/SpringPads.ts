@@ -159,6 +159,10 @@ export default class SpringPads {
     return pad !== null && pad.cooldown <= 0 && pad.time < 0;
   }
 
+  public get canUse(): boolean {
+    return this.isReady && this.canLaunch();
+  }
+
   public get isStanding(): boolean {
     return this.standing !== null;
   }

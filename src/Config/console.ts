@@ -27,14 +27,6 @@ export const CONSOLE = {
       ],
     },
     {
-      title: 'Debug',
-      lines: [
-        'Add ?mode=debug to the URL and reload.',
-        'A panel opens with seasons, weather, time of day, region unlocks',
-        'and a button to play the ending.',
-      ],
-    },
-    {
       title: 'Built with',
       lines: [
         ['three.js', 'https://threejs.org'],

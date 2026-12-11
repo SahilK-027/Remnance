@@ -32,7 +32,12 @@ export interface LoadoutSave {
   readonly gear?: readonly GearId[]; // missing in saves from before chests
   readonly outfits?: readonly OutfitId[]; // missing in saves from before chests
   readonly outfit?: OutfitId; // worn, missing in saves from before outfits could be worn
+  readonly fresh?: readonly FreshKey[]; // earned but not yet looked at in the inventory
 }
+
+export type FreshCategory = 'arrows' | 'companions' | 'outfits';
+
+export type FreshKey = `${FreshCategory}:${string}`;
 
 export interface LoadoutEvents {
   changed: undefined;

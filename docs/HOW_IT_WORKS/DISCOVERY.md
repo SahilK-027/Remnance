@@ -25,7 +25,7 @@ Six lessons, each shown at most once per save. Only actions with no on-screen pr
 | Lesson       | Offered                                                             | Steps                      |
 | ------------ | ------------------------------------------------------------------- | -------------------------- |
 | `firstSteps` | 1.5 s into a fresh game (no player save)                            | Move, Jump, Sprint         |
-| `bow`        | When the bow reward card closes                                     | Draw, Release to shoot     |
+| `bow`        | When the bow reward card closes                                     | Take out, Hold Q to shoot  |
 | `arrows`     | Bow drawn with a second arrow kind owned                            | Switch arrows (`V`)        |
 | `glide`      | When the paraglider reward card closes                              | Glide                      |
 | `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`) or finish (`F`) |

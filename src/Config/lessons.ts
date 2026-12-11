@@ -21,8 +21,12 @@ export const LESSONS: LessonsConfig = {
       title: 'Bow',
       icon: 'bow',
       steps: [
-        { text: 'Draw your bow', keys: ['archery'], doneOn: 'bowDrawn' },
-        { text: 'Release to shoot', keys: ['mouse'], doneOn: 'shot' },
+        { text: 'Take out your bow', keys: ['archery'], doneOn: 'bowDrawn' },
+        {
+          text: 'Hold {key} to draw, let go to shoot',
+          keys: ['aim'],
+          doneOn: 'shot',
+        },
       ],
       life: 20,
       isLive: false,
@@ -71,6 +75,19 @@ export const LESSONS: LessonsConfig = {
         },
       ],
       life: 14,
+      isLive: false,
+    },
+    heal: {
+      title: 'Hurt',
+      icon: 'heart',
+      steps: [
+        {
+          text: 'Open your bag and cook food to heal',
+          keys: ['inventory'],
+          doneOn: 'inventoryOpened',
+        },
+      ],
+      life: 20,
       isLive: false,
     },
   },

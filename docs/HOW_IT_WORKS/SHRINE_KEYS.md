@@ -4,7 +4,7 @@ Every shrine's door needs all five keys (remnants) of its own region. `Systems/S
 
 ## Spots
 
-`data/keys_placement.bin` holds 15 rows of x, ground y, z, region, in id order (`region * perRegion + n`). Ground y is the terrain or the water surface, whichever is higher. A key on the water surface sits `waterLift` higher so its rings clear the water. The spots come from a farthest-point spread over each region's dry, gentle land away from borders and the shrine, so the five keys of a region sit far apart. The first region keeps three themed keys: the Lake Key (boat), the Glider Key and the Summit Key. The other keys are named after their region and take a memory line from the pool by id.
+`data/keys_placement.bin` holds 15 rows of x, ground y, z, region, in id order (`region * perRegion + n`). Ground y is the terrain or the water surface, whichever is higher. A key on the water surface sits `waterLift` higher so its rings clear the water. The spots come from a farthest-point spread over each region's dry, gentle land away from borders and the shrine, so the five keys of a region sit far apart. The first region keeps three themed keys: the Lake Key, the Mesa Key and the Summit Key. The other keys are named after their region and take a memory line from the pool by id.
 
 ## Pickup
 

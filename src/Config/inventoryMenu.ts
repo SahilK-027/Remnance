@@ -32,10 +32,14 @@ export const INVENTORY_MENU = {
     { words: ['song'], icon: 'memory-song' },
     { words: ['hearth', 'smoke', 'bread'], icon: 'memory-hearth' },
   ],
+  needsBow: {
+    title: 'Needs the bow',
+    text: 'Find the bow in a chest to use your arrows.',
+  },
   keyHints: {
-    boat: 'Reached by boat',
-    glide: 'Glide to the west mesa ledge',
-    climb: "Climb Blue's highest peak",
+    boat: 'Out on the lake',
+    glide: 'On the west mesa ledge',
+    climb: "Blue's highest peak",
   },
   steps: [
     'Find remnants',
