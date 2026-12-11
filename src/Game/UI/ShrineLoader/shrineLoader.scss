@@ -105,9 +105,10 @@ $u: calc(min(96vw, 106vh) / 1000);
   top: calc(#{$u} * 112);
   margin: 0;
   color: $chalk;
-  font: 400 calc(#{$u} * 120) / 1 $display;
+  font: 400 calc(#{$u} * 108) / 1 $display;
   letter-spacing: 0.04em;
   text-align: center;
+  white-space: nowrap;
   text-shadow:
     0 0 calc(#{$u} * 28) rgba(var(--tint), 0.55),
     0 calc(#{$u} * 4) calc(#{$u} * 10) rgba(0, 0, 0, 0.6);

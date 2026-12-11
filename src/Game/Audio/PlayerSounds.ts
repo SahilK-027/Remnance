@@ -185,16 +185,16 @@ export default class PlayerSounds {
     if (world.heightField?.isRockSlope(x, z)) return 'rock';
     const cover = world.forestCover;
     if (!cover) return 'dirt';
-    if (1 - cover.sampleCanopy(x, z) > PLAYER_SOUNDS.grassOpen) return 'grass';
+    if (cover.sampleDeep(x, z) > PLAYER_SOUNDS.deepLeaves) return 'leaves';
+    const canopy = cover.sampleCanopy(x, z);
     const season = world.seasons.season;
-    if (
-      season === 'autumn' ||
-      cover.sampleDeep(x, z) > PLAYER_SOUNDS.deepLeaves
-    ) {
-      return 'leaves';
+    if (canopy > PLAYER_SOUNDS.bareCanopy) {
+      if (season === 'autumn') return 'leaves';
+      return season === 'rain' ? 'mud' : 'dirt';
     }
-    if (season === 'rain') return 'mud';
-    return 'dirt';
+    if (season === 'autumn' && canopy > PLAYER_SOUNDS.autumnLeafCanopy)
+      return 'leaves';
+    return 'grass';
   }
 
   private updateEdges(player: Player, at: SoundPosition, delta: number): void {

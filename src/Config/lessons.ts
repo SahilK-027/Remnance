@@ -52,7 +52,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'paw',
       steps: [
         {
-          text: 'Tame it, or finish it',
+          text: 'Tame {key} or finish {key}',
           keys: ['interact', 'finish'],
           doneOn: 'wolfDecided',
         },

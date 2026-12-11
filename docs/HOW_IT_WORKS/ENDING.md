@@ -30,6 +30,10 @@ The backdrop fades so the paused island shows behind a left rail. Stats come fro
 
 While an `Ending` exists `Game.musicStage` returns `credits`, so `MusicDirector` plays the credits track and returns to world music after the choice.
 
+## Title screen
+
+The title screen's Credits item does not play the ending, which stays earned. It opens a scrollable card listing the same `ENDING.roll` sections, built from `<template data-part>` rows in `titleScreen.html`. Arrow keys or the wheel scroll it; Escape or Enter closes it. Title music keeps playing.
+
 ## Debug
 
 With `?mode=debug`, Systems → Region unlock → Play ending runs it from anywhere.

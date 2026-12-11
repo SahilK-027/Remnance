@@ -216,22 +216,6 @@ $u: 1vh;
     line-height: 1.55;
     color: $muted;
   }
-
-  dl {
-    margin: 0;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: calc(#{$u} * 0.7) calc(#{$u} * 2.4);
-    font-size: calc(#{$u} * 1.8);
-  }
-
-  dt {
-    color: $faint;
-  }
-
-  dd {
-    margin: 0;
-  }
 }
 
 .title-screen[data-mode="confirm"] .title-screen-confirm,
@@ -241,6 +225,7 @@ $u: 1vh;
 
 .title-screen[data-mode="confirm"],
 .title-screen[data-mode="credits"] {
+  .title-screen-foot > .title-screen-version,
   .title-screen-menu,
   .title-screen-note {
     visibility: hidden;
@@ -347,5 +332,79 @@ body.title-open .crosshair {
 @keyframes title-screen-in {
   from {
     opacity: 0;
+  }
+}
+
+.title-screen-credits {
+  width: calc(#{$u} * 58);
+}
+
+.title-screen-credits-by {
+  margin-top: calc(#{$u} * -0.8);
+  font-size: calc(#{$u} * 1.6);
+  color: $muted;
+
+  b {
+    font-weight: 600;
+    color: $cream;
+  }
+}
+
+.title-screen-credits-list {
+  max-height: calc(#{$u} * 30);
+  overflow-y: auto;
+  margin-right: calc(#{$u} * -1.2);
+  padding-right: calc(#{$u} * 1.2);
+  border-top: calc(#{$u} * 0.1) solid $line;
+  border-bottom: calc(#{$u} * 0.1) solid $line;
+  scrollbar-width: thin;
+  scrollbar-color: $brass-dim transparent;
+}
+
+.title-screen-credit-section {
+  padding: calc(#{$u} * 1.6) 0 calc(#{$u} * 0.6);
+
+  h4 {
+    margin: 0 0 calc(#{$u} * 0.8);
+    font-family: $text;
+    font-weight: 700;
+    font-size: calc(#{$u} * 1.15);
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: $brass;
+  }
+}
+
+.title-screen-credit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: calc(#{$u} * 2);
+  align-items: baseline;
+  padding: calc(#{$u} * 0.5) 0;
+  font-size: calc(#{$u} * 1.5);
+  line-height: 1.4;
+}
+
+.title-screen-credit-work {
+  color: $muted;
+}
+
+.title-screen-credit-who {
+  text-align: right;
+}
+
+.title-screen-credit-name {
+  display: block;
+  font-weight: 600;
+  color: $cream;
+}
+
+.title-screen-credit-licence {
+  display: block;
+  font-size: calc(#{$u} * 1.15);
+  color: $faint;
+
+  &:empty {
+    display: none;
   }
 }

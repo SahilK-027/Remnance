@@ -1,24 +1,22 @@
 import { CONSOLE } from '../../Config/console';
-import type { ConsoleLevel, ConsoleSetup } from '../../Types/console';
+import type {
+  ConsoleLevel,
+  ConsoleSection,
+  ConsoleSetup,
+} from '../../Types/console';
 
 let hasBanner = false; // a hot reload runs the entry again
 
 export function consoleBanner(): void {
   if (hasBanner) return;
   hasBanner = true;
-  const rows: string[] = [];
-  for (let row = 0; row < CONSOLE.rowColors.length; row++) {
-    rows.push(
-      CONSOLE.titleLetters
-        .map((letter) => CONSOLE.glyphs[letter][row])
-        .join(''),
-    );
-  }
+  const rows = CONSOLE.logo;
   console.log(
     `${rows.map((row) => `%c${row}`).join('\n')}\n%c${CONSOLE.subtitle}`,
     ...CONSOLE.rowColors.map((color) =>
       css({
         color,
+        'font-family': CONSOLE.mono,
         'font-weight': '700',
         'font-size': '10px',
         'line-height': '1.15',
@@ -33,16 +31,7 @@ export function consoleBanner(): void {
       padding: '0 0 4px 3px',
     }),
   );
-  console.log(
-    `%c${CONSOLE.note}`,
-    css({
-      'font-family': CONSOLE.sans,
-      color: CONSOLE.cream,
-      'font-size': '12.5px',
-      'line-height': '1.65',
-    }),
-  );
-  consoleLinks();
+  for (const section of CONSOLE.sections) consoleCard(section);
 }
 
 export function consoleSetup(setup: ConsoleSetup): void {
@@ -55,36 +44,7 @@ export function consoleSetup(setup: ConsoleSetup): void {
       `${String(innerWidth)} × ${String(innerHeight)} at ${String(devicePixelRatio)}x`,
     ],
   ];
-  const keyWidth = Math.max(...list.map(([key]) => key.length));
-  const lines = [
-    '',
-    'YOUR SETUP',
-    '',
-    ...list.map(([key, value]) => `${key.padEnd(keyWidth)}   ${value}`),
-    '',
-  ];
-  const width = Math.max(...lines.map((line) => line.length)) + 2;
-  const base = {
-    'font-family': CONSOLE.mono,
-    'font-size': '11.5px',
-    'line-height': '1.7',
-    background: CONSOLE.card,
-  };
-  const edge = css({ ...base, color: CONSOLE.gold });
-  const text = css({ ...base, color: CONSOLE.cream });
-  const title = css({
-    ...base,
-    color: CONSOLE.gold,
-    'font-weight': '800',
-  });
-  const styles: string[] = [];
-  const format = lines
-    .map((line) => {
-      styles.push(edge, line === 'YOUR SETUP' ? title : text);
-      return `%c▌%c  ${line.padEnd(width)}`;
-    })
-    .join('\n');
-  console.log(format, ...styles);
+  consoleCard({ title: 'Your setup', lines: list });
 }
 
 export function consoleNote(
@@ -129,29 +89,35 @@ function gpuWord(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-function consoleLinks(): void {
-  const keyWidth = Math.max(...CONSOLE.links.map(([key]) => key.length));
-  const key = css({
-    'font-family': CONSOLE.sans,
+function consoleCard(section: ConsoleSection): void {
+  const labels = section.lines.filter((line) => typeof line !== 'string');
+  const labelWidth = Math.max(0, ...labels.map(([label]) => label.length));
+  const frame = css({ color: CONSOLE.brass, 'font-family': CONSOLE.mono });
+  const title = css({
     color: CONSOLE.gold,
-    'font-size': '11px',
+    'font-family': CONSOLE.mono,
     'font-weight': '800',
-    'letter-spacing': '0.15em',
   });
-  const value = css({
-    'font-family': CONSOLE.sans,
-    color: CONSOLE.cream,
-    'font-size': '12px',
-    'font-weight': '600',
-  });
-  const styles: string[] = [];
-  const format = CONSOLE.links
-    .map(([name, url]) => {
-      styles.push(key, value);
-      return `%c${name.toUpperCase().padEnd(keyWidth)}  %c${url}`;
-    })
-    .join('\n');
-  console.log(format, ...styles);
+  const text = css({ color: CONSOLE.cream, 'font-family': CONSOLE.mono });
+  const label = css({ color: CONSOLE.dim, 'font-family': CONSOLE.mono });
+  const rule = '─'.repeat(CONSOLE.ruleLength);
+  const titleRule = '─'.repeat(
+    Math.max(2, CONSOLE.ruleLength - section.title.length),
+  );
+  const styles = [frame, title, frame];
+  const rows = [`%c┌─ %c${section.title} %c${titleRule}`];
+  for (const line of section.lines) {
+    if (typeof line === 'string') {
+      rows.push(`%c│ %c${line}`);
+      styles.push(frame, text);
+    } else {
+      rows.push(`%c│ %c${line[0].padEnd(labelWidth)}  ⇒  %c${line[1]}`);
+      styles.push(frame, label, text);
+    }
+  }
+  rows.push(`%c└${rule}────`);
+  styles.push(frame);
+  console.log(rows.join('\n'), ...styles);
 }
 
 function css(style: Readonly<Record<string, string>>): string {

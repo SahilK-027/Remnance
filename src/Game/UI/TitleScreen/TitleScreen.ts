@@ -1,4 +1,5 @@
 import './titleScreen.scss';
+import { ENDING } from '../../../Config/ending';
 import { TITLE_SCREEN } from '../../../Config/titleScreen';
 import type {
   TitleChoice,
@@ -8,10 +9,15 @@ import type {
   TitleView,
 } from '../../../Types/titleScreen';
 import EventEmitter from '../../Core/EventEmitter';
-import { elementFromTemplate } from '../../Utils/template';
+import {
+  clonePart,
+  elementFromTemplate,
+  templatePart,
+} from '../../Utils/template';
 import template from './titleScreen.html?raw';
 
 export default class TitleScreen {
+  private static readonly CREDITS_STEP = 120; // px the credits list moves per arrow press
   private static readonly NEXT_KEYS = ['ArrowDown', 'KeyS'];
   private static readonly PREVIOUS_KEYS = ['ArrowUp', 'KeyW'];
   private static readonly SWAP_KEYS = [
@@ -34,6 +40,7 @@ export default class TitleScreen {
   private choice: number; // 0 keeps the save, 1 erases it
   private mode: TitleMode;
   private isOpenValue: boolean;
+  private readonly creditsList: HTMLElement;
 
   public readonly events: EventEmitter<TitleEvents>;
 
@@ -48,6 +55,8 @@ export default class TitleScreen {
       '.title-screen-version',
     ))
       version.textContent = TITLE_SCREEN.version;
+    this.creditsList = this.part('.title-screen-credits-list');
+    this.fillCredits();
     this.items = [];
     this.selected = 0;
     this.choice = 0;
@@ -60,10 +69,6 @@ export default class TitleScreen {
 
   public get isOpen(): boolean {
     return this.isOpenValue;
-  }
-
-  public get isOnCredits(): boolean {
-    return this.isOpenValue && this.mode === 'credits';
   }
 
   public show(view: TitleView): void {
@@ -97,6 +102,37 @@ export default class TitleScreen {
     window.removeEventListener('keydown', this.onKey, true);
     this.events.destroy();
     this.element.remove();
+  }
+
+  private fillCredits(): void {
+    for (const section of ENDING.roll) {
+      const block = clonePart(this.element, 'credit-section', 'TitleScreen');
+      templatePart(block, 'h4', HTMLElement, 'TitleScreen').textContent =
+        section.title;
+      for (const row of section.rows) {
+        const line = clonePart(this.element, 'credit-row', 'TitleScreen');
+        templatePart(
+          line,
+          '.title-screen-credit-work',
+          HTMLElement,
+          'TitleScreen',
+        ).textContent = row.work;
+        templatePart(
+          line,
+          '.title-screen-credit-name',
+          HTMLElement,
+          'TitleScreen',
+        ).textContent = row.who;
+        templatePart(
+          line,
+          '.title-screen-credit-licence',
+          HTMLElement,
+          'TitleScreen',
+        ).textContent = row.licence ?? '';
+        block.appendChild(line);
+      }
+      this.creditsList.appendChild(block);
+    }
   }
 
   private part(selector: string): HTMLElement {
@@ -185,6 +221,7 @@ export default class TitleScreen {
         this.setMode('confirm');
         return;
       case 'credits':
+        this.creditsList.scrollTop = 0;
         this.setMode('credits');
         return;
     }
@@ -214,6 +251,16 @@ export default class TitleScreen {
     switch (this.mode) {
       case 'credits':
         if (code === 'Escape' || isPick) this.setMode('menu');
+        else if (TitleScreen.NEXT_KEYS.includes(code))
+          this.creditsList.scrollBy({
+            top: TitleScreen.CREDITS_STEP,
+            behavior: 'smooth',
+          });
+        else if (TitleScreen.PREVIOUS_KEYS.includes(code))
+          this.creditsList.scrollBy({
+            top: -TitleScreen.CREDITS_STEP,
+            behavior: 'smooth',
+          });
         return;
       case 'confirm':
         if (code === 'Escape') this.setMode('menu');

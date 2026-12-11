@@ -6,3 +6,10 @@ export interface ConsoleSetup {
   readonly gpu: string;
   readonly pixelRatio: number;
 }
+
+export type ConsoleLine = string | readonly [string, string]; // text, or a label and its value
+
+export interface ConsoleSection {
+  readonly title: string;
+  readonly lines: readonly ConsoleLine[];
+}

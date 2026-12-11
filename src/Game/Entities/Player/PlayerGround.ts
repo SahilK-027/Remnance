@@ -23,7 +23,7 @@ export default class PlayerGround {
   public isGrounded: boolean;
   public isFalling: boolean;
   public isLaunched: boolean; // thrown by a launch and not yet landed, keeps its sideways speed
-  public isIndoors: boolean; // in a shrine hall, far above the terrain the fall check measures against
+  public isIndoors: boolean; // in a shrine hall, where fall clearance comes from the ground ray, not the terrain
 
   public constructor(physics: Physics, heightField: HeightField) {
     this.physics = physics;
@@ -79,7 +79,6 @@ export default class PlayerGround {
   }
 
   public updateFalling(body: RAPIER.RigidBody, isJumping: boolean): void {
-    if (this.isIndoors) return;
     if (isJumping) {
       this.isFalling = false;
       this.isLaunched = false;
@@ -89,10 +88,11 @@ export default class PlayerGround {
 
     const translation = body.translation();
     const verticalSpeed = body.linvel().y;
-    const clearance =
-      translation.y -
-      PLAYER.height / 2 -
-      this.heightField.getHeight(translation.x, translation.z);
+    const clearance = this.isIndoors
+      ? this.distance
+      : translation.y -
+        PLAYER.height / 2 -
+        this.heightField.getHeight(translation.x, translation.z);
     const dropping =
       clearance > PLAYER.fallMinClearance &&
       verticalSpeed < -PLAYER.fallMinDownSpeed;

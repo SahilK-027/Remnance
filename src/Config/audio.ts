@@ -98,7 +98,8 @@ export const PLAYER_SOUNDS: PlayerSoundsConfig = {
   swimMin: 0.3,
   boatPaddleMin: 0.3,
   waterMargin: 0.25,
-  grassOpen: 0.5,
+  bareCanopy: 0.85,
+  autumnLeafCanopy: 0.5,
   deepLeaves: 0.4,
   snowCover: 0.4,
 };
@@ -107,11 +108,14 @@ export const HALL_SOUNDS: HallSoundsConfig = {
   fadeIn: 3,
   fadeOut: 1.5,
   beds: [
-    [{ name: 'lightning_crackle', volume: 0.6 }],
     [
-      { name: 'lava_bubble', volume: 0.8 },
-      { name: 'fan_hum', volume: 0.5 },
+      { name: 'lake_shore', volume: 0.3, isAtHazard: false },
+      { name: 'lightning_crackle', volume: 0.06, isAtHazard: false },
     ],
-    [{ name: 'poison_bubble', volume: 0.8 }],
+    [
+      { name: 'lava_bubble', volume: 0.8, isAtHazard: false },
+      { name: 'fan_hum', volume: 0.5, isAtHazard: false },
+    ],
+    [{ name: 'poison_bubble', volume: 0.9, isAtHazard: true }],
   ],
 };

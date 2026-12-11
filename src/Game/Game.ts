@@ -6,6 +6,7 @@ import {
   SHRINE_HALL_ASSETS,
   START_ASSETS,
 } from '../Config/assets';
+import { MUSIC } from '../Config/audio';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
@@ -44,6 +45,7 @@ import type { EarnedOutfit } from '../Types/achievements';
 import type { AssetId } from '../Types/assets';
 import type { MusicStage } from '../Types/audio';
 import type { ChestSpot, RewardId } from '../Types/chests';
+import type { EndingStats } from '../Types/ending';
 import type { ObjectiveView } from '../Types/hud';
 import type { GuideFlag, InventoryWorld } from '../Types/inventory';
 import type { OutfitAsset, OutfitId } from '../Types/loadout';
@@ -58,6 +60,7 @@ import type {
   ShrineTrialSource,
 } from '../Types/shrines';
 import type { AudioSave, MinimapMode, SaveSummary } from '../Types/systemMenu';
+import type { TabActivity, TabState } from '../Types/tabTitle';
 import type { TitleNote } from '../Types/titleScreen';
 import type { TravelMilestone } from '../Types/travel';
 import AmbienceMixer from './Audio/AmbienceMixer';
@@ -150,6 +153,7 @@ import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import StaminaWheel from './UI/StaminaWheel/StaminaWheel';
 import SystemMenu from './UI/SystemMenu/SystemMenu';
+import TabTitle from './UI/TabTitle/TabTitle';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
 import { isDebugMode } from './Utils/debugMode';
@@ -188,6 +192,8 @@ export default class Game {
   private mainLoader: MainLoader | null; // until the player presses to begin
   private isIntroPlaying: boolean;
   private ending: Ending | null;
+  private readonly tabTitle: TabTitle;
+  private readonly hazardSound: THREE.Vector3; // nearest lava or poison point the hall bed plays from
   private readonly titleScreen: TitleScreen;
   private readonly hadSave: boolean; // the save held a game when the page opened
   private readonly camera: Camera;
@@ -320,6 +326,8 @@ export default class Game {
     this.hadSave = this.save.get('player') !== null;
     this.isIntroPlaying = false;
     this.ending = null;
+    this.tabTitle = new TabTitle();
+    this.hazardSound = new THREE.Vector3();
     this.mainLoader = new MainLoader(
       this.assets,
       LOADER_QUALITY,
@@ -599,6 +607,7 @@ export default class Game {
     this.glideSlot.destroy();
     this.bowSlot.destroy();
     this.arrowSwitch.destroy();
+    this.tabTitle.destroy();
     this.shrineHud.destroy();
     this.hud.destroy();
     this.travel.destroy();
@@ -647,6 +656,7 @@ export default class Game {
 
   private readonly update = (timestamp: number): void => {
     this.updateAudio(timestamp);
+    this.tabTitle.update(timestamp, this.tabState);
     this.quality.update(
       timestamp,
       this.player !== null &&
@@ -779,7 +789,8 @@ export default class Game {
     if (!trial) return;
     this.hallIntro = name;
     this.eventSounds.trial(trial.events);
-    if (trial instanceof PathTrial) this.eventSounds.tiles(trial.tileEvents);
+    if (trial instanceof PathTrial)
+      this.eventSounds.tiles(trial.tileEvents, trial.pathEvents);
     trial.events.on('toast', (toast) => {
       this.notices.showToast(toast);
     });
@@ -1718,7 +1729,12 @@ export default class Game {
 
   private updateSound(delta: number): void {
     this.playerSounds.update(delta);
-    this.hallSounds.update(this.shrineHall?.region ?? null);
+    const hall = this.shrineHall;
+    const hazard =
+      hall && this.player
+        ? hall.nearestHazard(this.player.position, this.hazardSound)
+        : null;
+    this.hallSounds.update(hall?.region ?? null, hazard);
     if (this.player) {
       this.wallSounds.update(
         this.shrineHall ? null : (this.world.borders?.wallNearest ?? null),
@@ -1752,7 +1768,7 @@ export default class Game {
   private musicStage(): MusicStage {
     if (this.mainLoader) return 'loading';
     if (this.isIntroPlaying) return 'intro';
-    if (this.titleScreen.isOnCredits || this.ending) return 'credits';
+    if (this.ending) return 'credits';
     if (this.titleScreen.isOpen || !this.hasPlayBegun) return 'title';
     return 'play';
   }
@@ -1786,15 +1802,52 @@ export default class Game {
     intro.play();
   }
 
-  private readonly playEnding = (): void => {
-    if (this.ending) return;
+  private readonly tabState = (): TabState => {
+    const { player, shrineHall, world } = this;
+    const stage = this.musicStage();
+    const season = world.calendar.season;
+    const hour = world.dayNight.hour;
+    const base = {
+      activity: 'walking' as TabActivity,
+      place: '',
+      season,
+      isNight: hour >= MUSIC.nightFrom || hour < MUSIC.nightUntil,
+    };
+    if (document.hidden) return { ...base, stage: 'away' };
+    if (stage === 'credits') return { ...base, stage: 'credits' };
+    if (stage !== 'play' || !player) return { ...base, stage: 'menu' };
+    if (shrineHall)
+      return {
+        ...base,
+        stage: 'shrine',
+        place: `${REGIONS.names[shrineHall.region] ?? ''} Shrine`,
+      };
+    return {
+      ...base,
+      stage: 'play',
+      activity: player.isInBoat
+        ? 'boating'
+        : player.isGliding
+          ? 'gliding'
+          : player.isSwimming
+            ? 'swimming'
+            : 'walking',
+    };
+  };
+
+  private endingStats(): EndingStats {
     const summary = this.saveSummary();
-    const ending = new Ending({
+    return {
       shrines: `${String(summary.regionsOpen)} / ${String(summary.regionTotal)}`,
       keys: summary.keys,
       season: summary.season,
       day: summary.day,
-    });
+    };
+  }
+
+  private readonly playEnding = (): void => {
+    if (this.ending) return;
+    const ending = new Ending(this.endingStats());
     this.ending = ending;
     this.archery?.putAway();
     this.input.clear();
@@ -3146,6 +3199,22 @@ export default class Game {
     if (regionUnlock?.isSealed(region)) {
       this.notices.showToast({
         text: 'Sealed. This memory is still asleep.',
+        kind: 'warn',
+        icon: 'shrine',
+        hold: 3.6,
+      });
+      return false;
+    }
+    const hall = Game.HALL_NAMES.find(
+      (name) => SHRINE_HALLS[name].region === region,
+    );
+    if (
+      hall &&
+      SHRINE_HALLS[hall].needsBow &&
+      !(this.loadout?.gear.has('bow') ?? false)
+    ) {
+      this.notices.showToast({
+        text: 'Sealed. The trial inside needs a bow. Find it in a hidden chest in the jungle.',
         kind: 'warn',
         icon: 'shrine',
         hold: 3.6,

@@ -31,7 +31,7 @@ Six lessons, each shown at most once per save. Only actions with no on-screen pr
 | `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`) or finish (`F`) |
 | `kiro`       | First time the hunt mark shows with Kiro tamed                      | Send Kiro (`R`)            |
 
-`offer(id, delay)` marks the lesson seen and queues it. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on foot: grounded, not gliding, paddling or swimming (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
+`offer(id, delay)` queues the lesson unless it is seen, queued or showing. A lesson is marked seen when it ends: finished, skipped or timed out, so a reload mid-lesson brings it back. Lesson text may hold `{key}` slots; each takes the next key chip in place, and leftover keys follow the text. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on foot: grounded, not gliding, paddling or swimming (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
 
 Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no bat swarm attacking, no Kiro question waiting, Inyo not downed, no reward card up, no chest lid opening. If the moment stops being calm, or a lesson that is not `isLive` loses its footing, while it shows, the tab hides and comes back when calm again; its timer pauses.
 

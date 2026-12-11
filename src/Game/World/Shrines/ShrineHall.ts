@@ -146,6 +146,7 @@ export default class ShrineHall implements ShrineTrialHost {
   private readonly barrierHandles: number[];
   private readonly hazards: THREE.Box3[]; // hall-local lava or poison surfaces, flat at their level
   private readonly veil: FluidVeil | null; // murk over the view while the camera is under the lava or poison
+  private readonly hazardPoint: THREE.Vector3; // scratch for the nearest hazard search
   private fluidBox: THREE.Box3 | null; // the hall's own lava or poison surface among the hazards
   private readonly poison: PoisonEffects | null; // mist, motes and bubbles over the moat and the trial's pools
   private poisonSpots: THREE.Vector3[]; // hall-local spots on the moat the poison effects rise from
@@ -237,6 +238,7 @@ export default class ShrineHall implements ShrineTrialHost {
     this.barrierHandles = [];
     this.shellHandle = null;
     this.hazards = [];
+    this.hazardPoint = new THREE.Vector3();
     this.fluidBox = null;
     this.poisonSpots = [];
     const { moatSpots, poolSpots, maxPools } = SHRINE_EFFECTS.poisonSurface;
@@ -504,6 +506,23 @@ export default class ShrineHall implements ShrineTrialHost {
       shape.vertices,
       shape.indices,
     );
+  }
+
+  public nearestHazard(
+    world: THREE.Vector3,
+    target: THREE.Vector3,
+  ): THREE.Vector3 | null {
+    const local = this.toLocal(world);
+    let best = Infinity;
+    for (const box of this.hazards) {
+      box.clampPoint(local, this.hazardPoint);
+      const distance = this.hazardPoint.distanceToSquared(local);
+      if (distance >= best) continue;
+      best = distance;
+      target.copy(this.hazardPoint);
+    }
+    if (best === Infinity) return null;
+    return target.add(this.group.position);
   }
 
   public toLocal(world: THREE.Vector3): THREE.Vector3 {

@@ -7,6 +7,7 @@ import type HudStack from '../Hud/HudStack';
 import template from './lessonTab.html?raw';
 
 export default class LessonTab {
+  private static readonly KEY_SLOT = '{key}'; // in lesson text, where the next key chip sits
   private readonly element: HTMLElement;
   private readonly title: HTMLElement;
   private readonly steps: HTMLElement;
@@ -36,11 +37,16 @@ export default class LessonTab {
       String(view.doneCount / view.stepCount),
     );
     this.title.textContent = view.title;
-    this.words.textContent = view.text;
+    const pieces = view.text.split(LessonTab.KEY_SLOT);
+    const inline =
+      pieces.length > 1 ? view.keys.slice(0, pieces.length - 1) : [];
     this.steps.replaceChildren(
       ...LessonTab.diamonds(view.stepCount, view.doneCount),
     );
-    this.keys.replaceChildren(...view.keys.map((key) => LessonTab.key(key)));
+    this.words.replaceChildren(...LessonTab.weave(pieces, inline));
+    this.keys.replaceChildren(
+      ...view.keys.slice(inline.length).map((key) => LessonTab.key(key)),
+    );
     this.element.classList.remove('ok');
     if (view.isOk) {
       requestAnimationFrame(() => {
@@ -67,6 +73,19 @@ export default class LessonTab {
       diamonds.push(diamond);
     }
     return diamonds;
+  }
+
+  private static weave(
+    pieces: readonly string[],
+    keys: readonly string[],
+  ): (HTMLElement | string)[] {
+    const nodes: (HTMLElement | string)[] = [];
+    pieces.forEach((piece, index) => {
+      nodes.push(piece);
+      const key = keys[index];
+      if (key !== undefined) nodes.push(LessonTab.key(key));
+    });
+    return nodes;
   }
 
   private static key(label: string): HTMLElement {

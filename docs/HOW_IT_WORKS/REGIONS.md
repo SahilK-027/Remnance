@@ -42,6 +42,7 @@ The nav grid's region byte answers "which region is this cell in" (`NavGrid.regi
 - **unlockNext** opens the next region and emits `unlock` with the region and the pairs that just opened. **finish** wakes the last shrine once everything is open and emits `finish`; then `isComplete` is true.
 - **Woken**: a region's shrine is woken once the region after it is open, and the last one on `finish`.
 - **Sealed**: while pinned, a shrine outside `openRegions` stays shut.
+- **Needs the bow**: a hall with `needsBow` (Red, whose trial is shot) stays shut with "Sealed. The trial inside needs a bow. Find it in a hidden chest in the jungle." until the bow is in the loadout. This is checked before the keys.
 - **Save**: the `regions` section holds seed, sequence, count and finished. A save that doesn't fit the region count or the pin starts fresh.
 - Mavi only forages in unlocked regions.
 - The debug panel (Systems, Region unlock) shows the state and has Unlock next and Finish.

@@ -1,7 +1,7 @@
 import type { TitleConfig } from '../Types/titleScreen';
 
 export const TITLE_SCREEN = {
-  version: 'Demo 0.1',
+  version: 'Version 1',
   place: 'Whitetide Isle',
   seasonNames: {
     spring: 'Spring',
@@ -17,5 +17,5 @@ export const TITLE_SCREEN = {
   newGameNote: [
     { text: 'Start over from the shore. Asks before erasing your save.' },
   ],
-  creditsNote: [{ text: 'Who made this.' }],
+  creditsNote: [{ text: 'Everyone who made the lost woods.' }],
 } as const satisfies TitleConfig;

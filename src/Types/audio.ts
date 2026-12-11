@@ -366,7 +366,8 @@ export interface PlayerSoundsConfig {
   readonly swimMin: number; // m/s
   readonly boatPaddleMin: number; // m/s
   readonly waterMargin: number; // m above the water line the feet count as wet
-  readonly grassOpen: number; // open sky share above which the ground is grass
+  readonly bareCanopy: number; // canopy share above which the ground under the trees is bare
+  readonly autumnLeafCanopy: number; // canopy share above which fallen autumn leaves cover the grass
   readonly deepLeaves: number; // deep forest share above which the ground is leaves
   readonly snowCover: number; // snow layer opacity above which steps are snow
 }
@@ -374,6 +375,7 @@ export interface PlayerSoundsConfig {
 export interface HallBed {
   readonly name: SoundName;
   readonly volume: number;
+  readonly isAtHazard: boolean; // plays from the nearest lava or poison surface instead of everywhere
 }
 
 export interface HallSoundsConfig {

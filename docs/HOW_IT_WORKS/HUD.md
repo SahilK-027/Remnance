@@ -97,3 +97,7 @@ Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and
 `unit(n)` in `tokens.scss` is 1% of a 16:9 height, clamped between the 720p and 4K sizes. HUD sizes use it.
 
 The whole HUD hides with `hud.hidden = true` and while the title screen is open.
+
+## Tab title
+
+`UI/TabTitle/TabTitle` sets `document.title` from `Game.tabState`. Menus show the full game name. In play it shows `Remnance` and a small emoji strip: Inyo walks right to left past two pieces of scenery, one cell every `TAB_TITLE.frameTime`. The scene follows what she is doing (swimming, boating, gliding) or else the season, with a night scene after dark. In a shrine it names the shrine, during the ending it thanks the player, and while the tab is hidden it reads "Inyo waits in the mist". The title is written only when its text changes.

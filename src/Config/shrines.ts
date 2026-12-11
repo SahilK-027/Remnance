@@ -83,6 +83,7 @@ export const SHRINE_HALLS = {
     lightmap: 'blueShrineLightmap',
     lightmapScale: 3.85,
     fluid: 'water',
+    needsBow: false,
     shafts: {
       model: 'shrineLightShaftsModel',
       list: [
@@ -123,6 +124,7 @@ export const SHRINE_HALLS = {
     lightmap: 'redShrineLightmap',
     lightmapScale: 8.0944,
     fluid: 'lava',
+    needsBow: true,
     shafts: null,
     arrow: { kind: 'fire' },
     parts: [
@@ -174,6 +176,7 @@ export const SHRINE_HALLS = {
     lightmap: 'greenShrineLightmap',
     lightmapScale: 1.8973,
     fluid: 'poison',
+    needsBow: false,
     shafts: null,
     arrow: { kind: 'poison' },
     parts: [],

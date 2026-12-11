@@ -72,7 +72,8 @@ export default class Lessons {
 
   public offer(id: LessonId, delay = 0): void {
     if (!this.isEnabled || this.seen.has(id)) return;
-    this.seen.add(id);
+    if (this.showing?.id === id) return;
+    if (this.offers.some((offer) => offer.id === id)) return;
     this.offers.push({ id, wait: -delay });
   }
 
@@ -172,7 +173,6 @@ export default class Lessons {
   }
 
   private begin(id: LessonId): void {
-    this.seen.add(id);
     this.showing = { id, step: 0, time: 0, okTime: -1 };
     this.isShown = true;
     this.emitView();
@@ -186,6 +186,7 @@ export default class Lessons {
 
   private end(): void {
     if (!this.showing) return;
+    this.seen.add(this.showing.id);
     this.showing = null;
     this.isShown = false;
     this.gapTime = 0;

@@ -6,6 +6,7 @@ import type { ToastRequest } from '../../../../Types/hud';
 import type {
   FloorMapping,
   PathCell,
+  RememberedPathEvents,
   TileGridEvents,
   TrialTileLook,
 } from '../../../../Types/rememberedPath';
@@ -118,6 +119,10 @@ export default class PathTrial implements ShrineTrial {
   }
   public get tileEvents(): EventEmitter<TileGridEvents> {
     return this.grid.events;
+  }
+
+  public get pathEvents(): EventEmitter<RememberedPathEvents> {
+    return this.path.events;
   }
 
   public get isSolved(): boolean {

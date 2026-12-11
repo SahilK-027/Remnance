@@ -17,12 +17,8 @@
     </div>
     <div class="title-screen-card title-screen-credits">
       <h3>Remnance: The Lost Woods</h3>
-      <dl>
-        <dt>Made by</dt>
-        <dd>SahilK-027</dd>
-        <dt>Version</dt>
-        <dd class="title-screen-version"></dd>
-      </dl>
+      <div class="title-screen-credits-by">A game by <b>SahilK-027</b></div>
+      <div class="title-screen-credits-list"></div>
       <div class="title-screen-buttons">
         <button class="title-screen-button selected" data-back>Back</button>
       </div>
@@ -35,4 +31,10 @@
       <span>Select <i class="title-screen-key">Enter</i></span>
     </div>
   </div>
+  <template data-part="credit-section">
+    <section class="title-screen-credit-section"><h4></h4></section>
+  </template>
+  <template data-part="credit-row">
+    <div class="title-screen-credit-row"><span class="title-screen-credit-work"></span><span class="title-screen-credit-who"><span class="title-screen-credit-name"></span><small class="title-screen-credit-licence"></small></span></div>
+  </template>
 </div>

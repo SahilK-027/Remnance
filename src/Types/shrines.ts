@@ -128,6 +128,7 @@ export interface ShrineHallLayout {
   readonly lightmap: AssetId;
   readonly lightmapScale: number; // irradiance the brightest lightmap texel stands for, printed by the bake (times pi in three)
   readonly fluid: ShrineFluid; // what the hall's m_fluid meshes are
+  readonly needsBow: boolean; // trial is shot, so the hall stays sealed until the bow is found
   readonly shafts: ShrineShafts | null;
   readonly lights: readonly ShrineLight[];
   readonly arrow: ShrineArrow | null; // earned by waking this shrine, lent for each trial run until then

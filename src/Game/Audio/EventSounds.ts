@@ -20,7 +20,10 @@ import type { MaviEvents, RevaEvents } from '../../Types/pets';
 import type { PronghornEvents } from '../../Types/pronghorns';
 import type { RabbitEvents } from '../../Types/rabbits';
 import type { RegionUnlockEvents } from '../../Types/regions';
-import type { TileGridEvents } from '../../Types/rememberedPath';
+import type {
+  RememberedPathEvents,
+  TileGridEvents,
+} from '../../Types/rememberedPath';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
@@ -253,9 +256,12 @@ export default class EventSounds {
     });
   }
 
-  public tiles(events: EventEmitter<TileGridEvents>): void {
+  public tiles(
+    events: EventEmitter<TileGridEvents>,
+    path: EventEmitter<RememberedPathEvents>,
+  ): void {
     const { sound } = this;
-    events.on('step', ({ col }) => {
+    path.on('step', ({ col }) => {
       sound.play('tile_chime', { pitch: 1 + (col % 5) * 0.12 });
     });
     events.on('fail', () => {
