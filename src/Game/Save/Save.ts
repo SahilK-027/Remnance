@@ -28,6 +28,7 @@ import type {
 } from '../../Types/save';
 import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
+import { importLegacySave } from './legacySave';
 
 export default class Save {
   private static readonly KEY = 'remnance.save';
@@ -37,10 +38,12 @@ export default class Save {
   private data: SaveData;
   private dirty: boolean;
   private sinceWrite: number; // s
+  private isImported: boolean; // this run converted an earlier release's save
 
   public constructor() {
+    this.isImported = false;
     this.data = this.read();
-    this.dirty = false;
+    this.dirty = this.isImported;
     this.sinceWrite = 0;
 
     this.setListeners();
@@ -89,7 +92,12 @@ export default class Save {
 
   private read(): SaveData {
     const text = this.readText();
-    if (text === null) return SAVE_DEFAULTS;
+    if (text === null) {
+      const imported = importLegacySave();
+      if (!imported) return SAVE_DEFAULTS;
+      this.isImported = true;
+      return this.withDefaults(imported);
+    }
 
     const file = this.parse(text);
     if (file) return this.withDefaults(file.data);

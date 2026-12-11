@@ -1,3 +1,4 @@
+import type { LegacySaveConfig } from '../Types/legacySave';
 import type { SaveData } from '../Types/save';
 import { AUDIO_DEFAULTS } from './systemMenu';
 
@@ -36,3 +37,41 @@ export const SAVE_DEFAULTS = {
   trail: { points: [] },
   inventory: { food: {}, dishes: [], known: [] },
 } as const satisfies SaveData;
+
+export const LEGACY_SAVE: LegacySaveConfig = {
+  keys: {
+    regions: 'regionUnlock.v1',
+    player: 'playerPosition',
+    boat: 'boatPosition',
+    vitals: 'remnance.vitals.v1',
+    time: 'remnance.time.v1',
+    inventory: 'remnance.inventory.v1',
+    loadout: 'remnance.loadout.v3',
+    skins: 'remnance.skins.v1',
+    wolves: 'remnance.wolves.v1',
+    hunts: 'remnance.huntCooldowns.v1',
+    markers: 'gameMarkers',
+    trail: 'explorationTrail',
+    regionCards: 'regionCard.v1',
+    routesSeen: 'remnance.routeSeen.v1',
+    tracked: 'remnance.tracked.v1',
+    settings: 'remnance.settings.v1',
+    introSeen: 'remnance.introSeen.v1',
+    endingSeen: 'remnance.endingSeen.v1',
+    torch: 'remnance.torch.v1',
+  },
+  progressKeys: ['regionUnlock.v1', 'playerPosition', 'remnance.time.v1'],
+  qualityTiers: {
+    performance: 'low',
+    balanced: 'medium',
+    high: 'high',
+    ultra: 'ultra',
+  },
+  chosenQualityMark: 2,
+  foliage: ['near', 'normal', 'far', 'veryFar'],
+  defaultSkin: 'default',
+  boatSpawn: '-37,4,229',
+  gear: ['bow', 'glider'],
+  seenMark: '1',
+  torchOff: 'off',
+};
