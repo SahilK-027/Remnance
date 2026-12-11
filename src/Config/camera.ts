@@ -4,11 +4,11 @@ export const CAMERA = {
   fov: 55, // deg
   near: 0.1, // m
   far: 2400, // m
-  startDistance: 5, // m
+  startDistance: 4, // m
   startHeight: 2, // m
   lookAtHeight: 1.2, // m
   minDistance: 2.5, // m
-  maxDistance: 7.5, // m
+  maxDistance: 6.5, // m
   minPolar: 0.3, // rad
   maxPolar: 1.62, // rad
   rotateSpeed: 1,

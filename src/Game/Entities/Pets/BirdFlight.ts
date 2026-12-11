@@ -94,10 +94,15 @@ export default class BirdFlight {
 
   public placeBeside(): void {
     const player = this.player.position;
+    const eye = this.bounds.eyePosition;
+    const viewX = eye ? player.x - eye.x : 0;
+    const viewZ = eye ? player.z - eye.z : 1;
+    const length = Math.hypot(viewX, viewZ) || 1;
+    const { followDistance, followHeight } = this.config;
     this.position.set(
-      player.x + this.config.followDistance,
-      player.y + this.config.followHeight,
-      player.z,
+      player.x - (viewZ / length) * followDistance,
+      player.y + followHeight,
+      player.z + (viewX / length) * followDistance,
     );
     this.velocity.set(0, 0, 0);
     this.motion.reset();

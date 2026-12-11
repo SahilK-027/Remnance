@@ -41,7 +41,7 @@ export const SOUND_GROUPS: Readonly<
   Record<SoundGroup, Partial<SoundSettings>>
 > = {
   footsteps: {
-    refDist: 2,
+    refDist: 7,
     maxDist: 25,
     pitchJitter: 0.08,
     volJitter: 0.15,
@@ -50,9 +50,9 @@ export const SOUND_GROUPS: Readonly<
     cooldown: 0.12,
     priority: 0.6,
   },
-  player: { refDist: 3, maxDist: 30, priority: 1.5 },
+  player: { refDist: 7, maxDist: 30, priority: 1.5 },
   inyo: {
-    refDist: 3,
+    refDist: 7,
     maxDist: 30,
     pitchJitter: 0.03,
     maxVoices: 1,
@@ -109,7 +109,7 @@ export const SOUND_GROUPS: Readonly<
 };
 
 // level ladder, dB: threats -15, stings and shrine moments -16 to -18, combat -16 to -20,
-// creatures and world props -19 to -24, footsteps -25, ambience beds -31 to -34, wind and rain -36 to -42
+// creatures and world props -19 to -24, footsteps -24, ambience beds -31 to -34, wind and rain -36 to -42
 export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
   eerie_mist: { group: 'ambience', level: -34 },
   forest_night: { group: 'ambience', level: -32 },
@@ -230,16 +230,16 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
     maxDist: 100,
     priority: 4,
   },
-  footstep_dirt: { group: 'footsteps', takes: 4, level: -28 },
-  footstep_grass: { group: 'footsteps', takes: 4, level: -28 },
-  footstep_leaves: { group: 'footsteps', takes: 4, level: -28 },
-  footstep_mud: { group: 'footsteps', takes: 4, level: -28 },
-  footstep_rock: { group: 'footsteps', takes: 4, level: -27 },
-  footstep_sand: { group: 'footsteps', takes: 4, level: -30 },
+  footstep_dirt: { group: 'footsteps', takes: 4, level: -24 },
+  footstep_grass: { group: 'footsteps', takes: 4, level: -24 },
+  footstep_leaves: { group: 'footsteps', takes: 4, level: -24 },
+  footstep_mud: { group: 'footsteps', takes: 4, level: -24 },
+  footstep_rock: { group: 'footsteps', takes: 4, level: -23 },
+  footstep_sand: { group: 'footsteps', takes: 4, level: -26 },
   footstep_shrine_stone: { group: 'footsteps', takes: 4, level: -15 },
-  footstep_snow: { group: 'footsteps', takes: 4, level: -29 },
-  footstep_water: { group: 'footsteps', takes: 4, level: -26 },
-  footstep_wood: { group: 'footsteps', takes: 4, level: -26 },
+  footstep_snow: { group: 'footsteps', takes: 4, level: -25 },
+  footstep_water: { group: 'footsteps', takes: 4, level: -22 },
+  footstep_wood: { group: 'footsteps', takes: 4, level: -22 },
   arrow_flyby: {
     group: 'hunt',
     level: -25,
@@ -279,7 +279,7 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
   inyo_attack: { group: 'inyo', level: -20 },
   inyo_death: { group: 'inyo', takes: 2, level: -15 },
   inyo_hurt: { group: 'inyo', level: -16 },
-  inyo_jump: { group: 'inyo', level: -23, cooldown: 0.1 },
+  inyo_jump: { group: 'inyo', level: -19, cooldown: 0.1 },
   inyo_panting: { group: 'inyo', level: -19, cooldown: 6 },
   inyo_sigh: { group: 'inyo', level: -18, cooldown: 20 },
   inyo_surprised: { group: 'inyo', level: -17 },
@@ -304,8 +304,8 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
   },
   fall_wind: { group: 'player', level: -24, spatial: false },
   glide_wind: { group: 'player', level: -24, spatial: false },
-  land: { group: 'player', level: -23 },
-  land_gravel: { group: 'player', level: -23 },
+  land: { group: 'player', level: -19 },
+  land_gravel: { group: 'player', level: -19 },
   ledge_grab: { group: 'player', takes: 2, level: -20 },
   slide_rock: { group: 'player', level: -26 },
   slide_snow: { group: 'player', level: -25 },

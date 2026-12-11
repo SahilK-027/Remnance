@@ -22,6 +22,10 @@ export default class FlightBounds {
     this.eye = null;
   }
 
+  public get eyePosition(): THREE.Vector3 | null {
+    return this.eye;
+  }
+
   public set camera(position: THREE.Vector3) {
     this.eye = position;
   }
