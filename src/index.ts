@@ -5,6 +5,9 @@ import { isGatedDevice, showMobileGate } from './Game/UI/MobileGate/MobileGate';
 import { consoleBanner } from './Game/Utils/gameConsole';
 
 consoleBanner();
+document.addEventListener('dragstart', (e) => {
+  e.preventDefault();
+});
 inject();
 injectSpeedInsights();
 const analytics = new Analytics();
