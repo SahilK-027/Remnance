@@ -310,7 +310,7 @@ export default class Pronghorns
 
       for (const animal of herd.members) {
         if (animal.clock.state <= PRONGHORN_STATE.flee) {
-          this.behaviour.step(animal, step, threatX, threatZ);
+          this.behaviour.update(animal, step, threatX, threatZ);
         }
       }
       this.separate(herd);

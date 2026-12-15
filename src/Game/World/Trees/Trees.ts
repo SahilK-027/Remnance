@@ -176,17 +176,16 @@ export default class Trees {
     return this.crowns.drawnLeafCount;
   }
 
-  /** Writes a crown palette's current shadow, mid and highlight, 9 floats. */
+  public get loadRadius(): number {
+    return this.radius;
+  }
+
   public writeCrownRamp(
     palette: number,
     out: Float32Array,
     offset: number,
   ): void {
     this.crowns.writeRamp(palette, out, offset);
-  }
-
-  public get loadRadius(): number {
-    return this.radius;
   }
 
   public raycastTrunks(
@@ -236,7 +235,6 @@ export default class Trees {
     }
   }
 
-  /** Writes x, canopy top, z, crown radius per shown leaf-emitter tree within reach; returns the count. */
   public crossCrown(
     origin: THREE.Vector3,
     direction: THREE.Vector3,

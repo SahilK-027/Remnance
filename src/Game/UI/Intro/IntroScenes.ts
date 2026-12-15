@@ -5,6 +5,16 @@ export default class IntroScenes {
   private static readonly BAT_SIZES = [
     0.55, 0.9, 1.3, 2.8, 0.7, 1.05, 1.9, 0.45,
   ];
+  private static readonly FLIPBOOK_FPS = 12;
+  private static readonly LEAP_FRAMES = 16;
+  private static readonly PADDLE_FRAMES = 22;
+  // s into the leap flipbook when the paws leave the ground, and how long the travel lasts; distance and height in scene units, the wolf faces left.
+  private static readonly POUNCE = {
+    launch: 0.7,
+    flight: 0.45,
+    distance: -70,
+    height: 22,
+  };
   private static readonly MAP_OPENING = (-1.95 + -0.62) / 2; // rad, the Blue region's side of the map
 
   private root: SVGGElement | null;
@@ -80,6 +90,14 @@ export default class IntroScenes {
     return THREE.MathUtils.smoothstep(time, start, start + length);
   }
 
+  private static pounce(time: number): string {
+    const { launch, flight, distance, height } = IntroScenes.POUNCE;
+    const progress = IntroScenes.share(time, launch, flight);
+    const x = distance * THREE.MathUtils.smoothstep(progress, 0, 1);
+    const y = -height * Math.sin(progress * Math.PI);
+    return `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
+  }
+
   private static walk(figure: SVGElement, time: number, index: number): void {
     const swing = Math.sin(time * 6.5 + index * 1.3) * 16;
     figure
@@ -102,6 +120,13 @@ export default class IntroScenes {
 
   private one(selector: string): SVGElement | null {
     return this.root?.querySelector<SVGElement>(selector) ?? null;
+  }
+
+  private flip(selector: string, frame: number): void {
+    for (const path of this.all(selector)) {
+      path.style.visibility =
+        IntroScenes.index(path) === frame ? 'visible' : 'hidden';
+    }
   }
 
   private start(line: number): number {
@@ -273,16 +298,18 @@ export default class IntroScenes {
         IntroScenes.ease(time, this.start(0) + 0.8, 2.4),
       );
     }
-    const howl = this.start(2);
-    for (const pose of this.all('.howl2')) {
-      pose.style.opacity = String(
-        0.35 + 0.65 * IntroScenes.ease(time, howl + 1.8, 0.8),
-      );
-    }
-    const leap = IntroScenes.share(time, this.start(1) + 0.6, 2.2);
+    const leapTime = Math.max(0, time - (this.start(1) + 0.6));
+    const leap = IntroScenes.pounce(leapTime);
     for (const wolf of this.all('.leap')) {
-      wolf.style.transform = `translateY(${(-38 * Math.sin(leap * Math.PI)).toFixed(1)}px)`;
+      wolf.setAttribute('transform', leap);
     }
+    this.flip(
+      '.leapf',
+      Math.min(
+        Math.floor(leapTime * IntroScenes.FLIPBOOK_FPS),
+        IntroScenes.LEAP_FRAMES - 1,
+      ),
+    );
     this.eyes(time, this.start(1) + 0.4, 0.45, 0.6, 4.1);
   }
 
@@ -337,11 +364,11 @@ export default class IntroScenes {
   private companions(time: number): void {
     this.one('#in-boatg')?.setAttribute(
       'transform',
-      `translate(${String(-120 + time * 44)} ${String(556 + Math.sin(time * 1.6) * 3)})`,
+      `translate(${(-120 + time * 44).toFixed(1)} ${(556 + Math.sin(time * 1.6) * 3).toFixed(1)})`,
     );
-    this.one('#in-oar')?.setAttribute(
-      'transform',
-      `translate(212 96) rotate(${String(18 + Math.sin(time * 2.4) * 22)})`,
+    this.flip(
+      '.paddlef',
+      Math.floor(time * IntroScenes.FLIPBOOK_FPS) % IntroScenes.PADDLE_FRAMES,
     );
     const leap = IntroScenes.share(time, 2.6, 1.5);
     const koi = this.one('#in-koi');

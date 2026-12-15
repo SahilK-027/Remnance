@@ -481,13 +481,6 @@ export default class World {
     );
   }
 
-  public resize(height: number, dpr: number): void {
-    this.viewHeight = height;
-    this.viewDpr = dpr;
-    this.weather?.resize(height, dpr);
-    this.shrines?.resize(height, dpr);
-  }
-
   public setIndoors(haze: ShrineHaze | null): void {
     const indoors = haze !== null;
     this.lighting.isEnabled = !indoors;
@@ -591,6 +584,13 @@ export default class World {
     this.grass?.update(focus, camera, delta, wind);
     if (this.grass)
       this.groundCover?.update(delta, this.grass.params.useForestCover, wind);
+  }
+
+  public resize(height: number, dpr: number): void {
+    this.viewHeight = height;
+    this.viewDpr = dpr;
+    this.weather?.resize(height, dpr);
+    this.shrines?.resize(height, dpr);
   }
 
   public trackFeet(

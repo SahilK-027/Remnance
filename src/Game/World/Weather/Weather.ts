@@ -172,10 +172,6 @@ export default class Weather {
     this.lightning.schedule();
   }
 
-  public resize(height: number, dpr: number): void {
-    this.leaves.resize(height, dpr);
-  }
-
   public update(
     frame: WeatherFrame,
     player: WeatherPlayer,
@@ -209,6 +205,10 @@ export default class Weather {
     this.updateSnow(frame, deltaHours);
     this.leaves.update(focus, wind, delta);
     this.windLines.setWeather(this.rain.intensity, this.snowfall.intensity);
+  }
+
+  public resize(height: number, dpr: number): void {
+    this.leaves.resize(height, dpr);
   }
 
   public destroy(): void {

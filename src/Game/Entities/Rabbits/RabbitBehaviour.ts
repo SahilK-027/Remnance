@@ -67,7 +67,7 @@ export default class RabbitBehaviour {
       TERRAIN.islandRadius - TERRAIN.beachWidth - RABBITS.coastMargin;
   }
 
-  public step(
+  public update(
     rabbit: Rabbit,
     delta: number,
     threatX: number,

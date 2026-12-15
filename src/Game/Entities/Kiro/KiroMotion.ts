@@ -70,6 +70,10 @@ export default class KiroMotion {
     return body.speed >= KiroMotion.MOVING || body.desiredSpeed > 0;
   }
 
+  public get spot(): { readonly x: number; readonly z: number } {
+    return this.point;
+  }
+
   public reachableSlot(inyo: Readonly<WolfSenses>): { x: number; z: number } {
     const slot = this.slot(inyo);
     const { grid, point } = this;
@@ -122,10 +126,6 @@ export default class KiroMotion {
 
   public isOnIsland(x: number, z: number, island: number): boolean {
     return island < 0 || this.grid.islandAt(x, z) === island;
-  }
-
-  public get spot(): { readonly x: number; readonly z: number } {
-    return this.point;
   }
 
   public slot(inyo: Readonly<WolfSenses>): { x: number; z: number } {

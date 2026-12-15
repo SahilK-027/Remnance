@@ -692,7 +692,7 @@ export default class Game {
       return;
     }
     if (!this.time.update(timestamp) || this.isWarming) return;
-    this.perfSampler.frame(
+    this.perfSampler.update(
       timestamp,
       this.musicStage() === 'play' && !this.pause.isPaused && !document.hidden,
       this.perfDetails,
@@ -1710,10 +1710,14 @@ export default class Game {
       this.hasPlayBegun = true;
     });
     this.titleScreen.events.on('newGame', () => {
-      this.save.set('settings', { qualityPicked: false, introSeen: false });
-      this.save.reset();
-      window.location.reload();
+      this.eraseProgress();
     });
+  }
+
+  private eraseProgress(): void {
+    this.save.set('settings', { qualityPicked: false, introSeen: false });
+    this.save.reset();
+    window.location.reload();
   }
 
   private setMenus(): void {
@@ -1775,8 +1779,7 @@ export default class Game {
       this.showTitle();
     });
     this.systemMenu.events.on('reset', () => {
-      this.save.reset();
-      window.location.reload();
+      this.eraseProgress();
     });
     this.systemMenu.events.on('audio', (audio) => {
       this.setAudio(audio);

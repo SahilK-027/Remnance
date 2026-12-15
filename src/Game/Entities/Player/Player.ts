@@ -263,6 +263,10 @@ export default class Player {
     return this.isAiming && this.animation.current !== 'arrowDraw';
   }
 
+  public get baseMaps(): ReadonlyMap<THREE.Material, THREE.Texture | null> {
+    return this.ownMaps;
+  }
+
   public canEat(food: FoodEffect): boolean {
     const { health, stamina } = this;
     if (health.isDowned) return false;
@@ -286,10 +290,6 @@ export default class Player {
     const bone = this.root.getObjectByName(name);
     if (!bone) throw new Error(`Inyo bone "${name}" is missing`);
     return bone;
-  }
-
-  public get baseMaps(): ReadonlyMap<THREE.Material, THREE.Texture | null> {
-    return this.ownMaps;
   }
 
   public wearOutfit(texture: THREE.Texture | null): void {
@@ -433,7 +433,7 @@ export default class Player {
     use.swimSprinting = false;
     use.treading = false;
     use.paddling = paddling;
-    this.stamina.step(delta, use);
+    this.stamina.update(delta, use);
     use.paddling = false;
     return this.stamina.isExhausted;
   }
@@ -689,7 +689,7 @@ export default class Player {
     use.swimming = isSwimming && this.isMoving;
     use.swimSprinting = isSwimming && this.isSprinting;
     use.treading = isSwimming && !this.isMoving;
-    this.stamina.step(fixedDelta, use);
+    this.stamina.update(fixedDelta, use);
   }
 
   private clip(): PlayerClip {

@@ -94,7 +94,7 @@ export default class ShioHunt {
     return 'started';
   }
 
-  public tick(delta: number, inyo: Readonly<InyoSense>): number {
+  public update(delta: number, inyo: Readonly<InyoSense>): number {
     this.time += delta;
     const body = this.motion.body;
     const config = SHIO.hunt;

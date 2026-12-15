@@ -109,6 +109,44 @@ export default class Shio {
     return this.rig.holder;
   }
 
+  public get state(): string {
+    if (this.hunt.phase) return `hunt ${this.hunt.phase}`;
+    if (this.lockTime > 0) return this.rig.current;
+    if (this.isSitting) return 'sitting';
+    if (this.errand) return 'sniffing';
+    if (this.isMoving) return this.nav.isOffGrid ? 'off grid' : 'following';
+    if (this.isPivoting) return 'turning';
+    return 'standing';
+  }
+
+  public get navState(): string {
+    if (this.nav.isOffGrid) return 'off grid';
+    if (this.goal.isSettled) return 'settled';
+    if (this.nav.isBlocked) return 'blocked';
+    return 'clear';
+  }
+
+  public get speed(): number {
+    return this.motion.body.speed;
+  }
+
+  public get isInWater(): boolean {
+    return this.motion.body.isInWater;
+  }
+
+  public get distanceToInyo(): number {
+    const body = this.motion.body;
+    return Math.hypot(this.inyo.x - body.x, this.inyo.z - body.z);
+  }
+
+  public get hasHuntTarget(): boolean {
+    return this.isOut && this.hunt.hasTarget;
+  }
+
+  public get isHunting(): boolean {
+    return this.hunt.phase !== null;
+  }
+
   public setOut(isOut: boolean): void {
     if (isOut === this.isOut) return;
     this.isOut = isOut;
@@ -181,7 +219,7 @@ export default class Shio {
       const current = this.rig.current;
       if (this.lockTime <= 0 && (current === 'excited' || current === 'sitUp'))
         this.rig.play('idle');
-    } else if (this.hunt.phase) this.lockTime = this.hunt.tick(delta, inyo);
+    } else if (this.hunt.phase) this.lockTime = this.hunt.update(delta, inyo);
     else this.follow(delta, distance, isOnGround);
     this.motion.update(delta, inyo);
     this.hunt.keepOff(delta);
@@ -195,36 +233,6 @@ export default class Shio {
     this.hunt.poseCarried(delta);
   }
 
-  public get state(): string {
-    if (this.hunt.phase) return `hunt ${this.hunt.phase}`;
-    if (this.lockTime > 0) return this.rig.current;
-    if (this.isSitting) return 'sitting';
-    if (this.errand) return 'sniffing';
-    if (this.isMoving) return this.nav.isOffGrid ? 'off grid' : 'following';
-    if (this.isPivoting) return 'turning';
-    return 'standing';
-  }
-
-  public get navState(): string {
-    if (this.nav.isOffGrid) return 'off grid';
-    if (this.goal.isSettled) return 'settled';
-    if (this.nav.isBlocked) return 'blocked';
-    return 'clear';
-  }
-
-  public get speed(): number {
-    return this.motion.body.speed;
-  }
-
-  public get isInWater(): boolean {
-    return this.motion.body.isInWater;
-  }
-
-  public get distanceToInyo(): number {
-    const body = this.motion.body;
-    return Math.hypot(this.inyo.x - body.x, this.inyo.z - body.z);
-  }
-
   public huntNearest(): boolean {
     if (!this.isOut || this.hunt.phase) return false;
     this.hunt.markNearest(this.inyo.x, this.inyo.z);
@@ -233,14 +241,6 @@ export default class Shio {
 
   public endHunt(): void {
     this.hunt.end();
-  }
-
-  public get hasHuntTarget(): boolean {
-    return this.isOut && this.hunt.hasTarget;
-  }
-
-  public get isHunting(): boolean {
-    return this.hunt.phase !== null;
   }
 
   public tryHunt(): boolean {

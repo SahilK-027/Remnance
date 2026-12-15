@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
-import { SHADINGS, ShadingSwap } from '../../Utils/shading';
+import ShadingSwap from '../../Utils/ShadingSwap';
+import { SHADINGS } from '../../Utils/shading';
 
 export function addMaterialBinding(
   folder: FolderApi,

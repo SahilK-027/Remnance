@@ -27,7 +27,7 @@ export default class KoiSwim {
     this.waterLevel = waterLevel;
   }
 
-  public step(
+  public update(
     fish: Fish,
     delta: number,
     elapsed: number,

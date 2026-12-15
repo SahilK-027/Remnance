@@ -235,7 +235,7 @@ export default class Rabbits
             predatorDistance <
               Math.min(predator.radius * predator.radius, inyoDistance)
           ) {
-            this.behaviour.step(
+            this.behaviour.update(
               rabbit,
               step,
               predator.x,
@@ -243,7 +243,7 @@ export default class Rabbits
               predator.radius,
             );
           } else {
-            this.behaviour.step(rabbit, step, feet.x, feet.z, fearRadius);
+            this.behaviour.update(rabbit, step, feet.x, feet.z, fearRadius);
           }
         }
         this.place(rabbit);

@@ -17,7 +17,7 @@ export default class PerfSampler {
     this.samples = 0;
   }
 
-  public frame(
+  public update(
     timestamp: number,
     isLive: boolean,
     details: () => AnalyticsProps,

@@ -563,7 +563,7 @@ export default class WolfRig {
     }
     const size = this.sizeScale * (WOLVES.length / config.referenceLength);
     const heading = Math.atan2(frame[10], frame[8]);
-    this.plant.step(
+    this.plant.update(
       delta,
       this.pawHeights,
       this.pawAlong,

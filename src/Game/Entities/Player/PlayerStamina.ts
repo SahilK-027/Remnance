@@ -51,7 +51,7 @@ export default class PlayerStamina {
     this.restTime = 0;
   }
 
-  public step(fixedDelta: number, use: StaminaUse): void {
+  public update(fixedDelta: number, use: StaminaUse): void {
     const { stamina } = PLAYER;
     let drain = 0;
     if (use.sprinting) drain += stamina.sprintDrain;

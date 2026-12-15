@@ -127,10 +127,6 @@ export default class FallingLeaves {
     this.count = 0;
   }
 
-  public resize(height: number, dpr: number): void {
-    this.uniforms.uSize.value = height * dpr * FallingLeaves.SIZE_SCALE;
-  }
-
   public setSeason(season: Season): void {
     this.season = season;
   }
@@ -175,6 +171,10 @@ export default class FallingLeaves {
     this.updateCount(delta);
     if (!this.mesh.visible) return;
     this.advance(focus, wind, windShare, delta);
+  }
+
+  public resize(height: number, dpr: number): void {
+    this.uniforms.uSize.value = height * dpr * FallingLeaves.SIZE_SCALE;
   }
 
   public destroy(): void {

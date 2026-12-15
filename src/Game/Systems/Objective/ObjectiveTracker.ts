@@ -33,13 +33,13 @@ export default class ObjectiveTracker {
     return this.pinned;
   }
 
+  public get view(): ObjectiveView | null {
+    return this.current;
+  }
+
   public pin(key: number): void {
     this.pinned = this.pinned === key ? null : key;
     this.sinceTick = Number.POSITIVE_INFINITY;
-  }
-
-  public get view(): ObjectiveView | null {
-    return this.current;
   }
 
   public update(

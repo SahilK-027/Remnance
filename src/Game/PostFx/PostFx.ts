@@ -84,6 +84,10 @@ export default class PostFx {
     return this.params.sprint.fovBoost * this.sprintStrength;
   }
 
+  public get sceneTarget(): THREE.WebGLRenderTarget | null {
+    return this.params.stages.enabled ? this.composer.inputBuffer : null;
+  }
+
   public attachSun(sun: Sun): void {
     this.sun = sun;
     this.godRays = new SunGodRaysEffect(this.camera, sun, this.params.godRays);
@@ -109,10 +113,6 @@ export default class PostFx {
     this.setEffectOn(this.grade, stages.grade);
     this.applySettings();
     this.updateGrade(skyColor);
-  }
-
-  public get sceneTarget(): THREE.WebGLRenderTarget | null {
-    return this.params.stages.enabled ? this.composer.inputBuffer : null;
   }
 
   public render(delta: number): void {

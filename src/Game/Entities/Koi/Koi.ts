@@ -402,7 +402,7 @@ export default class Koi implements Huntable {
     const isInyoNear =
       Math.hypot(position.x - feet.x, position.z - feet.z) < params.fleeRadius;
     if (isInyoNear || Number.isNaN(predator.x)) {
-      this.swim.step(
+      this.swim.update(
         fish,
         delta,
         this.elapsed,
@@ -414,7 +414,7 @@ export default class Koi implements Huntable {
       );
       return;
     }
-    this.swim.step(
+    this.swim.update(
       fish,
       delta,
       this.elapsed,

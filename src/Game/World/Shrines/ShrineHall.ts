@@ -336,6 +336,10 @@ export default class ShrineHall implements ShrineTrialHost {
     this.key.castShadow = casts;
   }
 
+  public get waterLevel(): number | null {
+    return this.poolBox.isEmpty() ? null : this.effects.mirror.level;
+  }
+
   public marker(name: string, position: THREE.Vector3): number {
     const matrix = this.markers.get(name);
     if (!matrix) throw new Error(`Shrine hall marker "${name}" is missing`);
@@ -396,10 +400,6 @@ export default class ShrineHall implements ShrineTrialHost {
       material.envMapIntensity = SHRINE_HALL.marble.reflection;
       material.needsUpdate = true;
     }
-  }
-
-  public get waterLevel(): number | null {
-    return this.poolBox.isEmpty() ? null : this.effects.mirror.level;
   }
 
   public prepareRender(

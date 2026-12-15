@@ -18,7 +18,7 @@ export default class FootPlant {
     this.armed.fill(0);
   }
 
-  public step(
+  public update(
     delta: number,
     heights: Float32Array,
     along: Float32Array,

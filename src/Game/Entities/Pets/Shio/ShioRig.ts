@@ -46,7 +46,7 @@ export default class ShioRig {
       mesh.material = this.material;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.frustumCulled = false; // skinned bounds are the bind pose; the clips move far off it
+      mesh.frustumCulled = false;
     });
     material.dispose();
     const scaler = new THREE.Group();

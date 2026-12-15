@@ -104,7 +104,6 @@ export default class TreeCrowns {
     return this.geometry.instanceCount;
   }
 
-  /** The palette a tree of this type and variant wears, or -1 when its type has none. */
   public paletteOf(type: number, variant: number): number {
     const list = TREE_CROWNS.palettes[type];
     if (!list) return -1;
@@ -113,7 +112,6 @@ export default class TreeCrowns {
     );
   }
 
-  /** Writes the palette's current shadow, mid and highlight into out, 9 floats. */
   public writeRamp(palette: number, out: Float32Array, offset: number): void {
     const { uCrownShadow, uCrownMid, uCrownHighlight } = this.uniforms;
     [uCrownShadow, uCrownMid, uCrownHighlight].forEach((uniform, index) => {

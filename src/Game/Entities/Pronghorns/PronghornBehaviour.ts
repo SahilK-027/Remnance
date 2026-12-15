@@ -161,7 +161,7 @@ export default class PronghornBehaviour {
     }
   }
 
-  public step(
+  public update(
     animal: Pronghorn,
     delta: number,
     threatX: number,
