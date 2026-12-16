@@ -51,6 +51,7 @@ export default class WolfRig {
   private static readonly HEAD_BONE = 'Head_013';
   private static readonly TELEPORT_SPEED = 25; // m/s of the body that is a warp, not a stride
   private static readonly DETERMINANT_EPSILON = 1e-9;
+  private static readonly TEMPO_SPREAD = 0.06; // ± share each wolf's clips run off normal speed
 
   private readonly sound: SoundPlayer;
   private readonly voicePosition: THREE.Vector3;
@@ -80,6 +81,7 @@ export default class WolfRig {
   private band: NeckBand | null;
   private lastX: number;
   private lastZ: number;
+  private readonly tempo: number; // this wolf's own clip speed, so a pack never runs in step
 
   public readonly holder: THREE.Group; // world position, then yaw, pitch, roll
   public readonly model: THREE.Object3D;
@@ -108,6 +110,7 @@ export default class WolfRig {
     this.isStandard = isStandard;
     this.coat = coat;
     this.sizeScale = sizeScale;
+    this.tempo = 1 + (Math.random() * 2 - 1) * WolfRig.TEMPO_SPREAD;
     this.uniforms = {
       uIris: { value: new THREE.Color(WOLVES.irisColor) },
       uGlow: { value: WOLVES.eyeGlow.day },
@@ -241,10 +244,11 @@ export default class WolfRig {
     if (!clip) return 0;
     const { loop = true, fade = 0.3, timeScale = 1, restart = false } = options;
     const action = this.mixer.clipAction(clip);
-    action.timeScale = timeScale;
+    action.timeScale = timeScale * this.tempo;
     if (this.current === action && !restart) return clip.duration;
     action.reset();
     action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+    if (loop) action.time = Math.random() * clip.duration;
     action.clampWhenFinished = !loop;
     action.enabled = true;
     action.setEffectiveWeight(1);
@@ -269,7 +273,7 @@ export default class WolfRig {
   }
 
   public setTimeScale(scale: number): void {
-    if (this.current) this.current.timeScale = scale;
+    if (this.current) this.current.timeScale = scale * this.tempo;
   }
 
   public clipSpeed(name: keyof typeof WOLVES.clipSpeed): number {
