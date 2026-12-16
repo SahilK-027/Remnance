@@ -83,6 +83,8 @@ export interface SystemMenuText {
   readonly muteHelp: string;
   readonly masterHelp: string;
   readonly resetIdle: string;
+  readonly rescueReady: string; // under I'm stuck, when it can be used
+  readonly rescueBlocked: string; // under I'm stuck, during a fight
   readonly resetAsk: string;
   readonly fpsRefresh: number; // s between frame rate readouts
 }
@@ -109,6 +111,7 @@ export interface SaveSummary {
   readonly regionTotal: number;
   readonly season: string;
   readonly day: number;
+  readonly canRescue: boolean; // safe to fade back to solid ground right now
 }
 
 export interface SystemMenuEvents {
@@ -116,6 +119,7 @@ export interface SystemMenuEvents {
   jump: MenuTarget;
   title: undefined;
   reset: undefined;
+  rescue: undefined;
   audio: AudioSave;
   minimap: MinimapMode;
   hints: boolean;

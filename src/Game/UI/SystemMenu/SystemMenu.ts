@@ -100,6 +100,7 @@ export default class SystemMenu {
     document.body.classList.add('menu-open');
     window.addEventListener('keydown', this.onKey, true);
     this.quality.events.on('changed', this.onQuality);
+    this.showRescue(summary.canRescue);
     this.render();
   }
 
@@ -468,6 +469,18 @@ export default class SystemMenu {
     this.showReset();
   }
 
+  private showRescue(canRescue: boolean): void {
+    const button = this.part('.system-menu-rescue');
+    button.classList.toggle('disabled', !canRescue);
+    button.setAttribute('aria-disabled', String(!canRescue));
+    const note = button.querySelector('small');
+    if (note) {
+      note.textContent = canRescue
+        ? SYSTEM_MENU.text.rescueReady
+        : SYSTEM_MENU.text.rescueBlocked;
+    }
+  }
+
   private showReset(): void {
     const danger = this.content.querySelector('.system-menu-danger');
     const text = danger?.querySelector('p');
@@ -512,6 +525,11 @@ export default class SystemMenu {
         break;
       case 'reset-yes':
         this.events.emit('reset');
+        break;
+      case 'rescue':
+        if (!this.summary?.canRescue) break;
+        this.hide();
+        this.events.emit('rescue');
         break;
     }
   }

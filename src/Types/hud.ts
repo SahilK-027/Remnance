@@ -53,6 +53,7 @@ export interface FieldNoticesConfig {
   readonly kiroLostTrail: string;
   readonly revaStruck: string;
   readonly glideTooLowGround: string;
+  readonly stuck: string; // tip when Inyo pushes without moving
   readonly glideTooLowAir: string; // {need} and {have} in m
   readonly glideRepeat: number; // s before the too-low toast may show again
   readonly noBow: string;

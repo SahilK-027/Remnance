@@ -25,6 +25,7 @@ export const GLIDER = {
   blockedSpeedShare: 0.3, // flying slower than this share of the wanted speed counts as pinned on a wall
   blockedTime: 0.2, // s pinned before turning away
   avoidTime: 1.2, // s spent turning away from a wall
+  stuckTime: 2.5, // s pinned in a row before the canopy folds, for nooks it cannot turn out of
   avoidTurnRate: 2.4, // rad/s
   avoidSpeedShare: 0.35, // of the wanted speed while turning away
   bankAngle: 0.45, // rad at full turn input

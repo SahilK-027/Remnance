@@ -120,11 +120,14 @@ export default class Lessons {
 
   public signal(signal: LessonSignal): void {
     const showing = this.showing;
-    if (!showing || !this.isShown || showing.okTime >= 0) return;
-    const step = LESSONS.lessons[showing.id].steps[showing.step];
-    if (step?.doneOn !== signal) return;
-    showing.okTime = 0;
-    this.emitView();
+    if (showing && this.isShown && showing.okTime < 0) {
+      const step = LESSONS.lessons[showing.id].steps[showing.step];
+      if (step?.doneOn === signal) {
+        showing.okTime = 0;
+        this.emitView();
+      }
+    }
+    this.learn(signal);
   }
 
   public skip(): boolean {
@@ -208,6 +211,19 @@ export default class Lessons {
     if (!this.isShown) return;
     this.isShown = false;
     this.events.emit('changed', null);
+  }
+
+  private learn(signal: LessonSignal): void {
+    for (const id of Object.keys(LESSONS.lessons) as LessonId[]) {
+      if (this.seen.has(id)) continue;
+      if (LESSONS.lessons[id].steps.at(-1)?.doneOn !== signal) continue;
+      if (this.showing?.id === id) {
+        if (!this.isShown) this.end(true);
+        continue;
+      }
+      this.seen.add(id);
+      this.withdraw(id);
+    }
   }
 
   private forgetAfterBreak(lastPlayed: number | null): void {

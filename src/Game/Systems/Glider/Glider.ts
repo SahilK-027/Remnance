@@ -36,6 +36,7 @@ export default class Glider {
   private landArmed: boolean;
   private blockedTime: number; // s pushing into something without moving
   private avoidTime: number; // s left turning away from a wall
+  private stuckTime: number; // s pinned in a row, walls on every side
   private avoidDirection: number; // 1 left, -1 right
   private cooldown: number; // s until the canopy can open again
   private cooldownTotal: number; // s, length of the current repack
@@ -72,6 +73,7 @@ export default class Glider {
     this.landArmed = false;
     this.blockedTime = 0;
     this.avoidTime = 0;
+    this.stuckTime = 0;
     this.avoidDirection = 1;
     this.cooldown = 0;
     this.cooldownTotal = 0;
@@ -169,6 +171,7 @@ export default class Glider {
     this.landArmed = !player.isGrounded;
     this.blockedTime = 0;
     this.avoidTime = 0;
+    this.stuckTime = 0;
 
     const view = this.camera.getWorldDirection(this.target);
     this.yaw = Math.atan2(view.x, view.z);
@@ -217,6 +220,7 @@ export default class Glider {
       this.landArmed = true;
     }
     if (
+      this.stuckTime > GLIDER.stuckTime ||
       clearance <= GLIDER.touchdownClearance ||
       (clearance <= GLIDER.landClearance &&
         (this.landArmed || this.flightTime > GLIDER.landArmTime))
@@ -300,8 +304,10 @@ export default class Glider {
         speed * GLIDER.blockedSpeedShare
       ) {
         this.blockedTime += delta;
+        this.stuckTime += delta;
       } else {
         this.blockedTime = Math.max(0, this.blockedTime - delta * 2);
+        this.stuckTime = 0;
       }
       if (this.blockedTime > GLIDER.blockedTime && this.avoidTime <= 0) {
         this.avoidTime = GLIDER.avoidTime;

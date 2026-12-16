@@ -194,6 +194,8 @@ export const SYSTEM_MENU = {
     muteHelp: 'Turn all game sound on or off.',
     masterHelp: 'Overall loudness of everything.',
     resetIdle: 'Wipe this browser’s save and begin again from the shore.',
+    rescueReady: 'Back to the last solid ground',
+    rescueBlocked: 'Not during a fight',
     resetAsk:
       'Erase keys, unlocked regions and discoveries? The world starts over.',
     fpsRefresh: 0.5,

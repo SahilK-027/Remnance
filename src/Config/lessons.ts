@@ -49,7 +49,13 @@ export const LESSONS: LessonsConfig = {
     glide: {
       title: 'Paraglider',
       icon: 'glide',
-      steps: [{ text: 'Glide in the air', keys: ['glide'], doneOn: 'glided' }],
+      steps: [
+        {
+          text: 'Up high, press {key} to glide. No jump needed',
+          keys: ['glide'],
+          doneOn: 'glided',
+        },
+      ],
       isLive: true,
     },
     tame: {

@@ -46,6 +46,7 @@ export interface GliderConfig {
   readonly blockedSpeedShare: number;
   readonly blockedTime: number;
   readonly avoidTime: number;
+  readonly stuckTime: number;
   readonly avoidTurnRate: number;
   readonly avoidSpeedShare: number;
   readonly bankAngle: number;

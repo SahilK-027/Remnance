@@ -11,6 +11,11 @@ export const CONTROL_HINTS = {
       { keys: ['aim'], label: 'Let go to shoot' },
       { keys: ['menu'], label: 'Cancel' },
     ],
+    glide: [{ keys: ['glide'], label: 'Glide' }],
+    gliding: [
+      { keys: ['left', 'right'], label: 'Steer' },
+      { keys: ['glide'], label: 'Close glider' },
+    ],
     aimMouse: [
       { keys: ['click'], label: 'Shoot' },
       { keys: ['rightClick'], label: 'Let go to lower' },
