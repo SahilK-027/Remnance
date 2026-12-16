@@ -33,10 +33,14 @@ export default class PlayerAnimation {
     'arrowDraw',
     'arrowRecoil',
   ]);
+  private static readonly PACED: readonly PlayerClip[] = ['run', 'swim']; // clips that slow with ground speed while exhausted
+  private static readonly PACE_EASE = 3; // 1/s, how fast stride pace follows its target
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<PlayerClip, THREE.AnimationAction>;
   private readonly clipByAction: Map<THREE.AnimationAction, PlayerClip>;
+  private pace: number; // playback rate of paced clips, 1 is normal
+  private targetPace: number;
   public readonly events: EventEmitter<PlayerAnimationEvents>;
   public current: PlayerClip | null;
   public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
@@ -48,6 +52,8 @@ export default class PlayerAnimation {
     this.events = new EventEmitter();
     this.current = null;
     this.isFrozen = false;
+    this.pace = 1;
+    this.targetPace = 1;
 
     for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
       const clip = THREE.AnimationClip.findByName(clips, clipName);
@@ -57,6 +63,10 @@ export default class PlayerAnimation {
     this.mixer.addEventListener('finished', this.handleFinished);
     this.play('idle');
     this.mixer.update(0);
+  }
+
+  public setPace(pace: number): void {
+    this.targetPace = pace;
   }
 
   public play(
@@ -85,6 +95,7 @@ export default class PlayerAnimation {
   }
 
   public update(delta: number): void {
+    this.updatePace(delta);
     if (!this.isFrozen) this.mixer.update(delta);
   }
 
@@ -93,6 +104,15 @@ export default class PlayerAnimation {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
     this.events.destroy();
+  }
+
+  private updatePace(delta: number): void {
+    const ease = 1 - Math.exp(-PlayerAnimation.PACE_EASE * delta);
+    this.pace += (this.targetPace - this.pace) * ease;
+    for (const clip of PlayerAnimation.PACED) {
+      const action = this.actions.get(clip);
+      if (action) action.timeScale = this.pace;
+    }
   }
 
   private addAction(name: PlayerClip, clip: THREE.AnimationClip): void {

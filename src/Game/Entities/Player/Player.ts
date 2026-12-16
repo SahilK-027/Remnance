@@ -542,6 +542,7 @@ export default class Player {
     );
 
     if (this.isJumping) this.hips.getWorldPosition(this.hipsBefore);
+    this.animation.setPace(this.tiredMultiplier(this.swim.isSwimming));
     this.animation.update(delta);
     if (this.isJumping && delta > 0) this.liftWithHips(delta);
   }
