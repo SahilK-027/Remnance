@@ -1,0 +1,35 @@
+@use "../tokens" as *;
+
+.control-hints {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: unit(0.6);
+  color: $cream;
+  font: 700 unit(1.4) $text;
+  text-shadow: $shadow;
+  pointer-events: none;
+}
+
+.control-hints-row {
+  display: flex;
+  align-items: center;
+  gap: unit(0.5);
+}
+
+.control-hints-or {
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+
+.control-hints-key {
+  @include keycap;
+
+  min-width: 1.9em;
+  height: 1.9em;
+  font-size: 0.85em;
+}
+
+.control-hints-label {
+  margin-left: unit(0.3);
+}

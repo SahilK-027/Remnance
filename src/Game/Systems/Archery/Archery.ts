@@ -54,6 +54,7 @@ export default class Archery {
   private pendingRedraw: boolean;
   private firePending: boolean; // shot queued for launch()
   private endAimAfterFire: boolean;
+  private followTimer: number; // s the aim camera keeps watching a shot after the bow lowers
 
   public readonly events: EventEmitter<ArcheryEvents>;
   public readonly params: ArcheryParams;
@@ -116,6 +117,7 @@ export default class Archery {
     this.pendingRedraw = false;
     this.firePending = false;
     this.endAimAfterFire = false;
+    this.followTimer = 0;
     this.kind = ARCHERY.defaultKind;
     this.unlockedKinds = new Set(ARCHERY.kinds);
     this.events = new EventEmitter();
@@ -143,7 +145,7 @@ export default class Archery {
   }
 
   public get wantsAimCamera(): boolean {
-    return this.isAiming && !this.isPoseLocked;
+    return (this.isAiming || this.followTimer > 0) && !this.isPoseLocked;
   }
 
   public get previewKit(): ArrowPreviewKit {
@@ -199,6 +201,17 @@ export default class Archery {
 
   public release(): void {
     if (this.isActive && this.isAiming) this.fire(true);
+  }
+
+  public lower(): void {
+    if (!this.isAiming) return;
+    if (this.firePending) this.endAimAfterFire = true;
+    else this.endAim();
+  }
+
+  public cancelAim(): void {
+    if (this.isAiming) this.endAim();
+    this.resetTimers();
   }
 
   public setPoseLock(locked: boolean): void {
@@ -310,6 +323,7 @@ export default class Archery {
     if (this.endAimAfterFire) {
       this.endAimAfterFire = false;
       this.endAim();
+      this.followTimer = ARCHERY.shotFollow;
     }
   }
 
@@ -320,6 +334,7 @@ export default class Archery {
     wetness: number,
   ): void {
     this.props.update(delta);
+    this.followTimer = Math.max(0, this.followTimer - delta);
     if (
       this.isAiming &&
       !this.isAimReady &&
@@ -366,6 +381,7 @@ export default class Archery {
   }
 
   private beginAim(): void {
+    this.followTimer = 0;
     this.isAiming = true;
     this.isAimReady = false;
     this.player.setAiming(true);
@@ -431,6 +447,7 @@ export default class Archery {
     this.pendingRedraw = false;
     this.firePending = false;
     this.endAimAfterFire = false;
+    this.followTimer = 0;
   }
 
   private loose(): void {

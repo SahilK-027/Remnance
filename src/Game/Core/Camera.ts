@@ -142,14 +142,19 @@ export default class Camera {
   }
 
   private orbit(delta: number): void {
-    if (this.pointer.isHeld('left')) {
+    if (this.pointer.isHeld('left') || this.pointer.isLocked) {
       const radiansPerPixel =
         (Math.PI * 2 * CAMERA.rotateSpeed) / this.viewportHeight;
       this.pendingAzimuth -= this.pointer.dragX * radiansPerPixel;
       this.pendingPolar -= this.pointer.dragY * radiansPerPixel;
     }
 
-    const share = frameShare(CAMERA.orbitDamping, delta);
+    const damping = THREE.MathUtils.lerp(
+      CAMERA.orbitDamping,
+      CAMERA.aimOrbitDamping,
+      this.aimAmount,
+    );
+    const share = frameShare(damping, delta);
     const azimuthStep = this.pendingAzimuth * share;
     const polarStep = this.pendingPolar * share;
     this.pendingAzimuth -= azimuthStep;

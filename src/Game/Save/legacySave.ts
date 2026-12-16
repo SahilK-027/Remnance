@@ -342,6 +342,7 @@ export function importLegacySave(): Partial<SaveData> | null {
     lessons: {
       seen: Object.keys(LESSONS.lessons) as LessonId[],
       isWolfWarned: wolves?.flags?.firstWolf === true,
+      lastPlayed: null,
     },
     pets: { isTorchOn: readText(keys.torch) !== LEGACY_SAVE.torchOff },
   };

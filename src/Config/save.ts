@@ -8,6 +8,7 @@ export const SAVE_DEFAULTS = {
   settings: {
     pauseOnBlur: true,
     lessons: true,
+    hints: true,
     qualityPicked: false,
     introSeen: false,
     endingSeen: false,
@@ -27,7 +28,7 @@ export const SAVE_DEFAULTS = {
   regions: null,
   player: null,
   chests: { opened: [] },
-  lessons: { seen: [], isWolfWarned: false },
+  lessons: { seen: [], isWolfWarned: false, lastPlayed: null },
   travel: { total: 0, onFoot: 0, swum: 0 },
   achievements: null,
   regionCards: { seen: [] },

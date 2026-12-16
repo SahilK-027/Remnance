@@ -14,6 +14,7 @@ export default class Pointer {
   private dragYValue: number; // px dragged since the last drawn frame
   private wheelValue: number; // px scrolled since the last drawn frame
   private clicked: number; // mouse buttons pressed and let go without dragging since the last drawn frame, as bits
+  private pressed: number; // buttons pressed down since the last drawn frame, as bits
   private pressTravel: number; // px moved since the last press
 
   public constructor(element: HTMLElement) {
@@ -25,6 +26,7 @@ export default class Pointer {
     this.dragYValue = 0;
     this.wheelValue = 0;
     this.clicked = 0;
+    this.pressed = 0;
     this.pressTravel = 0;
 
     this.setListeners();
@@ -42,6 +44,10 @@ export default class Pointer {
     return this.wheelValue;
   }
 
+  public get isLocked(): boolean {
+    return document.pointerLockElement === this.element;
+  }
+
   public isHeld(button: PointerButton): boolean {
     return (this.buttons & Pointer.BUTTON_BITS[button]) !== 0;
   }
@@ -50,9 +56,23 @@ export default class Pointer {
     return (this.clicked & Pointer.BUTTON_BITS[button]) !== 0;
   }
 
+  public wasPressed(button: PointerButton): boolean {
+    return (this.pressed & Pointer.BUTTON_BITS[button]) !== 0;
+  }
+
+  public lock(): void {
+    if (this.isLocked) return;
+    Promise.resolve(this.element.requestPointerLock()).catch(() => undefined);
+  }
+
+  public unlock(): void {
+    if (this.isLocked) document.exitPointerLock();
+  }
+
   public clear(): void {
     this.dragXValue = this.dragYValue = this.wheelValue = 0;
     this.clicked = 0;
+    this.pressed = 0;
   }
 
   public destroy(): void {
@@ -80,7 +100,8 @@ export default class Pointer {
   private readonly handleDown = (event: PointerEvent): void => {
     if (!event.isPrimary) return;
 
-    this.element.setPointerCapture(event.pointerId);
+    if (!this.isLocked) this.element.setPointerCapture(event.pointerId);
+    this.pressed |= event.buttons & ~this.buttons;
     this.buttons = event.buttons;
     this.pressTravel = 0;
     this.lastX = event.clientX;
@@ -88,7 +109,15 @@ export default class Pointer {
   };
 
   private readonly handleMove = (event: PointerEvent): void => {
-    if (!event.isPrimary || this.buttons === 0) return;
+    if (!event.isPrimary) return;
+    this.pressed |= event.buttons & ~this.buttons;
+    if (this.isLocked) {
+      this.buttons = event.buttons;
+      this.dragXValue += event.movementX;
+      this.dragYValue += event.movementY;
+      return;
+    }
+    if (this.buttons === 0) return;
 
     this.buttons = event.buttons;
     this.dragXValue += event.clientX - this.lastX;

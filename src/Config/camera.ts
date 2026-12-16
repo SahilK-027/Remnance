@@ -14,6 +14,7 @@ export const CAMERA = {
   rotateSpeed: 1,
   zoomSpeed: 0.9,
   orbitDamping: 0.085,
+  aimOrbitDamping: 0.35, // share per frame while aiming, near direct so the crosshair tracks the hand
   followSmoothness: 0.2,
   groundClearance: 0.5, // m
   blockMargin: 0.3, // m the camera stays in front of a blocking collider

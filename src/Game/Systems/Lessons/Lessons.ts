@@ -22,12 +22,12 @@ interface Offer {
 interface Showing {
   readonly id: LessonId;
   step: number;
-  time: number; // s on screen
   okTime: number; // s since the current step finished, -1 while open
 }
 
 export default class Lessons {
   private static readonly MOUSE_LABEL = 'Mouse';
+  private static readonly DAY = 86_400_000; // ms
 
   private readonly seen: Set<LessonId>;
   private readonly offers: Offer[];
@@ -41,6 +41,7 @@ export default class Lessons {
 
   public constructor(save: LessonsSave | undefined, isEnabled: boolean) {
     this.seen = new Set(save?.seen ?? []);
+    this.forgetAfterBreak(save?.lastPlayed ?? null);
     this.wolfWarned = save?.isWolfWarned ?? false;
     this.offers = [];
     this.showing = null;
@@ -51,7 +52,15 @@ export default class Lessons {
   }
 
   public get saveState(): LessonsSave {
-    return { seen: [...this.seen], isWolfWarned: this.wolfWarned };
+    return {
+      seen: [...this.seen],
+      isWolfWarned: this.wolfWarned,
+      lastPlayed: Date.now(),
+    };
+  }
+
+  public get isOnScreen(): boolean {
+    return this.showing !== null && this.isShown;
   }
 
   public get activeId(): LessonId | null {
@@ -98,12 +107,12 @@ export default class Lessons {
   }
 
   public show(id: LessonId): void {
-    this.end();
+    this.end(false);
     this.begin(id);
   }
 
   public reset(): void {
-    this.end();
+    this.end(false);
     this.seen.clear();
     this.wolfWarned = false;
     this.offers.length = 0;
@@ -120,13 +129,13 @@ export default class Lessons {
 
   public skip(): boolean {
     if (!this.showing || !this.isShown) return false;
-    this.end();
+    this.end(true);
     return true;
   }
 
   public update(delta: number, gate: LessonGate): void {
     if (!this.isEnabled) {
-      this.end();
+      this.end(false);
       this.offers.length = 0;
       return;
     }
@@ -176,24 +185,21 @@ export default class Lessons {
 
   private advance(showing: Showing, delta: number): void {
     const lesson = LESSONS.lessons[showing.id];
-    showing.time += delta;
     if (showing.okTime >= 0) {
       showing.okTime += delta;
       if (showing.okTime < LESSONS.okTime) return;
       showing.step += 1;
       showing.okTime = -1;
       if (showing.step >= lesson.steps.length) {
-        this.end();
+        this.end(true);
         return;
       }
       this.emitView();
-      return;
     }
-    if (showing.time >= lesson.life) this.end();
   }
 
   private begin(id: LessonId): void {
-    this.showing = { id, step: 0, time: 0, okTime: -1 };
+    this.showing = { id, step: 0, okTime: -1 };
     this.isShown = true;
     this.emitView();
   }
@@ -204,9 +210,16 @@ export default class Lessons {
     this.events.emit('changed', null);
   }
 
-  private end(): void {
+  private forgetAfterBreak(lastPlayed: number | null): void {
+    if (lastPlayed === null) return;
+    const away = (Date.now() - lastPlayed) / Lessons.DAY;
+    if (away < LESSONS.relearnAfter) return;
+    this.seen.clear();
+  }
+
+  private end(isDone: boolean): void {
     if (!this.showing) return;
-    this.seen.add(this.showing.id);
+    if (isDone) this.seen.add(this.showing.id);
     this.showing = null;
     this.isShown = false;
     this.gapTime = 0;

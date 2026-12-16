@@ -114,6 +114,7 @@ import Save from './Save/Save';
 import NavGrid from './Sim/Navigation/NavGrid';
 import Regions from './Sim/Regions/Regions';
 import Achievements from './Systems/Achievements/Achievements';
+import AimControl from './Systems/Archery/AimControl';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
@@ -136,6 +137,7 @@ import ArrowSwitch from './UI/ArrowSwitch/ArrowSwitch';
 import Blackout from './UI/Blackout/Blackout';
 import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
+import ControlHints from './UI/ControlHints/ControlHints';
 import Crosshair from './UI/Crosshair/Crosshair';
 import Ending from './UI/Ending/Ending';
 import GearMenu from './UI/GearMenu/GearMenu';
@@ -213,6 +215,7 @@ export default class Game {
   private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
   private player: Player | null;
   private archery: Archery | null;
+  private aimControl: AimControl | null;
   private bees: Bees | null;
   private koi: Koi | null;
   private forage: Forage | null;
@@ -274,6 +277,7 @@ export default class Game {
   private readonly torchSlot: ToolSlot;
   private readonly bowSlot: ToolSlot;
   private readonly arrowChip: ArrowChip;
+  private readonly controlHints: ControlHints;
   private readonly arrowSwitch: ArrowSwitch;
   private readonly shrineHud: ShrineHud;
   private readonly gearMenu: GearMenu;
@@ -374,6 +378,7 @@ export default class Game {
     this.emptyFocus = new THREE.Vector3();
     this.player = null;
     this.archery = null;
+    this.aimControl = null;
     this.bees = null;
     this.koi = null;
     this.forage = null;
@@ -457,6 +462,10 @@ export default class Game {
       },
     );
     this.arrowChip = new ArrowChip(this.hud.stack('tools'));
+    this.controlHints = new ControlHints(
+      this.hud.stack('tools'),
+      this.save.get('settings').hints,
+    );
     this.arrowSwitch = new ArrowSwitch({
       equipped: ARCHERY.defaultKind,
       unlocked: new Set(),
@@ -512,6 +521,7 @@ export default class Game {
       viewport: this.viewport,
       audio: this.save.get('settings').audio,
       minimap: this.save.get('settings').minimap,
+      hints: this.save.get('settings').hints,
     });
     this.objectiveTracker = null;
     this.shrineKeys = null;
@@ -570,6 +580,8 @@ export default class Game {
     this.input.destroy();
     this.pointer.destroy();
     this.pause.destroy();
+    this.aimControl?.destroy();
+    this.controlHints.destroy();
     this.archery?.destroy();
     this.bees?.destroy();
     this.koi?.destroy();
@@ -759,6 +771,7 @@ export default class Game {
     this.handleArcheryInput();
     if (
       this.input.wasPressed('menu') &&
+      !this.aimControl?.tookEscape &&
       !this.calendarPopup.close() &&
       !this.lessons.skip()
     )
@@ -1242,6 +1255,10 @@ export default class Game {
     if (player.isMoving) this.lessons.signal('moved');
     if (player.isSprinting && player.isMoving) this.lessons.signal('sprinted');
     if (this.archery?.isActive) this.lessons.signal('bowDrawn');
+    if (this.archery?.isAiming) this.lessons.signal('aimed');
+    this.lessons.offer('firstSteps');
+    if (this.loadout?.gear.has('bow')) this.lessons.offer('bow');
+    if (this.loadout?.gear.has('glider')) this.lessons.offer('glide');
     if (this.glider?.isGliding) this.lessons.signal('glided');
     if (this.kiro?.isMarking && this.kiro.isTamed) this.lessons.offer('kiro');
     if (this.archery?.isActive && this.archery.unlockedKinds.size > 1)
@@ -1531,8 +1548,7 @@ export default class Game {
     const archery = this.archery;
     if (!archery) return;
     if (this.input.wasPressed('archery')) this.toggleBow();
-    archery.setAimHeld(this.input.isHeld('aim'));
-    if (this.pointer.wasClicked('left')) archery.release();
+    this.aimControl?.update();
   }
 
   private updateArrowSwitch(): void {
@@ -1545,6 +1561,15 @@ export default class Game {
       unlocked: archery.unlockedKinds,
     });
     this.arrowChip.update(archery.kind, archery.isActive);
+    this.controlHints.show(
+      !archery.isActive || this.pause.isPaused || this.lessons.isOnScreen
+        ? null
+        : this.aimControl?.isMouseAiming
+          ? 'aimMouse'
+          : archery.isAiming
+            ? 'aimKey'
+            : 'bow',
+    );
   }
 
   private updateArchery(delta: number): void {
@@ -1672,6 +1697,7 @@ export default class Game {
     this.pause.setPauseOnBlur(this.save.get('settings').pauseOnBlur);
     this.pause.events.on('changed', this.onPauseChanged);
     this.pause.events.on('paused', () => {
+      this.aimControl?.cancel();
       this.time.pause();
     });
     this.pause.events.on('resumed', () => {
@@ -1787,6 +1813,10 @@ export default class Game {
     this.systemMenu.events.on('minimap', (minimap) => {
       this.minimapMode = minimap;
       this.save.set('settings', { minimap });
+    });
+    this.systemMenu.events.on('hints', (hints) => {
+      this.controlHints.isEnabled = hints;
+      this.save.set('settings', { hints });
     });
   }
 
@@ -2098,6 +2128,11 @@ export default class Game {
         this.shrineTravel = new ShrineTravel(this.player);
         this.hazardRecovery = new HazardRecovery(this.player);
         this.archery = this.createArchery(this.player);
+        this.aimControl = new AimControl(
+          this.input,
+          this.pointer,
+          this.archery,
+        );
         this.boat = this.createBoat(
           this.player,
           this.archery,

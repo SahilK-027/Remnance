@@ -12,6 +12,7 @@ export interface CameraConfig {
   readonly rotateSpeed: number;
   readonly zoomSpeed: number;
   readonly orbitDamping: number;
+  readonly aimOrbitDamping: number;
   readonly followSmoothness: number;
   readonly groundClearance: number;
   readonly blockMargin: number;

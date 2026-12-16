@@ -92,8 +92,15 @@ export interface SystemMenuConfig {
   readonly volumes: readonly VolumeSlider[];
   readonly foliage: readonly FoliageOption[];
   readonly minimap: readonly MinimapOption[];
+  readonly hints: readonly HintsOption[];
   readonly controls: readonly ControlGroup[];
   readonly text: SystemMenuText;
+}
+
+export interface HintsOption {
+  readonly isOn: boolean;
+  readonly label: string;
+  readonly note: string;
 }
 
 export interface SaveSummary {
@@ -111,6 +118,7 @@ export interface SystemMenuEvents {
   reset: undefined;
   audio: AudioSave;
   minimap: MinimapMode;
+  hints: boolean;
 }
 
 export interface SystemMenuParts {
@@ -119,4 +127,5 @@ export interface SystemMenuParts {
   readonly viewport: Viewport;
   readonly audio: AudioSave;
   readonly minimap: MinimapMode;
+  readonly hints: boolean;
 }

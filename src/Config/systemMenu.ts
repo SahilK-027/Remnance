@@ -42,8 +42,8 @@ export const SYSTEM_MENU = {
     {
       name: 'interface',
       title: 'Interface',
-      sub: 'Minimap.',
-      help: 'Minimap.',
+      sub: 'Minimap and control hints.',
+      help: 'Minimap and control hints.',
       icon: 'compass',
     },
     {
@@ -113,6 +113,18 @@ export const SYSTEM_MENU = {
       note: 'The map stays put, north on top. Your arrow turns instead.',
     },
   ],
+  hints: [
+    {
+      isOn: true,
+      label: 'On',
+      note: 'Keys for what you are doing show at the screen edge.',
+    },
+    {
+      isOn: false,
+      label: 'Off',
+      note: 'A clean screen. Keys live on the Controls page.',
+    },
+  ],
   controls: [
     {
       title: 'Move and look',
@@ -122,7 +134,6 @@ export const SYSTEM_MENU = {
         { label: 'Jump', action: 'jump' },
         { label: 'Look around', keys: 'Drag' },
         { label: 'Zoom', keys: 'Wheel' },
-        { label: 'Pan camera', keys: 'R-drag' },
       ],
     },
     {
@@ -130,7 +141,10 @@ export const SYSTEM_MENU = {
       binds: [
         { label: 'Interact and pick up', action: 'interact' },
         { label: 'Ready the bow', action: 'archery' },
-        { label: 'Hold to aim', action: 'aim' },
+        { label: 'Hold to aim, let go to shoot', action: 'aim' },
+        { label: 'Hold to aim', keys: 'Right-click' },
+        { label: 'Shoot while holding right-click', keys: 'Left-click' },
+        { label: 'Cancel a shot', action: 'menu' },
         { label: 'Change arrow', action: 'switchArrow' },
         { label: 'Paraglider', action: 'glide' },
         { label: 'Torch', action: 'torch' },

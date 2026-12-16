@@ -297,6 +297,11 @@ export default class Save {
         (id): id is LessonId => typeof id === 'string' && ids.includes(id),
       ),
       isWolfWarned: lessons?.isWolfWarned === true,
+      lastPlayed:
+        typeof lessons?.lastPlayed === 'number' &&
+        Number.isFinite(lessons.lastPlayed)
+          ? lessons.lastPlayed
+          : null,
     };
   }
 

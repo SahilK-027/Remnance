@@ -23,6 +23,7 @@ export interface QualitySave {
 export interface SettingsSave extends QualitySave {
   readonly pauseOnBlur: boolean;
   readonly lessons: boolean; // tutorial lessons shown
+  readonly hints: boolean; // control hints shown at the screen edge
   readonly qualityPicked: boolean; // the first-launch quality screen was answered
   readonly introSeen: boolean; // the story intro played for this game
   readonly endingSeen: boolean; // the credits played after the last shrine woke

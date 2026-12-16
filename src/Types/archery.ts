@@ -149,6 +149,7 @@ export interface ArcheryConfig {
   readonly recoilFadeTime: number;
   readonly nockShowDelay: number;
   readonly releaseDelay: number;
+  readonly shotFollow: number;
   readonly aimConvergeMaxRange: number;
   readonly playerClearance: number;
   readonly minLaunchAhead: number;

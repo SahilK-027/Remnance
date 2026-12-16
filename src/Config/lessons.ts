@@ -14,7 +14,6 @@ export const LESSONS: LessonsConfig = {
         { text: 'Jump', keys: ['jump'], doneOn: 'jumped' },
         { text: 'Sprint', keys: ['sprint'], doneOn: 'sprinted' },
       ],
-      life: 30,
       isLive: false,
     },
     bow: {
@@ -23,12 +22,16 @@ export const LESSONS: LessonsConfig = {
       steps: [
         { text: 'Take out your bow', keys: ['archery'], doneOn: 'bowDrawn' },
         {
-          text: 'Hold {key} to draw, let go or click to shoot',
+          text: 'Hold {key} to aim',
+          keys: ['aim'],
+          doneOn: 'aimed',
+        },
+        {
+          text: 'Let go of {key} to shoot',
           keys: ['aim'],
           doneOn: 'shot',
         },
       ],
-      life: 20,
       isLive: false,
     },
     arrows: {
@@ -41,14 +44,12 @@ export const LESSONS: LessonsConfig = {
           doneOn: 'arrowSwitched',
         },
       ],
-      life: 14,
       isLive: false,
     },
     glide: {
       title: 'Paraglider',
       icon: 'glide',
       steps: [{ text: 'Glide in the air', keys: ['glide'], doneOn: 'glided' }],
-      life: 14,
       isLive: true,
     },
     tame: {
@@ -61,7 +62,6 @@ export const LESSONS: LessonsConfig = {
           doneOn: 'wolfDecided',
         },
       ],
-      life: 20,
       isLive: false,
     },
     kiro: {
@@ -74,7 +74,6 @@ export const LESSONS: LessonsConfig = {
           doneOn: 'kiroSent',
         },
       ],
-      life: 14,
       isLive: false,
     },
     heal: {
@@ -87,7 +86,6 @@ export const LESSONS: LessonsConfig = {
           doneOn: 'inventoryOpened',
         },
       ],
-      life: 20,
       isLive: false,
     },
   },
@@ -96,4 +94,5 @@ export const LESSONS: LessonsConfig = {
   waitLimit: 30,
   firstStepsDelay: 1.5,
   tameDistance: 10,
+  relearnAfter: 14, // days away before every lesson teaches again
 };

@@ -47,6 +47,7 @@ export const ARCHERY = {
   recoilFadeTime: 0.05, // s
   nockShowDelay: 0.3, // s into the draw before the hand holds an arrow
   releaseDelay: 0.1, // s the bow holds drawn so the string snaps with the hand
+  shotFollow: 0.8, // s the aim camera stays over the shoulder after a shot, so the flight shows
   aimConvergeMaxRange: 250, // m
   playerClearance: 0.25, // m past Inyo along the crosshair ray before a hit counts
   minLaunchAhead: 0.5, // m, a crosshair point closer than this along the ray is pushed out

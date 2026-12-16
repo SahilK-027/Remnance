@@ -43,6 +43,7 @@ export default class SystemMenu {
   private readonly viewport: Viewport;
   private audio: AudioSave;
   private minimap: MinimapMode;
+  private hints: boolean;
   private summary: SaveSummary | null;
   private page: number;
   private isOpenValue: boolean;
@@ -64,6 +65,7 @@ export default class SystemMenu {
     this.viewport = parts.viewport;
     this.audio = parts.audio;
     this.minimap = parts.minimap;
+    this.hints = parts.hints;
     this.summary = null;
     this.page = 0;
     this.isOpenValue = false;
@@ -409,6 +411,14 @@ export default class SystemMenu {
         return card;
       }),
     );
+    page.querySelector('[data-list="hints"]')?.replaceChildren(
+      ...SYSTEM_MENU.hints.map((option) => {
+        const button = this.choice(option.label, option.isOn === this.hints);
+        button.dataset.hints = String(option.isOn);
+        button.dataset.help = option.note;
+        return button;
+      }),
+    );
     this.content.replaceChildren(page);
   }
 
@@ -513,10 +523,11 @@ export default class SystemMenu {
       return;
     }
     const hit = event.target.closest<HTMLElement>(
-      '[data-page], [data-jump], [data-act], [data-mute], [data-quality], [data-foliage], [data-minimap]',
+      '[data-page], [data-jump], [data-act], [data-mute], [data-quality], [data-foliage], [data-minimap], [data-hints]',
     );
     if (!hit) return;
-    const { page, jump, act, mute, quality, foliage, minimap } = hit.dataset;
+    const { page, jump, act, mute, quality, foliage, minimap, hints } =
+      hit.dataset;
     if (page !== undefined) this.go(Number(page));
     else if (jump === 'map' || jump === 'inventory') this.jump(jump);
     else if (act !== undefined) this.act(act);
@@ -530,6 +541,10 @@ export default class SystemMenu {
     } else if (minimap === 'rotate' || minimap === 'fixed') {
       this.minimap = minimap;
       this.events.emit('minimap', minimap);
+      this.render();
+    } else if (hints !== undefined) {
+      this.hints = hints === 'true';
+      this.events.emit('hints', this.hints);
       this.render();
     }
   };
