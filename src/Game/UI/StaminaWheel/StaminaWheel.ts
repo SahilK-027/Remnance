@@ -141,8 +141,14 @@ export default class StaminaWheel {
       this.screen.set(x, y);
       this.hasScreen = true;
     }
-    this.element.style.setProperty('--x', `${this.screen.x.toFixed(1)}px`);
-    this.element.style.setProperty('--y', `${this.screen.y.toFixed(1)}px`);
+    this.element.style.setProperty(
+      '--x',
+      `${Math.round(this.screen.x).toFixed(0)}px`,
+    );
+    this.element.style.setProperty(
+      '--y',
+      `${Math.round(this.screen.y).toFixed(0)}px`,
+    );
   }
 
   private setShown(isShown: boolean): void {
