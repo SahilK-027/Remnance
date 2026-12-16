@@ -19,6 +19,7 @@ export default class PetTorch implements WarmUpTarget {
   };
   private readonly flameMaterial: THREE.ShaderMaterial;
   private readonly light: THREE.PointLight;
+  private readonly lightSpot: THREE.Object3D; // follows the flame; the light itself lives in the scene
   private readonly meshes: THREE.Mesh[];
   private time: number; // s
   private glow: number; // 0 dark to 1 lit
@@ -74,9 +75,20 @@ export default class PetTorch implements WarmUpTarget {
       TORCH.light.distance,
       TORCH.light.decay,
     );
+    this.lightSpot = new THREE.Object3D();
+    setup.scene.add(this.light);
     this.setModel(setup);
     this.attach(setup);
     this.rig.visible = false;
+  }
+
+  public setWarmUp(stage: WarmUpStage): void {
+    this.isWarming = stage !== 'off';
+    this.rig.visible = this.isWarming || this.glow > TORCH.shown;
+  }
+
+  public douse(): void {
+    this.light.intensity = 0;
   }
 
   public update(delta: number, hour: number): void {
@@ -98,11 +110,7 @@ export default class PetTorch implements WarmUpTarget {
     this.uniforms.uFade.value = this.glow;
     this.char.emissiveIntensity = TORCH.ember.strength * this.glow * flicker;
     this.light.intensity = TORCH.light.intensity * this.glow * flicker;
-  }
-
-  public setWarmUp(stage: WarmUpStage): void {
-    this.isWarming = stage !== 'off';
-    this.rig.visible = this.isWarming || this.glow > TORCH.shown;
+    this.lightSpot.getWorldPosition(this.light.position);
   }
 
   public destroy(): void {
@@ -112,6 +120,7 @@ export default class PetTorch implements WarmUpTarget {
     this.flameMaterial.dispose();
     this.wood.dispose();
     this.char.dispose();
+    this.light.removeFromParent();
     this.light.dispose();
   }
 
@@ -143,9 +152,9 @@ export default class PetTorch implements WarmUpTarget {
     flame.renderOrder = PetTorch.FLAME_ORDER;
     anchor.add(flame);
     this.root.updateMatrixWorld(true);
-    anchor.getWorldPosition(this.light.position);
-    this.light.position.x += TORCH.light.lift;
-    this.root.add(this.light);
+    anchor.getWorldPosition(this.lightSpot.position);
+    this.lightSpot.position.x += TORCH.light.lift;
+    this.root.add(this.lightSpot);
   }
 
   private attach({ bird, attach }: PetTorchSetup): void {

@@ -290,6 +290,7 @@ export interface TorchConfig {
 }
 
 export interface PetTorchSetup {
+  readonly scene: THREE.Scene; // holds the light, so the scene's light count never changes
   readonly model: GLTF;
   readonly bird: THREE.Object3D;
   readonly attach: TorchAttach;

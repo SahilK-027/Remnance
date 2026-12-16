@@ -45,6 +45,7 @@ export default class Reva {
     this.clipState = null;
 
     this.torch = new PetTorch({
+      scene: setup.scene,
       model: setup.torchModel,
       bird: this.model,
       attach: REVA.torch,
@@ -82,6 +83,7 @@ export default class Reva {
     if (isOut === this.isOut) return;
     this.isOut = isOut;
     this.root.visible = isOut;
+    if (!isOut) this.torch.douse();
     if (isOut) this.flight.placeBeside();
   }
 
