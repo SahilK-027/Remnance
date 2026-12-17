@@ -176,8 +176,10 @@ export default class Lighting {
   private updateHemisphere(): void {
     this.hemisphere.color.copy(this.fill.color);
     this.hemisphere.groundColor.copy(this.fill.color).multiply(this.groundTint);
+    const { intensityOfFill, intensityOfKey } = LIGHTING.hemisphere;
     this.hemisphere.intensity =
-      this.fill.intensity * LIGHTING.hemisphere.intensityOfFill;
+      this.fill.intensity * intensityOfFill +
+      this.key.intensity * intensityOfKey;
   }
 
   private static defaultParams(): LightingParams {

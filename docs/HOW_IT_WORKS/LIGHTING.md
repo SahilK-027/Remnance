@@ -27,3 +27,5 @@ A big shadow (a canopy, a hillside) that reaches the edge of the box would stop 
 The key light circles Inyo once per in-game day, `orbitRadius` (5 m) out and `orbitHeight` (5 m) up. Its angle is `-(hour / 24) · 2π`, so shadows turn steadily through the day and keep the same length at every hour. The orbit is independent of where the sun and moon sit in the sky.
 
 The shadow floor keeps shadowed ground from going darker than the fill light allows.
+
+Faces turned away from the sun get no key light at all, so the floor never reaches them. The hemisphere light takes a share of the fill (`intensityOfFill`) plus a share of the key (`intensityOfKey`), a stand-in for sunlight bounced off the ground. Shaded sides then brighten and dim with the sun instead of going black under tone mapping.

@@ -24,6 +24,7 @@ export interface SideLightConfig {
 
 export interface HemisphereConfig {
   readonly intensityOfFill: number;
+  readonly intensityOfKey: number;
   readonly groundTint: number;
 }
 
