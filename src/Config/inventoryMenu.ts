@@ -36,11 +36,6 @@ export const INVENTORY_MENU = {
     title: 'Needs the bow',
     text: 'Find the bow in a chest to use your arrows.',
   },
-  keyHints: {
-    boat: 'Out on the lake',
-    glide: 'On the west mesa ledge',
-    climb: "Blue's highest peak",
-  },
   steps: [
     'Find remnants',
     'Pass the trial',

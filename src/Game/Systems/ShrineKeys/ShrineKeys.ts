@@ -4,6 +4,7 @@ import { SHRINE_KEYS } from '../../../Config/shrineKeys';
 import { WATER } from '../../../Config/water';
 import type { PlacementSet } from '../../../Types/placement';
 import type {
+  KeyEntry,
   KeyRoute,
   ShrineKey,
   ShrineKeysEvents,
@@ -100,22 +101,24 @@ export default class ShrineKeys {
 
   private static readKeys(placement: PlacementSet): ShrineKey[] {
     const rows = placement.types[0] ?? new Float32Array();
-    const { perRegion, themed, memories } = SHRINE_KEYS;
+    const { perRegion } = SHRINE_KEYS;
     const keys: ShrineKey[] = [];
     for (let at = 0; at < rows.length; at += ShrineKeys.FIELDS) {
       const id = at / ShrineKeys.FIELDS;
       const region = rows[at + 3] ?? 0;
       const ground = rows[at + 1] ?? 0;
       const overWater = ground <= WATER.level;
-      const theme = themed[id];
+      const entry: KeyEntry | undefined = SHRINE_KEYS.keys[id];
+      const regionName = REGIONS.names[region] ?? '';
       keys.push({
         id,
         region,
         name:
-          theme?.name ??
-          `${REGIONS.names[region] ?? ''} Key ${String((id % perRegion) + 1)}`,
-        memory: theme?.memory ?? memories[id % memories.length] ?? '',
-        route: theme?.route ?? null,
+          entry?.name ?? `${regionName} Key ${String((id % perRegion) + 1)}`,
+        hint: entry?.hint ?? `Somewhere in the ${regionName} region`,
+        memory: entry?.memory ?? '',
+        route: entry?.route ?? null,
+        routeWords: entry?.routeWords ?? null,
         x: rows[at] ?? 0,
         y: overWater ? ground + SHRINE_KEYS.waterLift : ground,
         z: rows[at + 2] ?? 0,

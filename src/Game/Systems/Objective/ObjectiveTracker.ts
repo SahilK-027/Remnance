@@ -88,7 +88,7 @@ export default class ObjectiveTracker {
         tint,
       };
     }
-    const { perRegion, themed } = SHRINE_KEYS;
+    const { perRegion } = SHRINE_KEYS;
     const found = keys.count(region);
     if (this.pinned !== null && keys.saveState.found.includes(this.pinned)) {
       this.pinned = null;
@@ -99,9 +99,7 @@ export default class ObjectiveTracker {
       (found < perRegion ? keys.nearest(region, player.x, player.z) : null);
     if (key) {
       const target = this.aim(key.x, key.z, player, camera);
-      const words =
-        themed.find((theme) => theme.route === key.route)?.routeWords ??
-        OBJECTIVE.keysReason;
+      const words = key.routeWords ?? OBJECTIVE.keysReason;
       return {
         title: OBJECTIVE.keysTitle,
         count: `${String(found)}/${String(perRegion)}`,

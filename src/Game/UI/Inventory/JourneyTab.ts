@@ -201,10 +201,7 @@ export default class JourneyTab {
     element.dataset.track = String(key.id);
     element.classList.toggle('tracked', isTracked);
     parts.text(element, 'b', key.name);
-    const hint = key.route
-      ? INVENTORY_MENU.keyHints[key.route]
-      : `Somewhere in the ${REGIONS.names[key.region] ?? 'Blue'} region`;
-    parts.text(element, 'small', hint);
+    parts.text(element, 'small', key.hint);
     const distance = world.player
       ? `${String(Math.round(Math.hypot(key.x - world.player.x, key.z - world.player.z)))} m`
       : '';
