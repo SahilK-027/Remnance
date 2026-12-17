@@ -8,6 +8,14 @@ export interface BloodMoonConfig {
     readonly glowSize: number;
     readonly glowIntensity: number;
   };
+  readonly clouds: {
+    readonly coverage: number; // 0 to 1, multiplies the season's cover
+  };
+  readonly water: {
+    readonly glitterColor: number;
+    readonly glitterIntensity: number; // 0 to 1, multiplies the moon glitter
+    readonly reflection: number; // 0 to 1, multiplies the mirror strength
+  };
 }
 
 export interface AuroraConfig {

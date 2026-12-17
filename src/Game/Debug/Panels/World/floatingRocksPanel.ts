@@ -7,7 +7,7 @@ export function addFloatingRocksPanel(
   parent: FolderApi,
   floatingRocks: FloatingRocks,
 ): void {
-  const folder = parent.addFolder({ title: 'Floating rocks', expanded: true });
+  const folder = parent.addFolder({ title: 'Floating rocks', expanded: false });
   folder.addBinding(floatingRocks.group, 'visible');
   folder.addButton({ title: 'start glider trial' }).on('click', () => {
     floatingRocks.visit(0);

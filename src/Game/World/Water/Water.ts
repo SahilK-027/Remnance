@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BLOOD_MOON } from '../../../Config/bloodMoon';
 import { DAY_NIGHT } from '../../../Config/dayNight';
 import { TERRAIN } from '../../../Config/terrain';
 import { WATER } from '../../../Config/water';
@@ -31,6 +32,8 @@ export default class Water {
   private readonly cameraForward: THREE.Vector3;
   private readonly sunColor: THREE.Color;
   private readonly moonColor: THREE.Color;
+  private readonly bloodGlitterColor: THREE.Color;
+  private reflectionStrength: number; // configured mirror strength, before a blood moon dims it
   private readonly middayLuminance: number; // linear luminance of the midday fog colour, full veil light
 
   public readonly reflection: WaterReflection;
@@ -50,6 +53,8 @@ export default class Water {
     this.cameraForward = new THREE.Vector3();
     this.sunColor = new THREE.Color();
     this.moonColor = new THREE.Color();
+    this.bloodGlitterColor = new THREE.Color(BLOOD_MOON.water.glitterColor);
+    this.reflectionStrength = 0;
     this.glitter = { intensity: 0, moonIntensity: 0 };
     this.reflection = new WaterReflection(setup.reflection);
     this.toonRipples = new ToonRipples({
@@ -130,6 +135,7 @@ export default class Water {
       normals.speed,
       normals.strength,
     );
+    this.reflectionStrength = reflection.strength;
     (this.uniforms.uReflectionParams?.value as THREE.Vector4).set(
       reflection.strength,
       reflection.fresnelPower,
@@ -336,6 +342,12 @@ export default class Water {
   }
 
   private updateGlitter(input: WaterUpdate): void {
+    const blood = BLOOD_MOON.water;
+    (this.uniforms.uReflectionParams?.value as THREE.Vector4).x =
+      this.reflectionStrength * (input.bloodMoon ? blood.reflection : 1);
+    const moonIntensity =
+      this.glitter.moonIntensity *
+      (input.bloodMoon ? blood.glitterIntensity : 1);
     const { riseStart, riseEnd } = WATER.glitter;
     const { smoothstep } = THREE.MathUtils;
     const sunUp = smoothstep(input.sunDirection.y, riseStart, riseEnd);
@@ -345,7 +357,7 @@ export default class Water {
       (1 - sunUp);
     const total = sunUp + moonUp;
     (this.uniforms.uGlitterParams?.value as THREE.Vector4).x =
-      (this.glitter.intensity * sunUp + this.glitter.moonIntensity * moonUp) *
+      (this.glitter.intensity * sunUp + moonIntensity * moonUp) *
       (1 - THREE.MathUtils.clamp(input.rain, 0, 1));
     if (total <= 0) return;
     const sunShare = sunUp / total;
@@ -354,7 +366,7 @@ export default class Water {
       .lerp(input.sunDirection, sunShare)
       .normalize();
     (this.uniforms.uGlitterColor?.value as THREE.Color)
-      .copy(this.moonColor)
+      .copy(input.bloodMoon ? this.bloodGlitterColor : this.moonColor)
       .lerp(this.sunColor, sunShare);
   }
 

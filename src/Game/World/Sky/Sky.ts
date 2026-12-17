@@ -119,7 +119,13 @@ export default class Sky {
       this.rotation,
     );
     this.stars.update(hour, timing, celestial.bloodStars);
-    this.clouds.update(this.time, delta, this.rotation, wind);
+    this.clouds.update(
+      this.time,
+      delta,
+      this.rotation,
+      wind,
+      celestial.bloodMoon,
+    );
   }
 
   public reset(): void {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BLOOD_MOON } from '../../../Config/bloodMoon';
 import { CAMERA } from '../../../Config/camera';
 import { SKY } from '../../../Config/sky';
 import { WIND } from '../../../Config/wind';
@@ -15,6 +16,7 @@ export default class Clouds {
 
   private readonly noise: THREE.DataTexture;
   private readonly material: THREE.ShaderMaterial;
+  private coverage: number; // season's cover, thinned on a blood moon
 
   public readonly mesh: THREE.Mesh;
   public readonly uniforms: {
@@ -37,6 +39,7 @@ export default class Clouds {
     moon: MoonUniforms,
   ) {
     this.noise = Clouds.createNoise(noise);
+    this.coverage = 0;
     this.uniforms = {
       uCloudsColor: { value: new THREE.Color() },
       uTime: { value: 0 },
@@ -79,9 +82,12 @@ export default class Clouds {
     delta: number,
     rotation: number,
     wind: WindState,
+    bloodMoon: boolean,
   ): void {
     const uniforms = this.uniforms;
     uniforms.uTime.value = time;
+    uniforms.uCloudCoverage.value =
+      this.coverage * (bloodMoon ? BLOOD_MOON.clouds.coverage : 1);
     const { x: windX, y: windZ } = wind.prevailingDirection;
     const speedRatio = wind.sustainedSpeed / WIND.baseSpeed;
     const rate =
@@ -99,14 +105,14 @@ export default class Clouds {
   }
 
   public applySeason({ coverage, scale, speed }: SeasonCloudsConfig): void {
-    this.uniforms.uCloudCoverage.value = coverage;
+    this.coverage = coverage;
     this.uniforms.uCloudScale.value = scale;
     this.uniforms.uCloudSpeed.value = speed;
   }
 
   public reset(): void {
     const { clouds } = SKY;
-    this.uniforms.uCloudCoverage.value = clouds.coverage;
+    this.coverage = clouds.coverage;
     this.uniforms.uCloudScale.value = clouds.scale;
     this.uniforms.uCloudSpeed.value = clouds.speed;
     this.uniforms.uCloudFloor.value = clouds.floor;

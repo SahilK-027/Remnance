@@ -211,4 +211,5 @@ export interface WaterUpdate {
   readonly moonOpacity: number;
   readonly rain: number; // 0 to 1, rain intensity dimming the glitter
   readonly fogColor: THREE.Color; // current day-phase fog colour, sets how lit the underwater veil is
+  readonly bloodMoon: boolean; // red night, dims the mirror and warms the moon path
 }
