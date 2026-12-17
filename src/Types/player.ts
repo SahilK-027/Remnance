@@ -80,6 +80,8 @@ export interface SpawnConfig {
   readonly safeMinY: number;
   readonly snapBelow: number;
   readonly snapAbove: number;
+  readonly perchReach: number;
+  readonly perchLift: number;
 }
 
 export interface SpawnGround {
@@ -107,6 +109,13 @@ export interface PlayerConfig {
   readonly maxStepHeight: number;
   readonly crossfadeTime: number;
   readonly jumpFadeTime: number;
+  readonly jumpHeight: number;
+  readonly jumpHeightMoving: number;
+  readonly jumpCoyoteTime: number;
+  readonly jumpBufferTime: number;
+  readonly jumpAirControl: number;
+  readonly airborneClearance: number;
+  readonly terrainBand: number;
   readonly jumpLandingFadeTime: number;
   readonly groundDistance: number;
   readonly maxGroundingSpeed: number;
@@ -141,6 +150,7 @@ export interface PlayerAnimationEvents {
 
 export interface PlayerEvents {
   jumped: { moving: boolean };
+  jumpLanded: { moving: boolean }; // the feet touch down after a jump
   respawned: undefined;
 }
 

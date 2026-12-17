@@ -1,13 +1,11 @@
 import type { GliderConfig } from '../Types/glider';
 
 export const GLIDER = {
-  launchMinAltitude: 15, // m world height, standing above it lets G hop into a glide
   launchUpVelocity: 9, // m/s, the hop crests about 2 m up
   launchForwardVelocity: 4, // m/s along the heading
   launchMaxTime: 1.2, // s, the canopy opens even if the hop is still rising
-  minDeployClearance: 8, // m from feet to ground for a mid-air deploy
   landClearance: 1.8, // m, closer ground stows the canopy onto the feet
-  landArmMargin: 1.5, // m above landClearance before landing arms after a ground launch
+  landArmMargin: 1.5, // m above landClearance before landing arms after a ground launch or a low deploy
   touchdownClearance: 0.2, // m, ground contact stows even before landing arms
   landArmTime: 3, // s of flight after which landing arms anyway
   cooldownTime: 180, // s, longest repack wait

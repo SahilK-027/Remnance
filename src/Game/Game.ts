@@ -11,7 +11,6 @@ import { MUSIC } from '../Config/audio';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
-import { GLIDER } from '../Config/glider';
 import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
@@ -216,6 +215,7 @@ export default class Game {
   private readonly world: World;
   private readonly postFx: PostFx;
   private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
+  private readonly steadyFocus: THREE.Vector3; // Inyo's position with a floating rock's bob taken out, so the camera holds still
   private player: Player | null;
   private archery: Archery | null;
   private aimControl: AimControl | null;
@@ -257,7 +257,6 @@ export default class Game {
   private readonly petCall: PetCall;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3; // scratch for the first-wolf screen check
-  private tooLowAt: number; // s of game time the too-low-to-glide toast last showed
   private missingAt: number; // s of game time a no-bow or no-glider toast last showed
   private hallLayout: ShrineHallLayout | null; // layout of the open hall
   private shrineTravel: ShrineTravel | null;
@@ -380,6 +379,7 @@ export default class Game {
       this.camera.instance,
     );
     this.emptyFocus = new THREE.Vector3();
+    this.steadyFocus = new THREE.Vector3();
     this.player = null;
     this.archery = null;
     this.aimControl = null;
@@ -421,7 +421,6 @@ export default class Game {
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.petCall = new PetCall(this.hud.stack('actions'));
     this.isOpeningShrine = false;
-    this.tooLowAt = -Infinity;
     this.missingAt = -Infinity;
     this.wolfSeen = new THREE.Vector3();
     this.hallLayout = null;
@@ -735,7 +734,7 @@ export default class Game {
     if (!this.shrineHall) this.updateOutside(delta);
     this.blood?.update(delta);
     this.landingDust?.update(delta);
-    const focus = this.player?.position ?? this.emptyFocus;
+    const focus = this.cameraFocus();
     this.camera.update(delta, focus, this.world.heightField, this.physics);
     this.updateSound(delta);
     this.aim();
@@ -1035,29 +1034,7 @@ export default class Game {
     if (!this.hasGlider && !this.loadout?.gear.has('glider'))
       this.warnMissing(FIELD_NOTICES.noGlider);
     if (!this.hasGlider || !glider) return;
-    if (!glider.isGliding && !glider.isGateOpen) this.warnTooLow(glider);
     glider.toggle();
-  }
-
-  private warnTooLow(glider: Glider): void {
-    const player = this.player;
-    if (!player || glider.cooldownShare > 0 || this.shrineHall) return;
-    if (player.isInBoat || player.isBowOut || player.isSwimming) return;
-    if (this.time.elapsed - this.tooLowAt < FIELD_NOTICES.glideRepeat) return;
-    this.tooLowAt = this.time.elapsed;
-    this.notices.showToast({
-      text: player.isGrounded
-        ? FIELD_NOTICES.glideTooLowGround
-        : FIELD_NOTICES.glideTooLowAir
-            .replace('{need}', String(Math.round(GLIDER.minDeployClearance)))
-            .replace(
-              '{have}',
-              String(Math.max(0, Math.round(player.feetClearance))),
-            ),
-      kind: 'warn',
-      icon: 'info',
-      hold: 4.2,
-    });
   }
 
   private get canToggleBow(): boolean {
@@ -1529,6 +1506,7 @@ export default class Game {
       scene: this.world.scene,
       physics: this.physics,
       heightField,
+      surfaceTop: (x, z) => this.world.surfaceTop(x, z),
       model: this.assets.get('chestModel'),
       save: this.save.get('chests'),
     });
@@ -2258,6 +2236,7 @@ export default class Game {
         );
         this.bats = this.createBats(this.player, this.archery);
         this.linkBones(this.player, this.kiro);
+        this.linkSpires(this.player, this.kiro);
         this.createBorders(this.archery, this.regionUnlock);
         this.linkShrines(this.regionUnlock);
         if (this.world.shrines)
@@ -2767,10 +2746,15 @@ export default class Game {
         z: start.z,
       };
     const kept = usable !== null;
+    const perch = kept
+      ? this.world.perchHeight(spot.x, usable.y, spot.z)
+      : null;
     const floor = heightField.getHeight(spot.x, spot.z);
-    const swimming = kept && WATER.level - floor >= PLAYER.swim.minDepth;
+    const swimming =
+      kept && perch === null && WATER.level - floor >= PLAYER.swim.minDepth;
     let feetY = floor;
-    if (swimming) feetY = PlayerSwim.restFeetY();
+    if (perch !== null) feetY = perch + PLAYER.spawn.perchLift;
+    else if (swimming) feetY = PlayerSwim.restFeetY();
     else if (
       kept &&
       usable.y >= floor - snapBelow &&
@@ -2881,6 +2865,25 @@ export default class Game {
       player.teleport(new THREE.Vector3(spot.x, ground, spot.z));
       kiro.warpNextFrame();
     });
+  }
+
+  private cameraFocus(): THREE.Vector3 {
+    const player = this.player;
+    if (!player) return this.emptyFocus;
+    const lift =
+      this.world.floatingRocks?.liftUnder(player.groundCollider) ?? 0;
+    return this.steadyFocus
+      .copy(player.position)
+      .setY(player.position.y - lift);
+  }
+
+  private linkSpires(player: Player, kiro: Kiro): void {
+    const visit = (spot: THREE.Vector3): void => {
+      player.teleport(spot);
+      kiro.warpNextFrame();
+    };
+    this.world.spires?.events.on('visit', visit);
+    this.world.floatingRocks?.events.on('visit', visit);
   }
 
   private createSpringPads(player: Player): SpringPads {
@@ -3001,8 +3004,8 @@ export default class Game {
       noise: this.assets.get('perlinNoise'),
       isInHall: () => this.shrineHall !== null,
     });
-    player.events.on('jumped', ({ moving }) => {
-      dust.onJump(moving);
+    player.events.on('jumpLanded', ({ moving }) => {
+      dust.onJumpLanded(moving);
     });
     return dust;
   }
@@ -3612,6 +3615,10 @@ export default class Game {
       config.cameraClearance,
     );
     bounds.camera = this.camera.instance.position;
+    bounds.buildings = [
+      ...(this.world.spires?.obstacles ?? []),
+      ...(this.world.floatingRocks?.obstacles ?? []),
+    ];
     return bounds;
   }
 

@@ -25,6 +25,7 @@ export interface ChestSpot {
   readonly z: number;
   readonly yaw: number; // rad, the lid's front faces this way
   readonly reward: RewardId;
+  readonly perched?: boolean; // stands on a spire or floating rock, not on the terrain
 }
 
 export interface ChestGlowConfig {
@@ -66,6 +67,7 @@ export interface ChestsSetup {
   readonly scene: THREE.Scene;
   readonly physics: Physics;
   readonly heightField: HeightField;
+  readonly surfaceTop: (x: number, z: number) => number | null; // top of a spire or floating rock under x, z
   readonly model: GLTF;
   readonly save: ChestsSave | null;
 }

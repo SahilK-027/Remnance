@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
+import { PHYSICS } from '../../../Config/physics';
 import { PLAYER } from '../../../Config/player';
 import type { ArcheryParams } from '../../../Types/archery';
 import type { Action } from '../../../Types/input';
@@ -30,8 +31,6 @@ import PlayerSwim from './PlayerSwim';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
-  private static readonly HIPS_BONE = 'mixamorigHips';
-  private static readonly MIN_JUMP_RISE = 0.001; // m per frame
 
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
@@ -47,9 +46,6 @@ export default class Player {
   private readonly hurtFlash: PlayerHurtFlash;
   private readonly colliderView: PlayerColliderView;
   private readonly staminaUse: StaminaUse;
-  private readonly hips: THREE.Object3D;
-  private readonly hipsBefore: THREE.Vector3;
-  private readonly hipsAfter: THREE.Vector3;
   private readonly body: InterpolatedBody;
   private readonly spawn: THREE.Vector3;
   private hallSpawn: { feet: THREE.Vector3; yaw: number } | null; // where a downed Inyo wakes inside a shrine hall
@@ -63,6 +59,10 @@ export default class Player {
   private readonly localBend: THREE.Quaternion;
   private yaw: number; // rad, facing after the latest fixed step
   private previousYaw: number; // rad, facing before the latest fixed step
+  private wasAirborne: boolean; // off the ground at the last fixed step
+  private coyoteLeft: number; // s a jump may still start after leaving the ground
+  private bufferLeft: number; // s a pressed jump waits for the ground
+  private wasJumpHeld: boolean;
   private inputX: number; // left minus right, -1 to 1
   private inputZ: number; // forward minus backward, -1 to 1
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
@@ -74,6 +74,7 @@ export default class Player {
     THREE.MeshStandardMaterial,
     THREE.Texture | null
   >; // the model's own look, back when Sunny Fields is worn
+  private hasLaunched: boolean; // the jump's upward kick was given, once the clip's feet left the ground
   public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
   public readonly position: THREE.Vector3; // interpolated feet position
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
@@ -121,15 +122,12 @@ export default class Player {
       paddling: false,
       treading: false,
     };
-    this.hips = this.bone(Player.HIPS_BONE);
     this.spineBones = ARCHERY.bones.spine.map((name) => this.bone(name));
     this.chestPosition = new THREE.Vector3();
     this.bendAxis = new THREE.Vector3();
     this.bendRotation = new THREE.Quaternion();
     this.parentRotation = new THREE.Quaternion();
     this.localBend = new THREE.Quaternion();
-    this.hipsBefore = new THREE.Vector3();
-    this.hipsAfter = new THREE.Vector3();
     this.spawn = spawn.clone();
     this.hallSpawn = null;
     this.position = spawn.clone();
@@ -148,6 +146,11 @@ export default class Player {
     this.isMoving = false;
     this.isSprinting = false;
     this.isJumping = false;
+    this.hasLaunched = false;
+    this.wasAirborne = false;
+    this.coyoteLeft = 0;
+    this.bufferLeft = 0;
+    this.wasJumpHeld = false;
     this.isAiming = false;
     this.events = new EventEmitter();
 
@@ -234,12 +237,24 @@ export default class Player {
   }
 
   public get feetClearance(): number {
+    return Math.min(this.ground.clearance, this.terrainClearance);
+  }
+
+  public get terrainClearance(): number {
     const centre = this.body.body.translation();
     return (
       centre.y -
       PLAYER.height / 2 -
       this.heightField.getHeight(centre.x, centre.z)
     );
+  }
+
+  public get groundCollider(): number | null {
+    return this.ground.isAirborne ? null : this.ground.hit.colliderHandle;
+  }
+
+  public get isAirborne(): boolean {
+    return this.ground.isAirborne;
   }
 
   public get clipName(): PlayerClip | null {
@@ -541,10 +556,8 @@ export default class Player {
       landing ? PLAYER.jumpLandingFadeTime : PLAYER.crossfadeTime,
     );
 
-    if (this.isJumping) this.hips.getWorldPosition(this.hipsBefore);
     this.animation.setPace(this.tiredMultiplier(this.swim.isSwimming));
     this.animation.update(delta);
-    if (this.isJumping && delta > 0) this.liftWithHips(delta);
   }
 
   public destroy(): void {
@@ -575,7 +588,9 @@ export default class Player {
       this.ground.isGrounded,
       this.swim.isSwimming,
     );
-    this.updateJump();
+    this.updateJump(fixedDelta);
+    this.launchJump();
+    this.trackTouchdown();
     const isSwimming = this.swim.isSwimming;
 
     const current = this.body.body.linvel();
@@ -584,6 +599,7 @@ export default class Player {
     this.velocity.z = 0;
 
     if (this.animation.current === 'jumpInPlace' && !this.isMoving) {
+      this.animation.fitToFlight(this.timeToGround());
       this.body.body.setLinvel(this.velocity, true);
       return;
     }
@@ -608,9 +624,13 @@ export default class Player {
       this.turnToward(cameraYaw + this.archeryParams.aimYawOffset, fixedDelta);
     }
 
+    const isOnTerrain = this.ground.isOnTerrain;
+    const isAirJump =
+      this.isJumping && this.hasLaunched && this.ground.isAirborne;
     if (
       !this.isJumping &&
       !isSwimming &&
+      isOnTerrain &&
       this.slide.slide(
         this.body.body,
         current,
@@ -634,6 +654,7 @@ export default class Player {
       const directionZ = Math.cos(moveAngle);
       if (
         isSwimming ||
+        !isOnTerrain ||
         !this.slide.blockClimb(
           this.body.body,
           directionX,
@@ -649,10 +670,10 @@ export default class Player {
           (isSwimming ? PLAYER.swim.speedMultiplier : 1);
         this.velocity.x = directionX * speed;
         this.velocity.z = directionZ * speed;
-        if (!isSwimming) {
+        if (!isSwimming && !this.isJumping && isOnTerrain) {
           this.velocity.y = this.followDownhill(current.y, speed);
         }
-        if (isSwimming || this.slide.isClimbing) {
+        if (isSwimming || (isOnTerrain && this.slide.isClimbing)) {
           this.velocity.y = this.slide.climbLift(
             this.body.body,
             directionX,
@@ -662,13 +683,21 @@ export default class Player {
           );
         }
       }
-    } else if (this.ground.isLaunched && !isSwimming) {
+    } else if ((this.ground.isLaunched || isAirJump) && !isSwimming) {
       this.velocity.x = current.x;
       this.velocity.z = current.z;
     } else if (!isSwimming) {
-      this.slide.coast(this.body.body, current, fixedDelta, this.velocity);
+      this.slide.coast(
+        this.body.body,
+        current,
+        fixedDelta,
+        this.velocity,
+        isOnTerrain,
+      );
     }
 
+    if (isAirJump) this.steerInAir(current, fixedDelta);
+    this.animation.fitToFlight(this.timeToGround());
     this.body.body.setLinvel(this.velocity, true);
   }
 
@@ -760,19 +789,32 @@ export default class Player {
     }
   }
 
-  private updateJump(): void {
+  private updateJump(fixedDelta: number): void {
+    const isHeld = this.isHeld('jump');
+    if (isHeld && !this.wasJumpHeld) this.bufferLeft = PLAYER.jumpBufferTime;
+    else this.bufferLeft = Math.max(0, this.bufferLeft - fixedDelta);
+    this.wasJumpHeld = isHeld;
+    if (this.ground.isGrounded && !this.isJumping) {
+      this.coyoteLeft = PLAYER.jumpCoyoteTime;
+    } else this.coyoteLeft = Math.max(0, this.coyoteLeft - fixedDelta);
+
     if (
-      !this.isHeld('jump') ||
+      (!isHeld && this.bufferLeft <= 0) ||
       this.archeryParams ||
       this.isJumping ||
       this.swim.isSwimming ||
       this.slide.isSlipping ||
-      !this.ground.isGrounded
+      this.stamina.isExhausted ||
+      this.coyoteLeft <= 0
     ) {
       return;
     }
 
     this.isJumping = true;
+    this.hasLaunched = false;
+    this.coyoteLeft = 0;
+    this.bufferLeft = 0;
+    this.ground.resetFall();
     this.events.emit('jumped', { moving: this.isMoving });
     this.animation.play(
       this.isMoving ? 'jumpMoving' : 'jumpInPlace',
@@ -781,16 +823,41 @@ export default class Player {
     );
   }
 
-  private liftWithHips(delta: number): void {
-    this.hips.getWorldPosition(this.hipsAfter);
-    const rise = this.hipsAfter.y - this.hipsBefore.y;
-    if (rise <= Player.MIN_JUMP_RISE) return;
+  private launchJump(): void {
+    const clip = this.animation.current;
+    if (!this.isJumping || this.hasLaunched || !clip) return;
+    if (!this.animation.hasTakenOff(clip)) return;
 
+    this.hasLaunched = true;
+    const height =
+      clip === 'jumpMoving' ? PLAYER.jumpHeightMoving : PLAYER.jumpHeight;
     const current = this.body.body.linvel();
     this.velocity.x = current.x;
-    this.velocity.y = rise / delta;
+    this.velocity.y = Math.sqrt(2 * -PHYSICS.gravity * height);
     this.velocity.z = current.z;
     this.body.body.setLinvel(this.velocity, true);
+  }
+
+  private trackTouchdown(): void {
+    const isAirborne = this.ground.isAirborne;
+    if (this.isJumping && this.hasLaunched && this.wasAirborne && !isAirborne) {
+      this.events.emit('jumpLanded', { moving: this.isMoving });
+    }
+    this.wasAirborne = isAirborne;
+  }
+
+  private timeToGround(): number {
+    if (!this.hasLaunched || !this.ground.isAirborne) return 0;
+    const gravity = -PHYSICS.gravity;
+    const rise = this.body.body.linvel().y;
+    const drop = Math.max(0, this.ground.clearance);
+    return (rise + Math.sqrt(rise * rise + 2 * gravity * drop)) / gravity;
+  }
+
+  private steerInAir(current: RAPIER.Vector, fixedDelta: number): void {
+    const blend = 1 - Math.exp(-PLAYER.jumpAirControl * fixedDelta);
+    this.velocity.x = current.x + (this.velocity.x - current.x) * blend;
+    this.velocity.z = current.z + (this.velocity.z - current.z) * blend;
   }
 
   private isHeld(action: Action): boolean {

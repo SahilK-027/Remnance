@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MOSS } from '../../../Config/moss';
 import { ROCKS } from '../../../Config/rocks';
 import { TERRAIN } from '../../../Config/terrain';
 import fragment from '../../../Shaders/Patches/RockMoss/fragment.glsl';
@@ -16,26 +17,30 @@ export default class RockMoss {
     readonly uMossSharpness: THREE.IUniform<number>;
     readonly uMossNoiseScale: THREE.IUniform<number>;
     readonly uMossDetailScale: THREE.IUniform<number>;
-    readonly uMossDeep: THREE.IUniform<THREE.Color>;
-    readonly uMossMid: THREE.IUniform<THREE.Color>;
-    readonly uMossBright: THREE.IUniform<THREE.Color>;
-    readonly uMossSeasonMul: THREE.IUniform<THREE.Vector3>;
+    readonly uPaintColor1: THREE.IUniform;
+    readonly uPaintColor2: THREE.IUniform;
+    readonly uMossCreepScale: THREE.IUniform<number>;
+    readonly uMossCreep: THREE.IUniform<number>;
+    readonly uMossGrainScale: THREE.IUniform<number>;
+    readonly uMossGrainLight: THREE.IUniform<number>;
     readonly uMossIce: THREE.IUniform<number>;
     readonly uIslandRadius: THREE.IUniform<number>;
     readonly uBeachRingWidth: THREE.IUniform<number>;
   };
 
-  public constructor() {
+  public constructor(paintDark: THREE.IUniform, paintLight: THREE.IUniform) {
     const { moss } = ROCKS;
     this.uniforms = {
       uMossAmount: { value: moss.amount },
       uMossSharpness: { value: moss.sharpness },
       uMossNoiseScale: { value: moss.noiseScale },
       uMossDetailScale: { value: moss.detailScale },
-      uMossDeep: { value: RockMoss.linear(moss.colorDeep) },
-      uMossMid: { value: RockMoss.linear(moss.colorMid) },
-      uMossBright: { value: RockMoss.linear(moss.colorBright) },
-      uMossSeasonMul: { value: new THREE.Vector3(1, 1, 1) },
+      uPaintColor1: paintDark,
+      uPaintColor2: paintLight,
+      uMossCreepScale: { value: MOSS.creepScale },
+      uMossCreep: { value: MOSS.creep },
+      uMossGrainScale: { value: MOSS.grainScale },
+      uMossGrainLight: { value: MOSS.grainLight },
       uMossIce: { value: 0 },
       uIslandRadius: { value: TERRAIN.islandRadius },
       uBeachRingWidth: { value: TERRAIN.beachWidth },
@@ -53,11 +58,6 @@ export default class RockMoss {
     const { season } = ROCKS.moss;
     const start = season[from];
     const end = season[to];
-    this.uniforms.uMossSeasonMul.value.set(
-      THREE.MathUtils.lerp(start.tint[0], end.tint[0], progress),
-      THREE.MathUtils.lerp(start.tint[1], end.tint[1], progress),
-      THREE.MathUtils.lerp(start.tint[2], end.tint[2], progress),
-    );
     this.uniforms.uMossIce.value = THREE.MathUtils.lerp(
       start.ice,
       end.ice,
@@ -83,9 +83,5 @@ export default class RockMoss {
     };
     material.customProgramCacheKey = () => RockMoss.CACHE_KEY;
     material.needsUpdate = true;
-  }
-
-  private static linear(hex: number): THREE.Color {
-    return new THREE.Color(hex).convertSRGBToLinear();
   }
 }

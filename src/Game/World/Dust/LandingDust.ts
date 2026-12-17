@@ -33,8 +33,6 @@ export default class LandingDust {
   private peakFall: number; // m/s, fastest downward speed this flight
   private airGlide: boolean;
   private lastBurst: number; // s, elapsed at the last burst
-  private landTimer: number; // s until the jump clip's feet-down frame, below 0 idle
-  private jumpMoving: boolean;
 
   public enabled: boolean;
 
@@ -64,17 +62,20 @@ export default class LandingDust {
     this.peakFall = 0;
     this.airGlide = false;
     this.lastBurst = -Infinity;
-    this.landTimer = -1;
-    this.jumpMoving = false;
     this.enabled = LANDING_DUST.enabled;
     setup.scene.add(this.root);
   }
 
-  public onJump(moving: boolean): void {
-    this.jumpMoving = moving;
-    this.landTimer = moving
-      ? LANDING_DUST.landDelayMoving
-      : LANDING_DUST.landDelayInPlace;
+  public onJumpLanded(moving: boolean): void {
+    const player = this.player;
+    if (player.isSwimming || player.isInBoat) return;
+    if (this.peakFall >= LANDING_DUST.fallSpeed.min) return;
+    if (this.elapsed - this.lastBurst <= LANDING_DUST.burstGap) return;
+    this.burst(
+      moving
+        ? LANDING_DUST.jumpLandStrengthMoving
+        : LANDING_DUST.jumpLandStrength,
+    );
   }
 
   public burst(strength: number): void {
@@ -235,7 +236,6 @@ export default class LandingDust {
   public update(delta: number): void {
     if (!this.enabled) return;
     this.elapsed += delta;
-    this.updateClipLanding(delta);
     this.updateFlight(delta);
     this.puffs.update(this.elapsed);
     this.rings.update(delta);
@@ -249,23 +249,6 @@ export default class LandingDust {
     this.crowns.destroy();
     this.groundColor.destroy();
     this.root.removeFromParent();
-  }
-
-  private updateClipLanding(delta: number): void {
-    if (this.landTimer < 0) return;
-    this.landTimer -= delta;
-    const player = this.player;
-    if (
-      this.landTimer < 0 &&
-      !player.isSwimming &&
-      !player.isInBoat &&
-      this.elapsed - this.lastBurst > LANDING_DUST.burstGap
-    )
-      this.burst(
-        this.jumpMoving
-          ? LANDING_DUST.jumpLandStrengthMoving
-          : LANDING_DUST.jumpLandStrength,
-      );
   }
 
   private updateFlight(delta: number): void {
@@ -291,7 +274,6 @@ export default class LandingDust {
           (this.peakFall - config.fallSpeed.min) /
           (config.fallSpeed.max - config.fallSpeed.min);
         this.burst(THREE.MathUtils.clamp(share, config.fallStrengthMin, 1));
-        this.landTimer = -1;
       } else if (this.airGlide) this.burst(config.glideLandStrength);
     }
     this.endFlight();

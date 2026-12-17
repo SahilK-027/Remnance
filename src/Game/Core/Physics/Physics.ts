@@ -21,10 +21,12 @@ export default class Physics {
   private physicsDestroyed: boolean;
   private patchViewMaterial: THREE.MeshBasicMaterial | null; // set while the patch view shows
   private readonly isCameraBlocker: (collider: RAPIER.Collider) => boolean;
+  private readonly isGround: (collider: RAPIER.Collider) => boolean; // fixed colliders plus the moving ground
 
   public world: RAPIER.World | null;
   public readonly group: THREE.Group;
   public readonly deflectingColliders: Set<number>; // handles arrows bounce off instead of sticking in
+  public readonly movingGround: Set<number>; // handles of moving, kinematic colliders Inyo can stand on, which the ground ray must see
   public readonly cameraBlockers: Set<number>; // handles the orbit camera pulls in front of
 
   public constructor() {
@@ -36,9 +38,13 @@ export default class Physics {
     this.world = null;
     this.group = new THREE.Group();
     this.deflectingColliders = new Set();
+    this.movingGround = new Set();
     this.cameraBlockers = new Set();
     this.isCameraBlocker = (collider) =>
       this.cameraBlockers.has(collider.handle);
+    this.isGround = (collider) =>
+      collider.parent()?.isFixed() === true ||
+      this.movingGround.has(collider.handle);
   }
 
   public get colliderCount(): number {
@@ -195,7 +201,11 @@ export default class Physics {
       this.ray,
       maxDistance + lift,
       true,
-      Physics.STATIC_ONLY,
+      RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC,
+      undefined,
+      undefined,
+      undefined,
+      this.isGround,
     );
     if (!hit) return result;
 

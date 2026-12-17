@@ -8,12 +8,22 @@
   float grass = smoothstep(uGrassNoiseThreshold - uGrassNoiseSoftness, uGrassNoiseThreshold + uGrassNoiseSoftness, presence);
   grass = smoothstep(0.35, 0.65, grass);
 
+  #ifdef TERRAIN_MESH_SLOPE
+  float slope = 1.0 - clamp(vTerrainWorldNormal.y, 0.0, 1.0); // a free-standing mesh reads its own facing, not the ground below
+  #else
   float slope = terrainSlope(terrainUV);
+  #endif
   float rockSlope = slope + rockSlopeNoise(position.xz);
+  #ifdef TERRAIN_MESH_SLOPE
+  rockSlope -= creepEdge(position, MOSS_CREEP_SCALE) * MOSS_CREEP * (uRockSlopeEnd - uRockSlopeStart) * 2.0; // moss creeps over the ledge edges in fingers
+  #endif
   grass *= 1.0 - smoothstep(0.35, 0.65, smoothstep(uRockSlopeStart, uRockSlopeEnd, rockSlope));
 
   float palette = texture2D(uDisplacementMap, terrainUV * 30.0).r;
   vec3 grassColor = mix(uPaintColor1, uPaintColor2, palette) * meadowTint(distribution.b) * driftTint(distribution.a);
+  #ifdef TERRAIN_MESH_SLOPE
+  grassColor = mix(grassColor, uPaintColor2 * 1.15, creepGrain(position, MOSS_GRAIN_SCALE) * MOSS_GRAIN_LIGHT);
+  #endif
 
   float bare = 1.0 - grass;
   float dirtAmount = bare * uDirtStrength;

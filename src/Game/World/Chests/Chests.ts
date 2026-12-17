@@ -40,6 +40,7 @@ export default class Chests {
     scene,
     physics,
     heightField,
+    surfaceTop,
     model,
     save,
   }: ChestsSetup) {
@@ -55,7 +56,8 @@ export default class Chests {
         model.scene,
         clip,
         spot,
-        heightField.getHeight(spot.x, spot.z),
+        (spot.perched ? surfaceTop(spot.x, spot.z) : null) ??
+          heightField.getHeight(spot.x, spot.z),
         opened.has(spot.id),
       ),
     );

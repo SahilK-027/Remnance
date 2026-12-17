@@ -74,7 +74,7 @@ export default class Rescue {
       player.isInBoat ||
       player.isGliding ||
       player.isDowned ||
-      player.feetClearance > RESCUE.terrainSlack ||
+      player.terrainClearance > RESCUE.terrainSlack ||
       !this.setup.isOpen(feet.x, feet.z)
     ) {
       return;

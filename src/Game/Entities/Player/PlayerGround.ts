@@ -23,6 +23,7 @@ export default class PlayerGround {
   public isGrounded: boolean;
   public isFalling: boolean;
   public isLaunched: boolean; // thrown by a launch and not yet landed, keeps its sideways speed
+  public isOnTerrain: boolean; // standing over the terrain, not on a rock, spire or platform
   public isIndoors: boolean; // in a shrine hall, where fall clearance comes from the ground ray, not the terrain
 
   public constructor(physics: Physics, heightField: HeightField) {
@@ -37,7 +38,16 @@ export default class PlayerGround {
     this.isGrounded = false;
     this.isFalling = false;
     this.isLaunched = false;
+    this.isOnTerrain = true;
     this.isIndoors = false;
+  }
+
+  public get clearance(): number {
+    return this.distance;
+  }
+
+  public get isAirborne(): boolean {
+    return this.distance > PLAYER.airborneClearance;
   }
 
   public resetFall(): void {
@@ -63,6 +73,12 @@ export default class PlayerGround {
     this.distance = this.hit.hit
       ? feetY - this.hit.point.y
       : Number.POSITIVE_INFINITY;
+    this.isOnTerrain =
+      !this.hit.hit ||
+      Math.abs(
+        this.hit.point.y -
+          this.heightField.getHeight(this.hit.point.x, this.hit.point.z),
+      ) < PLAYER.terrainBand;
   }
 
   public updateGrounded(isSwimming: boolean): void {
@@ -90,9 +106,12 @@ export default class PlayerGround {
     const verticalSpeed = body.linvel().y;
     const clearance = this.isIndoors
       ? this.distance
-      : translation.y -
-        PLAYER.height / 2 -
-        this.heightField.getHeight(translation.x, translation.z);
+      : Math.min(
+          this.distance,
+          translation.y -
+            PLAYER.height / 2 -
+            this.heightField.getHeight(translation.x, translation.z),
+        );
     const dropping =
       clearance > PLAYER.fallMinClearance &&
       verticalSpeed < -PLAYER.fallMinDownSpeed;

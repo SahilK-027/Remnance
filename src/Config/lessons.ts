@@ -51,7 +51,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'glide',
       steps: [
         {
-          text: 'Up high, press {key} to glide. No jump needed',
+          text: 'Press {key} to glide. No jump needed',
           keys: ['glide'],
           doneOn: 'glided',
         },

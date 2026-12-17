@@ -139,6 +139,28 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
+  spireModel: { kind: 'model', path: '/assets/models/spires/spire.glb' },
+  spireCollider: {
+    kind: 'model',
+    path: '/assets/models/spires/spire_collider.glb',
+  },
+  spireFoliage: {
+    kind: 'model',
+    path: '/assets/models/spires/spire_foliage.glb',
+  },
+  floatingRocksModel: {
+    kind: 'model',
+    path: '/assets/models/floatingRocks/floating_rocks.glb',
+  },
+  floatingRocksCollider: {
+    kind: 'model',
+    path: '/assets/models/floatingRocks/floating_rocks_collider.glb',
+  },
+  floatingRocksTexture: {
+    kind: 'texture',
+    path: '/assets/textures/floatingRocks/floating_rocks_albedo.webp',
+    colorSpace: 'srgb',
+  },
   tRexBonesModel: {
     kind: 'model',
     path: '/assets/models/bones/t_rex_bones.glb',
@@ -992,6 +1014,12 @@ export const START_ASSETS: readonly AssetId[] = [
   'rock5Model',
   'rockTexture',
   'rockPlacement',
+  'spireModel',
+  'spireCollider',
+  'spireFoliage',
+  'floatingRocksModel',
+  'floatingRocksCollider',
+  'floatingRocksTexture',
   'tRexBonesModel',
   'tRexBonesCollider',
   'dinoBonesModel',

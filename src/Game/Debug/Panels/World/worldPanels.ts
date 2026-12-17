@@ -4,6 +4,7 @@ import { addBonesPanel } from './bonesPanel';
 import { addBushesPanel } from './bushesPanel';
 import { addButterfliesPanel } from './butterfliesPanel';
 import { addFirefliesPanel } from './firefliesPanel';
+import { addFloatingRocksPanel } from './floatingRocksPanel';
 import { addFlowersPanel } from './flowersPanel';
 import { addFogPanel } from './fogPanel';
 import { addGrassPanel } from './grassPanel';
@@ -16,6 +17,7 @@ import { addSeasonsPanel } from './seasonsPanel';
 import { addShallowsPanel } from './shallowsPanel';
 import { addShrinesPanel } from './shrinesPanel';
 import { addSkyPanel } from './skyPanel';
+import { addSpiresPanel } from './spiresPanel';
 import { addTerrainPanel } from './terrainPanel';
 import { addTrailsPanel } from './trailsPanel';
 import { addTreesPanel } from './treesPanel';
@@ -34,6 +36,10 @@ export function addWorldPanels(pane: FolderApi, world: World): void {
     if (world.water) addWaterPanel(folder, world.water);
     if (world.rocks) addRocksPanel(folder, world.rocks);
     if (world.bones) addBonesPanel(folder, world.bones);
+    if (world.spires) addSpiresPanel(folder, world.spires);
+    if (world.floatingRocks) {
+      addFloatingRocksPanel(folder, world.floatingRocks);
+    }
     if (world.shrines) addShrinesPanel(folder, world.shrines);
     if (world.mountains) addMountainsPanel(folder, world.mountains);
     if (world.bushes) addBushesPanel(folder, world.bushes);

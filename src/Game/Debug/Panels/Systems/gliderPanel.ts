@@ -24,22 +24,10 @@ export function addGliderPanel(parent: FolderApi, glider: Glider): void {
   folder.addBinding(params, 'sinkRate', { min: 0.3, max: 5, step: 0.1 });
   folder.addBinding(params, 'turnRate', { min: 0.3, max: 4, step: 0.05 });
   folder.addBinding(params, 'bankAngle', { min: 0, max: 1.2, step: 0.05 });
-  folder.addBinding(params, 'launchMinAltitude', {
-    label: 'launch altitude',
-    min: 5,
-    max: 25,
-    step: 0.5,
-  });
   folder.addBinding(params, 'launchUpVelocity', {
     label: 'launch hop',
     min: 2,
     max: 12,
-    step: 0.5,
-  });
-  folder.addBinding(params, 'minDeployClearance', {
-    label: 'open clearance',
-    min: 2,
-    max: 20,
     step: 0.5,
   });
 

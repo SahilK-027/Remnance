@@ -33,12 +33,22 @@ export default class PlayerAnimation {
     'arrowDraw',
     'arrowRecoil',
   ]);
+  private static readonly GROUNDED: readonly PlayerClip[] = [
+    'jumpInPlace',
+    'jumpMoving',
+  ]; // clips whose baked hip lift is removed, physics lifts Inyo instead
+  private static readonly HIPS_TRACK = 'mixamorigHips.position';
+  private static readonly UP_AXIS = 2; // hips track component that points up once the rig's root turns it
+  private static readonly TAKEOFF_RISE = 0.005; // track units the hips must rise past rest to count as leaving the ground
   private static readonly PACED: readonly PlayerClip[] = ['run', 'swim']; // clips that slow with ground speed while exhausted
+  private static readonly MIN_FLIGHT_PACE = 0.15; // slowest a jump clip stretches to fill a long fall
   private static readonly PACE_EASE = 3; // 1/s, how fast stride pace follows its target
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<PlayerClip, THREE.AnimationAction>;
   private readonly clipByAction: Map<THREE.AnimationAction, PlayerClip>;
+  private readonly takeoffs: Map<PlayerClip, number>; // s into each grounded clip where the feet leave the ground
+  private readonly touchdowns: Map<PlayerClip, number>; // s into each grounded clip where the feet come back down
   private pace: number; // playback rate of paced clips, 1 is normal
   private targetPace: number;
   public readonly events: EventEmitter<PlayerAnimationEvents>;
@@ -49,6 +59,8 @@ export default class PlayerAnimation {
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = new Map();
     this.clipByAction = new Map();
+    this.takeoffs = new Map();
+    this.touchdowns = new Map();
     this.events = new EventEmitter();
     this.current = null;
     this.isFrozen = false;
@@ -58,6 +70,11 @@ export default class PlayerAnimation {
     for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
       const clip = THREE.AnimationClip.findByName(clips, clipName);
       if (!clip) throw new Error(`Inyo clip "${clipName}" is missing`);
+      if (PlayerAnimation.GROUNDED.includes(name as PlayerClip)) {
+        const [takeoff, touchdown] = PlayerAnimation.flattenLift(clip);
+        this.takeoffs.set(name as PlayerClip, takeoff);
+        this.touchdowns.set(name as PlayerClip, touchdown);
+      }
       this.addAction(name as PlayerClip, clip);
     }
     this.mixer.addEventListener('finished', this.handleFinished);
@@ -84,6 +101,30 @@ export default class PlayerAnimation {
       next.fadeIn(fadeTime);
     }
     this.current = name;
+  }
+
+  public hasTakenOff(name: PlayerClip): boolean {
+    const action = this.actions.get(name);
+    const takeoff = this.takeoffs.get(name);
+    if (!action || takeoff === undefined) return true;
+    return this.current === name && action.time >= takeoff;
+  }
+
+  public fitToFlight(timeToGround: number): void {
+    if (!this.current) return;
+    const action = this.actions.get(this.current);
+    const touchdown = this.touchdowns.get(this.current);
+    if (!action || touchdown === undefined) return;
+    const left = touchdown - action.time;
+    if (timeToGround <= 0 || left <= 0) {
+      action.timeScale = this.targetPace;
+      return;
+    }
+    action.timeScale = THREE.MathUtils.clamp(
+      left / timeToGround,
+      PlayerAnimation.MIN_FLIGHT_PACE,
+      this.targetPace,
+    );
   }
 
   public scrub(phase: number): void {
@@ -113,6 +154,29 @@ export default class PlayerAnimation {
       const action = this.actions.get(clip);
       if (action) action.timeScale = this.pace;
     }
+  }
+
+  private static flattenLift(clip: THREE.AnimationClip): [number, number] {
+    const track = clip.tracks.find(
+      (candidate) => candidate.name === PlayerAnimation.HIPS_TRACK,
+    );
+    if (!track) return [0, clip.duration];
+    const { values, times } = track;
+    const axis = PlayerAnimation.UP_AXIS;
+    const rest = values[axis] ?? 0;
+    let takeoff = -1;
+    let touchdown = -1;
+    for (let key = 0; key < times.length; key++) {
+      const index = key * 3 + axis;
+      const height = values[index] ?? rest;
+      const isLifted = height < rest - PlayerAnimation.TAKEOFF_RISE;
+      if (takeoff < 0 && isLifted) takeoff = times[key] ?? 0;
+      if (takeoff >= 0 && touchdown < 0 && !isLifted) {
+        touchdown = times[key] ?? clip.duration;
+      }
+      values[index] = Math.max(height, rest);
+    }
+    return [Math.max(takeoff, 0), touchdown < 0 ? clip.duration : touchdown];
   }
 
   private addAction(name: PlayerClip, clip: THREE.AnimationClip): void {

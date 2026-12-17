@@ -68,8 +68,6 @@ export interface SplashesConfig {
   readonly maxParticles: number;
   readonly lifetime: number; // s
   readonly stepInterval: number; // s between footstep splashes
-  readonly landingDelayInPlace: number; // s from jump to landing splash
-  readonly landingDelayMoving: number;
   readonly radius: number; // m, droplet sphere
   readonly count: RandomRange; // droplets per splash at intensity 1
   readonly horizontalSpeed: RandomRange;
@@ -234,6 +232,7 @@ export interface WeatherPlayer {
   readonly isMoving: boolean;
   readonly isSprinting: boolean;
   readonly isJumping: boolean;
+  readonly isAirborne: boolean;
 }
 
 export interface RainbowSave {

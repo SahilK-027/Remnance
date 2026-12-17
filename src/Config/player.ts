@@ -20,6 +20,8 @@ export const PLAYER = {
     safeMinY: -0.5, // m, a saved spot below this fell through the terrain
     snapBelow: 0.5, // m, a saved spot this far under the ground snaps onto it
     snapAbove: 10, // m, a saved spot this far over the ground snaps onto it
+    perchReach: 1.5, // m above and below a saved spot searched for a spire or floating rock to stand back on
+    perchLift: 0.3, // m over that surface Inyo reappears, settling onto it
   },
   radius: 0.27, // m
   height: 1.5, // m
@@ -38,6 +40,13 @@ export const PLAYER = {
   maxStepHeight: 0.6, // m
   crossfadeTime: 0.2, // s
   jumpFadeTime: 0.1, // s
+  jumpHeight: 1, // m Inyo's feet rise in a standing jump
+  jumpHeightMoving: 1.2, // m in a running jump
+  jumpCoyoteTime: 0.12, // s after walking off an edge that a jump still counts
+  jumpBufferTime: 0.15, // s a jump pressed just before landing waits to fire
+  jumpAirControl: 4, // 1/s, how fast steering bends the arc in the air
+  airborneClearance: 0.12, // m of air under the feet for a jump to count as off the ground
+  terrainBand: 0.3, // m between the ground ray's hit and the terrain for Inyo to count as on terrain, not on an object
   jumpLandingFadeTime: 1, // s
   groundDistance: 1.98, // m
   maxGroundingSpeed: 5, // m/s

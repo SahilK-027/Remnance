@@ -40,13 +40,33 @@
 
   &.cooldown {
     pointer-events: none;
-    background: conic-gradient(
-      rgba(244, 220, 160, 0.45) calc(var(--cooldown, 0) * 360deg),
-      #12141b 0
-    );
+    cursor: default;
+    border-color: rgba(120, 112, 96, 0.6);
+    background: #12141b;
+    box-shadow: none;
+    color: rgba(239, 231, 214, 0.45);
+
+    &::after {
+      $ring: unit(0.35);
+      content: "";
+      position: absolute;
+      inset: unit(0.15);
+      border-radius: 50%;
+      background: conic-gradient(
+        rgba(244, 220, 160, 0.9) calc(var(--cooldown, 0) * 360deg),
+        rgba(244, 220, 160, 0.12) 0
+      );
+      mask: radial-gradient(
+        farthest-side,
+        transparent calc(100% - #{$ring}),
+        #000 calc(100% - #{$ring} + 1px)
+      );
+      pointer-events: none;
+    }
 
     svg {
-      opacity: 0.55;
+      opacity: 0.35;
+      filter: grayscale(1);
     }
   }
 

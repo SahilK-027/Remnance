@@ -253,6 +253,7 @@ export default class PlayerSlide {
     current: Velocity,
     fixedDelta: number,
     velocity: Velocity,
+    isOnTerrain: boolean,
   ): void {
     const decay = Math.max(0, 1 - PLAYER.stopRate * fixedDelta);
     this.slideSpeed *= decay;
@@ -264,6 +265,10 @@ export default class PlayerSlide {
       this.slideSpeed = 0;
     }
 
+    if (!isOnTerrain) {
+      this.hasLastIdlePosition = false;
+      return;
+    }
     const position = body.translation();
     const cliff = this.heightField.isCliff(position.x, position.z);
     if (!cliff) this.settle(position, current, velocity);

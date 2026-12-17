@@ -44,8 +44,6 @@ export interface LandingDustConfig {
   readonly crownHeight: Range;
   readonly crownDuration: Range;
   readonly crownLumpsPerMeter: number;
-  readonly landDelayInPlace: number;
-  readonly landDelayMoving: number;
   readonly jumpLandStrength: number;
   readonly jumpLandStrengthMoving: number;
   readonly minAirTime: number;

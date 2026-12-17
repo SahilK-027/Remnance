@@ -80,6 +80,9 @@ float gSandPaint = 0.0;
 #include "../../Chunks/groundTint.glsl"
 #include "../../Chunks/groundSlope.glsl"
 #include "../../Chunks/beachSand.glsl"
+#ifdef TERRAIN_MESH_SLOPE
+#include "../../Chunks/creepingMoss.glsl"
+#endif
 
 float dirtHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);

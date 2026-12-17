@@ -38,14 +38,12 @@ export const LANDING_DUST = {
   crownHeight: { min: 0.1, max: 0.32 }, // m
   crownDuration: { min: 0.35, max: 0.6 }, // s
   crownLumpsPerMeter: 9, // lumps around the crown per metre of radius
-  landDelayInPlace: 1.3, // s from jump start to the clip's feet-down frame
-  landDelayMoving: 0.55, // s
   jumpLandStrength: 0.12,
   jumpLandStrengthMoving: 0.18,
   minAirTime: 0.25, // s
   fallSpeed: { min: 6, max: 18 }, // m/s peak downward speed mapped to strength 0..1
   fallStrengthMin: 0.35,
   glideLandStrength: 0.3,
-  burstGap: 0.4, // s, a clip landing skips if a real landing just puffed
+  burstGap: 0.4, // s, a jump landing skips if a fall landing just puffed
   waterMargin: 0.05, // m, feet below water level + this splash instead
 } as const satisfies LandingDustConfig;

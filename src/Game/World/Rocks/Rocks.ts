@@ -20,12 +20,19 @@ export default class Rocks {
   public readonly params: RocksParams;
   public readonly group: THREE.Group;
 
-  public constructor({ models, texture, placement, physics }: RocksSetup) {
+  public constructor({
+    models,
+    texture,
+    paintDark,
+    paintLight,
+    placement,
+    physics,
+  }: RocksSetup) {
     if (placement.types.length !== models.length) {
       throw new Error('Rock placement and models have different type counts');
     }
 
-    this.moss = new RockMoss();
+    this.moss = new RockMoss(paintDark, paintLight);
     this.params = Rocks.defaultParams();
     this.types = models.map((model, i) =>
       Rocks.createType(model, texture, placement, i),

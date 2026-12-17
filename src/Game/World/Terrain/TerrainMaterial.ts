@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MOSS } from '../../../Config/moss';
 import { TERRAIN } from '../../../Config/terrain';
 import color from '../../../Shaders/Patches/Terrain/color.glsl';
 import fragmentPars from '../../../Shaders/Patches/Terrain/fragmentPars.glsl';
@@ -10,6 +11,7 @@ import type { TerrainMaterialSetup } from '../../../Types/terrain';
 
 export default class TerrainMaterial {
   private static readonly CACHE_KEY = 'terrain';
+  private static readonly MESH_CACHE_KEY = 'terrainMesh';
   private static readonly SHARED_WITH_GRASS = [
     'uPaintColor1',
     'uPaintColor2',
@@ -38,6 +40,7 @@ export default class TerrainMaterial {
 
   public readonly uniforms: Record<string, THREE.IUniform>;
   public readonly material: THREE.MeshLambertMaterial;
+  public readonly meshMaterial: THREE.MeshLambertMaterial; // the same ground paint on free-standing meshes, sloped by their own normals
 
   public constructor(setup: TerrainMaterialSetup) {
     this.shoreDistance = TerrainMaterial.createShoreDistance(
@@ -55,7 +58,8 @@ export default class TerrainMaterial {
     }
     this.uniforms = this.createUniforms(setup);
     this.applyDefaults();
-    this.material = this.createMaterial();
+    this.material = this.createMaterial(false);
+    this.meshMaterial = this.createMaterial(true);
   }
 
   public update(delta: number): void {
@@ -138,6 +142,7 @@ export default class TerrainMaterial {
 
   public destroy(): void {
     this.material.dispose();
+    this.meshMaterial.dispose();
     this.shoreDistance.dispose();
   }
 
@@ -200,8 +205,17 @@ export default class TerrainMaterial {
     return uniforms;
   }
 
-  private createMaterial(): THREE.MeshLambertMaterial {
+  private createMaterial(meshSlope: boolean): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({ side: THREE.FrontSide });
+    if (meshSlope) {
+      material.defines = {
+        TERRAIN_MESH_SLOPE: '',
+        MOSS_CREEP_SCALE: MOSS.creepScale.toFixed(3),
+        MOSS_CREEP: MOSS.creep.toFixed(3),
+        MOSS_GRAIN_SCALE: MOSS.grainScale.toFixed(3),
+        MOSS_GRAIN_LIGHT: MOSS.grainLight.toFixed(3),
+      };
+    }
     material.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
@@ -215,7 +229,10 @@ export default class TerrainMaterial {
         .replace('#include <color_fragment>', color)
         .replace('#include <normal_fragment_begin>', normal);
     };
-    material.customProgramCacheKey = (): string => TerrainMaterial.CACHE_KEY;
+    const cacheKey = meshSlope
+      ? TerrainMaterial.MESH_CACHE_KEY
+      : TerrainMaterial.CACHE_KEY;
+    material.customProgramCacheKey = (): string => cacheKey;
     return material;
   }
 

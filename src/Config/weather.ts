@@ -52,8 +52,6 @@ export const WEATHER = {
     maxParticles: 150,
     lifetime: 0.4,
     stepInterval: 0.45,
-    landingDelayInPlace: 1.45,
-    landingDelayMoving: 0.65,
     radius: 0.04,
     count: { min: 12, range: 10 },
     horizontalSpeed: { min: 0.5, range: 1.5 },

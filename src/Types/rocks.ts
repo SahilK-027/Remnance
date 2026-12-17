@@ -52,6 +52,8 @@ export interface RocksParams {
 export interface RocksSetup {
   readonly models: readonly GLTF[];
   readonly texture: THREE.Texture;
+  readonly paintDark: THREE.IUniform; // the ground paint, shared so the moss follows the seasons
+  readonly paintLight: THREE.IUniform;
   readonly placement: PlacementSet;
   readonly physics: Physics;
 }

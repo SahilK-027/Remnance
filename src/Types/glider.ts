@@ -22,11 +22,9 @@ export interface GliderTrailConfig {
 }
 
 export interface GliderConfig {
-  readonly launchMinAltitude: number;
   readonly launchUpVelocity: number;
   readonly launchForwardVelocity: number;
   readonly launchMaxTime: number;
-  readonly minDeployClearance: number;
   readonly landClearance: number;
   readonly landArmMargin: number;
   readonly touchdownClearance: number;
@@ -71,9 +69,7 @@ export interface GliderParams {
   sinkRate: number;
   turnRate: number;
   bankAngle: number;
-  launchMinAltitude: number;
   launchUpVelocity: number;
-  minDeployClearance: number;
   attachPosition: [number, number, number];
   attachScale: number;
 }

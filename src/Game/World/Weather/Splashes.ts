@@ -21,9 +21,7 @@ export default class Splashes {
   private readonly material: THREE.ShaderMaterial;
   private liveCount: number;
   private stepTimer: number; // s since the last footstep splash
-  private landingTimer: number; // s since the jump, below 0 when no landing is due
-  private landingDelay: number; // s
-  private wasJumping: boolean;
+  private jumpAirborne: boolean; // a jump has left the ground and its touchdown is still due
 
   public readonly mesh: THREE.Mesh;
   public enabled: boolean;
@@ -42,9 +40,7 @@ export default class Splashes {
     this.mesh.visible = false;
     this.liveCount = 0;
     this.stepTimer = 0;
-    this.landingTimer = -1;
-    this.landingDelay = WEATHER.splashes.landingDelayInPlace;
-    this.wasJumping = false;
+    this.jumpAirborne = false;
     this.enabled = false;
   }
 
@@ -101,19 +97,11 @@ export default class Splashes {
 
   private trackSteps(player: WeatherPlayer, delta: number): void {
     const settings = WEATHER.splashes;
-    const jumped = player.isJumping && !this.wasJumping;
-    this.wasJumping = player.isJumping;
-    if (jumped && this.enabled) {
-      this.landingDelay = player.isMoving
-        ? settings.landingDelayMoving
-        : settings.landingDelayInPlace;
-      this.landingTimer = 0;
-    }
-    if (this.landingTimer >= 0) {
-      this.landingTimer += delta;
-      if (this.landingTimer >= this.landingDelay) {
+    if (player.isJumping && player.isAirborne) this.jumpAirborne = true;
+    else if (this.jumpAirborne && !player.isAirborne) {
+      this.jumpAirborne = false;
+      if (this.enabled) {
         this.splash(player.position, settings.landingIntensity, true);
-        this.landingTimer = -1;
         this.stepTimer = 0;
       }
     }
@@ -121,7 +109,7 @@ export default class Splashes {
       this.enabled &&
       player.isGrounded &&
       player.isMoving &&
-      this.landingTimer < 0
+      !player.isJumping
     ) {
       const intensity = player.isSprinting
         ? settings.sprintIntensity

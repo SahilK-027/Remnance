@@ -4,6 +4,7 @@ import { FLOWERS } from '../../Config/flowers';
 import { FOG } from '../../Config/fog';
 import { GRASS } from '../../Config/grass';
 import { GROUND_COVER } from '../../Config/groundCover';
+import { PLAYER } from '../../Config/player';
 import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
 import { SHRINES } from '../../Config/shrines';
@@ -27,6 +28,7 @@ import Regions from '../Sim/Regions/Regions';
 import Bones from './Bones/Bones';
 import Bushes from './Bushes/Bushes';
 import { parsePackedLeaves } from './Bushes/packedLeaves';
+import FloatingRocks from './FloatingRocks/FloatingRocks';
 import Flowers from './Flowers/Flowers';
 import Fog from './Fog/Fog';
 import Grass from './Grass/Grass';
@@ -47,6 +49,7 @@ import Shallows from './Shallows/Shallows';
 import Shrines from './Shrines/Shrines';
 import DayNight from './Sky/DayNight';
 import Sky from './Sky/Sky';
+import Spires from './Spires/Spires';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
 import TerrainMaterial from './Terrain/TerrainMaterial';
@@ -61,6 +64,11 @@ import Wind from './Wind/Wind';
 import WindLines from './WindLines/WindLines';
 
 export default class World {
+  private static readonly DOWN = new THREE.Vector3(0, -1, 0);
+  private static readonly SKY_HEIGHT = 200; // m, above anything a surface ray can start from
+
+  private readonly perchRay: THREE.Raycaster;
+  private readonly perchOrigin: THREE.Vector3;
   private readonly outside: THREE.Object3D[]; // everything the world draws, hidden while the player is inside a shrine
   private readonly weatherFrame: {
     -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
@@ -90,6 +98,8 @@ export default class World {
   public terrainMaterial: TerrainMaterial | null;
   public rocks: Rocks | null;
   public bones: Bones | null;
+  public spires: Spires | null;
+  public floatingRocks: FloatingRocks | null;
   public mountains: Mountains | null;
   public bushes: Bushes | null;
   public flowers: Flowers | null;
@@ -137,6 +147,10 @@ export default class World {
     this.terrainMaterial = null;
     this.rocks = null;
     this.bones = null;
+    this.perchRay = new THREE.Raycaster();
+    this.perchOrigin = new THREE.Vector3();
+    this.spires = null;
+    this.floatingRocks = null;
     this.mountains = null;
     this.bushes = null;
     this.flowers = null;
@@ -241,9 +255,39 @@ export default class World {
     this.water.reflection.tagOnly(this.terrain.mirrorMesh);
     this.addOutside(this.terrain.mirrorMesh);
 
+    this.spires = new Spires({
+      model: assets.get('spireModel'),
+      collider: assets.get('spireCollider'),
+      foliage: assets.get('spireFoliage'),
+      paintDark: this.terrainMaterial.uniforms
+        .uPaintColor1 as THREE.IUniform<THREE.Color>,
+      paintLight: this.terrainMaterial.uniforms
+        .uPaintColor2 as THREE.IUniform<THREE.Color>,
+      heightField: this.heightField,
+      material: this.terrainMaterial.meshMaterial,
+      physics,
+    });
+    this.addOutside(this.spires.group);
+    this.navGrid.block(this.spires.navCells(this.navGrid));
+    this.water.reflection.tag(this.spires.group);
+
+    this.floatingRocks = new FloatingRocks({
+      model: assets.get('floatingRocksModel'),
+      collider: assets.get('floatingRocksCollider'),
+      texture: assets.get('floatingRocksTexture'),
+      look: FloatingRocks.lookFrom(this.terrainMaterial.uniforms),
+      physics,
+    });
+    this.addOutside(this.floatingRocks.group);
+    this.water.reflection.tag(this.floatingRocks.group);
+
     this.rocks = new Rocks({
       models: ROCKS.models.map((id) => assets.get(id)),
       texture: assets.get('rockTexture'),
+      paintDark: this.terrainMaterial.uniforms
+        .uPaintColor1 as THREE.IUniform<THREE.Color>,
+      paintLight: this.terrainMaterial.uniforms
+        .uPaintColor2 as THREE.IUniform<THREE.Color>,
       placement: parsePlacement(assets.get('rockPlacement')),
       physics,
     });
@@ -539,6 +583,15 @@ export default class World {
     return this.borders;
   }
 
+  public perchHeight(x: number, y: number, z: number): number | null {
+    const reach = PLAYER.spawn.perchReach;
+    return this.castPerch(x, y + reach, z, reach * 2);
+  }
+
+  public surfaceTop(x: number, z: number): number | null {
+    return this.castPerch(x, World.SKY_HEIGHT, z, World.SKY_HEIGHT * 2);
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,
@@ -562,6 +615,8 @@ export default class World {
     }
     this.rocks?.update(focus);
     this.bones?.update(focus);
+    this.spires?.update();
+    this.floatingRocks?.update(delta);
     const wind = this.wind;
     this.bushes?.update(focus, delta, wind);
     this.flowers?.update(focus, delta, wind);
@@ -619,6 +674,8 @@ export default class World {
     this.water?.destroy();
     this.rocks?.destroy();
     this.bones?.destroy();
+    this.spires?.destroy();
+    this.floatingRocks?.destroy();
     this.shrines?.destroy();
     this.borders?.destroy();
     this.mountains?.destroy();
@@ -641,6 +698,23 @@ export default class World {
     this.seasons.destroy();
     this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private castPerch(
+    x: number,
+    y: number,
+    z: number,
+    far: number,
+  ): number | null {
+    const targets = [this.spires?.group, this.floatingRocks?.group].filter(
+      (group): group is THREE.Group => group !== undefined,
+    );
+    if (targets.length === 0) return null;
+    this.perchRay.set(this.perchOrigin.set(x, y, z), World.DOWN);
+    this.perchRay.far = far;
+    for (const group of targets) group.updateMatrixWorld(true);
+    const hit = this.perchRay.intersectObjects(targets, true)[0];
+    return hit ? hit.point.y : null;
   }
 
   private addOutside(...objects: THREE.Object3D[]): void {

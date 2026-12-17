@@ -85,12 +85,12 @@ export default class Glider {
 
   public get isGateOpen(): boolean {
     const player = this.player;
-    if (this.isGliding) return false;
-    if (player.isInBoat || player.isBowOut || player.isSwimming) return false;
-    if (player.isGrounded) {
-      return player.position.y >= this.params.launchMinAltitude;
-    }
-    return player.feetClearance >= this.params.minDeployClearance;
+    return (
+      !this.isGliding &&
+      !player.isInBoat &&
+      !player.isBowOut &&
+      !player.isSwimming
+    );
   }
 
   public get canDeploy(): boolean {
@@ -168,7 +168,8 @@ export default class Glider {
     this.roll = 0;
     this.pitch = 0;
     this.flightTime = 0;
-    this.landArmed = !player.isGrounded;
+    this.landArmed =
+      player.feetClearance > GLIDER.landClearance + GLIDER.landArmMargin;
     this.blockedTime = 0;
     this.avoidTime = 0;
     this.stuckTime = 0;
@@ -404,9 +405,7 @@ export default class Glider {
       sinkRate: GLIDER.sinkRate,
       turnRate: GLIDER.turnRate,
       bankAngle: GLIDER.bankAngle,
-      launchMinAltitude: GLIDER.launchMinAltitude,
       launchUpVelocity: GLIDER.launchUpVelocity,
-      minDeployClearance: GLIDER.minDeployClearance,
       attachPosition: [x, y, z],
       attachScale: GLIDER.attach.scale,
     };
