@@ -4,6 +4,8 @@ import { elementFromTemplate } from '../../Utils/template';
 import template from './loaderTips.html?raw';
 
 export default class LoaderTips {
+  private static readonly MAX_DELTA = 0.1; // s, a frame back from a hidden tab does not skip the tip ahead
+
   private readonly text: HTMLElement;
   private readonly tips: readonly string[];
   private index: number;
@@ -27,7 +29,7 @@ export default class LoaderTips {
   }
 
   public update(delta: number): void {
-    this.elapsed += delta;
+    this.elapsed += Math.min(delta, LoaderTips.MAX_DELTA);
     if (!this.isFading && this.elapsed >= LOADER.tipEvery) {
       this.isFading = true;
       this.text.classList.add('out');
