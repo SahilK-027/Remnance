@@ -638,6 +638,7 @@ export default class Player {
           this.body.body,
           directionX,
           directionZ,
+          !this.stamina.isExhausted,
           this.velocity,
         )
       ) {
@@ -650,6 +651,15 @@ export default class Player {
         this.velocity.z = directionZ * speed;
         if (!isSwimming) {
           this.velocity.y = this.followDownhill(current.y, speed);
+        }
+        if (isSwimming || this.slide.isClimbing) {
+          this.velocity.y = this.slide.climbLift(
+            this.body.body,
+            directionX,
+            directionZ,
+            speed,
+            this.velocity.y,
+          );
         }
       }
     } else if (this.ground.isLaunched && !isSwimming) {

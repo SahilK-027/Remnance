@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TERRAIN } from '../../../Config/terrain';
+import { WATER } from '../../../Config/water';
 import type { RayHit } from '../../../Types/physics';
 
 export default class HeightField {
@@ -70,6 +71,15 @@ export default class HeightField {
     const rise = Math.hypot(this.gradient.x, this.gradient.z) / (2 * cellSize);
     const steepness = 1 - 1 / Math.sqrt(1 + rise * rise);
     return steepness > (TERRAIN.rockSlopeStart + TERRAIN.rockSlopeEnd) * 0.5;
+  }
+
+  public isCliff(x: number, z: number): boolean {
+    const aboveWater = this.getHeight(x, z) - WATER.level;
+    return (
+      aboveWater >
+        Math.max(TERRAIN.material.shoreRockCut, TERRAIN.beachSandHeight) &&
+      this.isRockSlope(x, z)
+    );
   }
 
   public raymarch(

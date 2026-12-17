@@ -24,6 +24,10 @@ export default class PlayerSlide {
   private static readonly DRIFT_HOLD_SHARE = 0.5;
   private static readonly DRIFT_ENTER_SINK = -0.1; // m/s
   private static readonly DRIFT_HOLD_SINK = -0.05; // m/s
+  private static readonly LIFT_LOOKAHEAD = 2; // radii ahead the climb lift reads the ground
+  private static readonly LIFT_REACH = 1.2; // m above the feet a climb lift still reaches
+  private static readonly LIFT_MAX_SPEED = 6; // m/s
+  private static readonly SETTLE_CLEARANCE = 0.1; // m, feet this close to the ground hold still
 
   private readonly heightField: HeightField;
   private readonly gradient: { x: number; z: number };
@@ -100,7 +104,9 @@ export default class PlayerSlide {
         : PlayerSlide.GROUND_BAND_SCALE);
     const nearGround =
       feetY - this.heightField.getHeight(position.x, position.z) < groundBand;
-    const sloped = gradientLength > PlayerSlide.MIN_GRADIENT;
+    const sloped =
+      gradientLength > PlayerSlide.MIN_GRADIENT &&
+      this.heightField.isCliff(position.x, position.z);
 
     let inputDownhill = true;
     if (isMoving && sloped) {
@@ -174,6 +180,7 @@ export default class PlayerSlide {
     body: RAPIER.RigidBody,
     directionX: number,
     directionZ: number,
+    canClimb: boolean,
     velocity: Velocity,
   ): boolean {
     const position = body.translation();
@@ -190,13 +197,13 @@ export default class PlayerSlide {
       Math.atan2(gradientLength, 2 * probe),
     );
 
-    this.isClimbing = rise > 0 && slopeAngle > PLAYER.climbMinSlope;
-
+    const cliff = this.heightField.isCliff(probeX, probeZ);
     const tooSteep = rise > 0 && slopeAngle > PLAYER.maxWalkableSlope;
-    const rockWall =
-      this.heightField.isRockSlope(probeX, probeZ) &&
-      rise > PLAYER.maxStepHeight;
-    if (!tooSteep && !rockWall) return false;
+    const blocked =
+      (tooSteep && (cliff || !canClimb)) ||
+      (cliff && rise > PLAYER.maxStepHeight);
+    this.isClimbing = rise > 0 && slopeAngle > PLAYER.climbMinSlope;
+    if (!blocked) return false;
 
     let moveX = directionX;
     let moveZ = directionZ;
@@ -217,6 +224,30 @@ export default class PlayerSlide {
     return true;
   }
 
+  public climbLift(
+    body: RAPIER.RigidBody,
+    directionX: number,
+    directionZ: number,
+    speed: number,
+    verticalSpeed: number,
+  ): number {
+    if (speed <= 0) return verticalSpeed;
+    const position = body.translation();
+    const lookAhead = PLAYER.radius * PlayerSlide.LIFT_LOOKAHEAD;
+    const aheadX = position.x + directionX * lookAhead;
+    const aheadZ = position.z + directionZ * lookAhead;
+    if (this.heightField.isCliff(aheadX, aheadZ)) return verticalSpeed;
+
+    const feetY = position.y - PLAYER.height / 2;
+    const climb = this.heightField.getHeight(aheadX, aheadZ) - feetY;
+    if (climb <= 0 || climb > PlayerSlide.LIFT_REACH) return verticalSpeed;
+    const liftSpeed = Math.min(
+      (climb * speed) / lookAhead,
+      PlayerSlide.LIFT_MAX_SPEED,
+    );
+    return Math.max(verticalSpeed, liftSpeed);
+  }
+
   public coast(
     body: RAPIER.RigidBody,
     current: Velocity,
@@ -232,11 +263,16 @@ export default class PlayerSlide {
       velocity.z = 0;
       this.slideSpeed = 0;
     }
-    if (this.slideSpeed > PlayerSlide.SLIP_SLIDE_SPEED) this.isSlipping = true;
 
     const position = body.translation();
+    const cliff = this.heightField.isCliff(position.x, position.z);
+    if (!cliff) this.settle(position, current, velocity);
+    if (cliff && this.slideSpeed > PlayerSlide.SLIP_SLIDE_SPEED) {
+      this.isSlipping = true;
+    }
+
     if (this.hasLastIdlePosition) {
-      this.updateDrift(position, fixedDelta);
+      this.updateDrift(position, cliff, fixedDelta);
     } else {
       this.hasLastIdlePosition = true;
       this.driftSpeedAverage = 0;
@@ -245,8 +281,22 @@ export default class PlayerSlide {
     this.lastIdlePosition.set(position.x, position.y, position.z);
   }
 
+  private settle(
+    position: { x: number; y: number; z: number },
+    current: Velocity,
+    velocity: Velocity,
+  ): void {
+    const feetAboveGround =
+      position.y -
+      PLAYER.height / 2 -
+      this.heightField.getHeight(position.x, position.z);
+    if (feetAboveGround > PlayerSlide.SETTLE_CLEARANCE) return;
+    velocity.y = Math.max(current.y, 0);
+  }
+
   private updateDrift(
     position: { x: number; y: number; z: number },
+    cliff: boolean,
     fixedDelta: number,
   ): void {
     const last = this.lastIdlePosition;
@@ -267,6 +317,6 @@ export default class PlayerSlide {
         ? PlayerSlide.DRIFT_HOLD_SINK
         : PlayerSlide.DRIFT_ENTER_SINK);
     this.isDriftSlipping = this.driftSpeedAverage > hold && sinking;
-    if (this.isDriftSlipping) this.isSlipping = true;
+    if (this.isDriftSlipping && cliff) this.isSlipping = true;
   }
 }
