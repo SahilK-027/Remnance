@@ -14,6 +14,11 @@ export interface WitnessOutfit {
   readonly reason: string;
 }
 
+export interface FinaleOutfit {
+  readonly outfit: OutfitId;
+  readonly reason: string;
+}
+
 export interface AchievementsConfig {
   readonly poll: number; // s between event checks
   readonly witnessShare: number; // share of an event watched outside a shrine that earns it
@@ -21,6 +26,7 @@ export interface AchievementsConfig {
   readonly seasonNames: Readonly<Record<Season, string>>;
   readonly seasonReason: string; // {season} filled in
   readonly witness: readonly WitnessOutfit[];
+  readonly finale: FinaleOutfit; // earned when the last shrine wakes
 }
 
 export interface EarnedOutfit {

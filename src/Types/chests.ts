@@ -4,13 +4,7 @@ import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { GearId, OutfitId } from './loadout';
 
-export type RewardId =
-  | 'bow'
-  | 'glider'
-  | 'outfitBlackMagic'
-  | 'goldcap'
-  | 'embercap'
-  | 'frostcap';
+export type RewardId = 'bow' | 'glider' | 'goldcap' | 'embercap' | 'frostcap';
 
 export type Reward =
   | { readonly kind: 'gear'; readonly gear: GearId }

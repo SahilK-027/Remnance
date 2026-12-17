@@ -81,7 +81,39 @@ export default class LoadoutTabs {
   public prebake(world: InventoryWorld): void {
     this.preview.enqueue(this.bakeEntries('arrows', world));
     this.preview.enqueue(this.bakeEntries('outfits', world));
-    void this.fetchOutfits(world);
+    void this.bakeOutfits(world);
+  }
+
+  public async bakeOutfits(world: InventoryWorld): Promise<void> {
+    if (this.isFetching) return;
+    this.isFetching = true;
+    for (const outfit of INVENTORY_OUTFITS) {
+      const key = `outfits-${outfit.id}`;
+      if (this.preview.icon(key)) continue;
+      await world.preview.loadOutfit(outfit.id);
+      const make = this.outfitMaker(outfit.id, world);
+      if (!make) continue;
+      this.preview.bakeNow({ key, make });
+      this.refreshIcons();
+      this.preview.drop(key);
+      world.preview.releaseOutfit(outfit.id);
+    }
+    this.isFetching = false;
+  }
+
+  public async outfitIcon(
+    id: OutfitId,
+    world: InventoryWorld,
+  ): Promise<string> {
+    const key = `outfits-${id}`;
+    const cached = this.preview.icon(key);
+    if (cached) return cached;
+    await world.preview.loadOutfit(id);
+    const make = this.outfitMaker(id, world);
+    const icon = make ? this.preview.bakeNow({ key, make }) : '';
+    this.preview.drop(key);
+    world.preview.releaseOutfit(id);
+    return icon;
   }
 
   public render(
@@ -92,7 +124,7 @@ export default class LoadoutTabs {
     const rows = this.rows(category, world);
     const row = rows[selected];
     this.preview.enqueue(this.bakeEntries(category, world), row?.key ?? null);
-    if (category === 'outfits') void this.fetchOutfits(world);
+    if (category === 'outfits') void this.bakeOutfits(world);
     this.tiles(rows, selected);
     const labels = {
       arrows: 'Arrows',
@@ -214,23 +246,6 @@ export default class LoadoutTabs {
     for (const row of this.rows(category, world))
       if (row.make) entries.push({ key: row.key, make: row.make });
     return entries;
-  }
-
-  private async fetchOutfits(world: InventoryWorld): Promise<void> {
-    if (this.isFetching) return;
-    this.isFetching = true;
-    for (const outfit of INVENTORY_OUTFITS) {
-      const key = `outfits-${outfit.id}`;
-      if (this.preview.icon(key)) continue;
-      await world.preview.loadOutfit(outfit.id);
-      const make = this.outfitMaker(outfit.id, world);
-      if (!make) continue;
-      this.preview.bakeNow({ key, make });
-      this.refreshIcons();
-      this.preview.drop(key);
-      world.preview.releaseOutfit(outfit.id);
-    }
-    this.isFetching = false;
   }
 
   private async showWhenLoaded(

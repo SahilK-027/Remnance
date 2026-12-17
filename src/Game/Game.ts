@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ACHIEVEMENTS } from '../Config/achievements';
 import { ARCHERY } from '../Config/archery';
 import {
   MAZE_TRIAL_ASSETS,
@@ -956,6 +957,7 @@ export default class Game {
     const arrow = this.hallArrow();
     if (arrow && this.loadout?.earnArrow(arrow.kind))
       this.showArrowCard(arrow.kind);
+    if (isLast) this.earnFinaleOutfit();
     this.shrineHall?.reward.setState(isLast ? 'complete' : 'done');
     this.save.set('regions', unlock.saveState);
     return true;
@@ -1325,7 +1327,7 @@ export default class Game {
   private readonly onChestOpened = (spot: ChestSpot): void => {
     const reward = CHESTS.rewards[spot.reward];
     if (reward.kind === 'gear') this.loadout?.earnGear(reward.gear);
-    else if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
+    if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
     this.showRewardCard(spot.reward);
     if (this.chests) this.save.set('chests', this.chests.saveState);
   };
@@ -1335,20 +1337,47 @@ export default class Game {
     reason,
   }: EarnedOutfit): void => {
     if (!this.loadout?.earnOutfit(outfit)) return;
-    const { name, art } = OUTFITS[outfit];
-    this.notices.showCard({
-      kicker: 'Outfit',
-      name,
-      stat: null,
-      text: reason,
-      art: art ?? '',
-    });
+    this.showOutfitCard(outfit, OUTFITS[outfit].name, reason);
   };
+
+  private showOutfitCard(outfit: OutfitId, name: string, reason: string): void {
+    const card = { kicker: 'Outfit', name, stat: null, text: reason };
+    const fallback = OUTFITS[outfit].art ?? '';
+    this.inventoryMenu
+      .outfitIcon(outfit)
+      .then((icon) => {
+        this.notices.showCard({ ...card, art: icon || fallback });
+      })
+      .catch(() => {
+        this.notices.showCard({ ...card, art: fallback });
+      });
+  }
+
+  private showPetOutfitCard(outfit: OutfitId): void {
+    const { name } = OUTFITS[outfit];
+    this.showOutfitCard(
+      outfit,
+      `${name} Outfit`,
+      `Dress Inyo in ${name}'s colours. Pick it under Outfits.`,
+    );
+  }
 
   private readonly onMilestone = (milestone: TravelMilestone): void => {
     this.grantMilestone(milestone);
-    this.notices.showCard(milestone.card);
+    const { card, companion, outfit } = milestone;
+    if (!companion && outfit) {
+      this.showOutfitCard(outfit, card.name, card.text);
+      return;
+    }
+    this.notices.showCard(card);
+    if (companion && outfit) this.showPetOutfitCard(outfit);
   };
+
+  private earnFinaleOutfit(): void {
+    const { outfit, reason } = ACHIEVEMENTS.finale;
+    if (this.loadout?.earnOutfit(outfit))
+      this.showOutfitCard(outfit, OUTFITS[outfit].name, reason);
+  }
 
   private grantMilestone(milestone: TravelMilestone): void {
     if (milestone.companion) this.loadout?.earnCompanion(milestone.companion);
@@ -2256,6 +2285,8 @@ export default class Game {
         this.chests = this.createChests();
         for (const milestone of this.travel.passed())
           this.grantMilestone(milestone);
+        if (this.regionUnlock.isComplete)
+          this.loadout.earnOutfit(ACHIEVEMENTS.finale.outfit);
         this.linkLessons(this.player, this.archery, this.kiro);
         this.linkFieldNotices(this.kiro, this.reva);
         this.linkSounds();
@@ -2316,7 +2347,11 @@ export default class Game {
         this.openShrineFromUrl();
         if (this.mainLoader)
           this.mainLoader.progress = LOADER.assetShare + LOADER.buildShare;
-        return Promise.all([this.warmUp(), this.loadMaps(this.player)]);
+        return Promise.all([
+          this.warmUp(),
+          this.loadMaps(this.player),
+          this.inventoryMenu.bakeOutfits(),
+        ]);
       })
       .then(() => {
         this.finishLoading();
@@ -3397,7 +3432,7 @@ export default class Game {
     markNew();
     kiro.events.on('tamed', () => {
       loadout.earnCompanion('kiro');
-      loadout.earnOutfit('kiro');
+      if (loadout.earnOutfit('kiro')) this.showPetOutfitCard('kiro');
     });
     if (kiro.isTamed) {
       loadout.earnCompanion('kiro');

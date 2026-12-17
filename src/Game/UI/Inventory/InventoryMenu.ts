@@ -9,7 +9,7 @@ import type {
   InventoryMenuEvents,
   InventoryWorld,
 } from '../../../Types/inventory';
-import type { FreshCategory } from '../../../Types/loadout';
+import type { FreshCategory, OutfitId } from '../../../Types/loadout';
 import EventEmitter from '../../Core/EventEmitter';
 import type Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
@@ -119,6 +119,14 @@ export default class InventoryMenu {
     this.events.emit('opened');
   }
 
+  public bakeOutfits(): Promise<void> {
+    return this.loadout.bakeOutfits(this.world());
+  }
+
+  public outfitIcon(id: OutfitId): Promise<string> {
+    return this.loadout.outfitIcon(id, this.world());
+  }
+
   public hide(): void {
     if (!this.isOpenValue) return;
     this.isOpenValue = false;
@@ -222,7 +230,7 @@ export default class InventoryMenu {
     });
     this.when.textContent = this.whenText(world);
     const verb = category?.verb ?? null;
-    this.selectAction.style.visibility = verb ? 'visible' : 'hidden';
+    this.selectAction.style.display = verb ? '' : 'none';
     this.selectAction.dataset.act = verb && id !== 'food' ? 'wear' : '';
     this.selectLabel.textContent = verb ?? 'Select';
     const selected = this.selection(world);

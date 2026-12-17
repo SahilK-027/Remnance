@@ -69,13 +69,13 @@ Crossing a milestone emits `reached`; Game adds the companion and outfit to the 
 
 Inyo has twelve outfits (`OutfitId`). Sunny Fields is the model's own look and always owned. The others are earned:
 
-| Outfit                          | Earned                                       |
-| ------------------------------- | -------------------------------------------- |
-| Black Magic                     | Chest                                        |
-| Mavi, Reva, Jungle              | Travel milestones                            |
-| Kiro                            | Taming Kiro; brown or grey to match his coat |
-| Spring, Monsoon, Autumn, Winter | Living through that whole season             |
-| Blood Moon, Aurora              | Watching the event                           |
+| Outfit                          | Earned                                         |
+| ------------------------------- | ---------------------------------------------- |
+| Black Magic                     | Waking the last shrine (`ACHIEVEMENTS.finale`) |
+| Mavi, Reva, Jungle              | Travel milestones                              |
+| Kiro                            | Taming Kiro; brown or grey to match his coat   |
+| Spring, Monsoon, Autumn, Winter | Living through that whole season               |
+| Blood Moon, Aurora              | Watching the event                             |
 
 `Loadout` keeps the earned set and the worn outfit (`outfit` in the `loadout` save). `wear` emits `worn`, and `Game` loads that outfit's texture by asset id, swaps it onto Inyo with `Player.wearOutfit`, then releases the texture worn before. Only the worn texture is loaded: at start it loads with the start assets, so Inyo never shows the wrong look. `wearOutfit` changes each body material's `map` in place and puts the model's own map back for Sunny Fields; a cloned material would lose the fog and dissolve patches.
 

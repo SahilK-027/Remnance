@@ -13,7 +13,7 @@ export const CHESTS: ChestsConfig = {
       x: 90,
       z: -148,
       yaw: 0.68,
-      reward: 'outfitBlackMagic',
+      reward: 'goldcap',
     }, // hilltop 21 m over its foot
     { id: 'greenFood', x: 260, z: -142, yaw: -1.02, reward: 'frostcap' },
   ],
@@ -39,7 +39,6 @@ export const CHESTS: ChestsConfig = {
   rewards: {
     bow: { kind: 'gear', gear: 'bow' },
     glider: { kind: 'gear', gear: 'glider' },
-    outfitBlackMagic: { kind: 'outfit', outfit: 'blackmagic' },
     goldcap: { kind: 'food', food: 'mushroom_goldcap', count: 2 },
     embercap: { kind: 'food', food: 'mushroom_embercap', count: 3 },
     frostcap: { kind: 'food', food: 'mushroom_frostcap', count: 3 },
@@ -58,13 +57,6 @@ export const CHESTS: ChestsConfig = {
       stat: 'Glide',
       text: 'Woven sail on a bent frame. Jump from high ground and ride the air down.',
       art: `${ART}/reward_glider.webp`,
-    },
-    outfitBlackMagic: {
-      kicker: 'Outfit',
-      name: 'Black Magic',
-      stat: null,
-      text: 'Dyed in night and old ink. The forest forgets you a little less.',
-      art: `${ART}/reward_outfit_blackmagic.webp`,
     },
     goldcap: {
       kicker: 'Ingredient',

@@ -24,4 +24,8 @@ export const ACHIEVEMENTS = {
     },
     { event: 'aurora', outfit: 'aurora', reason: 'For witnessing the aurora.' },
   ],
+  finale: {
+    outfit: 'blackmagic',
+    reason: 'For lifting every veil. Dyed in night and old ink.',
+  },
 } as const satisfies AchievementsConfig;
