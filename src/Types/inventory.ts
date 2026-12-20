@@ -13,6 +13,7 @@ import type ItemPreview from '../Game/UI/Inventory/ItemPreview';
 import type PreviewModels from '../Game/UI/Inventory/PreviewModels';
 import type Calendar from '../Game/World/Seasons/Calendar';
 import type { ArrowKind, ArrowPreviewKit } from './archery';
+import type { BuffFit, BuffId, BuffTimes, FoodTrait } from './buffs';
 import type { CompanionId, OutfitId } from './loadout';
 import type { TravelField } from './travel';
 import type { WolfCoat } from './wolves';
@@ -39,7 +40,8 @@ export interface Ingredient {
   readonly category: FoodCategory;
   readonly heal: number; // hearts eaten raw, before the cook multiplier
   readonly isRaw: boolean; // can be eaten without cooking
-  readonly refills: boolean; // eaten raw, refills the stamina wheel
+  readonly refills: boolean; // refills the stamina wheel, raw or cooked
+  readonly trait: FoodTrait | null;
 }
 
 export interface Recipe {
@@ -57,12 +59,16 @@ export interface Dish {
   readonly hearts: number;
   readonly stamina: number; // bonus rings
   readonly gold: boolean; // fills the golden heart
+  readonly refills: boolean;
+  readonly buffs: BuffTimes;
+  readonly options: readonly BuffId[]; // every effect the pot's foods offer, in the order added
 }
 
 export interface DishStack {
   readonly id: string; // recipe id
   readonly hearts: number;
   readonly keys: readonly string[]; // ingredient food ids
+  readonly buffs: readonly BuffId[]; // effects the dish carries, chosen when cooked
   count: number;
 }
 
@@ -70,6 +76,7 @@ export interface InventorySave {
   readonly food: Readonly<Record<string, number>>; // food id → count
   readonly dishes: readonly DishStack[];
   readonly known: readonly string[]; // recipe ids cooked at least once
+  readonly traits: readonly FoodTrait[]; // food effects felt at least once
 }
 
 export interface InventoryEvents {
@@ -81,6 +88,8 @@ export interface FoodEffect {
   readonly stamina: number; // bonus rings
   readonly gold: boolean;
   readonly refills: boolean; // stamina wheel to full
+  readonly buffs: BuffTimes;
+  readonly name: string; // what was eaten, shown as the buffs' source
 }
 
 export type BagEntry =
@@ -95,6 +104,7 @@ export interface FoodTabParts {
   readonly inventory: Inventory;
   readonly cooking: Cooking;
   readonly canEat: (food: FoodEffect) => boolean;
+  readonly fitBuffs: (times: BuffTimes) => BuffFit;
   readonly eat: (food: FoodEffect) => void;
   readonly events: EventEmitter<InventoryMenuEvents>;
 }
@@ -140,9 +150,13 @@ export type GuideFlag =
   | 'route'
   | 'trial';
 
+export type FoodFact =
+  | { readonly trait: FoodTrait }
+  | { readonly recipe: string };
+
 export interface GuideRule {
   readonly name: string;
-  readonly learn: GuideFlag;
+  readonly learn: GuideFlag | FoodFact;
   readonly hint: string; // how to learn it, shown while locked
   readonly rule: string;
   readonly keys: readonly (readonly [string, string])[]; // key cap, label
@@ -229,6 +243,7 @@ export interface InventoryWorld {
   readonly kiroCoat: WolfCoat;
   readonly trackedKey: number | null;
   readonly isLearned: (flag: GuideFlag) => boolean;
+  readonly knows: (fact: FoodFact) => boolean;
   readonly isSolved: (region: number) => boolean;
   readonly track: (key: number) => void;
 }

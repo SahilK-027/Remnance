@@ -271,7 +271,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         hint: '',
         rule: 'Put ingredients in the pot in the Food tab to cook a dish.',
         keys: [['I', 'Food tab']],
-        more: 'Dishes stack. A Goldcap mushroom, raw or cooked, gives a seventh heart.',
+        more: 'Dishes stack. Cook a Goldcap mushroom for a seventh, golden heart.',
         at: 'From the start',
       },
       {

@@ -121,18 +121,19 @@ export default class PlayerHealth {
     );
   }
 
-  public update(delta: number): void {
+  public update(delta: number, regenScale = 1): void {
     this.updateFlash(delta);
     this.sinceHit += delta;
     this.immuneTime = Math.max(0, this.immuneTime - delta);
     this.updateDeath(delta);
     if (this.isDowned || this.value >= PLAYER.health.max) return;
-    if (this.sinceHit < PLAYER.health.regenDelay) return;
+    if (this.sinceHit < PLAYER.health.regenDelay / regenScale) return;
 
     this.regenTimer += delta;
-    if (this.regenTimer >= PLAYER.health.regenEvery) {
+    if (this.regenTimer >= PLAYER.health.regenEvery / regenScale) {
       this.regenTimer = 0;
       this.value = Math.min(PLAYER.health.max, this.value + 1);
+      this.events.emit('regen');
     }
   }
 

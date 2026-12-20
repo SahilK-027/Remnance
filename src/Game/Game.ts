@@ -8,6 +8,7 @@ import {
   START_ASSETS,
 } from '../Config/assets';
 import { MUSIC } from '../Config/audio';
+import { BUFFS } from '../Config/buffs';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
@@ -47,11 +48,12 @@ import type { AnalyticsProps } from '../Types/analytics';
 import type { ArrowKind } from '../Types/archery';
 import type { AssetId } from '../Types/assets';
 import type { MusicStage } from '../Types/audio';
+import type { BuffFit, FoodTrait } from '../Types/buffs';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
 import type { EndingStats } from '../Types/ending';
 import type { ObjectiveView } from '../Types/hud';
-import type { GuideFlag, InventoryWorld } from '../Types/inventory';
+import type { FoodEffect, GuideFlag, InventoryWorld } from '../Types/inventory';
 import type { OutfitAsset, OutfitId } from '../Types/loadout';
 import type { BirdFlightConfig } from '../Types/pets';
 import type { QualityTier } from '../Types/quality';
@@ -137,6 +139,7 @@ import TravelTracker from './Systems/Travel/TravelTracker';
 import ArrowChip from './UI/ArrowSwitch/ArrowChip';
 import ArrowSwitch from './UI/ArrowSwitch/ArrowSwitch';
 import Blackout from './UI/Blackout/Blackout';
+import BuffBar from './UI/BuffBar/BuffBar';
 import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
 import ControlHints from './UI/ControlHints/ControlHints';
@@ -167,6 +170,7 @@ import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TabTitle from './UI/TabTitle/TabTitle';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
+import { clock } from './Utils/clock';
 import { isDebugMode } from './Utils/debugMode';
 import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
 import { firstGeometry } from './Utils/gltf';
@@ -272,6 +276,7 @@ export default class Game {
   private readonly lessonTab: LessonTab;
   private readonly notices: Notices;
   private readonly hearts: Hearts;
+  private readonly buffBar: BuffBar;
   private readonly objective: Objective;
   private readonly kiroRest: KiroRest;
   private readonly staminaWheel: StaminaWheel;
@@ -436,6 +441,7 @@ export default class Game {
     );
     this.lessonTab = new LessonTab(this.hud.stack('actions'));
     this.hearts = new Hearts(this.hud.stack('status'));
+    this.buffBar = new BuffBar(this.hud.stack('status'));
     this.objective = new Objective(this.hud.stack('status'));
     this.kiroRest = new KiroRest(this.hud.stack('status'));
     this.glideSlot = new ToolSlot(
@@ -502,8 +508,13 @@ export default class Game {
       new Cooking(),
       {
         canEat: (food) => this.player?.canEat(food) ?? false,
+        fitBuffs: (times) =>
+          this.player?.buffs.fit(times) ?? { kept: [], dropped: [] },
         eat: (food) => {
-          if (!this.player?.eat(food)) return;
+          const fit = this.player?.eat(food);
+          if (!fit) return;
+          this.toastBuffs(food, fit);
+          this.tipDiscoveries(food, fit);
           this.soundEngine.play('eat');
           this.soundEngine.play('ui_heal', { delay: 0.6 });
         },
@@ -637,6 +648,7 @@ export default class Game {
     this.notices.destroy();
     this.shrineKeys?.destroy();
     this.hearts.destroy();
+    this.buffBar.destroy();
     this.objective.destroy();
     this.kiroRest.destroy();
     this.staminaWheel.destroy();
@@ -1181,11 +1193,20 @@ export default class Game {
       delta,
     );
     if (hall && !this.shrineTravel?.isBusy) this.introduceHall();
+    if (player) this.buffBar.update(player.buffs.active, player.buffs.inUse);
     if (player && hall) {
-      this.hearts.update(player.hearts, player.goldHearts);
+      this.hearts.update(
+        player.hearts,
+        player.goldHearts,
+        player.buffs.inUse.has('mending'),
+      );
       this.objective.show(this.hallObjective(hall));
     } else if (player) {
-      this.hearts.update(player.hearts, player.goldHearts);
+      this.hearts.update(
+        player.hearts,
+        player.goldHearts,
+        player.buffs.inUse.has('mending'),
+      );
       if (
         this.objectiveTracker?.update(
           delta,
@@ -1230,6 +1251,7 @@ export default class Game {
         player.position,
         this.camera.instance,
         delta,
+        player.buffs.inUse.has('steady'),
       );
     const navGrid = this.world.navGrid;
     this.notices.update(delta, {
@@ -1439,6 +1461,67 @@ export default class Game {
     });
   }
 
+  private toastBuffs(food: FoodEffect, fit: BuffFit): void {
+    const [first] = fit.kept;
+    const skipped = fit.dropped.length > 0;
+    if (!first && !skipped) return;
+    const parts = fit.kept.map(
+      (id) => `${BUFFS.list[id].name} ${clock(food.buffs[id] ?? 0)}`,
+    );
+    let text = first
+      ? `${food.name}: ${parts.join(' · ')}`
+      : `${food.name}: hearts only (${String(BUFFS.maxActive)} buffs already active)`;
+    if (first && skipped) {
+      const names = fit.dropped.map((id) => BUFFS.list[id].name).join(', ');
+      text += ` · slots full, skipped ${names}`;
+    } else if (first && fit.kept.length === 1)
+      text += ` · ${BUFFS.list[first].effect}`;
+    this.notices.showToast({
+      text,
+      kind: first ? 'good' : 'warn',
+      icon: first ? BUFFS.list[first].icon : 'info',
+      hold: BUFFS.toastHold,
+    });
+  }
+
+  private tipDiscoveries(food: FoodEffect, fit: BuffFit): void {
+    const traits: FoodTrait[] = [...fit.kept];
+    if (food.stamina > 0) traits.push('wind');
+    for (const trait of this.inventory.discover(traits)) {
+      const { name, effect } =
+        trait === 'wind' ? BUFFS.wind : BUFFS.list[trait];
+      this.notices.showToast({
+        text: BUFFS.discoverTip
+          .replace('{name}', name)
+          .replace('{effect}', effect),
+        icon: trait === 'wind' ? 'info' : BUFFS.list[trait].icon,
+        hold: BUFFS.tipHold,
+      });
+    }
+  }
+
+  private linkBuffs(player: Player): void {
+    const { buffs } = player;
+    buffs.events.on('added', ({ id, time, source }) => {
+      this.buffBar.add(id, time, source);
+    });
+    buffs.events.on('ended', (id) => {
+      this.buffBar.remove(id);
+      const buff = BUFFS.list[id];
+      this.notices.showToast({
+        text: `${buff.name} wore off`,
+        icon: buff.icon,
+      });
+    });
+    buffs.events.on('cleared', () => {
+      this.buffBar.clear();
+    });
+    buffs.events.on('triggered', (id) => {
+      this.buffBar.flash(id);
+      if (id === 'guard') this.hearts.guard();
+    });
+  }
+
   private linkLessons(player: Player, archery: Archery, kiro: Kiro): void {
     player.events.on('jumped', () => {
       this.lessons.signal('jumped');
@@ -1551,6 +1634,7 @@ export default class Game {
       body.position,
       this.camera.instance,
       delta,
+      false,
     );
   }
 
@@ -2270,6 +2354,7 @@ export default class Game {
         this.linkLessons(this.player, this.archery, this.kiro);
         this.linkFieldNotices(this.kiro, this.reva);
         this.linkSounds();
+        this.linkBuffs(this.player);
         if (isFreshGame)
           this.lessons.offer('firstSteps', LESSONS.firstStepsDelay);
         this.glints = new PickupGlints(this.archery.effects, [
@@ -2323,6 +2408,7 @@ export default class Game {
           showCard: this.showRewardCard,
           playEnding: this.playEnding,
           travel: this.travel,
+          inventory: this.inventory,
         });
         this.openShrineFromUrl();
         if (this.mainLoader)
@@ -3304,6 +3390,10 @@ export default class Game {
       kiroCoat: this.kiro?.coat ?? 'brown',
       trackedKey: this.objectiveTracker?.pinnedKey ?? null,
       isLearned: (flag) => this.isLearned(flag),
+      knows: (fact) =>
+        'trait' in fact
+          ? this.inventory.knowsTrait(fact.trait)
+          : this.inventory.isKnown(fact.recipe),
       isSolved: (region) =>
         regionUnlock !== null &&
         region === regionUnlock.frontier &&
@@ -3744,6 +3834,7 @@ export default class Game {
         showCard: this.showRewardCard,
         playEnding: this.playEnding,
         travel: this.travel,
+        inventory: this.inventory,
       });
     }
   }

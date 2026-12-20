@@ -1,4 +1,6 @@
+import { BUFFS } from '../../../Config/buffs';
 import { COOKING, INGREDIENTS, RECIPES } from '../../../Config/inventory';
+import type { BuffId, BuffTimes } from '../../../Types/buffs';
 import type {
   Dish,
   FoodCategory,
@@ -8,11 +10,10 @@ import type {
 
 export default class Cooking {
   private static readonly PROTEIN: readonly FoodCategory[] = ['meat', 'fish'];
-  private static readonly LIGHT: readonly FoodCategory[] = [
-    'fruit',
-    'nut',
-    'mush',
-  ];
+
+  public static isProtein(category: FoodCategory): boolean {
+    return Cooking.PROTEIN.includes(category);
+  }
 
   public ingredient(id: string): Ingredient {
     const ingredient = INGREDIENTS[id];
@@ -26,35 +27,40 @@ export default class Cooking {
     return recipe;
   }
 
-  public resolve(keys: readonly string[]): Dish | null {
+  public resolve(
+    keys: readonly string[],
+    skip: readonly BuffId[] = [],
+  ): Dish | null {
     if (keys.length === 0) return null;
-    const categories = new Set(
-      keys.map((key) => this.ingredient(key).category),
-    );
+    const ingredients = keys.map((key) => this.ingredient(key));
+    const categories = new Set(ingredients.map((each) => each.category));
     const recipe = this.bestRecipe(categories);
-    const cooked = keys.reduce((sum, key) => {
-      const ingredient = this.ingredient(key);
+    const cooked = ingredients.reduce((sum, ingredient) => {
       const multiplier = Cooking.PROTEIN.includes(ingredient.category)
         ? COOKING.proteinMultiplier
         : COOKING.lightMultiplier;
       return sum + ingredient.heal * multiplier;
     }, 0);
+    const variety = (categories.size - 1) * COOKING.varietyHearts;
     const hearts = Math.min(
       COOKING.maxHearts,
-      Math.round((cooked + recipe.bonus) * COOKING.heartStep) /
+      Math.round((cooked + recipe.bonus + variety) * COOKING.heartStep) /
         COOKING.heartStep,
     );
-    const light = Cooking.LIGHT.filter((category) =>
-      categories.has(category),
-    ).length;
-    const boost = keys.includes('coconut') ? COOKING.coconutBoost : 0;
-    const stamina = light
-      ? Math.min(
-          COOKING.maxBonusRings,
-          (COOKING.staminaLadder[light] ?? 0) + boost,
-        )
-      : 0;
-    return { recipe, hearts, stamina, gold: keys.includes(COOKING.goldId) };
+    const wind = ingredients.filter((each) => each.trait === 'wind').length;
+    return {
+      recipe,
+      hearts,
+      stamina: Math.min(COOKING.maxBonusRings, wind * COOKING.windRings),
+      gold: keys.includes(COOKING.goldId),
+      refills: ingredients.some((each) => each.refills),
+      ...Cooking.dishBuffs(ingredients, skip),
+    };
+  }
+
+  public rawBuffs(id: string): BuffTimes {
+    const { trait } = this.ingredient(id);
+    return trait && trait !== 'wind' ? { [trait]: BUFFS.rawTime } : {};
   }
 
   private bestRecipe(categories: ReadonlySet<FoodCategory>): Recipe {
@@ -70,5 +76,23 @@ export default class Cooking {
       }
     }
     return best;
+  }
+
+  private static dishBuffs(
+    ingredients: readonly Ingredient[],
+    skip: readonly BuffId[],
+  ): { buffs: BuffTimes; options: BuffId[] } {
+    const options: BuffId[] = [];
+    for (const { trait } of ingredients) {
+      if (trait && trait !== 'wind' && !options.includes(trait))
+        options.push(trait);
+    }
+    const kept = options
+      .filter((id) => !skip.includes(id))
+      .slice(0, BUFFS.maxPerDish);
+    return {
+      buffs: Object.fromEntries(kept.map((id) => [id, BUFFS.cookedTime])),
+      options,
+    };
   }
 }

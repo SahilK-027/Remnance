@@ -3,6 +3,7 @@ import {
   INVENTORY_CATEGORIES,
   INVENTORY_MENU,
 } from '../../../Config/inventoryMenu';
+import type { BuffFit, BuffTimes } from '../../../Types/buffs';
 import type {
   FoodEffect,
   InventoryCategory,
@@ -53,6 +54,7 @@ export default class InventoryMenu {
     player: {
       canEat: (food: FoodEffect) => boolean;
       eat: (food: FoodEffect) => void;
+      fitBuffs: (times: BuffTimes) => BuffFit;
     },
     world: () => InventoryWorld,
   ) {
@@ -80,6 +82,7 @@ export default class InventoryMenu {
       inventory,
       cooking,
       canEat: player.canEat,
+      fitBuffs: player.fitBuffs,
       eat: player.eat,
       events: this.events,
     });

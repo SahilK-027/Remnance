@@ -246,7 +246,7 @@ export default class Glider {
     speed = this.avoidWalls(delta, turn, speed);
     const sink = Math.max(
       GLIDER.minSink,
-      params.sinkRate +
+      params.sinkRate * this.player.buffs.scale('soar') +
         dive * GLIDER.diveSinkBonus -
         flare * GLIDER.flareSinkReduction,
     );

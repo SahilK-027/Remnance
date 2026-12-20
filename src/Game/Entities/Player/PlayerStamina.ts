@@ -51,7 +51,7 @@ export default class PlayerStamina {
     this.restTime = 0;
   }
 
-  public update(fixedDelta: number, use: StaminaUse): void {
+  public update(fixedDelta: number, use: StaminaUse, drainScale = 1): void {
     const { stamina } = PLAYER;
     let drain = 0;
     if (use.sprinting) drain += stamina.sprintDrain;
@@ -62,7 +62,7 @@ export default class PlayerStamina {
 
     if (drain > 0) {
       this.restTime = 0;
-      const amount = drain * fixedDelta;
+      const amount = drain * drainScale * fixedDelta;
       const fromBonus = Math.min(this.bonus, amount);
       this.bonus -= fromBonus;
       this.value = Math.max(0, this.value - (amount - fromBonus));

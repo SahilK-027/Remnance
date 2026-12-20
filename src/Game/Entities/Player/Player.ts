@@ -4,6 +4,7 @@ import { ARCHERY } from '../../../Config/archery';
 import { PHYSICS } from '../../../Config/physics';
 import { PLAYER } from '../../../Config/player';
 import type { ArcheryParams } from '../../../Types/archery';
+import type { BuffFit } from '../../../Types/buffs';
 import type { Action } from '../../../Types/input';
 import type { FoodEffect } from '../../../Types/inventory';
 import type {
@@ -19,6 +20,7 @@ import type Physics from '../../Core/Physics/Physics';
 import { lerpAngle, shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 import PlayerAnimation from './PlayerAnimation';
+import PlayerBuffs from './PlayerBuffs';
 import PlayerColliderView from './PlayerColliderView';
 import PlayerDissolve from './PlayerDissolve';
 import PlayerGround from './PlayerGround';
@@ -79,6 +81,7 @@ export default class Player {
   public readonly position: THREE.Vector3; // interpolated feet position
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
   public readonly events: EventEmitter<PlayerEvents>;
+  public readonly buffs: PlayerBuffs;
   public isControlLocked: boolean; // ignores movement keys while travelling
   public isMoving: boolean;
   public isSprinting: boolean;
@@ -107,6 +110,7 @@ export default class Player {
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth();
+    this.buffs = new PlayerBuffs();
     if (vitals) this.health.load(vitals.hearts, vitals.gold);
     this.swim.isSwimming = spawnSwimming;
     this.knockback = new PlayerKnockback();
@@ -289,16 +293,17 @@ export default class Player {
       (food.hearts > 0 && health.value < PLAYER.health.max) ||
       (food.refills && !stamina.isFull) ||
       (food.gold && health.gold < PLAYER.health.goldMax) ||
-      (food.stamina > 0 && !stamina.isBonusFull)
+      (food.stamina > 0 && !stamina.isBonusFull) ||
+      this.buffs.fit(food.buffs).kept.length > 0
     );
   }
 
-  public eat(food: FoodEffect): boolean {
-    if (this.health.isDowned) return false;
+  public eat(food: FoodEffect): BuffFit | null {
+    if (this.health.isDowned) return null;
     this.health.heal(food.hearts, food.gold);
     if (food.stamina > 0) this.stamina.addBonus(food.stamina);
     if (food.refills) this.stamina.refill();
-    return true;
+    return this.buffs.add(food.buffs, food.name);
   }
 
   public bone(name: string): THREE.Object3D {
@@ -336,7 +341,8 @@ export default class Player {
 
   public takeHit(damage: number, fromX: number, fromZ: number): boolean {
     if (this.inBoat || this.gliding || this.swim.isSwimming) return false;
-    if (!this.health.takeHit(damage)) return false;
+    if (!this.health.takeHit(damage * this.buffs.scale('guard'))) return false;
+    this.buffs.trigger('guard');
     const awayX = this.position.x - fromX;
     const awayZ = this.position.z - fromZ;
     if (Math.hypot(awayX, awayZ) < 1e-4) {
@@ -348,7 +354,10 @@ export default class Player {
   }
 
   public hurt(damage: number): boolean {
-    if (!this.health.isDowned) this.health.hurt(damage);
+    if (!this.health.isDowned) {
+      this.health.hurt(damage * this.buffs.scale('guard'));
+      this.buffs.trigger('guard');
+    }
     return !this.health.isDowned;
   }
 
@@ -448,7 +457,7 @@ export default class Player {
     use.swimSprinting = false;
     use.treading = false;
     use.paddling = paddling;
-    this.stamina.update(delta, use);
+    this.stamina.update(delta, use, this.buffs.scale('steady'));
     use.paddling = false;
     return this.stamina.isExhausted;
   }
@@ -528,7 +537,9 @@ export default class Player {
   }
 
   public update(alpha: number, delta: number): void {
-    this.health.update(delta);
+    this.buffs.update(delta);
+    this.health.update(delta, this.buffs.scale('mending'));
+    this.updateBuffUse();
     this.hurtFlash.set(this.health.flash);
     if (this.inBoat) {
       this.animation.update(delta);
@@ -565,6 +576,7 @@ export default class Player {
     this.physics.removeBody(this.body);
     this.animation.destroy();
     this.health.destroy();
+    this.buffs.destroy();
     this.colliderView.destroy();
     this.dissolve.destroy();
     this.scene.remove(this.root);
@@ -667,7 +679,9 @@ export default class Player {
           PLAYER.walkSpeed *
           this.gaitMultiplier() *
           this.tiredMultiplier(isSwimming) *
-          (isSwimming ? PLAYER.swim.speedMultiplier : 1);
+          (isSwimming
+            ? PLAYER.swim.speedMultiplier * this.buffs.scale('swim')
+            : 1);
         this.velocity.x = directionX * speed;
         this.velocity.z = directionZ * speed;
         if (!isSwimming && !this.isJumping && isOnTerrain) {
@@ -701,9 +715,32 @@ export default class Player {
     this.body.body.setLinvel(this.velocity, true);
   }
 
+  private updateBuffUse(): void {
+    const { buffs, staminaUse } = this;
+    const isSwimming = this.swim.isSwimming;
+    buffs.use('swim', isSwimming && this.isMoving);
+    buffs.use('fleet', this.isSprinting && !isSwimming && this.isMoving);
+    buffs.use(
+      'steady',
+      staminaUse.sprinting ||
+        staminaUse.climbing ||
+        staminaUse.swimming ||
+        staminaUse.swimSprinting ||
+        staminaUse.paddling,
+    );
+    buffs.use('soar', this.gliding);
+    buffs.use(
+      'mending',
+      !this.health.isDowned && this.health.value < PLAYER.health.max,
+    );
+  }
+
   private gaitMultiplier(): number {
     const params = this.archeryParams;
-    if (!params) return this.isSprinting ? PLAYER.sprintMultiplier : 1;
+    if (!params)
+      return this.isSprinting
+        ? PLAYER.sprintMultiplier * this.buffs.scale('fleet')
+        : 1;
     const gait = this.isSprinting
       ? ARCHERY.sprintMultiplier
       : ARCHERY.walkMultiplier;
@@ -729,7 +766,7 @@ export default class Player {
     use.swimming = isSwimming && this.isMoving;
     use.swimSprinting = isSwimming && this.isSprinting;
     use.treading = isSwimming && !this.isMoving;
-    this.stamina.update(fixedDelta, use);
+    this.stamina.update(fixedDelta, use, this.buffs.scale('steady'));
   }
 
   private clip(): PlayerClip {
@@ -868,10 +905,15 @@ export default class Player {
     );
   }
 
+  private readonly onRegen = (): void => {
+    this.buffs.trigger('mending');
+  };
+
   private readonly respawn = (): void => {
     if (this.hallSpawn) this.teleport(this.hallSpawn.feet, this.hallSpawn.yaw);
     else this.teleport(this.spawn);
     this.health.restore();
+    this.buffs.clear();
     this.events.emit('respawned');
   };
 
@@ -893,6 +935,7 @@ export default class Player {
   private setEvents(): void {
     this.animation.events.on('finished', this.handleClipFinished);
     this.health.events.on('respawn', this.respawn);
+    this.health.events.on('regen', this.onRegen);
   }
 
   private readonly handleClipFinished = (clip: PlayerClip): void => {

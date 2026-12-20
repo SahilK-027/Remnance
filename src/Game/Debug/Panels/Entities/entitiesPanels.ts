@@ -32,6 +32,7 @@ export function addEntitiesPanels(
     reva,
     shio,
     blood,
+    inventory,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Entities', expanded: false });
@@ -43,7 +44,7 @@ export function addEntitiesPanels(
     },
   };
 
-  addPlayerPanel(folder, player);
+  addPlayerPanel(folder, player, inventory);
   addBeesPanel(folder, bees);
   addKoiPanel(folder, koi, traveller);
   addForagePanel(folder, forage, traveller);

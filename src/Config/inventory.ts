@@ -150,7 +150,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Goldcap',
     source: 'Foraged · one per land',
     tags: ['Food', 'Mushroom', 'Rare'],
-    text: 'A cap of real gold. Only one grows in each land at a time, and it moves on once picked. Eating it fills the golden heart.',
+    text: 'A cap of real gold. Only one grows in each land at a time, and it moves on once picked. Cooked, it fills the golden heart.',
     icon: '/assets/textures/icons/food/mushroom_goldcap.webp',
   },
   {
@@ -220,93 +220,195 @@ export const FOOD: readonly FoodInfo[] = [
 ];
 
 export const INGREDIENTS: Readonly<Record<string, Ingredient>> = {
-  rawMeat: { category: 'meat', heal: 0.5, isRaw: false, refills: false },
-  wolfMeat: { category: 'meat', heal: 0.75, isRaw: false, refills: false },
-  venison: { category: 'meat', heal: 0.75, isRaw: false, refills: false },
-  turtleMeat: { category: 'meat', heal: 0.75, isRaw: false, refills: false },
-  batWing: { category: 'meat', heal: 0.25, isRaw: false, refills: false },
-  rawFish: { category: 'fish', heal: 0.5, isRaw: false, refills: false },
-  crabMeat: { category: 'fish', heal: 0.5, isRaw: false, refills: false },
-  apple: { category: 'fruit', heal: 0.25, isRaw: true, refills: false },
-  coconut: { category: 'fruit', heal: 0.25, isRaw: true, refills: true },
-  pineCone: { category: 'nut', heal: 0.25, isRaw: true, refills: false },
-  honey: { category: 'fruit', heal: 1, isRaw: true, refills: false },
+  rawMeat: {
+    category: 'meat',
+    heal: 0.5,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
+  wolfMeat: {
+    category: 'meat',
+    heal: 0.75,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
+  venison: {
+    category: 'meat',
+    heal: 0.75,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
+  turtleMeat: {
+    category: 'meat',
+    heal: 0.75,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
+  batWing: {
+    category: 'meat',
+    heal: 0.25,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
+  rawFish: {
+    category: 'fish',
+    heal: 0.5,
+    isRaw: false,
+    refills: false,
+    trait: 'swim',
+  },
+  crabMeat: {
+    category: 'fish',
+    heal: 0.5,
+    isRaw: false,
+    refills: false,
+    trait: 'swim',
+  },
+  apple: {
+    category: 'fruit',
+    heal: 0.25,
+    isRaw: true,
+    refills: false,
+    trait: 'fleet',
+  },
+  coconut: {
+    category: 'fruit',
+    heal: 0.25,
+    isRaw: true,
+    refills: true,
+    trait: null,
+  },
+  pineCone: {
+    category: 'nut',
+    heal: 0.25,
+    isRaw: true,
+    refills: false,
+    trait: 'wind',
+  },
+  honey: {
+    category: 'fruit',
+    heal: 1,
+    isRaw: true,
+    refills: false,
+    trait: 'mending',
+  },
   mushroom_sparkcap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'soar',
   },
   mushroom_starshroom: {
     category: 'mush',
     heal: 0.5,
     isRaw: false,
     refills: false,
+    trait: 'soar',
   },
   mushroom_duskcap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'steady',
   },
   mushroom_embercap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'guard',
   },
   mushroom_skydot: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'soar',
   },
   mushroom_hearthcap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'guard',
   },
   mushroom_shellcap: {
     category: 'mush',
     heal: 0.5,
     isRaw: false,
     refills: false,
+    trait: 'guard',
   },
   mushroom_frostcap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'steady',
   },
   mushroom_greencap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'steady',
   },
   mushroom_lacecap: {
     category: 'mush',
     heal: 0.25,
     isRaw: false,
     refills: false,
+    trait: 'fleet',
   },
   mushroom_hushbell: {
     category: 'mush',
     heal: 0.5,
     isRaw: false,
     refills: false,
+    trait: 'mending',
   },
-  mushroom_goldcap: { category: 'mush', heal: 1, isRaw: false, refills: false },
+  mushroom_goldcap: {
+    category: 'mush',
+    heal: 1,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
   mushroom_sunfire: {
     category: 'mush',
     heal: 0.5,
     isRaw: false,
     refills: false,
+    trait: 'guard',
   },
-  berries_red: { category: 'fruit', heal: 0.25, isRaw: true, refills: false },
-  berries_blue: { category: 'fruit', heal: 0.5, isRaw: true, refills: false },
-  berries_purple: { category: 'fruit', heal: 0.5, isRaw: true, refills: false },
+  berries_red: {
+    category: 'fruit',
+    heal: 0.25,
+    isRaw: true,
+    refills: false,
+    trait: 'fleet',
+  },
+  berries_blue: {
+    category: 'fruit',
+    heal: 0.5,
+    isRaw: true,
+    refills: false,
+    trait: 'fleet',
+  },
+  berries_purple: {
+    category: 'fruit',
+    heal: 0.5,
+    isRaw: true,
+    refills: false,
+    trait: 'fleet',
+  },
 };
 
 export const RECIPES: readonly Recipe[] = [
@@ -344,7 +446,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'bowl',
     bonus: 0.25,
-    text: 'Fresh fruit warmed in its own juice. Light, and gives a little extra wind.',
+    text: 'Fresh fruit warmed in its own juice. Light and sweet.',
   },
   {
     id: 'cones',
@@ -425,7 +527,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'bowl',
     bonus: 0.75,
-    text: 'Everything the forest floor gives, tossed warm. A full extra ring of wind.',
+    text: 'Everything the forest floor gives, tossed warm.',
   },
   {
     id: 'pie',
@@ -469,9 +571,10 @@ export const COOKING = {
   maxHearts: 6,
   proteinMultiplier: 1.75, // meat, fish
   lightMultiplier: 1.25, // fruit, nut, mushroom
-  staminaLadder: [0, 0.5, 0.75, 1], // bonus rings by how many light categories are in the pot
-  coconutBoost: 0.5, // rings
+  windRings: 0.5, // bonus stamina rings per cooked wind ingredient
+  rawWindRings: 0.25, // bonus stamina rings from a raw wind bite
   maxBonusRings: 1.5,
+  varietyHearts: 0.25, // extra hearts per food category past the first
   potSize: 5,
   heartStep: 4, // hearts move in quarters
   goldId: 'mushroom_goldcap', // the only food that fills the golden heart

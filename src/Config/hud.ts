@@ -17,7 +17,7 @@ export const HUD_MOTION = {
 export const GOLD_HEART_TIP = {
   full: 'Golden heart. Holds six hearts of damage and takes hits before your red hearts. It does not heal back.',
   empty:
-    'Golden heart. Only a Goldcap mushroom fills it, raw or cooked. One grows in each land.',
+    'Golden heart. Only a cooked Goldcap mushroom fills it. One grows in each land.',
 } as const;
 
 export const NOTICES = {

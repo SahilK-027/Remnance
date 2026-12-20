@@ -36,7 +36,12 @@ export default class Hearts {
     stack.setVisible(this.element, true);
   }
 
-  public update(value: number, gold: number): void {
+  public guard(): void {
+    Hearts.replay(this.element, 'guarded');
+  }
+
+  public update(value: number, gold: number, isMending: boolean): void {
+    this.element.classList.toggle('mending', isMending);
     if (value === this.shownValue && gold === this.shownGold) return;
     const isFirst = this.shownValue < 0;
     const lost = value + gold < this.shownValue + this.shownGold;
@@ -46,6 +51,7 @@ export default class Hearts {
     this.shownGold = gold;
     for (const [index, heart] of this.red.entries()) {
       Hearts.fill(heart, value - index);
+      heart.classList.toggle('next', index === Math.floor(value));
     }
     const { goldMax } = PLAYER.health;
     Hearts.fill(this.gold, gold / goldMax);

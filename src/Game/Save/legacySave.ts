@@ -262,9 +262,10 @@ function importInventory(): Partial<SaveData['inventory']> {
       id: dish.id,
       hearts: dish.hearts,
       keys: dish.keys,
+      buffs: [],
       count: dish.n,
     }));
-  return { food, dishes, known: strings(inventory.known) };
+  return { food, dishes, known: strings(inventory.known), traits: [] };
 }
 
 function importMarkers(): SaveData['markers'] {

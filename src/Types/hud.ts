@@ -26,7 +26,13 @@ export type HudIcon =
   | 'steps'
   | 'tile'
   | 'arrow'
-  | 'check';
+  | 'check'
+  | 'buff-swim'
+  | 'buff-fleet'
+  | 'buff-mending'
+  | 'buff-guard'
+  | 'buff-steady'
+  | 'buff-soar';
 
 export type ToastKind = 'info' | 'warn' | 'good';
 

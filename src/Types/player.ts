@@ -156,6 +156,7 @@ export interface PlayerEvents {
 
 export interface PlayerHealthEvents {
   respawn: undefined;
+  regen: undefined; // a heart grew back
 }
 
 export type PlayerClip =

@@ -1,4 +1,5 @@
 import { COOKING, FOOD } from '../../../Config/inventory';
+import type { BuffId, FoodTrait } from '../../../Types/buffs';
 import type {
   Dish,
   DishStack,
@@ -10,6 +11,7 @@ import EventEmitter from '../../Core/EventEmitter';
 export default class Inventory {
   private readonly counts: Map<string, number>; // food id → count, every food id present
   private readonly known: Set<string>; // recipe ids cooked at least once
+  private readonly traits: Set<FoodTrait>; // food effects felt at least once
 
   public readonly dishes: DishStack[];
   public readonly events: EventEmitter<InventoryEvents>;
@@ -19,9 +21,11 @@ export default class Inventory {
       FOOD.map((food) => [food.id, save.food[food.id] ?? 0]),
     );
     this.known = new Set(save.known);
+    this.traits = new Set(save.traits);
     this.dishes = save.dishes.map((dish) => ({
       ...dish,
       keys: [...dish.keys],
+      buffs: [...dish.buffs],
     }));
     this.events = new EventEmitter();
   }
@@ -29,8 +33,13 @@ export default class Inventory {
   public get saveState(): InventorySave {
     return {
       food: Object.fromEntries(this.counts),
-      dishes: this.dishes.map((dish) => ({ ...dish, keys: [...dish.keys] })),
+      dishes: this.dishes.map((dish) => ({
+        ...dish,
+        keys: [...dish.keys],
+        buffs: [...dish.buffs],
+      })),
       known: [...this.known],
+      traits: [...this.traits],
     };
   }
 
@@ -46,6 +55,18 @@ export default class Inventory {
 
   public isKnown(recipeId: string): boolean {
     return this.known.has(recipeId);
+  }
+
+  public knowsTrait(trait: FoodTrait): boolean {
+    return this.traits.has(trait);
+  }
+
+  public discover(traits: readonly FoodTrait[]): FoodTrait[] {
+    const found = traits.filter((trait) => !this.traits.has(trait));
+    if (found.length === 0) return found;
+    for (const trait of found) this.traits.add(trait);
+    this.events.emit('change');
+    return found;
   }
 
   public add(id: string): { count: number; isNew: boolean } {
@@ -68,6 +89,7 @@ export default class Inventory {
     dish: Dish,
     keys: readonly string[],
   ): { stack: DishStack; isNew: boolean } {
+    const buffs = Object.keys(dish.buffs) as BuffId[];
     const id = dish.recipe.id;
     const isNew = !this.known.has(id);
     this.known.add(id);
@@ -76,11 +98,19 @@ export default class Inventory {
       (entry) =>
         entry.id === id &&
         entry.hearts === dish.hearts &&
-        entry.keys.includes(COOKING.goldId) === gold,
+        entry.keys.includes(COOKING.goldId) === gold &&
+        entry.buffs.length === buffs.length &&
+        entry.buffs.every((buff) => buffs.includes(buff)),
     );
     if (stack) stack.count++;
     else {
-      stack = { id, hearts: dish.hearts, keys: [...keys], count: 1 };
+      stack = {
+        id,
+        hearts: dish.hearts,
+        keys: [...keys],
+        buffs,
+        count: 1,
+      };
       this.dishes.push(stack);
     }
     this.events.emit('change');
@@ -100,6 +130,7 @@ export default class Inventory {
     for (const id of this.counts.keys()) this.counts.set(id, 0);
     this.dishes.length = 0;
     this.known.clear();
+    this.traits.clear();
     this.events.emit('change');
   }
 }

@@ -69,7 +69,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'Ingredient',
       name: 'Goldcap ×2',
       stat: null,
-      text: 'A rare golden mushroom. Cooked, it warms the heart.',
+      text: 'A rare golden mushroom. Cook it to fill the golden heart.',
       art: `${ART}/reward_goldcap.webp`,
     },
     embercap: {

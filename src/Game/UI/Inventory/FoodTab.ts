@@ -1,5 +1,7 @@
 import type * as THREE from 'three';
+import { BUFFS } from '../../../Config/buffs';
 import { COOKING, FOOD } from '../../../Config/inventory';
+import type { BuffFit, BuffId, BuffTimes } from '../../../Types/buffs';
 import type {
   BagEntry,
   Dish,
@@ -11,9 +13,16 @@ import type {
   PreviewSources,
 } from '../../../Types/inventory';
 import type EventEmitter from '../../Core/EventEmitter';
-import type Cooking from '../../Systems/Inventory/Cooking';
+import Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
-import { clonePart, cloneSvgPart, templatePart } from '../../Utils/template';
+import { clock } from '../../Utils/clock';
+import { iconHref } from '../../Utils/icons';
+import {
+  clonePart,
+  cloneSvgPart,
+  svgElement,
+  templatePart,
+} from '../../Utils/template';
 import CookPot from './CookPot';
 import FoodModels from './FoodModels';
 import type ItemPreview from './ItemPreview';
@@ -23,17 +32,21 @@ export default class FoodTab {
   private static readonly COLUMNS = 5;
   private static readonly MESSAGE_TIME = 1400; // ms a "Hearts are full" line stays
   private static readonly RING_NAMES: Readonly<Record<string, string>> = {
-    '0.5': 'Half a',
+    '0.25': '¼',
+    '0.5': '½',
     '0.75': '¾',
-    '1': 'Full',
+    '1': '1',
     '1.25': '1¼',
     '1.5': '1½',
   };
+  private static readonly POT_HINT =
+    'Up to 3 effects per dish · mix foods → more hearts';
 
   private readonly root: HTMLElement;
   private readonly bag: HTMLElement;
   private readonly name: HTMLElement;
   private readonly meta: HTMLElement;
+  private readonly desc: HTMLElement;
   private readonly stat: HTMLElement;
   private readonly potUi: HTMLElement;
   private readonly slots: HTMLElement;
@@ -50,9 +63,12 @@ export default class FoodTab {
   private readonly inventory: Inventory;
   private readonly cooking: Cooking;
   private readonly canEat: (food: FoodEffect) => boolean;
+  private readonly fitBuffs: (times: BuffTimes) => BuffFit;
   private readonly events: EventEmitter<InventoryMenuEvents>;
   private readonly eatFood: (food: FoodEffect) => void;
   private readonly inPot: string[]; // ingredient ids
+  private readonly skip: BuffId[]; // pot effects the cook dropped to fit the per-dish limit
+  private choice: BuffId[] | null; // effects ticked in the choose dialog, null while it is closed
   private readonly spots: number[]; // pot spot per ingredient, parallel to inPot
   private readonly pages: { ingredient: number; dish: number };
   private entries: BagEntry[];
@@ -71,6 +87,7 @@ export default class FoodTab {
     this.bag = this.part('.inventory-list');
     this.name = this.part('.food-head h3');
     this.meta = this.part('.food-meta');
+    this.desc = this.part('.food-desc');
     this.stat = this.part('.food-stat');
     this.potUi = this.part('.food-pot-ui');
     this.slots = this.part('.food-slots');
@@ -92,9 +109,12 @@ export default class FoodTab {
     this.inventory = parts.inventory;
     this.cooking = parts.cooking;
     this.canEat = parts.canEat;
+    this.fitBuffs = parts.fitBuffs;
     this.events = parts.events;
     this.eatFood = parts.eat;
     this.inPot = [];
+    this.skip = [];
+    this.choice = null;
     this.spots = [];
     this.pages = { ingredient: 0, dish: 0 };
     this.entries = [];
@@ -133,6 +153,8 @@ export default class FoodTab {
   public pause(): void {
     if (!this.isActive) return;
     this.isActive = false;
+    this.choice = null;
+    this.result.classList.remove('choosing');
     if (this.isResultUp) {
       this.isResultUp = false;
       this.isCooking = false;
@@ -160,7 +182,8 @@ export default class FoodTab {
     else if (action === 'back') this.view(null);
     else if (action === 'eat' && this.viewed) {
       this.eat({ kind: 'dish', stack: this.viewed });
-    } else if (!this.clickBag(target)) return false;
+    } else if (!this.clickChoice(target) && !this.clickBag(target))
+      return false;
     return true;
   }
 
@@ -175,6 +198,12 @@ export default class FoodTab {
   }
 
   public key(code: string): boolean {
+    if (this.choice) {
+      if (code === 'Escape') this.closeChoice();
+      else if (['Enter', 'KeyC'].includes(code))
+        this.confirmChoice(this.cooking.resolve(this.inPot)?.options ?? []);
+      return true;
+    }
     if (this.isResultUp) {
       if (code === 'Escape') return false;
       if (['Enter', 'Space', 'KeyC', 'KeyF'].includes(code)) this.take();
@@ -505,25 +534,24 @@ export default class FoodTab {
       const ingredient = this.cooking.ingredient(entry.id);
       this.name.textContent = food?.name ?? '';
       this.meta.textContent = `Ingredient · ${COOKING.categoryNames[ingredient.category]} · ${food?.source ?? ''}`;
-      if (ingredient.isRaw) {
-        this.fillEffects(
-          this.stat,
-          this.rawEffect(entry.id),
-          'raw · click to add to the pot',
-        );
-      } else this.say(this.stat, 'Cook only · click to add to the pot', 'dim');
+      this.desc.textContent = food?.text ?? '';
+      this.fillTraits(entry.id);
     } else if (entry?.kind === 'dish') {
       const recipe = this.cooking.recipe(entry.stack.id);
       this.name.textContent = recipe.name;
-      this.meta.textContent = `Dish · ${recipe.text}`;
+      this.meta.textContent = 'Dish';
+      this.desc.textContent = recipe.text;
       this.fillEffects(this.stat, this.dishEffect(entry.stack), '');
     } else {
       this.name.textContent = 'Cooking Pot';
       this.meta.textContent = 'Campfire';
+      this.desc.textContent = this.inventory.total
+        ? 'Every food gives something different. Hover one to see what.'
+        : '';
       this.say(
         this.stat,
         this.inventory.total
-          ? 'Hover food for details. Click it into the pot; F eats fruit and nuts raw.'
+          ? 'Click food into the pot. F eats fruit, nuts and honey raw.'
           : 'Your bag is empty. Bring back something to cook.',
         'dim',
       );
@@ -544,7 +572,7 @@ export default class FoodTab {
       eat.disabled = !this.canEat(this.dishEffect(this.viewed));
       this.result.replaceChildren(card);
       this.result.classList.add('on', 'bare');
-    } else if (!this.isResultUp) {
+    } else if (!this.isResultUp && !this.choice) {
       this.result.replaceChildren();
       this.result.classList.remove('on', 'bare');
     }
@@ -569,7 +597,20 @@ export default class FoodTab {
       this.dishName.textContent = isKnown
         ? dish.recipe.name
         : '??? (new recipe)';
-      this.fillEffects(this.why, FoodTab.effectOf(dish), '');
+      const isOver = dish.options.length > BUFFS.maxPerDish;
+      this.fillEffects(
+        this.why,
+        {
+          ...FoodTab.effectOf(dish),
+          buffs: Object.fromEntries(
+            dish.options.map((id) => [id, BUFFS.cookedTime]),
+          ),
+        },
+        isOver
+          ? `${String(dish.options.length)} effects: you pick ${String(BUFFS.maxPerDish)} when you cook`
+          : FoodTab.POT_HINT,
+        !isOver,
+      );
     } else {
       this.dishName.textContent = 'Empty pot';
       this.say(
@@ -581,29 +622,202 @@ export default class FoodTab {
       );
     }
     this.cookButton.disabled =
-      this.inPot.length === 0 || this.isResultUp || this.isCooking;
+      this.inPot.length === 0 ||
+      this.isResultUp ||
+      this.isCooking ||
+      this.choice !== null;
+  }
+
+  private openChoice(options: readonly BuffId[]): void {
+    this.choice = options.slice(0, BUFFS.maxPerDish);
+    this.renderChoice(options);
+  }
+
+  private renderChoice(options: readonly BuffId[]): void {
+    const { choice } = this;
+    if (!choice) return;
+    const max = BUFFS.maxPerDish;
+    const card = this.clone('choice');
+    card.classList.toggle(
+      'still',
+      this.result.querySelector('.food-choice') !== null,
+    );
+    templatePart(card, 'h4', HTMLElement, 'InventoryMenu').textContent =
+      `Choose ${String(max)} effects`;
+    templatePart(card, 'p', HTMLElement, 'InventoryMenu').textContent =
+      `This dish could give ${String(options.length)}. Tap + to add, − to remove. Each lasts ${clock(BUFFS.cookedTime)}.`;
+    const list = templatePart(
+      card,
+      '.food-choice-list',
+      HTMLElement,
+      'InventoryMenu',
+    );
+    for (const id of options) {
+      const buff = BUFFS.list[id];
+      const row = this.clone('choice-option');
+      row.dataset.choice = id;
+      row.style.setProperty('--tint', buff.color);
+      row.classList.toggle('on', choice.includes(id));
+      templatePart(
+        row,
+        '.food-choice-tick',
+        HTMLElement,
+        'InventoryMenu',
+      ).textContent = choice.includes(id) ? '−' : '+';
+      const icon = templatePart(row, 'use', SVGUseElement, 'InventoryMenu');
+      icon.setAttribute('href', iconHref(buff.icon));
+      templatePart(row, 'b', HTMLElement, 'InventoryMenu').textContent =
+        buff.name;
+      templatePart(row, 'small', HTMLElement, 'InventoryMenu').textContent =
+        buff.effect;
+      list.append(row);
+    }
+    templatePart(
+      card,
+      '.food-choice-count',
+      HTMLElement,
+      'InventoryMenu',
+    ).textContent = `${String(choice.length)} / ${String(max)} chosen`;
+    templatePart(
+      card,
+      '[data-act="choice-cook"]',
+      HTMLButtonElement,
+      'InventoryMenu',
+    ).disabled = choice.length === 0;
+    this.result.replaceChildren(card);
+    this.result.classList.remove('bare');
+    this.result.classList.add('on', 'choosing');
+  }
+
+  private clickChoice(target: Element): boolean {
+    const choice = this.choice;
+    if (!choice) return false;
+    const options = this.cooking.resolve(this.inPot)?.options ?? [];
+    const action = target.closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (action === 'choice-back') {
+      this.closeChoice();
+      return true;
+    }
+    if (action === 'choice-cook') {
+      this.confirmChoice(options);
+      return true;
+    }
+    const id = target.closest<HTMLElement>('[data-choice]')?.dataset.choice;
+    const picked = options.find((option) => option === id);
+    if (!picked) return true;
+    const index = choice.indexOf(picked);
+    if (index >= 0) choice.splice(index, 1);
+    else {
+      if (choice.length >= BUFFS.maxPerDish) choice.shift();
+      choice.push(picked);
+    }
+    this.renderChoice(options);
+    return true;
+  }
+
+  private confirmChoice(options: readonly BuffId[]): void {
+    const choice = this.choice;
+    if (!choice || choice.length === 0) return;
+    this.skip.splice(
+      0,
+      this.skip.length,
+      ...options.filter((id) => !choice.includes(id)),
+    );
+    this.choice = null;
+    this.result.classList.remove('choosing');
+    this.startCook();
+  }
+
+  private closeChoice(): void {
+    if (!this.choice) return;
+    this.choice = null;
+    this.result.classList.remove('choosing');
+    this.render();
   }
 
   private fillEffects(
     target: HTMLElement,
     effect: FoodEffect,
     note: string,
+    checkSlots = true,
   ): void {
-    const hearts = this.clone('hearts');
-    for (let left = effect.hearts; left > 0; left--) {
-      const heart = cloneSvgPart(this.root, 'heart', 'InventoryMenu');
-      heart.style.setProperty('--fill', String(Math.min(1, left)));
-      hearts.append(heart);
+    const parts: Element[] = [];
+    if (effect.hearts > 0) parts.push(this.heartRow('Heals', effect.hearts));
+    const fit = checkSlots
+      ? this.fitBuffs(effect.buffs)
+      : { kept: Object.keys(effect.buffs) as BuffId[], dropped: [] };
+    for (const id of fit.kept) {
+      const time = effect.buffs[id] ?? 0;
+      parts.push(this.buffChip(id, `${BUFFS.list[id].name} ${clock(time)}`));
     }
-    const parts: Element[] = [hearts];
-    const ring =
-      FoodTab.RING_NAMES[String(effect.stamina)] ?? String(effect.stamina);
-    if (effect.stamina)
-      parts.push(this.effect(`${ring} bonus stamina ring`, ''));
-    if (effect.refills) parts.push(this.effect('Refills stamina', ''));
+    for (const id of fit.dropped)
+      parts.push(this.skippedChip(id, 'slots full'));
+    if (effect.stamina) {
+      const ring =
+        FoodTab.RING_NAMES[String(effect.stamina)] ?? String(effect.stamina);
+      parts.push(this.effect(`Second wind +${ring}`, 'wind'));
+    }
+    if (effect.refills) parts.push(this.effect('Refills stamina', 'wind'));
     if (effect.gold) parts.push(this.effect('Golden heart', 'gold'));
     if (note) parts.push(this.effect(note, 'dim'));
     target.replaceChildren(...parts);
+  }
+
+  private fillTraits(id: string): void {
+    const ingredient = this.cooking.ingredient(id);
+    const { trait } = ingredient;
+    const parts: Element[] = [];
+    if (ingredient.isRaw) parts.push(this.heartRow('Raw', ingredient.heal));
+    if (trait === 'wind')
+      parts.push(
+        this.effect('Second wind · extra stamina when cooked', 'wind'),
+      );
+    else if (trait) {
+      const buff = BUFFS.list[trait];
+      parts.push(this.buffChip(trait, `${buff.name} · ${buff.effect}`));
+    }
+    if (ingredient.refills) parts.push(this.effect('Refills stamina', 'wind'));
+    if (id === COOKING.goldId) parts.push(this.effect('Golden heart', 'gold'));
+    if (!trait && Cooking.isProtein(ingredient.category))
+      parts.push(this.effect('Hearty · heals most when cooked', 'hearty'));
+    const each =
+      trait && trait !== 'wind'
+        ? ` · ${clock(BUFFS.cookedTime)} cooked${ingredient.isRaw ? `, ${clock(BUFFS.rawTime)} raw` : ''}`
+        : '';
+    const how = ingredient.isRaw ? 'Eat raw (F) or cook' : 'Cook only';
+    parts.push(this.effect(`${how}${each}`, 'dim'));
+    this.stat.replaceChildren(...parts);
+  }
+
+  private heartRow(label: string, count: number): HTMLElement {
+    const row = this.clone('hearts');
+    const name = document.createElement('small');
+    name.textContent = label;
+    row.append(name);
+    for (let left = count; left > 0; left--) {
+      const heart = cloneSvgPart(this.root, 'heart', 'InventoryMenu');
+      heart.style.setProperty('--fill', String(Math.min(1, left)));
+      row.append(heart);
+    }
+    return row;
+  }
+
+  private skippedChip(id: BuffId, reason: string): HTMLElement {
+    const chip = this.buffChip(id, `${BUFFS.list[id].name} · ${reason}`);
+    chip.classList.add('skipped');
+    chip.title = `${String(BUFFS.maxActive)} buffs are already running. This one would be skipped.`;
+    return chip;
+  }
+
+  private buffChip(id: BuffId, text: string): HTMLElement {
+    const buff = BUFFS.list[id];
+    const chip = this.effect(text, 'buff');
+    chip.style.setProperty('--tint', buff.color);
+    chip.title = buff.effect;
+    const icon = svgElement('svg', { 'aria-hidden': 'true' });
+    icon.append(svgElement('use', { href: iconHref(buff.icon) }));
+    chip.prepend(icon);
+    return chip;
   }
 
   private effect(text: string, tone: string): HTMLElement {
@@ -632,18 +846,25 @@ export default class FoodTab {
     const ingredient = this.cooking.ingredient(id);
     return {
       hearts: ingredient.heal,
-      stamina: 0,
+      stamina: ingredient.trait === 'wind' ? COOKING.rawWindRings : 0,
       gold: id === COOKING.goldId,
       refills: ingredient.refills,
+      buffs: this.cooking.rawBuffs(id),
+      name: FOOD.find((item) => item.id === id)?.name ?? id,
     };
   }
 
   private dishEffect(stack: DishStack): FoodEffect {
+    const dish = this.cooking.resolve(stack.keys);
     return {
       hearts: stack.hearts,
-      stamina: this.cooking.resolve(stack.keys)?.stamina ?? 0,
+      stamina: dish?.stamina ?? 0,
       gold: stack.keys.includes(COOKING.goldId),
-      refills: false,
+      refills: dish?.refills ?? false,
+      buffs: Object.fromEntries(
+        stack.buffs.map((id) => [id, BUFFS.cookedTime]),
+      ),
+      name: this.cooking.recipe(stack.id).name,
     };
   }
 
@@ -652,7 +873,9 @@ export default class FoodTab {
       hearts: dish.hearts,
       stamina: dish.stamina,
       gold: dish.gold,
-      refills: false,
+      refills: dish.refills,
+      buffs: dish.buffs,
+      name: dish.recipe.name,
     };
   }
 
@@ -733,7 +956,7 @@ export default class FoodTab {
   }
 
   private add(id: string): void {
-    if (this.isResultUp || this.isCooking) return;
+    if (this.isResultUp || this.isCooking || this.choice) return;
     if (this.inPot.length >= COOKING.potSize) {
       this.warn('The pot is full.');
       return;
@@ -752,7 +975,7 @@ export default class FoodTab {
   }
 
   private takeOut(index: number): void {
-    if (this.isResultUp || this.isCooking) return;
+    if (this.isResultUp || this.isCooking || this.choice) return;
     this.inPot.splice(index, 1);
     this.spots.splice(index, 1);
     this.pot?.setItems(this.inPot, this.spots);
@@ -760,8 +983,10 @@ export default class FoodTab {
   }
 
   private clearPot(): void {
-    if (this.isResultUp || this.isCooking || this.inPot.length === 0) return;
+    if (this.isResultUp || this.isCooking || this.choice) return;
+    if (this.inPot.length === 0) return;
     this.inPot.length = 0;
+    this.skip.length = 0;
     this.spots.length = 0;
     this.pot?.setItems([], []);
     this.render();
@@ -769,6 +994,19 @@ export default class FoodTab {
 
   private cook(): void {
     if (this.isResultUp || this.isCooking || this.inPot.length === 0) return;
+    if (this.choice) return;
+    const options = this.cooking.resolve(this.inPot)?.options ?? [];
+    this.skip.length = 0;
+    if (options.length > BUFFS.maxPerDish) {
+      if (this.viewed) this.view(null);
+      this.openChoice(options);
+      this.renderPot();
+      return;
+    }
+    this.startCook();
+  }
+
+  private startCook(): void {
     if (this.viewed) this.view(null);
     this.isCooking = true;
     this.events.emit('cookStarted');
@@ -780,7 +1018,8 @@ export default class FoodTab {
 
   private readonly finishCook = (): void => {
     const keys = [...this.inPot];
-    const dish = this.cooking.resolve(keys);
+    const dish = this.cooking.resolve(keys, this.skip);
+    this.skip.length = 0;
     if (!dish) {
       this.isCooking = false;
       return;

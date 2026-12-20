@@ -27,6 +27,7 @@ import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
 import type Boat from '../Game/Systems/Boat/Boat';
 import type Glider from '../Game/Systems/Glider/Glider';
+import type Inventory from '../Game/Systems/Inventory/Inventory';
 import type Lessons from '../Game/Systems/Lessons/Lessons';
 import type Loadout from '../Game/Systems/Loadout/Loadout';
 import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
@@ -84,4 +85,5 @@ export interface PlayerDebugTargets {
   showCard: (id: RewardId) => void; // previews a reward card without the chest
   playEnding: () => void; // plays the ending and credits
   travel: TravelTracker;
+  inventory: Inventory;
 }

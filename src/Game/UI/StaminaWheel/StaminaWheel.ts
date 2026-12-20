@@ -63,7 +63,9 @@ export default class StaminaWheel {
     feet: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
+    isSteady: boolean,
   ): void {
+    this.element.classList.toggle('steady', isSteady);
     if (this.wasLocked && !isLocked) this.flashRefilled();
     this.wasLocked = isLocked;
     this.setShown(fraction < StaminaWheel.FULL || isLocked);

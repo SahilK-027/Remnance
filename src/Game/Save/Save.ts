@@ -1,3 +1,4 @@
+import { BUFFS } from '../../Config/buffs';
 import { CHESTS } from '../../Config/chests';
 import { REGION_CARD } from '../../Config/hud';
 import { FOOD, RECIPES } from '../../Config/inventory';
@@ -8,6 +9,7 @@ import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import { SEASONS } from '../../Config/seasons';
 import { SHRINE_KEYS } from '../../Config/shrineKeys';
 import type { AchievementsSave } from '../../Types/achievements';
+import type { BuffId, FoodTrait } from '../../Types/buffs';
 import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
 import type { RegionCardSave } from '../../Types/hud';
@@ -245,21 +247,41 @@ export default class Save {
       ? inventory.known
       : [];
     const recipes = RECIPES.map((recipe) => recipe.id);
+    const traits: readonly unknown[] = Array.isArray(inventory?.traits)
+      ? inventory.traits
+      : [];
+    const buffIds: readonly string[] = Object.keys(BUFFS.list);
+    const traitIds: readonly string[] = [...buffIds, 'wind'];
     return {
       food,
-      dishes: dishes.filter(
-        (dish): dish is DishStack =>
-          typeof dish === 'object' &&
-          dish !== null &&
-          recipes.includes((dish as DishStack).id) &&
-          typeof (dish as DishStack).hearts === 'number' &&
-          Number.isInteger((dish as DishStack).count) &&
-          (dish as DishStack).count > 0 &&
-          Array.isArray((dish as DishStack).keys) &&
-          (dish as DishStack).keys.every((key) => ids.includes(key)),
-      ),
+      dishes: dishes
+        .filter(
+          (dish): dish is DishStack =>
+            typeof dish === 'object' &&
+            dish !== null &&
+            recipes.includes((dish as DishStack).id) &&
+            typeof (dish as DishStack).hearts === 'number' &&
+            Number.isInteger((dish as DishStack).count) &&
+            (dish as DishStack).count > 0 &&
+            Array.isArray((dish as DishStack).keys) &&
+            (dish as DishStack).keys.every((key) => ids.includes(key)),
+        )
+        .map((dish) => ({
+          ...dish,
+          buffs: (Array.isArray(dish.buffs)
+            ? (dish.buffs as readonly unknown[])
+            : []
+          ).filter(
+            (id): id is BuffId =>
+              typeof id === 'string' && buffIds.includes(id),
+          ),
+        })),
       known: known.filter(
         (id): id is string => typeof id === 'string' && recipes.includes(id),
+      ),
+      traits: traits.filter(
+        (id): id is FoodTrait =>
+          typeof id === 'string' && traitIds.includes(id),
       ),
     };
   }

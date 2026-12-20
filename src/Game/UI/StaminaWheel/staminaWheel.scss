@@ -41,6 +41,11 @@
     stroke: rgba(70, 72, 76, 0.8);
   }
 
+  &.steady {
+    --green: #6fe8d0;
+    filter: drop-shadow(0 0 unit(0.6) rgba(111, 232, 208, 0.8));
+  }
+
   &.refilled .stamina-wheel-left {
     animation: stamina-refilled 0.35s ease-out;
   }

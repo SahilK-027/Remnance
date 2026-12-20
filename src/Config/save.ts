@@ -36,7 +36,7 @@ export const SAVE_DEFAULTS = {
   objective: { pinnedKey: null },
   markers: { pins: [] },
   trail: { points: [] },
-  inventory: { food: {}, dishes: [], known: [] },
+  inventory: { food: {}, dishes: [], known: [], traits: [] },
 } as const satisfies SaveData;
 
 export const LEGACY_SAVE: LegacySaveConfig = {

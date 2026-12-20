@@ -17,6 +17,33 @@
   &.low .heart:first-of-type {
     animation: hearts-low 0.7s ease-in-out infinite;
   }
+
+  &.mending .heart.next {
+    animation: hearts-mending 1.2s ease-in-out infinite;
+  }
+
+  &.guarded {
+    animation: hearts-guarded 0.5s ease-out;
+  }
+}
+
+@keyframes hearts-mending {
+  50% {
+    filter: drop-shadow(0 0 unit(0.7) #ff7a8a) brightness(1.4);
+  }
+}
+
+@keyframes hearts-guarded {
+  0% {
+    filter: drop-shadow(0 0 unit(1.2) #f0964a) brightness(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hearts.mending .heart.next,
+  .hearts.guarded {
+    animation: none;
+  }
 }
 
 .hearts-defs {
