@@ -158,7 +158,14 @@ export default class CalendarPopup {
     this.list.replaceChildren(
       ...entries.map((each, index) => this.row(each, index, each === entry)),
     );
-    this.note.textContent = entry?.note ?? '';
+    this.note.replaceChildren(
+      ...entries.map((each) => {
+        const span = document.createElement('span');
+        span.textContent = each.note;
+        span.classList.toggle('on', each === entry);
+        return span;
+      }),
+    );
     this.drawWheel(season, day, entry);
     this.drawMoons(season, day);
   }

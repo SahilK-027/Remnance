@@ -272,6 +272,16 @@ $moon-dark: #2a2d38;
   font-size: px(14.5);
   line-height: 1.5;
   color: $muted;
+  display: grid;
+
+  > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+
+    &.on {
+      visibility: visible;
+    }
+  }
 }
 
 .calendar-popup-moons {

@@ -70,7 +70,7 @@ export const CALENDAR_POPUP = {
   bloodNote:
     'The sky turns red for one night. Stand outside under it to earn the Blood Moon outfit.',
   auroraNote:
-    'Green light ripples over the mountains. Watch it to earn the Aurora outfit.',
+    'Emerald light shimmers across the mountain peaks in the sky. Watch it to earn the Aurora outfit.',
   seasonNote:
     '{season} begins. The island changes colour and its creatures change their habits.',
 } as const satisfies CalendarPopupConfig;
