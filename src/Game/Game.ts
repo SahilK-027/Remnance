@@ -29,6 +29,7 @@ import { MAVI, MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
 import { QUALITY_OPTIONS } from '../Config/quality';
+import { QUICK_EAT } from '../Config/quickEat';
 import { REGION_NAG, REGIONS } from '../Config/regions';
 import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
 import { SHRINE_KEYS } from '../Config/shrineKeys';
@@ -48,15 +49,21 @@ import type { AnalyticsProps } from '../Types/analytics';
 import type { ArrowKind } from '../Types/archery';
 import type { AssetId } from '../Types/assets';
 import type { MusicStage } from '../Types/audio';
-import type { BuffFit, FoodTrait } from '../Types/buffs';
+import type { BuffFit, BuffId, FoodTrait } from '../Types/buffs';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
 import type { EndingStats } from '../Types/ending';
 import type { ObjectiveView } from '../Types/hud';
-import type { FoodEffect, GuideFlag, InventoryWorld } from '../Types/inventory';
+import type {
+  FoodEffect,
+  GuideFlag,
+  InventoryWorld,
+  QuickFood,
+} from '../Types/inventory';
 import type { OutfitAsset, OutfitId } from '../Types/loadout';
 import type { BirdFlightConfig } from '../Types/pets';
 import type { QualityTier } from '../Types/quality';
+import type { QuickFoodLook } from '../Types/quickEat';
 import type { Season } from '../Types/seasons';
 import type {
   ShrineArrow,
@@ -161,6 +168,7 @@ import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
 import PetCall from './UI/PetCall/PetCall';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
+import QuickEat from './UI/QuickEat/QuickEat';
 import RegionNag from './UI/RegionNag/RegionNag';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
@@ -170,7 +178,6 @@ import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TabTitle from './UI/TabTitle/TabTitle';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
-import { clock } from './Utils/clock';
 import { isDebugMode } from './Utils/debugMode';
 import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
 import { firstGeometry } from './Utils/gltf';
@@ -281,6 +288,10 @@ export default class Game {
   private readonly kiroRest: KiroRest;
   private readonly staminaWheel: StaminaWheel;
   private readonly kiroWheel: StaminaWheel; // fills over Kiro while he rests
+  private readonly quickEat: QuickEat;
+  private readonly cooking: Cooking;
+  private bite: { key: string; left: number; hearts: number } | null; // quick-eat bite under way, hearts when it began
+  private isQuickTipped: boolean; // quick-eat tip shown this session
   private readonly glideSlot: ToolSlot;
   private readonly torchSlot: ToolSlot;
   private readonly bowSlot: ToolSlot;
@@ -444,6 +455,21 @@ export default class Game {
     this.buffBar = new BuffBar(this.hud.stack('status'));
     this.objective = new Objective(this.hud.stack('status'));
     this.kiroRest = new KiroRest(this.hud.stack('status'));
+    this.cooking = new Cooking();
+    this.bite = null;
+    this.isQuickTipped = false;
+    this.quickEat = new QuickEat(this.hud.stack('tools'), (food) =>
+      this.lookOf(food),
+    );
+    this.quickEat.events.on('eat', (key) => {
+      this.startBite(key);
+    });
+    this.quickEat.events.on('picked', (key) => {
+      this.inventory.pin(key);
+    });
+    this.quickEat.events.on('opened', () => {
+      this.input.releaseHeld();
+    });
     this.glideSlot = new ToolSlot(
       this.hud.stack('tools'),
       'glide',
@@ -480,6 +506,9 @@ export default class Game {
       equipped: ARCHERY.defaultKind,
       unlocked: new Set(),
     });
+    this.arrowSwitch.events.on('opened', () => {
+      this.input.releaseHeld();
+    });
     this.arrowSwitch.events.on('picked', (kind) => {
       this.archery?.setKind(kind);
       this.lessons.signal('arrowSwitched');
@@ -505,18 +534,13 @@ export default class Game {
     this.foodModelsValue = null;
     this.inventoryMenu = new InventoryMenu(
       this.inventory,
-      new Cooking(),
+      this.cooking,
       {
         canEat: (food) => this.player?.canEat(food) ?? false,
         fitBuffs: (times) =>
           this.player?.buffs.fit(times) ?? { kept: [], dropped: [] },
         eat: (food) => {
-          const fit = this.player?.eat(food);
-          if (!fit) return;
-          this.toastBuffs(food, fit);
-          this.tipDiscoveries(food, fit);
-          this.soundEngine.play('eat');
-          this.soundEngine.play('ui_heal', { delay: 0.6 });
+          this.eatFood(food);
         },
       },
       () => this.inventoryWorld(),
@@ -653,6 +677,7 @@ export default class Game {
     this.kiroRest.destroy();
     this.staminaWheel.destroy();
     this.kiroWheel.destroy();
+    this.quickEat.destroy();
     this.torchSlot.destroy();
     this.glideSlot.destroy();
     this.bowSlot.destroy();
@@ -1240,6 +1265,7 @@ export default class Game {
       this.archery?.isActive ?? false,
     );
     this.updateArrowSwitch();
+    this.updateQuickEat(delta, isAway);
     this.controlHints.show(this.hintsView());
     const canTorch = !isAway && (this.torches?.canToggle ?? false);
     this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
@@ -1461,21 +1487,126 @@ export default class Game {
     });
   }
 
+  private eatFood(food: FoodEffect): void {
+    const fit = this.player?.eat(food);
+    if (!fit) return;
+    if (!this.tipDiscoveries(food, fit)) this.toastBuffs(food, fit);
+    this.soundEngine.play('eat');
+    this.soundEngine.play('ui_heal', { delay: 0.6 });
+  }
+
+  private quickEffect(food: QuickFood): FoodEffect {
+    return food.kind === 'raw'
+      ? this.cooking.rawEffect(food.id)
+      : this.cooking.dishEffect(food.stack);
+  }
+
+  private lookOf(food: QuickFood): QuickFoodLook {
+    const effect = this.quickEffect(food);
+    const parts: string[] = [];
+    if (effect.hearts > 0) parts.push(`Heals ${String(effect.hearts)}`);
+    const buffs = Object.keys(effect.buffs) as BuffId[];
+    if (buffs.length > 0)
+      parts.push(buffs.map((id) => BUFFS.list[id].name).join(', '));
+    if (effect.stamina > 0) parts.push(BUFFS.wind.name);
+    return {
+      name: effect.name,
+      icon:
+        food.kind === 'raw'
+          ? (FOOD.find((entry) => entry.id === food.id)?.icon ?? '')
+          : this.inventoryMenu.dishIcon(food.stack),
+      note: parts.join(' · '),
+    };
+  }
+
+  private startBite(key: string): void {
+    const { player } = this;
+    const food = this.inventory.quickFoods.find((entry) => entry.key === key);
+    if (!player || !food || this.bite) return;
+    if (!player.canEat(this.quickEffect(food))) {
+      this.notices.showToast({
+        text: QUICK_EAT.fullText,
+        kind: 'warn',
+        icon: 'info',
+        hold: QUICK_EAT.toastHold,
+      });
+      return;
+    }
+    this.bite = {
+      key: food.key,
+      left: QUICK_EAT.biteTime,
+      hearts: player.hearts,
+    };
+  }
+
+  private updateQuickEat(delta: number, isAway: boolean): void {
+    const { player, bite } = this;
+    this.quickEat.isAvailable =
+      player !== null &&
+      this.hasPlayBegun &&
+      !this.pause.isPaused &&
+      !this.inventoryMenu.isOpen;
+    if (bite && player) {
+      if (player.hearts < bite.hearts) {
+        this.bite = null;
+        this.notices.showToast({
+          text: QUICK_EAT.interruptedText,
+          kind: 'warn',
+          icon: 'info',
+          hold: QUICK_EAT.toastHold,
+        });
+      } else {
+        bite.left -= delta;
+        if (bite.left <= 0) this.finishBite(bite.key);
+      }
+    }
+    const foods = this.inventory.quickFoods;
+    const isShown =
+      player !== null &&
+      this.hasPlayBegun &&
+      !isAway &&
+      (foods.length > 0 || this.bite !== null);
+    if (isShown && !this.isQuickTipped && foods.length > 0) {
+      this.isQuickTipped = true;
+      this.notices.showToast({
+        text: QUICK_EAT.tipText,
+        icon: 'info',
+        hold: QUICK_EAT.tipHold,
+      });
+    }
+    const progress = this.bite ? 1 - this.bite.left / QUICK_EAT.biteTime : 0;
+    this.quickEat.update({
+      foods,
+      current: this.inventory.quickFood,
+      progress,
+      isLow:
+        player !== null &&
+        player.hearts <= PLAYER.health.max * QUICK_EAT.lowHearts,
+      isShown,
+    });
+  }
+
+  private finishBite(key: string): void {
+    this.bite = null;
+    const food = this.inventory.quickFoods.find((entry) => entry.key === key);
+    if (!food) return;
+    const effect = this.quickEffect(food);
+    if (!this.inventory.consume(food)) return;
+    this.eatFood(effect);
+  }
+
   private toastBuffs(food: FoodEffect, fit: BuffFit): void {
     const [first] = fit.kept;
     const skipped = fit.dropped.length > 0;
     if (!first && !skipped) return;
-    const parts = fit.kept.map(
-      (id) => `${BUFFS.list[id].name} ${clock(food.buffs[id] ?? 0)}`,
-    );
+    const names = (ids: readonly BuffId[]): string =>
+      ids.map((id) => BUFFS.list[id].name).join(', ');
     let text = first
-      ? `${food.name}: ${parts.join(' · ')}`
-      : `${food.name}: hearts only (${String(BUFFS.maxActive)} buffs already active)`;
-    if (first && skipped) {
-      const names = fit.dropped.map((id) => BUFFS.list[id].name).join(', ');
-      text += ` · slots full, skipped ${names}`;
-    } else if (first && fit.kept.length === 1)
-      text += ` · ${BUFFS.list[first].effect}`;
+      ? `${food.name}: ${names(fit.kept)}`
+      : `${food.name}: hearts only, ${String(BUFFS.maxActive)} boosts active`;
+    if (first && skipped) text += ` · no slot for ${names(fit.dropped)}`;
+    else if (first && fit.kept.length === 1)
+      text = `${BUFFS.list[first].name} · ${BUFFS.list[first].effect}`;
     this.notices.showToast({
       text,
       kind: first ? 'good' : 'warn',
@@ -1484,20 +1615,28 @@ export default class Game {
     });
   }
 
-  private tipDiscoveries(food: FoodEffect, fit: BuffFit): void {
+  private tipDiscoveries(food: FoodEffect, fit: BuffFit): boolean {
     const traits: FoodTrait[] = [...fit.kept];
     if (food.stamina > 0) traits.push('wind');
-    for (const trait of this.inventory.discover(traits)) {
-      const { name, effect } =
-        trait === 'wind' ? BUFFS.wind : BUFFS.list[trait];
-      this.notices.showToast({
-        text: BUFFS.discoverTip
-          .replace('{name}', name)
-          .replace('{effect}', effect),
-        icon: trait === 'wind' ? 'info' : BUFFS.list[trait].icon,
-        hold: BUFFS.tipHold,
-      });
-    }
+    const found = this.inventory.discover(traits);
+    const [first] = found;
+    if (!first) return false;
+    const info = (trait: FoodTrait) =>
+      trait === 'wind' ? BUFFS.wind : BUFFS.list[trait];
+    this.notices.showToast({
+      text:
+        found.length === 1
+          ? BUFFS.discoverTip
+              .replace('{name}', info(first).name)
+              .replace('{effect}', info(first).effect)
+          : BUFFS.discoverMany.replace(
+              '{names}',
+              found.map((trait) => info(trait).name).join(', '),
+            ),
+      icon: first === 'wind' ? 'info' : BUFFS.list[first].icon,
+      hold: BUFFS.tipHold,
+    });
+    return true;
   }
 
   private linkBuffs(player: Player): void {

@@ -158,7 +158,7 @@ export default class GuideTab {
       'wind',
     ];
     return {
-      id: 'Food effects',
+      id: 'Food boosts',
       icon: 'cook-pot',
       rules: traits.map((trait) => {
         const { name, effect } =
@@ -166,7 +166,7 @@ export default class GuideTab {
         const time =
           trait === 'wind'
             ? 'Each cooked one adds more, and it is spent before your own stamina.'
-            : `Lasts ${clock(BUFFS.cookedTime)} from a dish, ${clock(BUFFS.rawTime)} from a raw bite. Up to ${String(BUFFS.maxActive)} effects run at once, and a dish carries up to ${String(BUFFS.maxPerDish)}.`;
+            : `Lasts ${clock(BUFFS.cookedTime)} from a dish, ${clock(BUFFS.rawTime)} from a raw bite. Up to ${String(BUFFS.maxActive)} boosts run at once, and a dish carries up to ${String(BUFFS.maxPerDish)}.`;
         return {
           name,
           learn: { trait },

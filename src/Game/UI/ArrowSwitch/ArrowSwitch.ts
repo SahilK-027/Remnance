@@ -109,6 +109,7 @@ export default class ArrowSwitch {
       this.hasMoved = false;
       this.cursor = this.equippedIndex();
       this.open();
+      this.events.emit('opened');
       return;
     }
     const step = ArrowSwitch.STEP_KEYS[event.code];
@@ -123,10 +124,6 @@ export default class ArrowSwitch {
       event.preventDefault();
       event.stopImmediatePropagation();
       this.release(true);
-      return;
-    }
-    if (this.isHeld && ArrowSwitch.STEP_KEYS[event.code] !== undefined) {
-      event.stopImmediatePropagation();
     }
   };
 

@@ -22,7 +22,8 @@ export interface BuffsConfig {
   readonly warnTime: number; // s left when the HUD icon starts blinking
   readonly toastHold: number; // s
   readonly tipHold: number; // s the first-time tip stays
-  readonly discoverTip: string; // {name} and {effect} filled in
+  readonly discoverTip: string;
+  readonly discoverMany: string; // {name} and {effect} filled in
   readonly wind: { readonly name: string; readonly effect: string };
   readonly list: Readonly<Record<BuffId, Buff>>;
 }

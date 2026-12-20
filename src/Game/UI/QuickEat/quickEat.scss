@@ -1,0 +1,108 @@
+@use "../tokens" as *;
+
+.quick-eat {
+  .quick-eat-icon {
+    width: 74%;
+    height: 74%;
+    object-fit: contain;
+    filter: drop-shadow(0 unit(0.2) unit(0.3) rgba(0, 0, 0, 0.6));
+    pointer-events: none;
+  }
+
+  &.empty .quick-eat-icon {
+    visibility: hidden;
+  }
+
+  &.empty {
+    border-color: rgba(120, 112, 96, 0.6);
+  }
+
+  &.low {
+    animation: quick-eat-low 1.3s ease-in-out infinite;
+  }
+
+  &.eating {
+    border-color: $gold;
+
+    &::after {
+      $ring: unit(0.35);
+      content: "";
+      position: absolute;
+      inset: unit(0.15);
+      border-radius: 50%;
+      background: conic-gradient(
+        rgba(244, 220, 160, 0.95) calc(var(--progress, 0) * 360deg),
+        rgba(244, 220, 160, 0.12) 0
+      );
+      mask: radial-gradient(
+        farthest-side,
+        transparent calc(100% - #{$ring}),
+        #000 calc(100% - #{$ring} + 1px)
+      );
+      pointer-events: none;
+    }
+  }
+}
+
+.quick-eat-wrap {
+  position: relative;
+  pointer-events: auto;
+}
+
+.quick-eat-swap {
+  position: absolute;
+  top: unit(-0.9);
+  right: unit(-0.9);
+  display: grid;
+  place-items: center;
+  width: unit(2.4);
+  height: unit(2.4);
+  padding: 0;
+  border: unit(0.18) solid $brass-dim;
+  border-radius: 50%;
+  background: #1a1d26;
+  box-shadow: 0 unit(0.2) unit(0.5) rgba(0, 0, 0, 0.6);
+  color: $gold;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    transform 0.15s ease;
+
+  svg {
+    width: 62%;
+    height: 62%;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: $gold;
+    transform: scale(1.12);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.quick-eat-count {
+  position: absolute;
+  right: calc(100% + #{unit(4.2)});
+  top: 50%;
+  color: $cream;
+  font: 700 unit(1.4) / 1 $text;
+  text-shadow: $shadow;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.quick-eat-picker .arrow-switch-icon {
+  object-fit: contain;
+}
+
+@keyframes quick-eat-low {
+  50% {
+    border-color: #ff7a8a;
+    box-shadow: 0 0 unit(1.6) rgba(255, 122, 138, 0.6);
+  }
+}

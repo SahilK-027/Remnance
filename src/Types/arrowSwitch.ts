@@ -7,4 +7,5 @@ export interface ArrowSwitchState {
 
 export interface ArrowSwitchEvents {
   picked: ArrowKind;
+  opened: undefined;
 }

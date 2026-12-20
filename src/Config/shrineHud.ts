@@ -13,7 +13,7 @@ export const SHRINE_HUD = {
 export const SHRINE_COACH = {
   kicker: 'Shrine Trial',
   complete: 'Trial Complete',
-  claim: 'Take the reward, then touch the shrine stone to lift the wall',
+  claim: 'Take the reward, then touch the shrine stone',
   claimToast: 'Claim your reward on the platform.',
   revealed: 'region revealed on your map',
   path: {
@@ -26,8 +26,7 @@ export const SHRINE_COACH = {
     stay: 'Stay on the path. A wrong tile resets you',
     recallUnseen: 'Go to the memory terminal and recall the path',
     recallRetry: 'Recall the path at the memory terminal, then retry',
-    recallFlash:
-      'Your correct tiles flash once more. Recall the path at the terminal, then retry',
+    recallFlash: 'Correct tiles flash once more. Recall, then retry',
     recallNew: 'Recall the new path at the memory terminal',
     timer: {
       trail: 'The path reveals',
@@ -45,21 +44,19 @@ export const SHRINE_COACH = {
     },
     longer: 'The shrine grants you a longer look',
     changed: 'The path has changed. Watch it again.',
-    showsAgain:
-      'The path shows again. Your steps are forgotten, start over from the beam',
+    showsAgain: 'Path shows again. Start over from the beam',
     abandoned: 'Attempt abandoned. Step on the start tile to begin again',
     early: 'Memorise first, the trial begins once the path fades',
-    casual: 'This floor hides a trial. Recall the path at the memory terminal',
+    casual: 'A trial hides here. Recall the path at the terminal',
     nudge: 'Press E at the memory terminal to see the path',
     nudgeEvery: 60, // s without a recall between two nudges
   },
   maze: {
     title: 'The Old Labyrinth',
-    intro:
-      'Something glows at the heart of the labyrinth. Any opening can lead there.',
+    intro: 'Reach the glow at the labyrinth’s heart.',
     held: 'The maze is walked.',
-    find: 'Find the way to the heart of the maze and press the button',
-    sunk: 'The walls sink. Walk across to the platform and claim your reward.',
+    find: 'Reach the maze heart and press the button',
+    sunk: 'Walls sunk. Claim your reward on the platform.',
     preview: 10, // s the map stays open from the first step in
     peeks: 3,
     peekTime: 6, // s each later look lasts

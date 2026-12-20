@@ -283,6 +283,7 @@ export default class Save {
         (id): id is FoodTrait =>
           typeof id === 'string' && traitIds.includes(id),
       ),
+      pinned: typeof inventory?.pinned === 'string' ? inventory.pinned : null,
     };
   }
 

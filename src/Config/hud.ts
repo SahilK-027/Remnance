@@ -15,9 +15,8 @@ export const HUD_MOTION = {
 } as const satisfies HudMotionConfig;
 
 export const GOLD_HEART_TIP = {
-  full: 'Golden heart. Holds six hearts of damage and takes hits before your red hearts. It does not heal back.',
-  empty:
-    'Golden heart. Only a cooked Goldcap mushroom fills it. One grows in each land.',
+  full: 'Golden heart: soaks 6 hearts of hits first. Never regrows.',
+  empty: 'Golden heart: cook a Goldcap to fill it.',
 } as const;
 
 export const NOTICES = {
@@ -47,8 +46,7 @@ export const FIELD_NOTICES = {
   revealedTitle: 'The {region} woods remember.',
   finishKicker: 'Every veil lifted',
   finishSub: 'The island remembers',
-  wolfScent:
-    'A wolf has your scent. Ready your bow with {bow}, hold {aim} to aim',
+  wolfScent: 'Wolf near! {bow} for bow · hold {aim} to aim',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 

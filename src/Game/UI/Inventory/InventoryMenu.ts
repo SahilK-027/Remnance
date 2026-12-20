@@ -5,6 +5,7 @@ import {
 } from '../../../Config/inventoryMenu';
 import type { BuffFit, BuffTimes } from '../../../Types/buffs';
 import type {
+  DishStack,
   FoodEffect,
   InventoryCategory,
   InventoryMenuEvents,
@@ -128,6 +129,10 @@ export default class InventoryMenu {
 
   public outfitIcon(id: OutfitId): Promise<string> {
     return this.loadout.outfitIcon(id, this.world());
+  }
+
+  public dishIcon(stack: DishStack): string {
+    return this.food.dishIcon(stack);
   }
 
   public hide(): void {

@@ -1,9 +1,11 @@
 import { BUFFS } from '../../../Config/buffs';
-import { COOKING, INGREDIENTS, RECIPES } from '../../../Config/inventory';
+import { COOKING, FOOD, INGREDIENTS, RECIPES } from '../../../Config/inventory';
 import type { BuffId, BuffTimes } from '../../../Types/buffs';
 import type {
   Dish,
+  DishStack,
   FoodCategory,
+  FoodEffect,
   Ingredient,
   Recipe,
 } from '../../../Types/inventory';
@@ -55,6 +57,32 @@ export default class Cooking {
       gold: keys.includes(COOKING.goldId),
       refills: ingredients.some((each) => each.refills),
       ...Cooking.dishBuffs(ingredients, skip),
+    };
+  }
+
+  public rawEffect(id: string): FoodEffect {
+    const ingredient = this.ingredient(id);
+    return {
+      hearts: ingredient.heal,
+      stamina: ingredient.trait === 'wind' ? COOKING.rawWindRings : 0,
+      gold: id === COOKING.goldId,
+      refills: ingredient.refills,
+      buffs: this.rawBuffs(id),
+      name: FOOD.find((item) => item.id === id)?.name ?? id,
+    };
+  }
+
+  public dishEffect(stack: DishStack): FoodEffect {
+    const dish = this.resolve(stack.keys);
+    return {
+      hearts: stack.hearts,
+      stamina: dish?.stamina ?? 0,
+      gold: stack.keys.includes(COOKING.goldId),
+      refills: dish?.refills ?? false,
+      buffs: Object.fromEntries(
+        stack.buffs.map((buff) => [buff, BUFFS.cookedTime]),
+      ),
+      name: this.recipe(stack.id).name,
     };
   }
 

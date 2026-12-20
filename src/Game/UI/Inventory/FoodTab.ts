@@ -40,7 +40,7 @@ export default class FoodTab {
     '1.5': '1½',
   };
   private static readonly POT_HINT =
-    'Up to 3 effects per dish · mix foods → more hearts';
+    'Up to 3 boosts per dish · mix foods → more hearts';
 
   private readonly root: HTMLElement;
   private readonly bag: HTMLElement;
@@ -168,13 +168,6 @@ export default class FoodTab {
     this.pot?.stop();
   }
 
-  public destroy(): void {
-    this.preview.offBaked(this.onBaked);
-    this.pot?.destroy();
-    for (const model of this.dishModels.values()) FoodModels.disposeOwn(model);
-    this.dishModels.clear();
-  }
-
   public click(target: Element): boolean {
     const action = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (action === 'cook') this.cook();
@@ -249,6 +242,12 @@ export default class FoodTab {
     }
   }
 
+  public dishIcon(stack: DishStack): string {
+    const baked = this.preview.icon(FoodTab.dishKey(stack));
+    const firstKey = stack.keys[0];
+    return baked || (firstKey ? this.foodIcon(firstKey) : '');
+  }
+
   public close(): void {
     this.pause();
     this.isResultUp = false;
@@ -256,6 +255,13 @@ export default class FoodTab {
     this.viewed = null;
     window.clearTimeout(this.messageTimer);
     this.messageTimer = 0;
+  }
+
+  public destroy(): void {
+    this.preview.offBaked(this.onBaked);
+    this.pot?.destroy();
+    for (const model of this.dishModels.values()) FoodModels.disposeOwn(model);
+    this.dishModels.clear();
   }
 
   private readonly onBaked = (key: string): void => {
@@ -509,10 +515,7 @@ export default class FoodTab {
         actions.querySelector('[data-tile="eat"]')?.remove();
       }
     } else {
-      const baked = this.preview.icon(FoodTab.dishKey(entry.stack));
-      const firstKey = entry.stack.keys[0];
-      if (baked) image.src = baked;
-      else if (firstKey) image.src = this.foodIcon(firstKey);
+      image.src = this.dishIcon(entry.stack);
       count.textContent = `×${String(entry.stack.count)}`;
       tile.classList.toggle('viewed', entry.stack === this.viewed);
       actions.remove();
@@ -541,7 +544,7 @@ export default class FoodTab {
       this.name.textContent = recipe.name;
       this.meta.textContent = 'Dish';
       this.desc.textContent = recipe.text;
-      this.fillEffects(this.stat, this.dishEffect(entry.stack), '');
+      this.fillEffects(this.stat, this.cooking.dishEffect(entry.stack), '');
     } else {
       this.name.textContent = 'Cooking Pot';
       this.meta.textContent = 'Campfire';
@@ -569,7 +572,7 @@ export default class FoodTab {
         HTMLButtonElement,
         'InventoryMenu',
       );
-      eat.disabled = !this.canEat(this.dishEffect(this.viewed));
+      eat.disabled = !this.canEat(this.cooking.dishEffect(this.viewed));
       this.result.replaceChildren(card);
       this.result.classList.add('on', 'bare');
     } else if (!this.isResultUp && !this.choice) {
@@ -607,7 +610,7 @@ export default class FoodTab {
           ),
         },
         isOver
-          ? `${String(dish.options.length)} effects: you pick ${String(BUFFS.maxPerDish)} when you cook`
+          ? `${String(dish.options.length)} boosts: you pick ${String(BUFFS.maxPerDish)} when you cook`
           : FoodTab.POT_HINT,
         !isOver,
       );
@@ -643,7 +646,7 @@ export default class FoodTab {
       this.result.querySelector('.food-choice') !== null,
     );
     templatePart(card, 'h4', HTMLElement, 'InventoryMenu').textContent =
-      `Choose ${String(max)} effects`;
+      `Choose ${String(max)} boosts`;
     templatePart(card, 'p', HTMLElement, 'InventoryMenu').textContent =
       `This dish could give ${String(options.length)}. Tap + to add, − to remove. Each lasts ${clock(BUFFS.cookedTime)}.`;
     const list = templatePart(
@@ -840,32 +843,6 @@ export default class FoodTab {
       this.messageTimer = 0;
       this.renderHead();
     }, FoodTab.MESSAGE_TIME);
-  }
-
-  private rawEffect(id: string): FoodEffect {
-    const ingredient = this.cooking.ingredient(id);
-    return {
-      hearts: ingredient.heal,
-      stamina: ingredient.trait === 'wind' ? COOKING.rawWindRings : 0,
-      gold: id === COOKING.goldId,
-      refills: ingredient.refills,
-      buffs: this.cooking.rawBuffs(id),
-      name: FOOD.find((item) => item.id === id)?.name ?? id,
-    };
-  }
-
-  private dishEffect(stack: DishStack): FoodEffect {
-    const dish = this.cooking.resolve(stack.keys);
-    return {
-      hearts: stack.hearts,
-      stamina: dish?.stamina ?? 0,
-      gold: stack.keys.includes(COOKING.goldId),
-      refills: dish?.refills ?? false,
-      buffs: Object.fromEntries(
-        stack.buffs.map((id) => [id, BUFFS.cookedTime]),
-      ),
-      name: this.cooking.recipe(stack.id).name,
-    };
   }
 
   private static effectOf(dish: Dish): FoodEffect {
@@ -1070,7 +1047,7 @@ export default class FoodTab {
         this.warn('Cook it first: click it into the pot.');
         return;
       }
-      const effect = this.rawEffect(entry.id);
+      const effect = this.cooking.rawEffect(entry.id);
       if (!this.canEat(effect)) {
         this.warn(
           effect.refills
@@ -1082,7 +1059,7 @@ export default class FoodTab {
       this.eatFood(effect);
       this.inventory.remove(entry.id);
     } else {
-      const effect = this.dishEffect(entry.stack);
+      const effect = this.cooking.dishEffect(entry.stack);
       if (!this.canEat(effect)) {
         this.warn('Nothing to gain: hearts are full.');
         return;

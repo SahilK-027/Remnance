@@ -31,6 +31,10 @@ export default class Input {
     this.pressedActions.clear();
   }
 
+  public releaseHeld(): void {
+    this.heldKeys.clear();
+  }
+
   public destroy(): void {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);

@@ -19,4 +19,5 @@ export const KEY_BINDINGS = {
   inventory: ['KeyI'],
   switchArrow: ['KeyV'],
   mazeMap: ['KeyZ'],
+  quickEat: ['Digit1'],
 } as const satisfies KeyBindings;

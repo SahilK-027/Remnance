@@ -48,8 +48,7 @@ export const REGIONS: RegionsConfig = {
 };
 
 export const REGION_NAG = {
-  waiting:
-    'The {region} region is waiting. Use the terminal in your latest shrine to open it on the map.',
-  last: 'The last veil is waiting. Use the terminal in your latest shrine to lift it.',
+  waiting: '{region} awaits. Open it at your last shrine terminal.',
+  last: 'Last veil awaits. Lift it at your last shrine terminal.',
   hold: 6.5,
 } as const satisfies RegionNagConfig;

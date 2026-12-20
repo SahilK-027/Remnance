@@ -1,10 +1,11 @@
-import { COOKING, FOOD } from '../../../Config/inventory';
+import { COOKING, FOOD, INGREDIENTS } from '../../../Config/inventory';
 import type { BuffId, FoodTrait } from '../../../Types/buffs';
 import type {
   Dish,
   DishStack,
   InventoryEvents,
   InventorySave,
+  QuickFood,
 } from '../../../Types/inventory';
 import EventEmitter from '../../Core/EventEmitter';
 
@@ -12,6 +13,7 @@ export default class Inventory {
   private readonly counts: Map<string, number>; // food id → count, every food id present
   private readonly known: Set<string>; // recipe ids cooked at least once
   private readonly traits: Set<FoodTrait>; // food effects felt at least once
+  private pinned: string | null; // quick-eat food key
 
   public readonly dishes: DishStack[];
   public readonly events: EventEmitter<InventoryEvents>;
@@ -22,6 +24,7 @@ export default class Inventory {
     );
     this.known = new Set(save.known);
     this.traits = new Set(save.traits);
+    this.pinned = save.pinned;
     this.dishes = save.dishes.map((dish) => ({
       ...dish,
       keys: [...dish.keys],
@@ -40,7 +43,31 @@ export default class Inventory {
       })),
       known: [...this.known],
       traits: [...this.traits],
+      pinned: this.pinned,
     };
+  }
+
+  public get quickFoods(): QuickFood[] {
+    const foods: QuickFood[] = [];
+    for (const stack of this.dishes) {
+      if (stack.count <= 0) continue;
+      foods.push({
+        kind: 'dish',
+        key: Inventory.dishKey(stack),
+        stack,
+        count: stack.count,
+      });
+    }
+    for (const [id, count] of this.counts) {
+      if (count <= 0 || !INGREDIENTS[id]?.isRaw) continue;
+      foods.push({ kind: 'raw', key: id, id, count });
+    }
+    return foods;
+  }
+
+  public get quickFood(): QuickFood | null {
+    const foods = this.quickFoods;
+    return foods.find((food) => food.key === this.pinned) ?? foods[0] ?? null;
   }
 
   public get total(): number {
@@ -67,6 +94,18 @@ export default class Inventory {
     for (const trait of found) this.traits.add(trait);
     this.events.emit('change');
     return found;
+  }
+
+  public pin(key: string): void {
+    if (key === this.pinned) return;
+    this.pinned = key;
+    this.events.emit('change');
+  }
+
+  public consume(food: QuickFood): boolean {
+    return food.kind === 'raw'
+      ? this.remove(food.id)
+      : this.removeDish(food.stack);
   }
 
   public add(id: string): { count: number; isNew: boolean } {
@@ -131,6 +170,11 @@ export default class Inventory {
     this.dishes.length = 0;
     this.known.clear();
     this.traits.clear();
+    this.pinned = null;
     this.events.emit('change');
+  }
+
+  private static dishKey(stack: DishStack): string {
+    return `dish-${stack.id}-${String(stack.hearts)}-${[...stack.buffs].sort().join('.')}-${String(stack.keys.includes(COOKING.goldId))}`;
   }
 }

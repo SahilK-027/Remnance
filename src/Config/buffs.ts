@@ -8,8 +8,8 @@ export const BUFFS = {
   warnTime: 10,
   toastHold: 4.5,
   tipHold: 7,
-  discoverTip:
-    'New food effect: {name}. {effect}. Up to 3 effects run at once. See Guide → Food effects.',
+  discoverTip: 'New boost: {name}. {effect}',
+  discoverMany: 'New boosts: {names}. See Guide',
   wind: { name: 'Second wind', effect: 'Extra stamina, used before your own' },
   list: {
     swim: {

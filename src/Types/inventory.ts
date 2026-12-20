@@ -77,7 +77,22 @@ export interface InventorySave {
   readonly dishes: readonly DishStack[];
   readonly known: readonly string[]; // recipe ids cooked at least once
   readonly traits: readonly FoodTrait[]; // food effects felt at least once
+  readonly pinned: string | null; // quick-eat food key, null until the player picks one
 }
+
+export type QuickFood =
+  | {
+      readonly kind: 'raw';
+      readonly key: string;
+      readonly id: string;
+      readonly count: number;
+    }
+  | {
+      readonly kind: 'dish';
+      readonly key: string;
+      readonly stack: DishStack;
+      readonly count: number;
+    };
 
 export interface InventoryEvents {
   change: undefined;

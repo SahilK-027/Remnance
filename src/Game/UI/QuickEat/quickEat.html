@@ -1,0 +1,32 @@
+<div class="quick-eat-root">
+  <div class="quick-eat-wrap">
+    <button class="tool-slot quick-eat" type="button" aria-label="Quick eat">
+      <img class="quick-eat-icon" alt="" />
+      <span class="tool-slot-key"></span>
+      <span class="quick-eat-count"></span>
+    </button>
+    <button class="quick-eat-swap" type="button" aria-label="Switch food" title="Switch food">
+      <svg aria-hidden="true"><use /></svg>
+    </button>
+  </div>
+  <div class="arrow-switch quick-eat-picker" aria-hidden="true">
+    <div class="arrow-switch-name"></div>
+    <div class="arrow-switch-pips"></div>
+    <div class="arrow-switch-rail">
+      <div class="arrow-switch-track"></div>
+      <div class="arrow-switch-cursor"><b></b><b></b><b></b><b></b></div>
+    </div>
+    <div class="arrow-switch-sub"></div>
+    <div class="arrow-switch-hint">
+      <span class="arrow-switch-key">‹</span>scroll<span class="arrow-switch-key">›</span>
+      <span class="arrow-switch-gap"></span>release <span class="arrow-switch-key quick-eat-release"></span> to pick
+    </div>
+  </div>
+  <template data-part="slot">
+    <div class="arrow-switch-slot">
+      <img class="arrow-switch-icon" alt="" />
+      <span class="arrow-switch-tag"></span>
+    </div>
+  </template>
+  <template data-part="pip"><i></i></template>
+</div>
