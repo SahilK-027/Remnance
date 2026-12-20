@@ -71,21 +71,12 @@ export default class Beehives implements Huntable {
     Beehives.placeCentre(hive);
   }
 
+  public canPickUp(feet: THREE.Vector3): boolean {
+    return this.nearestLanded(feet) !== null;
+  }
+
   public tryPickUp(feet: THREE.Vector3): boolean {
-    const { pickupRadius, pickupHeight } = BEES.honey;
-    let nearest: Hive | null = null;
-    let nearestDistance = pickupRadius * pickupRadius;
-    for (const hive of this.hives) {
-      if (hive.clock.state !== HIVE_STATE.landed || hive === this.collecting)
-        continue;
-      if (Math.abs(hive.position.y - feet.y) > pickupHeight) continue;
-      const dx = hive.position.x - feet.x;
-      const dz = hive.position.z - feet.z;
-      const distance = dx * dx + dz * dz;
-      if (distance > nearestDistance) continue;
-      nearest = hive;
-      nearestDistance = distance;
-    }
+    const nearest = this.nearestLanded(feet);
     if (!nearest) return false;
     this.finishCollect();
     const { scale, bottom, top } = BEES.hive;
@@ -154,6 +145,24 @@ export default class Beehives implements Huntable {
       (mesh.material as THREE.Material).dispose();
       mesh.dispose();
     }
+  }
+
+  private nearestLanded(feet: THREE.Vector3): Hive | null {
+    const { pickupRadius, pickupHeight } = BEES.honey;
+    let nearest: Hive | null = null;
+    let nearestDistance = pickupRadius * pickupRadius;
+    for (const hive of this.hives) {
+      if (hive.clock.state !== HIVE_STATE.landed || hive === this.collecting)
+        continue;
+      if (Math.abs(hive.position.y - feet.y) > pickupHeight) continue;
+      const dx = hive.position.x - feet.x;
+      const dz = hive.position.z - feet.z;
+      const distance = dx * dx + dz * dz;
+      if (distance > nearestDistance) continue;
+      nearest = hive;
+      nearestDistance = distance;
+    }
+    return nearest;
   }
 
   private finishCollect(): void {

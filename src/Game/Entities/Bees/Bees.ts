@@ -63,6 +63,10 @@ export default class Bees {
       .length;
   }
 
+  public get canPickUp(): boolean {
+    return this.hives.canPickUp(this.player.position);
+  }
+
   public tryPickUp(): boolean {
     if (!this.hives.tryPickUp(this.player.position)) return false;
     this.events.emit(

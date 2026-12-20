@@ -995,6 +995,7 @@ export default class Game {
     if (this.boat?.isPlayerNear) return 'Paddle boat';
     if (this.springPads?.canUse) return 'Launch';
     if (player && this.forage?.canCollect(player.position)) return 'Pick up';
+    if (this.bees?.canPickUp) return 'Pick up';
     if (player && this.canCollectCatch(player.position)) return 'Collect';
     return this.shrineNearText;
   }
