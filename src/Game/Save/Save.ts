@@ -172,30 +172,54 @@ export default class Save {
   private static validShrineKeys(
     keys: ShrineKeysSave | undefined,
   ): ShrineKeysSave {
-    const total = SHRINE_KEYS.perRegion * REGIONS.names.length;
+    const isLegacy = keys?.layout !== SHRINE_KEYS.layout;
+    const total =
+      (isLegacy ? SHRINE_KEYS.legacyPerRegion : SHRINE_KEYS.perRegion) *
+      REGIONS.names.length;
     const found: readonly unknown[] = Array.isArray(keys?.found)
       ? keys.found
       : [];
     const routes: readonly unknown[] = Array.isArray(keys?.routesSeen)
       ? keys.routesSeen
       : [];
-    const known: readonly unknown[] = ['boat', 'glide', 'climb'];
-    return {
-      found: [
-        ...new Set(
-          found.filter(
-            (id): id is number =>
-              typeof id === 'number' &&
-              Number.isInteger(id) &&
-              id >= 0 &&
-              id < total,
-          ),
+    const known: readonly unknown[] = ['boat', 'glide', 'climb', 'sky'];
+    const ids = [
+      ...new Set(
+        found.filter(
+          (id): id is number =>
+            typeof id === 'number' &&
+            Number.isInteger(id) &&
+            id >= 0 &&
+            id < total,
         ),
-      ],
+      ),
+    ];
+    return {
+      found: isLegacy ? Save.remapLegacyKeys(ids) : ids,
       routesSeen: routes.filter((route): route is KeyRoute =>
         known.includes(route),
       ),
+      layout: SHRINE_KEYS.layout,
     };
+  }
+
+  private static remapLegacyKeys(legacy: readonly number[]): number[] {
+    const { perRegion, legacyPerRegion, legacyIds } = SHRINE_KEYS;
+    const found: number[] = [];
+    for (let region = 0; region < REGIONS.names.length; region++) {
+      const ids = [...Array(perRegion).keys()].map(
+        (n) => region * perRegion + n,
+      );
+      const kept = ids.filter((id) => legacy.includes(legacyIds[id] ?? -1));
+      const owed =
+        legacy.filter((id) => Math.floor(id / legacyPerRegion) === region)
+          .length - kept.length;
+      const filled = ids
+        .filter((id) => !kept.includes(id))
+        .slice(0, Math.max(0, owed));
+      found.push(...kept, ...filled);
+    }
+    return found;
   }
 
   private static validRegionCards(

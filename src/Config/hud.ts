@@ -15,7 +15,7 @@ export const HUD_MOTION = {
 } as const satisfies HudMotionConfig;
 
 export const GOLD_HEART_TIP = {
-  full: 'Golden heart: soaks 6 hearts of hits first. Never regrows.',
+  full: 'Golden heart: blocks 6 hearts of damage. It never regrows',
   empty: 'Golden heart: cook a Goldcap to fill it.',
 } as const;
 
@@ -46,7 +46,7 @@ export const FIELD_NOTICES = {
   revealedTitle: 'The {region} woods remember.',
   finishKicker: 'Every veil lifted',
   finishSub: 'The island remembers',
-  wolfScent: 'Wolf near! {bow} for bow · hold {aim} to aim',
+  wolfScent: 'Wolf nearby! Press {bow} for the bow, hold {aim} to aim',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 
@@ -77,7 +77,7 @@ export const OBJECTIVE = {
     'north-west',
   ],
   doneTitle: 'The island remembers',
-  doneReason: 'Go where you like. Memories wait in the Inventory',
+  doneReason: 'Explore freely. Your memories are in the Inventory',
   sealedText: 'This memory is still asleep.',
   keysTitle: "Find the shrine's remnants",
   keysReason: 'follow the needle',

@@ -8,6 +8,7 @@ import type { GearId } from '../../../../Types/loadout';
 import type Player from '../../../Entities/Player/Player';
 import type Lessons from '../../../Systems/Lessons/Lessons';
 import type Loadout from '../../../Systems/Loadout/Loadout';
+import type ShrineKeys from '../../../Systems/ShrineKeys/ShrineKeys';
 import type TravelTracker from '../../../Systems/Travel/TravelTracker';
 import type Chests from '../../../World/Chests/Chests';
 import { addMaterialBinding } from '../materialBinding';
@@ -19,9 +20,12 @@ interface DiscoveryTargets {
   readonly lessons: Lessons;
   readonly showCard: (id: RewardId) => void;
   readonly travel: TravelTracker;
+  readonly shrineKeys: ShrineKeys;
 }
 
 const GO_TO_OFFSET = 2.4; // m in front of the chest Inyo lands
+const KEY_OFFSET = 4; // m from a ground key Inyo lands
+const PAD_OFFSET = 3; // m behind a spring pad, on the side away from its sky key
 
 export function addDiscoveryPanel(
   parent: FolderApi,
@@ -30,6 +34,7 @@ export function addDiscoveryPanel(
   const folder = parent.addFolder({ title: 'Discovery', expanded: false });
   addLessonsFolder(folder, targets.lessons);
   addChestsFolder(folder, targets);
+  addKeysFolder(folder, targets);
   addGearFolder(folder, targets.loadout);
   addTravelFolder(folder, targets.travel);
 }
@@ -96,6 +101,32 @@ function addChestsFolder(
     readonly: true,
     label: 'reach m',
   });
+}
+
+function addKeysFolder(
+  parent: FolderApi,
+  { player, shrineKeys }: DiscoveryTargets,
+): void {
+  const folder = parent.addFolder({ title: 'Shrine keys', expanded: false });
+  const spot = new THREE.Vector3();
+  for (const key of shrineKeys.keys) {
+    const { pad } = key;
+    folder.addButton({ title: `Go to ${key.name}` }).on('click', () => {
+      if (pad) {
+        const [x, y, z] = pad;
+        const away = Math.atan2(x - key.x, z - key.z);
+        spot.set(
+          x + Math.sin(away) * PAD_OFFSET,
+          y + 1,
+          z + Math.cos(away) * PAD_OFFSET,
+        );
+        player.teleport(spot, away + Math.PI);
+        return;
+      }
+      spot.set(key.x + KEY_OFFSET, key.y + 1, key.z);
+      player.teleport(spot, -Math.PI / 2);
+    });
+  }
 }
 
 function addGearFolder(parent: FolderApi, loadout: Loadout): void {

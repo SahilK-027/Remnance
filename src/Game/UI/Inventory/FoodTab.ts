@@ -39,8 +39,7 @@ export default class FoodTab {
     '1.25': '1¼',
     '1.5': '1½',
   };
-  private static readonly POT_HINT =
-    'Up to 3 boosts per dish · mix foods → more hearts';
+  private static readonly POT_HINT = 'Mix foods for more hearts';
 
   private readonly root: HTMLElement;
   private readonly bag: HTMLElement;
@@ -445,7 +444,7 @@ export default class FoodTab {
         chips.append(chip);
       }
     } else if (count === 0) {
-      chips.textContent = 'Cook something and it lands here';
+      chips.textContent = 'Cooked dishes appear here';
       chips.classList.add('food-note');
     }
     return element;
@@ -573,13 +572,13 @@ export default class FoodTab {
       this.name.textContent = 'Cooking Pot';
       this.meta.textContent = 'Campfire';
       this.desc.textContent = this.inventory.total
-        ? 'Every food gives something different. Hover one to see what.'
+        ? 'Hover a food to see what it gives'
         : '';
       this.say(
         this.stat,
         this.inventory.total
-          ? 'Click food into the pot. F eats fruit, nuts and honey raw.'
-          : 'Your bag is empty. Bring back something to cook.',
+          ? 'Click food to add it to the pot. Press F to eat raw food.'
+          : 'Hunt and forage to find food',
         'dim',
       );
     }
@@ -634,7 +633,7 @@ export default class FoodTab {
           ),
         },
         isOver
-          ? `${String(dish.options.length)} boosts: you pick ${String(BUFFS.maxPerDish)} when you cook`
+          ? `You choose ${String(BUFFS.maxPerDish)} of ${String(dish.options.length)} boosts when cooking`
           : FoodTab.POT_HINT,
         !isOver,
       );
@@ -643,8 +642,8 @@ export default class FoodTab {
       this.say(
         this.why,
         this.inventory.total
-          ? `Add 1 to ${String(COOKING.potSize)} ingredients.`
-          : 'Nothing in the bag to cook.',
+          ? `Add up to ${String(COOKING.potSize)} ingredients`
+          : 'Hunt and forage to find food',
         'dim',
       );
     }
@@ -672,7 +671,7 @@ export default class FoodTab {
     templatePart(card, 'h4', HTMLElement, 'InventoryMenu').textContent =
       `Choose ${String(max)} boosts`;
     templatePart(card, 'p', HTMLElement, 'InventoryMenu').textContent =
-      `This dish could give ${String(options.length)}. Tap + to add, − to remove. Each lasts ${clock(BUFFS.cookedTime)}.`;
+      `Each boost lasts ${clock(BUFFS.cookedTime)}`;
     const list = templatePart(
       card,
       '.food-choice-list',
@@ -704,7 +703,7 @@ export default class FoodTab {
       '.food-choice-count',
       HTMLElement,
       'InventoryMenu',
-    ).textContent = `${String(choice.length)} / ${String(max)} chosen`;
+    ).textContent = `${String(choice.length)} of ${String(max)} chosen`;
     templatePart(
       card,
       '[data-act="choice-cook"]',
@@ -832,7 +831,7 @@ export default class FoodTab {
   private skippedChip(id: BuffId, reason: string): HTMLElement {
     const chip = this.buffChip(id, `${BUFFS.list[id].name} · ${reason}`);
     chip.classList.add('skipped');
-    chip.title = `${String(BUFFS.maxActive)} buffs are already running. This one would be skipped.`;
+    chip.title = `${String(BUFFS.maxActive)} boosts active: this one is skipped`;
     return chip;
   }
 
@@ -1075,19 +1074,19 @@ export default class FoodTab {
     if (this.isResultUp || this.isCooking) return;
     if (entry.kind === 'ingredient') {
       if (entry.left <= 0) {
-        this.warn('That one is in the pot.');
+        this.warn('This food is already in the pot');
         return;
       }
       if (!this.cooking.ingredient(entry.id).isRaw) {
-        this.warn('Cook it first: click it into the pot.');
+        this.warn('Cook this before eating it');
         return;
       }
       const effect = this.cooking.rawEffect(entry.id);
       if (!this.canEat(effect)) {
         this.warn(
           effect.refills
-            ? 'Hearts and stamina are already full.'
-            : 'Hearts are already full.',
+            ? 'Hearts and stamina are already full'
+            : 'Hearts are already full',
         );
         return;
       }
@@ -1096,7 +1095,7 @@ export default class FoodTab {
     } else {
       const effect = this.cooking.dishEffect(entry.stack);
       if (!this.canEat(effect)) {
-        this.warn('Nothing to gain: hearts are full.');
+        this.warn('Hearts are already full');
         return;
       }
       this.eatFood(effect);

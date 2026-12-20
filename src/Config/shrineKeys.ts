@@ -1,8 +1,12 @@
 import type { ShrineKeysConfig } from '../Types/shrineKeys';
 
 export const SHRINE_KEYS = {
-  perRegion: 5,
+  perRegion: 3,
+  layout: 2, // raise when key ids move, so older saves remap
+  legacyIds: [1, 3, -1, 6, 9, -1, 11, 12, -1], // old id by new id, -1 for a key that did not exist
+  legacyPerRegion: 5,
   pickupRadius: 1.4,
+  skyPickupRadius: 3,
   bodyHeight: 1.6,
   hoverHeight: 0.95,
   waterLift: 0.6,
@@ -15,13 +19,6 @@ export const SHRINE_KEYS = {
   seed: 6143,
   keys: [
     {
-      name: 'Lake Key',
-      hint: 'Out on the lake',
-      memory: 'Lanterns once drifted across this lake at dusk.',
-      route: 'boat',
-      routeWords: 'out on the lake',
-    },
-    {
       name: 'Mesa Key',
       hint: 'On the east mesa ledge',
       memory:
@@ -30,26 +27,18 @@ export const SHRINE_KEYS = {
       routeWords: 'on the east mesa ledge',
     },
     {
-      name: 'Summit Key',
-      hint: "Blue's highest peak",
-      memory: 'The keepers climbed here to watch the whole forest breathe.',
-      route: 'climb',
-      routeWords: 'up the highest peak',
-    },
-    {
       name: 'Beehive Key',
       hint: 'By a beehive on the northwest shore',
       memory: 'The old songs named this place. No one sings them now.',
     },
     {
-      name: 'Thicket Key',
-      hint: 'In the thickets on the northwest shore',
-      memory: 'Smoke from a hearth fire, and bread, and rain on a roof.',
-    },
-    {
-      name: 'Stone Shore Key',
-      hint: 'Among the rocks on the south shore',
-      memory: 'A path ran here once, worn smooth by many feet.',
+      name: 'Blue Sky Key',
+      hint: 'In the sky above the spring pad',
+      memory: 'Kites flew here once, tied to the shrine with silver thread.',
+      route: 'sky',
+      routeWords: 'in the sky above the spring pad',
+      pad: [-24, 6.9, 39], // spring pad that launches toward it
+      lift: 16, // m above the ground, 16 m over the pad that launches toward it
     },
     {
       name: 'Bloom Key',
@@ -57,24 +46,18 @@ export const SHRINE_KEYS = {
       memory: 'Laughter, somewhere under the pines, a long time ago.',
     },
     {
-      name: 'Bluff Key',
-      hint: 'Under the bluffs on the far east shore',
-      memory: 'A keeper rested here, and carved a mark to find the way back.',
-    },
-    {
-      name: 'Cove Key',
-      hint: 'Above a rocky cove in the southeast',
-      memory: 'The old songs named this place. No one sings them now.',
-    },
-    {
       name: 'Hollow Key',
       hint: "In a flowered hollow near the island's middle",
       memory: 'Smoke from a hearth fire, and bread, and rain on a roof.',
     },
     {
-      name: 'North Shore Key',
-      hint: 'On the northwest shore',
-      memory: 'A path ran here once, worn smooth by many feet.',
+      name: 'Red Sky Key',
+      hint: 'In the sky above the spring pad',
+      memory: 'The wind here carried every wish someone dared to say aloud.',
+      route: 'sky',
+      routeWords: 'in the sky above the spring pad',
+      pad: [-222, 5.5, -213], // spring pad that launches toward it
+      lift: 21.4, // m above the ground, 18 m over the pad that launches toward it
     },
     {
       name: 'Lily Pond Key',
@@ -87,20 +70,20 @@ export const SHRINE_KEYS = {
       memory: 'A keeper rested here, and carved a mark to find the way back.',
     },
     {
-      name: 'Lilywater Key',
-      hint: 'By the lily pond north of the Green shrine',
-      memory: 'The old songs named this place. No one sings them now.',
-    },
-    {
-      name: 'West Rocks Key',
-      hint: 'Among the rocks on the west shore',
-      memory: 'Smoke from a hearth fire, and bread, and rain on a roof.',
+      name: 'Green Sky Key',
+      hint: 'In the sky above the spring pad',
+      memory: 'Birds circled here at dawn, and someone counted every one.',
+      route: 'sky',
+      routeWords: 'in the sky above the spring pad',
+      pad: [399, 5, 120], // spring pad that launches toward it
+      lift: 22, // m above the ground, 20 m over the pad that launches toward it
     },
   ],
   routeToasts: {
     boat: 'This remnant is out on the water.',
     glide: 'This remnant sits on a high ledge.',
     climb: 'This remnant is up high.',
+    sky: 'This remnant floats in the sky. Launch from the spring pad and glide.',
   },
   ringArt: '/assets/icons/key_ring_{region}_{found}.svg',
 } as const satisfies ShrineKeysConfig;

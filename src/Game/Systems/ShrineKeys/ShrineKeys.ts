@@ -36,7 +36,11 @@ export default class ShrineKeys {
   }
 
   public get saveState(): ShrineKeysSave {
-    return { found: [...this.found], routesSeen: [...this.routesSeen] };
+    return {
+      found: [...this.found],
+      routesSeen: [...this.routesSeen],
+      layout: SHRINE_KEYS.layout,
+    };
   }
 
   public count(region: number): number {
@@ -73,7 +77,8 @@ export default class ShrineKeys {
 
   public update(delta: number, feet: THREE.Vector3): void {
     this.orbs.update(delta, feet);
-    const { pickupRadius, bodyHeight, hoverHeight } = SHRINE_KEYS;
+    const { pickupRadius, skyPickupRadius, bodyHeight, hoverHeight } =
+      SHRINE_KEYS;
     for (const [index, key] of this.keys.entries()) {
       if (this.found.has(key.id)) continue;
       const centre = key.y + hoverHeight;
@@ -87,7 +92,7 @@ export default class ShrineKeys {
         nearestBodyY - centre,
         feet.z - key.z,
       );
-      if (reach >= pickupRadius) continue;
+      if (reach >= (key.isSky ? skyPickupRadius : pickupRadius)) continue;
       this.found.add(key.id);
       this.orbs.take(index);
       this.events.emit('collected', { key, count: this.count(key.region) });
@@ -107,8 +112,9 @@ export default class ShrineKeys {
       const id = at / ShrineKeys.FIELDS;
       const region = rows[at + 3] ?? 0;
       const ground = rows[at + 1] ?? 0;
-      const overWater = ground <= WATER.level;
       const entry: KeyEntry | undefined = SHRINE_KEYS.keys[id];
+      const lift = entry?.lift ?? 0;
+      const overWater = lift === 0 && ground <= WATER.level;
       const regionName = REGIONS.names[region] ?? '';
       keys.push({
         id,
@@ -120,8 +126,10 @@ export default class ShrineKeys {
         route: entry?.route ?? null,
         routeWords: entry?.routeWords ?? null,
         x: rows[at] ?? 0,
-        y: overWater ? ground + SHRINE_KEYS.waterLift : ground,
+        y: overWater ? ground + SHRINE_KEYS.waterLift : ground + lift,
         z: rows[at + 2] ?? 0,
+        isSky: lift > 0,
+        pad: entry?.pad ?? null,
       });
     }
     return keys;

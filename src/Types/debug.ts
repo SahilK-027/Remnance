@@ -31,6 +31,7 @@ import type Inventory from '../Game/Systems/Inventory/Inventory';
 import type Lessons from '../Game/Systems/Lessons/Lessons';
 import type Loadout from '../Game/Systems/Loadout/Loadout';
 import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
+import type ShrineKeys from '../Game/Systems/ShrineKeys/ShrineKeys';
 import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
 import type TravelTracker from '../Game/Systems/Travel/TravelTracker';
 import type Chests from '../Game/World/Chests/Chests';
@@ -86,4 +87,5 @@ export interface PlayerDebugTargets {
   playEnding: () => void; // plays the ending and credits
   travel: TravelTracker;
   inventory: Inventory;
+  shrineKeys: ShrineKeys;
 }

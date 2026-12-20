@@ -9,7 +9,7 @@ export const BUFFS = {
   toastHold: 4.5,
   tipHold: 7,
   discoverTip: 'New boost: {name}. {effect}',
-  discoverMany: 'New boosts: {names}. See Guide',
+  discoverMany: 'New boosts: {names}. See the Guide',
   wind: { name: 'Second wind', effect: 'Extra stamina, used before your own' },
   list: {
     swim: {

@@ -1603,10 +1603,10 @@ export default class Game {
       ids.map((id) => BUFFS.list[id].name).join(', ');
     let text = first
       ? `${food.name}: ${names(fit.kept)}`
-      : `${food.name}: hearts only, ${String(BUFFS.maxActive)} boosts active`;
-    if (first && skipped) text += ` · no slot for ${names(fit.dropped)}`;
+      : `${food.name} healed you. ${String(BUFFS.maxActive)} boosts already active`;
+    if (first && skipped) text += `. No slot for ${names(fit.dropped)}`;
     else if (first && fit.kept.length === 1)
-      text = `${BUFFS.list[first].name} · ${BUFFS.list[first].effect}`;
+      text = `${BUFFS.list[first].name}: ${BUFFS.list[first].effect}`;
     this.notices.showToast({
       text,
       kind: first ? 'good' : 'warn',
@@ -2548,6 +2548,7 @@ export default class Game {
           playEnding: this.playEnding,
           travel: this.travel,
           inventory: this.inventory,
+          shrineKeys: this.shrineKeys,
         });
         this.openShrineFromUrl();
         if (this.mainLoader)
@@ -3729,7 +3730,7 @@ export default class Game {
     const { regionUnlock, shrineKeys } = this;
     if (regionUnlock?.isSealed(region)) {
       this.notices.showToast({
-        text: 'Sealed. This memory is still asleep.',
+        text: 'This memory is still sealed',
         kind: 'warn',
         icon: 'shrine',
         hold: 3.6,
@@ -3943,7 +3944,8 @@ export default class Game {
       this.regionUnlock &&
       this.world.borders &&
       this.blood &&
-      this.chests
+      this.chests &&
+      this.shrineKeys
     ) {
       this.debug.addPlayer({
         player: this.player,
@@ -3974,6 +3976,7 @@ export default class Game {
         playEnding: this.playEnding,
         travel: this.travel,
         inventory: this.inventory,
+        shrineKeys: this.shrineKeys,
       });
     }
   }

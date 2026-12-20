@@ -380,8 +380,8 @@ export default class LoadoutTabs {
       row,
       name: arrow.name,
       tags: ['Arrow', arrow.id === 'basic' ? 'Starting' : 'Energy'],
-      state: !row.isOwned ? 'Locked' : row.isActive ? 'Equipped' : '',
-      stateIcon: !row.isOwned ? 'lock' : row.isActive ? 'tick' : null,
+      state: row.isOwned ? '' : 'Locked',
+      stateIcon: row.isOwned ? null : 'lock',
       body: [this.paragraph(arrow.blurb, ...note)],
       earn: !row.isOwned
         ? this.earnLine('How to unlock', arrow.earn)
@@ -392,7 +392,7 @@ export default class LoadoutTabs {
         row.isOwned && world.loadout
           ? [
               this.parts.button(
-                row.isActive ? 'Equipped' : 'Equip',
+                row.isActive ? '✓ Equipped' : 'Equip',
                 'wear',
                 row.isActive ? null : 'Enter',
                 row.isActive,
@@ -428,13 +428,10 @@ export default class LoadoutTabs {
     if (!row.isOwned) {
       state = 'Locked';
       stateIcon = 'lock';
-    } else if (row.isActive) {
-      state = 'Equipped';
-      stateIcon = 'tick';
     } else if (isBlocked) {
       state = 'Choose tomorrow';
       stateIcon = 'lock';
-    } else if (!isLocked) {
+    } else if (!isLocked && !row.isActive) {
       state = 'Free to choose today';
       stateIcon = 'eye-open';
     }
@@ -457,7 +454,7 @@ export default class LoadoutTabs {
       }
       earn = this.earnLine('One companion per day', rule);
       const label = row.isActive
-        ? 'Equipped'
+        ? '✓ Equipped'
         : isBlocked
           ? 'Tomorrow'
           : 'Equip';
@@ -499,15 +496,12 @@ export default class LoadoutTabs {
       INVENTORY_OUTFITS.find((entry) => entry.id === id),
     );
     const isWearing = row.isActive;
-    const text =
-      row.isOwned && !isWearing
-        ? `${outfit.text} Equip it to wear it in the world.`
-        : outfit.text;
+    const text = outfit.text;
     let actions: HTMLElement[] = [];
     if (row.isOwned)
       actions = [
         this.parts.button(
-          isWearing ? 'Wearing' : 'Wear',
+          isWearing ? '✓ Wearing' : 'Wear',
           'wear',
           isWearing ? null : 'Enter',
           isWearing,
@@ -519,8 +513,8 @@ export default class LoadoutTabs {
       row,
       name: OUTFITS[id].name,
       tags: ['Outfit', outfit.tag],
-      state: !row.isOwned ? 'Locked' : isWearing ? 'Wearing' : '',
-      stateIcon: !row.isOwned ? 'lock' : isWearing ? 'tick' : null,
+      state: row.isOwned ? '' : 'Locked',
+      stateIcon: row.isOwned ? null : 'lock',
       body: [this.paragraph(text)],
       earn: row.isOwned
         ? []

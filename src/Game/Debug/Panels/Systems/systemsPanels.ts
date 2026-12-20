@@ -27,6 +27,7 @@ export function addSystemsPanels(
     showCard,
     travel,
     playEnding,
+    shrineKeys,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
@@ -46,5 +47,6 @@ export function addSystemsPanels(
     lessons,
     showCard,
     travel,
+    shrineKeys,
   });
 }
