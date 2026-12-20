@@ -2,7 +2,11 @@ import { PLAYER_SOUNDS } from '../../Config/audio';
 import { WATER } from '../../Config/water';
 import type { AchievementsEvents } from '../../Types/achievements';
 import type { ArcheryEvents } from '../../Types/archery';
-import type { SoundPlayer, SoundPosition } from '../../Types/audio';
+import type {
+  SoundHandle,
+  SoundPlayer,
+  SoundPosition,
+} from '../../Types/audio';
 import type { BatsEvents } from '../../Types/bats';
 import type { CritterEvents } from '../../Types/beachCritters';
 import type { BeesEvents } from '../../Types/bees';
@@ -38,6 +42,7 @@ export default class EventSounds {
 
   private readonly sound: SoundPlayer;
   private shots: number; // arrows loosed, paces the effort voice
+  private boil: SoundHandle | null; // pot bubbling while a dish cooks
   private readonly inyo: () => SoundPosition | undefined;
 
   public constructor(
@@ -47,6 +52,7 @@ export default class EventSounds {
     this.sound = sound;
     this.inyo = inyo;
     this.shots = 0;
+    this.boil = null;
   }
 
   public archery(events: EventEmitter<ArcheryEvents>): void {
@@ -294,9 +300,12 @@ export default class EventSounds {
       sound.play('fruit_drop', { volume: 0.6, pitch: 1.2 });
     });
     sources.inventory.on('cookStarted', () => {
-      sound.play('pot_boil', { fadeIn: 0.3 });
+      this.boil?.stop(0);
+      this.boil = sound.loop('pot_boil', { fadeIn: 0.3 });
     });
     sources.inventory.on('cooked', () => {
+      this.boil?.stop(0.25);
+      this.boil = null;
       sound.play('ui_item_get');
     });
     sources.inventory.on('denied', () => {

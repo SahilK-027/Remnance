@@ -132,6 +132,7 @@ export default class FoodTab {
 
   public render(): void {
     this.isActive = true;
+    this.prunePot();
     this.bag.className = 'inventory-list food-list';
     this.entries = this.listEntries();
     if (this.viewed && !this.inventory.dishes.includes(this.viewed)) {
@@ -161,8 +162,9 @@ export default class FoodTab {
       this.pot?.showDish(null);
       this.pot?.endCook();
     } else if (this.isCooking) {
-      this.isCooking = false;
       this.pot?.cancel();
+      this.completeCook();
+      this.isCooking = false;
     }
     this.hovered = null;
     this.pot?.stop();
@@ -267,6 +269,28 @@ export default class FoodTab {
   private readonly onBaked = (key: string): void => {
     if (this.isActive && key.startsWith('dish-')) this.renderBag();
   };
+
+  private prunePot(): void {
+    if (this.isCooking) return;
+    const used = new Map<string, number>();
+    for (let index = this.inPot.length - 1; index >= 0; index--) {
+      const id = this.inPot[index] ?? '';
+      const count = (used.get(id) ?? 0) + 1;
+      used.set(id, count);
+    }
+    let isChanged = false;
+    for (const [id, count] of used) {
+      let extra = count - this.inventory.count(id);
+      while (extra > 0) {
+        const index = this.inPot.lastIndexOf(id);
+        this.inPot.splice(index, 1);
+        this.spots.splice(index, 1);
+        extra--;
+        isChanged = true;
+      }
+    }
+    if (isChanged) this.pot?.setItems(this.inPot, this.spots);
+  }
 
   private cookPot(): CookPot | null {
     if (this.pot) return this.pot;
@@ -993,21 +1017,32 @@ export default class FoodTab {
     else this.finishCook();
   }
 
-  private readonly finishCook = (): void => {
+  private completeCook(): {
+    dish: Dish;
+    stack: DishStack;
+    isNew: boolean;
+  } | null {
     const keys = [...this.inPot];
     const dish = this.cooking.resolve(keys, this.skip);
     this.skip.length = 0;
-    if (!dish) {
-      this.isCooking = false;
-      return;
-    }
     this.inPot.length = 0;
     this.spots.length = 0;
     this.pot?.setItems([], []);
-    this.isResultUp = true;
+    if (!dish) return null;
     this.events.emit('cooked');
     for (const key of keys) this.inventory.remove(key);
-    const { stack, isNew } = this.inventory.addDish(dish, keys);
+    return { dish, ...this.inventory.addDish(dish, keys) };
+  }
+
+  private readonly finishCook = (): void => {
+    const done = this.completeCook();
+    if (!done) {
+      this.isCooking = false;
+      this.render();
+      return;
+    }
+    const { dish, stack, isNew } = done;
+    this.isResultUp = true;
     this.pot?.showDish(this.dishModel(stack), true);
     const card = this.clone('result');
     templatePart(card, '.food-new', HTMLElement, 'InventoryMenu').hidden =
