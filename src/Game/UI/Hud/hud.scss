@@ -2,6 +2,7 @@
 
 $side: unit(44);
 $minimap-left: unit(30.5); // left edge of the minimap and its calendar ring, bottom right
+$race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle run
 
 .hud {
   position: fixed;
@@ -61,6 +62,7 @@ $minimap-left: unit(30.5); // left edge of the minimap and its calendar ring, bo
   max-height: 46vh;
 }
 
+.hud-race,
 .hud-notice,
 .hud-actions {
   left: 50%;
@@ -68,6 +70,10 @@ $minimap-left: unit(30.5); // left edge of the minimap and its calendar ring, bo
   width: max-content;
   max-width: calc(100vw - 2 * (#{unit($edge)} + #{$side}));
   transform: translateX(-50%);
+}
+
+.hud-race {
+  top: unit(2.4); // clear of the notices, which start at 14vh
 }
 
 .hud-notice {
@@ -79,4 +85,45 @@ $minimap-left: unit(30.5); // left edge of the minimap and its calendar ring, bo
   bottom: unit(8);
   justify-content: flex-end;
   max-height: 34vh;
+}
+
+.hud-status,
+.hud-map,
+.hud-gear,
+.hud-tools,
+.hud .minimap {
+  transition:
+    opacity $race-fade ease-in-out,
+    visibility $race-fade;
+}
+
+.hud-notice {
+  transition: top $race-fade ease-in-out;
+}
+
+// The stack animates the opacity of its items, so these fade through a filter.
+.hud-actions > :not(.shrine-prompt) {
+  transition:
+    filter $race-fade ease-in-out,
+    visibility $race-fade;
+}
+
+.hud.racing {
+  .hud-status,
+  .hud-map,
+  .hud-gear,
+  .hud-tools,
+  .minimap {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .hud-actions > :not(.shrine-prompt) {
+    filter: opacity(0);
+    visibility: hidden;
+  }
+
+  .hud-notice {
+    top: 20vh; // under the timer and the hurdle count
+  }
 }

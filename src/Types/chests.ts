@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { ArrowKind } from './archery';
 import type { GearId, OutfitId } from './loadout';
 
 export type RewardId =
@@ -11,10 +12,12 @@ export type RewardId =
   | 'embercap'
   | 'frostcap'
   | 'trailrider'
-  | 'horo';
+  | 'horo'
+  | 'venom';
 
 export type Reward =
   | { readonly kind: 'gear'; readonly gear: GearId }
+  | { readonly kind: 'arrow'; readonly arrow: ArrowKind }
   | { readonly kind: 'outfit'; readonly outfit: OutfitId }
   | { readonly kind: 'food'; readonly food: string; readonly count: number } // inventory food id
   | {

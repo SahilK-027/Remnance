@@ -4,12 +4,16 @@ import type {
   MapIconLook,
   MapPoint,
   MapTerrainColors,
+  MapTrial,
   MapWaterName,
   MarkersConfig,
   MinimapRouteConfig,
   TrailConfig,
 } from '../Types/mainMap';
+import { FLOATING_ROCKS } from './floatingRocks';
 import { HORSE } from './horse';
+import { HURDLE_TRIAL } from './hurdleTrial';
+import { RING_TRIAL } from './ringTrial';
 
 export const MAIN_MAP = {
   mapSize: 200,
@@ -110,7 +114,20 @@ export const MAP_ICONS = {
   boat: { color: '#e8dcc0', label: 'Boat' },
   horse: { color: '#e8dcc0', label: HORSE.name },
   wolf: { color: '#f4dca0', label: 'Downed wolf' },
+  rocksTrial: { color: '#ffd35c', label: 'Floating rocks' },
+  ringTrial: { color: '#ffd35c', label: 'Ring trial' },
+  hurdleTrial: { color: '#ffd35c', label: 'Hurdle trial' },
 } as const satisfies Record<MapIconKind, MapIconLook>;
+
+export const MAP_TRIALS: readonly MapTrial[] = [
+  {
+    kind: 'rocksTrial',
+    x: FLOATING_ROCKS.sites[0].x,
+    z: FLOATING_ROCKS.sites[0].z,
+  },
+  { kind: 'ringTrial', x: RING_TRIAL.launch.x, z: RING_TRIAL.launch.z },
+  { kind: 'hurdleTrial', x: HURDLE_TRIAL.start.x, z: HURDLE_TRIAL.start.z },
+]; // where each one starts, shown as soon as its region opens
 
 export const MAP_NAMES = {
   regionTitles: ['Stillwater Vale', 'Ashfall Ridge', 'Deepwood Valley'],

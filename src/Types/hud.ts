@@ -1,8 +1,10 @@
+import type { HurdleFailure, HurdleGuide } from './hurdleTrial';
 import type { KeyRoute } from './shrineKeys';
 
 export type HudRegionName =
   | 'status'
   | 'map'
+  | 'race'
   | 'notice'
   | 'actions'
   | 'gear'
@@ -18,6 +20,7 @@ export interface HudMotionConfig {
 export type HudIcon =
   | 'info'
   | 'trial-ring'
+  | 'trial-hurdle'
   | 'feather'
   | 'paw'
   | 'meat'
@@ -70,6 +73,17 @@ export interface FieldNoticesConfig {
   readonly ringsDone: string;
   readonly ringsMissed: string;
   readonly ringsShort: string; // landed on the spire without every ring
+  readonly hurdlesTitle: string;
+  readonly hurdlesGuide: Readonly<Record<HurdleGuide, string>>; // {limit}: s, {sprint} and {jump}: key labels
+  readonly hurdlesCall: string;
+  readonly hurdlesStart: string;
+  readonly hurdlesGo: string;
+  readonly hurdlesRestart: string;
+  readonly hurdlesDone: string;
+  readonly hurdlesDoneAgain: string;
+  readonly hurdlesRecord: string;
+  readonly hurdlesBest: string; // {time}: s
+  readonly hurdlesFailed: Readonly<Record<HurdleFailure, string>>;
   readonly revealedKicker: string;
   readonly revealedTitle: string; // {region}: the shrine just woken
   readonly finishKicker: string;
@@ -147,4 +161,31 @@ export interface StaminaWheelConfig {
 export interface PetCallView {
   readonly text: string; // who sensed what
   readonly icon: string; // symbol id in the HUD icon sheet
+}
+
+export type TrialResultSlot = 'primary' | 'secondary';
+
+export interface TrialResultTexts {
+  readonly title: string;
+  readonly primary: string;
+  readonly secondary: string;
+}
+
+export interface TrialResultConfig {
+  readonly failed: TrialResultTexts; // primary rides again
+  readonly won: TrialResultTexts; // primary leaves
+}
+
+export interface TrialResultView {
+  readonly isWon: boolean;
+  readonly kicker: string;
+  readonly reason: string;
+  readonly taken: number;
+  readonly total: number;
+  readonly time: number; // s
+  readonly best: number | null; // s, null before the first win
+}
+
+export interface TrialResultEvents {
+  chosen: 'retry' | 'leave';
 }

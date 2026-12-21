@@ -2,11 +2,8 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { RING_TRIAL } from '../../../Config/ringTrial';
 import type { DayPreset } from '../../../Types/dayNight';
-import type {
-  RingTrialCount,
-  RingTrialEvents,
-  RingTrialSetup,
-} from '../../../Types/ringTrial';
+import type { RingTrialEvents, RingTrialSetup } from '../../../Types/ringTrial';
+import type { TrialTally } from '../../../Types/trialTally';
 import EventEmitter from '../../Core/EventEmitter';
 import type Player from '../../Entities/Player/Player';
 import type HeightField from '../../World/Terrain/HeightField';
@@ -69,7 +66,7 @@ export default class RingTrial {
     this.setGroup(scene);
   }
 
-  public get count(): RingTrialCount {
+  public get count(): TrialTally {
     return { taken: this.taken, total: this.rings.length };
   }
 

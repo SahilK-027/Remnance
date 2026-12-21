@@ -2,6 +2,7 @@ import type { AchievementsSave } from './achievements';
 import type { ChestsSave } from './chests';
 import type { ForageSave } from './forage';
 import type { ObjectiveSave, RegionCardSave } from './hud';
+import type { HurdlesSave } from './hurdleTrial';
 import type { InventorySave } from './inventory';
 import type { KiroSave } from './kiro';
 import type { LessonsSave } from './lessons';
@@ -92,6 +93,7 @@ export interface SaveData {
   readonly regions: RegionsSave | null; // null until the first write
   readonly player: PlayerSave | null; // null until the first write
   readonly chests: ChestsSave;
+  readonly hurdles: HurdlesSave;
   readonly lessons: LessonsSave;
   readonly travel: TravelSave;
   readonly regionCards: RegionCardSave;

@@ -24,7 +24,7 @@
 - Inyo's trail as one solid line in `trailColor`, when shown.
 - A dashed route from Inyo to each pin in the pin's colour.
 
-`MapIcons` places DOM icons: shrines (halo, the frontier reticle, the name once woken), springs, deep woods, the boat, Horo while Inyo is off him, and a downed wolf. Region titles, water names and place names (`MAP_NAMES`) show once their region wakes. Names are placed by rank (region, water, place) against boxes already taken by icons, Inyo and earlier names, trying the spot and then above and below it (region titles also left and right). Stream names tilt with their channel, capped at `maxTilt`. Small names hide past `smallNameZoom`.
+`MapIcons` places DOM icons: shrines (halo, the frontier reticle, the name once woken), springs, deep woods, the boat, Horo while Inyo is off him, and a downed wolf. The starts of the three trials (`MAP_TRIALS`: floating rocks, rings, hurdles) show as soon as their region opens, before its shrine wakes. Region titles, water names and place names (`MAP_NAMES`) show once their region wakes. Names are placed by rank (region, water, place) against boxes already taken by icons, Inyo and earlier names, trying the spot and then above and below it (region titles also left and right). Stream names tilt with their channel, capped at `maxTilt`. Small names hide past `smallNameZoom`.
 
 `MapSlate` is the bottom bar: one pip per region, the open count and share, the clock and season, Inyo's coordinates and the region name.
 

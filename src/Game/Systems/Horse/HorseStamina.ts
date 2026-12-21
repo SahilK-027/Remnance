@@ -16,6 +16,11 @@ export default class HorseStamina {
     return this.value / HORSE.stamina.max;
   }
 
+  public refill(): void {
+    this.value = HORSE.stamina.max;
+    this.isExhausted = false;
+  }
+
   public update(delta: number, isGalloping: boolean): void {
     const { max, gallopDrain, regenDelay, regenRate, exhaustedRegenScale } =
       HORSE.stamina;

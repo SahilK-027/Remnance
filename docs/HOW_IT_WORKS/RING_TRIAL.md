@@ -21,7 +21,7 @@ Heights come from a steady 12:1 glide estimate over the baked terrain and tree p
 
 ## 2. Run
 
-Reaching the hilltop shows the rules once per visit. Taking a ring glows, spins and shrinks it away, plays the next note of a pentatonic scale and shows the count at the top right (`UI/RingCount`). Taken rings stay gone for the rest of the flight.
+Reaching the hilltop shows the rules once per visit. Taking a ring glows, spins and shrinks it away, plays the next note of a pentatonic scale and shows the count at the top right (`UI/TrialCount`). Taken rings stay gone for the rest of the flight.
 
 The flight is judged when she first touches ground or water. With every ring taken and that touch on the spire's crown (within `goal.radius` of its highest point and no more than `goal.below` under it) the trial is done: `isDone` is set, `completed` is sent and the rings stay gone. Anything else, a ring missed, a landing short of the spire or being downed, brings every ring back, clears the count and shows how many she had; it costs nothing else. The spire can only be reached by glider, and only with the rings' updrafts, so the rings must come back after a miss.
 

@@ -1,15 +1,16 @@
 # HUD
 
-`UI/Hud/Hud.ts` owns six screen regions. Every HUD element lives in one of them and never sets its own screen position.
+`UI/Hud/Hud.ts` owns seven screen regions. Every HUD element lives in one of them and never sets its own screen position.
 
-| Region    | Place         | Holds                                                                   |
-| --------- | ------------- | ----------------------------------------------------------------------- |
-| `status`  | top left      | hearts, objective, companion state, trial timer, row ladder, wind score |
-| `map`     | top right     | wind gauge, maze map, path map, region reminder badge                   |
-| `notice`  | top centre    | item-get card, banners, region card                                     |
-| `actions` | bottom centre | prompts, lessons, dialogue, maze map chip                               |
-| `gear`    | bottom left   | gear menu, wind trial key hint                                          |
-| `tools`   | bottom right  | tool and arrow slots, left of the minimap                               |
+| Region    | Place                         | Holds                                                                   |
+| --------- | ----------------------------- | ----------------------------------------------------------------------- |
+| `status`  | top left                      | hearts, objective, companion state, trial timer, row ladder, wind score |
+| `map`     | top right                     | wind gauge, maze map, path map, region reminder badge                   |
+| `race`    | Top centre, above the notices | Hurdle trial timer and count                                            |
+| `notice`  | top centre                    | item-get card, banners, region card                                     |
+| `actions` | bottom centre                 | prompts, lessons, dialogue, maze map chip                               |
+| `gear`    | bottom left                   | gear menu, wind trial key hint                                          |
+| `tools`   | bottom right                  | tool and arrow slots, left of the minimap                               |
 
 Side regions are capped at `unit(44)` wide and the centre regions fill only the space between them, so regions never touch at any window size. Bottom regions grow upward.
 
@@ -96,7 +97,7 @@ Every trial reports a `title`, an `objective` line, a `progress` from 0 to 1 and
 
 `unit(n)` in `tokens.scss` is 1% of a 16:9 height, clamped between the 720p and 4K sizes. HUD sizes use it.
 
-The whole HUD hides with `hud.hidden = true` and while the title screen is open.
+During a hurdle run `hud.isRacing` leaves only the race, notice and prompt pieces (HURDLE_TRIAL.md). The whole HUD hides with `hud.hidden = true` and while the title screen is open.
 
 ## Tab title
 

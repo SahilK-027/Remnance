@@ -42,13 +42,13 @@ Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`,
 
 ## Chests
 
-Eight chests in `CHESTS.spots`: three Blue, three Red, two Green. Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. `LOADOUT.testingUnlocked` works only with `?mode=debug`: it gives every companion but Kiro and every arrow kind, and shrines asleep keep their arrow. It gives no gear; use the debug Gear toggles. Without `?mode=debug` everything is earned in play.
+Nine chests in `CHESTS.spots`: three Blue, three Red, three Green. Two are sealed until their trial is won: Horo on the ring spire (RING_TRIAL.md) and the Venom Arrow by the hurdle trial's flag (HURDLE_TRIAL.md). Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. `LOADOUT.testingUnlocked` works only with `?mode=debug`: it gives every companion but Kiro and every arrow kind, and shrines asleep keep their arrow. It gives no gear; use the debug Gear toggles. Without `?mode=debug` everything is earned in play.
 
 Pressing interact within `reach` m of a closed chest (outside shrine halls) opens it:
 
 1. Lid clip `Open` plays once and clamps. Inyo is control-locked for `lockTime` s, only if nothing else had locked her.
 2. Glow shafts rise between `glow.rise.start` and `glow.rise.end` s.
-3. At `cardDelay` s the `opened` event applies the reward (gear and outfit into the loadout; food is recorded in the opened list only, until the inventory exists) and the reward card shows.
+3. At `cardDelay` s the `opened` event applies the reward (gear, outfit and arrow into the loadout; food is recorded in the opened list only, until the inventory exists) and the reward card shows.
 4. The card holds 3.6 s, or closes on interact after 0.8 s. Closing it fades the glow over `glow.fade` s and offers the matching lesson.
 
 Opened chest ids save in `chests.opened`; opened chests load with the lid open and no glow. The glow mesh is one merged geometry, hidden when its intensity is 0, so shader warm-up compiles it at load.

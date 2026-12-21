@@ -23,7 +23,7 @@ uint32  count[typeCount]    instances per type
 float32 rows                x, groundY, z, yaw, scale, type after type
 ```
 
-1,301 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, and the rock stands at `ground + halfHeight × scale`.
+1,268 rocks are 26 KB. `groundY` is the ground under the rock. The rock's own half height comes from its model at load, and the rock stands at `ground + halfHeight × scale`.
 
 Trees use the same format with two more fields. They can't be rolled in node: placement reads the grass mask the GPU bakes and the size of each tree model, so they are baked in a browser. Two bakes give the same bytes.
 
@@ -35,11 +35,11 @@ x, groundY, z, yaw, scale, cluster, leafVariant
 
 `cluster` indexes `trees_clusters.bin` (one type, rows `centerX, centerZ`). Trees stream by cluster, not one by one. `leafVariant` picks the leaf colours of birch, apple and cherry.
 
-2,363 trees in 782 clusters are 66 KB.
+2,286 trees in 782 clusters are 64 KB. The hurdle trial's field was cleared from these files after the bake (HURDLE_TRIAL.md).
 
 ## 2. Streaming
 
-Drawing all 1,301 rocks every frame wastes vertex work on rocks far behind the fog. Each type is one `InstancedMesh` holding only the rocks within 80 m of Inyo.
+Drawing all 1,268 rocks every frame wastes vertex work on rocks far behind the fog. Each type is one `InstancedMesh` holding only the rocks within 80 m of Inyo.
 
 Each instance's matrix is built once at load. Loading a rock copies its 16 numbers into the next free slot. Unloading moves the last live slot into the hole, so live rocks always fill slots `0..count-1` and only that range is uploaded.
 
@@ -54,7 +54,7 @@ The pass runs only after Inyo moves 0.5 m.
 
 ## 3. Grid
 
-Checking every rock for loading would be 1,301 distance tests per pass. The island is cut into 40 m cells (half the radius), and only the 7 × 7 cells around Inyo are checked.
+Checking every rock for loading would be 1,268 distance tests per pass. The island is cut into 40 m cells (half the radius), and only the 7 × 7 cells around Inyo are checked.
 
 The cells are packed into two flat arrays: `cellStart[cell]` says where the cell's entries begin, and the point indices for each cell sit next to each other. No `Map`, no per-cell arrays, one lookup per cell.
 

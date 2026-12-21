@@ -20,7 +20,7 @@
 | Type    | Rows | Fields                                                                              |
 | ------- | ---- | ----------------------------------------------------------------------------------- |
 | Ground  | 365  | kind (mushroom, pine cone, berries), species or berry, layout variant, x, y, z, yaw |
-| Apples  | 481  | x, hanging y, z, ground y, size, yaw                                                |
+| Apples  | 466  | x, hanging y, z, ground y, size, yaw                                                |
 | Goldcap | 51   | land, x, y, z, yaw, in growth order                                                 |
 | Coconut | 263  | 0 hanging: x, hanging y, z, land x, y, z, yaw; 1 on the sand: x, y, z, yaw          |
 

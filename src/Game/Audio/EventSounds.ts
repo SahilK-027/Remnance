@@ -15,6 +15,7 @@ import type { BonesEvents } from '../../Types/bones';
 import type { CelestialEvents } from '../../Types/celestial';
 import type { ChestsEvents } from '../../Types/chests';
 import type { ForageEvents } from '../../Types/forage';
+import type { HurdleTrialEvents } from '../../Types/hurdleTrial';
 import type { InventoryMenuEvents } from '../../Types/inventory';
 import type { KiroEvents } from '../../Types/kiro';
 import type { KoiEvents } from '../../Types/koi';
@@ -41,6 +42,7 @@ export default class EventSounds {
   private static readonly CLOSE_THUNDER = 70; // m, nearer strikes crack instead of rumble
   private static readonly RING_SCALE = [0, 2, 4, 7, 9]; // semitones, pentatonic, so the rings climb a tune
   private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
+  private static readonly FAIL_NOTE = -17; // semitones, a low note when the hurdle run fails
   private static readonly THUNDER_DELAY_MAX = 6; // s, sound travel delay cap
 
   private readonly sound: SoundPlayer;
@@ -230,10 +232,27 @@ export default class EventSounds {
     events.on('taken', ({ taken }) => {
       const step = EventSounds.RING_SCALE[(taken - 1) % 5] ?? 0;
       const octave = Math.floor((taken - 1) / 5) * 12;
-      this.sound.play('tile_chime', {
-        position: this.inyo(),
-        pitch: 2 ** ((step + octave - EventSounds.RING_BASE) / 12),
-      });
+      this.chime(step + octave - EventSounds.RING_BASE);
+    });
+    events.on('completed', () => {
+      this.sound.play('sting_solved');
+    });
+  }
+
+  public hurdleTrial(events: EventEmitter<HurdleTrialEvents>): void {
+    events.on('counted', () => {
+      this.chime(-EventSounds.RING_BASE);
+    });
+    events.on('started', () => {
+      this.chime(0);
+    });
+    events.on('cleared', ({ taken }) => {
+      const step = EventSounds.RING_SCALE[(taken - 1) % 5] ?? 0;
+      const octave = Math.floor((taken - 1) / 5) * 12;
+      this.chime(step + octave - EventSounds.RING_BASE);
+    });
+    events.on('failed', () => {
+      this.chime(EventSounds.FAIL_NOTE);
     });
     events.on('completed', () => {
       this.sound.play('sting_solved');
@@ -330,6 +349,13 @@ export default class EventSounds {
     });
     sources.reward.on('opened', () => {
       sound.play('ui_item_get');
+    });
+  }
+
+  private chime(semitones: number): void {
+    this.sound.play('tile_chime', {
+      position: this.inyo(),
+      pitch: 2 ** (semitones / 12),
     });
   }
 }

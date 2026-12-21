@@ -16,7 +16,7 @@
 > - **Even-stride crown thinning by detail level**
 > - **Baked forest-cover map**
 
-`World/Trees/Trees.ts` draws the island's 2,363 trees (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
+`World/Trees/Trees.ts` draws the island's 2,286 trees (PLACEMENT.md). `TreeModel.ts` turns each species' GLB into one geometry, `TreeClusters.ts` holds the groves.
 
 ## 1. One geometry per species
 
@@ -129,7 +129,7 @@ All of it is fixed by the tree placement, so it is baked with it. Two bakes give
 
 | File                     | Row                                    | Rows    |
 | ------------------------ | -------------------------------------- | ------- |
-| `trees_crowns.bin`       | x, y, z, scale, type, palette, cluster | 22,066  |
+| `trees_crowns.bin`       | x, y, z, scale, type, palette, cluster | 21,072  |
 | `trees_crown_leaves.bin` | point x, y, z, normal x, y, z, size    | 264,792 |
 
 Crowns are written cluster after cluster, each tree's crowns together. Every crown has 12 leaves, so crown `n`'s leaves start at `12n`. Leaves are packed like bush leaves ([BUSHES.md](BUSHES.md) section 1).

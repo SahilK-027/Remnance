@@ -5,6 +5,7 @@ import { addBoatPanel } from './boatPanel';
 import { addDiscoveryPanel } from './discoveryPanel';
 import { addGliderPanel } from './gliderPanel';
 import { addHorsePanel } from './horsePanel';
+import { addHurdleTrialPanel } from './hurdleTrialPanel';
 import { addLoadoutPanel } from './loadoutPanel';
 import { addRegionBordersPanel } from './regionBordersPanel';
 import { addRegionUnlockPanel } from './regionUnlockPanel';
@@ -22,6 +23,7 @@ export function addSystemsPanels(
     glider,
     springPads,
     ringTrial,
+    hurdleTrial,
     loadout,
     regionUnlock,
     borders,
@@ -42,6 +44,7 @@ export function addSystemsPanels(
   addGliderPanel(folder, glider);
   addSpringPadsPanel(folder, springPads);
   addRingTrialPanel(folder, ringTrial);
+  addHurdleTrialPanel(folder, hurdleTrial);
   addLoadoutPanel(folder, loadout);
   addRegionUnlockPanel(folder, regionUnlock, playEnding);
   addRegionBordersPanel(folder, borders);

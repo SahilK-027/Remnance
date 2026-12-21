@@ -1,0 +1,58 @@
+@use "../tokens" as *;
+
+.trial-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 81; // over the HUD
+  display: grid;
+  place-items: center;
+  padding-bottom: 24vh;
+  color: $gold;
+  font-family: $display;
+  font-size: unit(17);
+  line-height: 1;
+  text-shadow:
+    0 0 unit(3) rgba(244, 220, 160, 0.45),
+    0 unit(0.4) unit(1.2) rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  pointer-events: none;
+
+  &.on {
+    animation: trial-countdown 0.95s $ease;
+  }
+}
+
+@keyframes trial-countdown {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+
+  22%,
+  65% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trial-countdown.on {
+    animation-name: trial-countdown-calm;
+  }
+
+  @keyframes trial-countdown-calm {
+    0%,
+    80% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+}

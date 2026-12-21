@@ -1,27 +1,28 @@
-import './ringCount.scss';
+import './trialCount.scss';
 import { NOTICES } from '../../../Config/hud';
-import type { RingTrialCount } from '../../../Types/ringTrial';
+import type { HudIcon } from '../../../Types/hud';
+import type { TrialTally } from '../../../Types/trialTally';
 import { elementFromTemplate } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
-import template from './ringCount.html?raw';
+import template from './trialCount.html?raw';
 
-export default class RingCount {
+export default class TrialCount {
   private readonly element: HTMLElement;
   private readonly taken: HTMLElement;
   private readonly total: HTMLElement;
   private readonly stack: HudStack;
-  private shown: number; // rings on show, 0 while hidden
+  private shown: number; // taken on show, 0 while hidden
 
-  public constructor(stack: HudStack) {
-    this.element = elementFromTemplate(template, 'RingCount');
-    this.taken = this.part('.ring-count-taken');
-    this.total = this.part('.ring-count-total');
+  public constructor(stack: HudStack, icon: HudIcon) {
+    this.element = elementFromTemplate(template, 'TrialCount');
+    this.taken = this.part('.trial-count-taken');
+    this.total = this.part('.trial-count-total');
     this.shown = 0;
     this.stack = stack;
-    this.setElement();
+    this.setElement(icon);
   }
 
-  public show(count: RingTrialCount | null): void {
+  public show(count: TrialTally | null): void {
     const taken = count?.taken ?? 0;
     if (taken === this.shown) return;
     this.shown = taken;
@@ -39,14 +40,14 @@ export default class RingCount {
     this.element.remove();
   }
 
-  private setElement(): void {
-    this.part('use').setAttribute('href', `${NOTICES.iconSheet}#trial-ring`);
+  private setElement(icon: HudIcon): void {
+    this.part('use').setAttribute('href', `${NOTICES.iconSheet}#${icon}`);
     this.stack.add(this.element);
   }
 
   private part(selector: string): HTMLElement {
     const element = this.element.querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`RingCount template has no ${selector}`);
+    if (!element) throw new Error(`TrialCount template has no ${selector}`);
     return element;
   }
 }

@@ -96,7 +96,7 @@ The Green hall's trial lives in `World/Shrines/Maze`. The hall model holds only 
 
 ### Shrine arrows
 
-A layout's `arrow` names the arrow its shrine gives (Blue: lightning, Red: fire, Green: poison). The Red wind trial lends its arrow each run: Archery switches to it as the run starts, the trial's own shot count (`WIND_TRIAL.arrows`) caps how many shots it lets off, and the arrow stays in hand until the run ends, passed or failed. Waking the shrine earns the arrow for good through `Loadout.earnArrow`. Whenever the loan ends or the hall closes, Archery falls back to its default kind if the arrow was in hand. On load, a woken shrine's arrow is earned and an unwoken one's is removed, so the testing unlock never hands out a shrine arrow.
+A layout's `arrow` names the arrow its shrine gives (Blue: lightning, Red: fire). Green has none: its reward is the Black Magic outfit for waking the last shrine, and the Venom Arrow comes from the hurdle trial (HURDLE_TRIAL.md). The Red wind trial lends its arrow each run: Archery switches to it as the run starts, the trial's own shot count (`WIND_TRIAL.arrows`) caps how many shots it lets off, and the arrow stays in hand until the run ends, passed or failed. Waking the shrine earns the arrow for good through `Loadout.earnArrow`. Whenever the loan ends or the hall closes, Archery falls back to its default kind if the arrow was in hand. On load, a woken shrine's arrow is earned and an unwoken one's is removed, so the testing unlock never hands out a shrine arrow.
 
 ## Reward
 

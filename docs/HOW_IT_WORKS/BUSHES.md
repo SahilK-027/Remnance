@@ -14,7 +14,7 @@
 > - **Grow-in stamps per cluster**
 > - **Light-facing shadow cards**
 
-`World/Bushes/Bushes.ts` draws the island's 3,339 ground bushes. A bush is 20 small leaf cards that always face the camera; there is no bush model. The leaf crowns of birch, apple and cherry trees are drawn with the same shader and share its clock, wind and push ([TREES.md](TREES.md) section 9).
+`World/Bushes/Bushes.ts` draws the island's 3,272 ground bushes. A bush is 20 small leaf cards that always face the camera; there is no bush model. The leaf crowns of birch, apple and cherry trees are drawn with the same shader and share its clock, wind and push ([TREES.md](TREES.md) section 9).
 
 ## 1. Baked bushes and leaves
 
@@ -27,7 +27,7 @@ So both are baked to files, with the grid centred on (0, 0) and leaves seeded on
 
 | File                   | Row                                   | Rows   |
 | ---------------------- | ------------------------------------- | ------ |
-| `bushes_placement.bin` | x, groundY, z, scale x, y, z, cluster | 3,339  |
+| `bushes_placement.bin` | x, groundY, z, scale x, y, z, cluster | 3,272  |
 | `bushes_clusters.bin`  | centre x, z                           | 1,057  |
 | `bushes_leaves.bin`    | point x, y, z, normal x, y, z, size   | 66,780 |
 

@@ -28,6 +28,7 @@ import type Archery from '../Game/Systems/Archery/Archery';
 import type Boat from '../Game/Systems/Boat/Boat';
 import type Glider from '../Game/Systems/Glider/Glider';
 import type Horse from '../Game/Systems/Horse/Horse';
+import type HurdleTrial from '../Game/Systems/HurdleTrial/HurdleTrial';
 import type Inventory from '../Game/Systems/Inventory/Inventory';
 import type Lessons from '../Game/Systems/Lessons/Lessons';
 import type Loadout from '../Game/Systems/Loadout/Loadout';
@@ -68,6 +69,7 @@ export interface PlayerDebugTargets {
   glider: Glider;
   springPads: SpringPads;
   ringTrial: RingTrial;
+  hurdleTrial: HurdleTrial;
   bees: Bees;
   koi: Koi;
   forage: Forage;

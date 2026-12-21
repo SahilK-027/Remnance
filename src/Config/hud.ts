@@ -5,6 +5,7 @@ import type {
   ObjectiveConfig,
   RegionCardConfig,
   StaminaWheelConfig,
+  TrialResultConfig,
 } from '../Types/hud';
 
 export const HUD_MOTION = {
@@ -51,6 +52,28 @@ export const FIELD_NOTICES = {
     'You came down short of the spire, so all rings are back. Climb the hill to try again.',
   ringsShort:
     'You reached the spire, but its chest opens only after all 8 rings in one flight. Climb the hill to try again.',
+  hurdlesTitle: 'Hurdle trial',
+  hurdlesGuide: {
+    locked: 'You need a horse. Win the ring trial in the Red region first.',
+    call: 'Ride Horo to take part.',
+    mount: 'Get on Horo.',
+    gate: 'Ride Horo to the start gate.',
+    ready:
+      'Jump all 10 hurdles in any order within {limit} s. {sprint} gallop, {jump} jump.',
+  },
+  hurdlesCall: 'Call Horo',
+  hurdlesStart: 'Start the hurdle trial',
+  hurdlesGo: 'GO',
+  hurdlesRestart: 'Restart',
+  hurdlesDone: 'The chest under the flag is yours to open.',
+  hurdlesDoneAgain: 'Another round well ridden.',
+  hurdlesRecord: 'New best time!',
+  hurdlesBest: 'Best {time} s',
+  hurdlesFailed: {
+    time: 'You ran out of time.',
+    dismounted: 'You got off Horo.',
+    left: 'You left the course.',
+  },
   revealedKicker: 'Region revealed',
   revealedTitle: 'The {region} woods remember.',
   finishKicker: 'Every veil lifted',
@@ -70,6 +93,11 @@ export const REGION_CARD = {
     'Old fires sleep under these stones.',
   ],
 } as const satisfies RegionCardConfig;
+
+export const TRIAL_RESULT = {
+  failed: { title: 'Trial failed', primary: 'Try again', secondary: 'Leave' },
+  won: { title: 'Trial won', primary: 'Continue', secondary: 'Ride again' },
+} as const satisfies TrialResultConfig;
 
 export const OBJECTIVE = {
   tint: 0x9fd8ff, // fallback needle and count colour

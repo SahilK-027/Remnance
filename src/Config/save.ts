@@ -30,6 +30,7 @@ export const SAVE_DEFAULTS = {
   regions: null,
   player: null,
   chests: { opened: [], unsealed: [], layout: CHESTS.layout },
+  hurdles: { best: null },
   lessons: { seen: [], isWolfWarned: false, lastPlayed: null },
   travel: { total: 0, onFoot: 0, swum: 0 },
   achievements: null,

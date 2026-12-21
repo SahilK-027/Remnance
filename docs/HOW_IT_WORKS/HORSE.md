@@ -18,7 +18,7 @@ He is earned from the sealed chest on the ring trial's spire (RING_TRIAL.md): `H
 ## 2. Riding
 
 - Trot 4.2 m/s, gallop 9 m/s, swim 3 m/s. Gait follows speed. A `stride` is the speed his hooves move at in the clip, so the walk does not slide. Trot and gallop stay near their authored speed (`maxRate`), which looks calmer, so hooves slide a little.
-- Stamina is three times Inyo's and shows on the same wheel: about 19.5 s of gallop. Empty, he only trots until it is full again, about 15.5 s. Hers refills while she rides.
+- Stamina is four times Inyo's and shows on the same wheel: about 26 s of gallop. Empty, he only trots until it is full again, about 20.5 s. Hers refills while she rides.
 - On a slope his body tips up to `maxPitch` (26°) and `HorseLegs` bends the higher legs up to `maxLift` (0.18 m), so his hooves meet the ground as he crosses it.
 - He never rests on a steep place. Left without steering while his feet stand more than `levelOff.spread` (0.45 m) apart in height, ridden or not, he turns and walks to the nearest level ground within `levelOff.reach` (6 m). With none in reach he stays put.
 - He walks into and out of the water over any steep shore no higher than `path.bank.height` (1.2 m). Taller cliffs still stop him.

@@ -13,6 +13,7 @@ import type { BuffId, FoodTrait } from '../../Types/buffs';
 import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
 import type { RegionCardSave } from '../../Types/hud';
+import type { HurdlesSave } from '../../Types/hurdleTrial';
 import type { DishStack, InventorySave } from '../../Types/inventory';
 import type { KiroSave } from '../../Types/kiro';
 import type { LessonId, LessonsSave } from '../../Types/lessons';
@@ -137,6 +138,7 @@ export default class Save {
       regions: Save.validRegions(data.regions) ? data.regions : null,
       player: Save.validPlayer(data.player) ? data.player : null,
       chests: Save.validChests(data.chests),
+      hurdles: Save.validHurdles(data.hurdles),
       lessons: Save.validLessons(data.lessons),
       travel: Save.validTravel(data.travel),
       regionCards: Save.validRegionCards(data.regionCards),
@@ -156,6 +158,16 @@ export default class Save {
             ? data.pets.isTorchOn
             : SAVE_DEFAULTS.pets.isTorchOn,
       },
+    };
+  }
+
+  private static validHurdles(hurdles: HurdlesSave | undefined): HurdlesSave {
+    const best = hurdles?.best;
+    return {
+      best:
+        typeof best === 'number' && Number.isFinite(best) && best > 0
+          ? best
+          : null,
     };
   }
 

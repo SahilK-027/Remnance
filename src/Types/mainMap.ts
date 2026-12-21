@@ -59,7 +59,14 @@ export type MapIconKind =
   | 'woods'
   | 'boat'
   | 'horse'
-  | 'wolf';
+  | 'wolf'
+  | 'rocksTrial'
+  | 'ringTrial'
+  | 'hurdleTrial';
+
+export interface MapTrial extends MapPoint {
+  readonly kind: Extract<MapIconKind, `${string}Trial`>;
+}
 
 export interface MapIconLook {
   readonly color: string;

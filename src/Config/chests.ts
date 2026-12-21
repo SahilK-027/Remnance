@@ -45,6 +45,14 @@ export const CHESTS: ChestsConfig = {
       perched: true,
       sealed: true,
     }, // on the ring spire's crown, facing the last ring; opens once the ring trial is won
+    {
+      id: 'greenVenom',
+      x: 58.4,
+      z: -8.9,
+      yaw: 1.31,
+      reward: 'venom',
+      sealed: true,
+    }, // in front of the hurdle trial's flag, facing the field; opens once that trial is won
   ],
   reach: 2.2,
   clip: 'Open',
@@ -72,6 +80,7 @@ export const CHESTS: ChestsConfig = {
     embercap: { kind: 'food', food: 'mushroom_embercap', count: 3 },
     frostcap: { kind: 'food', food: 'mushroom_frostcap', count: 3 },
     trailrider: { kind: 'outfit', outfit: 'trailrider' },
+    venom: { kind: 'arrow', arrow: 'poison' },
     horo: {
       kind: 'horo',
       at: { x: -266, z: -192, yaw: Math.PI / 2 }, // the dry bank west of the spire, facing it
@@ -126,6 +135,13 @@ export const CHESTS: ChestsConfig = {
       stat: 'Ride · Swim',
       text: 'The grey horse waits at the foot of the spire. Press F beside him to ride, X to call him.',
       art: '/assets/textures/icons/companions/horo.webp',
+    },
+    venom: {
+      kicker: 'New arrow',
+      name: 'Venom Arrow',
+      stat: null,
+      text: 'Leaves a drifting green haze behind it. Press V with the bow drawn to switch arrows.',
+      art: '/assets/icons/arrow_poison.svg',
     },
   },
 };

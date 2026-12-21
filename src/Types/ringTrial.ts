@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Player from '../Game/Entities/Player/Player';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { TrialTally } from './trialTally';
 
 export interface TrialRingSpot {
   readonly x: number;
@@ -56,18 +57,13 @@ export interface RingTrialSetup {
   readonly goal: THREE.Vector3; // highest point of the spire she must land on
 }
 
-export interface RingTrialCount {
-  readonly taken: number;
-  readonly total: number;
-}
-
-export interface RingTrialReset extends RingTrialCount {
+export interface RingTrialReset extends TrialTally {
   readonly isOnGoal: boolean; // she reached the spire, just without every ring
 }
 
 export interface RingTrialEvents {
   approached: null; // she walked up to the start
-  taken: RingTrialCount;
+  taken: TrialTally;
   completed: null; // every ring in one flight, then a landing on the spire
   reset: RingTrialReset; // she came down short of a win
   visit: { readonly spot: THREE.Vector3; readonly yaw: number };

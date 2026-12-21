@@ -3,6 +3,7 @@ import {
   MAIN_MAP,
   MAP_ICONS,
   MAP_NAMES,
+  MAP_TRIALS,
 } from '../../../Config/mainMap';
 import { SHRINES } from '../../../Config/shrines';
 import type {
@@ -54,6 +55,7 @@ export default class MapIcons {
     this.wolf = this.addIcon('wolf', 0, 0, false);
     this.setPoints('spring', springs ?? new Float32Array());
     this.setWoods();
+    this.setTrials();
     this.setNames(seeds);
   }
 
@@ -127,6 +129,10 @@ export default class MapIcons {
     this.wolf.element.classList.add('pulse');
     for (const woods of DEEP_WOODS)
       this.addIcon('woods', woods.x, woods.z, true);
+  }
+
+  private setTrials(): void {
+    for (const { kind, x, z } of MAP_TRIALS) this.addIcon(kind, x, z, false);
   }
 
   private setShrines(positions: Float32Array): void {

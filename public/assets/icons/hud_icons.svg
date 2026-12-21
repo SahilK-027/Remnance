@@ -80,5 +80,9 @@
   <symbol id="buff-guard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
   <symbol id="buff-steady" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/><path d="M5.5 5.5L3 3" opacity=".55"/></symbol>
   <symbol id="buff-soar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a12 5 0 0 1 18 0"/><path d="M5 10.5L12 18L19 10.5"/><path d="M12 5V2M9 3l3-2 3 2"/></symbol>
+  <symbol id="trial-hurdle" viewBox="0 0 48 48"><path d="M6 8l7-3v38H6zM35 8l7-3v38h-7z"/><path d="M3 21h42v7H3z"/></symbol>
+  <symbol id="map-rocksTrial" viewBox="0 0 24 24"><path d="M3 6.5h8l-2.2 5.2-1.6 1.6-1.9-1.4z"/><path d="M12.5 11.5h8.5l-2.4 5.6-1.8 2.2-2-2z"/><line x1="9" y1="3.6" x2="17" y2="8.4"/></symbol>
+  <symbol id="map-ringTrial" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 3a8 9 0 100 18 8 9 0 000-18zm0 3.4a4.8 5.6 0 110 11.2 4.8 5.6 0 010-11.2z"/></symbol>
+  <symbol id="map-hurdleTrial" viewBox="0 0 24 24"><path d="M3.5 5l3-1.4V20.5h-3zM17.5 5l3-1.4V20.5h-3z"/><path d="M2 10.5h20v3.4H2z"/></symbol>
   <symbol id="trial-ring" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M24 3l4 5 6-3 2 6 7 0-1 7 5 4-4 5 3 6-6 2 0 7-7-1-4 5-5-4-6 3-2-6-7 0 1-7-5-4 4-5-3-6 6-2 0-7 7 1zM24 13a11.5 11.5 0 100 23 11.5 11.5 0 000-23z"/></symbol>
 </svg>

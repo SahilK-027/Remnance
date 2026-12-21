@@ -81,7 +81,7 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
     id: 'poison',
     name: 'Venom Arrow',
     blurb: 'Leaves a drifting green haze behind it.',
-    earn: 'Open the Green Shrine.',
+    earn: 'Win the hurdle trial on Horo in the Green region.',
   },
 ];
 

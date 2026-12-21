@@ -8,6 +8,7 @@ export default class Hud {
   private static readonly REGIONS: readonly HudRegionName[] = [
     'status',
     'map',
+    'race',
     'notice',
     'actions',
     'gear',
@@ -26,6 +27,10 @@ export default class Hud {
 
   public set hidden(hidden: boolean) {
     this.element.classList.toggle('hidden', hidden);
+  }
+
+  public set isRacing(isRacing: boolean) {
+    this.element.classList.toggle('racing', isRacing);
   }
 
   public stack(name: HudRegionName): HudStack {

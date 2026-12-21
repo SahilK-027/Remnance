@@ -19,7 +19,7 @@ export const HORSE = {
     turning: 1.6, // m/s while the heading is far off the wanted one
   },
   stamina: {
-    max: PLAYER.stamina.max * 3,
+    max: PLAYER.stamina.max * 4,
     gallopDrain: PLAYER.stamina.sprintDrain, // per s
     regenDelay: PLAYER.stamina.regenDelay, // s
     regenRate: 30, // per s

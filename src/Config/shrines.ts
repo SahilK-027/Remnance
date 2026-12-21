@@ -178,7 +178,7 @@ export const SHRINE_HALLS = {
     fluid: 'poison',
     needsBow: false,
     shafts: null,
-    arrow: { kind: 'poison' },
+    arrow: null, // the Venom Arrow comes from the hurdle trial
     parts: [],
     drawbridge: {
       node: 'bridge_leaf',

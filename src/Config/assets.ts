@@ -114,6 +114,10 @@ export const ASSETS = {
   gliderModel: { kind: 'model', path: '/assets/models/glider/glider.glb' },
   chestModel: { kind: 'model', path: '/assets/models/chest/chest.glb' },
   trialRingModel: { kind: 'model', path: '/assets/models/ringTrial/ring.glb' },
+  trialHurdleModel: {
+    kind: 'model',
+    path: '/assets/models/hurdleTrial/hurdle.glb',
+  },
   arrowGlowLightning: {
     kind: 'texture',
     path: '/assets/textures/archery/arrow_glow_lightning.webp',
@@ -1008,6 +1012,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'gliderModel',
   'chestModel',
   'trialRingModel',
+  'trialHurdleModel',
   'arrowGlowLightning',
   'arrowGlowFire',
   'arrowGlowPoison',

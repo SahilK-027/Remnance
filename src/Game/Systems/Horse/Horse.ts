@@ -214,6 +214,10 @@ export default class Horse {
     return this.isRiding && this.gait === 'gallop' && this.speed > 0;
   }
 
+  public get isJumping(): boolean {
+    return this.isRiding && this.trick === 'jump';
+  }
+
   public get isResting(): boolean {
     return this.animation.isResting;
   }
@@ -258,6 +262,23 @@ export default class Horse {
 
   public release(): void {
     if (this.isRiding) this.leave();
+  }
+
+  public rideFrom({ x, z, yaw }: { x: number; z: number; yaw: number }): void {
+    const { position, rotation } = this.group;
+    this.trick = null;
+    this.isSwimming = false;
+    this.isLevelling = false;
+    this.speed = 0;
+    this.turnSpeed = 0;
+    this.yaw = yaw;
+    position.set(x, this.path.ground(x, z, this.player.position.y), z);
+    rotation.set(0, yaw, 0);
+    this.setCentre();
+    this.body.body.setTranslation(this.centre, true);
+    this.stamina.refill();
+    if (this.isRiding) this.carryPlayer();
+    else this.mount();
   }
 
   public interact(): boolean {

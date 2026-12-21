@@ -1,0 +1,144 @@
+@use "../tokens" as *;
+
+.trial-result {
+  --accent: #{$danger};
+
+  position: fixed;
+  inset: 0;
+  z-index: 82; // over the HUD and the countdown
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    ellipse at center,
+    rgba($ink, 0.82) 0%,
+    rgba($ink, 0.6) 45%,
+    rgba($ink, 0.35) 100%
+  );
+  color: $cream;
+  font-family: $text;
+  text-align: center;
+  text-shadow: $shadow;
+  animation: trial-result-in 0.3s ease-out;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &.won {
+    --accent: #{$gold};
+  }
+}
+
+.trial-result-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: trial-result-rise 0.5s $ease;
+}
+
+.trial-result-kicker {
+  color: $brass;
+  font-size: unit(1.7);
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.trial-result-title {
+  margin: unit(1) 0 0;
+  color: var(--accent);
+  font-family: $display;
+  font-size: unit(9.5);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+.trial-result-rule {
+  width: unit(46);
+  height: unit(0.18);
+  margin-top: unit(1.8);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+.trial-result-reason {
+  margin: unit(1.8) 0 0;
+  font-size: unit(2.3);
+}
+
+.trial-result-stats {
+  display: flex;
+  gap: unit(6);
+  margin: unit(2.8) 0 0;
+
+  [hidden] {
+    display: none;
+  }
+
+  dt {
+    color: $muted;
+    font-size: unit(1.5);
+  }
+
+  dd {
+    margin: unit(0.4) 0 0;
+    font-family: $display;
+    font-size: unit(4.4);
+    line-height: 1;
+  }
+}
+
+.trial-result-actions {
+  display: flex;
+  gap: unit(1.6);
+  margin-top: unit(3.8);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: unit(1);
+    padding: unit(1.1) unit(2.4) unit(1.1) unit(1.2);
+    border: unit(0.15) solid $line;
+    background: rgba($glass, 0.8);
+    color: $cream;
+    font: 700 unit(2) $text;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: $gold;
+    }
+  }
+
+  .trial-result-primary {
+    border-color: $gold;
+    background: rgba($gold, 0.16);
+  }
+
+  kbd {
+    @include keycap;
+
+    min-width: 1.75em;
+    height: 1.75em;
+    font-family: $text;
+  }
+}
+
+@keyframes trial-result-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes trial-result-rise {
+  from {
+    transform: translateY(unit(2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trial-result,
+  .trial-result-panel {
+    animation: none;
+  }
+}

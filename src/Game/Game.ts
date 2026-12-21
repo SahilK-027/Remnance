@@ -14,6 +14,7 @@ import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { HORSE } from '../Config/horse';
 import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
+import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
 import { INVENTORY_ARROWS } from '../Config/inventoryMenu';
@@ -136,6 +137,7 @@ import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import Horse from './Systems/Horse/Horse';
 import HorseTracks from './Systems/Horse/HorseTracks';
+import HurdleTrial from './Systems/HurdleTrial/HurdleTrial';
 import Cooking from './Systems/Inventory/Cooking';
 import Inventory from './Systems/Inventory/Inventory';
 import Lessons from './Systems/Lessons/Lessons';
@@ -177,8 +179,8 @@ import Objective from './UI/Objective/Objective';
 import PetCall from './UI/PetCall/PetCall';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
+import RaceTimer from './UI/RaceTimer/RaceTimer';
 import RegionNag from './UI/RegionNag/RegionNag';
-import RingCount from './UI/RingCount/RingCount';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
@@ -187,6 +189,9 @@ import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TabTitle from './UI/TabTitle/TabTitle';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
+import TrialCount from './UI/TrialCount/TrialCount';
+import TrialCountdown from './UI/TrialCountdown/TrialCountdown';
+import TrialResult from './UI/TrialResult/TrialResult';
 import { isDebugMode } from './Utils/debugMode';
 import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
 import { firstGeometry } from './Utils/gltf';
@@ -268,6 +273,7 @@ export default class Game {
   private glider: Glider | null;
   private springPads: SpringPads | null;
   private ringTrial: RingTrial | null;
+  private hurdleTrial: HurdleTrial | null;
   private shrineHall: ShrineHall | null;
   private shrineLoader: ShrineLoader | null; // opaque while it covers the screen, so the world is not drawn under it
   private windTrial: WindTrial | null; // the open Red hall's trial, wired to archery and Inyo
@@ -280,7 +286,11 @@ export default class Game {
   private readonly shrinePrompt: ShrinePrompt;
   private readonly ridePrompt: ShrinePrompt;
   private readonly petCall: PetCall;
-  private readonly ringCount: RingCount;
+  private readonly ringCount: TrialCount;
+  private readonly hurdleCount: TrialCount;
+  private readonly hurdleTimer: RaceTimer;
+  private readonly hurdleResult: TrialResult;
+  private readonly hurdleCountdown: TrialCountdown;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3; // scratch for the first-wolf screen check
   private missingAt: number; // s of game time a no-bow or no-glider toast last showed
@@ -447,6 +457,7 @@ export default class Game {
     this.glider = null;
     this.springPads = null;
     this.ringTrial = null;
+    this.hurdleTrial = null;
     this.shrineHall = null;
     this.shrineLoader = null;
     this.wasDowned = false;
@@ -460,7 +471,11 @@ export default class Game {
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.ridePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.petCall = new PetCall(this.hud.stack('actions'));
-    this.ringCount = new RingCount(this.hud.stack('map'));
+    this.ringCount = new TrialCount(this.hud.stack('map'), 'trial-ring');
+    this.hurdleTimer = new RaceTimer(this.hud.stack('race'));
+    this.hurdleCount = new TrialCount(this.hud.stack('race'), 'trial-hurdle');
+    this.hurdleResult = new TrialResult();
+    this.hurdleCountdown = new TrialCountdown();
     this.isOpeningShrine = false;
     this.missingAt = -Infinity;
     this.wolfSeen = new THREE.Vector3();
@@ -633,6 +648,7 @@ export default class Game {
     this.glider?.destroy();
     this.springPads?.destroy();
     this.ringTrial?.destroy();
+    this.hurdleTrial?.destroy();
     this.shrineHall?.destroy();
     this.boat?.destroy();
     this.horseTracks?.destroy();
@@ -666,6 +682,10 @@ export default class Game {
     this.ridePrompt.destroy();
     this.petCall.destroy();
     this.ringCount.destroy();
+    this.hurdleCount.destroy();
+    this.hurdleTimer.destroy();
+    this.hurdleResult.destroy();
+    this.hurdleCountdown.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
     this.lessonTab.destroy();
@@ -800,7 +820,11 @@ export default class Game {
     this.save.update(delta);
     this.shrineTravel?.update(delta);
     this.blackout.update(
-      Math.max(this.player?.darkness ?? 0, this.shrineTravel?.cover ?? 0),
+      Math.max(
+        this.player?.darkness ?? 0,
+        this.shrineTravel?.cover ?? 0,
+        this.hurdleTrial?.cover ?? 0,
+      ),
     );
     this.crosshair.update(this.archery?.wantsAimCamera ?? false);
     this.updateHud(delta);
@@ -856,6 +880,10 @@ export default class Game {
   }
 
   private handleActions(): void {
+    if (this.hurdleTrial?.isOver) {
+      this.answerHurdleResult();
+      return;
+    }
     this.handleArcheryInput();
     if (
       this.input.wasPressed('menu') &&
@@ -868,6 +896,12 @@ export default class Game {
     if (this.input.wasPressed('map')) this.openMap();
     if (this.input.wasPressed('inventory')) this.openInventory();
     if (this.input.wasPressed('interact') && this.notices.itemGet.tryClose())
+      return;
+    if (this.input.wasPressed('interact') && this.hurdleTrial?.canRestart) {
+      this.hurdleTrial.retry();
+      return;
+    }
+    if (this.input.wasPressed('interact') && this.hurdleTrial?.tryStart())
       return;
     if (
       this.input.wasPressed('interact') &&
@@ -1046,6 +1080,7 @@ export default class Game {
 
   private updateOutside(delta: number): void {
     this.updateRingTrial(delta);
+    this.updateHurdleTrial(delta);
     if (this.player) this.shrineKeys?.update(delta, this.player.position);
     this.bees?.update(
       delta,
@@ -1075,8 +1110,19 @@ export default class Game {
     return chests.tryOpen(player.position);
   }
 
+  private answerHurdleResult(): void {
+    const { input, hurdleTrial } = this;
+    if (!hurdleTrial?.canAnswer) return;
+    if (input.wasPressed('interact')) this.hurdleResult.choose('primary');
+    else if (input.wasPressed('ride')) this.hurdleResult.choose('secondary');
+    else if (input.wasPressed('menu')) hurdleTrial.leave();
+  }
+
   private outsidePrompt(): string | null {
     const { player, chests } = this;
+    if (this.hurdleTrial?.isOver) return null;
+    if (this.hurdleTrial?.canRestart) return FIELD_NOTICES.hurdlesRestart;
+    if (this.hurdleTrial?.canStart) return FIELD_NOTICES.hurdlesStart;
     if (this.horse?.isRiding) return null;
     if (player && chests?.canOpen(player.position)) return 'Open';
     if (player && this.kiro?.canFeed(player.position)) return 'Heal Kiro';
@@ -1089,6 +1135,7 @@ export default class Game {
 
   private ridePromptText(): string | null {
     const { boat, horse } = this;
+    if (this.hurdleTrial?.isOver) return null;
     if (horse?.isRiding) return horse.isPromptDue ? 'Get off' : null;
     if (boat?.isRiding) return 'Leave boat';
     if (horse?.canMount) return `Ride ${HORSE.name}`;
@@ -1298,14 +1345,15 @@ export default class Game {
         player.goldHearts,
         player.buffs.inUse.has('mending'),
       );
-      if (
-        this.objectiveTracker?.update(
-          delta,
-          player.position,
-          this.camera.instance,
-          isAway,
-        )
-      ) {
+      const isTracked = this.objectiveTracker?.update(
+        delta,
+        player.position,
+        this.camera.instance,
+        isAway,
+      );
+      const hurdles = isAway ? null : this.hurdleObjective();
+      if (hurdles) this.objective.show(hurdles);
+      else if (this.objectiveTracker && isTracked) {
         const view = this.objectiveTracker.view;
         this.objective.show(view);
         if (view?.route && this.shrineKeys?.markRouteSeen(view.route)) {
@@ -1427,6 +1475,7 @@ export default class Game {
     const reward = CHESTS.rewards[spot.reward];
     if (reward.kind === 'gear') this.loadout?.earnGear(reward.gear);
     if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
+    if (reward.kind === 'arrow') this.loadout?.earnArrow(reward.arrow);
     this.showRewardCard(spot.reward);
     if (reward.kind === 'horo') this.earnHoro(reward.at);
     if (this.chests) this.save.set('chests', this.chests.saveState);
@@ -1570,6 +1619,7 @@ export default class Game {
     if (this.bats) eventSounds.bats(this.bats.events);
     if (this.springPads) eventSounds.springPads(this.springPads.events);
     if (this.ringTrial) eventSounds.ringTrial(this.ringTrial.events);
+    if (this.hurdleTrial) eventSounds.hurdleTrial(this.hurdleTrial.events);
     eventSounds.shrines({
       shrines: this.world.shrines?.events ?? null,
       regionUnlock: this.regionUnlock?.events ?? null,
@@ -1845,7 +1895,9 @@ export default class Game {
     }
     if (!this.shrineTravel?.isBusy) {
       this.shrinePrompt.show(this.outsidePrompt());
-      this.ridePrompt.show(this.ridePromptText(), 'ride');
+      if (this.hurdleTrial?.guide === 'call')
+        this.ridePrompt.show(FIELD_NOTICES.hurdlesCall, 'whistle');
+      else this.ridePrompt.show(this.ridePromptText(), 'ride');
     }
     this.showOrderPrompts();
   }
@@ -2542,6 +2594,7 @@ export default class Game {
         this.world.water?.waterline.attach(this.horse.group);
         this.glider = this.createGlider(this.player);
         this.ringTrial = this.createRingTrial(this.player);
+        this.hurdleTrial = this.createHurdleTrial(this.player, this.horse);
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
         this.koi = this.createKoi(this.archery);
@@ -2601,6 +2654,8 @@ export default class Game {
         this.dressInyo(this.player, this.loadout);
         this.chests = this.createChests();
         if (this.chests.isUnsealed(RING_TRIAL.chest)) this.ringTrial.markDone();
+        this.hurdleTrial.isDone = this.chests.isUnsealed(HURDLE_TRIAL.chest);
+        this.hurdleTrial.best = this.save.get('hurdles').best;
         for (const milestone of this.travel.passed())
           this.grantMilestone(milestone);
         if (this.regionUnlock.isComplete)
@@ -2643,6 +2698,7 @@ export default class Game {
           glider: this.glider,
           springPads: this.springPads,
           ringTrial: this.ringTrial,
+          hurdleTrial: this.hurdleTrial,
           bees: this.bees,
           koi: this.koi,
           forage: this.forage,
@@ -3344,6 +3400,111 @@ export default class Game {
     return trial;
   }
 
+  private createHurdleTrial(player: Player, horse: Horse): HurdleTrial {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid)
+      throw new Error('The hurdle trial needs the loaded terrain');
+    const trial = new HurdleTrial({
+      scene: this.world.scene,
+      physics: this.physics,
+      player,
+      horse,
+      heightField,
+      navGrids: [navGrid, this.swimmerGrid()],
+      model: this.assets.get('trialHurdleModel'),
+    });
+    trial.events.on('visit', ({ spot, yaw }) => {
+      this.jumpTo(player, spot, yaw);
+    });
+    trial.events.on('counted', (left) => {
+      this.hurdleCountdown.show(String(left));
+    });
+    trial.events.on('cancelled', () => {
+      this.hurdleCountdown.hide();
+    });
+    trial.events.on('started', () => {
+      this.hurdleCountdown.show(FIELD_NOTICES.hurdlesGo);
+    });
+    trial.events.on('cleared', (count) => {
+      this.hurdleCount.show(count);
+    });
+    trial.events.on('completed', (result) => {
+      const { taken, total, time, isFirst, isRecord } = result;
+      const again = isRecord
+        ? FIELD_NOTICES.hurdlesRecord
+        : FIELD_NOTICES.hurdlesDoneAgain;
+      this.save.set('hurdles', { best: trial.best });
+      this.hurdleCount.show(null);
+      this.chests?.unseal(HURDLE_TRIAL.chest);
+      if (this.chests) this.save.set('chests', this.chests.saveState);
+      this.hurdleResult.show({
+        isWon: true,
+        kicker: FIELD_NOTICES.hurdlesTitle,
+        reason: isFirst ? FIELD_NOTICES.hurdlesDone : again,
+        taken,
+        total,
+        time,
+        best: trial.best,
+      });
+    });
+    trial.events.on('failed', ({ taken, total, time, reason }) => {
+      this.hurdleCount.show(null);
+      if (!trial.isOver) {
+        this.notices.showToast({
+          text: FIELD_NOTICES.hurdlesFailed[reason],
+          icon: 'trial-hurdle',
+        });
+        return;
+      }
+      this.hurdleResult.show({
+        isWon: false,
+        kicker: FIELD_NOTICES.hurdlesTitle,
+        reason: FIELD_NOTICES.hurdlesFailed[reason],
+        taken,
+        total,
+        time,
+        best: trial.best,
+      });
+    });
+    trial.events.on('closed', () => {
+      this.hurdleResult.hide();
+    });
+    trial.events.on('returned', ({ yaw }) => {
+      this.hurdleCount.show(null);
+      this.camera.restore({
+        ...this.camera.orientation,
+        azimuth: yaw + Math.PI,
+      });
+      this.camera.snap();
+    });
+    this.hurdleResult.events.on('chosen', (choice) => {
+      if (choice === 'retry') trial.retry();
+      else trial.leave();
+    });
+    return trial;
+  }
+
+  private hurdleObjective(): ObjectiveView | null {
+    const guide = this.hurdleTrial?.guide;
+    if (!guide) return null;
+    const best = this.hurdleTrial?.best ?? null;
+    return {
+      title: FIELD_NOTICES.hurdlesTitle,
+      count:
+        best === null
+          ? null
+          : FIELD_NOTICES.hurdlesBest.replace('{time}', best.toFixed(1)),
+      route: null,
+      reason: FIELD_NOTICES.hurdlesGuide[guide]
+        .replace('{limit}', String(HURDLE_TRIAL.timeLimit))
+        .replace('{sprint}', keyLabel(KEY_BINDINGS.sprint[0]))
+        .replace('{jump}', keyLabel(KEY_BINDINGS.jump[0])),
+      angle: null,
+      progress: 0,
+      tint: OBJECTIVE.tint,
+    };
+  }
+
   private jumpTo(player: Player, spot: THREE.Vector3, yaw?: number): void {
     this.horse?.release();
     if (this.boat?.isRiding) this.boat.interact();
@@ -3360,6 +3521,14 @@ export default class Game {
       this.world.windLines?.wetness ?? 0,
     );
     if (ringTrial.isPlayerInArea) this.glider?.repack();
+  }
+
+  private updateHurdleTrial(delta: number): void {
+    const { hurdleTrial } = this;
+    if (!hurdleTrial) return;
+    hurdleTrial.update(delta);
+    this.hurdleTimer.show(hurdleTrial.timer);
+    this.hud.isRacing = hurdleTrial.isActive;
   }
 
   private linkBones(player: Player, kiro: Kiro): void {
@@ -3706,10 +3875,10 @@ export default class Game {
   }
 
   private settleShrineArrows(loadout: Loadout): void {
-    for (const layout of Object.values(SHRINE_HALLS)) {
-      if (this.regionUnlock?.isWoken(layout.region))
-        loadout.earnArrow(layout.arrow.kind);
-      else if (!loadout.isTesting) loadout.loseArrow(layout.arrow.kind);
+    for (const { arrow, region } of Object.values(SHRINE_HALLS)) {
+      if (!arrow) continue;
+      if (this.regionUnlock?.isWoken(region)) loadout.earnArrow(arrow.kind);
+      else if (!loadout.isTesting) loadout.loseArrow(arrow.kind);
     }
   }
 
@@ -4204,6 +4373,7 @@ export default class Game {
       this.glider &&
       this.springPads &&
       this.ringTrial &&
+      this.hurdleTrial &&
       this.bees &&
       this.koi &&
       this.forage &&
@@ -4231,6 +4401,7 @@ export default class Game {
         glider: this.glider,
         springPads: this.springPads,
         ringTrial: this.ringTrial,
+        hurdleTrial: this.hurdleTrial,
         bees: this.bees,
         koi: this.koi,
         forage: this.forage,
