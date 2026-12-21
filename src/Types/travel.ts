@@ -18,7 +18,7 @@ export interface TravelConfig {
 }
 
 export interface TravelSave {
-  readonly total: number; // m on foot, swimming, by boat and gliding
+  readonly total: number; // m on foot, swimming, by boat, riding and gliding
   readonly onFoot: number; // m walking and running
   readonly swum: number; // m swimming, not in the boat
 }
@@ -26,6 +26,7 @@ export interface TravelSave {
 export interface TravelMode {
   readonly isSwimming: boolean;
   readonly isInBoat: boolean;
+  readonly isRiding: boolean;
   readonly isGliding: boolean;
 }
 

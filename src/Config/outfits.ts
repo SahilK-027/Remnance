@@ -53,6 +53,11 @@ export const OUTFITS = {
     accent: [94, 214, 190],
     art: `${ART}/reward_outfit_aurora.webp`,
   },
+  trailrider: {
+    name: 'Trail Rider',
+    accent: [214, 160, 84],
+    art: null,
+  },
 } as const satisfies Record<OutfitId, OutfitConfig>;
 
 export const OUTFIT_TEXTURES = {
@@ -66,6 +71,7 @@ export const OUTFIT_TEXTURES = {
   winter: 'inyoOutfitWinter',
   bloodmoon: 'inyoOutfitBloodMoon',
   aurora: 'inyoOutfitAurora',
+  trailrider: 'inyoOutfitTrailRider',
 } as const satisfies Record<Exclude<OutfitId, 'sunny' | 'kiro'>, AssetId>;
 
 export const KIRO_OUTFIT_TEXTURES = {

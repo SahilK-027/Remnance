@@ -9,7 +9,9 @@ export type ControlHintsView =
   | 'aimKey'
   | 'aimMouse'
   | 'glide'
-  | 'gliding';
+  | 'gliding'
+  | 'riding'
+  | 'callHorse';
 
 export interface ControlHintRow {
   readonly keys: readonly HintKey[];

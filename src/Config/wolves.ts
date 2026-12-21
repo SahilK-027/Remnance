@@ -181,7 +181,7 @@ export const WOLVES = {
     lootFadeTime: 0.8,
     respawnTime: 300,
     respawnMinDistance: 50,
-    waitHours: 24,
+    waitHours: 7.2, // 3 real minutes
     collectRadius: 3.2,
     limbLift: 0.06,
     lieFastScale: 1.5,

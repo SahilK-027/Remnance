@@ -111,6 +111,18 @@ export const WATER = {
     wobbleSpeed: 1.2,
     foamSharpness: 0.6, // 0 soft gradient, 1 crisp band
   },
+  spray: {
+    maxDrops: 420,
+    color: 0xe6f7ff,
+    opacity: 0.85,
+    count: { min: 22, range: 14 }, // drops of a burst at strength 1
+    outward: { min: 0.3, range: 1.5 }, // m/s
+    upward: { min: 1, range: 2.8 }, // m/s
+    size: { min: 0.008, range: 0.02 }, // m, drop radius
+    streak: 0.35, // drop length added per m/s, over its width
+    spread: 0.12, // m from the middle the drops leave the water
+    gravity: 9, // m/s²
+  },
   underwater: {
     tint: 0x68c3ef,
     darkness: 0.4,

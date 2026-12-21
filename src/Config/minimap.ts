@@ -19,6 +19,7 @@ export const MINIMAP = {
   turnRate: 5,
   tickRate: 30,
   boatInset: 5,
+  horseInset: 5,
   wolfInset: 12,
   tiles: [
     ['mapTile00', 'mapTile10', 'mapTile20', 'mapTile30', 'mapTile40'],

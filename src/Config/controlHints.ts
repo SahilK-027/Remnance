@@ -1,4 +1,5 @@
 import type { ControlHintsConfig } from '../Types/controlHints';
+import { HORSE } from './horse';
 
 export const CONTROL_HINTS = {
   mouse: { rightClick: 'Right-click', click: 'Left-click' },
@@ -16,6 +17,12 @@ export const CONTROL_HINTS = {
       { keys: ['left', 'right'], label: 'Steer' },
       { keys: ['glide'], label: 'Close glider' },
     ],
+    riding: [
+      { keys: ['sprint'], label: 'Hold to gallop' },
+      { keys: ['jump'], label: 'Rear or jump' },
+      { keys: ['ride'], label: 'Get off' },
+    ],
+    callHorse: [{ keys: ['whistle'], label: `Call ${HORSE.name}` }],
     aimMouse: [
       { keys: ['click'], label: 'Shoot' },
       { keys: ['rightClick'], label: 'Let go to lower' },

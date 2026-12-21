@@ -1,6 +1,6 @@
 # Boat
 
-`E` near the boat (within 2.5 m) sits Inyo in it; `E` again steps her out. `W`/`S` paddle forward and back, `A`/`D` turn the hull. `Game/Systems/Boat/Boat.ts` owns the boat, `BoatOar.ts` the oar, `BoatWake.ts` the foam trail; `Config/boat.ts` holds the values.
+`F` near the boat (within 2.5 m) sits Inyo in it; `F` again steps her out. `W`/`S` paddle forward and back, `A`/`D` turn the hull. `Game/Systems/Boat/Boat.ts` owns the boat, `BoatOar.ts` the oar, `BoatWake.ts` the foam trail; `Config/boat.ts` holds the values.
 
 The boat is tagged for the water reflection, so it shows in the water like Inyo.
 
@@ -22,7 +22,7 @@ A kinematic box sized from the hull's bounds (1.5 times wider, so Inyo cannot hu
 
 ## 2. Boarding and leaving
 
-Within `interactRadius` of the boat the interact prompt reads Paddle boat; while seated it reads Leave boat. Interact boards or leaves when nothing nearer claims the key (chests, pickups, shrines come first).
+Within `interactRadius` of the boat the ride prompt reads Paddle boat; while seated it reads Leave boat. Riding has its own key (`ride`, shared with Horo) and its own prompt, so it shows beside an interact prompt.
 
 Boarding puts the bow away, makes the capsule kinematic, plays `sitting_idle` and moves the oar to the seated grip. `B` does nothing while seated.
 

@@ -96,6 +96,7 @@ export const MAIN_LOADER = {
     'Jump from high ground and press G to glide across the valleys.',
     'Mist hides what the island has forgotten. Wake a shrine and the walls fall.',
     'Swim long enough and someone in the water may start to follow you.',
+    'Press X to call Horo. Wherever you left him, he comes running.',
     'Press V with the bow drawn to switch arrows once you have more than one kind.',
     'Lightning arrows jump between bats. Fire bursts. Poison lingers.',
   ],

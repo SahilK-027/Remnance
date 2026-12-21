@@ -17,18 +17,10 @@ export default class PetCall {
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'PetCall');
     this.kicker = this.part('.pet-call-kicker');
-    const icon = this.element.querySelector('.pet-call-icon');
-    if (!icon) throw new Error('PetCall template has no icon');
-    this.icon = icon;
-    this.part('[data-key="attack"]').textContent = keyLabel(
-      KEY_BINDINGS.hunt[0],
-    );
-    this.part('[data-key="stay"]').textContent = keyLabel(
-      KEY_BINDINGS.finish[0],
-    );
+    this.icon = PetCall.findIcon(this.element);
     this.shown = null;
     this.stack = stack;
-    stack.add(this.element);
+    this.setElement();
   }
 
   public show(view: PetCallView | null): void {
@@ -44,9 +36,22 @@ export default class PetCall {
     this.element.remove();
   }
 
+  private setElement(): void {
+    this.part('[data-key="attack"]').textContent = keyLabel(
+      KEY_BINDINGS.hunt[0],
+    );
+    this.stack.add(this.element);
+  }
+
   private part(selector: string): HTMLElement {
     const element = this.element.querySelector<HTMLElement>(selector);
     if (!element) throw new Error(`PetCall template has no ${selector}`);
     return element;
+  }
+
+  private static findIcon(element: HTMLElement): Element {
+    const icon = element.querySelector('.pet-call-icon');
+    if (!icon) throw new Error('PetCall template has no icon');
+    return icon;
   }
 }

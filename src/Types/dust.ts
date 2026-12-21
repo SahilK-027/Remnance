@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { FootSurface } from './audio';
 
 interface Range {
   readonly min: number;
@@ -46,6 +47,15 @@ export interface LandingDustConfig {
   readonly crownLumpsPerMeter: number;
   readonly jumpLandStrength: number;
   readonly jumpLandStrengthMoving: number;
+  readonly kick: {
+    readonly puffs: Range;
+    readonly speed: Range;
+    readonly size: Range;
+    readonly life: Range;
+    readonly spread: number;
+    readonly amounts: Readonly<Record<FootSurface, number>>;
+    readonly colors: Readonly<Record<FootSurface, number>>;
+  };
   readonly minAirTime: number;
   readonly fallSpeed: Range;
   readonly fallStrengthMin: number;
@@ -58,7 +68,7 @@ export interface DustPlayer {
   readonly position: THREE.Vector3;
   readonly isGrounded: boolean;
   readonly isSwimming: boolean;
-  readonly isInBoat: boolean;
+  readonly isCarried: boolean;
   readonly isGliding: boolean;
   readonly rigidBody: { readonly body: { linvel(): THREE.Vector3Like } };
 }
@@ -78,6 +88,15 @@ export interface LandingDustSetup {
   readonly snowMask: THREE.IUniform<THREE.Vector2>;
   readonly noise: THREE.Texture;
   readonly isInHall: () => boolean;
+}
+
+export interface DustKick {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly heading: number; // rad, atan2(dz, dx) of the runner's way
+  readonly strength: number; // 0 to 1
+  readonly surface: FootSurface;
 }
 
 export interface PuffSpawn {

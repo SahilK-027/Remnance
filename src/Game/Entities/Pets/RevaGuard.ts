@@ -89,7 +89,7 @@ export default class RevaGuard {
     const config = this.config;
     const feet = this.player.position;
     this.cooldown -= delta;
-    const isCarried = this.player.isInBoat || this.player.isGliding;
+    const isCarried = this.player.isCarried || this.player.isGliding;
     const swarm = isCarried ? null : this.bats.guardTarget(feet, config.radius);
     this.sinceFight = swarm ? 0 : this.sinceFight + delta;
     if (swarm) this.calmTime = 0;

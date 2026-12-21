@@ -1,6 +1,7 @@
 import type {
   AmbienceConfig,
   HallSoundsConfig,
+  HorseSoundsConfig,
   MixerConfig,
   MusicConfig,
   PlayerSoundsConfig,
@@ -102,6 +103,27 @@ export const PLAYER_SOUNDS: PlayerSoundsConfig = {
   autumnLeafCanopy: 0.5,
   deepLeaves: 0.4,
   snowCover: 0.4,
+};
+
+export const HORSE_SOUNDS: HorseSoundsConfig = {
+  hoofVolume: 0.9,
+  textureVolume: 0.4,
+  texturePitch: 0.72,
+  swimMin: 0.3,
+  swimVolume: 1,
+  swimPitch: 0.8,
+  splashPitch: 0.8,
+  restSnortGap: { min: 18, range: 22 },
+  rideSnortGap: { min: 9, range: 11 },
+  neighGap: { min: 45, range: 35 },
+  windedAfter: 3,
+  jumpSnortVolume: 1.3,
+  jumpSnortPitch: 1.1,
+  landVolume: 1.2,
+  landPitch: 0.65,
+  rearNeighGap: 6,
+  loopFadeIn: 0.6,
+  loopFadeOut: 0.5,
 };
 
 export const HALL_SOUNDS: HallSoundsConfig = {

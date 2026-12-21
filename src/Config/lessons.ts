@@ -1,4 +1,5 @@
 import type { LessonsConfig } from '../Types/lessons';
+import { HORSE } from './horse';
 
 export const LESSONS: LessonsConfig = {
   lessons: {
@@ -63,8 +64,8 @@ export const LESSONS: LessonsConfig = {
       icon: 'paw',
       steps: [
         {
-          text: 'Press {key} to tame or {key} to finish',
-          keys: ['interact', 'finish'],
+          text: 'Tame it before it dies',
+          keys: ['interact'],
           doneOn: 'wolfDecided',
         },
       ],
@@ -90,6 +91,41 @@ export const LESSONS: LessonsConfig = {
           text: 'Open your bag and cook food to heal',
           keys: ['inventory'],
           doneOn: 'inventoryOpened',
+        },
+      ],
+      isLive: false,
+    },
+    riding: {
+      title: `Riding ${HORSE.name}`,
+      icon: 'horse',
+      steps: [
+        {
+          text: 'Ride',
+          keys: ['forward', 'left', 'backward', 'right'],
+          doneOn: 'horseMoved',
+        },
+        {
+          text: 'Hold {key} to gallop',
+          keys: ['sprint'],
+          doneOn: 'horseGalloped',
+        },
+        {
+          text: 'Press {key} to jump or rear',
+          keys: ['jump'],
+          doneOn: 'horseTrick',
+        },
+        { text: 'Get off', keys: ['ride'], doneOn: 'horseLeft' },
+      ],
+      isLive: true,
+    },
+    callHorse: {
+      title: `Calling ${HORSE.name}`,
+      icon: 'horse',
+      steps: [
+        {
+          text: `Press {key} to whistle for ${HORSE.name}`,
+          keys: ['whistle'],
+          doneOn: 'horseCalled',
         },
       ],
       isLive: false,

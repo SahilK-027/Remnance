@@ -70,6 +70,7 @@ export default class Player {
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
+  private riding: boolean; // passenger: the horse places the body and picks the clip
   private gliding: boolean; // the glider owns velocity and heading
 
   private readonly ownMaps: Map<
@@ -94,6 +95,7 @@ export default class Player {
     heightField,
     input,
     model,
+    rideClips,
     spawn,
     spawnYaw,
     spawnSwimming,
@@ -104,14 +106,17 @@ export default class Player {
     this.heightField = heightField;
     this.input = input;
     this.root = model.scene;
-    this.animation = new PlayerAnimation(this.root, model.animations);
+    this.animation = new PlayerAnimation(this.root, [
+      ...model.animations,
+      ...rideClips,
+    ]);
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth();
     this.buffs = new PlayerBuffs();
-    if (vitals) this.health.load(vitals.hearts, vitals.gold);
+    this.setVitals(vitals);
     this.swim.isSwimming = spawnSwimming;
     this.knockback = new PlayerKnockback();
     this.hurtFlash = new PlayerHurtFlash(this.root);
@@ -146,6 +151,7 @@ export default class Player {
     this.archeryParams = null;
     this.aimFacingLock = true;
     this.inBoat = false;
+    this.riding = false;
     this.gliding = false;
     this.isMoving = false;
     this.isSprinting = false;
@@ -214,6 +220,14 @@ export default class Player {
 
   public get isInBoat(): boolean {
     return this.inBoat;
+  }
+
+  public get isRiding(): boolean {
+    return this.riding;
+  }
+
+  public get isCarried(): boolean {
+    return this.inBoat || this.riding;
   }
 
   public get isGliding(): boolean {
@@ -343,6 +357,7 @@ export default class Player {
     if (this.inBoat || this.gliding || this.swim.isSwimming) return false;
     if (!this.health.takeHit(damage * this.buffs.scale('guard'))) return false;
     this.buffs.trigger('guard');
+    if (this.riding) return true;
     const awayX = this.position.x - fromX;
     const awayZ = this.position.z - fromZ;
     if (Math.hypot(awayX, awayZ) < 1e-4) {
@@ -421,15 +436,41 @@ export default class Player {
 
   public enterBoat(): void {
     this.inBoat = true;
-    this.isJumping = false;
-    this.swim.isSwimming = false;
-    this.isMoving = false;
-    this.root.rotation.x = 0;
-    this.body.body.setBodyType(
-      RAPIER.RigidBodyType.KinematicPositionBased,
-      true,
-    );
+    this.beginCarry();
     this.animation.play('sittingIdle');
+  }
+
+  public mount(): void {
+    this.riding = true;
+    this.isSprinting = false;
+    this.slide.release();
+    this.ground.resetFall();
+    this.beginCarry();
+  }
+
+  public ride(
+    seat: THREE.Vector3,
+    rotation: THREE.Quaternion,
+    yaw: number,
+    clip: PlayerClip,
+    phase: number,
+  ): void {
+    this.sit(seat, yaw);
+    this.root.quaternion.copy(rotation);
+    this.yaw = yaw;
+    this.previousYaw = yaw;
+    this.animation.follow(clip, phase);
+  }
+
+  public dismount(
+    feet: THREE.Vector3,
+    yaw: number,
+    intoDeepWater: boolean,
+  ): void {
+    this.riding = false;
+    this.root.rotation.set(0, yaw, 0);
+    this.endCarry(feet);
+    if (intoDeepWater) this.swim.expectSplashEntry();
   }
 
   public sit(feet: THREE.Vector3, yaw: number): void {
@@ -449,6 +490,10 @@ export default class Player {
     this.animation.scrub(phase);
   }
 
+  public restStamina(delta: number): void {
+    this.stepPaddleStamina(delta, false);
+  }
+
   public stepPaddleStamina(delta: number, paddling: boolean): boolean {
     const use = this.staminaUse;
     use.sprinting = false;
@@ -463,22 +508,8 @@ export default class Player {
   }
 
   public leaveBoat(feet: THREE.Vector3, intoDeepWater: boolean): void {
-    this.animation.play('idle');
-    this.position.copy(feet);
-    this.root.position.copy(feet);
     this.inBoat = false;
-    this.yaw = this.root.rotation.y;
-    this.previousYaw = this.yaw;
-    this.body.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    this.velocity.x = 0;
-    this.velocity.y = 0;
-    this.velocity.z = 0;
-    this.body.body.setLinvel(this.velocity, true);
-    this.body.body.setTranslation(
-      { x: feet.x, y: feet.y + PLAYER.height / 2, z: feet.z },
-      true,
-    );
-    this.body.snap();
+    this.endCarry(feet);
     if (intoDeepWater) this.swim.expectSplashEntry();
   }
 
@@ -524,7 +555,7 @@ export default class Player {
   }
 
   public fixedUpdate(cameraYaw: number, fixedDelta: number): void {
-    if (this.inBoat) return;
+    if (this.isCarried) return;
     if (this.gliding) {
       this.senseWhileGliding(fixedDelta);
       return;
@@ -541,7 +572,7 @@ export default class Player {
     this.health.update(delta, this.buffs.scale('mending'));
     this.updateBuffUse();
     this.hurtFlash.set(this.health.flash);
-    if (this.inBoat) {
+    if (this.isCarried) {
       this.animation.update(delta);
       return;
     }
@@ -580,6 +611,29 @@ export default class Player {
     this.colliderView.destroy();
     this.dissolve.destroy();
     this.scene.remove(this.root);
+  }
+
+  private setVitals(vitals: PlayerSetup['vitals']): void {
+    if (vitals) this.health.load(vitals.hearts, vitals.gold);
+  }
+
+  private beginCarry(): void {
+    this.isJumping = false;
+    this.swim.isSwimming = false;
+    this.isMoving = false;
+    this.root.rotation.x = 0;
+    this.body.body.setBodyType(
+      RAPIER.RigidBodyType.KinematicPositionBased,
+      true,
+    );
+  }
+
+  private endCarry(feet: THREE.Vector3): void {
+    this.animation.play('idle');
+    this.yaw = this.root.rotation.y;
+    this.body.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    this.teleport(feet, this.yaw);
+    this.root.position.copy(feet);
   }
 
   private senseWhileGliding(fixedDelta: number): void {

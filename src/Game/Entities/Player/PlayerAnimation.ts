@@ -16,6 +16,13 @@ export default class PlayerAnimation {
     paddle: 'paddle',
     sittingIdle: 'sitting_idle',
     hanging: 'hanging',
+    rideIdle: 'ride_idle',
+    rideWalk: 'ride_walk',
+    rideTrot: 'ride_trot',
+    rideGallop: 'ride_gallop',
+    rideSwim: 'ride_swim',
+    rideRear: 'ride_rear',
+    rideJump: 'ride_jump',
     arrowIdle: 'arrow_idle',
     arrowWalk: 'arrow_walk',
     arrowRun: 'arrow_run',
@@ -66,20 +73,8 @@ export default class PlayerAnimation {
     this.isFrozen = false;
     this.pace = 1;
     this.targetPace = 1;
-
-    for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
-      const clip = THREE.AnimationClip.findByName(clips, clipName);
-      if (!clip) throw new Error(`Inyo clip "${clipName}" is missing`);
-      if (PlayerAnimation.GROUNDED.includes(name as PlayerClip)) {
-        const [takeoff, touchdown] = PlayerAnimation.flattenLift(clip);
-        this.takeoffs.set(name as PlayerClip, takeoff);
-        this.touchdowns.set(name as PlayerClip, touchdown);
-      }
-      this.addAction(name as PlayerClip, clip);
-    }
-    this.mixer.addEventListener('finished', this.handleFinished);
-    this.play('idle');
-    this.mixer.update(0);
+    this.setActions(clips);
+    this.setStart();
   }
 
   public setPace(pace: number): void {
@@ -101,6 +96,14 @@ export default class PlayerAnimation {
       next.fadeIn(fadeTime);
     }
     this.current = name;
+  }
+
+  public follow(name: PlayerClip, phase: number): void {
+    const action = this.actions.get(name);
+    if (!action) return;
+    this.play(name);
+    action.timeScale = 0;
+    action.time = phase * action.getClip().duration;
   }
 
   public hasTakenOff(name: PlayerClip): boolean {
@@ -145,6 +148,25 @@ export default class PlayerAnimation {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
     this.events.destroy();
+  }
+
+  private setActions(clips: THREE.AnimationClip[]): void {
+    for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
+      const clip = THREE.AnimationClip.findByName(clips, clipName);
+      if (!clip) throw new Error(`Inyo clip "${clipName}" is missing`);
+      if (PlayerAnimation.GROUNDED.includes(name as PlayerClip)) {
+        const [takeoff, touchdown] = PlayerAnimation.flattenLift(clip);
+        this.takeoffs.set(name as PlayerClip, takeoff);
+        this.touchdowns.set(name as PlayerClip, touchdown);
+      }
+      this.addAction(name as PlayerClip, clip);
+    }
+  }
+
+  private setStart(): void {
+    this.mixer.addEventListener('finished', this.handleFinished);
+    this.play('idle');
+    this.mixer.update(0);
   }
 
   private updatePace(delta: number): void {

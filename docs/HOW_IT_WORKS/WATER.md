@@ -95,6 +95,10 @@ A moving boat owns the water behind it. `setDirectionalCut` takes the boat's pos
 
 The water reads the same field through `uContactField` and `uContactRegion` to bend shore rings around casters.
 
+## Spray
+
+`WaterSpray` holds up to `spray.maxDrops` lit drops in one instanced mesh. `burst` throws a handful up from the surface; they fall under `gravity`, stretch along their flight and vanish at the water level. Horo's hooves use it ([HORSE.md](HORSE.md)).
+
 ## Waterline
 
 Inyo gets a lapping band where the body meets the surface. The level wobbles by two sine octaves, and `foamSharpness` blends a soft gradient into a crisp toon edge. The band is laid into the diffuse colour with its normal bent to straight up, so it is lit like the water.

@@ -12,6 +12,7 @@ import { BUFFS } from '../Config/buffs';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
+import { HORSE } from '../Config/horse';
 import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
@@ -20,6 +21,7 @@ import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
 import { LOADOUT } from '../Config/loadout';
+import { NAVIGATION } from '../Config/navigation';
 import {
   KIRO_OUTFIT_TEXTURES,
   OUTFIT_TEXTURES,
@@ -31,6 +33,7 @@ import { PLAYER } from '../Config/player';
 import { QUALITY_OPTIONS } from '../Config/quality';
 import { QUICK_EAT } from '../Config/quickEat';
 import { REGION_NAG, REGIONS } from '../Config/regions';
+import { RING_TRIAL } from '../Config/ringTrial';
 import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
 import { SHRINE_KEYS } from '../Config/shrineKeys';
 import {
@@ -39,6 +42,7 @@ import {
   SHRINE_THEMES,
   SHRINES,
 } from '../Config/shrines';
+import { SPIRES } from '../Config/spires';
 import { TITLE_SCREEN } from '../Config/titleScreen';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
@@ -60,7 +64,7 @@ import type {
   InventoryWorld,
   QuickFood,
 } from '../Types/inventory';
-import type { OutfitAsset, OutfitId } from '../Types/loadout';
+import type { CompanionId, OutfitAsset, OutfitId } from '../Types/loadout';
 import type { BirdFlightConfig } from '../Types/pets';
 import type { QualityTier } from '../Types/quality';
 import type { QuickFoodLook } from '../Types/quickEat';
@@ -82,6 +86,7 @@ import PerfSampler from './Analytics/PerfSampler';
 import AmbienceMixer from './Audio/AmbienceMixer';
 import EventSounds from './Audio/EventSounds';
 import HallSounds from './Audio/HallSounds';
+import HorseSounds from './Audio/HorseSounds';
 import Mixer from './Audio/Mixer';
 import Music from './Audio/Music';
 import MusicDirector from './Audio/MusicDirector';
@@ -129,6 +134,8 @@ import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
 import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
+import Horse from './Systems/Horse/Horse';
+import HorseTracks from './Systems/Horse/HorseTracks';
 import Cooking from './Systems/Inventory/Cooking';
 import Inventory from './Systems/Inventory/Inventory';
 import Lessons from './Systems/Lessons/Lessons';
@@ -138,6 +145,7 @@ import ObjectiveTracker from './Systems/Objective/ObjectiveTracker';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
 import Rescue from './Systems/Rescue/Rescue';
+import RingTrial from './Systems/RingTrial/RingTrial';
 import ShrineKeys from './Systems/ShrineKeys/ShrineKeys';
 import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
@@ -170,6 +178,7 @@ import PetCall from './UI/PetCall/PetCall';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
 import RegionNag from './UI/RegionNag/RegionNag';
+import RingCount from './UI/RingCount/RingCount';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
@@ -253,8 +262,12 @@ export default class Game {
   private lastRustleTime: number; // s
   private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
   private boat: Boat | null;
+  private horse: Horse | null;
+  private horseTracks: HorseTracks | null;
+  private swimGrid: NavGrid | null; // open water too, for Horo and Shio
   private glider: Glider | null;
   private springPads: SpringPads | null;
+  private ringTrial: RingTrial | null;
   private shrineHall: ShrineHall | null;
   private shrineLoader: ShrineLoader | null; // opaque while it covers the screen, so the world is not drawn under it
   private windTrial: WindTrial | null; // the open Red hall's trial, wired to archery and Inyo
@@ -265,7 +278,9 @@ export default class Game {
   private readonly blackout: Blackout;
   private readonly hud: Hud;
   private readonly shrinePrompt: ShrinePrompt;
+  private readonly ridePrompt: ShrinePrompt;
   private readonly petCall: PetCall;
+  private readonly ringCount: RingCount;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3; // scratch for the first-wolf screen check
   private missingAt: number; // s of game time a no-bow or no-glider toast last showed
@@ -314,6 +329,7 @@ export default class Game {
   private readonly soundEngine: SoundEngine;
   private readonly ambience: AmbienceMixer;
   private readonly playerSounds: PlayerSounds;
+  private readonly horseSounds: HorseSounds;
   private readonly eventSounds: EventSounds;
   private readonly hallSounds: HallSounds;
   private readonly wallSounds: WallSounds;
@@ -357,7 +373,6 @@ export default class Game {
       this.mixer.context,
       this.mixer.busInputs,
     );
-    this.soundEngine.preload('core', true).catch(console.error);
     this.hasPlayBegun = false;
     this.audioTime = -1;
     this.assets = new Assets(this.renderer.instance);
@@ -383,6 +398,10 @@ export default class Game {
       isInHall: () => this.shrineHall !== null,
       boatSpeed: () => this.boat?.speed ?? 0,
       isThreatened: () => this.isInyoThreatened(),
+    });
+    this.horseSounds = new HorseSounds({
+      sound: this.soundEngine,
+      surfaceAt: (x, y, z) => this.playerSounds.surfaceAt(x, y, z),
     });
     this.hallSounds = new HallSounds(this.soundEngine);
     this.wallSounds = new WallSounds(this.soundEngine);
@@ -422,8 +441,12 @@ export default class Game {
     this.landingDust = null;
     this.isWarming = false;
     this.boat = null;
+    this.horse = null;
+    this.horseTracks = null;
+    this.swimGrid = null;
     this.glider = null;
     this.springPads = null;
+    this.ringTrial = null;
     this.shrineHall = null;
     this.shrineLoader = null;
     this.wasDowned = false;
@@ -435,7 +458,9 @@ export default class Game {
     this.blackout = new Blackout();
     this.hud = new Hud();
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
+    this.ridePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.petCall = new PetCall(this.hud.stack('actions'));
+    this.ringCount = new RingCount(this.hud.stack('map'));
     this.isOpeningShrine = false;
     this.missingAt = -Infinity;
     this.wolfSeen = new THREE.Vector3();
@@ -461,15 +486,6 @@ export default class Game {
     this.quickEat = new QuickEat(this.hud.stack('tools'), (food) =>
       this.lookOf(food),
     );
-    this.quickEat.events.on('eat', (key) => {
-      this.startBite(key);
-    });
-    this.quickEat.events.on('picked', (key) => {
-      this.inventory.pin(key);
-    });
-    this.quickEat.events.on('opened', () => {
-      this.input.releaseHeld();
-    });
     this.glideSlot = new ToolSlot(
       this.hud.stack('tools'),
       'glide',
@@ -506,13 +522,6 @@ export default class Game {
       equipped: ARCHERY.defaultKind,
       unlocked: new Set(),
     });
-    this.arrowSwitch.events.on('opened', () => {
-      this.input.releaseHeld();
-    });
-    this.arrowSwitch.events.on('picked', (kind) => {
-      this.archery?.setKind(kind);
-      this.lessons.signal('arrowSwitched');
-    });
     this.staminaWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     });
@@ -527,9 +536,6 @@ export default class Game {
     this.mapRegions = null;
     this.trail = new Trail(this.save.get('trail'));
     this.inventory = new Inventory(this.save.get('inventory'));
-    this.inventory.events.on('change', () => {
-      this.save.set('inventory', this.inventory.saveState);
-    });
     this.guideFlags = new Set(['always']);
     this.foodModelsValue = null;
     this.inventoryMenu = new InventoryMenu(
@@ -548,12 +554,8 @@ export default class Game {
     this.mainMap = new MainMap(this.markers, this.trail);
     this.minimapMode = this.save.get('settings').minimap;
     this.shrineHud = new ShrineHud(this.hud);
-    this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
     this.gearMenu = new GearMenu(this.hud.stack('gear'));
     this.regionNag = new RegionNag(this.hud.stack('map'));
-    this.regionNag.events.on('pressed', () => {
-      this.remindClaim();
-    });
     this.systemMenu = new SystemMenu({
       quality: this.quality,
       time: this.time,
@@ -568,23 +570,15 @@ export default class Game {
       this.hud.stack('notice'),
       this.save.get('regionCards').seen,
     );
-    this.notices.events.on('regionSeen', (seen) => {
-      this.save.set('regionCards', { seen });
-    });
     this.travel = new TravelTracker(this.save.get('travel'));
-    this.travel.events.on('reached', this.onMilestone);
     this.shrineNearText = null;
     this.isChestLock = false;
     this.shownReward = null;
-    this.lessons.events.on('changed', (view) => {
-      this.lessonTab.show(view);
-    });
-    this.notices.itemGet.events.on('closed', this.onCardClosed);
     this.debug = null;
     this.gpuTimer = null;
     this.gameDestroyed = false;
     this.sinceSave = 0;
-    this.world.restoreTime(this.save.get('time'));
+    this.setTime();
     this.calendarRing = new CalendarRing(
       this.minimap.root,
       this.world.calendar,
@@ -598,14 +592,13 @@ export default class Game {
       { bloodMoon: this.world.bloodMoon, aurora: this.world.aurora },
       this.save.get('achievements'),
     );
-    this.achievements.events.on('earned', this.onOutfitEarned);
-
+    this.setEvents();
     this.resize();
     this.setPause();
     this.setQuality();
     this.setTitle();
     this.setMenus();
-    this.renderer.setAnimationLoop(this.update);
+    this.setLoop();
     this.setAssets();
     this.setDebug();
   }
@@ -628,6 +621,7 @@ export default class Game {
     this.rabbits?.destroy();
     this.pronghorns?.destroy();
     this.kiro?.destroy();
+    this.loadout?.destroy();
     this.wolves?.destroy();
     this.bats?.destroy();
     this.mavi?.destroy();
@@ -638,8 +632,11 @@ export default class Game {
     this.landingDust?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
+    this.ringTrial?.destroy();
     this.shrineHall?.destroy();
     this.boat?.destroy();
+    this.horseTracks?.destroy();
+    this.horse?.destroy();
     this.player?.destroy();
     this.world.destroy();
     this.postFx.destroy();
@@ -659,13 +656,16 @@ export default class Game {
     this.music.destroy();
     this.ambience.destroy();
     this.playerSounds.destroy();
+    this.horseSounds.destroy();
     this.hallSounds.destroy();
     this.wallSounds.destroy();
     this.soundEngine.destroy();
     this.mixer.destroy();
     this.foodModelsValue?.destroy();
     this.shrinePrompt.destroy();
+    this.ridePrompt.destroy();
     this.petCall.destroy();
+    this.ringCount.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
     this.lessonTab.destroy();
@@ -759,6 +759,8 @@ export default class Game {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
     }
+    if (this.shrineHall) this.horse?.suspend();
+    else this.horse?.update(delta, this.camera.yaw);
     this.player?.update(this.time.alpha, delta);
     this.boat?.update(delta);
     this.springPads?.update(delta);
@@ -809,6 +811,50 @@ export default class Game {
     this.pointer.clear();
   };
 
+  private setEvents(): void {
+    this.quickEat.events.on('eat', (key) => {
+      this.startBite(key);
+    });
+    this.quickEat.events.on('picked', (key) => {
+      this.inventory.pin(key);
+    });
+    this.quickEat.events.on('opened', () => {
+      this.input.releaseHeld();
+    });
+    this.arrowSwitch.events.on('opened', () => {
+      this.input.releaseHeld();
+    });
+    this.arrowSwitch.events.on('picked', (kind) => {
+      this.archery?.setKind(kind);
+      this.lessons.signal('arrowSwitched');
+    });
+    this.inventory.events.on('change', () => {
+      this.save.set('inventory', this.inventory.saveState);
+    });
+    this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
+    this.regionNag.events.on('pressed', () => {
+      this.remindClaim();
+    });
+    this.notices.events.on('regionSeen', (seen) => {
+      this.save.set('regionCards', { seen });
+    });
+    this.travel.events.on('reached', this.onMilestone);
+    this.lessons.events.on('changed', (view) => {
+      this.lessonTab.show(view);
+    });
+    this.notices.itemGet.events.on('closed', this.onCardClosed);
+    this.achievements.events.on('earned', this.onOutfitEarned);
+  }
+
+  private setTime(): void {
+    this.world.restoreTime(this.save.get('time'));
+  }
+
+  private setLoop(): void {
+    this.soundEngine.preload('core', true).catch(console.error);
+    this.renderer.setAnimationLoop(this.update);
+  }
+
   private handleActions(): void {
     this.handleArcheryInput();
     if (
@@ -826,6 +872,7 @@ export default class Game {
     if (
       this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
+      !this.horse?.isRiding &&
       !this.tryTrial() &&
       !this.tryClaim() &&
       !(!this.shrineHall && this.world.shrines?.tryEnter()) &&
@@ -838,22 +885,20 @@ export default class Game {
       !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
       !(this.player && this.wolves?.tryCollect(this.player.position)) &&
       !(this.player && this.beachCritters?.tryCollect(this.player.position)) &&
-      !(this.player && this.bats?.tryCollect(this.player.position)) &&
-      !this.springPads?.tryLaunch()
-    ) {
-      this.boat?.interact();
+      !(this.player && this.bats?.tryCollect(this.player.position))
+    )
+      this.springPads?.tryLaunch();
+    if (this.input.wasPressed('ride') && !this.glider?.isGliding)
+      this.toggleRide();
+    if (this.input.wasPressed('whistle') && !this.shrineHall) {
+      if (this.horse?.canCall) this.lessons.signal('horseCalled');
+      this.horse?.whistle();
     }
     if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
     if (
-      this.input.wasPressed('finish') &&
-      !this.tryAnswerPet('stay') &&
-      this.player
-    )
-      this.kiro?.tryFinish(this.player.position);
-    if (
       this.input.wasPressed('hunt') &&
-      !this.tryAnswerPet('attack') &&
+      !this.trySendPet() &&
       this.archery?.isActive
     ) {
       if (this.kiro?.isMarking) this.lessons.signal('kiroSent');
@@ -1000,6 +1045,7 @@ export default class Game {
   }
 
   private updateOutside(delta: number): void {
+    this.updateRingTrial(delta);
     if (this.player) this.shrineKeys?.update(delta, this.player.position);
     this.bees?.update(
       delta,
@@ -1018,6 +1064,11 @@ export default class Game {
     this.chests?.update(delta);
   }
 
+  private toggleRide(): void {
+    if (this.shrineHall) return;
+    if (this.boat?.isRiding || !this.horse?.interact()) this.boat?.interact();
+  }
+
   private tryOpenChest(): boolean {
     const { player, chests } = this;
     if (!player || !chests || this.shrineHall) return false;
@@ -1026,15 +1077,22 @@ export default class Game {
 
   private outsidePrompt(): string | null {
     const { player, chests } = this;
+    if (this.horse?.isRiding) return null;
     if (player && chests?.canOpen(player.position)) return 'Open';
     if (player && this.kiro?.canFeed(player.position)) return 'Heal Kiro';
-    if (this.boat?.isRiding) return 'Leave boat';
-    if (this.boat?.isPlayerNear) return 'Paddle boat';
-    if (this.springPads?.canUse) return 'Launch';
-    if (player && this.forage?.canCollect(player.position)) return 'Pick up';
     if (this.bees?.canPickUp) return 'Pick up';
+    if (player && this.forage?.canCollect(player.position)) return 'Pick up';
     if (player && this.canCollectCatch(player.position)) return 'Collect';
-    return this.shrineNearText;
+    if (this.shrineNearText) return this.shrineNearText;
+    return this.springPads?.canUse ? 'Launch' : null;
+  }
+
+  private ridePromptText(): string | null {
+    const { boat, horse } = this;
+    if (horse?.isRiding) return horse.isPromptDue ? 'Get off' : null;
+    if (boat?.isRiding) return 'Leave boat';
+    if (horse?.canMount) return `Ride ${HORSE.name}`;
+    return boat?.isPlayerNear ? 'Paddle boat' : null;
   }
 
   private canCollectCatch(feet: THREE.Vector3): boolean {
@@ -1056,7 +1114,7 @@ export default class Game {
       !this.rescue.isBusy &&
       !this.shrineHall &&
       !this.shrineTravel?.isBusy &&
-      !this.boat?.isRiding &&
+      !player.isCarried &&
       (this.wolves?.huntingWolves ?? 0) === 0 &&
       !this.bats?.isAttacking &&
       !player.isDowned
@@ -1077,7 +1135,8 @@ export default class Game {
 
   private get canToggleBow(): boolean {
     const archery = this.archery;
-    if (!archery || this.boat?.isRiding || this.glider?.isGliding) return false;
+    if (!archery || this.player?.isCarried || this.glider?.isGliding)
+      return false;
     return archery.isActive || (this.loadout?.gear.has('bow') ?? false);
   }
 
@@ -1111,6 +1170,7 @@ export default class Game {
       forward: this.mapForward,
       mode: this.minimapMode,
       boat: this.boat?.group.position ?? null,
+      horse: this.horseOnMap(),
       wolf: tameable?.agent ?? null,
       unlocked: this.regionUnlock?.unlocked ?? [],
       pins: this.markers.pins,
@@ -1126,6 +1186,11 @@ export default class Game {
     if (!player || this.shrineHall) return;
     if (this.trail.update(delta, player.position))
       this.save.set('trail', this.trail.saveState);
+  }
+
+  private horseOnMap(): THREE.Vector3 | null {
+    const { horse } = this;
+    return horse?.isUnlocked && !horse.isRiding ? horse.group.position : null;
   }
 
   private mapPosition(player: Player): THREE.Vector3 {
@@ -1155,6 +1220,7 @@ export default class Game {
       position,
       forward: this.mapForward,
       boat: this.boat?.group.position ?? null,
+      horse: this.horseOnMap(),
       wolf: tameable?.agent ?? null,
       region: this.mapRegions?.regionAt(position.x, position.z) ?? -1,
       hour: this.world.dayNight.hour,
@@ -1270,10 +1336,11 @@ export default class Game {
     const canTorch = !isAway && (this.torches?.canToggle ?? false);
     this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
     this.updateKiroWheel(delta);
-    if (player)
+    const runner = this.horse?.isRiding ? this.horse : player;
+    if (player && runner)
       this.staminaWheel.update(
-        player.staminaFraction,
-        player.isExhausted,
+        runner.staminaFraction,
+        runner.isExhausted,
         player.position,
         this.camera.instance,
         delta,
@@ -1312,6 +1379,12 @@ export default class Game {
     if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
     if (this.glider?.isGliding) this.lessons.signal('glided');
+    if (this.horse?.isCallHintDue) this.lessons.offer('callHorse');
+    if (this.horse?.isRiding) this.lessons.offer('riding');
+    else this.lessons.withdraw('riding');
+    if (this.horse?.isRiding && this.horse.speed > 0)
+      this.lessons.signal('horseMoved');
+    if (this.horse?.isGalloping) this.lessons.signal('horseGalloped');
     if (this.kiro?.isMarking && this.kiro.isTamed) this.lessons.offer('kiro');
     if (this.archery?.isActive && this.archery.unlockedKinds.size > 1)
       this.lessons.offer('arrows');
@@ -1338,7 +1411,7 @@ export default class Game {
       isOnFoot:
         player.isGrounded &&
         !player.isGliding &&
-        !player.isInBoat &&
+        !player.isCarried &&
         !player.isSwimming,
     });
   }
@@ -1355,6 +1428,7 @@ export default class Game {
     if (reward.kind === 'gear') this.loadout?.earnGear(reward.gear);
     if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
     this.showRewardCard(spot.reward);
+    if (reward.kind === 'horo') this.earnHoro(reward.outfit, reward.at);
     if (this.chests) this.save.set('chests', this.chests.saveState);
   };
 
@@ -1398,6 +1472,23 @@ export default class Game {
     this.notices.showCard(card);
     if (companion && outfit) this.showPetOutfitCard(outfit);
   };
+
+  private earnHoro(
+    outfit: OutfitId,
+    at: { x: number; z: number; yaw: number },
+  ): void {
+    const { horse } = this;
+    if (!horse) return;
+    horse.unlock(at);
+    this.save.set('horse', horse.snapshot);
+    if (this.loadout?.earnOutfit(outfit))
+      this.showOutfitCard(
+        outfit,
+        OUTFITS[outfit].name,
+        RING_TRIAL.outfitReason,
+      );
+    this.lessons.offer('callHorse', RING_TRIAL.callLessonDelay);
+  }
 
   private earnFinaleOutfit(): void {
     const { outfit, reason } = ACHIEVEMENTS.finale;
@@ -1481,6 +1572,7 @@ export default class Game {
       eventSounds.weather(this.world.weather.lightning.events);
     if (this.bats) eventSounds.bats(this.bats.events);
     if (this.springPads) eventSounds.springPads(this.springPads.events);
+    if (this.ringTrial) eventSounds.ringTrial(this.ringTrial.events);
     eventSounds.shrines({
       shrines: this.world.shrines?.events ?? null,
       regionUnlock: this.regionUnlock?.events ?? null,
@@ -1671,9 +1763,6 @@ export default class Game {
     kiro.events.on('tamed', () => {
       this.lessons.signal('wolfDecided');
     });
-    kiro.events.on('finished', () => {
-      this.lessons.signal('wolfDecided');
-    });
   }
 
   private warnFirstWolf(player: Player): void {
@@ -1757,8 +1846,10 @@ export default class Game {
       );
       this.world.updateWeather(this.player, this.camera.instance, delta);
     }
-    if (!this.shrineTravel?.isBusy)
+    if (!this.shrineTravel?.isBusy) {
       this.shrinePrompt.show(this.outsidePrompt());
+      this.ridePrompt.show(this.ridePromptText(), 'ride');
+    }
     this.showOrderPrompts();
   }
 
@@ -1787,13 +1878,13 @@ export default class Game {
     );
   }
 
-  private tryAnswerPet(order: 'attack' | 'stay'): boolean {
+  private trySendPet(): boolean {
     if (this.kiro?.isAwaitingOrder) {
-      this.kiro.answer(order === 'attack' ? 'sic' : 'stay');
+      this.kiro.answer('sic');
       return true;
     }
     if (this.reva?.isAsking) {
-      this.reva.answer(order === 'attack' ? 'hunt' : 'stay');
+      this.reva.answer('hunt');
       return true;
     }
     return false;
@@ -1821,13 +1912,14 @@ export default class Game {
   private hintsView(): ControlHintsView | null {
     if (this.pause.isPaused || this.lessons.isOnScreen) return null;
     const { archery, glider } = this;
+    if (this.horse?.isRiding) return this.horse.isSwimming ? null : 'riding';
     if (archery?.isActive) {
       if (this.aimControl?.isMouseAiming) return 'aimMouse';
       return archery.isAiming ? 'aimKey' : 'bow';
     }
-    if (!this.hasGlider || !glider) return null;
-    if (glider.isGliding) return 'gliding';
-    return glider.canDeploy ? 'glide' : null;
+    if (this.hasGlider && glider?.isGliding) return 'gliding';
+    if (this.hasGlider && glider?.canDeploy) return 'glide';
+    return !this.shrineHall && this.horse?.isCallHintDue ? 'callHorse' : null;
   }
 
   private updateArchery(delta: number): void {
@@ -1862,7 +1954,8 @@ export default class Game {
     this.postFx.update(
       delta,
       this.world.dayNight.current.skyColor,
-      this.player?.isTryingToSprintOnLand ?? false,
+      this.horse?.isGalloping === true ||
+        (this.player?.isTryingToSprintOnLand ?? false),
     );
     this.camera.setFovBoost(this.postFx.fovBoost);
   }
@@ -1874,13 +1967,18 @@ export default class Game {
     this.handToSave();
   }
 
+  private carriedExit(): THREE.Vector3 | null {
+    if (this.boat?.isRiding) return this.boat.disembarkPosition();
+    if (this.horse?.isRiding) return this.horse.standSpot();
+    return null;
+  }
+
   private savePlayer(): void {
     const player = this.player;
     if (!player) return;
     const { safeMinY, safeMaxY } = PLAYER.spawn;
     const position =
-      this.shrineTravel?.returnPoint ??
-      (this.boat?.isRiding ? this.boat.disembarkPosition() : player.position);
+      this.shrineTravel?.returnPoint ?? this.carriedExit() ?? player.position;
     if (
       !Number.isFinite(position.x) ||
       position.y < safeMinY ||
@@ -1902,6 +2000,7 @@ export default class Game {
     this.save.set('time', this.world.timeSnapshot());
     this.savePlayer();
     if (this.boat) this.save.set('boat', this.boat.snapshot);
+    if (this.horse) this.save.set('horse', this.horse.snapshot);
     if (this.kiro) this.save.set('kiro', this.kiro.saveState);
     if (this.loadout) this.save.set('loadout', this.loadout.saveState);
     if (this.chests) this.save.set('chests', this.chests.saveState);
@@ -2189,6 +2288,7 @@ export default class Game {
 
   private updateSound(delta: number): void {
     this.playerSounds.update(delta);
+    this.horseSounds.update(delta, this.shrineHall ? null : this.horse);
     const hall = this.shrineHall;
     const hazard =
       hall && this.player
@@ -2287,11 +2387,13 @@ export default class Game {
       stage: 'play',
       activity: player.isInBoat
         ? 'boating'
-        : player.isGliding
-          ? 'gliding'
-          : player.isSwimming
-            ? 'swimming'
-            : 'walking',
+        : player.isRiding
+          ? 'riding'
+          : player.isGliding
+            ? 'gliding'
+            : player.isSwimming
+              ? 'swimming'
+              : 'walking',
     };
   };
 
@@ -2434,13 +2536,28 @@ export default class Game {
           this.regionUnlock,
         );
         this.world.water?.reflection.tag(this.boat.group);
+        this.horse = this.createHorse(
+          this.player,
+          this.archery,
+          this.regionUnlock,
+        );
+        this.world.water?.reflection.tag(this.horse.group);
+        this.world.water?.waterline.attach(this.horse.group);
         this.glider = this.createGlider(this.player);
+        this.ringTrial = this.createRingTrial(this.player);
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
         this.koi = this.createKoi(this.archery);
         this.forage = this.createForage(this.player, this.archery);
         this.blood = this.createBlood(this.archery);
         this.landingDust = this.createLandingDust(this.player);
+        this.horseTracks = new HorseTracks({
+          horse: this.horse,
+          prints: [this.world.sandPrints, this.world.snowCover],
+          dust: this.landingDust,
+          spray: this.world.water?.spray ?? null,
+          surfaceAt: (x, y, z) => this.playerSounds.surfaceAt(x, y, z),
+        });
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.pronghorns = this.createPronghorns(this.archery, this.blood);
         this.wolves = this.createWolves(
@@ -2460,7 +2577,7 @@ export default class Game {
         );
         this.bats = this.createBats(this.player, this.archery);
         this.linkBones(this.player, this.kiro);
-        this.linkSpires(this.player, this.kiro);
+        this.linkSpires(this.player);
         this.createBorders(this.archery, this.regionUnlock);
         this.linkShrines(this.regionUnlock);
         if (this.world.shrines)
@@ -2486,6 +2603,7 @@ export default class Game {
         );
         this.dressInyo(this.player, this.loadout);
         this.chests = this.createChests();
+        if (this.chests.isUnsealed(RING_TRIAL.chest)) this.ringTrial.markDone();
         for (const milestone of this.travel.passed())
           this.grantMilestone(milestone);
         if (this.regionUnlock.isComplete)
@@ -2514,6 +2632,7 @@ export default class Game {
           ...this.kiro.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
           ...this.bats.bodies,
+          this.horse.group,
           this.chests.group,
         ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
@@ -2523,8 +2642,10 @@ export default class Game {
           player: this.player,
           archery: this.archery,
           boat: this.boat,
+          horse: this.horse,
           glider: this.glider,
           springPads: this.springPads,
+          ringTrial: this.ringTrial,
           bees: this.bees,
           koi: this.koi,
           forage: this.forage,
@@ -2576,6 +2697,7 @@ export default class Game {
     const site = SHRINES.sites[SHRINE_HALLS[name].region];
     if (!travel || this.shrineHall) return;
     this.shrinePrompt.show(null);
+    this.ridePrompt.show(null, 'ride');
     this.archery?.putAway();
     travel
       .enter(site.color, async () => {
@@ -2628,6 +2750,7 @@ export default class Game {
     const site = this.hallLayout && SHRINES.sites[this.hallLayout.region];
     if (!travel || !site || !this.shrineHall) return;
     this.shrinePrompt.show(null);
+    this.ridePrompt.show(null, 'ride');
     this.archery?.putAway();
     this.checkSkippedClaim();
     travel
@@ -2743,6 +2866,7 @@ export default class Game {
     }
     if (this.gameDestroyed) return;
     this.shrinePrompt.show(null);
+    this.ridePrompt.show(null, 'ride');
     this.shrineHall = new ShrineHall({
       scene: this.world.scene,
       physics: this.physics,
@@ -3008,6 +3132,7 @@ export default class Game {
       heightField,
       input: this.input,
       model: this.assets.get('inyoModel'),
+      rideClips: this.assets.get('inyoRideClips').animations,
       spawn: new THREE.Vector3(spot.x, feetY, spot.z),
       spawnYaw,
       spawnSwimming: swimming,
@@ -3071,6 +3196,90 @@ export default class Game {
     return boat;
   }
 
+  private swimmerGrid(): NavGrid {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Swimmers need the loaded terrain');
+    if (this.swimGrid) return this.swimGrid;
+    const grid = new NavGrid(
+      this.assets.get('navGrid'),
+      (x, z) => heightField.getHeight(x, z),
+      true,
+    );
+    grid.regionMask = NAVIGATION.companionAllowed;
+    for (const { x, z, radius } of this.world.shrines?.obstacles ?? [])
+      grid.blockRound(x, z, radius + SHRINES.routeMargin);
+    this.swimGrid = grid;
+    return grid;
+  }
+
+  private createHorse(
+    player: Player,
+    archery: Archery,
+    regionUnlock: RegionUnlock,
+  ): Horse {
+    const { heightField, navGrid } = this.world;
+    if (!heightField || !navGrid)
+      throw new Error('The horse needs the loaded terrain');
+
+    const horse = new Horse({
+      scene: this.world.scene,
+      physics: this.physics,
+      input: this.input,
+      player,
+      heightField,
+      model: this.assets.get('horoModel'),
+      navGrid: this.swimmerGrid(),
+      shrines: this.world.shrines?.obstacles ?? [],
+      camera: this.camera.instance,
+      save: this.save.get('horse'),
+      isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
+    });
+    horse.events.on('mounted', () => {
+      archery.putAway();
+      const { x, y, z } = horse.group.position;
+      this.horseSounds.onMount({ x, y, z });
+      this.loadout?.events.emit('changed');
+    });
+    horse.events.on('dismounted', () => {
+      const { lessons } = this;
+      if (lessons.isOnScreen && lessons.activeId === 'riding')
+        lessons.signal('horseLeft');
+      this.loadout?.events.emit('changed');
+    });
+    horse.events.on('reared', () => {
+      const { x, y, z } = horse.group.position;
+      this.horseSounds.onRear({ x, y, z });
+      this.lessons.signal('horseTrick');
+    });
+    horse.events.on('jumped', () => {
+      const { x, y, z } = horse.group.position;
+      this.horseSounds.onJump({ x, y, z });
+      this.lessons.signal('horseTrick');
+    });
+    horse.events.on('landed', () => {
+      const { x, y, z } = horse.group.position;
+      this.horseSounds.onLand({ x, y, z });
+    });
+    horse.events.on('called', () => {
+      this.soundEngine.play('inyo_whistle_call', { position: player.position });
+    });
+    horse.events.on('answered', () => {
+      const { x, y, z } = horse.group.position;
+      this.horseSounds.onAnswer({ x, y, z });
+    });
+    horse.events.on('unreachable', () => {
+      this.notices.showToast({
+        text: FIELD_NOTICES.horseUnreachable,
+        kind: 'warn',
+        icon: 'info',
+      });
+    });
+    horse.events.on('hoof', ({ strength, ...at }) => {
+      this.horseSounds.onHoof(at, strength);
+    });
+    return horse;
+  }
+
   private createGlider(player: Player): Glider {
     const { heightField } = this.world;
     if (!heightField) throw new Error('The glider needs the loaded terrain');
@@ -3085,6 +3294,77 @@ export default class Game {
     });
   }
 
+  private createRingTrial(player: Player): RingTrial {
+    const { heightField } = this.world;
+    if (!heightField)
+      throw new Error('The ring trial needs the loaded terrain');
+    const spire = SPIRES.sites.findIndex(({ id }) => id === 'ringSpire');
+    const goal = this.world.spires?.tops[spire];
+    if (!goal) throw new Error('The ring trial needs its spire');
+    const trial = new RingTrial({
+      scene: this.world.scene,
+      player,
+      heightField,
+      model: this.assets.get('trialRingModel'),
+      goal,
+    });
+    trial.events.on('visit', ({ spot, yaw }) => {
+      this.jumpTo(player, spot, yaw);
+    });
+    trial.events.on('approached', () => {
+      this.notices.showToast({
+        text: FIELD_NOTICES.ringsStart.replace(
+          '{glide}',
+          keyLabel(KEY_BINDINGS.glide[0]),
+        ),
+        icon: 'trial-ring',
+        hold: FIELD_NOTICES.ringsStartHold,
+      });
+    });
+    trial.events.on('taken', (count) => {
+      this.ringCount.show(count);
+      this.glider?.raise(RING_TRIAL.lift);
+    });
+    trial.events.on('completed', () => {
+      this.ringCount.show(null);
+      this.chests?.unseal(RING_TRIAL.chest);
+      if (this.chests) this.save.set('chests', this.chests.saveState);
+      this.notices.showToast({
+        text: FIELD_NOTICES.ringsDone,
+        icon: 'trial-ring',
+      });
+    });
+    trial.events.on('reset', ({ taken, total, isOnGoal }) => {
+      this.ringCount.show(null);
+      const why = isOnGoal
+        ? FIELD_NOTICES.ringsShort
+        : FIELD_NOTICES.ringsMissed;
+      this.notices.showToast({
+        text: `${String(taken)} of ${String(total)} rings. ${why}`,
+        icon: 'trial-ring',
+      });
+    });
+    return trial;
+  }
+
+  private jumpTo(player: Player, spot: THREE.Vector3, yaw?: number): void {
+    this.horse?.release();
+    if (this.boat?.isRiding) this.boat.interact();
+    player.teleport(spot, yaw);
+    this.kiro?.warpNextFrame();
+  }
+
+  private updateRingTrial(delta: number): void {
+    const { ringTrial } = this;
+    if (!ringTrial) return;
+    ringTrial.update(
+      delta,
+      this.world.dayNight.current,
+      this.world.windLines?.wetness ?? 0,
+    );
+    if (ringTrial.isPlayerInArea) this.glider?.repack();
+  }
+
   private linkBones(player: Player, kiro: Kiro): void {
     const { heightField } = this.world;
     this.world.bones?.events.on('visit', (spot) => {
@@ -3097,17 +3377,17 @@ export default class Game {
   private cameraFocus(): THREE.Vector3 {
     const player = this.player;
     if (!player) return this.emptyFocus;
-    const lift =
-      this.world.floatingRocks?.liftUnder(player.groundCollider) ?? 0;
+    const lift = player.isRiding
+      ? HORSE.cameraDrop
+      : (this.world.floatingRocks?.liftUnder(player.groundCollider) ?? 0);
     return this.steadyFocus
       .copy(player.position)
       .setY(player.position.y - lift);
   }
 
-  private linkSpires(player: Player, kiro: Kiro): void {
+  private linkSpires(player: Player): void {
     const visit = (spot: THREE.Vector3): void => {
-      player.teleport(spot);
-      kiro.warpNextFrame();
+      this.jumpTo(player, spot);
     };
     this.world.spires?.events.on('visit', visit);
     this.world.floatingRocks?.events.on('visit', visit);
@@ -3470,7 +3750,8 @@ export default class Game {
         | 'maviModel'
         | 'revaModel'
         | 'shioModel'
-        | 'wolfModel',
+        | 'wolfModel'
+        | 'horoModel',
     >(
       id: Id,
     ) => (assets.has(id) ? assets.get(id) : null);
@@ -3488,6 +3769,7 @@ export default class Game {
         reva: model('revaModel'),
         shio: model('shioModel'),
         wolf: model('wolfModel'),
+        horo: model('horoModel'),
         coat: assets.has(coatId) ? assets.get(coatId) : null,
         arrowKit: this.archery?.previewKit ?? null,
         outfitTexture,
@@ -3527,6 +3809,7 @@ export default class Game {
       tameableWolf: this.kiro?.isTamed
         ? null
         : (this.wolves?.tameable?.agent ?? null),
+      hasHoro: this.horse?.isEarned ?? false,
       kiroCoat: this.kiro?.coat ?? 'brown',
       trackedKey: this.objectiveTracker?.pinnedKey ?? null,
       isLearned: (flag) => this.isLearned(flag),
@@ -3636,22 +3919,19 @@ export default class Game {
     );
     const torches = new TorchSwitch(
       [mavi.torch, reva.torch],
-      () =>
-        loadout.bird === 'mavi'
-          ? mavi.torch
-          : loadout.bird === 'reva'
-            ? reva.torch
-            : null,
+      () => (isOut('mavi') ? mavi.torch : isOut('reva') ? reva.torch : null),
       this.save.get('pets').isTorchOn,
       (isTorchOn) => {
         this.save.set('pets', { isTorchOn });
       },
     );
+    const isOut = (id: CompanionId): boolean =>
+      loadout.companion === id && !this.horse?.isRiding;
     const apply = (): void => {
-      mavi.setOut(loadout.companion === 'mavi');
-      reva.setOut(loadout.companion === 'reva');
-      shio.setOut(loadout.companion === 'shio');
-      kiro.setOut(loadout.companion === 'kiro');
+      mavi.setOut(isOut('mavi'));
+      reva.setOut(isOut('reva'));
+      shio.setOut(isOut('shio'));
+      kiro.setOut(isOut('kiro'));
       this.syncArrows(archery, loadout);
       torches.refresh();
     };
@@ -3684,11 +3964,7 @@ export default class Game {
       scene: this.world.scene,
       model: this.assets.get('shioModel'),
       heightField,
-      navGrid: new NavGrid(
-        this.assets.get('navGrid'),
-        (x, z) => heightField.getHeight(x, z),
-        true,
-      ),
+      navGrid: this.swimmerGrid(),
       player,
       koi,
     });
@@ -3849,6 +4125,7 @@ export default class Game {
     bounds.buildings = [
       ...(this.world.spires?.obstacles ?? []),
       ...(this.world.floatingRocks?.obstacles ?? []),
+      ...(this.world.shrines?.obstacles ?? []),
     ];
     return bounds;
   }
@@ -3926,8 +4203,10 @@ export default class Game {
       this.player &&
       this.archery &&
       this.boat &&
+      this.horse &&
       this.glider &&
       this.springPads &&
+      this.ringTrial &&
       this.bees &&
       this.koi &&
       this.forage &&
@@ -3951,8 +4230,10 @@ export default class Game {
         player: this.player,
         archery: this.archery,
         boat: this.boat,
+        horse: this.horse,
         glider: this.glider,
         springPads: this.springPads,
+        ringTrial: this.ringTrial,
         bees: this.bees,
         koi: this.koi,
         forage: this.forage,

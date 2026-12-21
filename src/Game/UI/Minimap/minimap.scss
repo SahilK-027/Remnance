@@ -184,7 +184,8 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
   }
 }
 
-.minimap-boat {
+.minimap-boat,
+.minimap-horse {
   position: absolute;
   width: px(26);
   height: px(26);

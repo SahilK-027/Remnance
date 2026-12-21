@@ -1,6 +1,11 @@
 import type { Season } from './seasons';
 
-export type TabActivity = 'walking' | 'swimming' | 'boating' | 'gliding';
+export type TabActivity =
+  | 'walking'
+  | 'swimming'
+  | 'boating'
+  | 'riding'
+  | 'gliding';
 
 export type TabStage = 'menu' | 'play' | 'shrine' | 'credits' | 'away';
 

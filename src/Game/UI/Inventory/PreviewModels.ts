@@ -4,8 +4,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { ARCHERY } from '../../../Config/archery';
 import { SHIO } from '../../../Config/shio';
 import type { ArrowKind, ArrowPreviewKit } from '../../../Types/archery';
-import type { PreviewItem, PreviewPose } from '../../../Types/inventory';
-import type { CompanionId } from '../../../Types/loadout';
+import type {
+  CompanionEntryId,
+  PreviewItem,
+  PreviewPose,
+} from '../../../Types/inventory';
 import FoodModels from './FoodModels';
 
 interface BoneTurn {
@@ -80,6 +83,20 @@ export default class PreviewModels {
       lift: 0.3,
       fitScale,
       viewScale: 1,
+      viewShiftX: 0,
+    });
+  }
+
+  public horse(model: GLTF): PreviewItem {
+    const root = PreviewModels.prepare(model.scene);
+    const posed = this.animate(root, model.animations, ['LookAround'], 0);
+    return this.finish(posed, {
+      pose: 0.6,
+      tilt: 0,
+      viewYaw: 0.6,
+      lift: -1,
+      fitScale: 1,
+      viewScale: 1.4,
       viewShiftX: 0,
     });
   }
@@ -194,18 +211,20 @@ export default class PreviewModels {
   }
 
   public companion(
-    id: CompanionId,
+    id: CompanionEntryId,
     models: {
       readonly mavi: GLTF;
       readonly reva: GLTF;
       readonly shio: GLTF;
       readonly wolf: GLTF;
+      readonly horo: GLTF;
       readonly coat: THREE.Texture;
     },
   ): PreviewItem {
     if (id === 'mavi') return this.bird(models.mavi, 2, 1.45);
     if (id === 'reva') return this.bird(models.reva, 1, 1.2);
     if (id === 'shio') return this.shio(models.shio);
+    if (id === 'horo') return this.horse(models.horo);
     return this.wolf(models.wolf, models.coat);
   }
 

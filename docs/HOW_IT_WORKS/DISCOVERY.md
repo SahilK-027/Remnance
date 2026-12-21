@@ -20,22 +20,25 @@ How the game teaches controls and hands out gear: six short lessons, reward ches
 
 ## Lessons
 
-Six lessons, each shown at most once per save. Only actions with no on-screen prompt and a key nobody would guess get one; pickups, chests and shrines teach themselves through the E prompt.
+Nine lessons, each shown at most once per save. Only actions with no on-screen prompt and a key nobody would guess get one; pickups, chests and shrines teach themselves through the E prompt.
 
-| Lesson       | Offered                                                             | Steps                      |
-| ------------ | ------------------------------------------------------------------- | -------------------------- |
-| `firstSteps` | 1.5 s into a fresh game (no player save)                            | Move, Jump, Sprint         |
-| `bow`        | When the bow reward card closes                                     | Take out, Hold Q, let go   |
-| `arrows`     | Bow drawn with a second arrow kind owned                            | Switch arrows (`V`)        |
-| `glide`      | When the paraglider reward card closes                              | Glide                      |
-| `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`) or finish (`F`) |
-| `kiro`       | First time the hunt mark shows with Kiro tamed                      | Send Kiro (`R`)            |
+| Lesson       | Offered                                                             | Steps                           |
+| ------------ | ------------------------------------------------------------------- | ------------------------------- |
+| `firstSteps` | 1.5 s into a fresh game (no player save)                            | Move, Jump, Sprint              |
+| `bow`        | When the bow reward card closes                                     | Take out, Hold Q, let go        |
+| `arrows`     | Bow drawn with a second arrow kind owned                            | Switch arrows (`V`)             |
+| `glide`      | When the paraglider reward card closes                              | Glide                           |
+| `tame`       | Within `tameDistance` m of the downed tameable wolf, Kiro not tamed | Tame (`E`)                      |
+| `kiro`       | First time the hunt mark shows with Kiro tamed                      | Send Kiro (`R`)                 |
+| `riding`     | While riding Horo; getting off early brings it back next ride       | Ride, gallop, jump or rear, off |
+| `heal`       | Below full hearts, away from a downed tameable wolf                 | Open the bag (`I`)              |
+| `callHorse`  | Four seconds after Horo joins, or when he is far off and callable   | Whistle for Horo (`X`)          |
 
-`offer(id, delay)` queues the lesson unless it is seen, queued or showing. A lesson is marked seen when it ends: finished, skipped or timed out, so a reload mid-lesson brings it back. Lesson text may hold `{key}` slots; each takes the next key chip in place, and leftover keys follow the text. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on foot: grounded, not gliding, paddling or swimming (`glide` is `isLive`, so it may start mid-air). It drops if it waits more than `waitLimit` s of non-calm time.
+`offer(id, delay)` queues the lesson unless it is seen, queued or showing. A lesson is marked seen when it ends: finished, skipped or timed out, so a reload mid-lesson brings it back. Lesson text may hold `{key}` slots; each takes the next key chip in place, and leftover keys follow the text. A queued lesson starts once the previous one has been gone for `gap` s, the moment is calm, and Inyo is on foot: grounded, not gliding, paddling or swimming (`glide` and `riding` are `isLive`, so they may start off her feet). It drops if it waits more than `waitLimit` s of non-calm time.
 
 Calm means: not in a shrine hall or shrine travel, no wolf hunting Inyo, no bat swarm attacking, no Kiro question waiting, Inyo not downed, no reward card up, no chest lid opening. If the moment stops being calm, or a lesson that is not `isLive` loses its footing, while it shows, the tab hides and comes back when calm again; its timer pauses.
 
-Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed` or `finished`). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
+Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`, `jumped` (player event), `sprinted`, `bowDrawn`, `shot` (archery `fired`), `glided`, `kiroSent` (hunt pressed while the mark shows), `arrowSwitched` (`switchArrow` changed the kind while the bow is drawn), `wolfDecided` (Kiro `tamed`), `horseMoved`, `horseGalloped`, `horseTrick` (he reared or jumped), `horseLeft` (she got off while the lesson showed), `horseCalled` (`whistle` pressed while Horo can come). A finished step shows gold for `okTime` s, then the next step shows. A lesson ends after its last step, after its `life` s, or on Esc (`menu` action; with no lesson up, Esc opens the System menu). The saved setting `settings.lessons` turns all lessons off.
 
 ## Chests
 
@@ -67,7 +70,7 @@ Crossing a milestone emits `reached`; Game adds the companion and outfit to the 
 
 ## Outfits
 
-Inyo has twelve outfits (`OutfitId`). Sunny Fields is the model's own look and always owned. The others are earned:
+Inyo has thirteen outfits (`OutfitId`). Sunny Fields is the model's own look and always owned. `LOADOUT.startOutfits` lists the outfits owned without being earned; Trail Rider is in it for now, for testing. The others are earned:
 
 | Outfit                          | Earned                                         |
 | ------------------------------- | ---------------------------------------------- |
@@ -76,6 +79,7 @@ Inyo has twelve outfits (`OutfitId`). Sunny Fields is the model's own look and a
 | Kiro                            | Taming Kiro; brown or grey to match his coat   |
 | Spring, Monsoon, Autumn, Winter | Living through that whole season               |
 | Blood Moon, Aurora              | Watching the event                             |
+| Trail Rider                     | Finding Horo (not built yet, open for now)     |
 
 `Loadout` keeps the earned set and the worn outfit (`outfit` in the `loadout` save). `wear` emits `worn`, and `Game` loads that outfit's texture by asset id, swaps it onto Inyo with `Player.wearOutfit`, then releases the texture worn before. Only the worn texture is loaded: at start it loads with the start assets, so Inyo never shows the wrong look. `wearOutfit` changes each body material's `map` in place and puts the model's own map back for Sunny Fields; a cloned material would lose the fog and dissolve patches.
 

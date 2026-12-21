@@ -33,6 +33,8 @@ export default class Glider {
   private launching: boolean; // the ground hop is still rising
   private launchTime: number; // s
   private flightTime: number; // s since the canopy took over
+  private raiseHeight: number; // m the current updraft lifts in all
+  private raiseTime: number; // s into the current updraft
   private landArmed: boolean;
   private blockedTime: number; // s pushing into something without moving
   private avoidTime: number; // s left turning away from a wall
@@ -70,6 +72,8 @@ export default class Glider {
     this.launching = false;
     this.launchTime = 0;
     this.flightTime = 0;
+    this.raiseHeight = 0;
+    this.raiseTime = 0;
     this.landArmed = false;
     this.blockedTime = 0;
     this.avoidTime = 0;
@@ -87,7 +91,7 @@ export default class Glider {
     const player = this.player;
     return (
       !this.isGliding &&
-      !player.isInBoat &&
+      !player.isCarried &&
       !player.isBowOut &&
       !player.isSwimming
     );
@@ -119,6 +123,16 @@ export default class Glider {
     this.player.rigidBody.body.setGravityScale(1, true);
     this.player.stopGliding();
     this.rig.rotation.set(...GLIDER.attach.rotation);
+  }
+
+  public raise(height: number): void {
+    if (!this.isGliding) return;
+    this.raiseHeight = this.raiseLeft + height;
+    this.raiseTime = 0;
+  }
+
+  public repack(): void {
+    this.cooldown = 0;
   }
 
   public resetParams(): void {
@@ -160,6 +174,25 @@ export default class Glider {
     this.rig.removeFromParent();
   }
 
+  private get raiseLeft(): number {
+    const share = Math.min(1, this.raiseTime / GLIDER.raiseTime);
+    return this.raiseHeight * (0.5 + 0.5 * Math.cos(share * Math.PI));
+  }
+
+  private riseSpeed(delta: number): number {
+    if (this.raiseHeight <= 0) return 0;
+    const share = this.raiseTime / GLIDER.raiseTime;
+    if (share >= 1) {
+      this.raiseHeight = 0;
+      return 0;
+    }
+    this.raiseTime += delta;
+    return (
+      ((this.raiseHeight * Math.PI) / (2 * GLIDER.raiseTime)) *
+      Math.sin(share * Math.PI)
+    );
+  }
+
   private deploy(): void {
     const player = this.player;
     const body = player.rigidBody.body;
@@ -168,6 +201,8 @@ export default class Glider {
     this.roll = 0;
     this.pitch = 0;
     this.flightTime = 0;
+    this.raiseHeight = 0;
+    this.raiseTime = 0;
     this.landArmed =
       player.feetClearance > GLIDER.landClearance + GLIDER.landArmMargin;
     this.blockedTime = 0;
@@ -250,9 +285,10 @@ export default class Glider {
         dive * GLIDER.diveSinkBonus -
         flare * GLIDER.flareSinkReduction,
     );
+    const rise = this.riseSpeed(delta);
     this.target.set(
       Math.sin(this.yaw) * speed,
-      -sink,
+      rise - sink,
       Math.cos(this.yaw) * speed,
     );
 

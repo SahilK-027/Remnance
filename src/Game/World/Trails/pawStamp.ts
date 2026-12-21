@@ -60,8 +60,8 @@ export function stampPaw(
   footprint: Footprint,
   rimStrength: number,
 ): void {
-  const length = footprint.pawLength;
-  const width = footprint.pawWidth;
+  const length = footprint.length;
+  const width = footprint.width;
   const gait = footprint.gait;
   const count = buildPaw(length, width, gait, texel);
   const kick = gait > 0.25 ? (gait - 0.25) / 0.75 : 0;

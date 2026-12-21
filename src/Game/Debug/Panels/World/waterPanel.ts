@@ -238,6 +238,7 @@ export function addWaterPanel(parent: FolderApi, water: Water): void {
   addColor(ice, 'uIceRimColor', 'rimColor');
 
   const resetMaterial = addMaterialBinding(folder, water.mesh);
+  const resetSpray = addMaterialBinding(folder, water.spray.mesh, 'spray');
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     water.applyDefaults();
@@ -245,6 +246,7 @@ export function addWaterPanel(parent: FolderApi, water: Water): void {
     water.setRain(0);
     water.setIce(0);
     resetMaterial();
+    resetSpray();
     wireframe.wireframe = false;
     setWireframe(false);
     folder.refresh();

@@ -80,6 +80,17 @@ export default class SnowCover {
       this.trail.addPaw(x, z, heading, length, width, gait, depth);
   }
 
+  public addHoof(
+    x: number,
+    z: number,
+    heading: number,
+    length: number,
+    width: number,
+    depth: number,
+  ): void {
+    if (this.canPrint) this.trail.addHoof(x, z, heading, length, width, depth);
+  }
+
   public enable(): void {
     this.enabled = true;
     this.targetOpacity = 1;
@@ -89,26 +100,6 @@ export default class SnowCover {
   public disable(): void {
     this.enabled = false;
     this.targetOpacity = 0;
-  }
-
-  public update(
-    position: THREE.Vector3,
-    camera: THREE.Camera,
-    walking: boolean,
-    delta: number,
-  ): void {
-    this.updateOpacity(delta);
-    const debug = (this.uniforms.uDebugPatch?.value as number) > 0.5;
-    const visible = this.opacity > 0.01 || debug;
-    this.trail.setVisible(visible);
-    if (!visible) return;
-    this.updateForwardBias(camera, delta);
-    this.trail.follow(
-      position.x + this.forwardOffset.x,
-      position.z + this.forwardOffset.y,
-    );
-    this.trail.fade(delta);
-    if (walking && this.canPrint) this.trail.walk(position.x, position.z);
   }
 
   public applyDefaults(): void {
@@ -136,6 +127,26 @@ export default class SnowCover {
     this.set('uNormalPush', config.normalStrength);
     this.set('uDebugPatch', 0);
     this.trail.applyDefaults();
+  }
+
+  public update(
+    position: THREE.Vector3,
+    camera: THREE.Camera,
+    walking: boolean,
+    delta: number,
+  ): void {
+    this.updateOpacity(delta);
+    const debug = (this.uniforms.uDebugPatch?.value as number) > 0.5;
+    const visible = this.opacity > 0.01 || debug;
+    this.trail.setVisible(visible);
+    if (!visible) return;
+    this.updateForwardBias(camera, delta);
+    this.trail.follow(
+      position.x + this.forwardOffset.x,
+      position.z + this.forwardOffset.y,
+    );
+    this.trail.fade(delta);
+    if (walking && this.canPrint) this.trail.walk(position.x, position.z);
   }
 
   public destroy(): void {

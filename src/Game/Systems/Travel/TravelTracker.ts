@@ -40,7 +40,8 @@ export default class TravelTracker {
     const before = this.saveState;
     this.total += metres;
     if (mode.isSwimming && !mode.isInBoat) this.swum += metres;
-    else if (!mode.isInBoat && !mode.isGliding) this.onFoot += metres;
+    else if (!mode.isInBoat && !mode.isRiding && !mode.isGliding)
+      this.onFoot += metres;
     for (const milestone of TRAVEL.milestones) {
       const field = milestone.field;
       if (

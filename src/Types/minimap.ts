@@ -15,6 +15,7 @@ export interface MinimapConfig {
   readonly turnRate: number; // 1/s, how fast the map eases toward the camera heading
   readonly tickRate: number; // Hz of transform writes
   readonly boatInset: number; // px inside the rim where the boat drops off
+  readonly horseInset: number; // px inside the rim where Horo drops off
   readonly wolfInset: number; // px inside the rim the paw is held at
   readonly tiles: readonly (readonly MapTileId[])[]; // [row][column]
   readonly fogTiles: readonly (readonly (MapFogId | null)[])[]; // [row][column], swirl ink, open ocean clear, null where all clear
@@ -45,6 +46,7 @@ export interface MinimapView {
   readonly forward: THREE.Vector3; // camera look direction
   readonly mode: MinimapMode;
   readonly boat: { readonly x: number; readonly z: number } | null;
+  readonly horse: { readonly x: number; readonly z: number } | null; // null while Inyo rides him
   readonly wolf: { readonly x: number; readonly z: number } | null; // downed wolf waiting to be tamed
   readonly unlocked: readonly number[]; // open regions
   readonly pins: readonly MarkerPin[];

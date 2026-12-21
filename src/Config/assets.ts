@@ -37,6 +37,10 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/player/inyo.glb',
   },
+  inyoRideClips: {
+    kind: 'model',
+    path: '/assets/models/player/inyo_ride_clips.glb',
+  },
   inyoOutfitAurora: {
     kind: 'texture',
     path: '/assets/textures/player/inyo_aurora_albedo.webp',
@@ -82,6 +86,11 @@ export const ASSETS = {
     path: '/assets/textures/player/inyo_spring_albedo.webp',
     colorSpace: 'srgb',
   },
+  inyoOutfitTrailRider: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_trailrider_albedo.webp',
+    colorSpace: 'srgb',
+  },
   inyoOutfitWinter: {
     kind: 'texture',
     path: '/assets/textures/player/inyo_winter_albedo.webp',
@@ -104,6 +113,7 @@ export const ASSETS = {
   oarModel: { kind: 'model', path: '/assets/models/boat/oar.glb' },
   gliderModel: { kind: 'model', path: '/assets/models/glider/glider.glb' },
   chestModel: { kind: 'model', path: '/assets/models/chest/chest.glb' },
+  trialRingModel: { kind: 'model', path: '/assets/models/ringTrial/ring.glb' },
   arrowGlowLightning: {
     kind: 'texture',
     path: '/assets/textures/archery/arrow_glow_lightning.webp',
@@ -140,14 +150,6 @@ export const ASSETS = {
   },
   rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
   spireModel: { kind: 'model', path: '/assets/models/spires/spire.glb' },
-  spireCollider: {
-    kind: 'model',
-    path: '/assets/models/spires/spire_collider.glb',
-  },
-  spireFoliage: {
-    kind: 'model',
-    path: '/assets/models/spires/spire_foliage.glb',
-  },
   floatingRocksModel: {
     kind: 'model',
     path: '/assets/models/floatingRocks/floating_rocks.glb',
@@ -409,6 +411,7 @@ export const ASSETS = {
     path: '/assets/textures/pronghorn/pronghorn_doe_albedo.webp',
     colorSpace: 'srgb',
   },
+  horoModel: { kind: 'model', path: '/assets/models/horse/horo.glb' },
   wolfModel: { kind: 'model', path: '/assets/models/wolf/wolf.glb' },
   wolfKiroClips: {
     kind: 'model',
@@ -995,6 +998,8 @@ export const START_ASSETS: readonly AssetId[] = [
   'greenShrineModel',
   'shrinePlacement',
   'inyoModel',
+  'inyoRideClips',
+  'horoModel',
   'bowModel',
   'arrowModel',
   'quiverModel',
@@ -1002,6 +1007,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'oarModel',
   'gliderModel',
   'chestModel',
+  'trialRingModel',
   'arrowGlowLightning',
   'arrowGlowFire',
   'arrowGlowPoison',
@@ -1015,8 +1021,6 @@ export const START_ASSETS: readonly AssetId[] = [
   'rockTexture',
   'rockPlacement',
   'spireModel',
-  'spireCollider',
-  'spireFoliage',
   'floatingRocksModel',
   'floatingRocksCollider',
   'floatingRocksTexture',

@@ -55,9 +55,9 @@ export interface Footprint {
   z: number;
   heading: number; // rad, atan2(dz, dx) of the walk
   strength: number;
-  isPaw: boolean;
-  pawLength: number; // m, half the paw's length
-  pawWidth: number; // m, half its width
+  shape: 'boot' | 'paw' | 'hoof';
+  length: number; // m, half the paw's or hoof's length
+  width: number; // m, half its width
   gait: number; // 0 at a walk or trot to 1 at a sprint
 }
 

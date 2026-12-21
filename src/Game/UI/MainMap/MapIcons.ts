@@ -30,6 +30,7 @@ export default class MapIcons {
   private readonly regions: MapRegions;
   private readonly entries: MapIconEntry[];
   private readonly boat: MapIconEntry;
+  private readonly horse: MapIconEntry;
   private readonly wolf: MapIconEntry;
   private readonly taken: number[][]; // screen boxes names must not cover
   private readonly shownNames: MapIconEntry[];
@@ -49,11 +50,10 @@ export default class MapIcons {
     this.shownNames = [];
     this.setShrines(shrines);
     this.boat = this.addIcon('boat', 0, 0, false);
+    this.horse = this.addIcon('horse', 0, 0, false);
     this.wolf = this.addIcon('wolf', 0, 0, false);
-    this.wolf.element.classList.add('pulse');
     this.setPoints('spring', springs ?? new Float32Array());
-    for (const woods of DEEP_WOODS)
-      this.addIcon('woods', woods.x, woods.z, true);
+    this.setWoods();
     this.setNames(seeds);
   }
 
@@ -65,9 +65,11 @@ export default class MapIcons {
     waking: number,
     player: MapPoint,
     boat: MapPoint | null,
+    horse: MapPoint | null,
     wolf: MapPoint | null,
   ): void {
     this.follow(this.boat, boat);
+    this.follow(this.horse, horse);
     this.follow(this.wolf, wolf);
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -85,6 +87,7 @@ export default class MapIcons {
       }
       const isShown =
         (entry.kind !== 'boat' || boat !== null) &&
+        (entry.kind !== 'horse' || horse !== null) &&
         (entry.kind !== 'wolf' || wolf !== null) &&
         open[entry.region] === 1 &&
         !(entry.needsWoken && !isAwake) &&
@@ -118,6 +121,12 @@ export default class MapIcons {
 
   public destroy(): void {
     this.layer.replaceChildren();
+  }
+
+  private setWoods(): void {
+    this.wolf.element.classList.add('pulse');
+    for (const woods of DEEP_WOODS)
+      this.addIcon('woods', woods.x, woods.z, true);
   }
 
   private setShrines(positions: Float32Array): void {

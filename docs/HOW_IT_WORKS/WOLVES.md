@@ -74,7 +74,7 @@ Arrows aimed at a wolf for 0.35 s make it jink sideways at 8 m/s (70%, more for 
 
 ## 7. Down, dead and loot
 
-The first wolf downed while Inyo has no companion lies down alive: LieDown at 1.5 speed, then LieLoop. `downed` fires. E tames it into Kiro; F, another arrow, or 24 game hours finishes it. It is saved with Kiro's section until then.
+The first wolf downed while Inyo has no companion lies down alive: LieDown at 1.5 speed, then LieLoop. `downed` fires. E tames it into Kiro; another arrow or `waitHours` (7.2 game hours, 3 real minutes) kills it. Until it is tamed or dead, any other downed wolf dies at once. It is saved with Kiro's section until then.
 
 Any other downed wolf plays Death and bleeds a 1.65 m pool. It lies 25 s, then fades bottom up over 1.8 s in a warm dissolve. Pressing interact within 3.2 m takes its meat (`meatPicked`) and fades it over 0.8 s.
 

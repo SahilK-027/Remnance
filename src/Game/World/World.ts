@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BONES } from '../../Config/bones';
+import { CHESTS } from '../../Config/chests';
 import { FLOWERS } from '../../Config/flowers';
 import { FOG } from '../../Config/fog';
 import { GRASS } from '../../Config/grass';
@@ -50,6 +51,7 @@ import Shrines from './Shrines/Shrines';
 import DayNight from './Sky/DayNight';
 import Sky from './Sky/Sky';
 import Spires from './Spires/Spires';
+import { addSpireBushes, addSpireFlowers } from './Spires/spirePlants';
 import HeightField from './Terrain/HeightField';
 import Terrain from './Terrain/Terrain';
 import TerrainMaterial from './Terrain/TerrainMaterial';
@@ -134,7 +136,7 @@ export default class World {
     this.seasons = new Seasons(this.calendar);
     this.bloodMoon = new BloodMoon(this.calendar, this.dayNight);
     this.aurora = new Aurora(this.calendar, this.dayNight);
-    this.seasons.events.on('lookChanged', this.applySeasonLook);
+    this.setSeasons();
     this.celestial = {
       moonNight: 0,
       bloodMoon: false,
@@ -249,6 +251,7 @@ export default class World {
       this.water.mesh,
       this.water.toonRipples.mesh,
       this.water.veil.mesh,
+      this.water.spray.mesh,
     );
     this.water.reflection.tag(this.sky.mesh);
     this.water.reflection.tag(this.sky.clouds.mesh);
@@ -257,14 +260,8 @@ export default class World {
 
     this.spires = new Spires({
       model: assets.get('spireModel'),
-      collider: assets.get('spireCollider'),
-      foliage: assets.get('spireFoliage'),
-      paintDark: this.terrainMaterial.uniforms
-        .uPaintColor1 as THREE.IUniform<THREE.Color>,
-      paintLight: this.terrainMaterial.uniforms
-        .uPaintColor2 as THREE.IUniform<THREE.Color>,
       heightField: this.heightField,
-      material: this.terrainMaterial.meshMaterial,
+      look: FloatingRocks.lookFrom(this.terrainMaterial.uniforms),
       physics,
     });
     this.addOutside(this.spires.group);
@@ -314,6 +311,8 @@ export default class World {
     });
     this.shrines.resize(this.viewHeight, this.viewDpr);
     this.addOutside(this.shrines.group);
+    for (const { x, z, radius } of this.shrines.obstacles)
+      this.navGrid.blockRound(x, z, radius);
     this.grass.setShrines(this.shrines.positions);
     this.water.reflection.tag(this.rocks.group);
 
@@ -324,10 +323,18 @@ export default class World {
     this.addOutside(this.mountains.group);
     this.water.reflection.tag(this.mountains.group);
 
+    const spirePlants = this.spires.plantSpots(
+      CHESTS.spots.filter((spot) => spot.perched),
+    );
     this.bushes = new Bushes({
-      placement: parsePlacement(assets.get('bushPlacement')),
-      clusters: parsePlacement(assets.get('bushClusters')),
-      leaves: parsePackedLeaves(assets.get('bushLeaves')),
+      ...addSpireBushes(
+        {
+          placement: parsePlacement(assets.get('bushPlacement')),
+          clusters: parsePlacement(assets.get('bushClusters')),
+        },
+        parsePackedLeaves(assets.get('bushLeaves')),
+        spirePlants,
+      ),
       leafMask: assets.get('bushLeafMask'),
       variationMask: assets.get('terrainVariationMask'),
       lightDirection: this.lighting.keyDirection,
@@ -339,8 +346,13 @@ export default class World {
         model: assets.get(type.model),
         windStrengthMult: type.windStrengthMult,
       })),
-      placement: parsePlacement(assets.get('flowerPlacement')),
-      clusters: parsePlacement(assets.get('flowerClusters')),
+      ...addSpireFlowers(
+        {
+          placement: parsePlacement(assets.get('flowerPlacement')),
+          clusters: parsePlacement(assets.get('flowerClusters')),
+        },
+        spirePlants,
+      ),
     });
     this.addOutside(this.flowers.group);
 
@@ -592,6 +604,24 @@ export default class World {
     return this.castPerch(x, World.SKY_HEIGHT, z, World.SKY_HEIGHT * 2);
   }
 
+  public trackFeet(
+    position: THREE.Vector3,
+    camera: THREE.Camera,
+    walking: boolean,
+    delta: number,
+  ): void {
+    this.sandPrints?.update(position, walking, delta);
+    this.snowCover?.update(position, camera, walking, delta);
+  }
+
+  public prepareRender(
+    renderer: THREE.WebGLRenderer,
+    camera: THREE.PerspectiveCamera,
+  ): void {
+    this.grass?.prepareRender(renderer);
+    this.water?.prepareRender(renderer, camera);
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,
@@ -649,24 +679,6 @@ export default class World {
     this.shrines?.resize(height, dpr);
   }
 
-  public trackFeet(
-    position: THREE.Vector3,
-    camera: THREE.Camera,
-    walking: boolean,
-    delta: number,
-  ): void {
-    this.sandPrints?.update(position, walking, delta);
-    this.snowCover?.update(position, camera, walking, delta);
-  }
-
-  public prepareRender(
-    renderer: THREE.WebGLRenderer,
-    camera: THREE.PerspectiveCamera,
-  ): void {
-    this.grass?.prepareRender(renderer);
-    this.water?.prepareRender(renderer, camera);
-  }
-
   public destroy(): void {
     this.lighting.destroy();
     this.sky?.destroy();
@@ -699,6 +711,10 @@ export default class World {
     this.seasons.destroy();
     this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private setSeasons(): void {
+    this.seasons.events.on('lookChanged', this.applySeasonLook);
   }
 
   private castPerch(

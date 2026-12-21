@@ -175,6 +175,11 @@ export type SoundName =
   | 'wolf_pack_far'
   | 'wolf_snarl_bark'
   | 'wolf_yelp'
+  | 'horse_breath'
+  | 'horse_neigh'
+  | 'horse_snort'
+  | 'hoof_hard'
+  | 'hoof_soft'
   | 'footstep_dirt'
   | 'footstep_grass'
   | 'footstep_leaves'
@@ -344,6 +349,27 @@ export type FootSurface =
   | 'mud'
   | 'wood'
   | 'shrine_stone';
+
+export interface HorseSoundsConfig {
+  readonly hoofVolume: number;
+  readonly textureVolume: number; // the ground's own footstep under a soft hoof
+  readonly texturePitch: number; // × playback rate, heavier than Inyo's step
+  readonly swimMin: number; // m/s
+  readonly swimVolume: number;
+  readonly swimPitch: number; // × playback rate
+  readonly splashPitch: number; // × playback rate
+  readonly restSnortGap: GapRange; // s between snorts at rest without a rider
+  readonly rideSnortGap: GapRange; // s between snorts under Inyo
+  readonly neighGap: GapRange; // s before another gallop may start with a neigh
+  readonly windedAfter: number; // s of gallop that end in a snort
+  readonly jumpSnortVolume: number;
+  readonly jumpSnortPitch: number; // × playback rate, sharper than a resting snort
+  readonly landVolume: number;
+  readonly landPitch: number; // × playback rate, heavier than Inyo's landing
+  readonly rearNeighGap: number; // s after a neigh in which a rear only snorts
+  readonly loopFadeIn: number; // s
+  readonly loopFadeOut: number; // s
+}
 
 export interface PlayerSoundsConfig {
   readonly surprisedGap: number; // s, least time between Inyo's startled gasps

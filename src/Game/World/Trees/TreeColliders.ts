@@ -58,6 +58,7 @@ export default class TreeColliders {
     if (!colliders) return;
 
     for (const collider of colliders) {
+      this.physics.untagCollider('trees', collider.handle);
       this.physics.world?.removeCollider(collider, false);
     }
     colliders.length = 0;
@@ -126,7 +127,9 @@ export default class TreeColliders {
         .setCollisionGroups(PHYSICS.groups.trees)
         .setFriction(friction)
         .setRestitution(restitution);
-      colliders.push(world.createCollider(description));
+      const collider = world.createCollider(description);
+      this.physics.tagCollider('trees', collider.handle);
+      colliders.push(collider);
     });
     this.viewDirty = true;
   }

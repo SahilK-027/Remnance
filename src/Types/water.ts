@@ -1,6 +1,11 @@
 import type * as THREE from 'three';
 import type { FluidVeilConfig } from './shrines';
 
+interface RollRange {
+  readonly min: number;
+  readonly range: number; // added at most
+}
+
 export interface WaterDetailConfig {
   readonly size: number;
   readonly segments: number;
@@ -139,6 +144,27 @@ export interface WaterIceConfig {
   readonly density: number;
 }
 
+export interface SprayBurst {
+  readonly x: number;
+  readonly z: number;
+  readonly carryX: number; // m/s every drop is thrown along
+  readonly carryZ: number;
+  readonly strength: number; // 1 is a hard splash
+}
+
+export interface WaterSprayConfig {
+  readonly maxDrops: number;
+  readonly color: number;
+  readonly opacity: number;
+  readonly count: RollRange;
+  readonly outward: RollRange;
+  readonly upward: RollRange;
+  readonly size: RollRange;
+  readonly streak: number;
+  readonly spread: number;
+  readonly gravity: number;
+}
+
 export interface WaterConfig {
   readonly level: number;
   readonly seaFloor: number;
@@ -155,6 +181,7 @@ export interface WaterConfig {
   readonly ripples: WaterRipplesConfig;
   readonly toonRipples: WaterToonRipplesConfig;
   readonly waterline: WaterlineConfig;
+  readonly spray: WaterSprayConfig;
   readonly underwater: UnderwaterConfig;
   readonly splashes: WaterSplashesConfig;
   readonly ice: WaterIceConfig;

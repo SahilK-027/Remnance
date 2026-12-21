@@ -48,6 +48,15 @@ export interface BoatSave {
   readonly spawn: string; // default spawn it was saved against, a moved spawn makes the spot stale
 }
 
+export interface HorseSave {
+  readonly isUnlocked: boolean; // earned in play, false while only the testing start opens him
+  readonly x: number;
+  readonly y: number; // m, feet
+  readonly z: number;
+  readonly yaw: number; // rad
+  readonly isRiding: boolean; // Inyo was on his back, so a reload puts her there again
+}
+
 export type HuntsSave = Readonly<Record<string, number>>; // animal key → epoch ms its slot respawns
 
 export interface CameraSave {
@@ -74,6 +83,7 @@ export interface SaveData {
   readonly settings: SettingsSave;
   readonly time: TimeSave | null; // null until the first write
   readonly boat: BoatSave | null; // null until the boat is first saved
+  readonly horse: HorseSave | null; // null until the first write
   readonly hunts: HuntsSave;
   readonly kiro: KiroSave | null; // null until the first write
   readonly forage: ForageSave | null; // null until the first write

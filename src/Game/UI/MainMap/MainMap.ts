@@ -118,10 +118,8 @@ export default class MainMap {
     this.overlayChanges = 0;
     this.heading = 0;
     this.events = new EventEmitter();
-    linkIcons(this.element);
     this.setListeners();
-    markers.events.on('changed', this.onPins);
-    document.body.appendChild(this.element);
+    this.setElement();
   }
 
   public get isOpen(): boolean {
@@ -266,6 +264,12 @@ export default class MainMap {
     this.element.remove();
   }
 
+  private setElement(): void {
+    linkIcons(this.element);
+    this.markers.events.on('changed', this.onPins);
+    document.body.appendChild(this.element);
+  }
+
   private setPins(layer: HTMLElement): HTMLElement[] {
     const pins: HTMLElement[] = [];
     for (let i = 0; i <= MARKERS.max; i++) {
@@ -303,6 +307,7 @@ export default class MainMap {
       this.wake?.region ?? -1,
       position,
       mapView.boat,
+      mapView.horse,
       mapView.wolf,
     );
     this.placeBlueprint(view);

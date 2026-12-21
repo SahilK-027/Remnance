@@ -17,6 +17,7 @@ export interface HudMotionConfig {
 
 export type HudIcon =
   | 'info'
+  | 'trial-ring'
   | 'feather'
   | 'paw'
   | 'meat'
@@ -60,9 +61,15 @@ export interface FieldNoticesConfig {
   readonly revaStruck: string;
   readonly stuck: string; // tip when Inyo pushes without moving
   readonly glideRepeat: number; // s before the too-low toast may show again
+  readonly horseUnreachable: string;
   readonly noBow: string;
   readonly noGlider: string;
   readonly missingRepeat: number; // s before a missing-gear toast may show again
+  readonly ringsStart: string; // {glide}: key label
+  readonly ringsStartHold: number; // s
+  readonly ringsDone: string;
+  readonly ringsMissed: string;
+  readonly ringsShort: string; // landed on the spire without every ring
   readonly revealedKicker: string;
   readonly revealedTitle: string; // {region}: the shrine just woken
   readonly finishKicker: string;

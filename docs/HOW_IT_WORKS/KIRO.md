@@ -39,12 +39,7 @@ His rig comes from `WildWolves.createKiroRig`: the same template on the Standard
 
 ## 2. Taming
 
-The first wolf Inyo downs lies alive (WOLVES.md). Within 3.2 m and 2.5 m of height:
-
-| Key | What happens                                                                                              |
-| --- | --------------------------------------------------------------------------------------------------------- |
-| E   | Tames it: the wild slot goes to respawn, Kiro takes its pose, coat and size, plays GetUp, eases to size 1 |
-| F   | Finishes it (Death and blood)                                                                             |
+The first wolf Inyo downs lies alive for 3 real minutes, then dies (WOLVES.md). `E` within 3.2 m and 2.5 m of height tames it: the wild slot goes to respawn, Kiro takes its pose, coat and size, plays GetUp, and eases to size 1.
 
 Once he is tamed the wild wolves take the other coat, and packmates come out on their own. Shrine guards come out while their shrine sleeps, Kiro tamed or not: 1 at Blue, 2 at Red, 3 at Green (WOLVES.md).
 
@@ -89,7 +84,7 @@ Sparks are a 140-slot `ParticlePool` with `Shaders/Wolves/spark.*`: size 0.07 m 
 
 ## 6. Defence
 
-A wild wolf that has noticed or is hunting Inyo within 55 m is watched: he turns to it and growls once. Within 28 m of Inyo he asks once per pack: `asked` fires (true for a pack) and Inyo answers with `answer('sic' | 'stay')`. With no answer he guards.
+A wild wolf that has noticed or is hunting Inyo within 55 m is watched: he turns to it and growls once. Within 28 m of Inyo he asks once per pack: `asked` fires (true for a pack) and `R` sends him (`answer('sic')`). There is no key for staying: with no answer in `answerTime` s he guards.
 
 | Order | What happens                                                                                                    |
 | ----- | --------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +116,7 @@ The hunt mark is a paw over a chevron, a sprite anchored at its bottom above the
 
 ## 9. Events
 
-`tamed`, `finished`, `worn`, `fed`, `health` (hp left), `waitsOnShore`, `asked` (true for a pack), `lostTrail`.
+`tamed`, `worn`, `fed`, `health` (hp left), `waitsOnShore`, `asked` (true for a pack), `lostTrail`.
 
 ## 10. Debug
 

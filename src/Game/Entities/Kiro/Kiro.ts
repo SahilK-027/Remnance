@@ -6,6 +6,7 @@ import { WOLF_STATE } from '../../../Config/wolves';
 import type {
   KiroEvents,
   KiroOrder,
+  KiroPreySource,
   KiroSave,
   KiroSetup,
 } from '../../../Types/kiro';
@@ -103,22 +104,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.isAiming = setup.isAiming;
     this.events = new EventEmitter();
     this.root = new THREE.Group();
-    this.root.name = 'Kiro';
-    setup.scene.add(this.root);
-
-    const save = setup.save;
-    this.isTamed = !!save?.isTamed;
-    this.coat = save?.coat ?? 'brown';
+    this.setRoot(setup.scene);
+    this.isTamed = !!setup.save?.isTamed;
+    this.coat = setup.save?.coat ?? 'brown';
     this.rig = this.wolves.createKiroRig(this.coat);
-    this.rig.attachBand(
-      setup.band.scene,
-      setup.bandTexture,
-      KIRO.band.roughness,
-    );
-    const feet = this.target.position;
-    const x = this.isTamed && save ? save.x : feet.x;
-    const z = this.isTamed && save ? save.z : feet.z;
-    this.body = this.wolves.createKiroBody(this.rig, x, z, save?.yaw ?? 0);
+    this.setBand(setup.band.scene, setup.bandTexture);
+    this.body = this.createBody(setup.save);
     this.motion = new KiroMotion(
       this.body,
       this.rig,
@@ -146,8 +137,11 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.camera,
       setup.prey,
     );
-    const rabbits = setup.prey.find(([kind]) => kind === 'rabbit')?.[1];
-    this.idle = new KiroIdle(this.motion, this.target, rabbits ?? null);
+    this.idle = new KiroIdle(
+      this.motion,
+      this.target,
+      Kiro.findRabbits(setup.prey),
+    );
     this.following = new KiroFollow(this.motion, this.idle);
     this.crossing = new KiroCross(this.motion, this.heightField);
     this.point = { x: 0, z: 0 };
@@ -169,12 +163,9 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.sizeDuration = 0;
     this.wasInBoat = false;
     this.isAppearDue = this.isTamed;
-    this.hasWaitedOnShore = !!save?.hasWaitedOnShore;
+    this.hasWaitedOnShore = !!setup.save?.hasWaitedOnShore;
     this.isAway = false;
-
-    this.withBeach(() => this.grid.islandSize(x, z));
-    if (this.isTamed) this.join();
-    this.motion.applyTransform(1);
+    this.setStart(setup.save);
   }
 
   public get restLeft(): number {
@@ -237,14 +228,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     if (this.isTamed) return this.feed(feet);
     if (!this.nearDowned(feet)) return false;
     this.tame();
-    return true;
-  }
-
-  public tryFinish(feet: THREE.Vector3): boolean {
-    const wolf = this.nearDowned(feet);
-    if (!wolf || this.isTamed) return false;
-    this.wolves.finish(wolf);
-    this.events.emit('finished');
     return true;
   }
 
@@ -311,16 +294,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     return true;
   }
 
-  public update(delta: number): void {
-    if (!this.isOut) {
-      this.mark.hide();
-      return;
-    }
-    this.withBeach(() => {
-      this.step(delta);
-    });
-  }
-
   public info(): Record<string, unknown> {
     const motion = this.motion;
     const inyo = this.wolves.inyo;
@@ -370,6 +343,16 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     else this.mark.hide();
   }
 
+  public update(delta: number): void {
+    if (!this.isOut) {
+      this.mark.hide();
+      return;
+    }
+    this.withBeach(() => {
+      this.step(delta);
+    });
+  }
+
   public destroy(): void {
     this.hunter.end();
     this.warp.destroy();
@@ -377,6 +360,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.rig.destroy();
     this.wolves.setCompanion(null);
     this.root.removeFromParent();
+    this.events.destroy();
   }
 
   private withBeach<Result>(run: () => Result): Result {
@@ -388,6 +372,34 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     } finally {
       grid.regionMask = mask;
     }
+  }
+
+  private setRoot(scene: THREE.Scene): void {
+    this.root.name = 'Kiro';
+    scene.add(this.root);
+  }
+
+  private setBand(band: THREE.Object3D, texture: THREE.Texture): void {
+    this.rig.attachBand(band, texture, KIRO.band.roughness);
+  }
+
+  private createBody(save: KiroSave | null): Wolf {
+    const { x, z } = this.startSpot(save);
+    return this.wolves.createKiroBody(this.rig, x, z, save?.yaw ?? 0);
+  }
+
+  private setStart(save: KiroSave | null): void {
+    const { x, z } = this.startSpot(save);
+    this.withBeach(() => this.grid.islandSize(x, z));
+    if (this.isTamed) this.join();
+    this.motion.applyTransform(1);
+  }
+
+  private startSpot(save: KiroSave | null): { x: number; z: number } {
+    const feet = this.target.position;
+    return this.isTamed && save
+      ? { x: save.x, z: save.z }
+      : { x: feet.x, z: feet.z };
   }
 
   private join(): void {
@@ -751,5 +763,9 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       Math.abs(this.seen.y) < edge &&
       this.seen.z < 1
     );
+  }
+
+  private static findRabbits(prey: KiroSetup['prey']): KiroPreySource | null {
+    return prey.find(([kind]) => kind === 'rabbit')?.[1] ?? null;
   }
 }

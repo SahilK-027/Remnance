@@ -28,6 +28,7 @@ import type {
   RememberedPathEvents,
   TileGridEvents,
 } from '../../Types/rememberedPath';
+import type { RingTrialEvents } from '../../Types/ringTrial';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
@@ -38,6 +39,8 @@ import type EventEmitter from '../Core/EventEmitter';
 
 export default class EventSounds {
   private static readonly CLOSE_THUNDER = 70; // m, nearer strikes crack instead of rumble
+  private static readonly RING_SCALE = [0, 2, 4, 7, 9]; // semitones, pentatonic, so the rings climb a tune
+  private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
   private static readonly THUNDER_DELAY_MAX = 6; // s, sound travel delay cap
 
   private readonly sound: SoundPlayer;
@@ -220,6 +223,20 @@ export default class EventSounds {
   public springPads(events: EventEmitter<SpringPadsEvents>): void {
     events.on('launched', (at) => {
       this.sound.play('spring_boing', { position: at });
+    });
+  }
+
+  public ringTrial(events: EventEmitter<RingTrialEvents>): void {
+    events.on('taken', ({ taken }) => {
+      const step = EventSounds.RING_SCALE[(taken - 1) % 5] ?? 0;
+      const octave = Math.floor((taken - 1) / 5) * 12;
+      this.sound.play('tile_chime', {
+        position: this.inyo(),
+        pitch: 2 ** ((step + octave - EventSounds.RING_BASE) / 12),
+      });
+    });
+    events.on('completed', () => {
+      this.sound.play('sting_solved');
     });
   }
 

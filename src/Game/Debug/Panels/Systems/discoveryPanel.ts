@@ -168,6 +168,7 @@ function addTravelFolder(parent: FolderApi, travel: TravelTracker): void {
         travel.add(metres, {
           isSwimming: false,
           isInBoat: false,
+          isRiding: false,
           isGliding: false,
         });
       });
@@ -175,6 +176,7 @@ function addTravelFolder(parent: FolderApi, travel: TravelTracker): void {
       travel.add(metres, {
         isSwimming: true,
         isInBoat: false,
+        isRiding: false,
         isGliding: false,
       });
     });

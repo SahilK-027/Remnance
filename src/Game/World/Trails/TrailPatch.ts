@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
 import type { Footprint, TrailPatchSetup } from '../../../Types/trails';
+import { stampHoof } from './hoofStamp';
 import { stampPaw } from './pawStamp';
 
 export default class TrailPatch {
@@ -40,9 +41,9 @@ export default class TrailPatch {
       z: 0,
       heading: 0,
       strength: 0,
-      isPaw: false,
-      pawLength: 0,
-      pawWidth: 0,
+      shape: 'boot',
+      length: 0,
+      width: 0,
       gait: 0,
     }));
     const resolution = config.trailResolution;
@@ -95,10 +96,27 @@ export default class TrailPatch {
     if (!this.accepts(x, z)) return;
     const footprint = this.push(x, z, heading, depth);
     if (!footprint) return;
-    footprint.isPaw = true;
-    footprint.pawLength = length;
-    footprint.pawWidth = width;
+    footprint.shape = 'paw';
+    footprint.length = length;
+    footprint.width = width;
     footprint.gait = gait;
+    this.stamp(footprint);
+  }
+
+  public addHoof(
+    x: number,
+    z: number,
+    heading: number,
+    length: number,
+    width: number,
+    depth: number,
+  ): void {
+    if (!this.accepts(x, z)) return;
+    const footprint = this.push(x, z, heading, depth);
+    if (!footprint) return;
+    footprint.shape = 'hoof';
+    footprint.length = length;
+    footprint.width = width;
     this.stamp(footprint);
   }
 
@@ -207,7 +225,7 @@ export default class TrailPatch {
     footprint.z = z;
     footprint.heading = heading;
     footprint.strength = strength;
-    footprint.isPaw = false;
+    footprint.shape = 'boot';
     this.head = (this.head + 1) % this.footprints.length;
     this.texture.needsUpdate = true;
     this.active = true;
@@ -216,8 +234,9 @@ export default class TrailPatch {
 
   private stamp(footprint: Footprint): void {
     const { trailResolution: resolution, patchSize, rimWidth } = this.config;
-    if (footprint.isPaw) {
-      stampPaw(
+    if (footprint.shape !== 'boot') {
+      const stamp = footprint.shape === 'paw' ? stampPaw : stampHoof;
+      stamp(
         this.data,
         resolution,
         this.center.x,

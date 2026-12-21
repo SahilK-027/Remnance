@@ -69,7 +69,8 @@ $ease: cubic-bezier(0.2, 0.9, 0.3, 1);
 .lesson-tab[data-icon="arrows"] .lesson-icon[data-icon="arrows"],
 .lesson-tab[data-icon="glide"] .lesson-icon[data-icon="glide"],
 .lesson-tab[data-icon="paw"] .lesson-icon[data-icon="paw"],
-.lesson-tab[data-icon="heart"] .lesson-icon[data-icon="heart"] {
+.lesson-tab[data-icon="heart"] .lesson-icon[data-icon="heart"],
+.lesson-tab[data-icon="horse"] .lesson-icon[data-icon="horse"] {
   display: block;
 }
 

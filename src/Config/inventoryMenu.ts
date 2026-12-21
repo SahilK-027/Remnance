@@ -174,6 +174,34 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
       },
     ],
   },
+  {
+    id: 'horo',
+    name: 'Horo',
+    kind: 'Horse',
+    blurb: 'A grey horse who carries you over the island.',
+    earn: 'Red Shrine Trial. In the Red Shrine’s region, glide off the hill through all 8 rings in one flight, land on the spire and open its chest.',
+    icon: `${COMPANION_ICONS}/horo.webp`,
+    abilities: [
+      {
+        icon: 'map-horse',
+        name: 'Ride',
+        key: 'F',
+        line: 'Gallops far longer than you can run, and jumps on the way.',
+      },
+      {
+        icon: 'ability-shore',
+        name: 'Swimmer',
+        key: null,
+        line: 'Carries you across rivers and deep water.',
+      },
+      {
+        icon: 'ability-leaf',
+        name: 'Comes when called',
+        key: 'X',
+        line: 'Whistle and he finds his way to you.',
+      },
+    ],
+  },
 ];
 
 export const INVENTORY_OUTFITS: readonly OutfitInfo[] = [
@@ -238,6 +266,12 @@ export const INVENTORY_OUTFITS: readonly OutfitInfo[] = [
     earn: 'Tame a wild wolf. Bring one down with arrows, then offer it Rabbit Meat.',
   },
   {
+    id: 'trailrider',
+    text: 'Saddle-brown leather over worn denim, with little horses stitched in gold thread. Made for long days on horseback.',
+    tag: 'Companion',
+    earn: 'Find Horo the horse.',
+  },
+  {
     id: 'jungle',
     text: 'Leaf-green and cut for climbing. Every pocket holds a story from the green region.',
     tag: 'Explorer',
@@ -293,7 +327,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Wolves: tame or finish',
         learn: 'wolf',
         hint: 'Meet a wild wolf',
-        rule: 'A downed wolf lies alive. Offer Rabbit Meat to tame it, or finish it.',
+        rule: 'A downed wolf lies alive. Offer Rabbit Meat to tame it before it dies.',
         keys: [['F', 'Finish']],
         more: 'Three bites take Inyo down. A clean arrow lands best when the wolf is close or pinned.',
         at: 'First wild wolf',

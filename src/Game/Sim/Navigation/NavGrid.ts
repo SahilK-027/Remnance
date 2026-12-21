@@ -27,58 +27,38 @@ export default class NavGrid {
     sampleHeight: HeightSampler,
     isSwimmer = false,
   ) {
-    const header = new Uint32Array(buffer, 0, NavGrid.HEADER_WORDS);
-    const [version, size, half, count, profileCount, bucketSize, buckets] =
-      Array.from(header);
-    if (version !== NAVIGATION.version) {
-      throw new Error(`Nav grid version ${String(version)}`);
-    }
-    this.size = size ?? 0;
-    this.half = half ?? 0;
+    const grid = NavGrid.parse(buffer, isSwimmer);
+    this.size = grid.size;
+    this.half = grid.half;
     this.regionMask = NAVIGATION.allRegions;
     this.sampleHeight = sampleHeight;
     this.islands = new Map();
-
-    const cells = this.size * this.size;
-    const obstacleCount = count ?? 0;
-    const bucketCount = (buckets ?? 0) * (buckets ?? 0) + 1;
-    let offset = NavGrid.HEADER_WORDS * 4;
-    const bytes = (length: number): Uint8Array => {
-      const view = new Uint8Array(buffer, offset, length);
-      offset += length;
-      return view;
-    };
-    const floats = (length: number): Float32Array => {
-      const view = new Float32Array(buffer, offset, length);
-      offset += length * 4;
-      return view;
-    };
-    const ints = (length: number): Int32Array => {
-      const view = new Int32Array(buffer, offset, length);
-      offset += length * 4;
-      return view;
-    };
-    this.costs = isSwimmer ? bytes(cells).slice() : bytes(cells);
-    this.regions = bytes(cells);
-    this.obstacles = {
-      x: floats(obstacleCount),
-      z: floats(obstacleCount),
-      scale: floats(obstacleCount),
-      cos: floats(obstacleCount),
-      sin: floats(obstacleCount),
-      bound: floats(obstacleCount),
-      profileOffset: ints(obstacleCount),
-      profiles: floats(profileCount ?? 0),
-      bucketStart: ints(bucketCount),
-      items: ints(obstacleCount),
-      bucketSize: bucketSize ?? 1,
-      bucketsPerSide: buckets ?? 0,
-    };
-    if (isSwimmer) this.openForSwimmer();
+    this.costs = grid.costs;
+    this.regions = grid.regions;
+    this.obstacles = grid.obstacles;
+    this.setSwimmer(isSwimmer);
   }
 
   public block(cells: Uint32Array): void {
     for (const index of cells) this.costs[index] = 0;
+    this.islands.clear();
+  }
+
+  public blockRound(x: number, z: number, radius: number): void {
+    const last = this.size - 1;
+    const toCol = Math.min(last, this.cellIndex(x + radius));
+    const toRow = Math.min(last, this.cellIndex(z + radius));
+    for (let row = Math.max(0, this.cellIndex(z - radius)); row <= toRow; row++)
+      for (
+        let col = Math.max(0, this.cellIndex(x - radius));
+        col <= toCol;
+        col++
+      )
+        if (
+          Math.hypot(this.cellCentre(col) - x, this.cellCentre(row) - z) <=
+          radius
+        )
+          this.costs[row * this.size + col] = 0;
     this.islands.clear();
   }
 
@@ -263,7 +243,8 @@ export default class NavGrid {
     );
   }
 
-  private openForSwimmer(): void {
+  private setSwimmer(isSwimmer: boolean): void {
+    if (!isSwimmer) return;
     const { steepFrom, steepest, steepCost } = NAVIGATION.swimmer;
     const size = this.size;
     const half = NAVIGATION.cell * 0.5;
@@ -387,5 +368,62 @@ export default class NavGrid {
     const islands = { labels, sizes: Int32Array.from(counts) };
     this.islands.set(mask, islands);
     return islands;
+  }
+
+  private static parse(
+    buffer: ArrayBuffer,
+    isSwimmer: boolean,
+  ): {
+    size: number;
+    half: number;
+    costs: Uint8Array;
+    regions: Uint8Array;
+    obstacles: NavObstacles;
+  } {
+    const header = new Uint32Array(buffer, 0, NavGrid.HEADER_WORDS);
+    const [version, size, half, count, profileCount, bucketSize, buckets] =
+      Array.from(header);
+    if (version !== NAVIGATION.version) {
+      throw new Error(`Nav grid version ${String(version)}`);
+    }
+    const cells = (size ?? 0) * (size ?? 0);
+    const obstacleCount = count ?? 0;
+    const bucketCount = (buckets ?? 0) * (buckets ?? 0) + 1;
+    let offset = NavGrid.HEADER_WORDS * 4;
+    const bytes = (length: number): Uint8Array => {
+      const view = new Uint8Array(buffer, offset, length);
+      offset += length;
+      return view;
+    };
+    const floats = (length: number): Float32Array => {
+      const view = new Float32Array(buffer, offset, length);
+      offset += length * 4;
+      return view;
+    };
+    const ints = (length: number): Int32Array => {
+      const view = new Int32Array(buffer, offset, length);
+      offset += length * 4;
+      return view;
+    };
+    return {
+      size: size ?? 0,
+      half: half ?? 0,
+      costs: isSwimmer ? bytes(cells).slice() : bytes(cells),
+      regions: bytes(cells),
+      obstacles: {
+        x: floats(obstacleCount),
+        z: floats(obstacleCount),
+        scale: floats(obstacleCount),
+        cos: floats(obstacleCount),
+        sin: floats(obstacleCount),
+        bound: floats(obstacleCount),
+        profileOffset: ints(obstacleCount),
+        profiles: floats(profileCount ?? 0),
+        bucketStart: ints(bucketCount),
+        items: ints(obstacleCount),
+        bucketSize: bucketSize ?? 1,
+        bucketsPerSide: buckets ?? 0,
+      },
+    };
   }
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { SHRINES } from '../../../Config/shrines';
 import paintedGlow from '../../../Shaders/Patches/ShrineGlow/emissive.glsl';
+import type { FlightObstacle } from '../../../Types/pets';
 import type {
   ShrineSiteConfig,
   ShrinesEvents,
@@ -54,6 +55,7 @@ export default class Shrines {
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<ShrinesEvents>;
   public readonly positions: Float32Array; // x, z per shrine, in region order
+  public readonly obstacles: FlightObstacle[]; // the ground round each shrine animals keep out of
 
   public constructor(setup: ShrinesSetup) {
     this.heightField = setup.heightField;
@@ -68,8 +70,9 @@ export default class Shrines {
     this.pulse = 0;
     this.elapsed = 0;
     this.positions = new Float32Array(SHRINES.sites.length * 2);
+    this.obstacles = [];
     this.beacon = new ShrineBeacon();
-    this.group.add(this.beacon.group);
+    this.setBeacon();
     this.setSites(setup.models, setup.placement);
     this.setColliders();
   }
@@ -148,6 +151,10 @@ export default class Shrines {
     this.events.destroy();
   }
 
+  private setBeacon(): void {
+    this.group.add(this.beacon.group);
+  }
+
   private setSites(models: readonly GLTF[], placement: Float32Array): void {
     const random = seededRandom(Shrines.SEED);
     SHRINES.sites.forEach((config, i) => {
@@ -174,6 +181,12 @@ export default class Shrines {
       ring.add(embers.points);
       this.group.add(root, ring);
       this.positions.set([x, z], i * 2);
+      this.obstacles.push({
+        x,
+        z,
+        radius: SHRINES.keepOut,
+        top: new THREE.Box3().setFromObject(root).max.y,
+      });
       this.sites.push({ config, root, ring, embers, glow: 0 });
     });
   }

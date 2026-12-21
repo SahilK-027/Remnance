@@ -16,6 +16,7 @@ export interface BirdTarget {
   readonly isSprinting: boolean;
   readonly isAiming: boolean;
   readonly isInBoat: boolean;
+  readonly isCarried: boolean; // in the boat or on the horse
   readonly isGliding: boolean;
 }
 

@@ -1,0 +1,358 @@
+import * as THREE from 'three';
+import { HORSE } from '../../../Config/horse';
+import { PLAYER } from '../../../Config/player';
+import { WATER } from '../../../Config/water';
+import type { HorseKeepOut, HorsePathSetup } from '../../../Types/horse';
+import type { RayHit } from '../../../Types/physics';
+import Physics from '../../Core/Physics/Physics';
+import type Player from '../../Entities/Player/Player';
+import PlayerSwim from '../../Entities/Player/PlayerSwim';
+import type HeightField from '../../World/Terrain/HeightField';
+
+export default class HorsePath {
+  private static readonly OBJECT_LIFT = 0.04; // m over the terrain a ray hit must be to count as an object
+  private static readonly LEVEL_DIRECTIONS = 16;
+  private static readonly LEVEL_SHARE = 0.75; // of the standing limit a level spot may use
+  private static readonly LEVEL_STEP = 0.5; // m
+  private static readonly BANK_STEP = 0.4; // m
+  private static readonly GROUND_REACH = 3; // m below the feet searched for an object to stand on
+
+  private readonly physics: Physics;
+  private readonly heightField: HeightField;
+  private readonly player: Player;
+  private readonly shrines: readonly HorseKeepOut[];
+  private readonly hit: RayHit;
+  private readonly probe: THREE.Vector3;
+  private readonly direction: THREE.Vector3;
+  private readonly gradient: { x: number; z: number };
+
+  public constructor(setup: HorsePathSetup) {
+    this.physics = setup.physics;
+    this.heightField = setup.heightField;
+    this.player = setup.player;
+    this.shrines = setup.shrines;
+    this.hit = Physics.createRayHit();
+    this.probe = new THREE.Vector3();
+    this.direction = new THREE.Vector3();
+    this.gradient = { x: 0, z: 0 };
+  }
+
+  public ground(x: number, z: number, feetY: number): number {
+    const terrain = this.heightField.getHeight(x, z);
+    const hit = this.physics.castGround(
+      this.probe.set(x, feetY, z),
+      HorsePath.GROUND_REACH,
+      this.hit,
+    );
+    const { y } = hit.point;
+    const isStep =
+      hit.hit &&
+      y > terrain + HorsePath.OBJECT_LIFT &&
+      y <= feetY + HORSE.path.stepUp;
+    return isStep ? y : terrain;
+  }
+
+  public depth(x: number, z: number): number {
+    return WATER.level - this.heightField.getHeight(x, z);
+  }
+
+  public clearance(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+  ): number {
+    const reach = Math.min(
+      this.wallDistance(position, yaw, distance),
+      this.shrineDistance(position, yaw, distance),
+    );
+    return Math.min(reach, this.slopeDistance(position, yaw, reach));
+  }
+
+  public findLevel(
+    position: THREE.Vector3,
+    yaw: number,
+    target: THREE.Vector3,
+  ): boolean {
+    const { reach, spread } = HORSE.levelOff;
+    const { LEVEL_DIRECTIONS, LEVEL_STEP } = HorsePath;
+    for (let run = LEVEL_STEP; run <= reach; run += LEVEL_STEP) {
+      for (let i = 0; i < LEVEL_DIRECTIONS; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const heading =
+          yaw + (side * Math.ceil(i / 2) * Math.PI * 2) / LEVEL_DIRECTIONS;
+        const x = position.x + Math.sin(heading) * run;
+        const z = position.z + Math.cos(heading) * run;
+        const y = this.ground(x, z, position.y);
+        if (WATER.level - y > HORSE.wadeDepth || this.isSlide(x, z, y))
+          continue;
+        if (this.footSpread(x, y, z, heading) > spread * HorsePath.LEVEL_SHARE)
+          continue;
+        if (this.clearance(position, heading, run) < run) continue;
+        target.set(x, y, z);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public stand(x: number, z: number, target: THREE.Vector3): void {
+    target.set(x, this.heightField.getHeight(x, z), z);
+  }
+
+  public isOpen(position: THREE.Vector3, yaw: number): boolean {
+    const { x, y, z } = position;
+    const { spread } = HORSE.levelOff;
+    const room = HORSE.path.nose;
+    return (
+      !this.isAtShrine(x, z) &&
+      WATER.level - y <= HORSE.wadeDepth &&
+      !this.isSlide(x, z, y) &&
+      this.footSpread(x, y, z, yaw) <= spread * HorsePath.LEVEL_SHARE &&
+      this.clearance(position, yaw, room) >= room &&
+      this.clearance(position, yaw + Math.PI, room) >= room
+    );
+  }
+
+  public canJump(position: THREE.Vector3, yaw: number): boolean {
+    const { distance, runUp, clears, maxStep } = HORSE.jump;
+    const { rayHeights, nose, sample, seaRadius, minClear } = HORSE.path;
+    const slack = minClear / 2;
+    if (this.wallDistance(position, yaw, runUp) < runUp - slack) return false;
+    const over = rayHeights.map((height) => height + clears - rayHeights[0]);
+    if (this.wallDistance(position, yaw, distance, over) < distance - slack)
+      return false;
+
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const samples = Math.floor((distance - nose) / sample);
+    for (let i = 0; i <= samples; i++) {
+      const along = nose + i * sample;
+      const height = this.heightField.getHeight(
+        position.x + sin * along,
+        position.z + cos * along,
+      );
+      if (height > position.y + clears) return false;
+    }
+    const landing = new THREE.Vector3(
+      position.x + sin * distance,
+      position.y,
+      position.z + cos * distance,
+    );
+    landing.y = this.ground(landing.x, landing.z, position.y);
+    return (
+      this.shrineDistance(position, yaw, distance) >= distance - slack &&
+      Math.abs(landing.y - position.y) <= maxStep &&
+      this.depth(landing.x, landing.z) <= HORSE.wadeDepth &&
+      Math.hypot(landing.x, landing.z) < seaRadius &&
+      !this.isSlide(landing.x, landing.z, landing.y) &&
+      this.clearance(landing, yaw, runUp) >= runUp - slack
+    );
+  }
+
+  public standSpot(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+    target: THREE.Vector3,
+  ): boolean {
+    const { maxStep } = HORSE.dismount;
+    target.set(
+      position.x + Math.sin(yaw) * distance,
+      position.y,
+      position.z + Math.cos(yaw) * distance,
+    );
+    target.y = this.ground(target.x, target.z, position.y);
+    if (Math.abs(target.y - position.y) > maxStep) return false;
+    if (WATER.level - target.y >= PLAYER.swim.minDepth) return false;
+    if (this.isSlide(target.x, target.z, target.y)) return false;
+    return this.hasRoom(position, yaw, distance);
+  }
+
+  public swimSpot(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+    target: THREE.Vector3,
+  ): boolean {
+    target.set(
+      position.x + Math.sin(yaw) * distance,
+      PlayerSwim.restFeetY(),
+      position.z + Math.cos(yaw) * distance,
+    );
+    return (
+      this.depth(target.x, target.z) >= PLAYER.swim.minDepth &&
+      this.hasRoom(position, yaw, distance)
+    );
+  }
+
+  private hasRoom(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+  ): boolean {
+    const reach = distance + PLAYER.radius;
+    return HORSE.path.rayHeights.every(
+      (height) => this.cast(position, yaw, 0, height, reach) >= reach,
+    );
+  }
+
+  private isAtShrine(x: number, z: number): boolean {
+    return this.shrines.some(
+      (shrine) => Math.hypot(x - shrine.x, z - shrine.z) < shrine.radius,
+    );
+  }
+
+  private shrineDistance(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+  ): number {
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    let nearest = distance;
+    for (const { x, z, radius } of this.shrines) {
+      const toX = x - position.x - sin * HORSE.path.nose;
+      const toZ = z - position.z - cos * HORSE.path.nose;
+      const ahead = toX * sin + toZ * cos;
+      const aside = toX * cos - toZ * sin;
+      if (ahead <= 0 || Math.abs(aside) >= radius) continue;
+      const entry = ahead - Math.sqrt(radius * radius - aside * aside);
+      nearest = Math.min(nearest, Math.max(0, entry));
+    }
+    return nearest;
+  }
+
+  private wallDistance(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+    rayHeights: readonly number[] = HORSE.path.rayHeights,
+  ): number {
+    const { nose, sides } = HORSE.path;
+    let nearest = nose + distance;
+    for (const height of rayHeights) {
+      for (const side of [0, sides, -sides]) {
+        nearest = this.cast(position, yaw, side, height, nearest);
+      }
+    }
+    return Math.max(0, nearest - nose);
+  }
+
+  private cast(
+    position: THREE.Vector3,
+    yaw: number,
+    side: number,
+    height: number,
+    distance: number,
+  ): number {
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const hit = this.physics.castRay(
+      this.probe.set(
+        position.x + cos * side,
+        position.y + height,
+        position.z - sin * side,
+      ),
+      this.direction.set(sin, 0, cos),
+      distance,
+      this.hit,
+      this.player.rigidBody,
+    );
+    const isWall =
+      hit.hit &&
+      Math.abs(hit.normal.y) < HORSE.path.floorNormal &&
+      !this.isShore(hit.point);
+    return isWall ? Math.min(distance, hit.distance) : distance;
+  }
+
+  private footSpread(x: number, y: number, z: number, yaw: number): number {
+    const sin = Math.sin(yaw) * HORSE.feetSpan;
+    const cos = Math.cos(yaw) * HORSE.feetSpan;
+    const front = this.ground(x + sin, z + cos, y);
+    const hind = this.ground(x - sin, z - cos, y);
+    return Math.max(y, front, hind) - Math.min(y, front, hind);
+  }
+
+  private isShore(point: THREE.Vector3): boolean {
+    return (
+      point.y <= WATER.level + HORSE.path.bank.height &&
+      point.y <=
+        this.heightField.getHeight(point.x, point.z) + HorsePath.OBJECT_LIFT
+    );
+  }
+
+  private crossesBank(
+    x: number,
+    z: number,
+    yaw: number,
+    isUphill: boolean,
+  ): boolean {
+    const { bank } = HORSE.path;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    for (let run = 0; run <= bank.reach; run += HorsePath.BANK_STEP) {
+      const pointX = x + sin * run;
+      const pointZ = z + cos * run;
+      const depth = this.depth(pointX, pointZ);
+      if (depth < -bank.height) return false;
+      if (!isUphill && depth >= HORSE.wadeDepth) return true;
+      if (
+        isUphill &&
+        depth < HORSE.wadeDepth &&
+        !this.isSlide(pointX, pointZ, WATER.level - depth)
+      )
+        return true;
+    }
+    return false;
+  }
+
+  private isSlide(x: number, z: number, groundY: number): boolean {
+    const { gradient, heightField } = this;
+    const { radius, maxWalkableSlope } = PLAYER;
+    const isOnObject =
+      groundY > heightField.getHeight(x, z) + HORSE.path.stepUp / 2;
+    if (isOnObject) return false;
+    heightField.getGradient(x, z, radius, gradient);
+    const rise = Math.hypot(gradient.x, gradient.z) / (2 * radius);
+    const slope = THREE.MathUtils.radToDeg(Math.atan(rise));
+    return slope > maxWalkableSlope || heightField.isCliff(x, z);
+  }
+
+  private slopeDistance(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+  ): number {
+    const { sample, maxRise, maxDrop, seaRadius } = HORSE.path;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const floor = WATER.level - HORSE.floatDepth;
+    let last = Math.max(floor, position.y);
+    const isOnSlide = this.isSlide(position.x, position.z, position.y);
+    const steps = Math.ceil(distance / sample) + 1;
+    for (let step = 0; step <= steps; step++) {
+      const run = step === 0 ? HORSE.feetSpan : sample;
+      const along = HORSE.feetSpan + step * sample;
+      const x = position.x + sin * along;
+      const z = position.z + cos * along;
+      const height = Math.max(floor, this.ground(x, z, last));
+      const slope = (height - last) / run;
+      const isPastSea =
+        Math.hypot(x, z) > seaRadius &&
+        Math.hypot(x, z) > Math.hypot(position.x, position.z);
+      const isSteep = isOnSlide
+        ? slope > 0
+        : slope > maxRise ||
+          slope < -maxDrop ||
+          (height > floor && this.isSlide(x, z, height));
+      const isBlocked =
+        isSteep &&
+        !this.crossesBank(x - sin * run, z - cos * run, yaw, slope > 0);
+      if (isBlocked || isPastSea) {
+        return Math.min(distance, Math.max(0, step - 1) * sample);
+      }
+      last = height;
+    }
+    return distance;
+  }
+}

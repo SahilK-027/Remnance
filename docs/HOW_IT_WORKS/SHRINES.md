@@ -53,6 +53,8 @@ All halls use one stone texture set (`shrine_*`). Its grey stone carries painted
 
 A camera-facing pillar of light and a spiral of sparks stand over the frontier region's shrine. They fade out within `nearFull` of it and dim with the scene fog, never below `fogMinVisibility`. The core keeps at least `minPixelWidth` on screen at any distance. Drawn at render order -20, after the sky and before the cloud dome.
 
+No animal enters the ground within `SHRINES.keepOut` m of a shrine's centre. `World` blocks it on the ground animals' grid and `Game` on the swimmers', `routeMargin` m wider so Horo's route clears the edge (`NavGrid.blockRound`), Mavi and Reva fly round it (`Shrines.obstacles`), and `HorsePath` stops Horo there.
+
 Grass shortens around each shrine through `Grass.setShrines`.
 
 ## Remembered Path

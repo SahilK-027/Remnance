@@ -24,6 +24,8 @@ If she pushes into something and moves under 30 % of the wanted speed for 0.2 s,
 
 The canopy banks up to 0.45 rad with the turn and pitches 0.25 rad when diving or flaring. Inyo takes 40 % of the bank.
 
+Near the ring trial the glider needs no repacking, and each ring taken lifts it with a soft 1.6 s updraft (RING_TRIAL.md).
+
 Stamina neither drains nor refills while gliding, and fall damage only counts from where the canopy closes.
 
 ## 3. Closing and landing

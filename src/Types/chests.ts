@@ -4,12 +4,27 @@ import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { GearId, OutfitId } from './loadout';
 
-export type RewardId = 'bow' | 'glider' | 'goldcap' | 'embercap' | 'frostcap';
+export type RewardId =
+  | 'bow'
+  | 'glider'
+  | 'goldcap'
+  | 'embercap'
+  | 'frostcap'
+  | 'horo';
 
 export type Reward =
   | { readonly kind: 'gear'; readonly gear: GearId }
   | { readonly kind: 'outfit'; readonly outfit: OutfitId }
-  | { readonly kind: 'food'; readonly food: string; readonly count: number }; // inventory food id
+  | { readonly kind: 'food'; readonly food: string; readonly count: number } // inventory food id
+  | {
+      readonly kind: 'horo'; // Horo joins, with the outfit Inyo rides him in
+      readonly outfit: OutfitId;
+      readonly at: {
+        readonly x: number;
+        readonly z: number;
+        readonly yaw: number;
+      }; // where he waits, rad
+    };
 
 export interface RewardCard {
   readonly kicker: string;
@@ -26,6 +41,7 @@ export interface ChestSpot {
   readonly yaw: number; // rad, the lid's front faces this way
   readonly reward: RewardId;
   readonly perched?: boolean; // stands on a spire or floating rock, not on the terrain
+  readonly sealed?: boolean; // opens only once unsealed, by winning the trial it crowns
 }
 
 export interface ChestGlowConfig {
@@ -61,6 +77,7 @@ export interface ChestsConfig {
 
 export interface ChestsSave {
   readonly opened: readonly string[]; // spot ids
+  readonly unsealed: readonly string[]; // sealed spot ids whose trial is won
 }
 
 export interface ChestsSetup {

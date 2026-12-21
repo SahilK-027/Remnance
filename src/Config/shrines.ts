@@ -486,6 +486,8 @@ export const SHRINES = {
   seatPercentile: 0.3,
   lift: 0.12,
   activateRadius: 2,
+  keepOut: 4.2, // m round each shrine that no animal enters
+  routeMargin: 1, // m wider still for the routes of Horo and Shio, so he does not catch on the edge
   fadeSpeed: 4,
   hideGlow: 0.01,
   ringMinScale: 0.6,

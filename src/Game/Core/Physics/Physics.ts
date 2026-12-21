@@ -20,6 +20,10 @@ export default class Physics {
   private ray: RAPIER.Ray | null;
   private physicsDestroyed: boolean;
   private patchViewMaterial: THREE.MeshBasicMaterial | null; // set while the patch view shows
+  private colliderLines: THREE.LineSegments | null; // Rapier's own outline of the shown colliders, set while shown
+  private readonly viewTags: Map<string, Set<number>>; // collider handles per system, for the debug outline
+  private readonly shownTags: Set<string>;
+  private readonly isShown: (collider: RAPIER.Collider) => boolean;
   private readonly isCameraBlocker: (collider: RAPIER.Collider) => boolean;
   private readonly isGround: (collider: RAPIER.Collider) => boolean; // fixed colliders plus the moving ground
 
@@ -35,6 +39,15 @@ export default class Physics {
     this.ray = null;
     this.physicsDestroyed = false;
     this.patchViewMaterial = null;
+    this.colliderLines = null;
+    this.viewTags = new Map();
+    this.shownTags = new Set();
+    this.isShown = (collider) => {
+      for (const tag of this.shownTags) {
+        if (this.viewTags.get(tag)?.has(collider.handle)) return true;
+      }
+      return false;
+    };
     this.world = null;
     this.group = new THREE.Group();
     this.deflectingColliders = new Set();
@@ -84,6 +97,30 @@ export default class Physics {
     }
   }
 
+  public tagCollider(tag: string, handle: number): void {
+    let handles = this.viewTags.get(tag);
+    if (!handles) {
+      handles = new Set();
+      this.viewTags.set(tag, handles);
+    }
+    handles.add(handle);
+  }
+
+  public untagCollider(tag: string, handle: number): void {
+    this.viewTags.get(tag)?.delete(handle);
+  }
+
+  public showColliders(tag: string, show: boolean): void {
+    if (show) this.shownTags.add(tag);
+    else this.shownTags.delete(tag);
+    this.syncColliderLines();
+  }
+
+  public hideColliders(): void {
+    this.shownTags.clear();
+    this.syncColliderLines();
+  }
+
   public async load(): Promise<void> {
     await Physics.init();
     if (this.physicsDestroyed) return;
@@ -125,6 +162,7 @@ export default class Physics {
     for (const body of this.bodies) body.beforeStep();
     this.world.step();
     for (const body of this.bodies) body.afterStep();
+    if (this.colliderLines) this.drawColliders();
   }
 
   public castRay(
@@ -224,15 +262,60 @@ export default class Physics {
   public destroy(): void {
     this.physicsDestroyed = true;
     this.showTerrainPatches(false);
+    this.hideColliders();
     this.group.removeFromParent();
     for (const patch of this.patches.values()) patch.destroy();
     this.patches.clear();
     this.bodies.clear();
     this.deflectingColliders.clear();
     this.cameraBlockers.clear();
+    this.viewTags.clear();
     this.ray = null;
     this.world?.free();
     this.world = null;
+  }
+
+  private syncColliderLines(): void {
+    const any = this.shownTags.size > 0;
+    if (any && !this.colliderLines) {
+      const material = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        depthTest: false,
+        transparent: true,
+      });
+      this.colliderLines = new THREE.LineSegments(
+        new THREE.BufferGeometry(),
+        material,
+      );
+      this.colliderLines.name = 'colliderLines';
+      this.colliderLines.frustumCulled = false;
+      this.colliderLines.renderOrder = 1000;
+      this.group.add(this.colliderLines);
+    } else if (!any && this.colliderLines) {
+      this.colliderLines.geometry.dispose();
+      (this.colliderLines.material as THREE.Material).dispose();
+      this.colliderLines.removeFromParent();
+      this.colliderLines = null;
+    }
+    this.drawColliders();
+  }
+
+  private drawColliders(): void {
+    const lines = this.colliderLines;
+    if (!lines || !this.world) return;
+    const { vertices, colors } = this.world.debugRender(
+      undefined,
+      this.isShown,
+    );
+    const geometry = lines.geometry;
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(vertices.slice(), 3),
+    );
+    geometry.setAttribute(
+      'color',
+      new THREE.BufferAttribute(colors.slice(), 4),
+    );
   }
 
   private addPatchView(patch: TerrainPatch): void {

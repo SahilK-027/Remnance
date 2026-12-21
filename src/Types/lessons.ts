@@ -7,7 +7,9 @@ export type LessonId =
   | 'glide'
   | 'tame'
   | 'kiro'
-  | 'heal';
+  | 'heal'
+  | 'riding'
+  | 'callHorse';
 
 export type LessonSignal =
   | 'moved'
@@ -20,9 +22,21 @@ export type LessonSignal =
   | 'kiroSent'
   | 'arrowSwitched'
   | 'wolfDecided'
-  | 'inventoryOpened';
+  | 'inventoryOpened'
+  | 'horseMoved'
+  | 'horseGalloped'
+  | 'horseTrick'
+  | 'horseLeft'
+  | 'horseCalled';
 
-export type LessonIcon = 'walk' | 'bow' | 'arrows' | 'glide' | 'paw' | 'heart';
+export type LessonIcon =
+  | 'walk'
+  | 'bow'
+  | 'arrows'
+  | 'glide'
+  | 'paw'
+  | 'heart'
+  | 'horse';
 
 export type LessonKey = Action | 'mouse';
 

@@ -131,7 +131,7 @@ export default class Loadout {
   }
 
   public hasOutfit(id: OutfitId): boolean {
-    return id === 'sunny' || this.outfits.has(id);
+    return LOADOUT.startOutfits.includes(id) || this.outfits.has(id);
   }
 
   public earnOutfit(id: OutfitId): boolean {
@@ -163,6 +163,10 @@ export default class Loadout {
 
   public unlockDay(): void {
     this.lockDay = null;
+  }
+
+  public destroy(): void {
+    this.events.destroy();
   }
 
   private firstEarned(): CompanionId | null {

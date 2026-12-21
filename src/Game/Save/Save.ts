@@ -21,6 +21,7 @@ import type { MarkerPin, MarkersSave, TrailSave } from '../../Types/mainMap';
 import type { RegionsSave } from '../../Types/regions';
 import type {
   BoatSave,
+  HorseSave,
   HuntsSave,
   PlayerSave,
   SaveData,
@@ -128,6 +129,7 @@ export default class Save {
       settings: { ...SAVE_DEFAULTS.settings, ...data.settings },
       time: Save.validTime(data.time) ? data.time : null,
       boat: Save.validBoat(data.boat) ? data.boat : null,
+      horse: Save.validHorse(data.horse) ? data.horse : null,
       kiro: Save.validKiro(data.kiro) ? data.kiro : null,
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
@@ -159,14 +161,13 @@ export default class Save {
 
   private static validChests(chests: ChestsSave | undefined): ChestsSave {
     const ids = CHESTS.spots.map((spot) => spot.id);
-    const opened: readonly unknown[] = Array.isArray(chests?.opened)
-      ? chests.opened
-      : [];
-    return {
-      opened: opened.filter(
-        (id): id is string => typeof id === 'string' && ids.includes(id),
-      ),
-    };
+    const known = (list: unknown): string[] =>
+      Array.isArray(list)
+        ? (list as readonly unknown[]).filter(
+            (id): id is string => typeof id === 'string' && ids.includes(id),
+          )
+        : [];
+    return { opened: known(chests?.opened), unsealed: known(chests?.unsealed) };
   }
 
   private static validShrineKeys(
@@ -482,6 +483,20 @@ export default class Save {
       typeof boat.yaw === 'number' &&
       typeof boat.inBoat === 'boolean' &&
       typeof boat.spawn === 'string'
+    );
+  }
+
+  private static validHorse(
+    horse: HorseSave | null | undefined,
+  ): horse is HorseSave {
+    if (!horse) return false;
+    return (
+      typeof horse.isUnlocked === 'boolean' &&
+      Number.isFinite(horse.x) &&
+      Number.isFinite(horse.y) &&
+      Number.isFinite(horse.z) &&
+      Number.isFinite(horse.yaw) &&
+      typeof horse.isRiding === 'boolean'
     );
   }
 

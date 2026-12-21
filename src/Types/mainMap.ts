@@ -53,7 +53,13 @@ export interface MapWaterName extends MapPoint {
 
 export type MapNameKind = 'region' | 'water' | 'place';
 
-export type MapIconKind = 'shrine' | 'spring' | 'woods' | 'boat' | 'wolf';
+export type MapIconKind =
+  | 'shrine'
+  | 'spring'
+  | 'woods'
+  | 'boat'
+  | 'horse'
+  | 'wolf';
 
 export interface MapIconLook {
   readonly color: string;
@@ -169,6 +175,7 @@ export interface MainMapView {
   readonly position: THREE.Vector3; // Inyo on the island, the way in while inside a shrine
   readonly forward: THREE.Vector3;
   readonly boat: MapPoint | null;
+  readonly horse: MapPoint | null; // null while Inyo rides him
   readonly wolf: MapPoint | null;
   readonly region: number;
   readonly hour: number;

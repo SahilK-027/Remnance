@@ -481,6 +481,8 @@ export interface ShrinesConfig {
   readonly seatPercentile: number; // share of footprint residuals the base rests under
   readonly lift: number; // m the activation spot sits above the ground
   readonly activateRadius: number; // m from the activation spot that counts as on the base
+  readonly keepOut: number;
+  readonly routeMargin: number;
   readonly fadeSpeed: number; // 1/s
   readonly hideGlow: number; // ring glow below which a far ring is hidden
   readonly ringMinScale: number; // ring scale at zero glow, 1 at full glow

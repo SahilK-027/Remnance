@@ -22,6 +22,7 @@ import FluidVeil from '../FluidVeil';
 import ToonRipples from './ToonRipples';
 import Waterline from './Waterline';
 import WaterReflection from './WaterReflection';
+import WaterSpray from './WaterSpray';
 
 export default class Water {
   private static readonly CACHE_KEY = 'water';
@@ -39,6 +40,7 @@ export default class Water {
   public readonly reflection: WaterReflection;
   public readonly toonRipples: ToonRipples;
   public readonly waterline: Waterline;
+  public readonly spray: WaterSpray;
   public readonly veil: FluidVeil;
   public readonly uniforms: Record<string, THREE.IUniform>;
   public readonly glitter: WaterGlitterParams;
@@ -62,6 +64,7 @@ export default class Water {
       noise: setup.noise,
     });
     this.waterline = new Waterline();
+    this.spray = new WaterSpray();
     this.middayLuminance = Water.luminance(
       new THREE.Color(DAY_NIGHT.presets.day.fogColor),
     );
@@ -74,14 +77,6 @@ export default class Water {
     this.applyDefaults();
     this.material = this.createMaterial();
     this.mesh = this.createMesh();
-  }
-
-  public update(input: WaterUpdate): void {
-    this.followFocus(input);
-    this.updateGlitter(input);
-    this.toonRipples.update(input.focus, input.delta);
-    this.waterline.update(input.delta);
-    this.veil.daylight = this.daylight(input.fogColor);
   }
 
   public prepareRender(
@@ -201,10 +196,20 @@ export default class Water {
     this.veil.update(depth, delta);
   }
 
+  public update(input: WaterUpdate): void {
+    this.followFocus(input);
+    this.updateGlitter(input);
+    this.toonRipples.update(input.focus, input.delta);
+    this.waterline.update(input.delta);
+    this.spray.update(input.delta);
+    this.veil.daylight = this.daylight(input.fogColor);
+  }
+
   public destroy(): void {
     this.veil.destroy();
     this.reflection.destroy();
     this.toonRipples.destroy();
+    this.spray.destroy();
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.mesh.removeFromParent();

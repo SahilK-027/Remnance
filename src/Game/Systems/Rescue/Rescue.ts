@@ -71,7 +71,7 @@ export default class Rescue {
     if (
       !player.isGrounded ||
       player.isSwimming ||
-      player.isInBoat ||
+      player.isCarried ||
       player.isGliding ||
       player.isDowned ||
       player.terrainClearance > RESCUE.terrainSlack ||
@@ -94,7 +94,7 @@ export default class Rescue {
     this.lastPosition.copy(feet);
     this.tipTimer = Math.max(0, this.tipTimer - delta);
     const isPushing =
-      player.isMoving && !player.isControlLocked && !player.isInBoat;
+      player.isMoving && !player.isControlLocked && !player.isCarried;
     this.stuckTime =
       isPushing && speed < RESCUE.stuckSpeed ? this.stuckTime + delta : 0;
     if (this.stuckTime < RESCUE.stuckTime || this.tipTimer > 0) return;

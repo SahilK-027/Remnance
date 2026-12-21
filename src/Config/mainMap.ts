@@ -9,6 +9,7 @@ import type {
   MinimapRouteConfig,
   TrailConfig,
 } from '../Types/mainMap';
+import { HORSE } from './horse';
 
 export const MAIN_MAP = {
   mapSize: 200,
@@ -107,6 +108,7 @@ export const MAP_ICONS = {
   spring: { color: '#f4dca0', label: 'Spring' },
   woods: { color: '#9be15d', label: 'Deep woods' },
   boat: { color: '#e8dcc0', label: 'Boat' },
+  horse: { color: '#e8dcc0', label: HORSE.name },
   wolf: { color: '#f4dca0', label: 'Downed wolf' },
 } as const satisfies Record<MapIconKind, MapIconLook>;
 

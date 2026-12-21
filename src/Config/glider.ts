@@ -14,6 +14,7 @@ export const GLIDER = {
   minSpeed: 2, // m/s
   sinkRate: 0.75, // m/s
   minSink: 0.2, // m/s
+  raiseTime: 1.6, // s a trial ring's updraft takes to lift her, eased in and out
   diveSpeedBonus: 4, // m/s while W is held
   diveSinkBonus: 2.5, // m/s while W is held
   flareSpeedPenalty: 4, // m/s while S is held

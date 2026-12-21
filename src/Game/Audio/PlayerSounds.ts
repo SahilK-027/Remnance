@@ -133,6 +133,31 @@ export default class PlayerSounds {
     }
   }
 
+  public surfaceAt(x: number, y: number, z: number): FootSurface {
+    const { world, player } = this;
+    if (this.isInHall()) return 'shrine_stone';
+    if (player?.isInBoat) return 'wood';
+    if (y < WATER.level + PLAYER_SOUNDS.waterMargin) return 'water';
+    const snow = world.snowCover;
+    if (snow?.enabled && snow.opacity > PLAYER_SOUNDS.snowCover) return 'snow';
+    if (Math.hypot(x, z) > TERRAIN.islandRadius - TERRAIN.beachWidth) {
+      return 'sand';
+    }
+    if (world.heightField?.isRockSlope(x, z)) return 'rock';
+    const cover = world.forestCover;
+    if (!cover) return 'dirt';
+    if (cover.sampleDeep(x, z) > PLAYER_SOUNDS.deepLeaves) return 'leaves';
+    const canopy = cover.sampleCanopy(x, z);
+    const season = world.seasons.season;
+    if (canopy > PLAYER_SOUNDS.bareCanopy) {
+      if (season === 'autumn') return 'leaves';
+      return season === 'rain' ? 'mud' : 'dirt';
+    }
+    if (season === 'autumn' && canopy > PLAYER_SOUNDS.autumnLeafCanopy)
+      return 'leaves';
+    return 'grass';
+  }
+
   public onRespawn(): void {
     this.sound.play('shimmer', { volume: 0.7 });
     if (this.player) this.lastHearts = this.player.hearts;
@@ -170,31 +195,6 @@ export default class PlayerSounds {
     this.position.y = position.y + 0.1;
     this.position.z = position.z;
     return this.position;
-  }
-
-  private surfaceAt(x: number, y: number, z: number): FootSurface {
-    const { world, player } = this;
-    if (this.isInHall()) return 'shrine_stone';
-    if (player?.isInBoat) return 'wood';
-    if (y < WATER.level + PLAYER_SOUNDS.waterMargin) return 'water';
-    const snow = world.snowCover;
-    if (snow?.enabled && snow.opacity > PLAYER_SOUNDS.snowCover) return 'snow';
-    if (Math.hypot(x, z) > TERRAIN.islandRadius - TERRAIN.beachWidth) {
-      return 'sand';
-    }
-    if (world.heightField?.isRockSlope(x, z)) return 'rock';
-    const cover = world.forestCover;
-    if (!cover) return 'dirt';
-    if (cover.sampleDeep(x, z) > PLAYER_SOUNDS.deepLeaves) return 'leaves';
-    const canopy = cover.sampleCanopy(x, z);
-    const season = world.seasons.season;
-    if (canopy > PLAYER_SOUNDS.bareCanopy) {
-      if (season === 'autumn') return 'leaves';
-      return season === 'rain' ? 'mud' : 'dirt';
-    }
-    if (season === 'autumn' && canopy > PLAYER_SOUNDS.autumnLeafCanopy)
-      return 'leaves';
-    return 'grass';
   }
 
   private updateEdges(player: Player, at: SoundPosition, delta: number): void {
@@ -263,7 +263,7 @@ export default class PlayerSounds {
     const isWalking =
       speed > config.stepMinSpeed &&
       !player.isSwimming &&
-      !player.isInBoat &&
+      !player.isCarried &&
       !player.isFalling &&
       !player.isGliding &&
       !player.isSlipping;

@@ -185,8 +185,10 @@ export interface GuideSection {
   readonly rules: readonly GuideRule[];
 }
 
+export type CompanionEntryId = CompanionId | 'horo'; // Horo is ridden, never the day's companion
+
 export interface CompanionInfo {
-  readonly id: CompanionId;
+  readonly id: CompanionEntryId;
   readonly name: string;
   readonly kind: string;
   readonly blurb: string;
@@ -232,6 +234,7 @@ export interface PreviewSources {
   readonly reva: GLTF | null;
   readonly shio: GLTF | null;
   readonly wolf: GLTF | null;
+  readonly horo: GLTF | null;
   readonly coat: THREE.Texture | null; // Kiro's fur
   readonly arrowKit: ArrowPreviewKit | null;
   readonly outfitTexture: (id: OutfitId) => THREE.Texture | null; // null for the model's own look or while loading
@@ -254,6 +257,7 @@ export interface InventoryWorld {
   readonly hour: number;
   readonly clockText: string;
   readonly player: THREE.Vector3 | null;
+  readonly hasHoro: boolean; // earned in his trial
   readonly tameableWolf: { readonly x: number; readonly z: number } | null;
   readonly kiroCoat: WolfCoat;
   readonly trackedKey: number | null;

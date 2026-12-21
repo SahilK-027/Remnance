@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LANDING_DUST } from '../../../Config/landingDust';
 import { WATER } from '../../../Config/water';
 import type {
+  DustKick,
   DustPlayer,
   LandingDustEvents,
   LandingDustSetup,
@@ -28,6 +29,7 @@ export default class LandingDust {
   private readonly crestColor: THREE.Color;
   private readonly white: THREE.Color;
   private readonly feet: THREE.Vector3;
+  private readonly kickColor: THREE.Color;
   private elapsed: number;
   private airTime: number; // s off the ground this flight
   private peakFall: number; // m/s, fastest downward speed this flight
@@ -49,7 +51,7 @@ export default class LandingDust {
       uShadeMul: { value: LANDING_DUST.shadeMul },
     };
     this.puffs = new DustPuffs(this.bands);
-    this.root.add(this.puffs.mesh);
+    this.setPuffs();
     this.rings = new DustRings(this.root, setup.heightField, this.bands);
     this.crowns = new DustCrowns(this.root, setup.heightField, this.bands);
     this.groundColor = new GroundColor(setup);
@@ -57,18 +59,19 @@ export default class LandingDust {
     this.crestColor = new THREE.Color();
     this.white = new THREE.Color(1, 1, 1);
     this.feet = new THREE.Vector3();
+    this.kickColor = new THREE.Color();
     this.elapsed = 0;
     this.airTime = 0;
     this.peakFall = 0;
     this.airGlide = false;
     this.lastBurst = -Infinity;
     this.enabled = LANDING_DUST.enabled;
-    setup.scene.add(this.root);
+    this.setRoot(setup.scene);
   }
 
   public onJumpLanded(moving: boolean): void {
     const player = this.player;
-    if (player.isSwimming || player.isInBoat) return;
+    if (player.isSwimming || player.isCarried) return;
     if (this.peakFall >= LANDING_DUST.fallSpeed.min) return;
     if (this.elapsed - this.lastBurst <= LANDING_DUST.burstGap) return;
     this.burst(
@@ -229,6 +232,41 @@ export default class LandingDust {
     }
   }
 
+  public kick({ x, y, z, heading, strength, surface }: DustKick): void {
+    if (!this.enabled) return;
+    const { kick, grassLift, grassShrink } = LANDING_DUST;
+    const color = this.kickColor.setHex(kick.colors[surface]);
+    const grass = surface === 'grass' ? 1 : 0;
+    const pick = (range: { min: number; max: number }): number =>
+      THREE.MathUtils.lerp(range.min, range.max, strength);
+    const count = Math.round(pick(kick.puffs));
+    for (let i = 0; i < count; i++) {
+      if (Math.random() > kick.amounts[surface]) continue;
+      const angle =
+        heading + Math.PI + THREE.MathUtils.randFloatSpread(kick.spread * 2);
+      const speed = pick(kick.speed) * THREE.MathUtils.randFloat(0.6, 1.2);
+      const size =
+        pick(kick.size) *
+        (1 - grassShrink * grass) *
+        THREE.MathUtils.randFloat(0.7, 1.25);
+      this.puffs.emit({
+        x,
+        y: y + size * 0.28 + grassLift * grass,
+        z,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: THREE.MathUtils.randFloat(0.3, 0.9) * speed * 0.5,
+        velocityZ: Math.sin(angle) * speed,
+        life: pick(kick.life) * THREE.MathUtils.randFloat(0.75, 1.25),
+        size,
+        kind: LandingDust.PUFF,
+        startScale: THREE.MathUtils.randFloat(0.25, 0.45),
+        stretch: THREE.MathUtils.randFloat(1, 1.6),
+        spin: THREE.MathUtils.randFloat(-0.5, 0.5),
+        color,
+      });
+    }
+  }
+
   public warmUp(): void {
     this.groundColor.warmUp(this.player.position.x, this.player.position.z);
   }
@@ -251,10 +289,18 @@ export default class LandingDust {
     this.root.removeFromParent();
   }
 
+  private setPuffs(): void {
+    this.root.add(this.puffs.mesh);
+  }
+
+  private setRoot(scene: THREE.Scene): void {
+    scene.add(this.root);
+  }
+
   private updateFlight(delta: number): void {
     const player = this.player;
     const config = LANDING_DUST;
-    if (player.isSwimming || player.isInBoat) {
+    if (player.isSwimming || player.isCarried) {
       this.endFlight();
       return;
     }

@@ -150,7 +150,7 @@ export interface KiroConfig {
     readonly trotScale: number; // Trot time scale while crossing
     readonly turnRate: number; // rad/s
   };
-  readonly tameRadius: number; // m from the downed wolf the tame and finish keys work within
+  readonly tameRadius: number; // m from the downed wolf the tame key works within
   readonly tameHeight: number; // m apart in height they still work within
 }
 
@@ -246,7 +246,6 @@ export interface KiroSetup {
 
 export interface KiroEvents {
   tamed: undefined;
-  finished: undefined; // the downed wolf was put down instead
   worn: undefined;
   fed: undefined;
   health: number; // hp left

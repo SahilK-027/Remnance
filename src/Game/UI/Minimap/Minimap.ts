@@ -38,6 +38,7 @@ export default class Minimap {
   private readonly compass: HTMLElement;
   private readonly notches: HTMLElement;
   private readonly boat: SVGElement;
+  private readonly horse: SVGElement;
   private readonly wolf: HTMLElement;
   private readonly disc: HTMLElement;
   private readonly pins: HTMLElement[];
@@ -69,27 +70,16 @@ export default class Minimap {
       HTMLCanvasElement,
       'Minimap',
     );
-    const paint = this.terrain.getContext('2d');
-    if (!paint) throw new Error('Minimap canvas has no 2d context');
-    this.paint = paint;
-    this.paint.imageSmoothingEnabled = false;
+    this.paint = Minimap.paintOf(this.terrain, 'canvas');
     this.fogCanvas = templatePart(
       this.element,
       '.minimap-fog',
       HTMLCanvasElement,
       'Minimap',
     );
-    const fog = this.fogCanvas.getContext('2d');
-    if (!fog) throw new Error('Minimap fog canvas has no 2d context');
-    this.fog = fog;
-    this.fog.imageSmoothingEnabled = false;
+    this.fog = Minimap.paintOf(this.fogCanvas, 'fog canvas');
     this.mask = new ImageData(MINIMAP.patchPixels, MINIMAP.patchPixels);
-    const maskPaint = new OffscreenCanvas(
-      MINIMAP.patchPixels,
-      MINIMAP.patchPixels,
-    ).getContext('2d');
-    if (!maskPaint) throw new Error('Minimap mask has no 2d context');
-    this.maskPaint = maskPaint;
+    this.maskPaint = Minimap.createMaskPaint();
     this.regions = null;
     this.patchColumn = 0;
     this.patchRow = 0;
@@ -124,6 +114,12 @@ export default class Minimap {
       SVGElement,
       'Minimap',
     );
+    this.horse = templatePart(
+      this.element,
+      '.minimap-horse',
+      SVGElement,
+      'Minimap',
+    );
     this.wolf = templatePart(
       this.element,
       '.minimap-wolf',
@@ -131,14 +127,15 @@ export default class Minimap {
       'Minimap',
     );
     this.pins = this.setPins();
-    const routes = templatePart(
-      this.element,
-      '.minimap-routes',
-      HTMLCanvasElement,
-      'Minimap',
-    ).getContext('2d');
-    if (!routes) throw new Error('Minimap routes canvas has no 2d context');
-    this.routes = routes;
+    this.routes = Minimap.paintOf(
+      templatePart(
+        this.element,
+        '.minimap-routes',
+        HTMLCanvasElement,
+        'Minimap',
+      ),
+      'routes canvas',
+    );
     this.hasRoutes = false;
     this.assets = assets;
     this.patchCentre = { x: Number.POSITIVE_INFINITY, z: 0 };
@@ -158,10 +155,8 @@ export default class Minimap {
       'Minimap',
     );
     this.events = new EventEmitter();
-    this.disc.addEventListener('click', this.onPress);
-    linkIcons(this.element);
-    this.element.hidden = true;
-    attach(this.element);
+    this.setCanvases();
+    this.setElement(attach);
   }
 
   public get root(): HTMLElement {
@@ -198,7 +193,14 @@ export default class Minimap {
     this.arrow.style.transform = isRotating
       ? 'translate(-50%, -50%)'
       : `translate(-50%, -50%) rotate(${(-degrees).toFixed(2)}deg)`;
-    this.placeBoat(view, isRotating);
+    this.placeRide(this.boat, view.boat, MINIMAP.boatInset, view, isRotating);
+    this.placeRide(
+      this.horse,
+      view.horse,
+      MINIMAP.horseInset,
+      view,
+      isRotating,
+    );
     this.placeWolf(view, isRotating);
     this.placePins(view, isRotating);
     this.drawRoutes(view, isRotating);
@@ -215,6 +217,18 @@ export default class Minimap {
   private readonly onPress = (): void => {
     this.events.emit('pressed');
   };
+
+  private setCanvases(): void {
+    this.paint.imageSmoothingEnabled = false;
+    this.fog.imageSmoothingEnabled = false;
+  }
+
+  private setElement(attach: (element: HTMLElement) => void): void {
+    this.disc.addEventListener('click', this.onPress);
+    linkIcons(this.element);
+    this.element.hidden = true;
+    attach(this.element);
+  }
 
   private turn(forward: THREE.Vector3, step: number): void {
     const target = Math.atan2(forward.x, forward.z);
@@ -368,16 +382,22 @@ export default class Minimap {
     this.notches.style.transform = transform;
   }
 
-  private placeBoat(view: MinimapView, isRotating: boolean): void {
-    if (!view.boat) {
-      this.boat.toggleAttribute('hidden', true);
+  private placeRide(
+    icon: SVGElement,
+    point: MinimapView['boat'],
+    inset: number,
+    view: MinimapView,
+    isRotating: boolean,
+  ): void {
+    if (!point) {
+      icon.toggleAttribute('hidden', true);
       return;
     }
-    const spot = this.project(view, view.boat, isRotating);
-    const rim = 0.5 - MINIMAP.boatInset / Minimap.DISC;
+    const spot = this.project(view, point, isRotating);
+    const rim = 0.5 - inset / Minimap.DISC;
     const isInside = Math.hypot(spot.x, spot.y) < rim;
-    this.boat.toggleAttribute('hidden', !isInside);
-    if (isInside) Minimap.place(this.boat, spot.x, spot.y);
+    icon.toggleAttribute('hidden', !isInside);
+    if (isInside) Minimap.place(icon, spot.x, spot.y);
   }
 
   private setPins(): HTMLElement[] {
@@ -509,5 +529,23 @@ export default class Minimap {
       }
     }
     return tiles;
+  }
+
+  private static paintOf(
+    canvas: HTMLCanvasElement,
+    name: string,
+  ): CanvasRenderingContext2D {
+    const paint = canvas.getContext('2d');
+    if (!paint) throw new Error(`Minimap ${name} has no 2d context`);
+    return paint;
+  }
+
+  private static createMaskPaint(): OffscreenCanvasRenderingContext2D {
+    const paint = new OffscreenCanvas(
+      MINIMAP.patchPixels,
+      MINIMAP.patchPixels,
+    ).getContext('2d');
+    if (!paint) throw new Error('Minimap mask has no 2d context');
+    return paint;
   }
 }

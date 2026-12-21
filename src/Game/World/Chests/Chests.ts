@@ -32,6 +32,7 @@ export default class Chests {
   private readonly chests: Chest[];
   private readonly glow: ChestGlow;
   private opening: Opening | null;
+  private readonly unsealed: Set<string>; // sealed spots whose trial is won
 
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<ChestsEvents>;
@@ -48,9 +49,9 @@ export default class Chests {
     this.group = new THREE.Group();
     this.events = new EventEmitter();
     this.opening = null;
-    const clip = THREE.AnimationClip.findByName(model.animations, CHESTS.clip);
-    if (!clip) throw new Error(`Chest model has no ${CHESTS.clip} clip`);
+    const clip = Chests.findClip(model);
     const opened = new Set(save?.opened ?? []);
+    this.unsealed = new Set(save?.unsealed ?? []);
     this.chests = CHESTS.spots.map((spot) =>
       this.createChest(
         model.scene,
@@ -62,7 +63,7 @@ export default class Chests {
       ),
     );
     this.glow = new ChestGlow(scene, CHESTS.glow);
-    scene.add(this.group);
+    this.setGroup(scene);
   }
 
   public get saveState(): ChestsSave {
@@ -70,6 +71,7 @@ export default class Chests {
       opened: this.chests
         .filter((chest) => chest.isOpen)
         .map((chest) => chest.spot.id),
+      unsealed: [...this.unsealed],
     };
   }
 
@@ -79,6 +81,14 @@ export default class Chests {
 
   public get spots(): readonly ChestSpot[] {
     return CHESTS.spots;
+  }
+
+  public isUnsealed(id: string): boolean {
+    return this.unsealed.has(id);
+  }
+
+  public unseal(id: string): void {
+    this.unsealed.add(id);
   }
 
   public isOpened(id: string): boolean {
@@ -149,6 +159,10 @@ export default class Chests {
     this.events.destroy();
   }
 
+  private setGroup(scene: THREE.Scene): void {
+    scene.add(this.group);
+  }
+
   private createChest(
     source: THREE.Object3D,
     clip: THREE.AnimationClip,
@@ -206,7 +220,7 @@ export default class Chests {
     let best: Chest | null = null;
     let bestDistance = CHESTS.reach;
     for (const chest of this.chests) {
-      if (chest.isOpen) continue;
+      if (chest.isOpen || this.isSealed(chest.spot)) continue;
       const distance = Math.hypot(
         chest.root.position.x - feet.x,
         chest.root.position.z - feet.z,
@@ -217,6 +231,10 @@ export default class Chests {
       }
     }
     return best;
+  }
+
+  private isSealed(spot: ChestSpot): boolean {
+    return spot.sealed === true && !this.unsealed.has(spot.id);
   }
 
   private start(chest: Chest): void {
@@ -242,5 +260,11 @@ export default class Chests {
     chest.open.play();
     chest.open.time = chest.open.getClip().duration;
     chest.mixer.update(0);
+  }
+
+  private static findClip(model: ChestsSetup['model']): THREE.AnimationClip {
+    const clip = THREE.AnimationClip.findByName(model.animations, CHESTS.clip);
+    if (!clip) throw new Error(`Chest model has no ${CHESTS.clip} clip`);
+    return clip;
   }
 }

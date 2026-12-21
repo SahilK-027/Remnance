@@ -99,6 +99,20 @@ Songbirds call from 8 to 25 m away every 10 to 25 s in day forest and meadow, ne
 - Jumps make a cloth rustle, with a voice on one jump in three. Landings come from the landing dust (`landed`), with a footstep and a thump that grows with the fall; hard landings add a body thud. Slipping on rock sends pebbles tumbling. Inyo gasps when a threat first closes in, at most once every 90 s, and grunts on one shot in four.
 - A lost heart plays the hurt voice; at one heart or less a heartbeat plays six beats after each hit, then stays quiet. Standing still for 60 s draws one sigh.
 
+## Horo
+
+`Audio/HorseSounds.ts` voices the horse. It is silent when he is out of range (`Horse.isAwake`) or Inyo is in a shrine hall.
+
+- Hooves: each `hoof` event plays `hoof_hard` on rock, wood and shrine stone. Elsewhere it plays `hoof_soft` with the ground's own footstep quietly under it, lower in pitch. In shallow water only the water footstep plays.
+- Entering deep water and swimming reuse Inyo's `splash_big` and `swim`, lower in pitch.
+- He snorts when she gets on, every 9 to 20 s while she rides, when he slows after 3 s or more of gallop, and every 18 to 40 s at rest without her. When his stamina runs out he breathes hard instead, and does not snort until it is full again.
+- He neighs as he breaks into a gallop, then not again for 45 to 80 s.
+- Inyo's whistle plays `inyo_whistle_call`; he answers it with a neigh once he is on his way.
+- He neighs when he rears too, or snorts if he neighed less than 6 s ago.
+- A gallop jump snorts as he pushes off (`jumped`) and adds a deep `land` thump as his front hooves touch down (`landed`), with the hooves on top.
+
+The hooves, snorts, breath and neighs come from Epidemic Sound.
+
 ## Events
 
 `Audio/EventSounds.ts` listens to the game's systems and plays their moments, so those systems stay free of audio: arrow release, flight (a whoosh for plain arrows, a loop that follows each fire, lightning or poison arrow), impacts, fire, lightning and poison bursts, deflections, blood hits, leaves brushed, arrow switch; rabbits bolting (once per group) and caught, pronghorns, crabs and koi; bee stings; wolf bites; Kiro tamed and fed; Reva and Kiro asking (Inyo's whistle), Reva's hoot when she asks, her wing flaps and dive, her strike; Shio's chirp when sent to hunt; spring pads; Mavi spotting food; forage picked and shaken loose (rustle, then the fruit landing); chest lids; keys; bones; boarding the boat; blood moon, aurora, outfits earned, travel milestones; thunder (delayed by distance at 343 m/s); bats engaging; shrine entry; region unlock (sting, fog swell, walls dissolving); trials solved, failed and scored; path tiles on correct trial steps only (pitch by column); menu and map open and close; reward cards; cooking (ingredient into the pot, boil, dish ready, refused).

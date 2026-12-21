@@ -59,9 +59,7 @@ export default class LoadoutTabs {
     this.models = models;
     this.tileKeys = '';
     this.isFetching = false;
-    for (const companion of INVENTORY_COMPANIONS)
-      preview.setIcon(`companions-${companion.id}`, companion.icon);
-    preview.onBaked(this.refreshIcons);
+    this.setIcons();
   }
 
   public count(category: PickCategory): number {
@@ -161,7 +159,7 @@ export default class LoadoutTabs {
         world.archery?.setKind(arrow.id);
     } else if (category === 'companions') {
       const companion = INVENTORY_COMPANIONS[selected];
-      if (!companion) return null;
+      if (!companion || companion.id === 'horo') return null;
       if (companion.id === 'kiro' && !loadout.hasCompanion('kiro'))
         return world.tameableWolf ? 'map' : null;
       loadout.choose(companion.id);
@@ -174,6 +172,12 @@ export default class LoadoutTabs {
 
   public destroy(): void {
     this.preview.offBaked(this.refreshIcons);
+  }
+
+  private setIcons(): void {
+    for (const companion of INVENTORY_COMPANIONS)
+      this.preview.setIcon(`companions-${companion.id}`, companion.icon);
+    this.preview.onBaked(this.refreshIcons);
   }
 
   private rows(category: PickCategory, world: InventoryWorld): PickRow[] {
@@ -192,13 +196,14 @@ export default class LoadoutTabs {
       }));
     }
     if (category === 'companions') {
-      return INVENTORY_COMPANIONS.map((companion) => ({
-        key: `companions-${companion.id}`,
-        id: companion.id,
-        isOwned: loadout?.hasCompanion(companion.id) ?? false,
-        isActive: loadout?.companion === companion.id,
-        isNew: loadout?.isFresh('companions', companion.id) ?? false,
-        make: this.companionMaker(companion.id, world),
+      return INVENTORY_COMPANIONS.map(({ id }) => ({
+        key: `companions-${id}`,
+        id,
+        isOwned:
+          id === 'horo' ? world.hasHoro : (loadout?.hasCompanion(id) ?? false),
+        isActive: loadout?.companion === id,
+        isNew: loadout?.isFresh('companions', id) ?? false,
+        make: this.companionMaker(id, world),
       }));
     }
     return INVENTORY_OUTFITS.map((outfit) => {
@@ -219,12 +224,19 @@ export default class LoadoutTabs {
     id: string,
     world: InventoryWorld,
   ): (() => PreviewItem) | null {
-    const { mavi, reva, shio, wolf, coat } = world.preview;
-    if (!mavi || !reva || !shio || !wolf || !coat) return null;
+    const { mavi, reva, shio, wolf, horo, coat } = world.preview;
+    if (!mavi || !reva || !shio || !wolf || !horo || !coat) return null;
     const companion = INVENTORY_COMPANIONS.find((entry) => entry.id === id);
     if (!companion) return null;
     return () =>
-      this.models.companion(companion.id, { mavi, reva, shio, wolf, coat });
+      this.models.companion(companion.id, {
+        mavi,
+        reva,
+        shio,
+        wolf,
+        horo,
+        coat,
+      });
   }
 
   private outfitMaker(
@@ -407,7 +419,8 @@ export default class LoadoutTabs {
     const companion = LoadoutTabs.need(
       INVENTORY_COMPANIONS.find((entry) => entry.id === row.id),
     );
-    const isLocked = world.loadout?.isLocked ?? false;
+    const isHorse = companion.id === 'horo';
+    const isLocked = !isHorse && (world.loadout?.isLocked ?? false);
     const isBlocked = row.isOwned && !row.isActive && isLocked;
     const abilities = parts.clone('abilities');
     abilities.classList.toggle('locked', !row.isOwned);
@@ -421,7 +434,7 @@ export default class LoadoutTabs {
       parts.text(line, '.ability-line', ability.line);
       abilities.append(line);
     }
-    const tags = ['Companion', companion.kind];
+    const tags = [isHorse ? 'Mount' : 'Companion', companion.kind];
     if (!row.isOwned && companion.id === 'kiro') tags.push('Not tamed');
     let state = '';
     let stateIcon: string | null = null;
@@ -431,7 +444,7 @@ export default class LoadoutTabs {
     } else if (isBlocked) {
       state = 'Choose tomorrow';
       stateIcon = 'lock';
-    } else if (!isLocked && !row.isActive) {
+    } else if (!isHorse && !isLocked && !row.isActive) {
       state = 'Free to choose today';
       stateIcon = 'eye-open';
     }
@@ -441,7 +454,9 @@ export default class LoadoutTabs {
       )?.name ?? 'Your companion';
     let earn: (Node | string)[];
     let actions: HTMLElement[] = [];
-    if (row.isOwned) {
+    if (row.isOwned && isHorse) {
+      earn = this.earnLine('Always with you', companion.blurb);
+    } else if (row.isOwned) {
       let rule: string;
       if (row.isActive) {
         rule = isLocked

@@ -39,9 +39,18 @@ export const FIELD_NOTICES = {
   revaStruck: 'Reva struck a bat and broke the charge',
   stuck: 'Stuck? Open the menu with Esc and choose I’m stuck.',
   glideRepeat: 20,
+  horseUnreachable: 'Horo can’t reach you here',
   noBow: 'No bow yet. Search the chests to find one.',
   noGlider: 'No glider yet. Search the chests to find one.',
   missingRepeat: 8,
+  ringsStart:
+    'Ring trial: press {glide} to glide off the hill. Each ring’s updraft lifts you a little. Take all 8 rings in one flight, then land on the spire to open its chest.',
+  ringsStartHold: 9,
+  ringsDone: 'All 8 rings! The chest on the spire is yours to open.',
+  ringsMissed:
+    'You came down short of the spire, so all rings are back. Climb the hill to try again.',
+  ringsShort:
+    'You reached the spire, but its chest opens only after all 8 rings in one flight. Climb the hill to try again.',
   revealedKicker: 'Region revealed',
   revealedTitle: 'The {region} woods remember.',
   finishKicker: 'Every veil lifted',

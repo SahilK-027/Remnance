@@ -16,7 +16,8 @@ export type OutfitId =
   | 'autumn'
   | 'winter'
   | 'bloodmoon'
-  | 'aurora';
+  | 'aurora'
+  | 'trailrider';
 
 export interface OutfitConfig {
   readonly name: string;
@@ -52,6 +53,7 @@ export interface LoadoutConfig {
   readonly startCompanions: readonly CompanionId[];
   readonly startArrows: readonly ArrowKind[];
   readonly startGear: readonly GearId[];
+  readonly startOutfits: readonly OutfitId[]; // owned without being earned, never written to the save
   readonly testingUnlocked: boolean; // with ?mode=debug, every companion but Kiro and every arrow kind from the start
 }
 

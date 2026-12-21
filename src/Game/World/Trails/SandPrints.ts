@@ -83,6 +83,31 @@ export default class SandPrints {
       this.trail.addPaw(x, z, heading, length, width, gait, depth);
   }
 
+  public addHoof(
+    x: number,
+    z: number,
+    heading: number,
+    length: number,
+    width: number,
+    depth: number,
+  ): void {
+    if (this.enabled) this.trail.addHoof(x, z, heading, length, width, depth);
+  }
+
+  public applyDefaults(): void {
+    const { lift, printDarken, footprintDepth, rimHeight, normalStrength } =
+      SAND_PRINTS;
+    this.set('uLift', lift);
+    this.set('uPrintDarken', printDarken);
+    this.set('uFootDepth', footprintDepth);
+    this.set('uRimHeight', rimHeight);
+    this.set('uNormalPush', normalStrength);
+    this.set('uDebugPatch', 0);
+    this.material.wireframe = false;
+    this.enabled = SAND_PRINTS.enabled;
+    this.trail.applyDefaults();
+  }
+
   public update(
     position: THREE.Vector3,
     walking: boolean,
@@ -106,20 +131,6 @@ export default class SandPrints {
     else trail.holdStep(position.x, position.z);
     trail.fade(delta);
     trail.setVisible(trail.isActive || debug);
-  }
-
-  public applyDefaults(): void {
-    const { lift, printDarken, footprintDepth, rimHeight, normalStrength } =
-      SAND_PRINTS;
-    this.set('uLift', lift);
-    this.set('uPrintDarken', printDarken);
-    this.set('uFootDepth', footprintDepth);
-    this.set('uRimHeight', rimHeight);
-    this.set('uNormalPush', normalStrength);
-    this.set('uDebugPatch', 0);
-    this.material.wireframe = false;
-    this.enabled = SAND_PRINTS.enabled;
-    this.trail.applyDefaults();
   }
 
   public destroy(): void {

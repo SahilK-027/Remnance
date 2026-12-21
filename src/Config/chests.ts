@@ -23,6 +23,15 @@ export const CHESTS: ChestsConfig = {
       reward: 'goldcap',
     }, // hilltop 21 m over its foot
     { id: 'greenFood', x: 260, z: -142, yaw: -1.02, reward: 'frostcap' },
+    {
+      id: 'redHoro',
+      x: -254.4,
+      z: -186.1,
+      yaw: Math.PI / 2,
+      reward: 'horo',
+      perched: true,
+      sealed: true,
+    }, // on the ring spire's crown, facing the last ring; opens once the ring trial is won
   ],
   reach: 2.2,
   clip: 'Open',
@@ -49,6 +58,11 @@ export const CHESTS: ChestsConfig = {
     goldcap: { kind: 'food', food: 'mushroom_goldcap', count: 2 },
     embercap: { kind: 'food', food: 'mushroom_embercap', count: 3 },
     frostcap: { kind: 'food', food: 'mushroom_frostcap', count: 3 },
+    horo: {
+      kind: 'horo',
+      outfit: 'trailrider',
+      at: { x: -266, z: -192, yaw: Math.PI / 2 }, // the dry bank west of the spire, facing it
+    },
   },
   cards: {
     bow: {
@@ -85,6 +99,13 @@ export const CHESTS: ChestsConfig = {
       stat: null,
       text: 'Cool and bright. Grows where the mist sits longest.',
       art: `${ART}/reward_frostcap.webp`,
+    },
+    horo: {
+      kicker: 'Companion',
+      name: 'Horo',
+      stat: 'Ride · Swim',
+      text: 'The grey horse waits at the foot of the spire. Press F beside him to ride, X to call him.',
+      art: '/assets/textures/icons/companions/horo.webp',
     },
   },
 };

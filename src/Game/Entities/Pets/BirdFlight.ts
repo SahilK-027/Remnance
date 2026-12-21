@@ -84,14 +84,6 @@ export default class BirdFlight {
     return this.position.distanceTo(this.player.position);
   }
 
-  public update(delta: number): void {
-    this.clock += delta;
-    this.motion.update(this.player.position, delta);
-    const distance = this.distanceToPlayer;
-    this.updateState(distance);
-    this.fly(delta, this.chooseSpeed(delta, distance));
-  }
-
   public placeBeside(): void {
     const player = this.player.position;
     const eye = this.bounds.eyePosition;
@@ -109,6 +101,14 @@ export default class BirdFlight {
     this.pose.position.copy(this.position);
   }
 
+  public update(delta: number): void {
+    this.clock += delta;
+    this.motion.update(this.player.position, delta);
+    const distance = this.distanceToPlayer;
+    this.updateState(distance);
+    this.fly(delta, this.chooseSpeed(delta, distance));
+  }
+
   private updateState(distance: number): void {
     if (this.dive) {
       this.state = 'diving';
@@ -123,7 +123,7 @@ export default class BirdFlight {
       this.motion.speed > this.config.sprintAbove || this.player.isSprinting;
     const isMoving =
       this.player.isMoving || this.motion.speed > this.config.movingAbove;
-    const isCarried = this.player.isInBoat || this.player.isGliding;
+    const isCarried = this.player.isCarried || this.player.isGliding;
     if (isCarried || this.player.isAiming || isMoving || isSprinting) {
       this.state =
         isSprinting || distance > this.config.catchUpDistance

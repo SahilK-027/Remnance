@@ -1,5 +1,7 @@
 type Listener<Payload> = (payload: Payload) => void;
-type PayloadArgs<Payload> = Payload extends undefined ? [] : [payload: Payload];
+type PayloadArgs<Payload> = [Payload] extends [undefined]
+  ? []
+  : [payload: Payload];
 
 export default class EventEmitter<Events extends object> {
   private listeners: {
@@ -27,12 +29,13 @@ export default class EventEmitter<Events extends object> {
 
   public emit<Name extends keyof Events>(
     name: Name,
-    ...[payload]: PayloadArgs<Events[Name]>
+    ...args: PayloadArgs<Events[Name]>
   ): void {
     const listeners = this.listeners[name];
     if (!listeners) return;
 
-    for (const listener of listeners) listener(payload as Events[Name]);
+    const [payload] = args as [Events[Name]];
+    for (const listener of listeners) listener(payload);
   }
 
   public destroy(): void {

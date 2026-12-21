@@ -140,6 +140,8 @@ export const SYSTEM_MENU = {
       title: 'Actions',
       binds: [
         { label: 'Interact and pick up', action: 'interact' },
+        { label: 'Ride Horo or the boat, get off', action: 'ride' },
+        { label: 'Whistle for Horo', action: 'whistle' },
         { label: 'Ready the bow', action: 'archery' },
         { label: 'Hold to aim, let go to shoot', action: 'aim' },
         { label: 'Hold to aim', keys: 'Right-click' },
@@ -154,7 +156,6 @@ export const SYSTEM_MENU = {
       title: 'Wolves and Kiro',
       binds: [
         { label: 'Tame a downed wolf, feed Kiro', action: 'interact' },
-        { label: 'Finish a downed wolf', action: 'finish' },
         { label: 'Send Kiro to hunt', action: 'hunt' },
       ],
     },

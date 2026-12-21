@@ -49,6 +49,7 @@ export default class SpringPads {
   private readonly plateParts: THREE.Matrix4[]; // part transform inside the plate, per plate instanced mesh
   private readonly instanceMatrix: THREE.Matrix4;
   private readonly ownedGeometries: THREE.BufferGeometry[];
+  private readonly ownedMaterials: THREE.Material[]; // stone and plate materials made here, not the model's own
   private standing: SpringPad | null; // the plate under Inyo's feet
   private time: number; // s
 
@@ -66,27 +67,18 @@ export default class SpringPads {
     this.physics = setup.physics;
     this.player = setup.player;
     this.params = SpringPads.defaultParams();
-    const {
-      scale,
-      tilt,
-      plankThickness,
-      slabPadding,
-      halfWidth,
-      entryHeight,
-      coilFoot,
-    } = SPRING_PADS;
-    this.slabHalfThickness = plankThickness * scale * 0.5 + slabPadding;
-    this.rest =
-      (entryHeight -
-        this.slabHalfThickness / Math.cos(tilt) +
-        halfWidth * scale * Math.tan(tilt)) /
-      scale;
-    this.coilRestHeight = SpringPads.coilHeight(this.rest, coilFoot);
+    this.slabHalfThickness = SpringPads.slabHalf();
+    this.rest = SpringPads.restHeight(this.slabHalfThickness);
+    this.coilRestHeight = SpringPads.coilHeight(
+      this.rest,
+      SPRING_PADS.coilFoot,
+    );
     this.pads = [];
     this.bodies = [];
     this.feet = new THREE.Vector3();
     this.fx = new SpringPadsFx();
     this.ownedGeometries = [];
+    this.ownedMaterials = [];
     this.standing = null;
     this.time = 0;
     this.group = new THREE.Group();
@@ -95,59 +87,17 @@ export default class SpringPads {
     this.coils = [];
     this.plateParts = [];
     this.instanceMatrix = new THREE.Matrix4();
-
-    const padRows = setup.placement.types[0] ?? new Float32Array();
-    const padCount = padRows.length / setup.placement.fieldCount;
-    this.positions = new Float32Array(padCount * 2);
-    const { geometries: stoneGeometries, hulls } = this.createStoneGeometries(
-      setup.stones,
-      setup.rockModels,
-      padCount,
+    this.positions = new Float32Array(
+      SpringPads.countPads(setup.placement) * 2,
     );
-    const stoneMaterial = SpringPads.createStoneMaterial(
-      setup.rockModels,
-      setup.rockTexture,
-    );
-    const plateModel = SpringPads.preparePlate(setup.plate);
-    const coilMesh = SpringPads.findMesh(setup.coil);
     this.glyphOpacity = new THREE.InstancedBufferAttribute(
-      new Float32Array(Math.max(padCount, 1)).fill(SpringPads.GLYPH_OPACITY),
+      new Float32Array(Math.max(this.positions.length / 2, 1)).fill(
+        SpringPads.GLYPH_OPACITY,
+      ),
       1,
     );
-    this.glyphMaterial = this.createGlyphMaterial(plateModel);
-    this.createPlateMeshes(plateModel, padCount);
-    this.coils.push(
-      SpringPads.instanced(
-        coilMesh.geometry,
-        coilMesh.material as THREE.Material,
-        padCount,
-        true,
-        false,
-      ),
-    );
-
-    for (let index = 0; index < padCount; index++) {
-      const row = index * setup.placement.fieldCount;
-      const field = (offset: number): number => padRows[row + offset] ?? 0;
-      const { x, y, z, yaw, alpha } = SpringPads.PAD_FIELDS;
-      const pad = this.createPad(index, {
-        position: new THREE.Vector3(field(x), field(y), field(z)),
-        yaw: field(yaw),
-        alpha: field(alpha),
-      });
-      this.positions[index * 2] = pad.group.position.x;
-      this.positions[index * 2 + 1] = pad.group.position.z;
-      this.pads.push(pad);
-    }
-    this.createStones(stoneGeometries, stoneMaterial);
-    this.createColliders(hulls);
-    this.group.add(
-      ...this.stones,
-      ...this.plates,
-      ...this.coils,
-      this.fx.group,
-    );
-    setup.scene.add(this.group);
+    this.glyphMaterial = this.createGlyphMaterial(setup.plate.scene);
+    this.setPads(setup);
   }
 
   public get padCount(): number {
@@ -219,13 +169,34 @@ export default class SpringPads {
     this.fx.destroy();
     for (const geometry of this.ownedGeometries) geometry.dispose();
     this.glyphMaterial.dispose();
+    for (const material of this.ownedMaterials) material.dispose();
     for (const mesh of [...this.plates, ...this.coils]) mesh.dispose();
+  }
+
+  private preparePlate(plate: GLTF): THREE.Object3D {
+    plate.scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const source = child.material as THREE.MeshStandardMaterial;
+      if (child.name === 'planks' || child.name === 'rope') {
+        const material = new THREE.MeshLambertMaterial({
+          name: source.name,
+          color: source.color,
+          map: source.map,
+        });
+        source.dispose();
+        child.material = material;
+        this.ownedMaterials.push(material);
+      }
+      child.castShadow = child.name !== 'glyph';
+      child.receiveShadow = child.name === 'planks';
+    });
+    return plate.scene;
   }
 
   private canLaunch(): boolean {
     const player = this.player;
     return (
-      !player.isInBoat &&
+      !player.isCarried &&
       !player.isBowOut &&
       !player.isSwimming &&
       !player.isGliding
@@ -295,6 +266,56 @@ export default class SpringPads {
     });
     for (const coil of this.coils) coil.setMatrixAt(slot, pad.coil.matrixWorld);
     this.glyphOpacity.setX(slot, pad.glow * SpringPads.GLYPH_OPACITY);
+  }
+
+  private setPads(setup: SpringPadsSetup): void {
+    const padRows = setup.placement.types[0] ?? new Float32Array();
+    const padCount = this.positions.length / 2;
+    const { geometries: stoneGeometries, hulls } = this.createStoneGeometries(
+      setup.stones,
+      setup.rockModels,
+      padCount,
+    );
+    const stoneMaterial = SpringPads.createStoneMaterial(
+      setup.rockModels,
+      setup.rockTexture,
+    );
+    this.ownedMaterials.push(stoneMaterial);
+    const plateModel = this.preparePlate(setup.plate);
+    const coilMesh = SpringPads.findMesh(setup.coil);
+    this.createPlateMeshes(plateModel, padCount);
+    this.coils.push(
+      SpringPads.instanced(
+        coilMesh.geometry,
+        coilMesh.material as THREE.Material,
+        padCount,
+        true,
+        false,
+      ),
+    );
+
+    for (let index = 0; index < padCount; index++) {
+      const row = index * setup.placement.fieldCount;
+      const field = (offset: number): number => padRows[row + offset] ?? 0;
+      const { x, y, z, yaw, alpha } = SpringPads.PAD_FIELDS;
+      const pad = this.createPad(index, {
+        position: new THREE.Vector3(field(x), field(y), field(z)),
+        yaw: field(yaw),
+        alpha: field(alpha),
+      });
+      this.positions[index * 2] = pad.group.position.x;
+      this.positions[index * 2 + 1] = pad.group.position.z;
+      this.pads.push(pad);
+    }
+    this.createStones(stoneGeometries, stoneMaterial);
+    this.createColliders(hulls);
+    this.group.add(
+      ...this.stones,
+      ...this.plates,
+      ...this.coils,
+      this.fx.group,
+    );
+    setup.scene.add(this.group);
   }
 
   private createPlateMeshes(
@@ -619,22 +640,24 @@ export default class SpringPads {
     return material;
   }
 
-  private static preparePlate(plate: GLTF): THREE.Object3D {
-    plate.scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const source = child.material as THREE.MeshStandardMaterial;
-      if (child.name === 'planks' || child.name === 'rope') {
-        child.material = new THREE.MeshLambertMaterial({
-          name: source.name,
-          color: source.color,
-          map: source.map,
-        });
-        source.dispose();
-      }
-      child.castShadow = child.name !== 'glyph';
-      child.receiveShadow = child.name === 'planks';
-    });
-    return plate.scene;
+  private static slabHalf(): number {
+    const { scale, plankThickness, slabPadding } = SPRING_PADS;
+    return plankThickness * scale * 0.5 + slabPadding;
+  }
+
+  private static restHeight(slabHalf: number): number {
+    const { scale, tilt, halfWidth, entryHeight } = SPRING_PADS;
+    return (
+      (entryHeight -
+        slabHalf / Math.cos(tilt) +
+        halfWidth * scale * Math.tan(tilt)) /
+      scale
+    );
+  }
+
+  private static countPads(placement: PlacementSet): number {
+    const rows = placement.types[0] ?? new Float32Array();
+    return rows.length / placement.fieldCount;
   }
 
   private static findMesh(model: GLTF): THREE.Mesh {

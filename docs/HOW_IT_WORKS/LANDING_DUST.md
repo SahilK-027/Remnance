@@ -26,6 +26,8 @@ Strength 0..1 picks every size, count, speed and life between its config min and
 
 Dust slides along with 30% of Inyo's ground speed.
 
+Horo's gallop uses `kick`: one to three puffs thrown back from the hoof, sized by his speed. Its colour comes from `LANDING_DUST.kick.colors` by ground type, not from section 4, as a colour read on every stride stalls the frame. `kick.amounts` sets the share of puffs that rise on each ground type: all on sand and snow, few on grass and under trees.
+
 ## 3. Puffs on the GPU
 
 Puffs and wisps share one instanced quad pool of 96 slots, written round-robin. A spawn writes position, velocity, birth, life, size, seed, shape and colour once. The vertex shader places each puff:

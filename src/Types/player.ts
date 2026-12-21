@@ -138,6 +138,7 @@ export interface PlayerSetup {
   readonly heightField: HeightField;
   readonly input: Input;
   readonly model: GLTF;
+  readonly rideClips: readonly THREE.AnimationClip[]; // seated on the horse, kept in their own file
   readonly spawn: THREE.Vector3;
   readonly spawnYaw: number; // rad, 0 faces +z
   readonly spawnSwimming: boolean; // saved mid-swim, floats from the first step
@@ -171,6 +172,13 @@ export type PlayerClip =
   | 'paddle'
   | 'sittingIdle'
   | 'hanging'
+  | 'rideIdle'
+  | 'rideWalk'
+  | 'rideTrot'
+  | 'rideGallop'
+  | 'rideSwim'
+  | 'rideRear'
+  | 'rideJump'
   | 'arrowIdle'
   | 'arrowWalk'
   | 'arrowRun'
