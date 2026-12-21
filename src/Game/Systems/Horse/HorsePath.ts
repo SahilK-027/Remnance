@@ -261,7 +261,7 @@ export default class HorsePath {
     const isWall =
       hit.hit &&
       Math.abs(hit.normal.y) < HORSE.path.floorNormal &&
-      !this.isShore(hit.point);
+      !this.isTerrain(hit.point);
     return isWall ? Math.min(distance, hit.distance) : distance;
   }
 
@@ -273,11 +273,10 @@ export default class HorsePath {
     return Math.max(y, front, hind) - Math.min(y, front, hind);
   }
 
-  private isShore(point: THREE.Vector3): boolean {
+  private isTerrain(point: THREE.Vector3): boolean {
     return (
-      point.y <= WATER.level + HORSE.path.bank.height &&
       point.y <=
-        this.heightField.getHeight(point.x, point.z) + HorsePath.OBJECT_LIFT
+      this.heightField.getHeight(point.x, point.z) + HorsePath.OBJECT_LIFT
     );
   }
 
@@ -315,7 +314,7 @@ export default class HorsePath {
     heightField.getGradient(x, z, radius, gradient);
     const rise = Math.hypot(gradient.x, gradient.z) / (2 * radius);
     const slope = THREE.MathUtils.radToDeg(Math.atan(rise));
-    return slope > maxWalkableSlope || heightField.isCliff(x, z);
+    return slope > maxWalkableSlope && heightField.isCliff(x, z);
   }
 
   private slopeDistance(
@@ -327,7 +326,7 @@ export default class HorsePath {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const floor = WATER.level - HORSE.floatDepth;
-    let last = Math.max(floor, position.y);
+    let last = Math.max(floor, this.ground(position.x, position.z, position.y));
     const isOnSlide = this.isSlide(position.x, position.z, position.y);
     const steps = Math.ceil(distance / sample) + 1;
     for (let step = 0; step <= steps; step++) {

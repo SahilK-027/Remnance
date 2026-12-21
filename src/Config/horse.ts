@@ -116,10 +116,16 @@ export const HORSE = {
     hintPast: 8, // m from Inyo before the key hint shows
     answerAfter: 0.9, // s between the whistle and his neigh
     reach: 45, // m, farther away he starts from a nearer spot on the same side of Inyo
-    seenReach: 85, // m, the same while he is in view, so he does not vanish
-    radii: [32, 44, 58, 74, 22], // m from Inyo those spots lie, tried in turn
+    seenReach: 66, // m, the same while he is in view, so he does not vanish; about as far as he gallops within the limit
+    limit: 12, // s from the whistle he should be with her by
+    slowing: 3.6, // s a ride takes over its length at full speed, to set off and to stop
+    grace: 1, // s he may run late before he is moved closer
+    hurries: 3, // times he may be moved closer for running late
+    lostPast: 90, // m from Inyo, farther away he starts over from a nearer spot
+    radii: [32, 44, 58, 66, 22], // m from Inyo those spots lie, tried in turn
+    nearRadii: [22, 16, 11], // m, the same once he is late or stuck
     seenPast: 65, // m, from here on a spot may be in view
-    searches: 30, // path searches one call may spend on them
+    searches: 30, // path searches one look for such a spot may spend
     goalSnap: 20, // m from Inyo searched for ground he can reach, as when she stands on a ledge
     stopAt: 2.1, // m from her, inside interactRadius
     gallopPast: 11, // m to go, nearer than this he trots
@@ -151,7 +157,7 @@ export const HORSE = {
     floorNormal: 0.7, // upward share of a surface normal that counts as ground, not a wall
     stepUp: 0.5, // m onto a slab or rock
     sample: 0.8, // m between slope samples ahead
-    maxRise: 0.78, // rise over run, about 38 degrees
+    maxRise: 0.84, // rise over run, 40 degrees, as steep as Inyo walks
     maxDrop: 1, // drop over run, 45 degrees
     bank: { height: 1.2, reach: 4 }, // m over the water and m along it, the steep shores he still walks in and out over
     detours: [0, 0.35, -0.35, 0.75, -0.75], // rad off the heading tried in turn to slip past a blocker

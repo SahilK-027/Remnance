@@ -154,6 +154,12 @@ export interface HorseConfig {
     readonly reach: number;
     readonly radii: readonly number[];
     readonly seenReach: number;
+    readonly limit: number;
+    readonly slowing: number;
+    readonly grace: number;
+    readonly hurries: number;
+    readonly lostPast: number;
+    readonly nearRadii: readonly number[];
     readonly seenPast: number;
     readonly searches: number;
     readonly goalSnap: number;

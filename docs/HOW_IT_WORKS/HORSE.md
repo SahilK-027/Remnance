@@ -36,7 +36,7 @@ He is earned from the sealed chest on the ring trial's spire (RING_TRIAL.md): `H
 
 ## 3. Where he can go
 
-- Ground where Inyo would slide (`isCliff`, or steeper than `maxWalkableSlope`) stops him. So do trees, rocks and region borders, through their colliders.
+- Ground where Inyo would slide (`isCliff` and steeper than `maxWalkableSlope`) stops him, and so does a rise past `path.maxRise` (40°). Slopes are measured from the ground under him, not from his body, whose height trails the ground on a fast climb. The wall rays ignore terrain, which the slope check covers. Trees, rocks and region borders stop him through their colliders.
 - No shrine: his nose stays `SHRINES.keepOut` m from its centre, ridden or not. Inyo gets off and walks in.
 - He steps up to 0.5 m and tries small detours round a blocker.
 - He floats in deep water. She can get off and on there too: she slides off beside him and swims.
@@ -55,11 +55,13 @@ He is earned from the sealed chest on the ring trial's spire (RING_TRIAL.md): `H
 `X` calls him while Inyo is on her own feet (not riding, boating, gliding, downed or in a shrine hall). `HorseCall.ts` finds the way, `Horse.come` walks it; values are in `HORSE.call`.
 
 - The control hint `callHorse` shows the key while she stands on her own feet and he is more than `hintPast` (8 m) away and not already coming. The bow and glider hints take its place.
-- She whistles, and `answerAfter` (0.9 s) later he neighs and sets off. He gallops, trots the last `gallopPast` m and stops beside her. The route follows her every `replan` s.
+- She whistles, and `answerAfter` (0.9 s) later he neighs and sets off. He gallops, trots the last `gallopPast` m and stops beside her. The route follows her every `replan` s. Called, he gallops even when riding has tired him out.
 - The route comes from the shared `PathFinder` on the swimmers' grid (`Game.swimmerGrid`, shared with Shio), so he crosses rivers.
 - That grid allows steeper ground than he can climb, so `HorseRoute.isRideable` walks the route with `HorsePath.clearance` first.
-- Within `reach` (45 m), or `seenReach` (85 m) while he is in view, he runs the real way. Farther off, in another region, or with no rideable way while off screen, he starts from an open spot nearer to her. The heading from her to where he really was is tried first at every distance in `radii`, then the headings to either side, so he comes from the side the map shows, and takes about as long from anywhere on the map. Spots nearer than `seenPast` (65 m) must be outside the camera's view. A horse on screen always tries to walk first.
-- Stuck for `stuckAfter` s, he is moved again to a spot whose route keeps `avoid` m clear of where he got stuck, at most `moves` times, then stays where he is.
+- Within `reach` (45 m), or `seenReach` (66 m) while he is in view, he runs the real way if he can make it in time. Farther off, in another region, too slow, or with no rideable way while off screen, he starts from an open spot nearer to her. The heading from her to where he really was is tried first at every distance in `radii`, then the headings to either side, so he comes from the side the map shows, and takes about as long from anywhere on the map. Spots nearer than `seenPast` (65 m) must be outside the camera's view. A horse on screen tries to walk first.
+- He should be with her within `limit` (12 s) of the whistle. `HorseRoute.rideTime` estimates the rest of the route from its length and the water on it. At each replan, once he would be more than `grace` s late, he is moved to a spot at one of `nearRadii`, off screen and on a quicker route, at most `hurries` times. This can take him out of view while he is on screen. The clock holds while she glides. The limit is a target, not a guarantee: if she keeps running, or no open spot is near, he takes longer.
+- More than `lostPast` (90 m) from her he starts over from a nearer spot with a new limit, once she is not gliding.
+- Stuck for `stuckAfter` s, he is moved again to a spot at one of `nearRadii` whose route keeps `avoid` m clear of where he got stuck, at most `moves` times, then stays where he is.
 - With no way at all she gets the toast `horseUnreachable`.
 - Getting on him, boarding the boat, being downed or entering a shrine ends the call. While Inyo is in a shrine hall he stays frozen where he was (`Horse.suspend`), and at the shrine outside he stops at its edge.
 
@@ -71,7 +73,7 @@ He is earned from the sealed chest on the ring trial's spire (RING_TRIAL.md): `H
 - In between he grazes and looks around, more often than under a rider. He finishes that clip before he moves.
 - His head follows Inyo while she is near and he stands idle (`TurnBend` look shares on the neck and head).
 - He stands still while she is within `waitNear` m, so she can get on.
-- Beyond `animateWithin` m he does not move at all.
+- Beyond `animateWithin` m he does not move at all, unless he is called.
 
 ## 7. Not yet
 

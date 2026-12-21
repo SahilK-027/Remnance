@@ -77,6 +77,33 @@ export default class HorseRoute {
     return true;
   }
 
+  public rideTime(from: THREE.Vector3): number {
+    const { gallop, swim, wade } = HORSE.speed;
+    const { path, route } = this;
+    let { x, z } = from;
+    let time: number = HORSE.call.slowing;
+    for (let i = this.corner; i < route.count; i++) {
+      const nextX = route.points[i * 2] ?? x;
+      const nextZ = route.points[i * 2 + 1] ?? z;
+      const length = Math.hypot(nextX - x, nextZ - z);
+      const steps = Math.ceil(length / HorseRoute.CHECK_STEP);
+      for (let step = 0; step < steps; step++) {
+        const along = (step + 0.5) / steps;
+        const depth = path.depth(
+          x + (nextX - x) * along,
+          z + (nextZ - z) * along,
+        );
+        let speed: number = gallop;
+        if (depth > HORSE.wadeDepth) speed = wade;
+        if (depth > HORSE.floatDepth) speed = swim;
+        time += length / steps / speed;
+      }
+      x = nextX;
+      z = nextZ;
+    }
+    return time;
+  }
+
   private cornerDistance(position: THREE.Vector3): number {
     const { points } = this.route;
     return Math.hypot(

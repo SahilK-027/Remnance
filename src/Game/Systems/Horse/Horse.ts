@@ -299,7 +299,7 @@ export default class Horse {
     const isNear =
       this.group.position.distanceTo(this.player.position) <
       HORSE.animateWithin;
-    this.isAwake = this.isRiding || isNear;
+    this.isAwake = this.isRiding || isNear || this.call.isActive;
     if (!this.isAwake) {
       this.landUnseen();
       return;
@@ -357,7 +357,7 @@ export default class Horse {
       this.steer(this.yaw, 0, delta);
       return;
     }
-    const top = this.topSpeed(course.distance > gallopPast);
+    const top = this.topSpeed(course.distance > gallopPast, false);
     const ease = Math.max(1, course.distance * easeRate);
     this.steer(course.yaw, Math.min(top, ease), delta);
   }
@@ -507,7 +507,11 @@ export default class Horse {
     this.steepFor = 0;
     this.isLevelling = false;
     const wantedYaw = Math.atan2(side, ahead) + cameraYaw;
-    this.steer(wantedYaw, this.topSpeed(input.isHeld('sprint')), delta);
+    this.steer(
+      wantedYaw,
+      this.topSpeed(input.isHeld('sprint'), this.stamina.isExhausted),
+      delta,
+    );
   }
 
   private levelOff(delta: number): void {
@@ -561,11 +565,11 @@ export default class Horse {
     if (this.speed > 0) this.advance(delta);
   }
 
-  private topSpeed(isSprinting: boolean): number {
+  private topSpeed(isSprinting: boolean, isTired: boolean): number {
     const { trot, gallop, swim, wade } = HORSE.speed;
     if (this.isSwimming) return swim;
     const { x, z } = this.group.position;
-    const top = isSprinting && !this.stamina.isExhausted ? gallop : trot;
+    const top = isSprinting && !isTired ? gallop : trot;
     return this.path.depth(x, z) > HORSE.wadeDepth ? Math.min(top, wade) : top;
   }
 
