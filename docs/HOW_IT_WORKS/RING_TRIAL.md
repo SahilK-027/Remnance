@@ -33,6 +33,6 @@ The debug panel (Systems, Ring trial) has a button to the start and one that bri
 
 A sealed chest (`redHoro` in `Config/chests.ts`, `sealed: true`) sits on the spire's crown. It cannot be opened until the trial is won: `completed` unseals it (`Chests.unseal`) and the unsealed ids are saved with the chests, so a win survives a reload even before the chest is opened. On load, an unsealed chest marks the trial done (`RingTrial.markDone`) and the rings stay gone.
 
-Opening it gives the `horo` reward: Horo joins (`Horse.unlock`) at the dry bank west of the spire, facing it, and Inyo earns the Trail Rider outfit. The Horo card shows first, then the outfit card; a few seconds later the Calling Horo lesson teaches `X` to whistle him. From then on he shows on the map and minimap like any time he is unlocked. Neither Horo (`HORSE_START.isUnlocked`) nor Trail Rider (`LOADOUT.startOutfits`) is open from the start any more.
+Opening it gives the `horo` reward: Horo joins (`Horse.unlock`) at the dry bank west of the spire, facing it. The Horo card shows; a few seconds later the Calling Horo lesson teaches `X` to whistle him. From then on he shows on the map and minimap like any time he is unlocked. Neither Horo (`HORSE_START.isUnlocked`) nor Trail Rider (`LOADOUT.startOutfits`) is open from the start any more.
 
 Landing on the spire without every ring resets the course with its own note, saying the chest opens only after all 8 rings in one flight.

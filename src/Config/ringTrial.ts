@@ -39,7 +39,6 @@ export const RING_TRIAL = {
   greet: { near: 9, rearm: 45 }, // m from the start where the rules show, and how far away they may show again
   goal: { radius: 5, below: 1.5 }, // m round the spire's top, and under it, that count as landing on it
   chest: 'redHoro', // the sealed chest on the spire this trial opens
-  outfitReason: 'Earned with Horo in the Red Shrine ring trial.',
   callLessonDelay: 4, // s after the chest, so the reward cards show first
   areaMargin: 30, // m round the course where the glider needs no repacking
 } as const satisfies RingTrialConfig;

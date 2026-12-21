@@ -38,7 +38,7 @@ export function addSystemsPanels(
 
   addArcheryPanel(folder, archery, loadout);
   addBoatPanel(folder, boat, player);
-  addHorsePanel(folder, horse, loadout);
+  addHorsePanel(folder, horse);
   addGliderPanel(folder, glider);
   addSpringPadsPanel(folder, springPads);
   addRingTrialPanel(folder, ringTrial);

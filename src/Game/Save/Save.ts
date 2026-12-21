@@ -161,13 +161,19 @@ export default class Save {
 
   private static validChests(chests: ChestsSave | undefined): ChestsSave {
     const ids = CHESTS.spots.map((spot) => spot.id);
+    const isLegacy = chests?.layout !== CHESTS.layout;
     const known = (list: unknown): string[] =>
       Array.isArray(list)
-        ? (list as readonly unknown[]).filter(
-            (id): id is string => typeof id === 'string' && ids.includes(id),
-          )
+        ? (list as readonly unknown[])
+            .filter((id): id is string => typeof id === 'string')
+            .map((id) => (isLegacy ? (CHESTS.legacyIds[id] ?? id) : id))
+            .filter((id) => ids.includes(id))
         : [];
-    return { opened: known(chests?.opened), unsealed: known(chests?.unsealed) };
+    return {
+      opened: known(chests?.opened),
+      unsealed: known(chests?.unsealed),
+      layout: CHESTS.layout,
+    };
   }
 
   private static validShrineKeys(

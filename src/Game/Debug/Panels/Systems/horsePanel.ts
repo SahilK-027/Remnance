@@ -1,23 +1,15 @@
 import type { FolderApi } from 'tweakpane';
-import { CHESTS } from '../../../../Config/chests';
 import { HORSE } from '../../../../Config/horse';
 import type Horse from '../../../Systems/Horse/Horse';
-import type Loadout from '../../../Systems/Loadout/Loadout';
 import { addMaterialBinding } from '../materialBinding';
 
-export function addHorsePanel(
-  parent: FolderApi,
-  horse: Horse,
-  loadout: Loadout,
-): void {
+export function addHorsePanel(parent: FolderApi, horse: Horse): void {
   const folder = parent.addFolder({ title: HORSE.name, expanded: false });
 
   const unlock = folder
     .addButton({ title: 'unlock (testing)', disabled: horse.isUnlocked })
     .on('click', () => {
-      const reward = CHESTS.rewards.horo;
       horse.unlock();
-      if (reward.kind === 'horo') loadout.earnOutfit(reward.outfit);
       unlock.disabled = true;
     });
 

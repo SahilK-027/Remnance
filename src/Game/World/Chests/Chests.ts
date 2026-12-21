@@ -72,6 +72,7 @@ export default class Chests {
         .filter((chest) => chest.isOpen)
         .map((chest) => chest.spot.id),
       unsealed: [...this.unsealed],
+      layout: CHESTS.layout,
     };
   }
 

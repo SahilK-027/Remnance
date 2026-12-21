@@ -44,7 +44,6 @@ export interface RingTrialConfig {
   readonly greet: { readonly near: number; readonly rearm: number };
   readonly areaMargin: number;
   readonly chest: string;
-  readonly outfitReason: string;
   readonly callLessonDelay: number;
   readonly goal: { readonly radius: number; readonly below: number };
 }

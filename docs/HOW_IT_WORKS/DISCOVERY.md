@@ -42,7 +42,7 @@ Each step finishes on a signal from `Game.updateDiscovery` or an event: `moved`,
 
 ## Chests
 
-Six chests in `CHESTS.spots`. Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. `LOADOUT.testingUnlocked` works only with `?mode=debug`: it gives every companion but Kiro and every arrow kind, and shrines asleep keep their arrow. It gives no gear; use the debug Gear toggles. Without `?mode=debug` everything is earned in play.
+Eight chests in `CHESTS.spots`: three Blue, three Red, two Green. Each is a clone of `chest.glb` grounded on the height field with a fixed cuboid collider. The bow and paraglider are only found in chests: the bow key and the glide key do nothing until `loadout.gear` has them. `LOADOUT.testingUnlocked` works only with `?mode=debug`: it gives every companion but Kiro and every arrow kind, and shrines asleep keep their arrow. It gives no gear; use the debug Gear toggles. Without `?mode=debug` everything is earned in play.
 
 Pressing interact within `reach` m of a closed chest (outside shrine halls) opens it:
 
@@ -70,7 +70,7 @@ Crossing a milestone emits `reached`; Game adds the companion and outfit to the 
 
 ## Outfits
 
-Inyo has thirteen outfits (`OutfitId`). Sunny Fields is the model's own look and always owned. `LOADOUT.startOutfits` lists the outfits owned without being earned; Trail Rider is in it for now, for testing. The others are earned:
+Inyo has thirteen outfits (`OutfitId`). Sunny Fields is the model's own look and always owned. `LOADOUT.startOutfits` lists the outfits owned without being earned. The others are earned:
 
 | Outfit                          | Earned                                         |
 | ------------------------------- | ---------------------------------------------- |
@@ -79,7 +79,7 @@ Inyo has thirteen outfits (`OutfitId`). Sunny Fields is the model's own look and
 | Kiro                            | Taming Kiro; brown or grey to match his coat   |
 | Spring, Monsoon, Autumn, Winter | Living through that whole season               |
 | Blood Moon, Aurora              | Watching the event                             |
-| Trail Rider                     | Finding Horo (not built yet, open for now)     |
+| Trail Rider                     | Opening the hilltop chest east of Red Shrine   |
 
 `Loadout` keeps the earned set and the worn outfit (`outfit` in the `loadout` save). `wear` emits `worn`, and `Game` loads that outfit's texture by asset id, swaps it onto Inyo with `Player.wearOutfit`, then releases the texture worn before. Only the worn texture is loaded: at start it loads with the start assets, so Inyo never shows the wrong look. `wearOutfit` changes each body material's `map` in place and puts the model's own map back for Sunny Fields; a cloned material would lose the fog and dissolve patches.
 

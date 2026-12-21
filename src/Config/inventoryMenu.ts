@@ -268,8 +268,8 @@ export const INVENTORY_OUTFITS: readonly OutfitInfo[] = [
   {
     id: 'trailrider',
     text: 'Saddle-brown leather over worn denim, with little horses stitched in gold thread. Made for long days on horseback.',
-    tag: 'Companion',
-    earn: 'Find Horo the horse.',
+    tag: 'Explorer',
+    earn: 'Open the chest on a hilltop east of the Red Shrine.',
   },
   {
     id: 'jungle',

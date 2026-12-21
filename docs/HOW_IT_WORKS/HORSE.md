@@ -77,7 +77,7 @@ He is earned from the sealed chest on the ring trial's spire (RING_TRIAL.md): `H
 
 Needed before release:
 
-1. **Unlock trial**: the ring course is built (RING_TRIAL.md). Left: the chest on its spire, which opens once all 10 rings were taken in one flight and gives Horo and the Trail Rider outfit; his reveal below the spire; until then he is not in the world.
+1. **Unlock trial**: the ring course and the chest on its spire are built (RING_TRIAL.md). The chest opens once all 8 rings were taken in one flight and gives Horo; until then he is not in the world. Left: his reveal below the spire.
 2. **Neighs**: `horse_neigh` (two takes) already plays as he breaks into a gallop and as he answers the whistle. One more belongs to the moment he is unlocked.
 
 Polish:

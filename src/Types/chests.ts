@@ -10,6 +10,7 @@ export type RewardId =
   | 'goldcap'
   | 'embercap'
   | 'frostcap'
+  | 'trailrider'
   | 'horo';
 
 export type Reward =
@@ -17,8 +18,7 @@ export type Reward =
   | { readonly kind: 'outfit'; readonly outfit: OutfitId }
   | { readonly kind: 'food'; readonly food: string; readonly count: number } // inventory food id
   | {
-      readonly kind: 'horo'; // Horo joins, with the outfit Inyo rides him in
-      readonly outfit: OutfitId;
+      readonly kind: 'horo'; // Horo joins
       readonly at: {
         readonly x: number;
         readonly z: number;
@@ -60,6 +60,8 @@ export interface ChestGlowConfig {
 }
 
 export interface ChestsConfig {
+  readonly layout: number;
+  readonly legacyIds: Readonly<Record<string, string>>;
   readonly spots: readonly ChestSpot[];
   readonly reach: number; // m from the chest centre Inyo can open it
   readonly clip: string;
@@ -78,6 +80,7 @@ export interface ChestsConfig {
 export interface ChestsSave {
   readonly opened: readonly string[]; // spot ids
   readonly unsealed: readonly string[]; // sealed spot ids whose trial is won
+  readonly layout?: number; // absent on saves from before the ids named their rewards
 }
 
 export interface ChestsSetup {

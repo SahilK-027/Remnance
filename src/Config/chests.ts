@@ -3,8 +3,14 @@ import type { ChestsConfig } from '../Types/chests';
 const ART = '/assets/textures/rewards';
 
 export const CHESTS: ChestsConfig = {
+  layout: 2, // raise when spot ids change, so older saves remap
+  legacyIds: {
+    blueBow: 'blueGoldcap',
+    blueFood: 'blueBow',
+    greenOutfit: 'greenGoldcap',
+  }, // id in layout 1 → id now
   spots: [
-    { id: 'blueBow', x: -12, z: 138, yaw: -0.34, reward: 'goldcap' }, // 14 m from the fresh start
+    { id: 'blueGoldcap', x: -12, z: 138, yaw: -0.34, reward: 'goldcap' }, // 14 m from the fresh start
     {
       id: 'blueGlider',
       x: -167.4,
@@ -13,10 +19,17 @@ export const CHESTS: ChestsConfig = {
       reward: 'glider',
       perched: true,
     }, // on the river spire's crown, reached over the floating rocks
-    { id: 'blueFood', x: -18, z: 280, yaw: 2.6, reward: 'bow' }, // 17 m from the Blue Shrine
+    { id: 'blueBow', x: -18, z: 280, yaw: 2.6, reward: 'bow' }, // 17 m from the Blue Shrine
     { id: 'redFood', x: -196, z: -168, yaw: 0.54, reward: 'embercap' },
     {
-      id: 'greenOutfit',
+      id: 'redTrailriderOutfit',
+      x: -70,
+      z: -156,
+      yaw: -1.21,
+      reward: 'trailrider',
+    }, // hilltop 10 m over its foot, facing the Red Shrine
+    {
+      id: 'greenGoldcap',
       x: 90,
       z: -148,
       yaw: 0.68,
@@ -55,12 +68,12 @@ export const CHESTS: ChestsConfig = {
   rewards: {
     bow: { kind: 'gear', gear: 'bow' },
     glider: { kind: 'gear', gear: 'glider' },
-    goldcap: { kind: 'food', food: 'mushroom_goldcap', count: 2 },
+    goldcap: { kind: 'food', food: 'mushroom_goldcap', count: 1 },
     embercap: { kind: 'food', food: 'mushroom_embercap', count: 3 },
     frostcap: { kind: 'food', food: 'mushroom_frostcap', count: 3 },
+    trailrider: { kind: 'outfit', outfit: 'trailrider' },
     horo: {
       kind: 'horo',
-      outfit: 'trailrider',
       at: { x: -266, z: -192, yaw: Math.PI / 2 }, // the dry bank west of the spire, facing it
     },
   },
@@ -81,7 +94,7 @@ export const CHESTS: ChestsConfig = {
     },
     goldcap: {
       kicker: 'Ingredient',
-      name: 'Goldcap ×2',
+      name: 'Goldcap',
       stat: null,
       text: 'A rare golden mushroom. Cook it to fill the golden heart.',
       art: `${ART}/reward_goldcap.webp`,
@@ -99,6 +112,13 @@ export const CHESTS: ChestsConfig = {
       stat: null,
       text: 'Cool and bright. Grows where the mist sits longest.',
       art: `${ART}/reward_frostcap.webp`,
+    },
+    trailrider: {
+      kicker: 'Outfit',
+      name: 'Trail Rider',
+      stat: null,
+      text: 'Saddle-brown leather over worn denim. Pick it under Outfits.',
+      art: '', // drawn from the outfit model when the card shows
     },
     horo: {
       kicker: 'Companion',

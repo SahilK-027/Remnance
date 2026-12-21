@@ -6,6 +6,6 @@ export const LOADOUT: LoadoutConfig = {
   startCompanions: [],
   startArrows: ['basic'],
   startGear: [],
-  startOutfits: ['sunny'], // Trail Rider comes with Horo, from the chest on the ring trial's spire
+  startOutfits: ['sunny'], // Trail Rider comes from the hilltop chest east of the Red Shrine
   testingUnlocked: true,
 };

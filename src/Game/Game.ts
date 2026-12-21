@@ -1428,7 +1428,7 @@ export default class Game {
     if (reward.kind === 'gear') this.loadout?.earnGear(reward.gear);
     if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
     this.showRewardCard(spot.reward);
-    if (reward.kind === 'horo') this.earnHoro(reward.outfit, reward.at);
+    if (reward.kind === 'horo') this.earnHoro(reward.at);
     if (this.chests) this.save.set('chests', this.chests.saveState);
   };
 
@@ -1473,20 +1473,11 @@ export default class Game {
     if (companion && outfit) this.showPetOutfitCard(outfit);
   };
 
-  private earnHoro(
-    outfit: OutfitId,
-    at: { x: number; z: number; yaw: number },
-  ): void {
+  private earnHoro(at: { x: number; z: number; yaw: number }): void {
     const { horse } = this;
     if (!horse) return;
     horse.unlock(at);
     this.save.set('horse', horse.snapshot);
-    if (this.loadout?.earnOutfit(outfit))
-      this.showOutfitCard(
-        outfit,
-        OUTFITS[outfit].name,
-        RING_TRIAL.outfitReason,
-      );
     this.lessons.offer('callHorse', RING_TRIAL.callLessonDelay);
   }
 
@@ -1515,7 +1506,13 @@ export default class Game {
 
   private readonly showRewardCard = (id: RewardId): void => {
     this.shownReward = id;
-    this.notices.showCard(CHESTS.cards[id]);
+    const card = CHESTS.cards[id];
+    const reward = CHESTS.rewards[id];
+    if (reward.kind === 'outfit') {
+      this.showOutfitCard(reward.outfit, card.name, card.text);
+      return;
+    }
+    this.notices.showCard(card);
   };
 
   private readonly onCardClosed = (): void => {

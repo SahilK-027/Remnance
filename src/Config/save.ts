@@ -1,5 +1,6 @@
 import type { LegacySaveConfig } from '../Types/legacySave';
 import type { SaveData } from '../Types/save';
+import { CHESTS } from './chests';
 import { AUDIO_DEFAULTS } from './systemMenu';
 
 export const SAVE_VERSION = 1; // raise when a section changes shape
@@ -28,7 +29,7 @@ export const SAVE_DEFAULTS = {
   loadout: null,
   regions: null,
   player: null,
-  chests: { opened: [], unsealed: [] },
+  chests: { opened: [], unsealed: [], layout: CHESTS.layout },
   lessons: { seen: [], isWolfWarned: false, lastPlayed: null },
   travel: { total: 0, onFoot: 0, swum: 0 },
   achievements: null,
