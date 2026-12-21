@@ -29,10 +29,10 @@ export const POST_FX = {
   sprint: {
     fovBoost: 6,
     smoothing: 3.5 / 60,
-    blurRadius: 0.02,
+    blurRadius: 0.013,
     softness: 0.004,
     innerRest: 0.62,
-    innerSprint: 0.28,
+    innerSprint: 0.38,
     outerRest: 0.98,
     outerSprint: 0.78,
   },

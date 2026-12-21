@@ -26,7 +26,7 @@ Both run only while the sun mesh is within 4 of its radii of the view. Otherwise
 `SprintEffect`, shader `Shaders/PostFx/sprint.frag`. While Inyo holds sprint and moves on land, the strength eases to 1 (3.5/60 of the gap per 60 Hz frame), and back to 0 after. At full strength:
 
 - The camera field of view widens by 6°.
-- The screen edge blurs along lines from the centre with a 6-tap Gaussian. The clear centre shrinks from 0.62 to 0.28 of the screen height, the full blur from 0.98 to 0.78.
+- The screen edge blurs along lines from the centre with a 6-tap Gaussian. The clear centre shrinks from 0.62 to 0.38 of the screen height, the full blur from 0.98 to 0.78.
 - Below a quarter strength the edge only smears slightly.
 
 The blur is added as a change on top of the incoming colour, so bloom carries through it.
