@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type BeachCritters from '../../../Entities/BeachCritters/BeachCritters';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 8; // m from the critter, inside its view but outside its fear distance at rest
+const GO_TO_DISTANCE = 8;
 
 export function addBeachCrittersPanel(
   parent: FolderApi,

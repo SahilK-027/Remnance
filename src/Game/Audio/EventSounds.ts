@@ -35,6 +35,7 @@ import type { ScopeEvents } from '../../Types/scope';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
+import type { ToolWheelEvents } from '../../Types/toolWheel';
 import type { TravelEvents } from '../../Types/travel';
 import type { LightningEvents } from '../../Types/weather';
 import type { WolvesEvents } from '../../Types/wolves';
@@ -45,11 +46,11 @@ export default class EventSounds {
   private static readonly RING_SCALE = [0, 2, 4, 7, 9]; // semitones, pentatonic, so the rings climb a tune
   private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
   private static readonly FAIL_NOTE = -17; // semitones, a low note when the hurdle run fails
-  private static readonly THUNDER_DELAY_MAX = 6; // s, sound travel delay cap
+  private static readonly THUNDER_DELAY_MAX = 6;
 
   private readonly sound: SoundPlayer;
-  private shots: number; // arrows loosed, paces the effort voice
-  private boil: SoundHandle | null; // pot bubbling while a dish cooks
+  private shots: number;
+  private boil: SoundHandle | null;
   private readonly inyo: () => SoundPosition | undefined;
 
   public constructor(
@@ -337,6 +338,7 @@ export default class EventSounds {
     readonly inventory: EventEmitter<InventoryMenuEvents>;
     readonly map: EventEmitter<MainMapEvents>;
     readonly reward: EventEmitter<{ opened: undefined }>;
+    readonly wheel: EventEmitter<ToolWheelEvents>;
   }): void {
     const { sound } = this;
     sources.inventory.on('opened', () => {
@@ -368,6 +370,18 @@ export default class EventSounds {
     });
     sources.reward.on('opened', () => {
       sound.play('ui_item_get');
+    });
+    sources.wheel.on('opened', () => {
+      sound.play('ui_menu_open');
+    });
+    sources.wheel.on('closed', () => {
+      sound.play('ui_click');
+    });
+    sources.wheel.on('moved', () => {
+      sound.play('ui_zoom');
+    });
+    sources.wheel.on('denied', () => {
+      sound.play('ui_denied');
     });
   }
 

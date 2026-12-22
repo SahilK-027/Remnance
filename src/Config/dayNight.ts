@@ -1,14 +1,14 @@
 import type { DayNightConfig } from '../Types/dayNight';
 
 export const DAY_NIGHT = {
-  realMinutesPerCycle: 10, // one day and night
+  realMinutesPerCycle: 10,
   startHour: 12,
   dawnStart: 5,
   dawnEnd: 7,
   dayStart: 7,
   duskStart: 17,
   duskEnd: 19,
-  blendHours: 3, // dawn to day and dusk to night blend length
+  blendHours: 3,
   sunriseOffset: -0.5, // h from dawn start
   sunsetOffset: 0.5, // h from dusk end
   presets: {

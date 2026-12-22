@@ -3,12 +3,12 @@ import { GLIDER } from '../../../Config/glider';
 import type { GliderTrailParams } from '../../../Types/glider';
 
 export default class GliderRibbon {
-  private static readonly RENDER_ORDER = 2; // over water and terrain transparency
+  private static readonly RENDER_ORDER = 2;
 
   private readonly params: Readonly<GliderTrailParams>;
   private readonly size: number;
   private readonly positions: Float32Array; // ring buffer of xyz samples
-  private readonly ages: Float32Array; // s per sample
+  private readonly ages: Float32Array;
   private readonly vertices: Float32Array;
   private readonly alphas: Float32Array;
   private readonly geometry: THREE.BufferGeometry;

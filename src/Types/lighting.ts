@@ -39,7 +39,7 @@ export interface ShadowParams {
   bias: number;
   normalBias: number;
   radius: number;
-  size: number; // m, half the box side
+  size: number;
   floor: number;
 }
 

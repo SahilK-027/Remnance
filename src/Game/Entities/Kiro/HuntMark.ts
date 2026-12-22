@@ -10,7 +10,7 @@ export default class HuntMark {
   private readonly seenTexture: THREE.Texture;
   private readonly chaseTexture: THREE.Texture;
   private readonly camera: THREE.PerspectiveCamera;
-  private time: number; // s the mark has been up, drives bob and pulse
+  private time: number;
 
   public constructor(
     parent: THREE.Object3D,

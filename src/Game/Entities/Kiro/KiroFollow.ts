@@ -7,19 +7,19 @@ import type KiroMotion from './KiroMotion';
 export default class KiroFollow {
   private static readonly PACE_WITHIN = 10; // m from her he runs level with her
   private static readonly HOLD_MOVED = 3; // m she moves off the ground before his hold spot is sought again
-  private static readonly SETTLE_BLOCKED = 1; // s blocked or stuck before he gives up on the goal and stands
+  private static readonly SETTLE_BLOCKED = 1;
   private static readonly SETTLE_MOVED = 3; // m the goal moves before a settled Kiro sets off again
-  private static readonly SETTLE_WITHIN = 8; // m from her on the ground, further he keeps trying and warps if lost
+  private static readonly SETTLE_WITHIN = 8;
 
   private readonly motion: KiroMotion;
   private readonly idle: KiroIdle;
   private readonly hold: { x: number; z: number }; // walkable spot he waits at while she is off the ground
   private readonly herLast: { x: number; z: number }; // last walkable spot she stood on
-  private heading: number; // rad, her smoothed travel heading while he paces her
-  private holdFromX: number; // m, where she was when the hold spot was picked
+  private heading: number;
+  private holdFromX: number;
   private holdFromZ: number;
-  private blockedTime: number; // s getting nowhere toward the goal
-  private settleX: number; // m, the goal he gave up on
+  private blockedTime: number;
+  private settleX: number;
   private settleZ: number;
 
   public constructor(motion: KiroMotion, idle: KiroIdle) {

@@ -15,11 +15,11 @@ export default class IntroScenes {
     distance: -70,
     height: 22,
   };
-  private static readonly MAP_OPENING = (-1.95 + -0.62) / 2; // rad, the Blue region's side of the map
+  private static readonly MAP_OPENING = (-1.95 + -0.62) / 2;
 
   private root: SVGGElement | null;
   private lines: readonly TimedLine[];
-  private creep: number; // where the curse wants to be, 0 to 1
+  private creep: number;
 
   public constructor() {
     this.root = null;

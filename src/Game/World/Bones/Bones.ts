@@ -18,7 +18,7 @@ export default class Bones {
 
   public readonly look: BoneMaterial;
   public readonly events: EventEmitter<BonesEvents>;
-  public readonly visitSpots: THREE.Vector3[]; // one per skeleton
+  public readonly visitSpots: THREE.Vector3[];
   public readonly group: THREE.Group;
 
   public constructor({ skeletons, placement, physics }: BonesSetup) {

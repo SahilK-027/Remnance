@@ -31,11 +31,11 @@ export default class Spires {
   private readonly rock: SpireRockMaterial;
   private readonly shells: SpireShell[]; // world-space triangles of each spire's own mesh, built into colliders once physics is up
   private readonly meshes: THREE.Mesh[];
-  private readonly feet: { x: number; z: number; radius: number }[]; // low footprint per site, m
+  private readonly feet: { x: number; z: number; radius: number }[];
 
   public readonly events: EventEmitter<SpiresEvents>;
   public readonly group: THREE.Group;
-  public readonly tops: THREE.Vector3[]; // highest point per site
+  public readonly tops: THREE.Vector3[];
   public readonly obstacles: FlightObstacle[]; // one round each spire for birds to fly about
 
   public constructor(setup: SpiresSetup) {

@@ -6,8 +6,8 @@ attribute float aPresence; // 0 taken, 1 there
 uniform float uTime;
 uniform float uWidth;
 uniform float uColumn; // m the streaks rise through
-uniform vec2 uLength; // m
-uniform vec2 uSpeed; // m/s
+uniform vec2 uLength;
+uniform vec2 uSpeed;
 
 varying float vAlpha;
 varying vec2 vUv;

@@ -22,7 +22,7 @@ import NeckBand from './NeckBand';
 import type WolfTemplate from './WolfTemplate';
 
 export default class WolfRig {
-  private static readonly VOICE_LIFT = 0.6; // m above the holder, × size
+  private static readonly VOICE_LIFT = 0.6;
 
   private static readonly EYE_MATERIAL = 'Mt_Eye';
   private static readonly TORSO_CONTACTS: readonly (readonly [
@@ -64,8 +64,8 @@ export default class WolfRig {
   private readonly pawBones: THREE.Object3D[];
   private readonly hasFeet: boolean;
   private readonly plant: FootPlant;
-  private readonly pawHeights: Float32Array; // m above standing height
-  private readonly pawAlong: Float32Array; // m along the body
+  private readonly pawHeights: Float32Array;
+  private readonly pawAlong: Float32Array;
   private readonly pawSpots: Float32Array; // world x, z per pad
   private readonly boneMatrices: {
     mesh: THREE.Matrix4;
@@ -83,7 +83,7 @@ export default class WolfRig {
   private lastZ: number;
   private readonly tempo: number; // this wolf's own clip speed, so a pack never runs in step
 
-  public readonly holder: THREE.Group; // world position, then yaw, pitch, roll
+  public readonly holder: THREE.Group;
   public readonly model: THREE.Object3D;
   public readonly meshes: THREE.Mesh[];
   public readonly mixer: THREE.AnimationMixer;
@@ -91,7 +91,7 @@ export default class WolfRig {
   public readonly restTorso: readonly WolfContact[];
   public readonly restLimbs: readonly WolfContact[];
   public readonly skeletonBones: readonly THREE.Bone[];
-  public readonly headBones: ReadonlySet<number>; // skeleton indices of the head and all under it
+  public readonly headBones: ReadonlySet<number>;
   public coat: THREE.Texture;
   public currentName: string;
   public sizeScale: number; // this wolf's size over the template

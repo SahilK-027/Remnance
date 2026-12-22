@@ -100,7 +100,7 @@ export const WIND_TRIAL = {
     marker: 'prop_terminal',
     reach: 2.2,
     prompts: {
-      ready: 'Begin the trial',
+      ready: 'Start the trial',
       running: 'Start over',
       failed: 'Try again',
     },

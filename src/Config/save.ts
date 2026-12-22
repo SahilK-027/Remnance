@@ -1,7 +1,7 @@
 import type { LegacySaveConfig } from '../Types/legacySave';
 import type { SaveData } from '../Types/save';
 import { CHESTS } from './chests';
-import { AUDIO_DEFAULTS } from './systemMenu';
+import { AUDIO_DEFAULTS, LOOK_DEFAULTS } from './systemMenu';
 
 export const SAVE_VERSION = 1; // raise when a section changes shape
 
@@ -17,6 +17,7 @@ export const SAVE_DEFAULTS = {
     measuredQuality: null,
     foliage: 'auto',
     audio: AUDIO_DEFAULTS,
+    look: LOOK_DEFAULTS,
     minimap: 'rotate',
   },
   time: null,
@@ -31,7 +32,11 @@ export const SAVE_DEFAULTS = {
   player: null,
   chests: { opened: [], unsealed: [], layout: CHESTS.layout },
   hurdles: { best: null },
-  lessons: { seen: [], isWolfWarned: false, lastPlayed: null },
+  lessons: {
+    seen: [],
+    isWolfWarned: false,
+    lastPlayed: null,
+  },
   travel: { total: 0, onFoot: 0, swum: 0 },
   achievements: null,
   regionCards: { seen: [] },
@@ -39,6 +44,7 @@ export const SAVE_DEFAULTS = {
   objective: { pinnedKey: null },
   markers: { pins: [] },
   trail: { points: [] },
+  exploration: { segments: [] },
   inventory: { food: {}, dishes: [], known: [], traits: [], pinned: null },
 } as const satisfies SaveData;
 

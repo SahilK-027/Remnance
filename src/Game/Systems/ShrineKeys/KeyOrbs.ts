@@ -18,12 +18,12 @@ export default class KeyOrbs {
   private static readonly GEM_GAIN = 1.7;
   private static readonly RING_GAIN = 1.3;
   private static readonly RING_ALPHA = 0.55;
-  private static readonly HALO_SIZE = 2.5; // orb units
+  private static readonly HALO_SIZE = 2.5;
   private static readonly HALO_ALPHA = 0.55;
-  private static readonly FAR_SIZE = 8; // orb units
+  private static readonly FAR_SIZE = 8;
   private static readonly FAR_ALPHA = 0.14;
   private static readonly SPARK_SCALE = 110;
-  private static readonly PHASE_STEP = 2.1; // rad between keys
+  private static readonly PHASE_STEP = 2.1;
 
   private readonly keys: readonly ShrineKey[];
   private readonly geometries: THREE.BufferGeometry[];
@@ -31,8 +31,8 @@ export default class KeyOrbs {
   private readonly time: THREE.IUniform<number>;
   private readonly orbs: THREE.InstancedMesh;
   private readonly gems: THREE.InstancedMesh;
-  private readonly rings: THREE.InstancedMesh; // two per key
-  private readonly glows: THREE.InstancedMesh; // halo and far glow per key
+  private readonly rings: THREE.InstancedMesh;
+  private readonly glows: THREE.InstancedMesh;
   private readonly orbTake: THREE.InstancedBufferAttribute;
   private readonly gemAlpha: THREE.InstancedBufferAttribute;
   private readonly ringAlpha: THREE.InstancedBufferAttribute;
@@ -44,7 +44,7 @@ export default class KeyOrbs {
   private readonly euler: THREE.Euler;
   private readonly position: THREE.Vector3;
   private readonly scale: THREE.Vector3;
-  private elapsed: number; // s
+  private elapsed: number;
 
   public readonly group: THREE.Group;
 

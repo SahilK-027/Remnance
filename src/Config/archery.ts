@@ -24,41 +24,41 @@ export const ARCHERY = {
   },
   nockArrow: { position: [0, 0, 0], rotation: [-1.37, 0.2, -0.2], scale: 1 },
   params: {
-    launchSpeed: 38, // m/s
-    gravity: 22, // m/s², arrows only
+    launchSpeed: 38,
+    gravity: 22,
     aimMoveSpeedMultiplier: 0.45,
     aimYawOffset: -0.3, // rad, turns the body so the left-hand bow lines up with the crosshair
     aimBendStrength: 1,
-    aimBendMaxAngle: 0.7, // rad, spine bend cap
+    aimBendMaxAngle: 0.7,
     aimPitchOffset: 0.5, // rad, cancels the draw pose's built-in downward tilt
   },
   aimCamera: {
-    distance: 1.6, // m, spine pivot to camera
-    height: 1.6, // m, spine pivot above the feet
-    shoulderOffset: 0.45, // m to camera right, frames Inyo to one side
-    blendSpeed: 8, // per s
-    minPolar: Math.PI / 4, // rad
-    maxPolar: 2.4434609528, // rad, 140°
-    distanceMargin: 0.5, // m either side of distance
+    distance: 1.6,
+    height: 1.6,
+    shoulderOffset: 0.45,
+    blendSpeed: 8,
+    minPolar: Math.PI / 4,
+    maxPolar: 2.4434609528,
+    distanceMargin: 0.5,
   },
   walkMultiplier: 0.8,
   sprintMultiplier: 1.25,
-  drawFadeTime: 0.1, // s
-  recoilFadeTime: 0.05, // s
-  nockShowDelay: 0.3, // s into the draw before the hand holds an arrow
+  drawFadeTime: 0.1,
+  recoilFadeTime: 0.05,
+  nockShowDelay: 0.3,
   releaseDelay: 0.1, // s the bow holds drawn so the string snaps with the hand
   shotFollow: 0.8, // s the aim camera stays over the shoulder after a shot, so the flight shows
-  aimConvergeMaxRange: 250, // m
-  playerClearance: 0.25, // m past Inyo along the crosshair ray before a hit counts
+  aimConvergeMaxRange: 250,
+  playerClearance: 0.25,
   minLaunchAhead: 0.5, // m, a crosshair point closer than this along the ray is pushed out
   arrowForwardAxis: [0, 0, 1],
   arrowScale: 1,
   poolSize: 50,
-  embedDepth: 0.18, // m the tip sinks past the surface
-  deflectLift: 0.06, // m off the surface after a bounce
-  deflectDamping: 0.25, // speed kept after a bounce
-  trailLength: 40, // samples
-  trailSpacing: 0.63, // m between samples, one 60 Hz frame of flight at launch speed
+  embedDepth: 0.18,
+  deflectLift: 0.06,
+  deflectDamping: 0.25,
+  trailLength: 40,
+  trailSpacing: 0.63,
   trailRenderOrder: 997,
   defaultKind: 'basic',
   kinds: ['basic', 'lightning', 'fire', 'poison'],
@@ -130,51 +130,51 @@ export const ARCHERY = {
     boltPoolSize: 8,
     gustPoolSize: 4,
     sparkleColor: 0x7fd8ff,
-    sparkleLife: 0.55, // s
+    sparkleLife: 0.55,
     sparkleSize: 0.45,
-    sparkleScatter: 0.14, // m off the flight line
-    sparkleDrift: 0.5, // m/s
+    sparkleScatter: 0.14,
+    sparkleDrift: 0.5,
     zapColor: 0x9fe8ff,
     emberCount: 14,
-    emberSpeed: 2.8, // m/s
-    emberLife: 0.5, // s
+    emberSpeed: 2.8,
+    emberLife: 0.5,
     emberSize: 0.28,
-    emberGravity: 7.5, // m/s²
+    emberGravity: 7.5,
     poisonColor: 0x3fbe46,
     poisonCoreColor: 0xc9ff8a,
     poisonFumeColor: 0x2c7a35,
-    poisonPoolDuration: 3, // s the green area stays
-    poisonSplatCount: 18, // venom droplets per splat
-    poisonFumeCount: 12, // gas puffs per splat
+    poisonPoolDuration: 3,
+    poisonSplatCount: 18,
+    poisonFumeCount: 12,
     poisonSkullCount: 6,
-    poisonSkullLife: 1.5, // s
+    poisonSkullLife: 1.5,
     poisonSkullSize: 1.4,
-    poisonSkullRise: 0.8, // m/s
-    poisonTintRadius: 2.2, // m
+    poisonSkullRise: 0.8,
+    poisonTintRadius: 2.2,
     poisonTintStrength: 0.55,
     poisonTintColor: 0x59c24a,
     impactCount: 8,
     impactColor: 0xcbbba5,
-    impactSpeed: 1.8, // m/s
-    impactLife: 0.45, // s
+    impactSpeed: 1.8,
+    impactLife: 0.45,
     impactSize: 0.28,
     impactRingColor: 0xe8e2d8,
-    impactRingDuration: 0.25, // s
-    impactRingSize: 0.42, // m
+    impactRingDuration: 0.25,
+    impactRingSize: 0.42,
     impactRingOpacity: 0.45,
     bubbleCount: 10,
     bubbleColor: 0xbfe6f2,
-    bubbleSpeed: 0.7, // m/s
-    bubbleLife: 1.1, // s
+    bubbleSpeed: 0.7,
+    bubbleLife: 1.1,
     bubbleSize: 0.2,
     splashCount: 20,
     splashColor: 0x9fd4e8,
-    splashSpeed: 2.6, // m/s
-    splashLife: 0.6, // s
+    splashSpeed: 2.6,
+    splashLife: 0.6,
     splashSize: 0.3,
     splashRingColor: 0xffffff,
-    splashRingDuration: 0.55, // s
-    splashRingSize: 0.85, // m
+    splashRingDuration: 0.55,
+    splashRingSize: 0.85,
     splashRingOpacity: 0.4,
   },
 } as const satisfies ArcheryConfig;

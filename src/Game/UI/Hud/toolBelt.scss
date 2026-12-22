@@ -2,13 +2,7 @@
 @use "sass:math";
 @use "../tokens" as *;
 
-// The tools take a shape by how many there are: one, a pair, a triangle, a
-// diamond, and a diamond with the last one in its centre. HudStack slides them
-// from shape to shape and keeps the count in data-shown. Spots are in units
-// from the belt's bottom right corner, the one that never moves.
-$disc: 5.4; // a tool button
-$step: 6; // the diamond's centre to each point
-$wide: 6.8; // the same, with room for a button in the centre
+$disc: 5.4;
 $belt-shapes: (
   1: (
     0 0,
@@ -16,24 +10,6 @@ $belt-shapes: (
   2: (
     0 7.4,
     0 0,
-  ),
-  3: (
-    3.8 6.8,
-    7.6 0,
-    0 0,
-  ),
-  4: (
-    $step 2 * $step,
-    2 * $step $step,
-    $step 0,
-    0 $step,
-  ),
-  5: (
-    $wide 2 * $wide,
-    2 * $wide $wide,
-    $wide 0,
-    0 $wide,
-    $wide $wide,
   ),
 );
 
@@ -43,7 +19,7 @@ $belt-shapes: (
 
 .hud-belt {
   position: relative;
-  margin: 0 unit(1.2) unit(1) 0; // the keycaps hang off the discs' corners
+  margin-right: unit(1.8); // the keycaps hang off the discs' right side
 
   > [hidden] {
     display: none;

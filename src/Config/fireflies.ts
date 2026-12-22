@@ -1,45 +1,45 @@
 import type { FirefliesConfig } from '../Types/insects';
 
 export const FIREFLIES = {
-  activeRadius: 40, // m, flower clusters nearer than this have their fireflies drawn
-  unloadMargin: 15, // m, unloads past sqrt(activeRadius² + unloadMargin²)
-  minMove: 0.5, // m Inyo moves before the next streaming pass
-  gridCellSize: 30, // m
+  activeRadius: 40,
+  unloadMargin: 15,
+  minMove: 0.5,
+  gridCellSize: 30,
   scare: {
-    radius: 3, // m from a firefly's drift centre
-    rise: 1.5, // fear per s toward 1
-    fall: 0.5, // fear per s toward 0
-    height: 0.8, // m climbed at full fear
-    distance: 2, // m drifted away from Inyo at full fear
+    radius: 3,
+    rise: 1.5,
+    fall: 0.5,
+    height: 0.8,
+    distance: 2,
   },
   scale: 0.07, // model is 1.3 units long, so a firefly is about 9 cm, storybook size so it reads in play
-  flapAngle: 0.9, // rad, hind wing swing each side
-  flapFrequency: 40, // rad/s
+  flapAngle: 0.9,
+  flapFrequency: 40,
   wingHinge: 0.07, // model units above the body axis
-  coverAngle: 0.6, // rad the wing covers stand open in flight
+  coverAngle: 0.6,
   coverHinge: 0.14, // model units
   lantern: [0, -0.035, -0.68], // model units, centre of the glowing tail
   emissiveIntensity: 3,
-  ember: 0.06, // share of full glow between flashes
+  ember: 0.06,
   flash: {
-    rise: 0.12, // s
-    hold: 0.18, // s
-    fall: 0.3, // s
+    rise: 0.12,
+    hold: 0.18,
+    fall: 0.3,
   },
-  glowColor: 0xffc43d, // mango yellow
-  selfLight: 2.5, // how strongly the lantern lights its own body
-  selfLightReach: 0.105, // m from the lantern centre the light fades out over
+  glowColor: 0xffc43d,
+  selfLight: 2.5,
+  selfLightReach: 0.105,
   bodyLift: 0.45, // share of its own colour the body shows at night, so it never reads black
   shell: {
-    inflate: 0.013, // m the glow shell stands off the lantern
-    sharpness: 1.6, // falloff from the lantern's middle to the shell's rim
+    inflate: 0.013,
+    sharpness: 1.6,
     intensity: 0.5,
   },
   halo: {
-    size: 0.2, // m, quad side
+    size: 0.2,
     intensity: 0.25,
-    fadeNear: 25, // m from the camera the halo starts to fade
-    fadeFar: 45, // m it is gone
+    fadeNear: 25,
+    fadeFar: 45,
   },
   night: {
     inAfterDusk: 0, // h

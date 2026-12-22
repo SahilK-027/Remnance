@@ -9,21 +9,21 @@ interface TitleLetter {
   readonly pivot: THREE.Group;
   readonly mesh: THREE.Mesh;
   readonly width: number; // glyph units
-  readonly phase: number; // rad
+  readonly phase: number;
   offset: number; // glyph units from the word centre
-  lift: number; // 0 to 1, how near the pointer is
+  lift: number;
 }
 
 export default class LoaderTitle {
   private static readonly REACH = 140; // layout px a letter feels the pointer from
-  private static readonly LIFT_FOLLOW = 0.12; // per frame
+  private static readonly LIFT_FOLLOW = 0.12;
   private static readonly LIGHT_SCALE = Math.PI; // the loader art was lit without physical light units
 
   private readonly config: LoaderTitleConfig;
   private readonly letters: TitleLetter[];
   private readonly material: THREE.MeshStandardMaterial;
   private readonly tinted: THREE.Light[];
-  private readonly fit: number; // layout units per glyph unit
+  private readonly fit: number;
 
   public readonly group: THREE.Group;
   public readonly lights: THREE.Group;

@@ -9,8 +9,8 @@ export const BUFFS = {
   toastHold: 4.5,
   tipHold: 7,
   discoverTip: 'New boost: {name}. {effect}',
-  discoverMany: 'New boosts: {names}. See the Guide',
-  wind: { name: 'Second wind', effect: 'Extra stamina, used before your own' },
+  discoverMany: 'New boosts: {names}. See the Guide.',
+  wind: { name: 'Extra stamina', effect: 'Used before your own stamina' },
   list: {
     swim: {
       name: 'Swift swim',
@@ -20,15 +20,15 @@ export const BUFFS = {
       scale: 1.3, // swim speed
     },
     fleet: {
-      name: 'Fleet',
+      name: 'Swift sprint',
       effect: 'Sprint 15% faster',
       icon: 'buff-fleet',
       color: '#ffd36b',
       scale: 1.15, // sprint speed
     },
     mending: {
-      name: 'Mending',
-      effect: 'Hearts regrow 3× faster',
+      name: 'Fast healing',
+      effect: 'Hearts refill 3× faster',
       icon: 'buff-mending',
       color: '#ff7a8a',
       scale: 3, // heart regen speed and the wait after a hit
@@ -48,8 +48,8 @@ export const BUFFS = {
       scale: 0.7, // stamina drain
     },
     soar: {
-      name: 'Soar',
-      effect: 'Glider sinks 40% slower',
+      name: 'Long glide',
+      effect: 'Paraglider falls 40% slower',
       icon: 'buff-soar',
       color: '#b9a8ff',
       scale: 0.6, // glider sink rate

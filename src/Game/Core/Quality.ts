@@ -20,17 +20,17 @@ import EventEmitter from './EventEmitter';
 
 export default class Quality {
   private readonly gpuName: string;
-  private readonly guessTier: QualityTier; // from the GPU name and machine size
+  private readonly guessTier: QualityTier;
   private choiceValue: QualityChoice;
   private foliageChoiceValue: FoliageChoice;
-  private measuredTier: QualityTier | null; // where Auto settled in play, beats the guess
+  private measuredTier: QualityTier | null;
   private tierValue: QualityTier;
   private watching: boolean;
-  private windowStart: number; // ms, 0 while no window runs
+  private windowStart: number;
   private windowFrames: number;
   private calmWindows: number;
-  private settling: boolean; // the window after a tier change is skipped
-  private lastFpsValue: number; // fps of the last finished window
+  private settling: boolean;
+  private lastFpsValue: number;
 
   public readonly events: EventEmitter<QualityEvents>;
 

@@ -5,13 +5,13 @@ import Trees from '../Trees/Trees';
 
 export default class LeafBurst {
   private static readonly PARKED_Y = -10000;
-  private static readonly FALL_SPEED = [0.7, 1.3] as const; // m/s down
-  private static readonly DRIFT = 0.6; // m/s sideways at most
-  private static readonly SWAY = 0.9; // m/s flutter
-  private static readonly SETTLE_LIFE = 6; // s a landed leaf lies before it fades
-  private static readonly FADE = 1.5; // s
-  private static readonly SEARCH = 5; // m around the hit to find the tree's palette
-  private static readonly SPIN_RANGE = 3.2; // rad/s
+  private static readonly FALL_SPEED = [0.7, 1.3] as const;
+  private static readonly DRIFT = 0.6;
+  private static readonly SWAY = 0.9;
+  private static readonly SETTLE_LIFE = 6;
+  private static readonly FADE = 1.5;
+  private static readonly SEARCH = 5;
+  private static readonly SPIN_RANGE = 3.2;
 
   private readonly trees: Trees;
   private readonly heightField: HeightField;
@@ -29,8 +29,8 @@ export default class LeafBurst {
   private readonly colors: Float32Array;
   private readonly alphas: Float32Array;
   private readonly settled: Float32Array;
-  private next: number; // pool slot the next leaf takes
-  private time: number; // s
+  private next: number;
+  private time: number;
 
   public readonly mesh: THREE.Points;
 

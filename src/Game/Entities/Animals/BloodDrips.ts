@@ -11,7 +11,7 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class BloodDrips {
   private static readonly PER_DROP =
-    /uniform float (uGrow|uDry|uAlpha|uSeed);[^\n]*\n/g; // pool uniforms each drop carries itself
+    /uniform float (uGrow|uDry|uAlpha|uSeed);[^\n]*\n/g;
   private static readonly DROP_PARS = `varying vec4 vDrop;
 #define uSeed vDrop.x
 #define uGrow vDrop.y
@@ -25,9 +25,9 @@ export default class BloodDrips {
   private readonly heightField: HeightField;
   private readonly snowLift: () => number;
   private readonly mesh: THREE.InstancedMesh;
-  private readonly drops: THREE.InstancedBufferAttribute; // seed, grow, dry, alpha per drop
-  private readonly ages: Float32Array; // s since each drop fell
-  private readonly sizes: Float32Array; // m across
+  private readonly drops: THREE.InstancedBufferAttribute;
+  private readonly ages: Float32Array;
+  private readonly sizes: Float32Array;
   private readonly positions: Float32Array; // x, y, z per drop
   private readonly time: THREE.IUniform<number>;
   private readonly matrix: THREE.Matrix4;

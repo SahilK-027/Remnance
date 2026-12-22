@@ -14,13 +14,13 @@ import type ToonRipples from '../../World/Water/ToonRipples';
 export default class BoatWake {
   private static readonly CACHE_KEY = 'boatWake';
   private static readonly FADE_SUB_RATE = 0.05; // per s, linear kill so the half-float tail reaches zero
-  private static readonly STAMP_SPEED = 0.05; // share of max speed below which the stern stops stamping
+  private static readonly STAMP_SPEED = 0.05;
   private static readonly STAMP_INTENSITY = 0.01;
   private static readonly ENERGY_FADES = 4; // fade times after the last stamp until the map is surely empty
 
   private readonly scene: THREE.Scene;
   private readonly ripples: ToonRipples | null;
-  private readonly texelWorld: number; // m per trail texel
+  private readonly texelWorld: number;
   private readonly trailUniforms: Record<string, THREE.IUniform>;
   private readonly trailScene: THREE.Scene;
   private readonly trailCamera: THREE.OrthographicCamera;
@@ -39,7 +39,7 @@ export default class BoatWake {
   private lastSternZ: number;
   private emitSign: number; // 1 stamps behind the stern, -1 behind the bow in reverse, 0 before the first move
   private lastEmitSign: number;
-  private intensity: number; // 0..1, smoothed stern speed
+  private intensity: number;
   private energy: number; // s until the map is surely all zero
   private cleared: boolean; // GPU memory starts uninitialised
   private clearPending: boolean;

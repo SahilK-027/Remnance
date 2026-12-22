@@ -12,7 +12,7 @@ export default class HorseRoute {
   private readonly finder: PathFinder;
   private readonly route: NavPath;
   private readonly leg: THREE.Vector3;
-  private corner: number; // route point he is heading for
+  private corner: number;
 
   public constructor(path: HorsePath, navGrid: NavGrid) {
     this.path = path;

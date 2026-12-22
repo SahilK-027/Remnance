@@ -16,25 +16,25 @@ export const TERRAIN = {
   },
   rockSlopeStart: 0.16, // 1 - normal.y
   rockSlopeEnd: 0.26, // 1 - normal.y
-  islandRadius: 450, // m, land extent
-  beachWidth: 55, // m, sand shelf inside the island radius
-  beachSandHeight: 1.8, // m above water the sand shelf reaches
-  beachGrassCut: 0.25, // sand share past which grass is cut
+  islandRadius: 450,
+  beachWidth: 55,
+  beachSandHeight: 1.8,
+  beachGrassCut: 0.25,
   rockBreakup: 0.03, // noise added to the slope before the rock test
   material: {
     dirtColorDamp: 0x9f835e,
     dirtColorDry: 0x694a28,
-    dirtStrength: 0.6, // how fully bare ground replaces the grass paint
+    dirtStrength: 0.6,
     dirt: {
-      blotchScale: 0.04, // 1/m
-      midScale: 0.14, // 1/m
-      grainScale: 0.9, // 1/m
+      blotchScale: 0.04,
+      midScale: 0.14,
+      grainScale: 0.9,
       grain: 0.1,
       damp: 0.55,
-      rim: 0.6, // worn darker band where path meets grass
-      stoneCell: 1.2, // m
-      stoneDensity: 0.3, // share of cells with a stone inside a cluster
-      stoneClusterScale: 0.01, // 1/m
+      rim: 0.6,
+      stoneCell: 1.2,
+      stoneDensity: 0.3,
+      stoneClusterScale: 0.01,
       stoneClusterThreshold: 0.73,
       stoneColor: 0x8c877e,
     },
@@ -54,24 +54,24 @@ export const TERRAIN = {
       colorStrength: 0.8,
       normalStrength: 0.8,
       aoStrength: 0.5,
-      depthFade: 3, // m below water
+      depthFade: 3,
     },
     shoreDistanceRange: 25.5, // m at texel value 1
     underwaterShallow: 0x5fc9bf,
     underwaterDeep: 0x14556e,
-    underwaterDepthRange: 8, // m
-    waterlineBlend: 0.6, // m either side
+    underwaterDepthRange: 8,
+    waterlineBlend: 0.6,
     bed: {
       stoneStrength: 0.5,
-      stoneCell: 0.9, // m
+      stoneCell: 0.9,
       stoneDensity: 0.02,
-      stoneFadeStart: 0.8, // m deep
-      stoneFadeEnd: 3.2, // m deep
-      refraction: 0.07, // m
+      stoneFadeStart: 0.8,
+      stoneFadeEnd: 3.2,
+      refraction: 0.07,
       timeRate: 0.03, // bed wobble clock per second
     },
     wetness: {
-      scale: 0.08, // 1/m
+      scale: 0.08,
       threshold: 0.65,
       darken: 0.3,
       specular: 0.15,

@@ -6,16 +6,16 @@ import Physics from '../../Core/Physics/Physics';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class PlayerGround {
-  private static readonly RAY_LENGTH = 10; // m
+  private static readonly RAY_LENGTH = 10;
   private static readonly STAY_GROUNDED_SCALE = 1.5;
-  private static readonly AIR_LAUNCH_STEPS = 20; // about 0.33 s at 60 Hz
+  private static readonly AIR_LAUNCH_STEPS = 20;
 
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly centre: THREE.Vector3;
   private fallSteps: number;
-  private airLaunchSteps: number; // fixed steps after a launch before landing may end the fall
-  private distance: number; // m
+  private airLaunchSteps: number;
+  private distance: number;
   private verticalSpeed: number;
 
   public readonly hit: RayHit;
@@ -23,7 +23,7 @@ export default class PlayerGround {
   public isGrounded: boolean;
   public isFalling: boolean;
   public isLaunched: boolean; // thrown by a launch and not yet landed, keeps its sideways speed
-  public isOnTerrain: boolean; // standing over the terrain, not on a rock, spire or platform
+  public isOnTerrain: boolean;
   public isIndoors: boolean; // in a shrine hall, where fall clearance comes from the ground ray, not the terrain
 
   public constructor(physics: Physics, heightField: HeightField) {

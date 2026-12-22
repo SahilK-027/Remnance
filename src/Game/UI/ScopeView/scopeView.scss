@@ -1,13 +1,12 @@
 @use "../tokens" as *;
 
-// Soft navy round a glowing lens, with the map's parchment for the writing.
 $parchment: #f0dfb8;
 $glow: #7fe6f5;
 
 .scope-view {
   position: fixed;
   inset: 0;
-  z-index: 75; // over the game, under the HUD's minimap and notices
+  z-index: 75;
   overflow: hidden;
   pointer-events: none;
   color: $parchment;
@@ -25,8 +24,6 @@ $glow: #7fe6f5;
   height: 100%;
   overflow: visible;
 
-  // The frame never changes, so it keeps a layer of its own and only the
-  // readings over it are drawn again.
   &.still {
     will-change: transform;
     animation: scope-raise 0.7s $ease;
@@ -46,8 +43,8 @@ $glow: #7fe6f5;
 .scope-line {
   &.glow {
     stroke: $glow;
-    stroke-width: 8;
-    opacity: 0.34;
+    stroke-width: 12;
+    opacity: 0.5;
   }
 
   &.rim {
@@ -93,7 +90,6 @@ $glow: #7fe6f5;
   stroke: $parchment;
   stroke-width: 2.5;
 
-  // The corners close in on a marker that a click would take.
   &.corners {
     stroke-width: 3.5;
     transform-origin: 768px 432px;
@@ -158,7 +154,6 @@ $glow: #7fe6f5;
   stroke-width: 2.5;
 }
 
-// The marker a click would place glows, the ones after it wait, used ones fade.
 .scope-stock .scope-pin {
   transition: opacity 0.2s $ease;
 
@@ -338,7 +333,7 @@ $glow: #7fe6f5;
 
 .scope-mark,
 .scope-look {
-  min-width: 5.6em; // these hold the row still when the words change
+  min-width: 5.6em;
 }
 
 @keyframes scope-raise {

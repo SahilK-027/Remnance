@@ -6,11 +6,11 @@ import heartVertex from '../../../../Shaders/Shrine/heartColumn.vert';
 export default class HeartColumn {
   private static readonly SEGMENTS = 24;
   private static readonly FLARE = 1.15; // base radius over top radius
-  private static readonly EASE = 4; // per s the opacity closes on its target
-  private static readonly HIDDEN = 0.004; // opacity below which the mesh is skipped
+  private static readonly EASE = 4;
+  private static readonly HIDDEN = 0.004;
 
   private readonly material: THREE.ShaderMaterial;
-  private readonly time: THREE.IUniform<number>; // s the column has stood
+  private readonly time: THREE.IUniform<number>;
   private readonly fade: THREE.IUniform<number>;
   private readonly mesh: THREE.Mesh<
     THREE.CylinderGeometry,

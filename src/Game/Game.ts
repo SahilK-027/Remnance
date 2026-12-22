@@ -17,11 +17,10 @@ import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
 import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
-import { INVENTORY_ARROWS } from '../Config/inventoryMenu';
+import { INVENTORY_ARROWS, INVENTORY_OUTFITS } from '../Config/inventoryMenu';
 import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
-import { LOADOUT } from '../Config/loadout';
 import { NAVIGATION } from '../Config/navigation';
 import {
   KIRO_OUTFIT_TEXTURES,
@@ -46,6 +45,7 @@ import {
 } from '../Config/shrines';
 import { SPIRES } from '../Config/spires';
 import { TITLE_SCREEN } from '../Config/titleScreen';
+import { TOOL_WHEEL } from '../Config/toolWheel';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WIND_TRIAL } from '../Config/windTrial';
@@ -81,6 +81,7 @@ import type {
 import type { AudioSave, MinimapMode, SaveSummary } from '../Types/systemMenu';
 import type { TabActivity, TabState } from '../Types/tabTitle';
 import type { TitleNote } from '../Types/titleScreen';
+import type { WheelItemId, WheelViews } from '../Types/toolWheel';
 import type { TravelMilestone } from '../Types/travel';
 import type Analytics from './Analytics/Analytics';
 import { loadStats } from './Analytics/loadStats';
@@ -136,6 +137,7 @@ import Achievements from './Systems/Achievements/Achievements';
 import AimControl from './Systems/Archery/AimControl';
 import Archery from './Systems/Archery/Archery';
 import Boat from './Systems/Boat/Boat';
+import Exploration from './Systems/Exploration/Exploration';
 import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import Horse from './Systems/Horse/Horse';
@@ -166,7 +168,6 @@ import CalendarRing from './UI/CalendarRing/CalendarRing';
 import ControlHints from './UI/ControlHints/ControlHints';
 import Crosshair from './UI/Crosshair/Crosshair';
 import Ending from './UI/Ending/Ending';
-import GearMenu from './UI/GearMenu/GearMenu';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
 import Intro from './UI/Intro/Intro';
@@ -176,6 +177,7 @@ import KiroRest from './UI/KiroRest/KiroRest';
 import LessonTab from './UI/LessonTab/LessonTab';
 import MainLoader from './UI/MainLoader/MainLoader';
 import MainMap from './UI/MainMap/MainMap';
+import MenuButton from './UI/MenuButton/MenuButton';
 import MapRegions from './UI/Minimap/MapRegions';
 import Minimap from './UI/Minimap/Minimap';
 import Notices from './UI/Notices/Notices';
@@ -194,6 +196,7 @@ import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TabTitle from './UI/TabTitle/TabTitle';
 import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
+import ToolWheel from './UI/ToolWheel/ToolWheel';
 import TrialCount from './UI/TrialCount/TrialCount';
 import TrialCountdown from './UI/TrialCountdown/TrialCountdown';
 import TrialResult from './UI/TrialResult/TrialResult';
@@ -214,12 +217,12 @@ import type HeightField from './World/Terrain/HeightField';
 import World from './World/World';
 
 export default class Game {
-  private static readonly AUDIO_STEP_MAX = 0.1; // s, longest audio step after a stalled frame
-  private static readonly SAVE_INTERVAL = 1; // s between handing world time and the boat to the save
+  private static readonly AUDIO_STEP_MAX = 0.1;
+  private static readonly SAVE_INTERVAL = 1;
   private static readonly HALL_NAMES: readonly ShrineHallName[] = Object.keys(
     SHRINE_HALLS,
   ).filter((name) => Game.isHallName(name));
-  private static readonly WOLF_SEEN_LIFT = 0.6; // m above a wolf's feet the first-wolf screen check looks
+  private static readonly WOLF_SEEN_LIFT = 0.6;
   private static readonly DRY_LEVEL = -1e5; // m, waterline and arrow splash level in a hall without water
 
   private readonly time: Time;
@@ -231,20 +234,20 @@ export default class Game {
   private readonly pointer: Pointer;
   private readonly pause: Pause;
   private readonly assets: Assets;
-  private mainLoader: MainLoader | null; // until the player presses to begin
+  private mainLoader: MainLoader | null;
   private isIntroPlaying: boolean;
   private ending: Ending | null;
   private readonly tabTitle: TabTitle;
   private readonly analytics: Analytics;
   private readonly perfSampler: PerfSampler;
-  private readonly hazardSound: THREE.Vector3; // nearest lava or poison point the hall bed plays from
+  private readonly hazardSound: THREE.Vector3;
   private readonly titleScreen: TitleScreen;
-  private readonly hadSave: boolean; // the save held a game when the page opened
+  private readonly hadSave: boolean;
   private readonly camera: Camera;
   private readonly physics: Physics;
   private readonly world: World;
   private readonly postFx: PostFx;
-  private readonly emptyFocus: THREE.Vector3; // camera and light target before Inyo exists
+  private readonly emptyFocus: THREE.Vector3;
   private readonly steadyFocus: THREE.Vector3; // Inyo's position with a floating rock's bob taken out, so the camera holds still
   private player: Player | null;
   private archery: Archery | null;
@@ -271,20 +274,20 @@ export default class Game {
   private landingDust: LandingDust | null;
   private glints: PickupGlints | null;
   private readonly lastRustle: THREE.Vector3; // where a tree last shook, so one hit rustles once
-  private lastRustleTime: number; // s
+  private lastRustleTime: number;
   private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
   private boat: Boat | null;
   private horse: Horse | null;
   private horseTracks: HorseTracks | null;
-  private swimGrid: NavGrid | null; // open water too, for Horo and Shio
+  private swimGrid: NavGrid | null;
   private glider: Glider | null;
   private springPads: SpringPads | null;
   private ringTrial: RingTrial | null;
   private hurdleTrial: HurdleTrial | null;
   private shrineHall: ShrineHall | null;
   private shrineLoader: ShrineLoader | null; // opaque while it covers the screen, so the world is not drawn under it
-  private windTrial: WindTrial | null; // the open Red hall's trial, wired to archery and Inyo
-  private mazeTrial: MazeTrial | null; // the open Green hall's trial, its map answers Z
+  private windTrial: WindTrial | null;
+  private mazeTrial: MazeTrial | null;
   private hallIntro: ShrineHallName | null; // hall whose entry banner waits until Inyo has formed inside
   private lentAttempt: number; // the trial run the loan belongs to
   private isLoanOpen: boolean; // the hall's arrow stays in hand until the run ends, even after its last shot
@@ -299,9 +302,9 @@ export default class Game {
   private readonly hurdleResult: TrialResult;
   private readonly hurdleCountdown: TrialCountdown;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
-  private readonly wolfSeen: THREE.Vector3; // scratch for the first-wolf screen check
-  private missingAt: number; // s of game time a no-bow or no-glider toast last showed
-  private hallLayout: ShrineHallLayout | null; // layout of the open hall
+  private readonly wolfSeen: THREE.Vector3;
+  private missingAt: number;
+  private hallLayout: ShrineHallLayout | null;
   private shrineTravel: ShrineTravel | null;
   private hazardRecovery: HazardRecovery | null;
   private rescue: Rescue | null;
@@ -312,8 +315,7 @@ export default class Game {
   private readonly scopeView: ScopeView;
   private chests: Chests | null;
   private readonly lessons: Lessons;
-  private readonly guideFlags: Set<GuideFlag>; // guide rules learned from moments nothing else records
-  private foodModelsValue: FoodModels | null; // built once food and pot assets are loaded
+  private foodModelsValue: FoodModels | null;
   private readonly lessonTab: LessonTab;
   private readonly notices: Notices;
   private readonly hearts: Hearts;
@@ -321,25 +323,24 @@ export default class Game {
   private readonly objective: Objective;
   private readonly kiroRest: KiroRest;
   private readonly staminaWheel: StaminaWheel;
-  private readonly kiroWheel: StaminaWheel; // fills over Kiro while he rests
+  private readonly kiroWheel: StaminaWheel;
   private readonly quickEat: QuickEat;
   private readonly cooking: Cooking;
-  private bite: { key: string; left: number; hearts: number } | null; // quick-eat bite under way, hearts when it began
-  private isQuickTipped: boolean; // quick-eat tip shown this session
-  private readonly glideSlot: ToolSlot;
-  private readonly torchSlot: ToolSlot;
-  private readonly scopeSlot: ToolSlot;
-  private readonly bowSlot: ToolSlot;
+  private bite: { key: string; left: number; hearts: number } | null;
+  private hasCarriedFood: boolean;
+  private readonly wheelSlot: ToolSlot;
+  private readonly toolWheel: ToolWheel;
   private readonly arrowChip: ArrowChip;
   private readonly controlHints: ControlHints;
   private readonly arrowSwitch: ArrowSwitch;
   private readonly shrineHud: ShrineHud;
-  private readonly gearMenu: GearMenu;
+  private readonly menuButton: MenuButton;
   private readonly regionNag: RegionNag;
   private readonly minimap: Minimap;
   private readonly mainMap: MainMap;
   private readonly markers: Markers;
   private readonly trail: Trail;
+  private readonly exploration: Exploration;
   private readonly inventory: Inventory;
   private readonly calendarRing: CalendarRing;
   private readonly calendarPopup: CalendarPopup;
@@ -353,8 +354,8 @@ export default class Game {
   private readonly eventSounds: EventSounds;
   private readonly hallSounds: HallSounds;
   private readonly wallSounds: WallSounds;
-  private hasPlayBegun: boolean; // Continue pressed on the title screen
-  private audioTime: number; // ms, timestamp of the last audio update, -1 before the first
+  private hasPlayBegun: boolean;
+  private audioTime: number;
   private readonly mapForward: THREE.Vector3;
   private mapRegions: MapRegions | null;
   private minimapMode: MinimapMode;
@@ -368,9 +369,9 @@ export default class Game {
   private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
   private shownReward: RewardId | null; // the reward on the open item card
   private debug: Debug | null;
-  private gpuTimer: GpuTimer | null; // debug only
+  private gpuTimer: GpuTimer | null;
   private gameDestroyed: boolean;
-  private sinceSave: number; // s
+  private sinceSave: number;
 
   public constructor(canvas: HTMLCanvasElement, analytics: Analytics) {
     this.analytics = analytics;
@@ -408,7 +409,7 @@ export default class Game {
       this.save.get('settings').audio.isMuted,
     );
     this.titleScreen = new TitleScreen();
-    this.camera = new Camera(this.pointer);
+    this.camera = new Camera(this.pointer, this.save.get('settings').look);
     this.physics = new Physics();
     this.world = new World();
     this.ambience = new AmbienceMixer(this.soundEngine, this.world);
@@ -485,6 +486,7 @@ export default class Game {
     this.lentAttempt = 0;
     this.blackout = new Blackout();
     this.hud = new Hud();
+    this.hud.hidden = true;
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.ridePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.petCall = new PetCall(this.hud.stack('actions'));
@@ -516,49 +518,22 @@ export default class Game {
     this.kiroRest = new KiroRest(this.hud.stack('status'));
     this.cooking = new Cooking();
     this.bite = null;
-    this.isQuickTipped = false;
+    this.hasCarriedFood = false;
     this.quickEat = new QuickEat(this.hud.stack('belt'), (food) =>
       this.lookOf(food),
     );
-    this.torchSlot = new ToolSlot(
+    this.wheelSlot = new ToolSlot(
       this.hud.stack('belt'),
-      'torch',
-      'torch',
-      'Torch',
+      'toolWheel',
+      'Tool wheel',
       () => {
-        this.toggleTorch();
+        this.openWheel();
       },
     );
-    this.scopeSlot = new ToolSlot(
-      this.hud.stack('belt'),
-      'scope',
-      'scope',
-      'Binoculars',
-      () => {
-        this.toggleScope();
-      },
-    );
-    this.bowSlot = new ToolSlot(
-      this.hud.stack('belt'),
-      'bow',
-      'archery',
-      'Bow',
-      () => {
-        this.toggleBow();
-      },
-    );
-    this.glideSlot = new ToolSlot(
-      this.hud.stack('belt'),
-      'glide',
-      'glide',
-      'Glide',
-      () => {
-        this.toggleGlide();
-      },
-    );
-    this.arrowChip = new ArrowChip(this.hud.stack('hints'));
+    this.toolWheel = new ToolWheel();
+    this.arrowChip = new ArrowChip(this.hud.stack('gear'));
     this.controlHints = new ControlHints(
-      this.hud.stack('hints'),
+      this.hud.stack('gear'),
       this.save.get('settings').hints,
     );
     this.arrowSwitch = new ArrowSwitch({
@@ -578,8 +553,11 @@ export default class Game {
     this.markers = new Markers(this.save.get('markers'));
     this.mapRegions = null;
     this.trail = new Trail(this.save.get('trail'));
+    this.exploration = new Exploration(
+      this.save.get('exploration'),
+      this.trail,
+    );
     this.inventory = new Inventory(this.save.get('inventory'));
-    this.guideFlags = new Set(['always']);
     this.foodModelsValue = null;
     this.inventoryMenu = new InventoryMenu(
       this.inventory,
@@ -594,16 +572,19 @@ export default class Game {
       },
       () => this.inventoryWorld(),
     );
-    this.mainMap = new MainMap(this.markers, this.trail);
+    this.mainMap = new MainMap(this.markers, this.trail, this.exploration);
     this.minimapMode = this.save.get('settings').minimap;
     this.shrineHud = new ShrineHud(this.hud);
-    this.gearMenu = new GearMenu(this.hud.stack('gear'));
+    this.menuButton = new MenuButton(this.hud.stack('gear'), () => {
+      this.openSystemMenu();
+    });
     this.regionNag = new RegionNag(this.hud.stack('map'));
     this.systemMenu = new SystemMenu({
       quality: this.quality,
       time: this.time,
       viewport: this.viewport,
       audio: this.save.get('settings').audio,
+      look: this.save.get('settings').look,
       minimap: this.save.get('settings').minimap,
       hints: this.save.get('settings').hints,
     });
@@ -689,7 +670,7 @@ export default class Game {
     this.mainLoader?.destroy();
     this.titleScreen.destroy();
     this.achievements.destroy();
-    this.gearMenu.destroy();
+    this.menuButton.destroy();
     this.regionNag.destroy();
     this.calendarRing.destroy();
     this.calendarPopup.destroy();
@@ -727,11 +708,9 @@ export default class Game {
     this.staminaWheel.destroy();
     this.kiroWheel.destroy();
     this.quickEat.destroy();
-    this.torchSlot.destroy();
-    this.scopeSlot.destroy();
+    this.wheelSlot.destroy();
+    this.toolWheel.destroy();
     this.handTorch?.destroy();
-    this.glideSlot.destroy();
-    this.bowSlot.destroy();
     this.arrowSwitch.destroy();
     this.tabTitle.destroy();
     this.shrineHud.destroy();
@@ -851,7 +830,7 @@ export default class Game {
       )
         this.leaveShrine();
       this.shrinePrompt.show(
-        this.trialPrompt() ?? (this.canClaim() ? 'Wake the shrine' : null),
+        this.trialPrompt() ?? (this.canClaim() ? 'Activate the shrine' : null),
       );
     } else this.updateOutsideAfterCamera(focus, delta);
     this.updateTorch(delta);
@@ -948,6 +927,10 @@ export default class Game {
     if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
     if (this.input.wasPressed('map')) this.openMap();
     if (this.input.wasPressed('inventory')) this.openInventory();
+    if (this.input.wasPressed('toolWheel')) {
+      this.openWheel();
+      return;
+    }
     if (this.input.wasPressed('interact') && this.notices.itemGet.tryClose())
       return;
     if (this.input.wasPressed('interact') && this.hurdleTrial?.canRestart) {
@@ -1180,22 +1163,25 @@ export default class Game {
     if (this.hurdleTrial?.canRestart) return FIELD_NOTICES.hurdlesRestart;
     if (this.hurdleTrial?.canStart) return FIELD_NOTICES.hurdlesStart;
     if (this.horse?.isRiding) return null;
-    if (player && chests?.canOpen(player.position)) return 'Open';
+    if (player && chests?.canOpen(player.position)) return 'Open chest';
     if (player && this.kiro?.canFeed(player.position)) return 'Heal Kiro';
     if (this.bees?.canPickUp) return 'Pick up';
     if (player && this.forage?.canCollect(player.position)) return 'Pick up';
-    if (player && this.canCollectCatch(player.position)) return 'Collect';
+    if (player && this.canCollectCatch(player.position)) return 'Pick up';
     if (this.shrineNearText) return this.shrineNearText;
-    return this.springPads?.canUse ? 'Launch' : null;
+    return this.springPads?.canUse ? 'Use the spring pad' : null;
   }
 
   private ridePromptText(): string | null {
     const { boat, horse } = this;
     if (this.hurdleTrial?.isOver) return null;
-    if (horse?.isRiding) return horse.isPromptDue ? 'Get off' : null;
-    if (boat?.isRiding) return 'Leave boat';
+    if (horse?.isRiding)
+      return horse.isPromptDue && !this.controlHints.isEnabled
+        ? 'Get off'
+        : null;
+    if (boat?.isRiding) return 'Get out';
     if (horse?.canMount) return `Ride ${HORSE.name}`;
-    return boat?.isPlayerNear ? 'Paddle boat' : null;
+    return boat?.isPlayerNear ? 'Get in the boat' : null;
   }
 
   private canCollectCatch(feet: THREE.Vector3): boolean {
@@ -1272,9 +1258,10 @@ export default class Game {
     this.torchSwitch.update(this.world.dayNight.hour);
     const isAway =
       this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
+    const isFading = (this.player?.dissolve.amount ?? 0) > 0;
     this.handTorch?.update(
       delta,
-      this.torchSwitch.isLit && !isAway && !this.scope?.isActive,
+      this.torchSwitch.isLit && !isAway && !isFading && !this.scope?.isActive,
     );
   }
 
@@ -1340,6 +1327,7 @@ export default class Game {
     this.calendarRing.update(this.world.dayNight.hour);
     this.calendarPopup.hidden = this.shrineHall !== null;
     this.calendarPopup.update(this.world.dayNight.hour);
+    this.calendarRing.isCalendarOpen = this.calendarPopup.isOpen;
   }
 
   private updateTrail(delta: number): void {
@@ -1347,6 +1335,8 @@ export default class Game {
     if (!player || this.shrineHall) return;
     if (this.trail.update(delta, player.position))
       this.save.set('trail', this.trail.saveState);
+    if (this.exploration.visit(player.position.x, player.position.z))
+      this.save.set('exploration', this.exploration.saveState);
   }
 
   private horseOnMap(): THREE.Vector3 | null {
@@ -1481,7 +1471,7 @@ export default class Game {
       }
     }
     this.kiroRest.update(kiro?.restLeft ?? 0, KIRO.wornTime);
-    this.updateTools(isAway);
+    this.updateTools();
     this.updateArrowSwitch();
     this.updateQuickEat(delta, isAway);
     this.controlHints.show(this.hintsView());
@@ -1507,33 +1497,93 @@ export default class Game {
     });
   }
 
-  private updateTools(isAway: boolean): void {
+  private updateTools(): void {
+    const views = this.wheelViews();
+    const cooldown = this.glider?.cooldownShare ?? 0;
+    const inUse = TOOL_WHEEL.items.find(({ id }) => views[id].isActive);
+    const isPacking = !inUse && cooldown > 0;
+    this.wheelSlot.update({
+      isShown: this.hasPlayBegun && !this.shrineTravel?.isBusy,
+      icon: inUse?.icon ?? (isPacking ? 'glide' : 'tool-wheel'),
+      isActive: inUse !== undefined,
+      cooldown: isPacking ? cooldown : 0,
+    });
+  }
+
+  private wheelViews(): WheelViews {
     const { loadout, archery, glider } = this;
-    const isGliding = glider?.isGliding ?? false;
-    const cooldown = isGliding ? 0 : (glider?.cooldownShare ?? 0);
-    this.torchSlot.update({
-      isShown: !isAway && this.handTorch !== null,
-      isUsable: this.canTorch,
-      isActive: this.torchSwitch.isLit,
-    });
-    this.scopeSlot.update({
-      isShown: !isAway && (loadout?.gear.has('scope') ?? false),
-      isUsable: this.canScope,
+    const isGliding = this.hasGlider && (glider?.isGliding ?? false);
+    const menu = {
+      isUnlocked: true,
+      isUsable: true,
       isActive: false,
-    });
-    this.bowSlot.update({
-      isShown:
-        !this.shrineTravel?.isBusy &&
-        ((loadout?.gear.has('bow') ?? false) || (archery?.isActive ?? false)),
-      isUsable: this.canToggleBow,
-      isActive: archery?.isActive ?? false,
-    });
-    this.glideSlot.update({
-      isShown: !isAway && this.hasGlider,
-      isUsable: isGliding || cooldown > 0 || (glider?.isGateOpen ?? false),
-      isActive: isGliding,
-      cooldown,
-    });
+      isWaiting: false,
+    };
+    return {
+      bow: {
+        isUnlocked: loadout?.gear.has('bow') ?? false,
+        isUsable: this.canToggleBow,
+        isActive: archery?.isActive ?? false,
+        isWaiting: false,
+      },
+      glider: {
+        isUnlocked: loadout?.gear.has('glider') ?? false,
+        isUsable: this.hasGlider && (isGliding || (glider?.canDeploy ?? false)),
+        isActive: isGliding,
+        isWaiting: this.hasGlider && (glider?.cooldownShare ?? 0) > 0,
+      },
+      scope: {
+        isUnlocked: loadout?.gear.has('scope') ?? false,
+        isUsable: this.canScope,
+        isActive: false,
+        isWaiting: false,
+      },
+      map: menu,
+      inventory: menu,
+      torch: {
+        isUnlocked: true,
+        isUsable: this.canTorch,
+        isActive: this.canTorch && this.torchSwitch.isLit,
+        isWaiting: false,
+      },
+    };
+  }
+
+  private openWheel(): void {
+    if (
+      !this.player ||
+      !this.hasPlayBegun ||
+      this.pause.isPaused ||
+      this.scope?.isActive ||
+      this.hurdleTrial?.isOver ||
+      this.shrineTravel?.isBusy
+    )
+      return;
+    this.calendarPopup.close();
+    this.toolWheel.show(this.wheelViews());
+  }
+
+  private useWheelItem(id: WheelItemId): void {
+    switch (id) {
+      case 'bow':
+        this.toggleBow();
+        break;
+      case 'glider':
+        this.toggleGlide();
+        break;
+      case 'scope':
+        this.toggleScope();
+        break;
+      case 'map':
+        this.openMap();
+        break;
+      case 'inventory':
+        this.openInventory();
+        break;
+      case 'torch':
+        this.toggleTorch();
+        break;
+    }
   }
 
   private updateDiscovery(delta: number): void {
@@ -1555,6 +1605,10 @@ export default class Game {
     if (this.archery?.isActive) this.lessons.signal('bowDrawn');
     if (this.archery?.isAiming) this.lessons.signal('aimed');
     this.lessons.offer('firstSteps');
+    if (this.lessons.hasSeen('firstSteps')) this.lessons.offer('map');
+    if (this.lessons.hasSeen('map')) this.lessons.offer('toolWheel');
+    if (this.loadout?.gear.has('scope')) this.lessons.offer('scope');
+    if (this.scope?.isActive) this.lessons.signal('scopeOpened');
     if (this.loadout?.gear.has('bow')) this.lessons.offer('bow');
     if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
@@ -1639,7 +1693,7 @@ export default class Game {
     this.showOutfitCard(
       outfit,
       `${name} Outfit`,
-      `Dress Inyo in ${name}'s colours. Pick it under Outfits.`,
+      'A new outfit. Wear it from Outfits in the Inventory.',
     );
   }
 
@@ -1838,15 +1892,8 @@ export default class Game {
       player !== null &&
       this.hasPlayBegun &&
       !isAway &&
-      (foods.length > 0 || this.bite !== null || this.isQuickTipped);
-    if (isShown && !this.isQuickTipped && foods.length > 0) {
-      this.isQuickTipped = true;
-      this.notices.showToast({
-        text: QUICK_EAT.tipText,
-        icon: 'info',
-        hold: QUICK_EAT.tipHold,
-      });
-    }
+      (foods.length > 0 || this.bite !== null || this.hasCarriedFood);
+    if (isShown && foods.length > 0) this.hasCarriedFood = true;
     const progress = this.bite ? 1 - this.bite.left / QUICK_EAT.biteTime : 0;
     this.quickEat.update({
       foods,
@@ -1876,8 +1923,8 @@ export default class Game {
       ids.map((id) => BUFFS.list[id].name).join(', ');
     let text = first
       ? `${food.name}: ${names(fit.kept)}`
-      : `${food.name} healed you. ${String(BUFFS.maxActive)} boosts already active`;
-    if (first && skipped) text += `. No slot for ${names(fit.dropped)}`;
+      : `No boost added. You already have ${String(BUFFS.maxActive)}.`;
+    if (first && skipped) text += `. No room for ${names(fit.dropped)}`;
     else if (first && fit.kept.length === 1)
       text = `${BUFFS.list[first].name}: ${BUFFS.list[first].effect}`;
     this.notices.showToast({
@@ -1921,7 +1968,7 @@ export default class Game {
       this.buffBar.remove(id);
       const buff = BUFFS.list[id];
       this.notices.showToast({
-        text: `${buff.name} wore off`,
+        text: `${buff.name} ended`,
         icon: buff.icon,
       });
     });
@@ -2258,6 +2305,8 @@ export default class Game {
     this.pause.events.on('paused', () => {
       this.aimControl?.cancel();
       this.scope?.close();
+      this.arrowSwitch.isAvailable = false;
+      this.quickEat.isAvailable = false;
       this.time.pause();
     });
     this.pause.events.on('resumed', () => {
@@ -2294,6 +2343,7 @@ export default class Game {
     });
     this.titleScreen.events.on('continue', () => {
       this.hasPlayBegun = true;
+      this.hud.hidden = false;
     });
     this.titleScreen.events.on('newGame', () => {
       this.eraseProgress();
@@ -2307,15 +2357,24 @@ export default class Game {
   }
 
   private setMenus(): void {
-    this.gearMenu.events.on('picked', (target) => {
-      if (target === 'system') this.openSystemMenu();
-      else if (target === 'map') this.openMap();
-      else this.openInventory();
+    this.toolWheel.events.on('opened', () => {
+      this.pause.add('wheel');
+      this.lessons.signal('wheelOpened');
+    });
+    this.toolWheel.events.on('closed', () => {
+      this.pause.remove('wheel');
+    });
+    this.toolWheel.events.on('picked', (id) => {
+      this.useWheelItem(id);
+    });
+    this.calendarRing.events.on('pressed', () => {
+      this.calendarPopup.toggle();
     });
     this.eventSounds.menus({
       inventory: this.inventoryMenu.events,
       map: this.mainMap.events,
       reward: this.notices.itemGet.events,
+      wheel: this.toolWheel.events,
     });
     this.inventoryMenu.events.on('opened', () => {
       this.pause.add('menu');
@@ -2342,6 +2401,7 @@ export default class Game {
       this.openMap();
     });
     this.mainMap.events.on('opened', () => {
+      this.lessons.signal('mapOpened');
       this.pause.add('map');
       this.hud.hidden = true;
     });
@@ -2375,6 +2435,10 @@ export default class Game {
     });
     this.systemMenu.events.on('audio', (audio) => {
       this.setAudio(audio);
+    });
+    this.systemMenu.events.on('look', (look) => {
+      this.camera.look = look;
+      this.save.set('settings', { look });
     });
     this.systemMenu.events.on('minimap', (minimap) => {
       this.minimapMode = minimap;
@@ -2419,8 +2483,15 @@ export default class Game {
       keys:
         this.shrineKeys?.saveState.found.length ??
         this.save.get('shrineKeys').found.length,
+      keyTotal: SHRINE_KEYS.perRegion * REGIONS.names.length,
       regionsOpen: regions?.unlocked.length ?? 0,
       regionTotal: regions?.sequence.length ?? 0,
+      explored: this.exploration.percent,
+      outfits: INVENTORY_OUTFITS.filter((outfit) =>
+        this.loadout?.hasOutfit(outfit.id),
+      ).length,
+      outfitTotal: INVENTORY_OUTFITS.length,
+      travelled: this.travel.saveState.total,
       season: TITLE_SCREEN.seasonNames[calendar.season],
       day: calendar.dayInSeason,
       canRescue: this.canRescue,
@@ -2524,7 +2595,8 @@ export default class Game {
     const { pause, mixer } = this;
     const isAway = pause.has('hidden') || pause.has('blur');
     mixer.setAway(isAway, pause.has('hidden'));
-    mixer.isMenuOpen = pause.has('menu') || pause.has('map');
+    mixer.isMenuOpen =
+      pause.has('menu') || pause.has('map') || pause.has('wheel');
     this.music.setAway(isAway);
   };
 
@@ -3408,7 +3480,6 @@ export default class Game {
     });
     boat.events.on('boarded', () => {
       archery.putAway();
-      this.guideFlags.add('boat');
     });
     return boat;
   }
@@ -3535,7 +3606,6 @@ export default class Game {
           keyLabel(KEY_BINDINGS.glide[0]),
         ),
         icon: 'trial-ring',
-        hold: FIELD_NOTICES.ringsStartHold,
       });
     });
     trial.events.on('taken', (count) => {
@@ -4182,41 +4252,14 @@ export default class Game {
   }
 
   private isLearned(flag: GuideFlag): boolean {
-    const { loadout, regionUnlock } = this;
     switch (flag) {
-      case 'wolf':
-        return (
-          (this.kiro?.isTamed ?? false) ||
-          this.wolves?.tameable != null ||
-          (loadout?.gear.has('bow') ?? false)
-        );
+      case 'always':
+        return true;
       case 'kiro':
         return this.kiro?.isTamed ?? false;
-      case 'secondCompanion':
-        return (
-          LOADOUT.companions.filter((id) => loadout?.hasCompanion(id)).length >=
-          2
-        );
       case 'reva':
-        return loadout?.hasCompanion('reva') ?? false;
       case 'mavi':
-        return loadout?.hasCompanion('mavi') ?? false;
-      case 'glide':
-        return this.lessons.hasSeen('glide');
-      case 'scope':
-        return loadout?.gear.has('scope') ?? false;
-      case 'route':
-        return (this.shrineKeys?.saveState.routesSeen.length ?? 0) > 0;
-      case 'trial':
-        return (
-          (regionUnlock?.unlocked.length ?? 0) > 1 ||
-          regionUnlock?.saveState.nagShown === true
-        );
-      case 'always':
-      case 'fell':
-      case 'bats':
-      case 'boat':
-        return this.guideFlags.has(flag);
+        return this.loadout?.hasCompanion(flag) ?? false;
     }
   }
 
@@ -4281,7 +4324,8 @@ export default class Game {
     this.settleShrineArrows(loadout);
     const markNew = (): void => {
       const isNew = loadout.hasFresh();
-      this.gearMenu.setDot('inventory', isNew);
+      this.toolWheel.setDot('inventory', isNew);
+      this.wheelSlot.hasNew = isNew;
       this.systemMenu.setInventoryDot(isNew);
     };
     loadout.events.on('changed', apply);
@@ -4328,15 +4372,17 @@ export default class Game {
     this.world.scene.add(keys.group);
     keys.events.on('collected', ({ key, count }) => {
       const { perRegion, ringArt } = SHRINE_KEYS;
+      const shrine = `${REGIONS.names[key.region] ?? ''} Shrine`;
       this.save.set('shrineKeys', keys.saveState);
       this.notices.showCard({
         kicker:
-          count < perRegion
-            ? 'Key found'
-            : 'All keys found · the shrine can open',
+          count < perRegion ? 'Shrine key found' : 'All shrine keys found',
         name: key.name,
         stat: `${String(count)} of ${String(perRegion)}`,
-        text: key.memory,
+        text:
+          count < perRegion
+            ? `Find ${String(perRegion - count)} more to open the ${shrine}.`
+            : `You can now open the ${shrine}.`,
         art: ringArt
           .replace('{region}', String(key.region))
           .replace('{found}', String(count)),
@@ -4344,9 +4390,9 @@ export default class Game {
       if (count < perRegion || key.region !== this.regionUnlock?.frontier)
         return;
       this.notices.showBanner({
-        kicker: 'All remnants found',
-        title: `The ${REGIONS.names[key.region] ?? ''} shrine is waking`,
-        sub: 'Go to it. The needle points the way',
+        kicker: 'All shrine keys found',
+        title: `${shrine} is open`,
+        sub: 'Follow the arrow to the shrine',
       });
     });
     return keys;
@@ -4356,7 +4402,7 @@ export default class Game {
     const { regionUnlock, shrineKeys } = this;
     if (regionUnlock?.isSealed(region)) {
       this.notices.showToast({
-        text: 'This memory is still sealed',
+        text: 'This shrine is locked for now.',
         kind: 'warn',
         icon: 'shrine',
         hold: 3.6,
@@ -4374,13 +4420,9 @@ export default class Game {
     if (!needsBow && hasKeys) return true;
     const { perRegion } = SHRINE_KEYS;
     const found = shrineKeys?.count(region) ?? perRegion;
-    const keys = `${String(perRegion)} remnants, ${String(found)} of ${String(perRegion)} found`;
-    const text =
-      !hasKeys && needsBow
-        ? `Sealed. The seal needs ${keys}, and the trial inside needs a bow.`
-        : needsBow
-          ? 'Sealed. The trial inside needs a bow. Search the chests.'
-          : `Sealed. The seal needs ${keys}.`;
+    const text = hasKeys
+      ? 'You need a bow to enter. Find one in a chest.'
+      : `Locked. You have ${String(found)} of ${String(perRegion)} shrine keys.`;
     this.notices.showToast({ text, kind: 'warn', icon: 'shrine', hold: 4.2 });
     return false;
   }
@@ -4457,7 +4499,6 @@ export default class Game {
       carried: () => 0,
       isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
       isIndoors: () => false,
-      isMarked: () => this.markers.pins.some((pin) => pin.kind === 'food'),
     });
   }
 
@@ -4513,9 +4554,6 @@ export default class Game {
     });
     bats.effects = archery.effects;
     archery.addHuntable(bats);
-    bats.events.on('engaged', () => {
-      this.guideFlags.add('bats');
-    });
     bats.events.on('wingPicked', () => {
       this.pickUpFood('batWing');
     });

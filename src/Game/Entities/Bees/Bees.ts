@@ -17,8 +17,8 @@ import BeeSwarm from './BeeSwarm';
 export default class Bees {
   private readonly player: Player;
   private readonly chest: THREE.Vector3;
-  private stingWait: number; // s until the next sting is allowed
-  private isOutside: boolean; // bees fly outside their hives
+  private stingWait: number;
+  private isOutside: boolean;
 
   public readonly events: EventEmitter<BeesEvents>;
   public readonly params: BeesParams;

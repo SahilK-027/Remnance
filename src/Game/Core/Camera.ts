@@ -3,6 +3,7 @@ import { ARCHERY } from '../../Config/archery';
 import { CAMERA } from '../../Config/camera';
 import { SCOPE } from '../../Config/scope';
 import type { CameraSave } from '../../Types/save';
+import type { LookSave } from '../../Types/systemMenu';
 import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
 import type Physics from './Physics/Physics';
@@ -17,8 +18,8 @@ export default class Camera {
   private readonly target: THREE.Vector3;
   private readonly idealTarget: THREE.Vector3;
   private readonly offset: THREE.Spherical;
-  private pendingAzimuth: number; // rad
-  private pendingPolar: number; // rad
+  private pendingAzimuth: number;
+  private pendingPolar: number;
   private readonly aimForward: THREE.Vector3;
   private readonly aimRight: THREE.Vector3;
   private readonly aimPivot: THREE.Vector3;
@@ -30,15 +31,17 @@ export default class Camera {
   private hasTarget: boolean;
   private aimTarget: number; // 1 while aiming, else 0
   private aimAmount: number; // eases toward aimTarget, 0 orbit to 1 over the shoulder
-  private isInScope: boolean; // looks from Inyo's eyes, zoomed in
-  private scopeZoom: number; // times the normal view
-  private orbitPolar: number; // rad, the orbit's tilt to go back to after the scope
+  private isInScope: boolean;
+  private scopeZoom: number;
+  private orbitPolar: number;
 
+  public look: LookSave;
   public readonly instance: THREE.PerspectiveCamera;
 
-  public constructor(pointer: Pointer) {
+  public constructor(pointer: Pointer, look: LookSave) {
     const lift = CAMERA.startHeight - CAMERA.lookAtHeight;
     this.pointer = pointer;
+    this.look = look;
     this.target = new THREE.Vector3();
     this.idealTarget = new THREE.Vector3();
     this.offset = new THREE.Spherical(
@@ -190,10 +193,11 @@ export default class Camera {
 
   private turn(delta: number, damping: number, sensitivity: number): void {
     if (this.pointer.isHeld('left') || this.pointer.isLocked) {
-      const radiansPerPixel =
-        (Math.PI * 2 * CAMERA.rotateSpeed * sensitivity) / this.viewportHeight;
+      const speed = CAMERA.rotateSpeed * this.look.sensitivity * sensitivity;
+      const radiansPerPixel = (Math.PI * 2 * speed) / this.viewportHeight;
+      const upDown = this.look.isInverted ? -1 : 1;
       this.pendingAzimuth -= this.pointer.dragX * radiansPerPixel;
-      this.pendingPolar -= this.pointer.dragY * radiansPerPixel;
+      this.pendingPolar -= this.pointer.dragY * radiansPerPixel * upDown;
     }
 
     const share = frameShare(damping, delta);

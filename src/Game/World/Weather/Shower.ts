@@ -6,7 +6,7 @@ export default abstract class Shower {
   private readonly timing: ShowerTimingConfig;
   private currentCount: number; // fractional, ramps toward targetCount
 
-  public active: boolean; // season allows showers
+  public active: boolean;
   public falling: boolean;
   public untilNext: number; // game h
   public duration: number; // game h

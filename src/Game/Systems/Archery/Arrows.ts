@@ -31,12 +31,12 @@ import type ArrowVfx from './ArrowVfx';
 import type Huntables from './Huntables';
 
 interface Arrow {
-  readonly mesh: THREE.Object3D; // transform holder, drawn through the shared instanced mesh
+  readonly mesh: THREE.Object3D;
   readonly trail: ArrowTrail;
-  readonly glow: THREE.Sprite; // tip flare, shown in flight for glowing kinds
-  readonly velocity: THREE.Vector3; // m/s
+  readonly glow: THREE.Sprite;
+  readonly velocity: THREE.Vector3;
   readonly localPosition: THREE.Vector3; // in the hit body's frame, unscaled
-  readonly localQuaternion: THREE.Quaternion; // in the hit body's frame
+  readonly localQuaternion: THREE.Quaternion;
   alive: boolean;
   stuck: boolean;
   launchIndex: number; // order of launch, lowest is recycled first
@@ -67,11 +67,11 @@ export default class Arrows {
   >;
   private readonly arrows: Arrow[];
   private readonly drawn: THREE.InstancedMesh; // every live arrow in one draw
-  private readonly partMatrix: THREE.Matrix4; // model part inside the arrow's frame
+  private readonly partMatrix: THREE.Matrix4;
   private readonly instanceMatrix: THREE.Matrix4;
   private readonly axis: THREE.Vector3;
   private readonly model: THREE.Object3D;
-  private readonly tipDistance: number; // m, origin to tip along the axis after scale
+  private readonly tipDistance: number;
   private readonly rayHit: RayHit;
   private readonly terrainHit: RayHit;
   private readonly previous: THREE.Vector3;
@@ -85,7 +85,7 @@ export default class Arrows {
   private readonly bodyQuaternion: THREE.Quaternion;
   private readonly inverseQuaternion: THREE.Quaternion;
   private launchCount: number;
-  private time: number; // s, drives the trail noise
+  private time: number;
 
   public waterLevel: number; // y where arrows splash, the sea outside or a shrine pool
 

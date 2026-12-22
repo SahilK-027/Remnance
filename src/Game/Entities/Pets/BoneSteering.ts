@@ -8,17 +8,17 @@ interface SteeredBone {
 }
 
 export default class BoneSteering {
-  private static readonly RESTING = 1e-3; // rad, flex this small counts as none
-  private static readonly STRAIGHT_RATE = 0.02; // rad/s
-  private static readonly LEVEL = 0.01; // rad of roll
+  private static readonly RESTING = 1e-3;
+  private static readonly STRAIGHT_RATE = 0.02;
+  private static readonly LEVEL = 0.01;
 
   private readonly config: BoneSteeringConfig;
   private readonly spine: readonly SteeredBone[];
   private readonly tail: readonly SteeredBone[];
   private readonly turn: THREE.Quaternion;
-  private spineYaw: number; // rad
-  private spineRoll: number; // rad
-  private tailYaw: number; // rad
+  private spineYaw: number;
+  private spineRoll: number;
+  private tailYaw: number;
 
   public constructor(model: THREE.Object3D, config: BoneSteeringConfig) {
     this.config = config;

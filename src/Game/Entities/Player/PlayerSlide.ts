@@ -17,32 +17,32 @@ export default class PlayerSlide {
   private static readonly GROUND_BAND_SCALE = 2;
   private static readonly LATCHED_GROUND_BAND_SCALE = 4;
   private static readonly STEEP_ENTRY_STEPS = 3;
-  private static readonly STEER_SHARE = 0.5; // of walk speed
-  private static readonly SLIP_SLIDE_SPEED = 1; // m/s
-  private static readonly STOP_SPEED = 0.05; // m/s
-  private static readonly DRIFT_SMOOTHING = 6; // per s
+  private static readonly STEER_SHARE = 0.5;
+  private static readonly SLIP_SLIDE_SPEED = 1;
+  private static readonly STOP_SPEED = 0.05;
+  private static readonly DRIFT_SMOOTHING = 6;
   private static readonly DRIFT_HOLD_SHARE = 0.5;
-  private static readonly DRIFT_ENTER_SINK = -0.1; // m/s
-  private static readonly DRIFT_HOLD_SINK = -0.05; // m/s
+  private static readonly DRIFT_ENTER_SINK = -0.1;
+  private static readonly DRIFT_HOLD_SINK = -0.05;
   private static readonly LIFT_LOOKAHEAD = 2; // radii ahead the climb lift reads the ground
   private static readonly LIFT_REACH = 1.2; // m above the feet a climb lift still reaches
-  private static readonly LIFT_MAX_SPEED = 6; // m/s
-  private static readonly SETTLE_CLEARANCE = 0.1; // m, feet this close to the ground hold still
+  private static readonly LIFT_MAX_SPEED = 6;
+  private static readonly SETTLE_CLEARANCE = 0.1;
 
   private readonly heightField: HeightField;
   private readonly gradient: { x: number; z: number };
   private readonly lastIdlePosition: THREE.Vector3;
   private hasLastIdlePosition: boolean;
-  private slideSpeed: number; // m/s along the surface
+  private slideSpeed: number;
   private steepSteps: number;
-  private driftSpeedAverage: number; // m/s
-  private driftSinkAverage: number; // m/s
+  private driftSpeedAverage: number;
+  private driftSinkAverage: number;
   private isDriftSlipping: boolean;
 
   public isLatched: boolean;
   public isSlipping: boolean;
   public isClimbing: boolean;
-  public slideYaw: number; // rad
+  public slideYaw: number;
 
   public constructor(heightField: HeightField) {
     this.heightField = heightField;

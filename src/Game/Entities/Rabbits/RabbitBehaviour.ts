@@ -18,39 +18,39 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class RabbitBehaviour {
   private static readonly FULL_TURN = Math.PI * 2;
-  private static readonly SLOPE_STEP = 1; // m each side of a slope sample
+  private static readonly SLOPE_STEP = 1;
   private static readonly WANDER_TRIES = 6;
-  private static readonly WANDER_RETRY = 2; // s before a rabbit with no open spot tries again
+  private static readonly WANDER_RETRY = 2;
   private static readonly SAFE_SPOT = 1.6; // times the fear radius a wander spot keeps from Inyo
-  private static readonly ARRIVE = 0.5; // m from a wander spot that counts as there
-  private static readonly SPEED_UP = 12; // m/s²
-  private static readonly SLOW_DOWN = 8; // m/s²
-  private static readonly HARD_TURN = 1.4; // rad off the heading that brakes
-  private static readonly HARD_TURN_BRAKE = 0.9; // speed kept per frame in a hard turn
-  private static readonly MIN_SPEED = 0.01; // m/s
-  private static readonly WATER_GUARD = 0.5; // of minAboveWater, the per-frame water check
-  private static readonly BLOCKED_PAUSE = 1; // s a wandering rabbit rests after a blocked step
+  private static readonly ARRIVE = 0.5;
+  private static readonly SPEED_UP = 12;
+  private static readonly SLOW_DOWN = 8;
+  private static readonly HARD_TURN = 1.4;
+  private static readonly HARD_TURN_BRAKE = 0.9;
+  private static readonly MIN_SPEED = 0.01;
+  private static readonly WATER_GUARD = 0.5;
+  private static readonly BLOCKED_PAUSE = 1;
   private static readonly FLEE_HEADINGS = 13;
-  private static readonly FLEE_SPREAD = 2.3; // rad each side of straight away
-  private static readonly FLEE_JITTER = 0.25; // rad
-  private static readonly FLEE_DISTANCE = { min: 9, range: 5 }; // m to a flee target
-  private static readonly FLEE_CHECKS = [0.34, 0.67, 1]; // shares of the way tested for open ground
+  private static readonly FLEE_SPREAD = 2.3;
+  private static readonly FLEE_JITTER = 0.25;
+  private static readonly FLEE_DISTANCE = { min: 9, range: 5 };
+  private static readonly FLEE_CHECKS = [0.34, 0.67, 1];
   private static readonly FLEE_LEASH_WEIGHT = 0.08; // score lost per m past the leash
   private static readonly FLEE_KEEP_WEIGHT = 0.25; // score for keeping the current heading
-  private static readonly FLEE_HOLD = 1.6; // s a flee target is kept
-  private static readonly FLEE_REACHED = 1; // m from a flee target that counts as there
-  private static readonly FLEE_FLANKED = 2; // rad between away and the target that forces a new pick
-  private static readonly CORNERED_WAIT = 0.4; // s frozen before trying again when boxed in
-  private static readonly FLEE_BASE_SPEED = 0.55; // share of flee speed once the gap opens
-  private static readonly FLEE_TURN = 2; // turn rate multiplier while fleeing
-  private static readonly CROSSFADE = 0.2; // s between clips
+  private static readonly FLEE_HOLD = 1.6;
+  private static readonly FLEE_REACHED = 1;
+  private static readonly FLEE_FLANKED = 2;
+  private static readonly CORNERED_WAIT = 0.4;
+  private static readonly FLEE_BASE_SPEED = 0.55;
+  private static readonly FLEE_TURN = 2;
+  private static readonly CROSSFADE = 0.2;
 
   private readonly events: EventEmitter<RabbitEvents>;
   private readonly heightField: HeightField;
   private readonly navGrid: NavGrid;
   private readonly regions: Regions;
   private readonly config: RabbitsConfig;
-  private readonly landRadius: number; // m from the island centre a rabbit stays inside
+  private readonly landRadius: number;
 
   public constructor(
     heightField: HeightField,

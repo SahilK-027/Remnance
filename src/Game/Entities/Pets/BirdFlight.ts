@@ -16,11 +16,11 @@ import PlayerMotion from './PlayerMotion';
 import WaypointRoam from './WaypointRoam';
 
 export default class BirdFlight {
-  private static readonly SWAY = 0.6; // m
-  private static readonly WEAVE = 0.4; // m
-  private static readonly SWOOP = 0.3; // m
-  private static readonly SETTLED = 0.05; // m from the target she stops steering
-  private static readonly PITCH_FLOOR = 0.5; // m/s level speed the climb angle is measured against
+  private static readonly SWAY = 0.6;
+  private static readonly WEAVE = 0.4;
+  private static readonly SWOOP = 0.3;
+  private static readonly SETTLED = 0.05;
+  private static readonly PITCH_FLOOR = 0.5;
 
   private readonly config: BirdFlightConfig;
   private readonly player: BirdTarget;
@@ -31,15 +31,15 @@ export default class BirdFlight {
   private readonly steer: THREE.Vector3;
   private readonly acceleration: THREE.Vector3;
   private readonly behind: THREE.Vector3;
-  private clock: number; // s
-  private bobPhase: number; // rad
-  private heading: number; // rad the flight line points
+  private clock: number;
+  private bobPhase: number;
+  private heading: number;
 
   public readonly position: THREE.Vector3;
   public readonly velocity: THREE.Vector3;
   public readonly pose: BirdPose;
   public state: BirdState;
-  public leash: number; // m
+  public leash: number;
   public dive: BirdDive | null;
 
   public constructor(

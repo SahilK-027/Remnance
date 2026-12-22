@@ -33,8 +33,8 @@ export default class Trees {
   private static readonly FADE_OUT = 2;
 
   private readonly uniforms: TreeSharedUniforms;
-  private readonly models: TreeModel[][]; // per type, per detail level
-  private readonly batches: InstanceBatch[][]; // per type, per detail level
+  private readonly models: TreeModel[][];
+  private readonly batches: InstanceBatch[][];
   private readonly clusters: TreeClusters;
   private readonly colliders: TreeColliders;
   private readonly trunks: TreeTrunks;
@@ -42,11 +42,11 @@ export default class Trees {
   private readonly crowns: TreeCrowns;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
-  private readonly spawnTimes: Float32Array[]; // per type, grow clock at proximity load
-  private readonly pendingFades: number[]; // clusters with a level fading out
+  private readonly spawnTimes: Float32Array[];
+  private readonly pendingFades: number[];
   private readonly placement: PlacementSet;
-  private readonly leafEmitters: readonly boolean[]; // per type, sheds leaves in autumn
-  private readonly crownProbe: Float32Array; // emitters near a flying arrow
+  private readonly leafEmitters: readonly boolean[];
+  private readonly crownProbe: Float32Array;
   private readonly emitterSearch: {
     x: number;
     z: number;
@@ -60,12 +60,12 @@ export default class Trees {
   private readonly frustum: THREE.Frustum;
   private readonly viewProjection: THREE.Matrix4;
   private readonly sphere: THREE.Sphere;
-  private radius: number; // m, current load radius
+  private radius: number;
   private lastX: number;
   private lastZ: number;
   private hasUpdated: boolean;
   private growTime: number; // s, never wrapped so spawn stamps stay valid
-  private windTime: number; // s, wrapped at WIND.timeWrap
+  private windTime: number;
   private warm: boolean; // false while the first pass fills the world, so nothing grows in
 
   public readonly params: TreesParams;

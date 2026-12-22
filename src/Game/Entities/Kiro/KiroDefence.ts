@@ -16,9 +16,9 @@ import type WildWolves from '../Wolves/WildWolves';
 import KiroMotion from './KiroMotion';
 
 export default class KiroDefence {
-  private static readonly PIN_HOLD = 8; // 1/s he eases onto the pinned wolf's neck
-  private static readonly RUSH_TIME = 3; // s running in before he circles again
-  private static readonly FLIP_CHANCE = 0.4; // after a backstep, circling the other way
+  private static readonly PIN_HOLD = 8;
+  private static readonly RUSH_TIME = 3;
+  private static readonly FLIP_CHANCE = 0.4;
 
   private readonly motion: KiroMotion;
   private readonly wolves: WildWolves;
@@ -27,10 +27,10 @@ export default class KiroDefence {
   private ask: KiroAsk | null;
   private order: KiroOrder | null;
   private orderPack: object | null;
-  private calmTime: number; // s without a threat
-  private guardCooldown: number; // s
+  private calmTime: number;
+  private guardCooldown: number;
 
-  public threat: Wolf | null; // the wild wolf he watches
+  public threat: Wolf | null;
   public fight: KiroFight | null;
 
   public constructor(

@@ -33,10 +33,10 @@ export default class SandPrints {
     'uBeachSandHeight',
   ] as const;
   private static readonly BEACH_INNER_SHARE = 1.5; // beach widths inside the island radius where prints may start
-  private static readonly PAW_MARGIN = 2; // m
+  private static readonly PAW_MARGIN = 2;
 
   private readonly heightField: SandPrintsSetup['heightField'];
-  private readonly beachMinRadius: number; // m from the island centre
+  private readonly beachMinRadius: number;
   private readonly maxSandHeight: number;
 
   public readonly uniforms: Record<string, THREE.IUniform>;

@@ -1,4 +1,5 @@
 import type { ScopeConfig } from '../Types/scope';
+import { MARKERS } from './mainMap';
 
 export const SCOPE = {
   zoom: { start: 4, min: 2, max: 10, bars: 10, smoothing: 0.2 },
@@ -12,7 +13,7 @@ export const SCOPE = {
   rangeEvery: 0.15,
   pickAngle: 0.056, // the reticle brackets' half width
   toasts: {
-    nothing: 'Nothing to mark there',
-    full: 'All pins are placed. Take one away first.',
+    nothing: 'Nothing to mark here.',
+    full: MARKERS.full,
   },
 } as const satisfies ScopeConfig;

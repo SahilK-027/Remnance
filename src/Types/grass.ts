@@ -124,11 +124,11 @@ export interface GrassColors {
 }
 
 export interface GrassParams {
-  tileSize: number; // m, rebuilds the blade tile when changed
-  density: number; // blades per m² as a share of the config spacing, rebuilds the tile
-  fadeRadius: number; // m
-  lodDistance: number; // m
-  forwardBias: number; // m
+  tileSize: number;
+  density: number;
+  fadeRadius: number;
+  lodDistance: number;
+  forwardBias: number;
   readonly colors: GrassColors;
   height: number;
   presenceThreshold: number;
@@ -143,16 +143,16 @@ export interface GrassParams {
   lean: number;
   windWaveStrength: number;
   windBaseStrength: number;
-  pushRadius: number; // m
+  pushRadius: number;
   pushStrength: number;
   velocitySmoothing: number;
   useForestCover: boolean;
 }
 
 export interface GrassChunk {
-  readonly instance: number; // id in the batched mesh
+  readonly instance: number;
   readonly start: number; // first index of the full blades in the batched index buffer
-  readonly count: number; // indices of the full blades
+  readonly count: number;
   readonly lodStart: number; // first index of the far blades, same vertices
   readonly lodCount: number;
   readonly cells: {
@@ -172,8 +172,8 @@ export interface GrassChunk {
 }
 
 export interface GrassBladeInputs {
-  readonly centers: Float32Array; // x, z, tuft offset x, z per blade, row = cell z
-  readonly heights: Float32Array; // one per blade
+  readonly centers: Float32Array;
+  readonly heights: Float32Array;
 }
 
 export type GrassUniforms = Record<string, THREE.IUniform>;

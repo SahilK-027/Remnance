@@ -5,9 +5,9 @@ import type { DayPreset } from '../../../Types/dayNight';
 export default class AirTint {
   private readonly grey: THREE.Color;
 
-  public readonly color: THREE.Color; // linear
-  public opacity: number; // night and weather damping, 0 to 1
-  public day: number; // 0 night, 1 day
+  public readonly color: THREE.Color;
+  public opacity: number;
+  public day: number;
 
   public constructor() {
     this.grey = new THREE.Color();

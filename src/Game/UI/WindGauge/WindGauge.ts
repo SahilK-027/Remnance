@@ -7,7 +7,7 @@ import type HudStack from '../Hud/HudStack';
 import template from './windGauge.html?raw';
 
 export default class WindGauge {
-  private static readonly STILL = 1e-4; // rad the needle may be off before it stops easing
+  private static readonly STILL = 1e-4;
 
   private readonly element: HTMLElement;
   private readonly arrow: SVGGElement;
@@ -16,9 +16,9 @@ export default class WindGauge {
   private readonly roundName: HTMLElement;
   private readonly distance: HTMLElement;
   private readonly stack: HudStack;
-  private angle: number; // rad shown, eased toward the wind
-  private shownSpeed: number; // m/s, -1 before the first view
-  private shownFor: number; // s the trial has wanted the gauge
+  private angle: number;
+  private shownSpeed: number;
+  private shownFor: number;
 
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'WindGauge');

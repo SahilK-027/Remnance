@@ -3,7 +3,7 @@ uniform vec3 fogColor;
 uniform float fogScatterDensity; // haze colour added
 uniform float fogExtinctionDensity; // surface colour removed
 uniform float fogScatterFalloff; // 1/m, scatter thinning with height
-uniform float fogExtinctionFalloff; // 1/m
+uniform float fogExtinctionFalloff;
 uniform float fogStartDistance; // m, clear radius around the camera
 uniform float fogCeiling; // m, fog gone above this world height
 uniform float fogCeilingFade; // m, band below the ceiling where it fades
@@ -14,7 +14,7 @@ uniform vec3 uFogSkyColor;
 uniform vec3 uFogHorizonColor;
 uniform float uFogSkyMatch; // 0 flat fog colour, 1 sky gradient behind the point
 uniform float uFogAirDensity; // 1/m, distance only aerial depth
-uniform float uFogAirStart; // m
+uniform float uFogAirStart;
 uniform float uFogAirMax; // 0 to 1, blend toward the sky horizon colour
 uniform float uFogLuminance; // haze brightening with density and at the horizon band
 uniform float uFogMilk; // whitening of mid distance haze away from the sun

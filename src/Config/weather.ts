@@ -183,8 +183,8 @@ export const WEATHER = {
       autumn: [0.55, 0.3, 0.1, 0.8, 0.5, 0.2, 0.95, 0.7, 0.3],
       winter: [0.3, 0.36, 0.32, 0.55, 0.62, 0.56, 0.85, 0.9, 0.86],
     }, // shadow, mid, highlight rgb for trees without a crown palette, by season
-    burstCount: [3, 4], // leaves shaken loose by a hit
+    burstCount: [3, 4],
     burstPool: 16,
-    burstSpread: 0.8, // m around the hit they start from
+    burstSpread: 0.8,
   },
 } as const satisfies WeatherConfig;

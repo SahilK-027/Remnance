@@ -21,20 +21,20 @@ export interface EndingItem {
 }
 
 export interface EndingStats {
-  readonly shrines: string; // "3 / 3"
+  readonly shrines: string;
   readonly keys: number;
   readonly season: string;
   readonly day: number;
 }
 
 export interface EndingConfig {
-  readonly musicLength: number; // s, the whole sequence lasts exactly this long
-  readonly titleTime: number; // s
-  readonly cardTime: number; // s per lead card
-  readonly thanksTime: number; // s
-  readonly fastRate: number; // speed while Space is held
-  readonly skipHold: number; // s Escape is held to skip
-  readonly maxDelta: number; // s
+  readonly musicLength: number;
+  readonly titleTime: number;
+  readonly cardTime: number;
+  readonly thanksTime: number;
+  readonly fastRate: number;
+  readonly skipHold: number;
+  readonly maxDelta: number;
   readonly roll: readonly CreditSection[];
   readonly items: readonly EndingItem[];
 }

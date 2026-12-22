@@ -15,7 +15,6 @@ export default class Hud {
     'gear',
     'tools',
     'belt',
-    'hints',
   ];
 
   private readonly element: HTMLElement;

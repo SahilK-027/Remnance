@@ -7,14 +7,14 @@ import type { HurdleTrialConfig } from '../Types/hurdleTrial';
 // Checked by simulating Horo's speed, turning and stamina over about 6,000
 // orders.
 export const HURDLE_TRIAL = {
-  timeLimit: 50, // s
-  urgentUnder: 10, // s left
-  countdown: 3, // s
-  restartAfter: 1.5, // s into a run before the restart key works
-  answerAfter: 0.5, // s the result shows before a key answers it
-  fade: 0.3, // s to dark and back on a retry
-  start: { x: 131.7, z: 9.8, yaw: -1.83, radius: 5 }, // the gate, facing the field
-  flag: { x: 57.3, z: -10.1, yaw: -1.83 }, // marks the chest
+  timeLimit: 50,
+  urgentUnder: 10,
+  countdown: 3,
+  restartAfter: 1.5,
+  answerAfter: 0.5,
+  fade: 0.3,
+  start: { x: 131.7, z: 9.8, yaw: -1.83, radius: 5 },
+  flag: { x: 57.3, z: -10.1, yaw: -1.83 },
   hurdles: [
     { x: 73.1, z: 4.6, yaw: 2.67 },
     { x: 94.7, z: 7.6, yaw: 2.78 },
@@ -27,20 +27,20 @@ export const HURDLE_TRIAL = {
     { x: 58.3, z: 9.4, yaw: -2.35 },
     { x: 125.6, z: -9, yaw: -2.73 },
   ],
-  bar: { halfWidth: 1.95, top: 0.82, halfDepth: 0.09 }, // m, under HORSE.jump.clears
-  post: { offset: 1.63, halfWidth: 0.24, halfHeight: 1, halfDepth: 0.24 }, // m
-  gatePost: { offset: 3.1, halfWidth: 0.34, halfHeight: 2.5, halfDepth: 0.34 }, // m
-  pole: { radius: 0.3, halfHeight: 2.4 }, // m
+  bar: { halfWidth: 1.95, top: 0.82, halfDepth: 0.09 },
+  post: { offset: 1.63, halfWidth: 0.24, halfHeight: 1, halfDepth: 0.24 },
+  gatePost: { offset: 3.1, halfWidth: 0.34, halfHeight: 2.5, halfDepth: 0.34 },
+  pole: { radius: 0.3, halfHeight: 2.4 },
   sink: 0.04, // m into the ground so no foot floats on a bump
-  gap: 1.5, // m either side of the bar's middle that count as over it
-  navRadius: 1.1, // m round three points of the bar animals and a called Horo keep off
+  gap: 1.5,
+  navRadius: 1.1,
   clear: { flash: 1.6, hold: 0.32, ease: 3 }, // emissive as he clears it, emissive it keeps, 1/s between them
   clearColor: 0xffb52e,
   gilding: 0.85, // share of a cleared hurdle's paint that turns gold
   wave: { size: 0.22, rate: 4.2, folds: 5.5 }, // m at the flag's tip, rad/s, rad along the cloth
-  guideNear: 22, // m from the gate where the goal and the prompts show
-  areaMargin: 14, // m round the course she may ride out before the run fails
-  cullDistance: 320, // m
+  guideNear: 22,
+  areaMargin: 14,
+  cullDistance: 320,
   plate: {
     size: 512, // px of the cloth's canvas
     stretch: 1.69, // cloth width over height, as its texture is square

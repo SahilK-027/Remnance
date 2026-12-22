@@ -19,26 +19,26 @@ export const RING_TRIAL = {
   ],
   lift: 2, // m each ring's updraft raises the glider, eased over GLIDER.raiseTime
   updraft: {
-    streaks: 14, // per ring
-    width: 0.07, // m
-    length: [1.2, 2.4], // m
-    speed: [2.2, 3.6], // m/s upward
-    spread: 0.85, // share of the hole radius the streaks rise inside
-    height: 1.6, // hole radii from the bottom of the column to the top
+    streaks: 14,
+    width: 0.07,
+    length: [1.2, 2.4],
+    speed: [2.2, 3.6],
+    spread: 0.85,
+    height: 1.6,
     opacity: 0.55,
     color: 0xfff1d6,
   },
-  holeRadius: 3, // m, the model's hole is 1
-  catchMargin: 0.1, // m past the hole that still counts
-  bodyLift: 0.9, // m from her feet to the point that must pass the hole
-  bob: { height: 0.18, period: 5 }, // m, s
+  holeRadius: 3,
+  catchMargin: 0.1,
+  bodyLift: 0.9,
+  bob: { height: 0.18, period: 5 },
   take: { time: 0.6, spin: 5, swell: 1.12, glow: 0.9 }, // s, rad, scale, emissive
-  returnTime: 0.5, // s a ring takes to come back
+  returnTime: 0.5,
   glowColor: 0xffc36a,
-  cullDistance: 420, // m
+  cullDistance: 420,
   greet: { near: 9, rearm: 45 }, // m from the start where the rules show, and how far away they may show again
   goal: { radius: 5, below: 1.5 }, // m round the spire's top, and under it, that count as landing on it
-  chest: 'redHoro', // the sealed chest on the spire this trial opens
+  chest: 'redHoro',
   callLessonDelay: 4, // s after the chest, so the reward cards show first
   areaMargin: 30, // m round the course where the glider needs no repacking
 } as const satisfies RingTrialConfig;

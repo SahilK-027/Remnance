@@ -9,7 +9,7 @@ export default class Terrain {
   private readonly tiles: TerrainTile[];
   private readonly mirrorTile: TerrainTile; // whole map in one mesh for the water mirror
   private readonly material: THREE.Material;
-  private readonly tints: Map<number, THREE.MeshBasicMaterial>; // LOD debug colour per step
+  private readonly tints: Map<number, THREE.MeshBasicMaterial>;
   private readonly fullTiles: Set<number>; // tile ids (row * tilesPerAxis + col) at step 1
   private readonly pending: Map<number, number>; // tile id to the step it still needs
   private lodKey: number;
@@ -17,7 +17,7 @@ export default class Terrain {
   private lodRow: number;
 
   public readonly group: THREE.Group;
-  public readonly mirrorMesh: THREE.Mesh; // drawn only on the reflection layer
+  public readonly mirrorMesh: THREE.Mesh;
 
   public constructor(heightField: HeightField, material: THREE.Material) {
     const { tilesPerAxis, segments, lod } = TERRAIN;

@@ -16,7 +16,7 @@ export default class Clouds {
 
   private readonly noise: THREE.DataTexture;
   private readonly material: THREE.ShaderMaterial;
-  private coverage: number; // season's cover, thinned on a blood moon
+  private coverage: number;
 
   public readonly mesh: THREE.Mesh;
   public readonly uniforms: {

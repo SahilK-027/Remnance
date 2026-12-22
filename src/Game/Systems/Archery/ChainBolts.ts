@@ -9,19 +9,19 @@ interface Bolt {
   readonly start: THREE.Vector3;
   readonly end: THREE.Vector3;
   active: boolean;
-  elapsed: number; // s
-  duration: number; // s
-  rejag: number; // s until the arc is redrawn
+  elapsed: number;
+  duration: number;
+  rejag: number;
 }
 
 export default class ChainBolts {
   private static readonly SEGMENTS = 10;
   private static readonly STRANDS = 2; // a bright main strand and a thinner, wilder one
-  private static readonly REJAG_TIME = 0.045; // s between redraws of a live arc
-  private static readonly MAX_AMPLITUDE = 0.5; // m sideways at the arc's middle
+  private static readonly REJAG_TIME = 0.045;
+  private static readonly MAX_AMPLITUDE = 0.5;
   private static readonly AMPLITUDE_SHARE = 0.1; // of the arc length
   private static readonly WILD_AMPLITUDE = 2.1; // second strand, times the main one
-  private static readonly WILD_WIDTH = 0.5; // second strand, of the main width
+  private static readonly WILD_WIDTH = 0.5;
 
   private readonly root: THREE.Object3D;
   private readonly bolts: Bolt[];

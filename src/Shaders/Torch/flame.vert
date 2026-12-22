@@ -1,4 +1,4 @@
-uniform vec2 uSize; // m
+uniform vec2 uSize;
 uniform float uFoot; // m from the cloth's middle down to the card's foot
 uniform float uClear; // m toward the camera, so the flame wraps the cloth's near side
 uniform vec3 uLean; // m the tip trails behind

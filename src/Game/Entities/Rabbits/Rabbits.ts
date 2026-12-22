@@ -31,30 +31,30 @@ export default class Rabbits
   private static readonly RABBIT_FIELDS = {
     x: 0,
     z: 1,
-    yaw: 2, // rad, 0 faces +Z
+    yaw: 2,
     phase: 3,
-    graze: 4, // s before the first hop
-    clipFraction: 5, // share of the idle clip it starts at
+    graze: 4,
+    clipFraction: 5,
     group: 6,
   };
   private static readonly SAVE_PREFIX = 'rabbit:';
-  private static readonly MAX_DELTA = 0.1; // s
+  private static readonly MAX_DELTA = 0.1;
   private static readonly HOME_TRIES = 12;
-  private static readonly HOME_SPREAD = 0.5; // of the home radius a respawn lands in
-  private static readonly REST_PITCH = 0.6; // rad at most along a slope
-  private static readonly REST_CLEARANCE = 0.01; // m
-  private static readonly RESPAWN_GRAZE = { min: 1, range: 6 }; // s
+  private static readonly HOME_SPREAD = 0.5;
+  private static readonly REST_PITCH = 0.6;
+  private static readonly REST_CLEARANCE = 0.01;
+  private static readonly RESPAWN_GRAZE = { min: 1, range: 6 };
 
   private readonly heightField: HeightField;
-  private readonly rayCentre: THREE.Vector3; // reused by raycast
+  private readonly rayCentre: THREE.Vector3;
   private readonly behaviour: RabbitBehaviour;
   private readonly rig: AnimalRig;
-  private readonly bodyCentre: THREE.Vector3; // m in holder space, hit sphere and arrow anchor
+  private readonly bodyCentre: THREE.Vector3;
   private readonly brown: THREE.MeshStandardMaterial;
   private readonly white: THREE.MeshStandardMaterial;
   private readonly rabbits: Rabbit[];
   private readonly groups: RabbitGroup[];
-  private readonly dead: Set<Rabbit>; // dying, dead or gone, ticked while hidden too
+  private readonly dead: Set<Rabbit>;
   private readonly unbled: Set<Rabbit>; // carried off by Kiro, the pool comes where he puts it down
   private readonly cooldownUntil: Map<number, number>; // rabbit → epoch ms it respawns
   private readonly fear: PlayerFear;

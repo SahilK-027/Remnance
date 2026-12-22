@@ -5,8 +5,8 @@ import type {
 } from '../../Types/audio';
 
 export default class WallSounds {
-  private static readonly REACH = 45; // m, the hum starts inside this
-  private static readonly FADE = 1.5; // s
+  private static readonly REACH = 45;
+  private static readonly FADE = 1.5;
 
   private readonly sound: SoundPlayer;
   private hum: SoundHandle | null;

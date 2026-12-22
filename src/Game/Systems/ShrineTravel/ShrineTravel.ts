@@ -16,12 +16,12 @@ interface TravelTween {
 export default class ShrineTravel {
   private readonly player: Player;
   private readonly tweens: TravelTween[];
-  private gatherElapsed: number; // s since the motes began to swirl in
-  private coverAmount: number; // 0 clear, 1 black
+  private gatherElapsed: number;
+  private coverAmount: number;
 
   public state: ShrineTravelState;
   public returnPoint: THREE.Vector3 | null; // spot beside the shrine base, saved in place of the hall
-  public returnYaw: number; // radians Inyo faced the shrine on entry
+  public returnYaw: number;
 
   public constructor(player: Player) {
     this.player = player;

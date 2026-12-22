@@ -7,7 +7,7 @@ import type Regions from '../../Sim/Regions/Regions';
 export default class BorderColliders {
   private readonly physics: Physics;
   private readonly body: RAPIER.RigidBody | null;
-  private readonly byPair: Map<number, number[]>; // segment pair index to collider handles
+  private readonly byPair: Map<number, number[]>;
   private readonly handles: Set<number>;
 
   public constructor(

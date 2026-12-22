@@ -5,7 +5,7 @@ import type DayNight from '../Sky/DayNight';
 import type Calendar from './Calendar';
 
 export default class BloodMoon {
-  private static readonly WARNING = 'The air grows heavy...';
+  private static readonly WARNING = 'Blood moon tonight';
 
   private readonly calendar: Calendar;
   private readonly dayNight: DayNight;

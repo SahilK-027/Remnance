@@ -10,10 +10,10 @@ import type {
 } from '../Types/loader';
 
 export const LOADER = {
-  reveal: 0.9, // s, everything fades in together once art, fonts and title are ready
-  readyDelay: 0.4, // s after the bar fills before the prompt shows
-  tipEvery: 6.5, // s
-  tipFade: 0.6, // s
+  reveal: 0.9,
+  readyDelay: 0.4,
+  tipEvery: 6.5,
+  tipFade: 0.6,
   assetShare: 0.8, // of the bar, the rest is building the world and compiling shaders
   buildShare: 0.1,
   boxWidth: 0.96, // of the screen width, or boxHeight of its height when that is smaller
@@ -85,23 +85,25 @@ export const LOADER_BLEND = {
 
 export const MAIN_LOADER = {
   plate: { width: 1672, height: 941 }, // art px
-  narrowWidth: 700, // px, narrower screens show fewer leaves
+  narrowWidth: 700,
   narrowLeaves: 16,
   depth: 1000, // px from the camera to the screen plane
   soundLabels: { on: 'Sound On', off: 'Sound Off' },
   tips: [
-    'Chests hide more than food. The bow and the paraglider wait in two of them.',
-    'Hold the bow and Kiro marks prey with a paw. Press R and he hunts it.',
-    'A downed wolf can be tamed, or finished. Kiro only comes to one who spares him.',
-    'Jump from high ground and press G to glide across the valleys.',
-    'Mist hides what the island has forgotten. Wake a shrine and the walls fall.',
-    'Swim long enough and someone in the water may start to follow you.',
-    'Press X to call Horo. Wherever you left him, he comes running.',
-    'Press V with the bow drawn to switch arrows once you have more than one kind.',
-    'Lightning arrows jump between bats. Fire bursts. Poison lingers.',
+    'Open chests to find gear like the bow and paraglider.',
+    'Find 3 keys in a region to open its shrine.',
+    'Complete a shrine to unlock the next region.',
+    'Eat or cook food in the Inventory to get hearts back.',
+    'Jump from high ground and press G to glide.',
+    'Press E next to an injured wolf to tame it.',
+    'With the bow out, press R to send Kiro after a marked animal.',
+    'Swim 2 km in total and Shio the otter joins you.',
+    'Press X to call Horo, your horse.',
+    'With the bow out, hold V to change arrows.',
+    'Lightning arrows jump from one bat to the next.',
   ],
   parallax: {
-    follow: 0.04, // per frame toward the pointer
+    follow: 0.04,
     plate: [6, 3], // px
     foliage: 12, // px
     camera: [30, 18], // px
@@ -547,34 +549,34 @@ export const MAIN_LOADER_TITLE = {
 export const SHRINE_LOADERS = {
   blue: {
     name: 'BLUE SHRINE',
-    trial: 'TRIAL OF LIGHTNING',
+    trial: 'HIDDEN PATH TRIAL',
     tint: [79, 214, 224],
     tips: [
-      'Lightning arrows leap between targets. Line them up.',
-      'The shrine remembers its path. Watch before you step.',
+      'Use the terminal to see the safe path.',
+      'A wrong tile sends you back to the start.',
     ],
   },
   red: {
     name: 'RED SHRINE',
-    trial: 'TRIAL OF WIND',
+    trial: 'ARCHERY TRIAL',
     tint: [235, 92, 70],
     tips: [
-      'Wind bends every arrow. Aim where the gust will carry it.',
-      'Lava burns. Keep to the stone and watch your hearts.',
+      'Wind pushes your arrows. Aim against it.',
+      'Lava hurts you. Stay on the stone.',
     ],
   },
   green: {
     name: 'GREEN SHRINE',
-    trial: 'TRIAL OF THE MAZE',
+    trial: 'MAZE TRIAL',
     tint: [134, 214, 96],
     tips: [
-      'Study the map while it shows. After that, hold Z to look again.',
-      'Poison pools pop and spread. Do not linger in the mist.',
+      'Remember the map. Press Z to look at it again.',
+      'Poison pools hurt you. Stay away from them.',
     ],
   },
 } as const satisfies ShrineLoaderEntries;
 
 export const SHRINE_LOADER = {
   minShown: 1.2, // s after the reveal before the screen may lift, so a cached hall never flashes it
-  leave: 0.45, // s the screen takes to fade away
+  leave: 0.45,
 } as const;

@@ -12,8 +12,8 @@ interface BentBone {
 }
 
 export default class TurnBend {
-  private static readonly MAX_JUMP = 0.6; // rad of yaw in one update that is a teleport, not a turn
-  private static readonly MIN_BEND = 1e-4; // rad
+  private static readonly MAX_JUMP = 0.6;
+  private static readonly MIN_BEND = 1e-4;
 
   private readonly model: THREE.Object3D;
   private readonly config: TurnBendConfig;
@@ -25,8 +25,8 @@ export default class TurnBend {
   private readonly scale: THREE.Vector3;
   private readonly bend: THREE.Quaternion;
   private lastYaw: number;
-  private rate: number; // rad/s of body turn, smoothed
-  private look: number; // rad the head is turned, smoothed
+  private rate: number;
+  private look: number;
 
   public constructor(model: THREE.Object3D, config: TurnBendConfig) {
     this.model = model;

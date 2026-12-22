@@ -153,17 +153,17 @@ export const TREE_CROWNS = {
   levelShare: [1, 0.6, 0.35], // share of each tree's crowns kept at full, mid and far detail
   repackGap: 0.12, // s between rebuilds of the drawn list while clusters keep changing
   shadowRadius: 50, // m, crowns farther from Inyo never reach the 14 m shadow box: tallest top 21 m + 4.8 m crown + 12 m ground reach at 45° + 6 m step = 44 m
-  shadowStep: 6, // m Inyo moves before the shadow-casting crowns are picked again
+  shadowStep: 6,
   shake: {
-    radius: 3.5, // m around the hit where crown leaves shake
-    amount: 0.32, // m, leaf swing at the hit
-    rate: 26, // rad/s
+    radius: 3.5,
+    amount: 0.32,
+    rate: 26,
     decay: 4, // 1/s, how fast the swing dies down
-    life: 1.4, // s until the shake ends
+    life: 1.4,
     repeatGap: 0.3, // s: a second hit this soon nearby rustles nothing more
-    repeatReach: 2, // m
+    repeatReach: 2,
   },
-  dropAfter: 0.7, // s after a fade-out starts that the crown leaves the drawn list
+  dropAfter: 0.7,
   palettes: [
     null,
     null,

@@ -24,8 +24,8 @@ export default class TreeModel {
 
   public readonly geometry: THREE.BufferGeometry;
   public readonly materials: THREE.MeshLambertMaterial[];
-  public readonly halfHeight: number; // m at scale 1
-  public readonly radius: number; // m at scale 1, widest horizontal half size
+  public readonly halfHeight: number;
+  public readonly radius: number;
   public readonly shift: THREE.Vector3; // added to the source model to centre it
 
   public constructor(

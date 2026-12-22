@@ -20,7 +20,7 @@ type SkyUniform =
   | 'uCreep';
 
 export default class IntroSky {
-  private static readonly RESOLUTION = 0.5; // share of the screen size, soft and cheap
+  private static readonly RESOLUTION = 0.5;
   private static readonly UNIFORMS: readonly SkyUniform[] = [
     'uResolution',
     'uTime',

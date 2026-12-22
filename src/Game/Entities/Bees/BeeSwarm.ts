@@ -19,22 +19,22 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class BeeSwarm implements Huntable {
   private static readonly SEED = 2026;
-  private static readonly ARRIVE_GAIN = 3; // 1/s, slows a bee as it reaches its target
-  private static readonly RETREAT_SPEED = 0.6; // of the chase speed
-  private static readonly RETREAT_LIFT = 1; // m
-  private static readonly FALL_DRAG = 2; // 1/s on the dead bee's drift
-  private static readonly MIN_TURN_SPEED = 0.1; // m/s
-  private static readonly FORMATION_SPEED = 1.8; // of the chase speed, lets a bee keep its place in the moving cloud
+  private static readonly ARRIVE_GAIN = 3;
+  private static readonly RETREAT_SPEED = 0.6;
+  private static readonly RETREAT_LIFT = 1;
+  private static readonly FALL_DRAG = 2;
+  private static readonly MIN_TURN_SPEED = 0.1;
+  private static readonly FORMATION_SPEED = 1.8;
 
   private readonly hives: readonly Hive[];
   private readonly params: BeesParams;
   private readonly heightField: HeightField;
   private readonly onShot: (bee: number, kind: ArrowKind) => void;
   private readonly bees: Bee[];
-  private readonly shown: boolean[]; // per hive, bees drawn last frame
-  private readonly clouds: THREE.Vector3[]; // per hive, centre of the attacking swarm
+  private readonly shown: boolean[];
+  private readonly clouds: THREE.Vector3[];
   private readonly cloudVelocities: THREE.Vector3[]; // per hive, m/s
-  private readonly wasAngry: boolean[]; // per hive, mood last frame
+  private readonly wasAngry: boolean[];
   private readonly material: THREE.MeshLambertMaterial;
   private readonly uniforms: { uTime: THREE.IUniform<number> } & Record<
     string,
@@ -46,7 +46,7 @@ export default class BeeSwarm implements Huntable {
   private readonly rotation: THREE.Quaternion;
   private readonly euler: THREE.Euler;
   private readonly size: THREE.Vector3;
-  private time: number; // s
+  private time: number;
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;

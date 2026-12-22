@@ -1,10 +1,10 @@
 uniform float uTime;
-uniform float uHover; // m
-uniform float uBob; // m
+uniform float uHover;
+uniform float uBob;
 uniform float uOrbScale;
 uniform float uScale; // px of a size 1 spark at 1 m
 
-attribute vec3 aCentre; // ground under the key
+attribute vec3 aCentre;
 attribute vec4 aSeed; // angle, radius, phase, speed
 attribute float aSize;
 attribute float aTake;

@@ -1,16 +1,13 @@
 import './systemMenu.scss';
 import { NOTICES } from '../../../Config/hud';
 import { KEY_BINDINGS } from '../../../Config/input';
-import {
-  FOLIAGE_REACHES,
-  QUALITY_OPTIONS,
-  QUALITY_TIER_ORDER,
-} from '../../../Config/quality';
+import { QUALITY_OPTIONS, QUALITY_TIER_ORDER } from '../../../Config/quality';
 import { SYSTEM_MENU } from '../../../Config/systemMenu';
 import type { FoliageChoice, QualityChoice } from '../../../Types/quality';
 import type {
   AudioSave,
   ControlGroup,
+  LookSave,
   MinimapMode,
   SaveSummary,
   SystemMenuEvents,
@@ -28,27 +25,24 @@ import { clonePart, elementFromTemplate } from '../../Utils/template';
 import template from './systemMenu.html?raw';
 
 export default class SystemMenu {
-  private static readonly FARTHEST = FOLIAGE_REACHES.veryFar.reach; // m, the reach that fills the disc
-
   private readonly element: HTMLElement;
   private readonly list: HTMLElement;
   private readonly content: HTMLElement;
   private readonly heading: HTMLElement;
-  private readonly sub: HTMLElement;
-  private readonly help: HTMLElement;
   private readonly modal: HTMLElement;
   private readonly links: HTMLButtonElement[];
   private readonly quality: Quality;
   private readonly time: Time;
   private readonly viewport: Viewport;
   private audio: AudioSave;
+  private look: LookSave;
   private minimap: MinimapMode;
   private hints: boolean;
   private summary: SaveSummary | null;
   private page: number;
   private isOpenValue: boolean;
   private isAskingReset: boolean;
-  private fpsTimer: number; // setInterval id, 0 while the Graphics page is not up
+  private fpsTimer: number;
 
   public readonly events: EventEmitter<SystemMenuEvents>;
 
@@ -57,13 +51,12 @@ export default class SystemMenu {
     this.list = this.part('.system-menu-list');
     this.content = this.part('.system-menu-content');
     this.heading = this.part('.system-menu-head h2');
-    this.sub = this.part('.system-menu-head p');
-    this.help = this.part('.system-menu-help span');
     this.modal = this.part('.system-menu-modal');
     this.quality = parts.quality;
     this.time = parts.time;
     this.viewport = parts.viewport;
     this.audio = parts.audio;
+    this.look = parts.look;
     this.minimap = parts.minimap;
     this.hints = parts.hints;
     this.summary = null;
@@ -167,8 +160,6 @@ export default class SystemMenu {
 
   private setListeners(): void {
     this.element.addEventListener('click', this.onClick);
-    this.content.addEventListener('mouseover', this.onHelp);
-    this.content.addEventListener('mouseleave', this.onHelpLeave);
     this.content.addEventListener('input', this.onSlide);
   }
 
@@ -191,10 +182,7 @@ export default class SystemMenu {
       link.classList.toggle('selected', index === this.page);
     }
     this.heading.textContent = page.title;
-    this.sub.textContent = page.sub;
-    this.help.textContent = page.help;
     this.stopFps();
-    this.content.classList.toggle('compact', page.name === 'interface');
     this.content.scrollTop = 0;
     switch (page.name) {
       case 'audio':
@@ -217,35 +205,46 @@ export default class SystemMenu {
 
   private renderAudio(): void {
     const page = this.clone('audio');
-    const mute = page.querySelector<HTMLElement>('[data-help="mute"]');
     const master = page.querySelector('.system-menu-master');
     const mix = page.querySelector('.system-menu-mix');
-    if (!mute || !master || !mix) {
+    if (!master || !mix) {
       throw new Error('SystemMenu audio part is missing parts');
     }
-    mute.dataset.help = SYSTEM_MENU.text.muteHelp;
     master.replaceWith(
-      this.slider('master', 'Master volume', SYSTEM_MENU.text.masterHelp),
+      this.volumeSlider('master', 'Master volume', SYSTEM_MENU.text.masterHelp),
     );
     mix.replaceWith(
       ...SYSTEM_MENU.volumes.map((volume) =>
-        this.slider(volume.name, volume.label, volume.help),
+        this.volumeSlider(volume.name, volume.label, volume.help),
       ),
     );
     this.content.replaceChildren(page);
     this.syncAudio();
   }
 
-  private slider(name: VolumeName, label: string, help: string): HTMLElement {
-    const row = this.cloneOne('slider');
-    const text = row.querySelector('.system-menu-row-label');
-    const input = row.querySelector('input');
-    if (!text || !input)
-      throw new Error('SystemMenu slider part is missing parts');
-    row.dataset.help = help;
-    text.textContent = label;
+  private volumeSlider(
+    name: VolumeName,
+    label: string,
+    help: string,
+  ): HTMLElement {
+    const { row, input } = this.slider(label, help);
     input.dataset.volume = name;
     return row;
+  }
+
+  private slider(
+    label: string,
+    help: string,
+  ): { readonly row: HTMLElement; readonly input: HTMLInputElement } {
+    const row = this.cloneOne('slider');
+    const text = row.querySelector('.system-menu-text span');
+    const note = row.querySelector('.system-menu-text small');
+    const input = row.querySelector('input');
+    if (!text || !note || !input)
+      throw new Error('SystemMenu slider part is missing parts');
+    note.textContent = help;
+    text.textContent = label;
+    return { row, input };
   }
 
   private syncAudio(): void {
@@ -254,7 +253,7 @@ export default class SystemMenu {
     )) {
       const name = SystemMenu.volumeName(input.dataset.volume);
       if (!name) continue;
-      SystemMenu.showVolume(input, Math.round(this.audio.volumes[name] * 100));
+      SystemMenu.showPercent(input, Math.round(this.audio.volumes[name] * 100));
       input
         .closest('.system-menu-row')
         ?.classList.toggle('off', this.audio.isMuted);
@@ -279,7 +278,7 @@ export default class SystemMenu {
     qualityList.replaceChildren(...this.qualityChoices());
     foliageList.replaceChildren(...this.foliageChoices());
     this.content.replaceChildren(page);
-    this.fillGraphicsText();
+    this.fillGraphicsNotes();
     this.showFps();
     this.fpsTimer = window.setInterval(
       this.showFps,
@@ -288,104 +287,64 @@ export default class SystemMenu {
   }
 
   private qualityChoices(): HTMLElement[] {
-    const isAuto = this.quality.choice === 'auto';
-    const auto = this.choice(SYSTEM_MENU.text.autoLabel, isAuto);
+    const { choice, tier, guess } = this.quality;
+    const used = choice === 'auto' ? tier : guess;
+    const usedLabel =
+      QUALITY_OPTIONS.find((option) => option.tier === used)?.label ?? '';
+    const auto = this.choice(
+      SystemMenu.autoLabel(usedLabel),
+      choice === 'auto',
+    );
     auto.dataset.quality = 'auto';
-    auto.dataset.help = SYSTEM_MENU.text.autoNote;
-    const tiers = QUALITY_OPTIONS.map((option, index) => {
-      const button = this.choice(
-        option.label,
-        !isAuto && option.tier === this.quality.choice,
-      );
+    const tiers = QUALITY_OPTIONS.map((option) => {
+      const button = this.choice(option.label, option.tier === choice);
       button.dataset.quality = option.tier;
-      button.dataset.help = option.note;
-      const pips = button.querySelector('.system-menu-pips');
-      pips?.replaceChildren(
-        ...Array.from(QUALITY_TIER_ORDER.keys(), (pip) => {
-          const mark = document.createElement('u');
-          mark.classList.toggle('full', pip <= index);
-          return mark;
-        }),
-      );
-      if (option.tier === this.quality.guess) {
-        SystemMenu.tag(button, SYSTEM_MENU.text.recommended);
-      }
       return button;
     });
     return [auto, ...tiers];
   }
 
   private foliageChoices(): HTMLElement[] {
-    const autoReach = this.quality.foliageReach;
+    const { foliageChoice, foliageReach } = this.quality;
+    const reachLabel =
+      SYSTEM_MENU.foliage.find((option) => option.choice === foliageReach)
+        ?.label ?? '';
     return SYSTEM_MENU.foliage.map((option) => {
-      const button = this.choice(
-        option.label,
-        option.choice === this.quality.foliageChoice,
-      );
+      const isSelected = option.choice === foliageChoice;
+      const label =
+        option.choice === 'auto' && isSelected
+          ? SystemMenu.autoLabel(reachLabel)
+          : option.label;
+      const button = this.choice(label, isSelected);
       button.dataset.foliage = option.choice;
-      button.dataset.help = option.note;
-      const reach = button.querySelector<HTMLElement>('.system-menu-reach');
-      const disc = reach?.querySelector('i');
-      if (!reach || !disc) return button;
-      reach.classList.add('shown');
-      if (option.choice === 'auto') {
-        reach.classList.add('auto');
-        disc.textContent = SystemMenu.shortLabel(autoReach);
-      } else {
-        const scale =
-          FOLIAGE_REACHES[option.choice].reach / SystemMenu.FARTHEST;
-        reach.style.setProperty('--scale', scale.toFixed(3));
-      }
       return button;
     });
   }
 
   private choice(label: string, isSelected: boolean): HTMLElement {
-    const button = this.cloneOne('choice');
-    const name = button.querySelector('b');
-    if (name) name.textContent = label;
-    button.classList.toggle('selected', isSelected);
+    const button = this.cloneOne('option');
+    button.textContent = label;
+    button.classList.toggle('on', isSelected);
     return button;
   }
 
-  private fillGraphicsText(): void {
-    const isAuto = this.quality.choice === 'auto';
-    const tierOption = QUALITY_OPTIONS.find(
-      (option) => option.tier === this.quality.tier,
+  private fillGraphicsNotes(): void {
+    const { choice } = this.quality;
+    const { autoNote } = SYSTEM_MENU.text;
+    const { width, height, dpr } = this.viewport;
+    const fill = (selector: string, text: string): void => {
+      const field = this.content.querySelector(selector);
+      if (field) field.textContent = text;
+    };
+    fill(
+      '[data-note="quality"]',
+      QUALITY_OPTIONS.find((option) => option.tier === choice)?.note ??
+        autoNote,
     );
-    const qualityNote = this.content.querySelector('[data-note="quality"]');
-    if (qualityNote) {
-      qualityNote.textContent = isAuto
-        ? SYSTEM_MENU.text.autoNote
-        : (tierOption?.note ?? '');
-    }
-    const foliageNote = this.content.querySelector('[data-note="foliage"]');
-    if (foliageNote) foliageNote.textContent = this.foliageNote();
-    const qualityFact = this.content.querySelector('[data-fact="quality"]');
-    if (qualityFact) {
-      qualityFact.textContent = `${tierOption?.label ?? ''}${isAuto ? ' (auto)' : ''}`;
-    }
-    const scaleFact = this.content.querySelector('[data-fact="scale"]');
-    if (scaleFact) {
-      scaleFact.textContent = `${String(Number(this.viewport.dpr.toFixed(2)))}×`;
-    }
-  }
-
-  private foliageNote(): string {
-    const choice = this.quality.foliageChoice;
-    if (choice !== 'auto') {
-      return (
-        SYSTEM_MENU.foliage.find((option) => option.choice === choice)?.note ??
-        ''
-      );
-    }
-    const reach = this.quality.foliageReach;
-    const label =
-      SYSTEM_MENU.foliage.find((option) => option.choice === reach)?.label ??
-      '';
-    return SYSTEM_MENU.text.foliageAuto
-      .replace('{label}', label)
-      .replace('{reach}', String(FOLIAGE_REACHES[reach].reach));
+    fill(
+      '[data-fact="resolution"]',
+      `${String(Math.floor(width * dpr))} × ${String(Math.floor(height * dpr))}`,
+    );
   }
 
   private stopFps(): void {
@@ -401,36 +360,66 @@ export default class SystemMenu {
       ...SYSTEM_MENU.minimap.map((option) => {
         const card = this.cloneOne('minimap');
         const name = card.querySelector('b');
-        const note = card.querySelector('small');
         const preview = card.querySelector('.minimap-preview');
+        const note = card.querySelector('small');
         if (name) name.textContent = option.label;
         if (note) note.textContent = option.note;
         preview?.classList.add(option.mode);
         card.dataset.minimap = option.mode;
-        card.dataset.help = option.note;
         card.classList.toggle('selected', option.mode === this.minimap);
         return card;
       }),
     );
-    page.querySelector('[data-list="hints"]')?.replaceChildren(
-      ...SYSTEM_MENU.hints.map((option) => {
-        const button = this.choice(option.label, option.isOn === this.hints);
-        button.dataset.hints = String(option.isOn);
-        button.dataset.help = option.note;
-        return button;
-      }),
-    );
     this.content.replaceChildren(page);
+    this.syncHints();
+  }
+
+  private syncHints(): void {
+    for (const button of this.content.querySelectorAll<HTMLElement>(
+      '[data-hints]',
+    )) {
+      button.classList.toggle(
+        'on',
+        (button.dataset.hints === 'true') === this.hints,
+      );
+    }
   }
 
   private renderControls(): void {
     const page = this.clone('controls');
     const binds = page.querySelector('.system-menu-binds');
-    if (!binds) throw new Error('SystemMenu controls part is missing parts');
+    const look = page.querySelector('.system-menu-look');
+    if (!binds || !look)
+      throw new Error('SystemMenu controls part is missing parts');
+    look.replaceWith(this.lookSlider());
     binds.replaceChildren(
       ...SYSTEM_MENU.controls.map((group) => this.group(group)),
     );
     this.content.replaceChildren(page);
+    this.syncInvert();
+  }
+
+  private lookSlider(): HTMLElement {
+    const { min, max, step } = SYSTEM_MENU.look;
+    const { lookLabel, lookHelp } = SYSTEM_MENU.text;
+    const { row, input } = this.slider(lookLabel, lookHelp);
+    input.dataset.look = 'sensitivity';
+    input.min = String(min * 100);
+    input.max = String(max * 100);
+    input.step = String(step * 100);
+    SystemMenu.showPercent(input, Math.round(this.look.sensitivity * 100));
+    return row;
+  }
+
+  private syncInvert(): void {
+    for (const button of this.content.querySelectorAll<HTMLElement>(
+      '[data-invert]',
+    )) {
+      button.classList.toggle(
+        'on',
+        (button.dataset.invert === 'true') === this.look.isInverted,
+      );
+    }
   }
 
   private group(group: ControlGroup): HTMLElement {
@@ -459,7 +448,20 @@ export default class SystemMenu {
       if (field) field.textContent = text;
     };
     if (summary) {
+      const isFar = summary.travelled >= 1000;
       fill('keys', String(summary.keys));
+      fill('keyTotal', `of ${String(summary.keyTotal)}`);
+      fill('explored', `${String(summary.explored)}%`);
+      fill('exploredOf', 'of the island');
+      fill('outfits', String(summary.outfits));
+      fill('outfitTotal', `of ${String(summary.outfitTotal)}`);
+      fill(
+        'distance',
+        isFar
+          ? (summary.travelled / 1000).toFixed(1)
+          : String(Math.round(summary.travelled)),
+      );
+      fill('distanceUnit', isFar ? 'km' : 'm');
       fill('regions', String(summary.regionsOpen));
       fill('regionTotal', `of ${String(summary.regionTotal)}`);
       fill('season', summary.season);
@@ -483,7 +485,7 @@ export default class SystemMenu {
 
   private showReset(): void {
     const danger = this.content.querySelector('.system-menu-danger');
-    const text = danger?.querySelector('p');
+    const text = danger?.querySelector('small');
     danger?.classList.toggle('asking', this.isAskingReset);
     if (text) {
       text.textContent = this.isAskingReset
@@ -499,6 +501,11 @@ export default class SystemMenu {
   private setAudio(audio: AudioSave): void {
     this.audio = audio;
     this.events.emit('audio', audio);
+  }
+
+  private setLook(look: LookSave): void {
+    this.look = look;
+    this.events.emit('look', look);
   }
 
   private jump(target: 'map' | 'inventory'): void {
@@ -541,10 +548,10 @@ export default class SystemMenu {
       return;
     }
     const hit = event.target.closest<HTMLElement>(
-      '[data-page], [data-jump], [data-act], [data-mute], [data-quality], [data-foliage], [data-minimap], [data-hints]',
+      '[data-page], [data-jump], [data-act], [data-mute], [data-quality], [data-foliage], [data-minimap], [data-hints], [data-invert]',
     );
     if (!hit) return;
-    const { page, jump, act, mute, quality, foliage, minimap, hints } =
+    const { page, jump, act, mute, quality, foliage, minimap, hints, invert } =
       hit.dataset;
     if (page !== undefined) this.go(Number(page));
     else if (jump === 'map' || jump === 'inventory') this.jump(jump);
@@ -563,30 +570,27 @@ export default class SystemMenu {
     } else if (hints !== undefined) {
       this.hints = hints === 'true';
       this.events.emit('hints', this.hints);
-      this.render();
+      this.syncHints();
+    } else if (invert !== undefined) {
+      this.setLook({ ...this.look, isInverted: invert === 'true' });
+      this.syncInvert();
     }
   };
 
   private readonly onSlide = (event: Event): void => {
     if (!(event.target instanceof HTMLInputElement)) return;
+    const value = Number(event.target.value);
+    SystemMenu.showPercent(event.target, value);
+    if (event.target.dataset.look !== undefined) {
+      this.setLook({ ...this.look, sensitivity: value / 100 });
+      return;
+    }
     const name = SystemMenu.volumeName(event.target.dataset.volume);
     if (!name) return;
-    const value = Number(event.target.value);
-    SystemMenu.showVolume(event.target, value);
     this.setAudio({
       ...this.audio,
       volumes: { ...this.audio.volumes, [name]: value / 100 },
     });
-  };
-
-  private readonly onHelp = (event: MouseEvent): void => {
-    if (!(event.target instanceof Element)) return;
-    const hovered = event.target.closest<HTMLElement>('[data-help]');
-    this.help.textContent = hovered?.dataset.help ?? this.current.help;
-  };
-
-  private readonly onHelpLeave = (): void => {
-    this.help.textContent = this.current.help;
   };
 
   private readonly onQuality = (): void => {
@@ -608,6 +612,7 @@ export default class SystemMenu {
       else this.hide();
       return;
     }
+    if (isAskingExit && event.code === 'Enter') this.act('title');
     if (isAskingExit || event.repeat) return;
     if (event.code === 'KeyQ') this.jump('inventory');
     else if (event.code === 'KeyE') this.jump('map');
@@ -615,23 +620,17 @@ export default class SystemMenu {
     else if (event.code === 'ArrowUp') this.go(this.page - 1);
   };
 
-  private static showVolume(input: HTMLInputElement, percent: number): void {
+  private static showPercent(input: HTMLInputElement, percent: number): void {
+    const min = Number(input.min);
+    const fill = ((percent - min) / (Number(input.max) - min)) * 100;
     input.value = String(percent);
-    input.style.setProperty('--fill', `${String(percent)}%`);
+    input.style.setProperty('--fill', `${String(fill)}%`);
     const output = input.nextElementSibling;
     if (output) output.textContent = `${String(percent)}%`;
   }
 
-  private static tag(button: HTMLElement, text: string): void {
-    const tag = button.querySelector('small');
-    if (tag) tag.textContent = text;
-  }
-
-  private static shortLabel(reach: FoliageChoice): string {
-    const label =
-      SYSTEM_MENU.foliage.find((option) => option.choice === reach)?.label ??
-      '';
-    return label.toUpperCase().replace('VERY ', 'V. ');
+  private static autoLabel(label: string): string {
+    return SYSTEM_MENU.text.autoNow.replace('{label}', label);
   }
 
   private static volumeName(value: string | undefined): VolumeName | null {

@@ -15,17 +15,17 @@ import MazeTerminal from './MazeTerminal';
 import MazeWalls from './MazeWalls';
 
 export default class MazeTrial implements ShrineTrial {
-  private static readonly INSIDE_MARGIN = 0.4; // m past the outer wall that still counts as inside
+  private static readonly INSIDE_MARGIN = 0.4;
 
   private readonly walls: MazeWalls;
-  private readonly heart: HeartColumn; // the light over the heart, seen from anywhere in the maze
-  private readonly terminal: MazeTerminal; // the heart terminal, pressed to lower the walls
+  private readonly heart: HeartColumn;
+  private readonly terminal: MazeTerminal;
   private readonly heartFoot: THREE.Vector3; // hall-local
   private readonly centre: THREE.Vector3; // hall-local, maze centre at floor level
   private readonly map: MazeMapView;
-  private previewLeft: number; // s of the first open look, counted only inside
+  private previewLeft: number;
   private peeksLeft: number;
-  private peekLeft: number; // s left of the current look
+  private peekLeft: number;
   private isSolved: boolean;
   private sinking: number; // s the walls have been sinking, -1 when still or settled
 

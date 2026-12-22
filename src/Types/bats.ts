@@ -13,7 +13,7 @@ export type PackPhase = (typeof PACK_PHASE)[keyof typeof PACK_PHASE];
 
 interface Range {
   readonly min: number;
-  readonly range: number; // added at most
+  readonly range: number;
 }
 
 export interface BatLookVariant {
@@ -127,8 +127,8 @@ export interface BatsConfig {
 }
 
 export interface BatBody {
-  readonly holder: THREE.Group; // world pose: position, then yaw, pitch, roll
-  readonly meshes: THREE.Mesh[]; // lit skin, the dropdown and dissolve swap these
+  readonly holder: THREE.Group;
+  readonly meshes: THREE.Mesh[];
   readonly model: THREE.Object3D;
   readonly eyes: THREE.Sprite;
   readonly mixer: THREE.AnimationMixer;
@@ -140,47 +140,47 @@ export interface Bat extends BatBody {
   readonly swarm: Swarm;
   readonly clock: StateClock<BatState>;
   readonly position: THREE.Vector3;
-  readonly velocity: THREE.Vector3; // m/s
-  readonly slot: THREE.Vector3; // place in the pack, inside the unit ball
+  readonly velocity: THREE.Vector3;
+  readonly slot: THREE.Vector3;
   readonly flapMultiplier: number;
-  yaw: number; // rad, 0 faces +Z
+  yaw: number;
   pitch: number; // rad, nose down is positive
-  roll: number; // rad
-  spin: number; // rad/s of roll while falling
-  angle: number; // rad round the roost
+  roll: number;
+  spin: number;
+  angle: number;
   readonly direction: number; // 1 or -1 round the roost
-  readonly radiusShare: number; // of the roost radius range
-  readonly heightShare: number; // of the roost height range
-  bob: number; // rad
-  glide: number; // s left holding the wings spread
-  glideIn: number; // s until the next glide
+  readonly radiusShare: number;
+  readonly heightShare: number;
+  bob: number;
+  glide: number;
+  glideIn: number;
   dieIn: number; // s until a spreading arrow effect reaches it, below 0 when none is coming
   dieKind: ArrowKind;
-  chainFrom: Bat | null; // lightning: the bat the bolt jumps from
-  trail: number; // s of fumes or arcs left to shed
-  trailIn: number; // s until the next fume or arc
-  slide: number; // s spent sliding downhill
-  timer: number; // s until a corpse vanishes
-  glintIn: number; // s until the next corpse glint
+  chainFrom: Bat | null;
+  trail: number;
+  trailIn: number;
+  slide: number;
+  timer: number;
+  glintIn: number;
 }
 
 export interface Swarm {
   readonly index: number;
   readonly x: number;
   readonly z: number;
-  readonly groundY: number; // m
+  readonly groundY: number;
   readonly members: Bat[];
-  readonly centre: THREE.Vector3; // pack centre while attacking
-  readonly centreVelocity: THREE.Vector3; // m/s
+  readonly centre: THREE.Vector3;
+  readonly centreVelocity: THREE.Vector3;
   readonly chargeDirection: THREE.Vector3;
   readonly clock: StateClock<SwarmState>;
   phase: PackPhase;
-  phaseTime: number; // s left in the phase
-  nextHold: number; // s the next hold lasts
-  sway: number; // rad
-  hasBitten: boolean; // this charge already bit
+  phaseTime: number;
+  nextHold: number;
+  sway: number;
+  hasBitten: boolean;
   isActive: boolean;
-  timer: number; // s until a wiped swarm respawns
+  timer: number;
   refill: number; // s until shot-down bats come back, 0 when none are owed
 }
 
@@ -201,8 +201,8 @@ export interface BatsSetup {
   readonly sunrise: number; // h
   readonly sunset: number; // h
   readonly snowLift: () => number;
-  readonly canBite: () => boolean; // false while Inyo is down
-  readonly bite: (damage: number, x: number, z: number) => boolean; // true when the bite landed
+  readonly canBite: () => boolean;
+  readonly bite: (damage: number, x: number, z: number) => boolean;
 }
 
 export interface BatEffects {

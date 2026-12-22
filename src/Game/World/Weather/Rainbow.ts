@@ -25,7 +25,7 @@ export default class Rainbow {
 
   public readonly mesh: THREE.Mesh;
   public opacity: number;
-  public count: number; // shown this year
+  public count: number;
   public active: boolean;
   public duration: number; // game h
   public elapsed: number; // game h

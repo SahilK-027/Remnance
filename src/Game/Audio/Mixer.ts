@@ -3,7 +3,7 @@ import type { SoundBus } from '../../Types/audio';
 import type { AudioSave, VolumeName } from '../../Types/systemMenu';
 
 export default class Mixer {
-  private static readonly SETTLE = 5; // time constants before a ramp counts as done
+  private static readonly SETTLE = 5;
 
   private readonly master: GainNode;
   private readonly music: GainNode;
@@ -14,8 +14,8 @@ export default class Mixer {
   private settings: AudioSave;
   private away: boolean;
   private menuOpen: boolean;
-  private worldMuted: boolean; // world ambience and effects silenced for title, intro and credits
-  private unlocked: boolean; // the begin press let the context start
+  private worldMuted: boolean;
+  private unlocked: boolean;
   private suspendIn: number; // s until the faded-out context suspends, -1 when not waiting
 
   public readonly context: AudioContext;

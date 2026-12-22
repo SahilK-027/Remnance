@@ -1,6 +1,7 @@
 import './toast.scss';
 import { NOTICES } from '../../../Config/hud';
 import type { ToastRequest } from '../../../Types/hud';
+import { keyText } from '../../Utils/keyText';
 import { elementFromTemplate } from '../../Utils/template';
 import template from './toast.html?raw';
 
@@ -24,7 +25,7 @@ export default class Toast {
       'href',
       `${NOTICES.iconSheet}#${request.icon ?? 'info'}`,
     );
-    this.text.textContent = request.text;
+    this.text.replaceChildren(...keyText(request.text));
     this.element.dataset.kind = request.kind ?? 'info';
   }
 }

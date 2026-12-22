@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type HeightField from '../Game/World/Terrain/HeightField';
 
-export type HitEffect = 'none' | 'blood' | 'bloodSparkle' | 'burst'; // burst: an elemental blast in the air, no blood
+export type HitEffect = 'none' | 'blood' | 'bloodSparkle' | 'burst';
 
 export interface BloodRange {
   readonly min: number;
@@ -9,20 +9,20 @@ export interface BloodRange {
 }
 
 export interface BloodPoolTiming {
-  readonly size: number; // m across when fully spread
-  readonly growTime: number; // s
+  readonly size: number;
+  readonly growTime: number;
 }
 
 export interface BloodDripConfig {
-  readonly count: number; // drops kept at once, the oldest is reused
-  readonly size: { readonly min: number; readonly max: number }; // m across
-  readonly spacing: { readonly min: number; readonly max: number }; // m a wounded animal runs between drops
-  readonly scatter: number; // m a drop lands to the side of the track
-  readonly pairChance: number; // of drops that fall with a second beside them
-  readonly linger: number; // s
-  readonly fade: number; // s the drop fades out over
-  readonly growTime: number; // s it spreads over
-  readonly lift: number; // m above the ground
+  readonly count: number;
+  readonly size: { readonly min: number; readonly max: number };
+  readonly spacing: { readonly min: number; readonly max: number };
+  readonly scatter: number;
+  readonly pairChance: number;
+  readonly linger: number;
+  readonly fade: number;
+  readonly growTime: number;
+  readonly lift: number;
 }
 
 export interface BloodConfig {
@@ -95,12 +95,12 @@ export interface BloodDrop {
   vy: number;
   vz: number;
   isMist: boolean;
-  age: number; // s
-  life: number; // s
-  width: number; // m
-  grow: number; // width multiplier reached at the end of life
-  gravity: number; // m/s²
-  drag: number; // 1/s
+  age: number;
+  life: number;
+  width: number;
+  grow: number;
+  gravity: number;
+  drag: number;
   alpha: number;
   red: number;
   green: number;
@@ -112,8 +112,8 @@ export interface BloodPoolUniforms {
   readonly uDry: THREE.IUniform<number>;
   readonly uAlpha: THREE.IUniform<number>;
   readonly uSeed: THREE.IUniform<number>;
-  readonly uFlow: THREE.IUniform<THREE.Vector3>; // xy downhill direction in quad space, z slope 0..1
-  readonly uFlowProgress: THREE.IUniform<number>; // 0..1 rivulet creep
+  readonly uFlow: THREE.IUniform<THREE.Vector3>;
+  readonly uFlowProgress: THREE.IUniform<number>;
 }
 
 export interface BloodPool {
@@ -121,22 +121,22 @@ export interface BloodPool {
   readonly geometry: THREE.PlaneGeometry;
   readonly material: THREE.MeshStandardMaterial;
   readonly uniforms: BloodPoolUniforms;
-  age: number; // s since spawn
-  size: number; // m across
-  growTime: number; // s
-  linger: number; // s after release before fading
-  fade: number; // s
-  released: number; // s since the pool was let go
-  holdWhile: (() => boolean) | null; // pool stays while this is true
+  age: number;
+  size: number;
+  growTime: number;
+  linger: number;
+  fade: number;
+  released: number;
+  holdWhile: (() => boolean) | null;
 }
 
 export interface BloodPoolOptions {
   readonly x: number;
   readonly z: number;
-  readonly size: number; // m across when fully spread
-  readonly growTime?: number; // s
-  readonly linger?: number; // s
-  readonly fade?: number; // s
+  readonly size: number;
+  readonly growTime?: number;
+  readonly linger?: number;
+  readonly fade?: number;
   readonly holdWhile?: () => boolean;
 }
 
@@ -148,5 +148,5 @@ export interface BloodPoolSpawner {
 export interface BloodSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
-  readonly snowLift: () => number; // m the ground sits under the snow layer
+  readonly snowLift: () => number;
 }

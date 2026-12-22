@@ -44,26 +44,26 @@ export const QUALITY_OPTIONS = [
   {
     tier: 'low',
     label: 'Low',
-    note: 'Softer picture, smoothest play. Best for laptops and integrated graphics.',
+    note: 'Runs smoothest. Best for laptops.',
   },
   {
     tier: 'medium',
     label: 'Medium',
-    note: 'A balance of sharpness and speed.',
+    note: 'Balanced.',
   },
   {
     tier: 'high',
     label: 'High',
-    note: 'Sharpest picture. Needs a strong graphics card.',
+    note: 'Sharper picture. Needs a good graphics card.',
   },
   {
     tier: 'ultra',
     label: 'Ultra',
-    note: 'Renders above your screen’s resolution for the cleanest edges. For gaming PCs with a dedicated graphics card.',
+    note: 'Sharpest picture. Needs a strong graphics card.',
   },
 ] as const satisfies readonly QualityOption[];
 
 export const QUALITY_PICKER = {
   ultraFrom: ['high', 'ultra'], // guesses that are offered Ultra too
-  fade: 0.35, // s
+  fade: 0.35,
 } as const;

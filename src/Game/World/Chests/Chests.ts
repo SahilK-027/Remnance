@@ -22,9 +22,9 @@ interface Chest {
 
 interface Opening {
   readonly chest: Chest;
-  time: number; // s since the lid started
-  isCardDue: boolean; // the reward card has not been asked for yet
-  fadeTime: number; // s since the glow began to fade, -1 while it holds
+  time: number;
+  isCardDue: boolean;
+  fadeTime: number;
 }
 
 export default class Chests {

@@ -25,7 +25,7 @@ export interface WindConfig {
   readonly baseSpeed: number; // 0 to 10 scale, sustained speed at the afternoon peak
   readonly baseAngle: number; // deg, direction in static mode
   readonly gustStrength: number;
-  readonly gustFrequency: number; // gusts per real second, roughly
+  readonly gustFrequency: number;
   readonly gustThreshold: number;
   readonly gustSpeedBoost: number;
   readonly gustSwing: number; // deg
@@ -41,7 +41,7 @@ export interface WindConfig {
   readonly weatherBlendSeconds: number;
   readonly rain: WindWeatherBoost;
   readonly snow: WindWeatherBoost;
-  readonly maxDelta: number; // s
+  readonly maxDelta: number;
   readonly diurnal: readonly DiurnalKey[];
   readonly seasons: Readonly<Record<WindSeason, WindSeasonProfile>>;
   readonly cloudSpeedCoupling: number; // 0 clouds ignore wind speed, 1 fully follow

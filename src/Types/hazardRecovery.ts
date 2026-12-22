@@ -1,9 +1,9 @@
 import type * as THREE from 'three';
 
 export interface HazardRecoveryConfig {
-  readonly damage: number; // hearts lost per fall in
-  readonly sinkTime: number; // s Inyo burns away where she fell in
-  readonly riseTime: number; // s she gathers back on the hall's entry pad
+  readonly damage: number;
+  readonly sinkTime: number;
+  readonly riseTime: number;
 }
 
 export type HazardRecoveryPhase = 'idle' | 'sinking' | 'rising';

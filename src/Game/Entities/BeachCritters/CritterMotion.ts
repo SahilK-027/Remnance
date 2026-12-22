@@ -16,23 +16,23 @@ import type HeightField from '../../World/Terrain/HeightField';
 export default class CritterMotion {
   private static readonly FULL_TURN = Math.PI * 2;
   private static readonly WANDER_TRIES = 5;
-  private static readonly DASH_SPREAD = 0.8; // rad of random swerve on a crab's dash
-  private static readonly HIDE_CROWD = 1.3; // times the fear radius that still sends a crab underground
-  private static readonly WRIGGLE = 3; // rad/s a crab twists while digging in
-  private static readonly SEAWARD_AWAY = 0.6; // weight of away from Inyo against straight out to sea
-  private static readonly SURFACE_GAP = 0.05; // m
-  private static readonly HARD_TURN = 1; // rad off the heading where a turtle slows
-  private static readonly TURNING_PACE = 0.25; // share of speed while turning hard
-  private static readonly BRAKE = 1.5; // braking against speeding up
-  private static readonly MIN_SPEED = 0.005; // m/s
+  private static readonly DASH_SPREAD = 0.8;
+  private static readonly HIDE_CROWD = 1.3;
+  private static readonly WRIGGLE = 3;
+  private static readonly SEAWARD_AWAY = 0.6;
+  private static readonly SURFACE_GAP = 0.05;
+  private static readonly HARD_TURN = 1;
+  private static readonly TURNING_PACE = 0.25;
+  private static readonly BRAKE = 1.5;
+  private static readonly MIN_SPEED = 0.005;
   private static readonly WATER_GUARD = 0.5; // of minAboveWater, the per-frame water check
   private static readonly HEIGHT_GUARD = 0.5; // m over maxAboveWater the per-frame check allows
 
   private readonly heightField: HeightField;
   private readonly exclusions: Float32Array; // x, z, radius per circle the critters keep out of
-  private readonly exclusionStride: number; // floats per exclusion row
-  private readonly innerRadius: number; // m, inner edge of the sand ring
-  private readonly outerRadius: number; // m, sea floor past the waterline
+  private readonly exclusionStride: number;
+  private readonly innerRadius: number;
+  private readonly outerRadius: number;
 
   public constructor(
     heightField: HeightField,

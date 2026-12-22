@@ -50,7 +50,7 @@ export interface GroundCoverSetup {
   readonly placement: PlacementSet; // one set per shape, kind-major: offset x, z, seed x, y, z, w, sorted by seed x
   readonly grassUniforms: GrassUniforms;
   readonly forestCover: Uint8Array; // rgba per cell: canopy, tree proximity, deep forest, ground height
-  readonly forestCoverSize: number; // cells across the island
+  readonly forestCoverSize: number;
 }
 
 export interface GroundCoverColors {
@@ -69,7 +69,7 @@ export interface GroundCoverKindParams {
 }
 
 export interface GroundCoverParams {
-  fadeRadius: number; // m
-  pushRadius: number; // m
+  fadeRadius: number;
+  pushRadius: number;
   readonly kinds: Record<GroundCoverKindName, GroundCoverKindParams>;
 }

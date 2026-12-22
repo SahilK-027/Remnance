@@ -18,7 +18,7 @@ export default class RingUpdraft {
     uOpacity: THREE.IUniform<number>;
     uColor: THREE.IUniform<THREE.Color>;
   };
-  private readonly airTint: AirTint; // the wind lines' own day, night and weather tint
+  private readonly airTint: AirTint;
   private readonly tint: THREE.Color;
 
   public constructor(spots: readonly TrialRingSpot[], parent: THREE.Object3D) {

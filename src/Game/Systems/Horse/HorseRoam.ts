@@ -7,20 +7,20 @@ import { rollRange } from '../../Utils/random';
 import type HorsePath from './HorsePath';
 
 export default class HorseRoam {
-  private static readonly TRIES = 10; // spots tried before he waits again
-  private static readonly ARRIVED = 0.35; // m
+  private static readonly TRIES = 10;
+  private static readonly ARRIVED = 0.35;
   private static readonly BERTH = 1; // m past waitNear his own spots keep from Inyo
-  private static readonly FACING = 0.12; // rad off that counts as facing Inyo
+  private static readonly FACING = 0.12;
 
   private readonly player: Player;
   private readonly path: HorsePath;
   private readonly course: HorseCourse;
-  private readonly home: THREE.Vector3; // where he was left
+  private readonly home: THREE.Vector3;
   private readonly target: THREE.Vector3;
   private mode: 'rest' | 'walk' | 'face';
   private hasHome: boolean;
-  private restFor: number; // s until he may move again
-  private walkFor: number; // s left to reach the spot
+  private restFor: number;
+  private walkFor: number;
 
   public constructor(player: Player, path: HorsePath) {
     this.player = player;

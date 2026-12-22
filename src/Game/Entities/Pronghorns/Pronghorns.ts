@@ -45,11 +45,11 @@ export default class Pronghorns
   private static readonly ANIMAL_FIELDS = {
     x: 0,
     z: 1,
-    yaw: 2, // rad, 0 faces +Z
-    clipFraction: 3, // share of the first clip it starts at
+    yaw: 2,
+    clipFraction: 3,
     role: 4,
     herd: 5,
-    graze: 6, // s on the first clip
+    graze: 6,
   };
   private static readonly CLIP_NAMES: Readonly<
     Record<Exclude<PronghornClipName, 'deathMirrored'>, string>
@@ -74,22 +74,22 @@ export default class Pronghorns
   private static readonly LEFT_SIDE = /^RigLFLeg1/; // bones that tell the left flank from the right
   private static readonly RIGHT_SIDE = /^RigRFLeg1/;
   private static readonly SAVE_PREFIX = 'pronghorn:';
-  private static readonly MAX_DELTA = 0.1; // s
+  private static readonly MAX_DELTA = 0.1;
   private static readonly HOME_TRIES = 12;
-  private static readonly HOME_SPREAD = 8; // m round the home a respawn lands in
-  private static readonly REST_PITCH = 0.5; // rad at most along a slope
-  private static readonly FIRST_REST = { min: 20, range: 120 }; // s before a herd first rests
+  private static readonly HOME_SPREAD = 8;
+  private static readonly REST_PITCH = 0.5;
+  private static readonly FIRST_REST = { min: 20, range: 120 };
 
   private readonly heightField: HeightField;
   private readonly behaviour: PronghornBehaviour;
   private readonly rig: AnimalRig;
   private readonly clips: PronghornClips;
-  private readonly hitPoints: readonly THREE.Vector3[]; // m in holder space at adult scale, pelvis and chest
+  private readonly hitPoints: readonly THREE.Vector3[];
   private readonly buck: THREE.MeshStandardMaterial;
   private readonly doe: THREE.MeshStandardMaterial;
   private readonly animals: Pronghorn[];
   private readonly herds: PronghornHerd[];
-  private readonly dead: Set<Pronghorn>; // dying, dead or gone, ticked while hidden too
+  private readonly dead: Set<Pronghorn>;
   private readonly cooldownUntil: Map<number, number>; // animal → epoch ms it respawns
   private readonly fear: PlayerFear;
   private readonly dissolve: CorpseDissolve<Pronghorn>;
@@ -98,9 +98,9 @@ export default class Pronghorns
   private readonly bloodPools: BloodPoolSpawner;
   private readonly healthBars: HealthBars;
   private readonly drips: BloodDrips;
-  private readonly heads: THREE.Object3D[]; // head bone per animal, where its health bar floats
+  private readonly heads: THREE.Object3D[];
   private readonly deathLeftUp: boolean; // the death clip leaves the left flank facing up
-  private readonly flanks: [THREE.Object3D, THREE.Object3D][]; // left and right front leg bones per animal
+  private readonly flanks: [THREE.Object3D, THREE.Object3D][];
   private readonly side: THREE.Vector3;
   private readonly bodyRay: THREE.Raycaster; // an arrow that clips a hit sphere must still meet the hide
   private readonly bodyHits: THREE.Intersection[];

@@ -3,7 +3,7 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class RangeRing {
   private static readonly POINTS = 128;
-  private static readonly LIFT = 0.15; // m above the ground
+  private static readonly LIFT = 0.15;
   private static readonly COLOR = 0xff4444;
   private static readonly OPACITY = 0.85;
 

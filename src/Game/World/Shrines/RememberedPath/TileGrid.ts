@@ -59,14 +59,14 @@ export default class TileGrid {
   private lockTime: number; // s steps stay ignored after a miss
   private isAnimating: boolean;
   private isPulsing: boolean;
-  private beaconTarget: number; // glow the start tile eases toward
+  private beaconTarget: number;
 
   public readonly events: EventEmitter<TileGridEvents>;
   public readonly cols: number;
   public readonly rows: number;
-  public readonly pitch: number; // m between tile centres
+  public readonly pitch: number;
   public readonly centre: THREE.Vector3; // hall-local
-  public readonly material: THREE.MeshStandardMaterial; // hall marble with the rune glow
+  public readonly material: THREE.MeshStandardMaterial;
   public isSolved: boolean;
 
   public constructor(setup: TileGridSetup) {

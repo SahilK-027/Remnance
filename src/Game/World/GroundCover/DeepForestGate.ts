@@ -4,9 +4,9 @@ export default class DeepForestGate {
   private static readonly FOOTPRINT_CELLS = 2; // the lookup's own cell plus the bilinear footprint
 
   private readonly size: number;
-  private readonly cellSize: number; // m
-  private readonly threshold: number; // byte value of forest cover blue
-  private readonly nearest: Uint8Array; // max deep forest within reach of each cell
+  private readonly cellSize: number;
+  private readonly threshold: number;
+  private readonly nearest: Uint8Array;
 
   public constructor(
     forestCover: Uint8Array,

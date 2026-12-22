@@ -5,7 +5,7 @@ import type { HitEffect } from '../../../../Types/blood';
 import EventEmitter from '../../../Core/EventEmitter';
 
 export interface WindTargetEvents {
-  struck: number; // points, 0 for the rim
+  struck: number;
 }
 
 export default class WindTarget implements Huntable {
@@ -23,8 +23,8 @@ export default class WindTarget implements Huntable {
   private readonly normal: THREE.Vector3;
   private readonly offset: THREE.Vector3;
   private readonly base: THREE.Vector3; // hall-local rest position
-  private readonly struckPoint: THREE.Vector3; // world, the latest ray that met the face
-  private drop: number; // m the face hangs above its rest, riding its chain
+  private readonly struckPoint: THREE.Vector3;
+  private drop: number;
   private hitSlot: number;
   private generation: number; // bumps when the face is replaced, stuck arrows let go
   private elapsed: number;
@@ -235,14 +235,14 @@ export default class WindTarget implements Huntable {
         uTime: { value: 0 },
       },
       defines: { RINGS: colors.rings.length, HITS: hits.length },
-      vertexShader: /* glsl */ `
+      vertexShader: `
         varying vec2 vFace;
         void main() {
           vFace = position.xy;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
-      fragmentShader: /* glsl */ `
+      fragmentShader: `
         uniform vec3 uRings[RINGS];
         uniform vec3 uHitColor;
         uniform vec4 uHits[HITS];

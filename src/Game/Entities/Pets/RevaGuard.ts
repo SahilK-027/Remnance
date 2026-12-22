@@ -23,20 +23,20 @@ export default class RevaGuard {
   private readonly bounds: FlightBounds;
   private readonly bats: Bats;
   private readonly events: EventEmitter<RevaEvents>;
-  private readonly recoverSpeed: number; // m/s
-  private readonly baseLeash: number; // m
+  private readonly recoverSpeed: number;
+  private readonly baseLeash: number;
   private readonly dive: BirdDive;
   private swarm: Swarm | null;
   private prey: Bat | null;
   private phase: DivePhase | null;
-  private phaseTime: number; // s
-  private diveLimit: number; // s this stoop may run
-  private closest: number; // m, nearest pass this stoop
-  private cooldown: number; // s to the next dive
-  private askTime: number; // s into the encounter
-  private answerLeft: number; // s, above 0 while asking
-  private calmTime: number; // s without an attacking swarm
-  private sinceFight: number; // s
+  private phaseTime: number;
+  private diveLimit: number;
+  private closest: number;
+  private cooldown: number;
+  private askTime: number;
+  private answerLeft: number;
+  private calmTime: number;
+  private sinceFight: number;
   private side: number; // 1 Inyo's right, -1 her left, kept through a pull-out
 
   public order: RevaOrder | null;

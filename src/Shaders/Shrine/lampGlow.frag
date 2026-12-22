@@ -1,4 +1,4 @@
-uniform vec3 uColor; // linear
+uniform vec3 uColor;
 uniform float uOpacity;
 varying vec2 vUv;
 varying float vFlicker;

@@ -41,6 +41,21 @@ body {
   font-weight: 500;
 }
 
+:focus-visible {
+  outline: 2px solid $gold;
+  outline-offset: 3px;
+}
+
+.key-cap {
+  @include keycap;
+
+  min-width: 1.75em;
+  height: 1.75em;
+  margin: 0 0.2em;
+  font-size: 0.85em;
+  vertical-align: middle;
+}
+
 #game-canvas {
   display: block;
   touch-action: none;

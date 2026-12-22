@@ -7,13 +7,13 @@ import lampPoolVertex from '../../../../Shaders/Shrine/lampPool.vert';
 export default class MazeLamps {
   private static readonly PHASE_STEP = 2.4; // rad between neighbouring lanterns' flicker, so none beat in step
 
-  private readonly time: THREE.IUniform<number>; // s the lanterns have burned
+  private readonly time: THREE.IUniform<number>;
   private readonly quad: THREE.PlaneGeometry;
   private readonly coreMaterial: THREE.MeshBasicMaterial;
   private readonly materials: THREE.ShaderMaterial[];
-  private readonly cores: THREE.InstancedMesh; // the flame inside each cage
-  private readonly halos: THREE.InstancedMesh; // camera-facing glow round each flame
-  private readonly pools: THREE.InstancedMesh; // light spilled on the floor round each foot
+  private readonly cores: THREE.InstancedMesh;
+  private readonly halos: THREE.InstancedMesh;
+  private readonly pools: THREE.InstancedMesh;
 
   public constructor(parent: THREE.Object3D, core: THREE.BufferGeometry) {
     const { lamps, lamp } = MAZE;

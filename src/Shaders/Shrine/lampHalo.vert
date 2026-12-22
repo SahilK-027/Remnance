@@ -1,5 +1,5 @@
 uniform float uTime;
-uniform float uSize; // m
+uniform float uSize;
 uniform float uHeight; // m above the lantern foot
 attribute float aPhase;
 varying vec2 vUv;

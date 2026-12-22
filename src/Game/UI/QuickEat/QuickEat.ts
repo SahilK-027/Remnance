@@ -19,9 +19,9 @@ import type HudStack from '../Hud/HudStack';
 import template from './quickEat.html?raw';
 
 export default class QuickEat {
-  private static readonly HOLD = 250; // ms a press must last to open the picker instead of eating
-  private static readonly LINGER = 500; // ms the picker stays after the key is released
-  private static readonly PEEK = 1400; // ms the picker shows after the swap button is clicked
+  private static readonly HOLD = 250;
+  private static readonly LINGER = 500;
+  private static readonly PEEK = 1400;
   private static readonly SLOT_PITCH = 13.6; // units, picker slot width plus gap
   private static readonly STEP_KEYS: Readonly<Record<string, number>> = {
     KeyA: -1,
@@ -43,7 +43,7 @@ export default class QuickEat {
   private readonly sub: HTMLElement;
   private readonly stack: HudStack;
   private readonly look: (food: QuickFood) => QuickFoodLook;
-  private readonly label: string; // key cap text
+  private readonly label: string;
   private foods: readonly QuickFood[];
   private current: QuickFood | null;
   private shown: string; // key and count on the slot face, to skip redraws
@@ -55,7 +55,7 @@ export default class QuickEat {
   private hideTimer: number;
 
   public readonly events: EventEmitter<QuickEatEvents>;
-  public isAvailable: boolean; // the key is ignored while a menu or map has the game
+  public isAvailable: boolean;
 
   public constructor(
     stack: HudStack,

@@ -7,21 +7,21 @@ import type HorsePath from './HorsePath';
 import HorseRoute from './HorseRoute';
 
 export default class HorseShore {
-  private static readonly ARRIVED = 0.5; // m
+  private static readonly ARRIVED = 0.5;
 
   private readonly player: Player;
   private readonly path: HorsePath;
   private readonly grid: NavGrid;
   private readonly route: HorseRoute;
   private readonly course: HorseCourse;
-  private readonly spot: THREE.Vector3; // place tried
-  private readonly target: THREE.Vector3; // dry ground he swims to
-  private readonly lastSpot: THREE.Vector3; // where he was at the last progress check
+  private readonly spot: THREE.Vector3;
+  private readonly target: THREE.Vector3;
+  private readonly lastSpot: THREE.Vector3;
   private readonly stuckAt: THREE.Vector3; // where he last got stuck, routes past it are refused
   private hasTarget: boolean;
-  private searchFrom: number; // m, the next look starts this far out
-  private searchIn: number; // s until he may look for a shore again
-  private checkIn: number; // s until the next progress check
+  private searchFrom: number;
+  private searchIn: number;
+  private checkIn: number;
 
   public isActive: boolean;
 

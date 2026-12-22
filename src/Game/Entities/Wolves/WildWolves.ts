@@ -56,18 +56,18 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     coat: 14, // 0 brown, 1 grey, below 0 not built yet
     size: 15,
   };
-  private static readonly REACH_HEIGHT = 2.5; // m above the ground she counts as on it
-  private static readonly SPEED_EASE = 0.25; // share of the new velocity taken per frame
-  private static readonly SPEED_CAP = 40; // m/s, a jump this fast is a teleport
+  private static readonly REACH_HEIGHT = 2.5;
+  private static readonly SPEED_EASE = 0.25;
+  private static readonly SPEED_CAP = 40;
   private static readonly FACING_RATE = 1.6; // rad/s the planning copy of her facing turns at
-  private static readonly WAIT_CHECK = 1; // s between checks on the downed wolf's time
-  private static readonly SLOPE_PITCH = 0.5; // rad
-  private static readonly REST_ROLL = 0.4; // rad
-  private static readonly EASE = 0.15; // share per frame a body eases to the ground
+  private static readonly WAIT_CHECK = 1;
+  private static readonly SLOPE_PITCH = 0.5;
+  private static readonly REST_ROLL = 0.4;
+  private static readonly EASE = 0.15;
   private static readonly LIFT_EASE = 0.25;
-  private static readonly LIFT_RANGE = { min: -0.3, max: 0.8 }; // m
+  private static readonly LIFT_RANGE = { min: -0.3, max: 0.8 };
   private static readonly KIRO_INDEX = 31; // past every den wolf, never an arrow target
-  private static readonly ARROW_SEAT_DEPTH = 0.14; // m past the hit point
+  private static readonly ARROW_SEAT_DEPTH = 0.14;
 
   private readonly config = WOLVES.wild;
   private readonly heightField: HeightField;
@@ -76,7 +76,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private readonly sound: SoundPlayer;
   private readonly target: WolfTarget;
   private readonly senses: WolfSenses;
-  private readonly kiro: WolfQuarry; // Kiro as a target, refreshed each frame
+  private readonly kiro: WolfQuarry;
   private readonly bloodPools: BloodPoolSpawner;
   private readonly camera: THREE.Camera;
   private readonly brown: THREE.Texture;
@@ -94,11 +94,11 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private readonly packs: WolfPack[];
   private readonly cooldownUntil: Map<number, number>; // wolf → epoch ms it respawns
   private readonly scaleOut: THREE.Vector3;
-  private onPack: WolfPack | null; // the one pack on screen
+  private onPack: WolfPack | null;
   private warm: Wolf | null; // shown through the loader's warm compile
   private isSpawnCleared: boolean;
   private glow: number;
-  private waitCheck: number; // s
+  private waitCheck: number;
   private companion: WolfCompanion | null;
   private readonly isGuarded: (region: number) => boolean;
 
@@ -108,7 +108,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   public readonly root: THREE.Group;
   public readonly events: EventEmitter<WolvesEvents>;
   public readonly brain: WolfBrain;
-  public tameable: Wolf | null; // downed, waiting on Inyo
+  public tameable: Wolf | null;
   public isKiroTamed: boolean;
   public kiroCoat: WolfCoat | null;
   public arePacksOut: boolean; // shrine guards roam, and packmates before Kiro is tamed

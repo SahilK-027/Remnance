@@ -3,9 +3,9 @@ import * as THREE from 'three';
 export default class InstanceBatch {
   private static readonly MATRIX_SIZE = 16;
 
-  private readonly matrices: Float32Array; // 16 per instance
+  private readonly matrices: Float32Array;
   private readonly slotOf: Int32Array; // instance to slot, -1 when unloaded
-  private readonly instanceOf: Int32Array; // slot to instance
+  private readonly instanceOf: Int32Array;
   private readonly attributes: THREE.InstancedBufferAttribute[]; // attributeSize floats per slot each
   private readonly attributeSize: number;
   private loadedCount: number;

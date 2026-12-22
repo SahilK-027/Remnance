@@ -31,7 +31,7 @@ export default class Lilies {
     LILY_FIELD.phase,
   ] as const;
 
-  private readonly time: THREE.IUniform<number>; // s, shared by pads and flowers
+  private readonly time: THREE.IUniform<number>;
   private readonly playerPosition: THREE.IUniform<THREE.Vector3>;
   private readonly padUniforms: LilyUniforms;
   private readonly flowerUniforms: LilyUniforms;

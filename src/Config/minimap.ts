@@ -47,13 +47,7 @@ export const MINIMAP = {
 
 export const CALENDAR_RING = {
   centre: 132,
-  radius: 114,
-  medalAngle: -52,
-  medalDistance: 132,
-  pipStart: 10,
-  pipStep: 5.5,
-  pipLift: 1,
-  pipRadius: 2.4,
+  radius: 104,
   nightStart: 18,
   nightEnd: 6,
 } as const satisfies CalendarRingConfig;
@@ -69,9 +63,9 @@ export const CALENDAR_POPUP = {
   auroraColor: '#7dffb0',
   moonColor: '#e9e2cf',
   bloodNote:
-    'The sky turns red for one night. Stand outside under it to earn the Blood Moon outfit.',
+    'The moon turns red for one night. Be outside that night to earn the Blood Moon outfit.',
   auroraNote:
-    'Emerald light shimmers across the mountain peaks in the sky. Watch it to earn the Aurora outfit.',
+    'Green lights fill the sky for one night. Be outside that night to earn the Aurora outfit.',
   seasonNote:
-    '{season} begins. The island changes colour and its creatures change their habits.',
+    '{season} starts. The weather, colours and animals change. Play through the whole season to earn its outfit.',
 } as const satisfies CalendarPopupConfig;

@@ -23,9 +23,9 @@ export default class Wind implements WindState {
     gustRate: number;
     swing: number;
     calmBias: number;
-    prevailing: number; // rad
-    veer: number; // rad
-    wander: number; // rad
+    prevailing: number;
+    veer: number;
+    wander: number;
   };
   private clock: number; // real s, drives gusts and turbulence
   private gustPhase: number;
@@ -47,7 +47,7 @@ export default class Wind implements WindState {
   public sustainedSpeed: number;
   public gust: number;
   public phase: number;
-  public angle: number; // deg, debug readout
+  public angle: number;
 
   public constructor() {
     this.params = Wind.defaultParams();

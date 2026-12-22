@@ -8,7 +8,7 @@ export default class HopRoam implements BirdRoam {
   private readonly config: HopRoamConfig;
   private readonly bounds: FlightBounds;
   private isNear: boolean;
-  private hopTime: number; // s on this hop
+  private hopTime: number;
 
   public readonly target: THREE.Vector3;
 

@@ -12,13 +12,13 @@ export const PHYSICS = {
   },
   colliderStreaming: {
     radius: 100, // m around Inyo, past the longest arrow shot (about 66 m flat, 99 m from 50 m up)
-    unloadMargin: 20, // m past the radius before a collider goes
+    unloadMargin: 20,
   },
   terrainPatch: {
-    size: 16, // metres per side of the collider square under each tracked body
-    resolution: 16, // cells per side
-    rebuildDistance: 6, // metres a body moves from the patch centre before it is rebuilt
-    heightPadding: 0.015, // metres the collider sits above the drawn ground
+    size: 16,
+    resolution: 16,
+    rebuildDistance: 6,
+    heightPadding: 0.015,
     lookAhead: 0.4, // share of rebuildDistance the new centre is pushed along the velocity
     friction: 0.2,
   },

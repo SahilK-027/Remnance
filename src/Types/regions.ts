@@ -18,15 +18,15 @@ export interface RegionPair {
 
 export interface RegionSegments {
   readonly count: number;
-  readonly ends: Float32Array; // x1, z1, x2, z2 per segment
-  readonly pairs: Uint8Array; // pair index per segment, or REGIONS.outerPair / mixedPair
+  readonly ends: Float32Array;
+  readonly pairs: Uint8Array;
 }
 
 export interface RegionsSave {
   readonly seed: number;
-  readonly sequence: readonly number[]; // unlock order, first is the start region
-  readonly unlockedCount: number; // regions of the sequence open, from 1
-  readonly finished: boolean; // last shrine woken
+  readonly sequence: readonly number[];
+  readonly unlockedCount: number;
+  readonly finished: boolean;
   readonly nagShown?: boolean; // the skipped-claim toast has shown once, missing in older saves
   readonly nagOpen?: boolean; // the reminder badge waits for the next claim
 }
@@ -34,9 +34,9 @@ export interface RegionsSave {
 export type RegionNagStep = 'toast' | 'badge';
 
 export interface RegionNagConfig {
-  readonly waiting: string; // {region} filled in
+  readonly waiting: string;
   readonly last: string;
-  readonly hold: number; // s
+  readonly hold: number;
 }
 
 export interface RegionUnlockEvents {

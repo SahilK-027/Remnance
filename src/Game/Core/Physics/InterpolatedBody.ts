@@ -2,8 +2,8 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 
 export default class InterpolatedBody {
-  private readonly previous: THREE.Vector3; // position before the latest fixed step
-  private readonly current: THREE.Vector3; // position after the latest fixed step
+  private readonly previous: THREE.Vector3;
+  private readonly current: THREE.Vector3;
 
   public readonly body: RAPIER.RigidBody;
 

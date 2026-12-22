@@ -21,13 +21,13 @@ import ShrineEmbers from './ShrineEmbers';
 interface ShrineSite {
   readonly config: ShrineSiteConfig;
   readonly root: THREE.Object3D;
-  readonly ring: THREE.Group; // activation spot on the standing base
+  readonly ring: THREE.Group;
   readonly embers: ShrineEmbers;
-  glow: number; // 0 to 1 activation fade
+  glow: number;
 }
 
 interface Footprint {
-  readonly samples: readonly (readonly [number, number])[]; // model-local xz under the lowest layer
+  readonly samples: readonly (readonly [number, number])[];
 }
 
 interface Plane {
@@ -38,7 +38,7 @@ interface Plane {
 
 export default class Shrines {
   private static readonly SEED = 9371;
-  private static readonly PROBE = 3; // m, slope probes around the centre
+  private static readonly PROBE = 3;
   private static readonly FOOTPRINT_LAYER = 0.12; // share of model height counted as its base
   private static readonly FOOTPRINT_SAMPLES = 72;
 
@@ -48,9 +48,9 @@ export default class Shrines {
   private readonly beacon: ShrineBeacon;
   private readonly colliderHandles: number[];
   private body: RAPIER.RigidBody | null;
-  private near: ShrineSite | null; // the shrine whose base Inyo stands on
-  private pulse: number; // rad
-  private elapsed: number; // s
+  private near: ShrineSite | null;
+  private pulse: number;
+  private elapsed: number;
 
   public readonly group: THREE.Group;
   public readonly buildings: THREE.Object3D[]; // the shrine models alone, without rings, embers and beacons

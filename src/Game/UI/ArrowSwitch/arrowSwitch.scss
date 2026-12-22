@@ -25,7 +25,7 @@ $slot: 12;
 .arrow-switch-name {
   height: unit(4);
   color: $cream;
-  font: italic 600 unit(3.1) $text;
+  font: italic 600 unit(3.2) $text;
   letter-spacing: 0.02em;
   text-align: center;
   text-shadow: $shadow;
@@ -197,7 +197,7 @@ $slot: 12;
   height: unit(2.2);
   margin-top: unit(0.9);
   color: $muted;
-  font: 500 unit(1.65) $text;
+  font: 500 unit(1.7) $text;
   text-align: center;
   text-shadow: $shadow;
 }
@@ -209,7 +209,7 @@ $slot: 12;
   justify-content: center;
   gap: unit(0.9);
   color: $muted;
-  font: 700 unit(1.6) $text;
+  font: 700 unit(1.7) $text;
   text-shadow: $shadow;
 }
 
@@ -235,7 +235,7 @@ $slot: 12;
   align-items: center;
   gap: unit(0.8);
   color: $cream;
-  font: 700 unit(1.4) $text;
+  font: 700 unit(1.5) $text;
   text-shadow: $shadow;
   white-space: nowrap;
   pointer-events: none;
@@ -243,7 +243,7 @@ $slot: 12;
   .arrow-chip-key {
     min-width: unit(2.3);
     height: unit(2.3);
-    font-size: unit(1.2);
+    font-size: unit(1.3);
   }
 }
 

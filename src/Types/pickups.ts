@@ -23,7 +23,7 @@ export interface GlintSource {
 
 export interface GlintEntry {
   readonly source: GlintSource;
-  readonly radius: number; // m from Inyo this source sparkles within
+  readonly radius: number;
 }
 
 export interface PickupDissolveUniforms {

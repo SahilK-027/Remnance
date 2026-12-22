@@ -14,11 +14,11 @@ export default class Rescue {
   private readonly fallback: RescueSpot; // where play began, used when no spot is far enough
   private readonly lastPosition: THREE.Vector3;
   private target: RescueSpot | null;
-  private sampleTimer: number; // s until the next safe-spot sample
+  private sampleTimer: number;
   private phase: RescuePhase;
-  private phaseTime: number; // s into the current phase
-  private stuckTime: number; // s pushing without moving
-  private tipTimer: number; // s until the stuck tip may show again
+  private phaseTime: number;
+  private stuckTime: number;
+  private tipTimer: number;
 
   public constructor(player: Player, setup: RescueSetup) {
     this.player = player;

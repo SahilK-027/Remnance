@@ -5,19 +5,19 @@ export type AnalyticsProps = Readonly<
 >;
 
 export interface AnalyticsConfig {
-  readonly token: string; // Mixpanel project token, public by design
-  readonly host: string; // Mixpanel API host
-  readonly liveHosts: readonly string[]; // only these sites report, previews stay out
-  readonly localBuild: string; // build stamp when Vercel gives no commit
-  readonly queueLimit: number; // events held before the library arrives
-  readonly textLength: number; // longest string value sent
-  readonly errorLimit: number; // distinct errors reported per session
-  readonly minSessionMs: number; // shorter visits send no session_end
+  readonly token: string;
+  readonly host: string;
+  readonly liveHosts: readonly string[];
+  readonly localBuild: string;
+  readonly queueLimit: number;
+  readonly textLength: number;
+  readonly errorLimit: number;
+  readonly minSessionMs: number;
 }
 
 export interface PerfSampleConfig {
-  readonly windowMs: number; // play time each sample covers
-  readonly minFrames: number; // a window with fewer frames is skipped
-  readonly maxSamples: number; // per session
-  readonly slowShare: number; // frame time quantile reported as the stutter fps
+  readonly windowMs: number;
+  readonly minFrames: number;
+  readonly maxSamples: number;
+  readonly slowShare: number;
 }

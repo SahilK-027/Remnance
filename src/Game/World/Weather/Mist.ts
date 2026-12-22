@@ -18,11 +18,11 @@ interface MistPlane {
   readonly position: THREE.Vector3;
   readonly velocity: THREE.Vector3;
   readonly scale: number;
-  readonly seedA: number; // texture offset and mirror
+  readonly seedA: number;
   readonly seedB: number;
-  readonly speed: number; // multiplier on the stream speed
-  readonly heightShare: number; // where in the height band the plane floats
-  readonly bobPhase: number; // rad
+  readonly speed: number;
+  readonly heightShare: number;
+  readonly bobPhase: number;
   alpha: number;
 }
 
@@ -62,14 +62,14 @@ export default class Mist {
   private readonly dummy: THREE.Object3D;
   private readonly seedColor: THREE.Color;
   private centerReady: boolean;
-  private time: number; // s
+  private time: number;
   private targetOpacity: number;
   private maxOpacity: number;
 
   public readonly mesh: THREE.InstancedMesh;
   public enabled: boolean;
   public opacity: number;
-  public radius: number; // m
+  public radius: number;
   public activeCount: number;
 
   public constructor(

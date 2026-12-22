@@ -3,7 +3,7 @@ import type { LightingConfig } from '../Types/lighting';
 export const LIGHTING = {
   key: {
     orbitRadius: 5, // m, horizontal distance from the focus; one full turn per day
-    orbitHeight: 5, // m above the focus
+    orbitHeight: 5,
     shadowMapSize: 1024,
     shadowRadius: 1.2,
     shadowCameraSize: 7,

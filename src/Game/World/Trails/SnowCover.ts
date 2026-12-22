@@ -14,10 +14,10 @@ import TrailPatch from './TrailPatch';
 export default class SnowCover {
   private static readonly EDGE_FADE_START = 0.78; // share of half the patch where the edge fade starts
   private static readonly BIAS_HEADROOM = 0.6; // share of the edge fade start the forward bias may use
-  private static readonly LYING_CLEARANCE = 0.02; // m above the deepest snow
+  private static readonly LYING_CLEARANCE = 0.02;
 
   private readonly heightField: SnowCoverSetup['heightField'];
-  private readonly forwardBias: number; // m
+  private readonly forwardBias: number;
   private readonly forwardOffset: THREE.Vector2;
   private readonly viewForward: THREE.Vector3;
   private targetOpacity: number;

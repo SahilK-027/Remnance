@@ -4,10 +4,10 @@ import type Music from './Music';
 
 export default class MusicDirector {
   private readonly music: Music;
-  private dangerTime: number; // s of danger left after the last threat
-  private bowTime: number; // s the bow has been out
+  private dangerTime: number;
+  private bowTime: number;
   private huntTime: number; // s of hunting left after the bow went away
-  private sceneTime: number; // s since the last scene change
+  private sceneTime: number;
 
   public constructor(music: Music) {
     this.music = music;

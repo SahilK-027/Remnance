@@ -46,16 +46,16 @@ const ONCE: readonly HeronClipName[] = ['drink', 'takeoff', 'land', 'death'];
 
 export default class Herons implements Huntable, GlintSource, WarmUpTarget {
   private static readonly SAVE_PREFIX = 'heron:';
-  private static readonly MAX_DELTA = 0.1; // s
+  private static readonly MAX_DELTA = 0.1;
   private static readonly SPOT_TRIES = 10;
-  private static readonly ARRIVE = 0.15; // m a walk counts as done
-  private static readonly FACE = 0.5; // rad off the target before it steps
-  private static readonly TAKEOFF_TURN = 4; // rad/s while running up
-  private static readonly ALERT_TURN = 2.4; // rad/s toward Inyo
-  private static readonly CLIMB_RATE = 3; // m/s up or down in flight
-  private static readonly ACCELERATION = 2; // m/s² in flight
-  private static readonly GROUND_CLEARANCE = 1.5; // m kept over the ground in flight
-  private static readonly SHORT_FADE = 0.15; // s into takeoff and landing
+  private static readonly ARRIVE = 0.15;
+  private static readonly FACE = 0.5;
+  private static readonly TAKEOFF_TURN = 4;
+  private static readonly ALERT_TURN = 2.4;
+  private static readonly CLIMB_RATE = 3;
+  private static readonly ACCELERATION = 2;
+  private static readonly GROUND_CLEARANCE = 1.5;
+  private static readonly SHORT_FADE = 0.15;
 
   private readonly heightField: HeightField;
   private readonly regions: Regions;
@@ -66,10 +66,10 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
   private readonly herons: Heron[];
   private readonly fear: PlayerFear;
   private readonly random: () => number;
-  private readonly bodyCentre: THREE.Vector3; // m in holder space, hit sphere and arrow anchor
-  private readonly rayCentre: THREE.Vector3; // reused by raycast
-  private readonly boneScale: THREE.Vector3; // reused by getPose
-  private readonly threat: THREE.Vector3; // reused: where a shot bird fell
+  private readonly bodyCentre: THREE.Vector3;
+  private readonly rayCentre: THREE.Vector3;
+  private readonly boneScale: THREE.Vector3;
+  private readonly threat: THREE.Vector3;
   private readonly dead: Set<Heron>; // dying, dead or gone, ticked while hidden too
   private readonly cooldownUntil: Map<number, number>; // heron → epoch ms it respawns
   private readonly dissolve: CorpseDissolve<Heron>;

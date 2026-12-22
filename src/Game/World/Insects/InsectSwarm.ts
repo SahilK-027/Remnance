@@ -21,7 +21,7 @@ export default class InsectSwarm {
   private readonly fieldCount: number;
   private readonly attributes: readonly SwarmAttribute[];
   private readonly fearAttribute: number;
-  private readonly fear: Float32Array; // per instance, 0 calm to 1 fleeing
+  private readonly fear: Float32Array;
   private readonly config: SwarmConfig;
   private readonly uniforms: SwarmUniforms;
   private readonly batch: InstanceBatch;

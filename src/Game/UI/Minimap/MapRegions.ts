@@ -4,11 +4,11 @@ export default class MapRegions {
   private static readonly HEADER_WORDS = 3;
   private static readonly VERSION = 1;
 
-  private readonly ids: Int8Array; // region id per grid point, row 0 at z = -half
-  private readonly open: Uint8Array; // 1 per open region id
+  private readonly ids: Int8Array;
+  private readonly open: Uint8Array;
 
-  public readonly size: number; // grid points per side
-  public readonly idBytes: Uint8Array; // the same ids as bytes, for a texture
+  public readonly size: number;
+  public readonly idBytes: Uint8Array;
 
   public readonly ends: Float32Array; // x1, z1, x2, z2 per border segment
   public readonly pairs: Int8Array; // regions a, b per segment, -1 -1 on the outer ring

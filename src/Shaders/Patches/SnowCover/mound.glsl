@@ -1,5 +1,5 @@
-uniform float uNoiseScale; // 1/m
-uniform float uNoiseAmplitude; // m
+uniform float uNoiseScale;
+uniform float uNoiseAmplitude;
 
 float snowMound(vec2 worldXZ) {
   float broad = texture2D(uPerlinNoise, worldXZ * uNoiseScale).r;

@@ -5,7 +5,7 @@ export type WitnessedEvent = 'bloodMoon' | 'aurora';
 
 export interface AchievementsSave {
   readonly season: Season | null; // season lived from its first day, null when joined part way
-  readonly days: number; // days of that season seen turn over
+  readonly days: number;
 }
 
 export interface WitnessOutfit {
@@ -20,13 +20,13 @@ export interface FinaleOutfit {
 }
 
 export interface AchievementsConfig {
-  readonly poll: number; // s between event checks
-  readonly witnessShare: number; // share of an event watched outside a shrine that earns it
+  readonly poll: number;
+  readonly witnessShare: number;
   readonly seasonOutfits: Readonly<Record<Season, OutfitId>>;
   readonly seasonNames: Readonly<Record<Season, string>>;
-  readonly seasonReason: string; // {season} filled in
+  readonly seasonReason: string;
   readonly witness: readonly WitnessOutfit[];
-  readonly finale: FinaleOutfit; // earned when the last shrine wakes
+  readonly finale: FinaleOutfit;
 }
 
 export interface EarnedOutfit {

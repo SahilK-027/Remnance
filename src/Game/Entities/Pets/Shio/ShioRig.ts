@@ -17,19 +17,19 @@ export default class ShioRig {
     swim: 'Otter_Swim_Surface',
     dive: 'Otter_Swim_Under',
   };
-  private static readonly STILL = 0.2; // m/s, slower plays the moving clip at its still rate
+  private static readonly STILL = 0.2;
   private static readonly MIN_RATE = 0.5;
 
   private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<ShioClip, THREE.AnimationAction>;
   private readonly bend: TurnBend;
-  private rate: number; // smoothed moving clip rate
+  private rate: number;
 
   public readonly holder: THREE.Group;
   public readonly material: THREE.MeshStandardMaterial;
   public readonly head: THREE.Object3D;
-  public readonly height: number; // m
+  public readonly height: number;
   public current: ShioClip;
 
   public constructor(gltf: GLTF) {

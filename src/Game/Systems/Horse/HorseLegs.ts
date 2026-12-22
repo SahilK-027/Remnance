@@ -21,7 +21,7 @@ export default class HorseLegs {
     { front: -1, left: -1, bones: ['femurR', 'tibiaR', 'cannonHR'] },
   ] as const;
 
-  private static readonly MIN_LIFT = 0.005; // m
+  private static readonly MIN_LIFT = 0.005;
   private static readonly FULL_REACH = 0.999; // share of the leg's length
 
   private readonly legs: Leg[];

@@ -16,19 +16,19 @@ export default class RingTrial {
 
   private readonly player: Player;
   private readonly heightField: HeightField;
-  private readonly goal: THREE.Vector3; // the spire's top
+  private readonly goal: THREE.Vector3;
   private readonly rings: TrialRing[];
-  private readonly ringMesh: RingMesh; // every ring in one instanced draw
+  private readonly ringMesh: RingMesh;
   private readonly updraft: RingUpdraft;
-  private readonly presences: number[]; // per ring, for the updraft
+  private readonly presences: number[];
   private readonly area: THREE.Box2; // x, z of the whole course
-  private readonly from: THREE.Vector3; // her body last frame
+  private readonly from: THREE.Vector3;
   private readonly to: THREE.Vector3;
   private readonly spot: THREE.Vector2;
-  private time: number; // s
+  private time: number;
   private taken: number;
   private wasGliding: boolean;
-  private isGreeted: boolean; // the rules were shown on this visit to the start
+  private isGreeted: boolean;
 
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<RingTrialEvents>;

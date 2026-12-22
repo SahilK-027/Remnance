@@ -13,8 +13,8 @@ export default class HandTorch {
   private readonly flameSpot: THREE.Object3D;
   private readonly flame: TorchFlame;
   private readonly spot: THREE.Vector3;
-  private raise: number; // 0 arm at rest to 1 held up
-  private low: number; // 0 held up to 1 carried low
+  private raise: number;
+  private low: number;
   private fullSize: number; // root scale that undoes the bone's own
 
   public readonly root: THREE.Object3D;

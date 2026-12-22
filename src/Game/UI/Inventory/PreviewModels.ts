@@ -26,9 +26,9 @@ interface Posed {
 export default class PreviewModels {
   private static readonly FIT_RADIUS = 1.2;
   private static readonly CLIP_FPS = 24; // Blender frame numbers the icon poses were picked at
-  private static readonly ICON_YAW = 0.64; // rad, the icon camera's three-quarter front-left view
-  private static readonly BIRD_YAW = 0.5; // rad, a little left of the camera
-  private static readonly BIRD_TILT = -0.3; // rad nose-up, the level camera sees the bird from below
+  private static readonly ICON_YAW = 0.64;
+  private static readonly BIRD_YAW = 0.5;
+  private static readonly BIRD_TILT = -0.3;
   private static readonly BOUNDS_SAMPLES = 12;
   private static readonly TALL = 1.8; // fitted height above which a model fills the column
   private static readonly TRAIL_POINTS = 40;
@@ -49,10 +49,10 @@ export default class PreviewModels {
   ];
   private static readonly TAIL_CURL = [20, 22, 20, 15, 12, 9]; // deg per bone, curled toward the camera side
   private static readonly TAIL_WIGGLE = {
-    every: [4, 9], // s between flicks
-    duration: 1.2, // s
+    every: [4, 9],
+    duration: 1.2,
     swings: 4,
-    amplitude: 0.18, // rad at the tip
+    amplitude: 0.18,
     weights: [0, 0, 0, 0.25, 0.6, 1], // share per bone, only the tip moves
   } as const;
 
@@ -575,6 +575,14 @@ export default class PreviewModels {
       }
       if (!(child instanceof THREE.Mesh)) return;
       const mesh = child as THREE.Mesh;
+      const isHeld =
+        baseMaps.size > 0 &&
+        !Array.isArray(mesh.material) &&
+        !baseMaps.has(mesh.material);
+      if (isHeld) {
+        strays.push(mesh);
+        return;
+      }
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       mesh.frustumCulled = false;

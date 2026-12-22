@@ -10,7 +10,7 @@ export default class ParticlePool {
   private readonly arrays: Map<string, Float32Array>;
   private readonly max: number;
   private cursor: number;
-  private expiry: number; // s, when the last live particle dies
+  private expiry: number;
 
   public constructor(
     parent: THREE.Object3D,

@@ -9,7 +9,7 @@ import type {
 } from '../../../Types/boat';
 
 export default class BoatOar {
-  private static readonly IDLE = -1; // blend progress when no blend runs
+  private static readonly IDLE = -1;
 
   private readonly hull: THREE.Object3D;
   private readonly hand: THREE.Object3D;
@@ -24,8 +24,8 @@ export default class BoatOar {
   private readonly scaleA: THREE.Vector3;
   private readonly scaleB: THREE.Vector3;
   private readonly euler: THREE.Euler;
-  private blendProgress: number; // 0..1, or IDLE
-  private blendDuration: number; // s
+  private blendProgress: number;
+  private blendDuration: number;
 
   public readonly params: OarParams;
   public readonly pivot: THREE.Object3D; // rotates about the grip, the mesh slides inside it

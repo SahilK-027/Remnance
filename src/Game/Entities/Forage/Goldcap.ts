@@ -11,7 +11,7 @@ import { useVertexRoughness } from './vertexRoughness';
 
 export default class Goldcap {
   private static readonly FIELDS = { land: 0, x: 1, y: 2, z: 3, yaw: 4 };
-  private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the cap
+  private static readonly DISSOLVE_MARGIN = 0.05;
 
   private readonly lands: GoldcapLand[];
   private readonly day: () => number;
@@ -21,8 +21,8 @@ export default class Goldcap {
   private readonly material: THREE.MeshStandardMaterial;
   private readonly time: THREE.IUniform<number>;
   private readonly dissolve: PickupDissolve;
-  private shownLand: number; // -1 while none is drawn
-  private elapsed: number; // s
+  private shownLand: number;
+  private elapsed: number;
 
   public readonly group: THREE.Group;
   public readonly mesh: THREE.Mesh;

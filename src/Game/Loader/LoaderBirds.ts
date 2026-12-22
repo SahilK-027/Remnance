@@ -7,8 +7,8 @@ import type { LoaderFlock } from '../../Types/loader';
 interface Bird {
   readonly back: number; // px behind the leader at scale 1
   readonly lift: number; // px beside the leader at scale 1
-  readonly beat: number; // rad per s
-  readonly phase: number; // rad
+  readonly beat: number;
+  readonly phase: number;
 }
 
 interface Flock {
@@ -20,7 +20,7 @@ interface Flock {
 }
 
 export default class LoaderBirds {
-  private static readonly FAR_HAZE = 0.4; // hazier flocks draw behind the far fog
+  private static readonly FAR_HAZE = 0.4;
   private static readonly FAR_ORDER = -70;
   private static readonly NEAR_ORDER = -45;
   private static readonly TURN = Math.PI * 2;

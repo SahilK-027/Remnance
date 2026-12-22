@@ -2,12 +2,13 @@ import './lessonTab.scss';
 import { KEY_BINDINGS } from '../../../Config/input';
 import type { LessonView } from '../../../Types/lessons';
 import { keyLabel } from '../../Utils/keyLabel';
+import { keyCap, keyText } from '../../Utils/keyText';
 import { elementFromTemplate } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
 import template from './lessonTab.html?raw';
 
 export default class LessonTab {
-  private static readonly KEY_SLOT = '{key}'; // in lesson text, where the next key chip sits
+  private static readonly KEY_SLOT = '{key}'; // in lesson text, where the next key goes
   private readonly element: HTMLElement;
   private readonly title: HTMLElement;
   private readonly steps: HTMLElement;
@@ -21,7 +22,7 @@ export default class LessonTab {
     this.steps = this.part('.lesson-steps');
     this.words = this.part('.lesson-words');
     this.keys = this.part('.lesson-keys');
-    this.part('.lesson-skip .lesson-key').textContent = keyLabel(
+    this.part('.lesson-skip .key-cap').textContent = keyLabel(
       KEY_BINDINGS.menu[0],
     );
     this.stack = stack;
@@ -37,16 +38,16 @@ export default class LessonTab {
       String(view.doneCount / view.stepCount),
     );
     this.title.textContent = view.title;
-    const pieces = view.text.split(LessonTab.KEY_SLOT);
-    const inline =
-      pieces.length > 1 ? view.keys.slice(0, pieces.length - 1) : [];
+    const keys = [...view.keys];
+    const text = view.text.replaceAll(
+      LessonTab.KEY_SLOT,
+      () => `[${keys.shift() ?? ''}]`,
+    );
     this.steps.replaceChildren(
       ...LessonTab.diamonds(view.stepCount, view.doneCount),
     );
-    this.words.replaceChildren(...LessonTab.weave(pieces, inline));
-    this.keys.replaceChildren(
-      ...view.keys.slice(inline.length).map((key) => LessonTab.key(key)),
-    );
+    this.words.replaceChildren(...keyText(text));
+    this.keys.replaceChildren(...keys.map(keyCap));
     this.element.classList.remove('ok');
     if (view.isOk) {
       requestAnimationFrame(() => {
@@ -73,25 +74,5 @@ export default class LessonTab {
       diamonds.push(diamond);
     }
     return diamonds;
-  }
-
-  private static weave(
-    pieces: readonly string[],
-    keys: readonly string[],
-  ): (HTMLElement | string)[] {
-    const nodes: (HTMLElement | string)[] = [];
-    pieces.forEach((piece, index) => {
-      nodes.push(piece);
-      const key = keys[index];
-      if (key !== undefined) nodes.push(LessonTab.key(key));
-    });
-    return nodes;
-  }
-
-  private static key(label: string): HTMLElement {
-    const key = document.createElement('span');
-    key.className = 'lesson-key';
-    key.textContent = label;
-    return key;
   }
 }

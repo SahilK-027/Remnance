@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type Rabbits from '../../../Entities/Rabbits/Rabbits';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 12; // m from the rabbit, past its walking fear distance
+const GO_TO_DISTANCE = 12;
 
 export function addRabbitsPanel(
   parent: FolderApi,

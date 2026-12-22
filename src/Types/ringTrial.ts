@@ -6,9 +6,9 @@ import type { TrialTally } from './trialTally';
 
 export interface TrialRingSpot {
   readonly x: number;
-  readonly y: number; // m world height of the hole's centre
+  readonly y: number;
   readonly z: number;
-  readonly yaw: number; // rad, the way she flies through
+  readonly yaw: number;
 }
 
 export interface RingTrialConfig {
@@ -54,7 +54,7 @@ export interface RingTrialSetup {
   readonly player: Player;
   readonly heightField: HeightField;
   readonly model: GLTF;
-  readonly goal: THREE.Vector3; // highest point of the spire she must land on
+  readonly goal: THREE.Vector3;
 }
 
 export interface RingTrialReset extends TrialTally {
@@ -62,9 +62,9 @@ export interface RingTrialReset extends TrialTally {
 }
 
 export interface RingTrialEvents {
-  approached: null; // she walked up to the start
+  approached: null;
   taken: TrialTally;
-  completed: null; // every ring in one flight, then a landing on the spire
-  reset: RingTrialReset; // she came down short of a win
+  completed: null;
+  reset: RingTrialReset;
   visit: { readonly spot: THREE.Vector3; readonly yaw: number };
 }

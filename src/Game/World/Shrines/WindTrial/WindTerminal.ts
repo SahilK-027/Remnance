@@ -6,9 +6,9 @@ import TerminalScreen from '../TerminalScreen';
 export default class WindTerminal {
   private readonly screen: TerminalScreen;
   private state: WindTrialState;
-  private round: number; // 1-based
+  private round: number;
   private score: number;
-  private arrows: number; // left in the attempt
+  private arrows: number;
 
   public constructor(screen: THREE.ShaderMaterial) {
     this.screen = new TerminalScreen(screen, this.redraw);
@@ -55,10 +55,10 @@ export default class WindTerminal {
     switch (this.state) {
       case 'ready':
         screen.ornament(154, 150);
-        screen.title('READ THE WIND', 224, 42);
-        screen.line(`Score ${String(pass)} with ten arrows`, 278, 23, 0.8);
+        screen.title('ARCHERY TRIAL', 224, 42);
+        screen.line(`Score ${String(pass)} with 10 arrows`, 278, 23, 0.8);
         screen.ornament(312, 110);
-        screen.line('BEGIN THE TRIAL', 368, 26, 1);
+        screen.line('START THE TRIAL', 368, 26, 1);
         break;
       case 'running':
       case 'shift':
@@ -87,7 +87,7 @@ export default class WindTerminal {
       case 'passed':
         screen.ornament(166, 130);
         screen.title('TRIAL COMPLETE', 246, 40);
-        screen.line('The bridge comes down', 306, 26, 0.8);
+        screen.line('The bridge is open', 306, 26, 0.8);
         screen.ornament(348, 100);
         break;
     }

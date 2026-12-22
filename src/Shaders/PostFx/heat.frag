@@ -10,7 +10,7 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float COLD_TOP = 0.5; // the land and sky never read warmer than this, patches aside
 const float BODY_EDGE = 0.56;
 const float SHARPEN = 0.9;
-const float PATCH_SIZE = 14.0; // m
+const float PATCH_SIZE = 14.0;
 const float PATCH_FAR = 400.0; // m, patches have faded out
 const float DEPTH_SLACK = 0.02; // m, plus a share of the distance
 const float GLOW_NEAR = 0.006; // uv by height
@@ -31,7 +31,6 @@ float shade(vec3 color) {
   return luminance / (luminance + uMidtone);
 }
 
-// Lifts each pixel away from its neighbours, so fur, grass and bark stay crisp.
 float crispShade(vec3 color, vec2 spot) {
   float around = shade(texture2D(inputBuffer, spot + vec2(texelSize.x, 0.0)).rgb);
   around += shade(texture2D(inputBuffer, spot - vec2(texelSize.x, 0.0)).rgb);
@@ -55,7 +54,6 @@ float softNoise(vec2 spot) {
   return mix(near, far, blend.y);
 }
 
-// Soft warm patches that stay on the land while the view turns.
 float patchAt(vec2 spot, float depth) {
   if (depth >= 1.0) return 0.0;
   vec4 world = uClipToWorld * vec4(vec3(spot, depth) * 2.0 - 1.0, 1.0);
@@ -65,7 +63,6 @@ float patchAt(vec2 spot, float depth) {
   return smoothstep(0.38, 0.72, cloud) * fade;
 }
 
-// 1 where a warm body is drawn and nothing in the scene stands before it.
 float bodyAt(vec2 spot) {
   float body = texture2D(uBodies, spot).a;
   if (body <= 0.0) return 0.0;
@@ -84,8 +81,6 @@ float ringAt(vec2 spot, float reach, float turn) {
   return sum * 0.125;
 }
 
-// Each pixel turns and stretches its rings a little, which melts them into one glow.
-// The middle of a body runs hotter than its edge.
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   float light = crispShade(inputColor.rgb, uv);
   float cold = light * COLD_TOP;

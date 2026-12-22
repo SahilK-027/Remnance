@@ -3,13 +3,13 @@ import { PLAYER } from '../../../Config/player';
 import type { FearRadius } from '../../../Types/animals';
 
 export default class PlayerFear {
-  private static readonly MAX_SPEED = 30; // m/s, caps teleports and respawns
-  private static readonly SMOOTHING = 4; // per s
+  private static readonly MAX_SPEED = 30;
+  private static readonly SMOOTHING = 4;
 
   private lastX: number;
   private lastZ: number;
   private hasLast: boolean;
-  private speed: number; // m/s over the ground, smoothed
+  private speed: number;
 
   public constructor() {
     this.lastX = 0;

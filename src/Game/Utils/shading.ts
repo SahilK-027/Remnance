@@ -9,7 +9,7 @@ export type LitMaterial =
 
 export const SHADINGS: readonly Shading[] = ['lambert', 'phong', 'standard'];
 
-const SHADER_DEFINES = new Set(['STANDARD', 'PHYSICAL']); // set by three per material type, not copied
+const SHADER_DEFINES = new Set(['STANDARD', 'PHYSICAL']);
 
 export function isLit(material: THREE.Material): material is LitMaterial {
   return (

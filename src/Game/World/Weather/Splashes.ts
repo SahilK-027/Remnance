@@ -8,7 +8,7 @@ import { rollRange } from '../../Utils/random';
 interface Droplet {
   readonly position: THREE.Vector3;
   readonly velocity: THREE.Vector3;
-  lifetime: number; // s left
+  lifetime: number;
   scale: number;
 }
 
@@ -20,7 +20,7 @@ export default class Splashes {
   private readonly geometry: THREE.InstancedBufferGeometry;
   private readonly material: THREE.ShaderMaterial;
   private liveCount: number;
-  private stepTimer: number; // s since the last footstep splash
+  private stepTimer: number;
   private jumpAirborne: boolean; // a jump has left the ground and its touchdown is still due
 
   public readonly mesh: THREE.Mesh;

@@ -7,9 +7,9 @@ export const FORAGE_KIND = {
 } as const;
 
 export const FORAGE_STATE = {
-  ready: 0, // on the ground, or hanging for apples
-  falling: 1, // apple knocked loose by an arrow
-  gone: 2, // picked, waiting to grow back
+  ready: 0,
+  falling: 1,
+  gone: 2,
 } as const;
 
 export const FORAGE = {
@@ -33,16 +33,16 @@ export const FORAGE = {
     mushroom: 0.38,
     pineCone: 0.35,
     berries: 0.2,
-    apple: 0.19, // × the apple's baked size
+    apple: 0.19,
     coconut: 0.26,
     goldcap: 0.5,
   },
   lift: {
-    mushroom: 0.02, // m above the ground
-    pineCone: 0.12, // rests on its belly
-    berries: 0, // placed in the bush at its baked height
-    apple: 0.06, // fallen, on its belly
-    coconut: 0.12, // lying on its side
+    mushroom: 0.02,
+    pineCone: 0.12,
+    berries: 0,
+    apple: 0.06,
+    coconut: 0.12,
   },
   respawn: {
     mushroom: 600, // s, wall clock, survives a reload
@@ -51,36 +51,36 @@ export const FORAGE = {
     apple: 900,
     coconut: 900,
   },
-  activeRadius: 55, // m, spots nearer than this are drawn
-  detailNear: 12, // m, closer spots switch to the full-detail model
-  detailFar: 14, // m, further spots switch back to the light model
-  hideMargin: 10, // m past the active radius before a drawn spot goes
-  cellSize: 32, // m, streaming grid
-  scanEvery: 0.3, // s between streaming passes
-  showBudget: 12, // spots shown per pass in play, the rest next pass
-  capacity: 320, // most spots drawn at once
-  glintRadius: 32, // m from Inyo pickable spots sparkle within
-  reach: 2.2, // m, pick-up distance on the ground plane
-  reachHeight: 2.5, // m, pick-up height difference
+  activeRadius: 55,
+  detailNear: 12,
+  detailFar: 14,
+  hideMargin: 10,
+  cellSize: 32,
+  scanEvery: 0.3,
+  showBudget: 12,
+  capacity: 320,
+  glintRadius: 32,
+  reach: 2.2,
+  reachHeight: 2.5,
   hitRadius: {
-    apple: 0.45, // m, arrow catch radius
+    apple: 0.45,
     coconut: 0.32,
   },
-  coconutLieTilt: Math.PI / 2 - 0.15, // rad: on its side, tip a little down
-  gravity: 14, // m/s² a knocked apple falls with
-  fallSpin: 5, // rad/s an apple tumbles while falling
+  coconutLieTilt: Math.PI / 2 - 0.15,
+  gravity: 14,
+  fallSpin: 5,
   castShadow: true,
   goldcap: {
-    respawnDays: 3, // game days after picking before the land's Goldcap grows again, at its next spot
-    pulse: 0.45, // share the glow swells by
-    pulseRate: 2, // rad/s
-    glow: 0.32, // emissive intensity at rest
+    respawnDays: 3,
+    pulse: 0.45,
+    pulseRate: 2,
+    glow: 0.32,
     glowColor: '#ffb31a',
     metalness: 0.7,
     moteCount: 28,
     moteColor: '#ffd25a',
-    haloSize: 3.2, // m across
-    haloLift: 0.03, // m above the ground, the halo lies on the terrain
-    haloSegments: 10, // per side, enough to follow a slope
+    haloSize: 3.2,
+    haloLift: 0.03,
+    haloSegments: 10,
   },
 } as const satisfies ForageConfig;

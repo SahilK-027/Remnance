@@ -4,13 +4,13 @@ import type Physics from '../Game/Core/Physics/Physics';
 
 export interface FloatingRockSite {
   readonly shape: number; // which of the model's rocks, 0 to 4
-  readonly x: number; // m, world
-  readonly y: number; // m, world height of the walkable top
-  readonly z: number; // m, world
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
   readonly scale: number;
-  readonly yaw: number; // rad
-  readonly bobPeriod: number; // s for one rise and fall, each rock its own
-  readonly bobPhase: number; // rad, where in its rise and fall the rock starts
+  readonly yaw: number;
+  readonly bobPeriod: number;
+  readonly bobPhase: number;
 }
 
 export interface FloatingRocksConfig {
@@ -28,8 +28,8 @@ export interface FloatingRocksConfig {
     readonly shadeFrom: number;
     readonly shadeTo: number;
   };
-  readonly flightReach: number; // m added round each rock that birds are pushed round
-  readonly visitLift: number; // m above a rock's top a debug visit lands
+  readonly flightReach: number;
+  readonly visitLift: number;
 }
 
 export interface FloatingRocksSetup {
@@ -41,7 +41,7 @@ export interface FloatingRocksSetup {
 }
 
 export interface FloatingRocksEvents {
-  visit: THREE.Vector3; // where Inyo lands, y is the surface
+  visit: THREE.Vector3;
 }
 
 export type FloatingRockUniform =
@@ -55,4 +55,4 @@ export type FloatingRockUniform =
   | 'uCliffColorStrength'
   | 'uCliffAoStrength';
 
-export type FloatingRockLook = Record<FloatingRockUniform, THREE.IUniform>; // the terrain's own uniforms, shared so the rocks follow its seasons and tuning
+export type FloatingRockLook = Record<FloatingRockUniform, THREE.IUniform>;

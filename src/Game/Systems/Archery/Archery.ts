@@ -47,26 +47,26 @@ export default class Archery {
   private readonly rayDirection: THREE.Vector3;
   private readonly launchOrigin: THREE.Vector3;
   private readonly launchVelocity: THREE.Vector3;
-  private rangeRing: RangeRing | null; // debug
-  private nockTimer: number; // s until the nocked arrow shows mid-draw
-  private releaseTimer: number; // s until the bow string snaps after a shot
-  private redrawTimer: number; // s until the next draw after a loose
+  private rangeRing: RangeRing | null;
+  private nockTimer: number;
+  private releaseTimer: number;
+  private redrawTimer: number;
   private pendingRedraw: boolean;
   private firePending: boolean; // shot queued for launch()
   private endAimAfterFire: boolean;
-  private followTimer: number; // s the aim camera keeps watching a shot after the bow lowers
+  private followTimer: number;
 
   public readonly events: EventEmitter<ArcheryEvents>;
   public readonly params: ArcheryParams;
   public readonly unlockedKinds: Set<ArrowKind>; // every kind until saves track shrine unlocks
   public kind: ArrowKind;
-  public readonly aimPoint: THREE.Vector3; // world point under the crosshair this frame
+  public readonly aimPoint: THREE.Vector3;
   public aimPointValid: boolean;
   public isActive: boolean;
   public isAiming: boolean;
-  public isAimReady: boolean; // draw settled, a shot can leave
+  public isAimReady: boolean;
   public isPoseLocked: boolean; // debug: holds the drawn pose without the aim camera
-  public drift: THREE.Vector3 | null; // m/s every flying arrow is carried sideways, set by a wind trial
+  public drift: THREE.Vector3 | null;
   public fireGate: (() => boolean) | null; // refuses a shot when it returns false
   public aimPlane:
     | ((origin: THREE.Vector3, direction: THREE.Vector3) => number)

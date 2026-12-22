@@ -6,14 +6,14 @@ import { extendShader } from '../../../Utils/shaderPatch';
 interface Chain {
   readonly chain: THREE.Group;
   readonly pennant: THREE.Group;
-  readonly bottom: number; // m, modelled lowest link
+  readonly bottom: number;
   readonly axisZ: number; // m, the chain's hall-local z
   readonly scale: THREE.Matrix4;
   readonly turn: THREE.Matrix4;
   readonly lift: THREE.Matrix4;
   offsetX: number;
-  length: number; // m, ceiling to the target's top
-  lowered: number; // 0 up in the ceiling, 1 down
+  length: number;
+  lowered: number;
   lowerTo: number;
 }
 
@@ -22,7 +22,7 @@ export default class TargetChains {
   private readonly ceiling: { value: number }; // world height above which links are cut away
   private readonly spin: THREE.Matrix4;
   private readonly back: THREE.Matrix4;
-  private swing: number; // rad, pennant turn
+  private swing: number;
 
   public constructor(host: ShrineTrialHost) {
     this.ceiling = { value: host.group.position.y + WIND_TRIAL.chains.ceiling };

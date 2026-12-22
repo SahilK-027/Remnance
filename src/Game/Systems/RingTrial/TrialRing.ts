@@ -8,13 +8,13 @@ export default class TrialRing {
   private readonly spot: TrialRingSpot;
   private readonly index: number;
   private readonly normal: THREE.Vector3; // through the hole
-  private readonly centre: THREE.Vector3; // of the hole, with the bob
+  private readonly centre: THREE.Vector3;
   private readonly turn: THREE.Quaternion;
   private readonly size: THREE.Vector3;
-  private ringPresence: number; // 0 gone, 1 there
-  private scale: number; // share of the full size, 0 hidden
-  private yaw: number; // rad, with the spin as it goes
-  private ringGlow: number; // emissive intensity
+  private ringPresence: number;
+  private scale: number;
+  private yaw: number;
+  private ringGlow: number;
 
   public isTaken: boolean;
 

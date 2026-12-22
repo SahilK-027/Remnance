@@ -17,7 +17,7 @@ interface Strand {
 interface Bolt {
   readonly mesh: THREE.Mesh;
   readonly material: THREE.ShaderMaterial;
-  age: number; // s
+  age: number;
 }
 
 export default class Lightning {
@@ -25,7 +25,7 @@ export default class Lightning {
   private static readonly BRANCH_SWING = 0.65; // x share of branch length
   private static readonly BRANCH_DEPTH = 0.45; // z share of branch length
   private static readonly BRANCH_FALL = { min: 0.55, range: 0.35 };
-  private static readonly BRANCH_FLOOR = { min: 0.5, range: 3 }; // m above ground
+  private static readonly BRANCH_FLOOR = { min: 0.5, range: 3 };
   private static readonly RENDER_ORDER = 2;
 
   private readonly heightField: HeightField;
@@ -36,7 +36,7 @@ export default class Lightning {
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<LightningEvents>;
   public enabled: boolean;
-  public untilNext: number; // s
+  public untilNext: number;
 
   public constructor(heightField: HeightField) {
     this.heightField = heightField;

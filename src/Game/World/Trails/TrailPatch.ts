@@ -15,7 +15,7 @@ export default class TrailPatch {
   private readonly accepts: TrailPatchSetup['accepts'];
   private readonly footprints: Footprint[];
   private readonly data: Uint8Array;
-  private readonly texelSize: number; // m per trail texel
+  private readonly texelSize: number;
   private readonly vertexStep: number; // m, the mesh snaps to this lattice so the surface never crawls
   private readonly recenterStep: number;
   private readonly lastStep: THREE.Vector2;

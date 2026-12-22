@@ -42,8 +42,8 @@ export default class InventoryMenu {
   private readonly selected: Map<InventoryCategory, number>;
   private readonly world: () => InventoryWorld;
   private vitals: { hearts: number; max: number; gold: number };
-  private category: number; // index into INVENTORY_CATEGORIES
-  private viewed: FreshCategory | null; // pick tab on screen, marked seen when left
+  private category: number;
+  private viewed: FreshCategory | null;
   private isOpenValue: boolean;
   private isPrebaked: boolean;
 

@@ -12,18 +12,18 @@ import type WolfRig from '../Wolves/WolfRig';
 export default class KiroMotion {
   public static readonly OWN_CLIP = WOLF_STATE.circle; // the body leaves the clip to him in this state
   public static readonly FOLLOW = WOLF_STATE.wander; // the body picks the clip by speed
-  private static readonly BRAKE = 6; // m/s², he slows so he could stop by the goal at this rate
+  private static readonly BRAKE = 6;
   private static readonly SHARP_TURN = 1.2; // rad off the goal, more and he slows to turn
   private static readonly TURN_SHARE = 0.3; // of his speed kept through a sharp turn
-  private static readonly SLOWEST = 1.4; // m/s the brake never goes under
+  private static readonly SLOWEST = 1.4;
   private static readonly STEER_NEAR = 14; // m, nearer in plain sight he steers straight
-  private static readonly MOVING = 0.25; // m/s, slower counts as standing
+  private static readonly MOVING = 0.25;
   private static readonly STALLED = 0.3; // s getting nowhere before he stands instead of running on the spot
 
   private readonly heightField: HeightField;
   private readonly point: { x: number; z: number };
-  private gaitTime: number; // s the other gait has been wanted
-  private burstTime: number; // s of sprint burst left
+  private gaitTime: number;
+  private burstTime: number;
   private wasSprinting: boolean;
 
   public readonly body: Wolf;
@@ -32,11 +32,11 @@ export default class KiroMotion {
   public readonly grid: NavGrid;
   public isMoving: boolean;
   public isResting: boolean;
-  public standTime: number; // s left getting up
-  public clipTime: number; // s left of a one-shot clip
-  public idleTime: number; // s standing
-  public look: number; // rad his head turns this frame
-  public gait: KiroGait | null; // this frame's clip while he moves
+  public standTime: number;
+  public clipTime: number;
+  public idleTime: number;
+  public look: number;
+  public gait: KiroGait | null;
   public gaitCurrent: KiroGait | null;
 
   public constructor(

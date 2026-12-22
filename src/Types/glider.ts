@@ -76,7 +76,7 @@ export interface GliderParams {
 }
 
 export interface GliderTrailParams {
-  tipTrim: [number, number, number]; // right tip, x mirrored on the left
+  tipTrim: [number, number, number];
   width: number;
   lifetime: number;
   speedFadeLow: number;

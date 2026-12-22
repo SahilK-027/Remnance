@@ -14,38 +14,38 @@ import ShioRig from './ShioRig';
 interface Errand {
   readonly x: number;
   readonly z: number;
-  sniffTime: number; // s left nose down
-  goTime: number; // s spent getting there
+  sniffTime: number;
+  goTime: number;
   isThere: boolean;
   isDown: boolean;
 }
 
 export default class Shio {
-  private static readonly SENSE_EASE = 0.25; // share of Inyo's measured velocity taken per frame
-  private static readonly SENSE_JUMP = 40; // m/s, faster is a teleport, not a run
-  private static readonly TRAVEL_FACING = 1; // m/s, faster her facing is her travel line
+  private static readonly SENSE_EASE = 0.25;
+  private static readonly SENSE_JUMP = 40;
+  private static readonly TRAVEL_FACING = 1;
   private static readonly SET_OFF_EXTRA = 1.5; // m past nearDistance he sets off even while she stands
-  private static readonly SETTLE_SPEED = 0.6; // m/s, Inyo slower lets him settle
+  private static readonly SETTLE_SPEED = 0.6;
   private static readonly PACE_RANGE = 10; // m, nearer and moving he paces her
-  private static readonly PACE_FROM = 1; // m/s
-  private static readonly FAST_DIVE_SHARE = 0.4; // of the fast swim depth before the dive clip
-  private static readonly CATCH_UP_MIN = 1.4; // m/s
+  private static readonly PACE_FROM = 1;
+  private static readonly FAST_DIVE_SHARE = 0.4;
+  private static readonly CATCH_UP_MIN = 1.4;
   private static readonly CARROT_PER_SPEED = 0.7; // s of her pace he steers ahead of his slot
-  private static readonly CARROT_MIN = 3; // m
-  private static readonly CARROT_MAX = 7; // m
-  private static readonly PACE_LAG = 0.55; // share of her pace he keeps at least
+  private static readonly CARROT_MIN = 3;
+  private static readonly CARROT_MAX = 7;
+  private static readonly PACE_LAG = 0.55;
   private static readonly AHEAD_FROM = -0.2; // m along her line past which he is level with her
-  private static readonly AHEAD_PACE = 0.5; // share of her pace once level
-  private static readonly PIVOT_GAIN = 2.2; // rad/s per rad off Inyo
-  private static readonly PIVOT_DONE = 0.3; // rad
-  private static readonly PIVOT_SPINNING = 0.05; // rad/s
+  private static readonly AHEAD_PACE = 0.5;
+  private static readonly PIVOT_GAIN = 2.2;
+  private static readonly PIVOT_DONE = 0.3;
+  private static readonly PIVOT_SPINNING = 0.05;
   private static readonly PIVOT_WALK_FLOOR = 0.35; // share of turnWalk at the slowest turn
-  private static readonly TREAD_RATE = 0.35; // swim clip rate treading water
+  private static readonly TREAD_RATE = 0.35;
   private static readonly ERRAND_TRIES = 6;
-  private static readonly ERRAND_NEAR = 1.2; // m, a spot this close to him is skipped
-  private static readonly ERRAND_REACHED = 0.5; // m
-  private static readonly ERRAND_GIVE_UP = 6; // s
-  private static readonly ERRAND_STUCK = 0.6; // s
+  private static readonly ERRAND_NEAR = 1.2;
+  private static readonly ERRAND_REACHED = 0.5;
+  private static readonly ERRAND_GIVE_UP = 6;
+  private static readonly ERRAND_STUCK = 0.6;
 
   private readonly scene: THREE.Scene;
   private readonly player: ShioTarget;
@@ -60,9 +60,9 @@ export default class Shio {
   private isMoving: boolean;
   private isSitting: boolean;
   private isPivoting: boolean;
-  private pivotRate: number; // rad/s
-  private lockTime: number; // s left of a clip that pins him in place
-  private idleTime: number; // s
+  private pivotRate: number;
+  private lockTime: number;
+  private idleTime: number;
   private errand: Errand | null;
   private errandIn: number; // s until the next errand, NaN until first standing
   private glideTime: number; // s left in which a far Shio is warped after her glide

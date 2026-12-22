@@ -22,19 +22,19 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class WolfBrain {
   private static readonly AWARE_MAX = 1.2;
-  private static readonly NEAR_SIGHT = 10; // m inside which it always sees her
-  private static readonly SIGHT_EVERY = 6; // frames between line-of-sight checks
-  private static readonly SKIP_EVERY = 3; // frames between waypoint sight skips
-  private static readonly GOAL_MOVED = 2.25; // m² the goal moves before a fresh path
-  private static readonly WAYPOINT_REACHED = 1.4; // m²
-  private static readonly ARRIVE = 2.5; // m it eases off over
-  private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7]; // rad off the heading a blocked step slides along a rim
-  private static readonly FLEE_GIVE_UP = 30; // s calm after the pack broke
-  private static readonly FLEE_RUN = 6; // s running home
-  private static readonly DOWNED_CALM = 40; // s it leaves Inyo be after downing her
+  private static readonly NEAR_SIGHT = 10;
+  private static readonly SIGHT_EVERY = 6;
+  private static readonly SKIP_EVERY = 3;
+  private static readonly GOAL_MOVED = 2.25;
+  private static readonly WAYPOINT_REACHED = 1.4;
+  private static readonly ARRIVE = 2.5;
+  private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7];
+  private static readonly FLEE_GIVE_UP = 30;
+  private static readonly FLEE_RUN = 6;
+  private static readonly DOWNED_CALM = 40;
   private static readonly KIRO_BIT = 5; // s a wolf Kiro hurt keeps that in mind
   private static readonly TEAR_FREE_REACH = 3; // m, Kiro this near takes the bite when a pinned wolf tears free
-  private static readonly NEAR_SCORE = 14; // m over which closeness to a target scores
+  private static readonly NEAR_SCORE = 14;
 
   private readonly config = WOLVES.wild;
   private readonly heightField: HeightField;

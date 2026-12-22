@@ -9,12 +9,12 @@ export interface BloodMoonConfig {
     readonly glowIntensity: number;
   };
   readonly clouds: {
-    readonly coverage: number; // 0 to 1, multiplies the season's cover
+    readonly coverage: number;
   };
   readonly water: {
     readonly glitterColor: number;
     readonly glitterIntensity: number; // 0 to 1, multiplies the moon glitter
-    readonly reflection: number; // 0 to 1, multiplies the mirror strength
+    readonly reflection: number;
   };
 }
 
@@ -35,6 +35,6 @@ export interface CelestialEvents {
 export interface SkyCelestial {
   readonly moonNight: number; // 0 full moon, counting through the 8 phases
   readonly bloodMoon: boolean;
-  readonly bloodStars: boolean; // stars held full until their dawn fade
+  readonly bloodStars: boolean;
   readonly aurora: number; // 0 to 1 brightness
 }

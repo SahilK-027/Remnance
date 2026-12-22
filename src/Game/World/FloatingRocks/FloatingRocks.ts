@@ -31,7 +31,7 @@ export default class FloatingRocks {
   private static readonly COLLIDER_SUFFIX = 'Collider';
 
   private readonly physics: Physics;
-  private time: number; // s of bobbing so far
+  private time: number;
   private readonly bodies: RAPIER.RigidBody[];
   private readonly hulls: Float32Array[]; // world-space convex point set per site, built once physics is up
   private readonly meshes: THREE.Mesh[];
@@ -40,7 +40,7 @@ export default class FloatingRocks {
 
   public readonly events: EventEmitter<FloatingRocksEvents>;
   public readonly group: THREE.Group;
-  public readonly obstacles: FlightObstacle[]; // one round each rock for birds to fly about
+  public readonly obstacles: FlightObstacle[];
 
   public constructor(setup: FloatingRocksSetup) {
     this.physics = setup.physics;

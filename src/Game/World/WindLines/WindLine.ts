@@ -4,7 +4,7 @@ import fragmentShader from '../../../Shaders/WindLines/ribbon.frag';
 import vertexShader from '../../../Shaders/WindLines/ribbon.vert';
 
 export default class WindLine {
-  public static readonly POINTS = 120; // along the path
+  public static readonly POINTS = 120;
 
   private readonly positions: Float32Array;
   private readonly tangents: Float32Array;
@@ -13,8 +13,8 @@ export default class WindLine {
   public readonly material: THREE.ShaderMaterial;
   public readonly mesh: THREE.Mesh;
   public available: boolean;
-  public elapsed: number; // s, negative while waiting for its turn in the braid
-  public duration: number; // s
+  public elapsed: number;
+  public duration: number;
 
   public constructor() {
     const points = WindLine.POINTS;

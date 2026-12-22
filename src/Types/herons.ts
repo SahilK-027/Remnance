@@ -34,47 +34,47 @@ export interface Heron {
   readonly mixer: THREE.AnimationMixer;
   readonly actions: Record<HeronClipName, THREE.AnimationAction>;
   readonly material: THREE.MeshLambertMaterial;
-  readonly bodyBone: THREE.Object3D | null; // arrows ride it once the bird is shot
+  readonly bodyBone: THREE.Object3D | null;
   readonly clock: StateClock<HeronState>;
   current: HeronClipName;
   x: number;
   y: number;
   z: number;
-  yaw: number; // rad, 0 faces +Z
-  bank: number; // rad of roll in flight
-  pitch: number; // rad
-  speed: number; // m/s along the yaw
-  targetX: number; // m, where it walks or flies to
+  yaw: number;
+  bank: number;
+  pitch: number;
+  speed: number;
+  targetX: number;
   targetZ: number;
-  timer: number; // s left in the current state
-  delay: number; // s before it takes off with its flock
-  offsetX: number; // m from the flock centre when it lands
+  timer: number;
+  delay: number;
+  offsetX: number;
   offsetZ: number;
-  startX: number; // m, where a landing began
+  startX: number;
   startY: number;
   startZ: number;
-  animationTime: number; // s saved up for the mixer
-  wantsDrink: boolean; // drinks when its walk ends
-  fall: number; // m/s downward while it falls shot
-  bled: boolean; // its blood pool has been spawned
+  animationTime: number;
+  wantsDrink: boolean;
+  fall: number;
+  bled: boolean;
   react: number; // s before it notices Inyo, below 0 when not counting
-  readonly wariness: number; // × the alert radius for this bird
-  solo: boolean; // on a short hop of its own
-  haste: number; // × takeoff speed on this flight, 1 when calm
-  veer: number; // rad off its course while it leaves the ground
-  cruiseHeight: number; // m above the ground on this flight
-  cruiseSpeed: number; // m/s on this flight
-  glide: number; // m out where this flight starts down
+  readonly wariness: number;
+  solo: boolean;
+  haste: number;
+  veer: number;
+  cruiseHeight: number;
+  cruiseSpeed: number;
+  glide: number;
 }
 
 export interface HeronFlock {
   readonly index: number;
   readonly members: Heron[];
-  site: number; // index into the sites the flock stands at or flies to
+  site: number;
   isActive: boolean;
-  alert: number; // s the flock stays alert after Inyo backs off
-  quiet: number; // s before one of them may croak again
-  stay: number; // s before it flies to another site on its own
+  alert: number;
+  quiet: number;
+  stay: number;
 }
 
 export interface HeronsConfig {
@@ -171,7 +171,7 @@ export interface HeronsConfig {
 export interface HeronMorph {
   readonly color: string; // sRGB plumage colour at average texture brightness
   readonly flatten: number; // 0 keeps the texture's feather shading, 1 evens it out
-  readonly weight: number; // relative chance a bird is born this colour
+  readonly weight: number;
 }
 
 export interface HeronsSetup {
@@ -183,13 +183,13 @@ export interface HeronsSetup {
     readonly animations: readonly THREE.AnimationClip[];
   };
   readonly koiPlacement: PlacementSet;
-  readonly cooldowns: Readonly<Record<string, number>>; // saved respawn times
+  readonly cooldowns: Readonly<Record<string, number>>;
   readonly bloodPools: BloodPoolSpawner;
 }
 
 export interface HeronEvents {
-  caught: number; // heron index
-  called: SoundPosition; // an idle croak, or the alarm when it spots the player
+  caught: number;
+  called: SoundPosition;
   tookOff: SoundPosition;
   landed: SoundPosition;
   shot: SoundPosition;

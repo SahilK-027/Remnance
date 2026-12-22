@@ -1,12 +1,12 @@
 export default class LoaderPointer {
   private static readonly AWAY = -9999; // px, before the first move no letter is near
 
-  private targetX: number; // -0.5 to 0.5 of the screen
+  private targetX: number;
   private targetY: number;
 
   public x: number; // px from the screen centre, y up
   public y: number;
-  public easedX: number; // follows targetX
+  public easedX: number;
   public easedY: number;
 
   public constructor() {

@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 
 export default class CorpseDissolve<Body> {
-  private static readonly MARGIN = 0.05; // m the cut starts below and ends above the body
+  private static readonly MARGIN = 0.05;
 
   private readonly dissolve: PickupDissolve;
   private readonly patched: Map<THREE.Material, THREE.Material>; // shared skin → its dissolving copy
   private readonly swapped: Map<THREE.Mesh, THREE.Material | THREE.Material[]>; // mesh → material it had
   private readonly bounds: THREE.Box3;
-  private owner: Body | null; // the body being dissolved, null while idle
+  private owner: Body | null;
 
   public constructor() {
     this.dissolve = new PickupDissolve();

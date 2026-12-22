@@ -7,7 +7,7 @@ import puffVertexPars from '../../../Shaders/Patches/LandingDust/puffVertexPars.
 import type { PuffSpawn } from '../../../Types/dust';
 
 export default class DustPuffs {
-  private static readonly DEAD_BIRTH = -1e6; // s, keeps an unused slot outside its life
+  private static readonly DEAD_BIRTH = -1e6;
   private static readonly SEED_RANGE = 100;
   private static readonly VALUE_JITTER = 0.12; // per-puff brightness spread so overlaps separate
 

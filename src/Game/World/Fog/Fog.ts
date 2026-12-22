@@ -20,7 +20,7 @@ export default class Fog {
   private static installed = false;
 
   private readonly glowTarget: THREE.Color;
-  private canopyTime: number; // s
+  private canopyTime: number;
   private readonly values: {
     fogScatterDensity: number;
     fogExtinctionDensity: number;
@@ -35,7 +35,7 @@ export default class Fog {
   public readonly fog: THREE.Fog;
   public readonly uniforms: FogUniforms;
   public readonly override: FogOverride; // debug: when enabled, wins over the day/night preset
-  public readonly poisonCenters: THREE.Vector4[]; // xyz centre, w radius in m
+  public readonly poisonCenters: THREE.Vector4[];
   public readonly poisonStrengths: Float32Array;
   public interior: number; // 0 outside deep woods, eases to 1 in their heart
   public canopy: number;

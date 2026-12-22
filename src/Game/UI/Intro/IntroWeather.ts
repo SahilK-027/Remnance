@@ -15,8 +15,8 @@ export default class IntroWeather {
     '#a83a24',
     '#d9a441',
   ];
-  private static readonly FADE_OUT = 0.9; // s, old weather leaves with the old scene
-  private static readonly FADE_IN = 1.2; // s
+  private static readonly FADE_OUT = 0.9;
+  private static readonly FADE_IN = 1.2;
 
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;

@@ -17,7 +17,7 @@ import {
 import template from './titleScreen.html?raw';
 
 export default class TitleScreen {
-  private static readonly CREDITS_STEP = 120; // px the credits list moves per arrow press
+  private static readonly CREDITS_STEP = 120;
   private static readonly NEXT_KEYS = ['ArrowDown', 'KeyS'];
   private static readonly PREVIOUS_KEYS = ['ArrowUp', 'KeyW'];
   private static readonly SWAP_KEYS = [

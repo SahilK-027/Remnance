@@ -5,7 +5,7 @@ import type { FoodFind, ForagerSetup } from '../../../Types/pets';
 export default class MaviForager {
   private readonly setup: ForagerSetup;
   private spot: ForageSpot | null;
-  private waitTime: number; // s to the next look
+  private waitTime: number;
 
   public constructor(setup: ForagerSetup) {
     this.setup = setup;
@@ -64,8 +64,7 @@ export default class MaviForager {
       !this.setup.isOpen(spot.x, spot.z) ||
       distance < config.handedOver ||
       distance > config.leash ||
-      !this.setup.forage.isPickable(spot) ||
-      !this.setup.isMarked()
+      !this.setup.forage.isPickable(spot)
     )
       this.drop();
   }

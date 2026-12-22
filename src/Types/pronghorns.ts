@@ -44,14 +44,14 @@ export type PronghornClipName =
 
 export interface PronghornClip {
   readonly clip: THREE.AnimationClip;
-  readonly speed: number; // m/s the clip's feet travel at the adult scale, 0 when it stands
+  readonly speed: number;
 }
 
 export type PronghornClips = Readonly<Record<PronghornClipName, PronghornClip>>;
 
 export interface FleeScale {
-  readonly calm: number; // m when Inyo walks up
-  readonly panic: number; // m when she sprints in or shoots
+  readonly calm: number;
+  readonly panic: number;
 }
 
 export interface PronghornsConfig {
@@ -139,22 +139,22 @@ export interface PronghornHerd {
   readonly region: number;
   readonly members: Pronghorn[];
   isActive: boolean;
-  x: number; // m, the herd centre the members keep their places round
+  x: number;
   z: number;
-  driftX: number; // m, where the centre is drifting to
+  driftX: number;
   driftZ: number;
-  driftTimer: number; // s until a new drift target
+  driftTimer: number;
   lookout: Pronghorn | null;
-  lookoutTimer: number; // s until another adult takes the watch
-  restTimer: number; // s until the next rest, or left of the current one
+  lookoutTimer: number;
+  restTimer: number;
   isResting: boolean;
   isFleeing: boolean;
-  isPanicked: boolean; // bolting, not trotting off
-  isWatching: boolean; // heads up, watching Inyo
-  fleeX: number; // m, the point the herd runs to
+  isPanicked: boolean;
+  isWatching: boolean;
+  fleeX: number;
   fleeZ: number;
-  fleeTimer: number; // s until the flee point is picked again
-  calmTimer: number; // s the threat has been past the calm radius
+  fleeTimer: number;
+  calmTimer: number;
 }
 
 export interface Pronghorn extends AnimalBody, TurnState {
@@ -165,33 +165,33 @@ export interface Pronghorn extends AnimalBody, TurnState {
   readonly actions: Readonly<Record<PronghornClipName, THREE.AnimationAction>>;
   readonly clock: StateClock<PronghornState>;
   readonly bend: TurnBend;
-  mother: Pronghorn | null; // a fawn's doe
+  mother: Pronghorn | null;
   current: THREE.AnimationAction | null;
   x: number;
   y: number;
   z: number;
-  pitch: number; // rad along the slope it lies on
-  speed: number; // m/s
-  timer: number; // s on the current clip, alert, or death and respawn countdown
+  pitch: number;
+  speed: number;
+  timer: number;
   restPhase: RestPhase;
-  slotAngle: number; // rad round the herd centre
-  slotDistance: number; // m from the herd centre
-  slotTimer: number; // s until a new place in the herd
-  hits: number; // arrows taken
-  react: number; // s before it follows the herd into watching, an alarm, lying down or getting up
-  wantsRest: boolean; // lies down once its react time runs out
-  animationTime: number; // s of mixer time not yet applied
-  woundTime: number; // s since the last arrow while wounded
-  weavePhase: number; // rad through the side to side swing of a fleeing animal
-  limpPhase: number; // rad through a wounded animal's stride
-  dripDistance: number; // m run since its last blood drop
+  slotAngle: number;
+  slotDistance: number;
+  slotTimer: number;
+  hits: number;
+  react: number;
+  wantsRest: boolean;
+  animationTime: number;
+  woundTime: number;
+  weavePhase: number;
+  limpPhase: number;
+  dripDistance: number;
   glance: number; // s left staring at Inyo while the herd watches, below 0 the time until the next stare
-  look: number; // rad the head turns off the body toward what it watches
-  pivotFrom: number; // rad of yaw a standing turn starts at
-  pivotBy: number; // rad the standing turn swings
-  pivotTime: number; // s into the standing turn
+  look: number;
+  pivotFrom: number;
+  pivotBy: number;
+  pivotTime: number;
   pivotDuration: number; // s of the standing turn, 0 when standing still
-  pivotState: PronghornState; // state the standing turn belongs to
+  pivotState: PronghornState;
 }
 
 export interface PronghornEvents {
@@ -208,7 +208,7 @@ export interface PronghornsSetup {
   readonly buck: THREE.Texture;
   readonly doe: THREE.Texture;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the slot respawns
-  readonly hour: () => number; // time of day, 0 to 24
-  readonly snowLift: () => number; // m the ground sits under the snow layer
+  readonly hour: () => number;
+  readonly snowLift: () => number;
   readonly bloodPools: BloodPoolSpawner;
 }

@@ -31,10 +31,10 @@ export default class LandingDust {
   private readonly feet: THREE.Vector3;
   private readonly kickColor: THREE.Color;
   private elapsed: number;
-  private airTime: number; // s off the ground this flight
-  private peakFall: number; // m/s, fastest downward speed this flight
+  private airTime: number;
+  private peakFall: number;
   private airGlide: boolean;
-  private lastBurst: number; // s, elapsed at the last burst
+  private lastBurst: number;
 
   public enabled: boolean;
 

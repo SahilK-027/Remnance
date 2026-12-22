@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type Koi from '../../../Entities/Koi/Koi';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 10; // m from the fish, past its 8 m flee radius
+const GO_TO_DISTANCE = 10;
 
 export function addKoiPanel(
   parent: FolderApi,

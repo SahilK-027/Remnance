@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-const SAMPLE_RATE = 30; // samples per s of the mirrored clip
+const SAMPLE_RATE = 30;
 const SIDE_NAME = /^(Rig)([LR])(.*?)(_\d+)?$/;
 
 function baseName(name: string): string {

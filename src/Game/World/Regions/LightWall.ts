@@ -15,7 +15,7 @@ export default class LightWall {
   private static readonly SEGMENT_FIELDS = 6; // x1, z1, x2, z2, u0, u1
   private static readonly VERTICES = 6; // two triangles per segment
   private static readonly ENDPOINT_SNAP = 4; // endpoint keys round to 1/4 m
-  private static readonly GRID_CELL = 16; // m
+  private static readonly GRID_CELL = 16;
   private static readonly RIPPLE_SPEED = 9; // m/s a hit ring spreads, matches wall.frag
   private static readonly FLASH_RADIUS = 1.4; // m, matches wall.frag
   private static readonly IDLE_HIT = -100; // hit slot time that never shows
@@ -37,11 +37,11 @@ export default class LightWall {
   private readonly scratchHsl: { h: number; s: number; l: number };
   private hitSlot: number;
   private stamp: number;
-  private filled: number; // vertices written
+  private filled: number;
   private lastX: number;
   private lastZ: number;
   private lastY: number;
-  private readonly nearestPoint: THREE.Vector3; // closest standing wall point to the focus
+  private readonly nearestPoint: THREE.Vector3;
   private nearestSquared: number; // m², Infinity with no wall in the window
   private activeHits: number;
   private dirty: boolean;

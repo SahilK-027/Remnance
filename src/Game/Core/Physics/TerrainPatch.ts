@@ -7,7 +7,7 @@ export default class TerrainPatch {
   private readonly world: RAPIER.World;
   private readonly heightField: HeightField;
   private readonly target: THREE.Vector3;
-  private readonly velocitySource: RAPIER.RigidBody | null; // pushes the next patch ahead of movement
+  private readonly velocitySource: RAPIER.RigidBody | null;
   private readonly vertices: Float32Array;
   private readonly indices: Uint32Array;
   private centreX: number;

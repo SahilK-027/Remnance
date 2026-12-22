@@ -8,9 +8,9 @@ export default class AimControl {
   private readonly archery: Archery;
   private isCancelled: boolean; // a draw was dropped; waits for the aim input to let go
   private wasAiming: boolean;
-  private wasLocked: boolean; // the pointer was locked for aiming last frame
-  private isMouseAim: boolean; // the draw began on the right button
-  private isKeyAim: boolean; // Q toggled aiming on; Space shoots until Q toggles it off
+  private wasLocked: boolean;
+  private isMouseAim: boolean;
+  private isKeyAim: boolean; // Q toggled aiming on; Space shoots as well as a click until Q toggles it off
 
   public tookEscape: boolean; // Esc cancelled a draw this frame, so it opens no menu
 

@@ -3,7 +3,7 @@
 .trial-countdown {
   position: fixed;
   inset: 0;
-  z-index: 81; // over the HUD
+  z-index: 81;
   display: grid;
   place-items: center;
   padding-bottom: 24vh;

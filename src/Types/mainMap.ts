@@ -14,6 +14,7 @@ export interface MarkerPin {
   readonly kind: MarkerKind;
   readonly x: number;
   readonly z: number;
+  readonly tint?: MarkerKind | undefined; // colour a food pin takes from a marker placed on it
 }
 
 export interface TrailSave {
@@ -22,9 +23,17 @@ export interface TrailSave {
 
 export interface TrailConfig {
   readonly maxPoints: number;
-  readonly spacing: number; // m Inyo moves before the next point
-  readonly saveInterval: number; // s between writes to the save
+  readonly spacing: number;
+  readonly saveInterval: number;
   readonly precision: number; // decimals a saved coordinate keeps
+}
+
+export interface ExplorationConfig {
+  readonly rings: readonly number[]; // equal-area segments per ring, centre out, 100 in all
+}
+
+export interface ExplorationSave {
+  readonly segments: readonly number[];
 }
 
 export interface MarkersSave {
@@ -74,56 +83,56 @@ export interface MapIconLook {
 }
 
 export interface MapRevealConfig {
-  readonly ink: number; // s, silhouette fade in
-  readonly sweep: number; // s, glow flood
-  readonly hold: number; // s
-  readonly settle: number; // s
+  readonly ink: number;
+  readonly sweep: number;
+  readonly hold: number;
+  readonly settle: number;
   readonly reach: number; // of the world width the sweep front travels
   readonly terrainShare: number; // of settle by which the terrain is fully in
   readonly glowDelay: number; // of settle before the glow starts draining
 }
 
 export interface MapCinematicConfig {
-  readonly duration: number; // s
+  readonly duration: number;
   readonly zoom: number;
 }
 
 export interface MainMapConfig {
-  readonly mapSize: number; // map mesh units across the world
-  readonly heightScale: number; // mesh relief, only shapes the hillshade
+  readonly mapSize: number;
+  readonly heightScale: number;
   readonly minZoom: number;
   readonly maxZoom: number;
   readonly startZoom: number;
   readonly panBound: number; // of mapSize the centre may move from 0
-  readonly damping: number; // pan velocity kept per 60 fps frame
+  readonly damping: number;
   readonly stopSpeed: number; // map units per frame below which panning stops
-  readonly wheelZoom: number; // zoom per wheel delta unit
-  readonly keyZoom: number; // zoom per 60 fps frame while + or - is held
+  readonly wheelZoom: number;
+  readonly keyZoom: number;
   readonly clickSlop: number; // px a press may move and still count as a click
   readonly maxDpr: number;
   readonly clearColor: number;
   readonly cameraHeight: number;
-  readonly recentre: number; // s
+  readonly recentre: number;
   readonly cinematic: MapCinematicConfig;
   readonly reveal: MapRevealConfig;
-  readonly wake: number; // s, sleeping grey to full colour
-  readonly statsInterval: number; // s between clock and region refreshes
-  readonly slateInterval: number; // s between coordinate refreshes
+  readonly wake: number;
+  readonly statsInterval: number;
+  readonly slateInterval: number;
   readonly edgePad: number; // px an icon keeps from the screen edge
   readonly pinPad: number; // px a marker pin keeps from the screen edge
   readonly barPad: number; // px extra at the top and bottom bars
-  readonly smallNameZoom: number; // water and place names hide past this zoom
+  readonly smallNameZoom: number;
   readonly labelGap: number; // px between a name and what it dodges
   readonly labelSlide: number; // px a region title may slide sideways
   readonly iconMargin: number; // px round an icon names keep clear of
   readonly playerClear: number; // px half size names keep clear round Inyo
-  readonly streamSpan: number; // m either side of a stream name its tilt is measured over
-  readonly maxTilt: number; // degrees
-  readonly gridCell: number; // of the world width per blueprint cell
-  readonly gridMajor: number; // cells per heavy line
+  readonly streamSpan: number;
+  readonly maxTilt: number;
+  readonly gridCell: number;
+  readonly gridMajor: number;
   readonly gridMinPixels: number; // px below which the blueprint grid stops updating
-  readonly woodsThreshold: number; // deep forest share the canopy tint starts at
-  readonly woodsRamp: number; // deep forest share over which it reaches full
+  readonly woodsThreshold: number;
+  readonly woodsRamp: number;
   readonly woodsAlpha: number; // 0 to 255 at full canopy
   readonly woodsColor: readonly [number, number, number];
   readonly trailColor: string;
@@ -147,8 +156,10 @@ export interface MapTerrainColors {
 }
 
 export interface MarkersConfig {
-  readonly max: number; // hand-placed pins
-  readonly pickRadius: number; // m a click removes a pin within
+  readonly max: number;
+  readonly pickRadius: number;
+  readonly full: string; // shown when every marker is placed
+  readonly fullHold: number; // s
   readonly looks: Readonly<Record<MarkerKind, MarkerLook>>;
   readonly order: readonly MarkerKind[]; // colours a new pin takes, first free wins
 }
@@ -157,7 +168,7 @@ export interface MinimapRouteConfig {
   readonly width: number;
   readonly dash: readonly number[];
   readonly alpha: number;
-  readonly edgeAlpha: number; // past the rim, the line stops at the edge
+  readonly edgeAlpha: number;
   readonly inset: number; // px a pin keeps inside the rim
 }
 
@@ -166,20 +177,20 @@ export interface MapIconEntry {
   readonly kind: MapIconKind | null;
   readonly name: MapNameKind | null;
   readonly reticle: HTMLElement | null;
-  readonly label: HTMLElement | null; // shown once the region wakes
+  readonly label: HTMLElement | null;
   readonly needsWoken: boolean;
   readonly angle: number;
   x: number;
   z: number;
-  region: number; // -1 for no region test
+  region: number;
   isAwake: boolean | null;
   width: number; // px, 0 until measured with the font in
   height: number;
-  tilt: number; // degrees
+  tilt: number;
 }
 
 export interface MainMapView {
-  readonly position: THREE.Vector3; // Inyo on the island, the way in while inside a shrine
+  readonly position: THREE.Vector3;
   readonly forward: THREE.Vector3;
   readonly boat: MapPoint | null;
   readonly horse: MapPoint | null; // null while Inyo rides him
@@ -194,7 +205,7 @@ export interface MainMapSetup {
   readonly regions: MapRegions;
   readonly seeds: readonly RegionPoint[];
   readonly shrines: Float32Array; // x, z per shrine, in region order
-  readonly springs: Float32Array | null; // x, z per pad
+  readonly springs: Float32Array | null;
   readonly cover: ForestCover;
   readonly unlock: RegionUnlock;
   readonly calendar: Calendar;
@@ -205,12 +216,12 @@ export type MapRevealPhase = 'ink' | 'sweep' | 'hold' | 'settle';
 export interface MapReveal {
   readonly region: number;
   phase: MapRevealPhase;
-  time: number; // share of the phase
+  time: number;
 }
 
 export interface MapWake {
   readonly region: number;
-  time: number; // share
+  time: number;
 }
 
 export interface MapTween {
@@ -220,9 +231,9 @@ export interface MapTween {
   readonly toX: number;
   readonly toZ: number;
   readonly toZoom: number;
-  readonly duration: number; // s
+  readonly duration: number;
   readonly ease: 'out' | 'inOut';
-  time: number; // share
+  time: number;
 }
 
 export interface MainMapEvents {

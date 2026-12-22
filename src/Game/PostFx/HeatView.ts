@@ -13,7 +13,7 @@ export default class HeatView {
   private readonly bufferSize: THREE.Vector2;
   private readonly savedClearColor: THREE.Color;
   private bodies: readonly THREE.Object3D[];
-  private warmUp: number; // 0 dark to 1 full picture, after switching on
+  private warmUp: number;
 
   public readonly pass: EffectPass;
   public isOn: boolean;

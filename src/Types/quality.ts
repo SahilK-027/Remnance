@@ -9,19 +9,19 @@ export type FoliageChoice = FoliageReach | 'auto';
 export interface QualityTierConfig {
   readonly maxDpr: number;
   readonly supersample?: number; // renders above the screen's own pixel ratio, capped at maxDpr
-  readonly foliage: FoliageReach; // what Auto foliage picks on this tier
+  readonly foliage: FoliageReach;
 }
 
 export interface FoliageReachConfig {
-  readonly reach: number; // m, grass disc radius
-  readonly lodDistance: number; // m
-  readonly tileScale: number; // grass tile size over the config tile, same blade spacing
+  readonly reach: number;
+  readonly lodDistance: number;
+  readonly tileScale: number;
 }
 
 export interface QualityAutoConfig {
-  readonly minFps: number; // a window below this drops one tier
+  readonly minFps: number;
   readonly windowMs: number;
-  readonly calmWindows: number; // windows at or above minFps that end the watch
+  readonly calmWindows: number;
 }
 
 export interface QualityEvents {

@@ -34,7 +34,7 @@ export default class Shallows {
 
   private readonly seasonFrom: THREE.Color;
   private readonly seasonTo: THREE.Color;
-  public readonly fade: THREE.IUniform<THREE.Vector2>; // m, shrink start and end
+  public readonly fade: THREE.IUniform<THREE.Vector2>;
   public readonly weedUniforms: Record<string, THREE.IUniform>;
   public readonly stoneMaterial: THREE.MeshLambertMaterial;
   public readonly weedMaterial: THREE.MeshLambertMaterial;

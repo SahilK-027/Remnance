@@ -1,8 +1,8 @@
 uniform sampler2D uTrail; // r opacity, fades with age; g shape, only ever grows
 uniform vec2 uRegionOrigin; // world xz of the trail region's min corner
-uniform float uRegionSize; // m
+uniform float uRegionSize;
 uniform float uOpacity;
-uniform float uFoamScale; // cells per m
+uniform float uFoamScale;
 uniform vec3 uFoamColor;
 uniform float uTime;
 

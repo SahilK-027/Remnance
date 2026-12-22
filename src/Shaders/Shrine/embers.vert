@@ -1,5 +1,5 @@
-uniform float uPulse; // pulse clock, rad
-uniform float uElapsed; // s
+uniform float uPulse;
+uniform float uElapsed;
 uniform float uRiseHeight;
 uniform float uSize;
 uniform float uScale; // half the drawing buffer height, px

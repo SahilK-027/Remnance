@@ -12,8 +12,8 @@ interface ItemGetEvents {
 }
 
 export default class ItemGet {
-  private static readonly HOLD = 3.6; // s the card stays without input
-  private static readonly MIN_TIME = 0.8; // s before interact may close it
+  private static readonly HOLD = 3.6;
+  private static readonly MIN_TIME = 0.8;
 
   private readonly element: HTMLElement;
   private readonly art: HTMLImageElement;

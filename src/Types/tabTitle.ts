@@ -12,26 +12,26 @@ export type TabStage = 'menu' | 'play' | 'shrine' | 'credits' | 'away';
 export interface TabState {
   readonly stage: TabStage;
   readonly activity: TabActivity;
-  readonly place: string; // shrine name in a shrine, else empty
+  readonly place: string;
   readonly season: Season;
   readonly isNight: boolean;
 }
 
 export interface TabScene {
-  readonly mover: string; // walks across the strip
-  readonly props: readonly string[]; // fixed scenery, one per prop cell
+  readonly mover: string;
+  readonly props: readonly string[];
 }
 
 export interface TabTitleConfig {
-  readonly game: string; // the title on menus
-  readonly short: string; // leads every live title
+  readonly game: string;
+  readonly short: string;
   readonly frameTime: number; // ms between steps of the strip
-  readonly cells: number; // strip width in emoji cells
-  readonly propCells: readonly number[]; // where scenery stands, from the left
-  readonly gap: string; // an empty cell, about one emoji wide
-  readonly away: string; // shown while the tab is in the background
+  readonly cells: number;
+  readonly propCells: readonly number[];
+  readonly gap: string;
+  readonly away: string;
   readonly credits: string;
-  readonly shrine: string; // before the shrine name
+  readonly shrine: string;
   readonly night: TabScene;
   readonly seasons: Readonly<Record<Season, TabScene>>;
   readonly activities: Readonly<

@@ -29,7 +29,7 @@ const WHITE = new THREE.Color(1, 1, 1);
 const ROPE = new THREE.Color(0.55, 0.42, 0.26);
 
 export default class IntroArt {
-  private static readonly REMOVE_AFTER = 2000; // ms, the old scene's fade
+  private static readonly REMOVE_AFTER = 2000;
   private static readonly PUSH_IN = 0.04; // scale gained by the nearest layer
 
   private readonly host: SVGSVGElement;

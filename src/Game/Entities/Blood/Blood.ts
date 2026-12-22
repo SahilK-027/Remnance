@@ -4,9 +4,9 @@ import BloodPools from './BloodPools';
 import BloodSpray from './BloodSpray';
 
 export default class Blood {
-  private static readonly MAX_DELTA = 0.1; // s
+  private static readonly MAX_DELTA = 0.1;
 
-  private elapsed: number; // s, drives the pool wobble and shimmer
+  private elapsed: number;
 
   public readonly root: THREE.Group;
   public readonly spray: BloodSpray;

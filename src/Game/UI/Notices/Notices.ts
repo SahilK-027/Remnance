@@ -15,7 +15,7 @@ import Toast from '../Toast/Toast';
 
 interface WaitingToast {
   readonly request: ToastRequest;
-  age: number; // s
+  age: number;
 }
 
 type CentrePiece = 'card' | 'banner' | 'region';
@@ -25,15 +25,15 @@ export default class Notices {
   private readonly banner: Banner;
   private readonly regionCard: RegionCard;
   private readonly toast: Toast;
-  private readonly cards: RewardCard[]; // waiting item-get cards, shown before banners
+  private readonly cards: RewardCard[];
   private readonly banners: BannerRequest[];
   private readonly toasts: WaitingToast[];
-  private readonly seen: Set<number>; // regions whose card has shown once
+  private readonly seen: Set<number>;
   private showing: CentrePiece | null;
-  private holdLeft: number; // s the banner or region card stays
-  private quietLeft: number; // s before the next centre piece
-  private toastLeft: number; // s the shown toast stays, 0 while none shows
-  private candidate: number; // region under Inyo, waiting to settle
+  private holdLeft: number;
+  private quietLeft: number;
+  private toastLeft: number;
+  private candidate: number;
   private settled: number; // s Inyo has stayed in the candidate region
   private announced: number; // region the last card was for, -1 before any
 
@@ -172,8 +172,10 @@ export default class Notices {
     if (!waiting) return;
     this.toast.set(waiting.request);
     const hold = waiting.request.hold ?? NOTICES.toastHold;
-    this.toastLeft =
-      this.toasts.length > 0 ? Math.min(hold, NOTICES.toastChainHold) : hold;
+    this.toastLeft = Math.max(
+      this.toasts.length > 0 ? Math.min(hold, NOTICES.toastChainHold) : hold,
+      Notices.readTime(waiting.request.text),
+    );
     this.stack.setVisible(this.toast.element, true);
   }
 
@@ -189,6 +191,10 @@ export default class Notices {
   private release(): void {
     this.showing = null;
     this.quietLeft = HUD_MOTION.exit + NOTICES.gap;
+  }
+
+  private static readTime(text: string): number {
+    return NOTICES.readBase + text.length / NOTICES.readRate;
   }
 
   private readonly onCardClosed = (): void => {

@@ -25,9 +25,9 @@ import ParticlePool from './ParticlePool';
 interface Burst {
   readonly count: number;
   readonly color: number;
-  readonly speed: number; // m/s
+  readonly speed: number;
   readonly spread: number; // 0 along the direction, 1 any direction
-  readonly life: number; // s
+  readonly life: number;
   readonly size: number;
   readonly gravity: number; // m/s², negative rises
   readonly colorJitter?: number;
@@ -35,9 +35,9 @@ interface Burst {
 
 interface Spray {
   readonly count: number;
-  readonly speed: number; // m/s
+  readonly speed: number;
   readonly spread: number;
-  readonly life: number; // s
+  readonly life: number;
   readonly size: number;
 }
 
@@ -56,28 +56,28 @@ interface SprayPool {
 interface PoisonZone {
   readonly center: THREE.Vector3;
   active: boolean;
-  elapsed: number; // s
-  radius: number; // m
-  duration: number; // s
-  fadeIn: number; // of the duration
-  fadeOut: number; // of the duration
+  elapsed: number;
+  radius: number;
+  duration: number;
+  fadeIn: number;
+  fadeOut: number;
 }
 
 interface Ring {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   active: boolean;
-  elapsed: number; // s
-  duration: number; // s
-  size: number; // m
+  elapsed: number;
+  duration: number;
+  size: number;
 }
 
 export default class ArrowVfx {
   private static readonly COLOR_JITTER = 0.15;
-  private static readonly WOUND_GRAVITY = 2.5; // m/s² on the red burst out of a body on land
-  private static readonly RING_LIFT = 0.02; // m off the surface
+  private static readonly WOUND_GRAVITY = 2.5;
+  private static readonly RING_LIFT = 0.02;
   private static readonly RING_START_SCALE = 0.2;
   private static readonly DUST_SPREAD = 0.85;
-  private static readonly DUST_GRAVITY = 6; // m/s²
+  private static readonly DUST_GRAVITY = 6;
   private static readonly BUBBLE_SPREAD = 0.5;
   private static readonly BUBBLE_GRAVITY = -1.2; // m/s², bubbles speed up as they rise
   private static readonly SPLASH_SPREAD = 0.45;
@@ -86,13 +86,13 @@ export default class ArrowVfx {
   private static readonly CROWN_SPEED = 1.5;
   private static readonly CROWN_LIFE = 0.7;
   private static readonly CROWN_SIZE = 0.7;
-  private static readonly WATER_GRAVITY = 9.8; // m/s²
+  private static readonly WATER_GRAVITY = 9.8;
   private static readonly SMOKE_COLOR = 0x5a5450;
   private static readonly BLAST_SMOKE_COLOR = 0x4c4642;
   private static readonly FIRE_RING_COLOR = 0xff5a12;
   private static readonly LIGHTNING_RING_COLOR = 0x3fc8ff;
-  private static readonly POISON_FADE_IN = 0.15; // of the pool duration
-  private static readonly POISON_FADE_OUT = 0.3; // of the pool duration
+  private static readonly POISON_FADE_IN = 0.15;
+  private static readonly POISON_FADE_OUT = 0.3;
   private static readonly MAX_POISON_ZONES = 4; // matches MAX_POISON_ZONES in the fog shader
   private static readonly SCRAP_COLOR = 0x2b2026; // fur and wing leather knocked off a body in the air
   private static readonly GUST_COLOR = 0xeef6f8;
@@ -103,8 +103,8 @@ export default class ArrowVfx {
   private static readonly AIR_FIRE_RING_COLOR = 0xff6a1a;
   private static readonly SPARK_COLOR = 0xd8f6ff;
   private static readonly SKULL_MIN_SCALE = 0.8; // smaller bursts in the air show no skulls
-  private static readonly BOLT_DURATION = 0.24; // s
-  private static readonly BOLT_WIDTH = 0.08; // m
+  private static readonly BOLT_DURATION = 0.24;
+  private static readonly BOLT_WIDTH = 0.08;
   private static readonly CLOUD_PUFFS = 7;
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   private static readonly PLANE_NORMAL = new THREE.Vector3(0, 0, 1);
@@ -136,7 +136,7 @@ export default class ArrowVfx {
   private readonly quaternion: THREE.Quaternion;
   private readonly side: THREE.Vector3;
   private readonly cloudPoint: THREE.Vector3;
-  private time: number; // s, drives the particle shader
+  private time: number;
 
   public readonly events: EventEmitter<ArrowVfxEvents>;
 

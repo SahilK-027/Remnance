@@ -21,27 +21,27 @@ export default class Glider {
   private readonly canopy: THREE.Object3D;
   private readonly hands: readonly [THREE.Object3D, THREE.Object3D];
   private readonly fallVelocity: THREE.Vector3; // m/s when the canopy took over
-  private readonly target: THREE.Vector3; // m/s wanted by the flight model
+  private readonly target: THREE.Vector3;
   private readonly velocity: { x: number; y: number; z: number };
   private readonly grip: THREE.Vector3;
   private readonly otherHand: THREE.Vector3;
-  private yaw: number; // rad
-  private blendProgress: number; // 0..1 from the fall velocity to the glide
+  private yaw: number;
+  private blendProgress: number;
   private canopyProgress: number; // 0 folded, 1 open
-  private roll: number; // rad
-  private pitch: number; // rad
-  private launching: boolean; // the ground hop is still rising
-  private launchTime: number; // s
+  private roll: number;
+  private pitch: number;
+  private launching: boolean;
+  private launchTime: number;
   private flightTime: number; // s since the canopy took over
   private raiseHeight: number; // m the current updraft lifts in all
-  private raiseTime: number; // s into the current updraft
+  private raiseTime: number;
   private landArmed: boolean;
-  private blockedTime: number; // s pushing into something without moving
-  private avoidTime: number; // s left turning away from a wall
-  private stuckTime: number; // s pinned in a row, walls on every side
+  private blockedTime: number;
+  private avoidTime: number;
+  private stuckTime: number;
   private avoidDirection: number; // 1 left, -1 right
-  private cooldown: number; // s until the canopy can open again
-  private cooldownTotal: number; // s, length of the current repack
+  private cooldown: number;
+  private cooldownTotal: number;
 
   public readonly params: GliderParams;
   public readonly rig: THREE.Object3D; // follows the hands, carries bank and pitch

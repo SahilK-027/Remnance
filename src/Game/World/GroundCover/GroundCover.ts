@@ -39,7 +39,7 @@ export default class GroundCover {
   private readonly sharedUniforms: GrassUniforms;
   private readonly kinds: GroundCoverKind[];
   private readonly deepGate: DeepForestGate;
-  private coverTime: number; // s, wrapped at WIND.timeWrap
+  private coverTime: number;
   private forestOn: boolean;
   private deepNear: boolean;
   private reachScale: number; // fade radius over the config one, follows the grass reach

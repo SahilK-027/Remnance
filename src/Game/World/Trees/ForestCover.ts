@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TERRAIN } from '../../../Config/terrain';
 
 export default class ForestCover {
-  private static readonly HEADER_WORDS = 4; // version, width, height, channels
+  private static readonly HEADER_WORDS = 4;
   private static readonly VERSION = 1;
   private static readonly CANOPY_CHANNEL = 0;
   private static readonly DEEP_CHANNEL = 2;

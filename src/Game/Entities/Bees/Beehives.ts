@@ -15,13 +15,13 @@ import { collectMeshes } from '../../World/Placement/modelGeometry';
 
 export default class Beehives implements Huntable {
   private static readonly FIELDS = { x: 0, y: 1, z: 2, yaw: 3, groundY: 4 };
-  private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the hive
+  private static readonly DISSOLVE_MARGIN = 0.05;
 
   private readonly onShot: (hive: number, kind: ArrowKind) => void;
   private readonly matrix: THREE.Matrix4;
   private readonly hiveScale: THREE.Vector3;
   private readonly dissolve: PickupDissolve;
-  private collecting: Hive | null; // hive dissolving after its pickup
+  private collecting: Hive | null;
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;

@@ -1,42 +1,24 @@
 @use "../tokens" as *;
 
 .toast {
+  @include tip;
+
   --accent: #{$gold};
-  --accent-glow: rgba(244, 220, 160, 0.35);
-  display: flex;
-  align-items: center;
-  font-size: unit(2);
-  font-weight: 700;
-  color: $cream;
-  white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 
   &[data-kind="warn"] {
     --accent: #{$danger};
-    --accent-glow: rgba(255, 138, 128, 0.35);
   }
 
   &[data-kind="good"] {
-    --accent: rgb(155, 225, 93);
-    --accent-glow: rgba(155, 225, 93, 0.35);
+    --accent: #{$stamina};
   }
 }
 
 .toast-disc {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 3.4em;
-  height: 3.4em;
-  border-radius: 50%;
-  background: radial-gradient(#2a2f3d, #12141c);
-  border: 0.16em solid var(--accent);
-  box-shadow:
-    0 0 0 0.14em rgba(12, 14, 20, 0.9),
-    0 0.3em 0.9em rgba(0, 0, 0, 0.5),
-    0 0 1.2em var(--accent-glow);
+  @include tip-disc;
+
+  background: $slate;
+  border: 0.14em solid var(--accent);
 
   svg {
     width: 58%;
@@ -46,25 +28,7 @@
 }
 
 .toast-text {
-  position: relative;
-  margin-left: -1.9em;
-  padding: 0.7em 3.4em 0.7em 2.6em;
-  border-radius: 0 0.5em 0.5em 0;
-  background: linear-gradient(
-    90deg,
-    rgba($glass, 0.72),
-    rgba($glass, 0.56) 60%,
-    rgba($glass, 0)
-  );
+  @include tip-plate(var(--accent));
 
-  &::after {
-    content: "";
-    position: absolute;
-    left: 2.2em;
-    right: 2em;
-    bottom: 0.25em;
-    height: 0.1em;
-    background: linear-gradient(90deg, var(--accent), transparent);
-    opacity: 0.8;
-  }
+  text-wrap: balance;
 }

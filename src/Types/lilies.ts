@@ -25,25 +25,25 @@ export interface LiliesSetup {
   readonly padModel: GLTF;
   readonly flowerModel: GLTF;
   readonly padPlacement: PlacementSet; // one row per pad: x, z, yaw, scale, frequency, amplitude, phase, cluster
-  readonly flowerPlacement: PlacementSet; // same rows as pads, same clusters
+  readonly flowerPlacement: PlacementSet;
   readonly clusters: PlacementSet; // one row per cluster: centre x, z
 }
 
 export interface LilyKindParams {
-  pushRadius: number; // m
-  maxPush: number; // m
+  pushRadius: number;
+  maxPush: number;
 }
 
 export interface LiliesParams {
-  activeRadius: number; // m
+  activeRadius: number;
   readonly pads: LilyKindParams;
   readonly flowers: LilyKindParams;
 }
 
 export interface LilyUniforms {
   readonly [name: string]: THREE.IUniform;
-  readonly uTime: THREE.IUniform<number>; // s
+  readonly uTime: THREE.IUniform<number>;
   readonly uPlayerPosition: THREE.IUniform<THREE.Vector3>;
-  readonly uInteractRadius: THREE.IUniform<number>; // m
-  readonly uMaxPush: THREE.IUniform<number>; // m
+  readonly uInteractRadius: THREE.IUniform<number>;
+  readonly uMaxPush: THREE.IUniform<number>;
 }

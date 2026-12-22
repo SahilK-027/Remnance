@@ -52,18 +52,18 @@ export interface AirTintConfig {
 export interface WindLinesParams {
   intervalMin: number; // ms
   intervalMax: number; // ms
-  duration: number; // s
-  thickness: number; // m, base before gusts
-  lengthMax: number; // m
-  heightMax: number; // m
-  spawnRadius: number; // m
+  duration: number;
+  thickness: number;
+  lengthMax: number;
+  heightMax: number;
+  spawnRadius: number;
 }
 
 export interface StrandShape {
-  meanderAmplitude: number; // m
-  meanderFrequency: number; // rad per m
+  meanderAmplitude: number;
+  meanderFrequency: number;
   meanderPhase: number;
-  height: number; // m above ground
-  lateral: number; // m, offset inside the braid
-  strand: number; // index inside the braid
+  height: number;
+  lateral: number;
+  strand: number;
 }

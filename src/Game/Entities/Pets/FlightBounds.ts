@@ -5,10 +5,10 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class FlightBounds {
   private readonly heightField: HeightField;
-  private readonly clearance: number; // m over ground and water
-  private readonly cameraClearance: number; // m the bird stays from the camera
+  private readonly clearance: number;
+  private readonly cameraClearance: number;
   private obstacles: readonly FlightObstacle[];
-  private eye: THREE.Vector3 | null; // live camera position the bird keeps clear of
+  private eye: THREE.Vector3 | null;
 
   public constructor(
     heightField: HeightField,

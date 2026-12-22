@@ -9,13 +9,13 @@ import AirTint from './AirTint';
 import WindLine from './WindLine';
 
 export default class WindLines {
-  private static readonly REFERENCE_SPEED = 3.5; // wind speed the base interval and duration are set for
-  private static readonly SMOOTH_PASSES = 3; // ground smoothing along a path
+  private static readonly REFERENCE_SPEED = 3.5;
+  private static readonly SMOOTH_PASSES = 3;
 
   private readonly wind: Wind;
   private readonly heightField: HeightField;
   private readonly pool: WindLine[];
-  private readonly free: WindLine[]; // scratch, idle lines this gust
+  private readonly free: WindLine[];
   private readonly path: Float32Array;
   private readonly ground: Float32Array;
   private readonly shape: StrandShape;
@@ -23,13 +23,13 @@ export default class WindLines {
   private readonly random: () => number;
   private readonly focus: THREE.Vector3;
   private time: number;
-  private untilNext: number; // s to the next gust
+  private untilNext: number;
   private rain: number;
   private snow: number;
 
   public readonly params: WindLinesParams;
   public readonly group: THREE.Group;
-  public duration: number; // s, current ribbon life
+  public duration: number;
 
   public constructor(wind: Wind, heightField: HeightField) {
     this.wind = wind;

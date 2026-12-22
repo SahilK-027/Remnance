@@ -12,7 +12,7 @@ import type Calendar from '../../World/Seasons/Calendar';
 
 interface Watch {
   readonly entry: WitnessOutfit;
-  active: number; // s the event has run this time
+  active: number;
   watched: number; // s of it seen outside a shrine
 }
 
@@ -22,7 +22,7 @@ export default class Achievements {
   private readonly watches: Watch[];
   private season: Season | null;
   private days: number;
-  private sincePoll: number; // s
+  private sincePoll: number;
 
   public readonly events: EventEmitter<AchievementsEvents>;
 

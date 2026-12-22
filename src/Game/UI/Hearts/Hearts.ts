@@ -10,8 +10,8 @@ export default class Hearts {
   private readonly red: SVGSVGElement[];
   private readonly gold: SVGSVGElement;
   private readonly tip: HTMLElement; // hover target round the golden heart, its text in data-tip
-  private shownValue: number; // hearts, -1 before the first draw
-  private shownGold: number; // hearts, -1 before the first draw
+  private shownValue: number;
+  private shownGold: number;
 
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'Hearts');

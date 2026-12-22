@@ -13,11 +13,11 @@ import IntroWeather from './IntroWeather';
 import template from './intro.html?raw';
 
 export default class Intro {
-  private static readonly MAX_DELTA = 0.05; // s
+  private static readonly MAX_DELTA = 0.05;
   private static readonly CLOCK_LEAD = 0.25; // s the picture may run ahead of the track's last tick
-  private static readonly LINE_HOLD = 0.25; // s a subtitle stays after its clip
-  private static readonly CREEP_RATE = 6; // per s
-  private static readonly REMOVE_AFTER = 2300; // ms after the fade starts
+  private static readonly LINE_HOLD = 0.25;
+  private static readonly CREEP_RATE = 6;
+  private static readonly REMOVE_AFTER = 2300;
 
   private readonly element: HTMLElement;
   private readonly sky: IntroSky;
@@ -36,10 +36,10 @@ export default class Intro {
   private sceneIndex: number;
   private sceneRoot: SVGGElement | null;
   private lineIndex: number;
-  private startedAt: number; // s, wall clock when the picture began
-  private lastFrame: number; // s
-  private lastTrackTime: number; // s
-  private trackTickAt: number; // s
+  private startedAt: number;
+  private lastFrame: number;
+  private lastTrackTime: number;
+  private trackTickAt: number;
   private isAudioClock: boolean;
   private isStarted: boolean;
   private isFinished: boolean;

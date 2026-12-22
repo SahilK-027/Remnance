@@ -1,9 +1,6 @@
 @use "../tokens" as *;
 
 $faint-line: rgba(216, 189, 138, 0.16);
-$button: 34;
-$button-right: 28; // old px, the season medal mirrored to +52 degrees, from the ring box right
-$button-bottom: 213.3; // old px, same point from the ring box bottom
 $moon-dark: #2a2d38;
 
 .calendar-popup {
@@ -19,46 +16,10 @@ $moon-dark: #2a2d38;
   }
 }
 
-.calendar-popup-button {
-  position: absolute;
-  right: px($button-right - $button * 0.5);
-  bottom: px($button-bottom - $button * 0.5);
-  display: grid;
-  place-items: center;
-  width: px($button);
-  height: px($button);
-  padding: 0;
-  border: px(2) solid $brass;
-  border-radius: 50%;
-  background: rgba(14, 16, 24, 0.88);
-  color: $gold;
-  cursor: pointer;
-  pointer-events: auto;
-  transition:
-    border-color 0.2s,
-    transform 0.2s $ease;
-
-  svg {
-    width: px(18);
-    height: px(18);
-    fill: currentColor;
-  }
-
-  &:hover {
-    border-color: $gold;
-    transform: scale(1.08);
-  }
-
-  &.on {
-    border-color: $gold;
-    box-shadow: 0 0 px(12) rgba(244, 220, 160, 0.6);
-  }
-}
-
 .calendar-popup-panel {
   position: absolute;
-  right: px(34.5);
-  bottom: px($button-bottom + 30);
+  right: px(14);
+  bottom: px(264);
   z-index: 1;
   display: none;
   width: px(560);
@@ -78,7 +39,7 @@ $moon-dark: #2a2d38;
   &::after {
     content: "";
     position: absolute;
-    right: px(6);
+    right: px(108); // over the centre of the minimap
     bottom: px(-11);
     border: px(10) solid transparent;
     border-top-color: rgba($glass, 0.9);
@@ -113,13 +74,13 @@ $moon-dark: #2a2d38;
   border-bottom: px(1.2) solid $faint-line;
 
   b {
-    font: 700 px(22) $display;
+    font: 700 unit(2.6) $display;
     letter-spacing: 0.06em;
     color: $gold;
   }
 
   span {
-    font-size: px(14.5);
+    font-size: unit(1.7);
     color: $muted;
   }
 }
@@ -249,19 +210,19 @@ $moon-dark: #2a2d38;
   }
 
   b {
-    font-size: px(16);
+    font-size: unit(2);
   }
 
   small {
     display: block;
-    font-size: px(13);
+    font-size: unit(1.5);
     color: $muted;
   }
 
   em {
     margin-left: auto;
     font-style: normal;
-    font-size: px(14);
+    font-size: unit(1.7);
     color: $gold;
     white-space: nowrap;
   }
@@ -269,7 +230,7 @@ $moon-dark: #2a2d38;
 
 .calendar-popup-note {
   margin-top: px(10);
-  font-size: px(14.5);
+  font-size: unit(1.7);
   line-height: 1.5;
   color: $muted;
   display: grid;
@@ -296,7 +257,7 @@ $moon-dark: #2a2d38;
   flex-direction: column;
   align-items: center;
   gap: px(6);
-  font-size: px(13);
+  font-size: unit(1.5);
   color: $muted;
 
   svg {
@@ -321,7 +282,7 @@ $moon-dark: #2a2d38;
   border: 0;
   background: none;
   font: inherit;
-  font-size: px(13.5);
+  font-size: unit(1.5);
   color: $muted;
   cursor: pointer;
 }
@@ -331,7 +292,7 @@ $moon-dark: #2a2d38;
 
   min-width: px(22);
   height: px(22);
-  font-size: px(11);
+  font-size: unit(1.3);
 }
 
 @keyframes calendar-popup-in {

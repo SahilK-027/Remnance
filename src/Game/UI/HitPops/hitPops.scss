@@ -3,7 +3,7 @@
 .hit-pops {
   position: fixed;
   inset: 0;
-  z-index: 70; // over the game, under the HUD
+  z-index: 70;
   overflow: hidden;
   pointer-events: none;
 }
@@ -21,7 +21,7 @@
 
   &.big {
     color: #fff;
-    font-size: unit(3.6);
+    font-size: unit(3.2);
   }
 
   &.miss {

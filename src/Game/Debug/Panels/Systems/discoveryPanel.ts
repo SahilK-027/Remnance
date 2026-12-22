@@ -23,9 +23,9 @@ interface DiscoveryTargets {
   readonly shrineKeys: ShrineKeys;
 }
 
-const GO_TO_OFFSET = 2.4; // m in front of the chest Inyo lands
-const KEY_OFFSET = 4; // m from a ground key Inyo lands
-const PAD_OFFSET = 3; // m behind a spring pad, on the side away from its sky key
+const GO_TO_OFFSET = 2.4;
+const KEY_OFFSET = 4;
+const PAD_OFFSET = 3;
 
 export function addDiscoveryPanel(
   parent: FolderApi,
@@ -143,7 +143,7 @@ function addGearFolder(parent: FolderApi, loadout: Loadout): void {
   }
 }
 
-const TRAVEL_STEPS: readonly number[] = [100, 1000]; // m added per debug press
+const TRAVEL_STEPS: readonly number[] = [100, 1000];
 
 function addTravelFolder(parent: FolderApi, travel: TravelTracker): void {
   const folder = parent.addFolder({ title: 'Travel', expanded: false });

@@ -12,13 +12,13 @@ import PathFinder from '../../../Sim/Navigation/PathFinder';
 import Steering from '../../../Sim/Navigation/Steering';
 
 export default class ShioNav {
-  private static readonly STEER_NEAR = 14; // m, nearer in plain sight he steers straight
-  private static readonly GOAL_MOVED = 2.25; // m² the goal moves before a fresh path
-  private static readonly WAYPOINT_REACHED = 1.4; // m²
-  private static readonly SKIP_EVERY = 3; // frames between waypoint sight skips
-  private static readonly ARRIVE = 2.5; // m he eases off over at a path's end
-  private static readonly ARRIVE_FLOOR = 0.35; // share of speed kept arriving
-  private static readonly REPATH = 0.45; // s between path searches
+  private static readonly STEER_NEAR = 14;
+  private static readonly GOAL_MOVED = 2.25;
+  private static readonly WAYPOINT_REACHED = 1.4;
+  private static readonly SKIP_EVERY = 3;
+  private static readonly ARRIVE = 2.5;
+  private static readonly ARRIVE_FLOOR = 0.35;
+  private static readonly REPATH = 0.45;
   private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7]; // rad off the heading a blocked step slides along a rim
   private static readonly OFF_GRID_ANGLES = [
     0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2,
@@ -26,8 +26,8 @@ export default class ShioNav {
   private static readonly AXIS_SHARE = 0.2; // an axis part this small of the step is not tried alone
   private static readonly CLEAR_RINGS = [0.5, 1, 1.5]; // m out a placed spot inside a trunk or rock is moved
   private static readonly CLEAR_HEADINGS = 8;
-  private static readonly BRAKE = 6; // m/s², he slows so he could stop by the goal at this rate
-  private static readonly SLOWEST = 1.4; // m/s the brake never goes under
+  private static readonly BRAKE = 6;
+  private static readonly SLOWEST = 1.4;
 
   private readonly grid: NavGrid;
   private readonly paths: PathFinder;
@@ -35,14 +35,14 @@ export default class ShioNav {
   private readonly agent: SteerAgent;
   private readonly path: NavPath;
   private pathIndex: number;
-  private pathTime: number; // s until the next search
+  private pathTime: number;
   private goalX: number; // m, the goal the path was found for
   private goalZ: number;
   private frame: number;
 
-  public readonly point: NavPoint; // the last spot a nearest search found
-  public region: number; // region id he walks in
-  public isBlocked: boolean; // this frame's step found no way on
+  public readonly point: NavPoint;
+  public region: number;
+  public isBlocked: boolean;
   public isOffGrid: boolean; // straight at Inyo, kept only off trunks and rocks: crossing a region border or cut off from her
 
   public constructor(grid: NavGrid) {

@@ -46,8 +46,8 @@ export interface ShallowsSetup {
 }
 
 export interface ChunkGrid {
-  readonly size: number; // m per chunk
-  readonly perSide: number; // chunks per side
-  readonly half: number; // m, half the world side
-  readonly reach: number; // chunks loaded on each side of the centre one
+  readonly size: number;
+  readonly perSide: number;
+  readonly half: number;
+  readonly reach: number;
 }

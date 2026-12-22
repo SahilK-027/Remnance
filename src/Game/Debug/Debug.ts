@@ -12,7 +12,7 @@ import { addWorldPanels } from './Panels/World/worldPanels';
 
 export default class Debug {
   private readonly pane: Pane;
-  private uiFolder: FolderApi | null; // only while the main loader shows
+  private uiFolder: FolderApi | null;
 
   public constructor(targets: DebugTargets) {
     this.pane = new Pane({ title: 'Debug' });

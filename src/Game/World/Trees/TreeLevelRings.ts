@@ -8,7 +8,7 @@ export default class TreeLevelRings {
     THREE.RingGeometry,
     THREE.MeshBasicMaterial
   >[];
-  private readonly radii: number[]; // m, radius each ring was built at
+  private readonly radii: number[];
 
   public readonly group: THREE.Group;
 

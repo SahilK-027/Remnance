@@ -4,9 +4,9 @@ export const MOUNTAINS = {
   renderOrder: 1, // drawn after near opaque objects so hidden peak pixels fail the depth test
   noiseSize: 64, // texels per axis of the baked snow noise cube
   snow: {
-    coverage: 0.36, // 0 to 1, lower is more snow and less bare rock
+    coverage: 0.36,
     sharpness: 0.64, // 0 to 1, snow edge break-up into streaks
-    noiseScale: 0.016, // noise cubes per m
+    noiseScale: 0.016,
     detailRatio: 3.1, // detail noise frequency over the base
     colorSnow: 0xffffff,
     colorSnowShadow: 0xfffef7,
@@ -17,17 +17,17 @@ export const MOUNTAINS = {
     followAtmosphere: true, // haze colour tracks the live fog instead of `color`
     color: 0xc4dbf0,
     horizonMix: 0.4, // share of the horizon colour blended into the fog colour
-    near: 40, // m, haze starts
-    far: 1050, // m, haze is full
-    strength: 0.42, // blend toward the haze colour
-    desaturate: 0.55, // saturation lost at full haze
-    flatten: 0.7, // contrast pulled toward the haze brightness
+    near: 40,
+    far: 1050,
+    strength: 0.42,
+    desaturate: 0.55,
+    flatten: 0.7,
     warmColor: 0xffd9a0,
     warmth: 0.35, // 0 to 1 sun-side warm tint at a low sun
-    lowSunStart: 0.12, // sun height where warmth is full
-    lowSunEnd: 0.5, // sun height where warmth is gone
-    bandStrength: 0.5, // how far low slopes sink into the haze
-    bandLow: 30, // m, world height where the base band starts fading
-    bandHigh: 120, // m, world height where the base band is gone
+    lowSunStart: 0.12,
+    lowSunEnd: 0.5,
+    bandStrength: 0.5,
+    bandLow: 30,
+    bandHigh: 120,
   },
 } as const satisfies MountainsConfig;

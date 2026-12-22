@@ -46,7 +46,7 @@ export interface BonesSetup {
 }
 
 export interface BonesEvents {
-  visit: THREE.Vector3; // spot beside the skeleton, y is the skeleton base
+  visit: THREE.Vector3;
 }
 
 export interface BoneColliderShape {

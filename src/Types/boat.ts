@@ -11,8 +11,8 @@ export type OarPose = 'rest' | 'seated' | 'paddle';
 
 export interface OarTransform {
   position: [number, number, number];
-  rotation: [number, number, number]; // rad
-  scale: number; // world scale, the same size in every pose
+  rotation: [number, number, number];
+  scale: number;
 }
 
 export interface OarTransformConfig {
@@ -78,7 +78,7 @@ export interface BoatParams {
 }
 
 export interface OarParams {
-  blend: number; // s
+  blend: number;
   rest: OarTransform;
   seated: OarTransform;
   paddle: OarTransform;

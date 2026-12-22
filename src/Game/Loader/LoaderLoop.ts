@@ -7,7 +7,7 @@ export default class LoaderLoop {
   private readonly isStill: boolean; // the player asked for reduced motion
   private readonly onFrame: (frame: LoaderFrame) => void;
   private readonly onResize: (width: number, height: number) => void;
-  private last: number; // ms, 0 before the first frame
+  private last: number;
 
   public readonly renderer: LoaderRenderer;
   public readonly pointer: LoaderPointer;

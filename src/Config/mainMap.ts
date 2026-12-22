@@ -1,4 +1,5 @@
 import type {
+  ExplorationConfig,
   MainMapConfig,
   MapIconKind,
   MapIconLook,
@@ -78,15 +79,15 @@ export const MAIN_MAP = {
 } as const satisfies MainMapConfig;
 
 export const MAP_TERRAIN_COLORS = {
-  water: [0x2d7480, 0x348089, 0x55989f, 0x63a2a8], // deep teal to bright shallow
+  water: [0x2d7480, 0x348089, 0x55989f, 0x63a2a8],
   shoreGlow: 0x4d9ca8,
   land: [
     0.42, 0.29, 0.15, 0.52, 0.38, 0.21, 0.61, 0.47, 0.28, 0.69, 0.56, 0.36,
     0.75, 0.64, 0.45, 0.8, 0.71, 0.53, 0.84, 0.76, 0.61, 0.87, 0.8, 0.66, 0.91,
     0.85, 0.72,
   ], // rgb per band, warm parchment from dark tan to cream
-  beach: [0.74, 0.62, 0.42], // rgb
-  contour: [0.2, 0.13, 0.06], // rgb
+  beach: [0.74, 0.62, 0.42],
+  contour: [0.2, 0.13, 0.06],
   rim: 0x86e7ff,
 } as const satisfies MapTerrainColors;
 
@@ -130,7 +131,7 @@ export const MAP_TRIALS: readonly MapTrial[] = [
 ]; // where each one starts, shown as soon as its region opens
 
 export const MAP_NAMES = {
-  regionTitles: ['Stillwater Vale', 'Ashfall Ridge', 'Deepwood Valley'],
+  regionTitles: ['Blue Region', 'Red Region', 'Green Region'],
   titlePush: 1.3, // region titles sit this far out along the seed direction, clear of the shrine
   water: [
     { name: 'Stillwater Lake', region: 0, x: -172, z: 311, angle: 0 },
@@ -172,9 +173,15 @@ export const TRAIL = {
   precision: 1,
 } as const satisfies TrailConfig;
 
+export const EXPLORATION = {
+  rings: [3, 8, 14, 19, 25, 31],
+} as const satisfies ExplorationConfig;
+
 export const MARKERS = {
   max: 3,
   pickRadius: 5,
+  full: 'No markers left. Remove one first.',
+  fullHold: 3,
   looks: {
     blue: { color: 0x7adcfd, glow: 0x2989a9 },
     orange: { color: 0xffa857, glow: 0xffaa66 },

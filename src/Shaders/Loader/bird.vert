@@ -1,4 +1,4 @@
-attribute float aFlap; // rad
+attribute float aFlap;
 
 void main() {
   vec3 p = position;

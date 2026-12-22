@@ -38,20 +38,20 @@ export default class SpringPads {
   private readonly physics: Physics;
   private readonly player: Player;
   private readonly rest: number; // model units, plate centre height at rest
-  private readonly coilRestHeight: number; // model units, coil height in the model
-  private readonly slabHalfThickness: number; // m
+  private readonly coilRestHeight: number;
+  private readonly slabHalfThickness: number;
   private readonly pads: SpringPad[];
   private readonly bodies: InterpolatedBody[];
   private readonly feet: THREE.Vector3;
   private readonly fx: SpringPadsFx;
   private readonly glyphMaterial: THREE.MeshBasicMaterial;
   private readonly glyphOpacity: THREE.InstancedBufferAttribute;
-  private readonly plateParts: THREE.Matrix4[]; // part transform inside the plate, per plate instanced mesh
+  private readonly plateParts: THREE.Matrix4[];
   private readonly instanceMatrix: THREE.Matrix4;
   private readonly ownedGeometries: THREE.BufferGeometry[];
   private readonly ownedMaterials: THREE.Material[]; // stone and plate materials made here, not the model's own
-  private standing: SpringPad | null; // the plate under Inyo's feet
-  private time: number; // s
+  private standing: SpringPad | null;
+  private time: number;
 
   public readonly params: SpringPadsParams;
   public readonly group: THREE.Group;

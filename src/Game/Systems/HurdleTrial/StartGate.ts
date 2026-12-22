@@ -4,7 +4,7 @@ import { convert, type LitMaterial } from '../../Utils/shading';
 export default class StartGate {
   private readonly gate: THREE.Mesh;
   private readonly banner: THREE.Mesh;
-  private readonly materials: readonly LitMaterial[]; // the gate's and the banner's
+  private readonly materials: readonly LitMaterial[];
 
   public constructor(
     gate: THREE.Mesh,

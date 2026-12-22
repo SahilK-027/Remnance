@@ -5,7 +5,7 @@ import vertexShader from '../../../Shaders/Shrine/embers.vert';
 import { pointScale } from '../../Utils/pointScale';
 
 export default class ShrineEmbers {
-  private static readonly START_SCALE = 500; // point scale until the first resize
+  private static readonly START_SCALE = 500;
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.ShaderMaterial;
   private readonly uniforms: {

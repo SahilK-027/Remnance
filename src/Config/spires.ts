@@ -25,8 +25,8 @@ export const SPIRES = {
   visitGap: 4,
   footBand: 0.08,
   footCore: 0.85,
-  navReach: 0.5, // m
-  flightReach: 1.5, // m
+  navReach: 0.5,
+  flightReach: 1.5,
   surface: {
     patchScale: 0.55,
     toneScale: 0.35,

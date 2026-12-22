@@ -31,23 +31,23 @@ export interface HorseGaitConfig {
   readonly stride: number; // m/s the hooves travel at normal playback, after scaling
   readonly minRate: number; // × slowest playback
   readonly maxRate: number; // × fastest playback, past it the hooves slide a little
-  readonly beats: readonly number[]; // share of the clip at which each hoof lands
+  readonly beats: readonly number[];
 }
 
 export interface HorseTrickConfig {
-  readonly fade: number; // s in and out of the clip
+  readonly fade: number;
   readonly exitPhase: number; // share of the next gait's clip it hands over to
-  readonly beats: readonly number[]; // share of the clip at which hooves land
+  readonly beats: readonly number[];
 }
 
 export interface HorsePrint {
   readonly x: number;
   readonly y: number;
   readonly z: number;
-  readonly heading: number; // rad, atan2(dz, dx) of his forward
-  readonly length: number; // m, half the print's length
-  readonly width: number; // m, half its width
-  readonly speed: number; // m/s he moves at
+  readonly heading: number;
+  readonly length: number;
+  readonly width: number;
+  readonly speed: number;
 }
 
 export interface HorseStartConfig {
@@ -213,15 +213,15 @@ export interface HorseConfig {
 }
 
 export interface HorseFoot {
-  readonly along: number; // m ahead of the centre
-  readonly side: number; // m left of the centre line
-  ground: number; // m, height under the foot, less the body's tip there
-  lift: number; // m the leg bends to stand on it
+  readonly along: number;
+  readonly side: number;
+  ground: number;
+  lift: number;
 }
 
 export interface HorseCourse {
-  yaw: number; // rad, heading to the next corner
-  distance: number; // m still to go, straight
+  yaw: number;
+  distance: number;
 }
 
 export interface HorseCallSetup {
@@ -256,18 +256,18 @@ export interface HorseEvents {
   reared: undefined;
   jumped: undefined;
   landed: undefined;
-  called: undefined; // Inyo whistled
-  answered: undefined; // he is on his way
-  unreachable: undefined; // no way to where she stands
+  called: undefined;
+  answered: undefined;
+  unreachable: undefined;
   hoof: { x: number; y: number; z: number; strength: number };
   printed: HorsePrint;
-  plunged: number; // m/s as he starts to swim
+  plunged: number;
 }
 
 export interface HorseKeepOut {
   readonly x: number;
   readonly z: number;
-  readonly radius: number; // m his nose stays out of
+  readonly radius: number;
 }
 
 export interface HorsePathSetup {
@@ -285,8 +285,8 @@ export interface HorseSetup {
   readonly heightField: HeightField;
   readonly shrines: readonly HorseKeepOut[];
   readonly model: GLTF;
-  readonly navGrid: NavGrid; // the swimmers' copy, he crosses water
+  readonly navGrid: NavGrid;
   readonly camera: THREE.Camera;
   readonly save: HorseSave | null;
-  readonly isOpen: (x: number, z: number) => boolean; // in an unlocked region
+  readonly isOpen: (x: number, z: number) => boolean;
 }

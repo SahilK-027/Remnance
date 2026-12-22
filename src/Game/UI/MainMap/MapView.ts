@@ -20,7 +20,7 @@ import type MapRegions from '../Minimap/MapRegions';
 export default class MapView {
   private static readonly HEADER_WORDS = 2;
   private static readonly VERSION = 1;
-  private static readonly SEGMENTS = 512; // mesh quads per side
+  private static readonly SEGMENTS = 512;
   private static readonly LAND_TOP_MIN = 0.3; // of max height, lowest top the land palette may span to
   private static readonly LAND_TOP_CAP = 1.2;
   private static readonly LAND_TOP_SHARE = 0.97;

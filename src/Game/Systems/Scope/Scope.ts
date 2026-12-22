@@ -24,18 +24,18 @@ export default class Scope {
   private readonly spot: THREE.Vector3;
   private readonly toPin: THREE.Vector3;
   private readonly ahead: THREE.Vector3;
-  private wantedZoom: number; // times the normal view, zoom eases toward it
-  private sinceRange: number; // s since the distance was last read
-  private isWanted: boolean; // open or opening
+  private wantedZoom: number;
+  private sinceRange: number;
+  private isWanted: boolean;
   private wasLocked: boolean; // the pointer was locked last frame, so losing it means Esc
   private wasCarried: boolean; // on the horse or in the boat when it opened
   private lastHealth: number; // hearts and golden hearts last frame, a drop lowers the scope
 
   public readonly events: EventEmitter<ScopeEvents>;
-  public zoom: number; // times the normal view
+  public zoom: number;
   public distance: number | null; // m to what the reticle rests on, null for open sky
   public isHeatOn: boolean;
-  public isViewing: boolean; // the zoomed view is on screen
+  public isViewing: boolean;
   public cover: number; // 0 clear to 1 black, hides the switch between views
 
   public constructor({ input, pointer, player, world, markers }: ScopeSetup) {
@@ -123,6 +123,7 @@ export default class Scope {
     let nearest: MarkerPin | null = null;
     let nearestAngle: number = SCOPE.pickAngle / this.zoom;
     for (const pin of this.markers.pins) {
+      if (pin.kind === 'food') continue;
       const angle = this.pinSpot(pin, this.toPin).sub(eye).angleTo(this.ahead);
       if (angle > nearestAngle) continue;
       nearest = pin;

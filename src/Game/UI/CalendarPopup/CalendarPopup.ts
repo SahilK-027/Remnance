@@ -17,17 +17,16 @@ export default class CalendarPopup {
   private static readonly CENTRE = 200; // svg units, wheel centre in its 400 box
   private static readonly BAND_RADIUS = 160; // svg units, season band ring
   private static readonly BAND_WIDTH = 30; // svg units
-  private static readonly BAND_GAP = 1.5; // degrees left bare at each band end
+  private static readonly BAND_GAP = 1.5;
   private static readonly GLYPH_SIZE = 22; // svg units
   private static readonly BEAD_RADIUS = 124; // svg units, day bead ring
   private static readonly FULL_MOON_RADIUS = 92; // svg units, full-moon dot ring
   private static readonly TONIGHT_SHADOW_SCALE = 3; // the centre moon is 3x a row disc
-  private static readonly SHADOW_MIN = 6; // svg units a crescent shadow keeps off the disc centre
-  private static readonly SHADOW_FULL = 13; // svg units a shadow sits one day off full
-  private static readonly SHADOW_STEP = 7; // svg units the shadow moves per further day
+  private static readonly SHADOW_MIN = 6;
+  private static readonly SHADOW_FULL = 13;
+  private static readonly SHADOW_STEP = 7;
 
   private readonly element: HTMLElement;
-  private readonly button: HTMLButtonElement;
   private readonly panel: HTMLElement;
   private readonly year: HTMLElement;
   private readonly date: HTMLElement;
@@ -40,19 +39,13 @@ export default class CalendarPopup {
   private readonly moons: HTMLElement;
   private readonly calendar: Calendar;
   private open: boolean;
-  private selected: number; // index into the coming-up list
+  private selected: number;
   private hour: number;
   private minute: number; // shown minute of the day, -1 forces a redraw
 
   public constructor(host: HTMLElement, calendar: Calendar) {
     this.element = elementFromTemplate(template, 'CalendarPopup');
     linkIcons(this.element);
-    this.button = templatePart(
-      this.element,
-      '.calendar-popup-button',
-      HTMLButtonElement,
-      'CalendarPopup',
-    );
     this.panel = this.part('.calendar-popup-panel');
     this.year = this.part('.calendar-popup-year');
     this.date = this.part('.calendar-popup-date');
@@ -88,7 +81,6 @@ export default class CalendarPopup {
     this.selected = 0;
     this.hour = 12;
     this.minute = -1;
-    this.button.addEventListener('click', this.onButton);
     this.panel.addEventListener('click', this.onPanel);
     document.addEventListener('pointerdown', this.onOutside);
     calendar.events.on('dayChanged', this.onDay);
@@ -109,14 +101,17 @@ export default class CalendarPopup {
     this.selected = 0;
     this.minute = -1;
     this.render();
-    this.button.classList.add('on');
     this.panel.classList.add('open');
   }
 
   public hide(): void {
     this.open = false;
-    this.button.classList.remove('on');
     this.panel.classList.remove('open');
+  }
+
+  public toggle(): void {
+    if (this.open) this.hide();
+    else this.show();
   }
 
   public close(): boolean {
@@ -424,11 +419,6 @@ export default class CalendarPopup {
     return null;
   }
 
-  private readonly onButton = (): void => {
-    if (this.open) this.hide();
-    else this.show();
-  };
-
   private readonly onPanel = (event: MouseEvent): void => {
     if (!(event.target instanceof Element)) return;
     const row = event.target.closest<HTMLElement>('.calendar-popup-event');
@@ -441,8 +431,8 @@ export default class CalendarPopup {
   };
 
   private readonly onOutside = (event: PointerEvent): void => {
-    if (!this.open || !(event.target instanceof Node)) return;
-    if (this.element.contains(event.target)) return;
+    if (!this.open || !(event.target instanceof Element)) return;
+    if (event.target.closest('.calendar-popup, .calendar-ring-plate')) return;
     this.hide();
   };
 

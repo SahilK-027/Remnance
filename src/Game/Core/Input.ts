@@ -4,7 +4,7 @@ export default class Input {
   private readonly bindings: KeyBindings;
   private readonly actionByKey: Map<string, Action>;
   private readonly heldKeys: Set<string>;
-  private readonly pressedActions: Set<Action>; // pressed since the last drawn frame
+  private readonly pressedActions: Set<Action>;
 
   public constructor(bindings: KeyBindings) {
     this.bindings = bindings;

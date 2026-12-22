@@ -15,7 +15,7 @@ export default class ShrineMirror {
   public readonly renderTarget: THREE.WebGLRenderTarget;
   public readonly textureMatrix: THREE.Matrix4; // world to mirror uv
   public readonly valid: THREE.IUniform<number>; // 1 while the target holds this view's mirror
-  public level: number; // world y of the pool surface
+  public level: number;
 
   public constructor() {
     this.mirror = new PlanarMirror();

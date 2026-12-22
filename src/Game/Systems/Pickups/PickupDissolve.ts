@@ -8,8 +8,8 @@ import vertexPars from '../../../Shaders/Patches/PickupDissolve/vertexPars.glsl'
 import type { PickupDissolveUniforms } from '../../../Types/pickups';
 
 export default class PickupDissolve {
-  private bottom: number; // world y where the cut starts
-  private top: number; // world y where the body is gone
+  private bottom: number;
+  private top: number;
   private elapsed: number; // s, below 0 while idle
 
   public readonly uniforms: PickupDissolveUniforms;

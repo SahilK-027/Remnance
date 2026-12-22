@@ -3,7 +3,7 @@ import type { FluidVeilConfig } from './shrines';
 
 interface RollRange {
   readonly min: number;
-  readonly range: number; // added at most
+  readonly range: number;
 }
 
 export interface WaterDetailConfig {
@@ -121,7 +121,7 @@ export interface UnderwaterConfig {
   readonly tint: number;
   readonly darkness: number;
   readonly transition: number;
-  readonly veil: FluidVeilConfig; // screen murk while the camera is under the surface
+  readonly veil: FluidVeilConfig;
   readonly nightLight: number;
 }
 
@@ -147,9 +147,9 @@ export interface WaterIceConfig {
 export interface SprayBurst {
   readonly x: number;
   readonly z: number;
-  readonly carryX: number; // m/s every drop is thrown along
+  readonly carryX: number;
   readonly carryZ: number;
-  readonly strength: number; // 1 is a hard splash
+  readonly strength: number;
 }
 
 export interface WaterSprayConfig {
@@ -207,7 +207,7 @@ export interface WaterReflectionParams {
 
 export interface WaterReflectionSetup {
   readonly scene: THREE.Scene;
-  readonly heights: Float32Array; // world height per terrain mesh vertex
+  readonly heights: Float32Array;
   readonly heightSize: number; // vertices per side
   readonly starsOpacity: THREE.IUniform<number>;
   readonly fogViewInverse: THREE.Matrix4;
@@ -221,10 +221,10 @@ export interface ToonRipplesSetup {
 
 export interface WaterSetup {
   readonly noise: THREE.Texture;
-  readonly heights: THREE.Texture; // world height per terrain mesh vertex
+  readonly heights: THREE.Texture;
   readonly heightSize: number; // texels per side
   readonly reflection: WaterReflectionSetup;
-  readonly time: THREE.IUniform<number>; // shared with the lakebed
+  readonly time: THREE.IUniform<number>;
   readonly skyColor: THREE.Color;
   readonly horizonColor: THREE.Color;
 }
@@ -236,7 +236,7 @@ export interface WaterUpdate {
   readonly sunDirection: THREE.Vector3;
   readonly moonDirection: THREE.Vector3;
   readonly moonOpacity: number;
-  readonly rain: number; // 0 to 1, rain intensity dimming the glitter
-  readonly fogColor: THREE.Color; // current day-phase fog colour, sets how lit the underwater veil is
-  readonly bloodMoon: boolean; // red night, dims the mirror and warms the moon path
+  readonly rain: number;
+  readonly fogColor: THREE.Color;
+  readonly bloodMoon: boolean;
 }

@@ -4,7 +4,7 @@ import vertexShader from '../../../Shaders/Chests/glow.vert';
 import type { ChestGlowConfig } from '../../../Types/chests';
 
 export default class ChestGlow {
-  private static readonly RENDER_ORDER = 5; // after the opaque world, with the other glows
+  private static readonly RENDER_ORDER = 5;
   private static readonly CORNERS = [
     [0, 0],
     [1, 0],

@@ -19,7 +19,7 @@ import SunBloomEffect from './SunBloomEffect';
 import SunGodRaysEffect from './SunGodRaysEffect';
 
 export default class PostFx {
-  private static readonly SPRINT_SNAP = 0.001; // strength gap closed at once
+  private static readonly SPRINT_SNAP = 0.001;
   private static readonly SUN_GLOW_MARGIN = 4; // bloom and rays stay on while the sun is this many mesh radii off screen
 
   private readonly renderer: THREE.WebGLRenderer;
@@ -42,7 +42,7 @@ export default class PostFx {
   private indoors: boolean; // shrine halls render straight to the screen, no outdoor grade
 
   public readonly params: PostFxParams;
-  public sprintStrength: number; // 0..1
+  public sprintStrength: number;
   public sunOnScreen: boolean;
 
   public constructor(
@@ -187,7 +187,7 @@ export default class PostFx {
     this.effectPass = new EffectPass(this.camera, ...effects);
     this.effectPass.enabled = !this.heat.isOn;
     this.composer.addPass(this.effectPass);
-    this.heat.pass.renderToScreen = true; // only one of the two runs in a frame
+    this.heat.pass.renderToScreen = true;
   }
 
   private setEffectOn(effect: Effect, on: boolean): void {

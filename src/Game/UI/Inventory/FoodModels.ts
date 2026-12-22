@@ -13,11 +13,7 @@ export default class FoodModels {
   private readonly matte: Map<string, THREE.MeshLambertMaterial>; // source material uuid → its Lambert version
   private readonly fitted: Map<string, THREE.Object3D>; // food id → source scaled to FIT_SIZE
 
-  public constructor(
-    foods: GLTF,
-    pot: GLTF,
-    extras: readonly GLTF[] = [], // foods kept in their own small files
-  ) {
+  public constructor(foods: GLTF, pot: GLTF, extras: readonly GLTF[] = []) {
     this.items = new Map();
     this.matte = new Map();
     this.fitted = new Map();

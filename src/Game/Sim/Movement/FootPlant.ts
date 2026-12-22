@@ -2,7 +2,7 @@ export default class FootPlant {
   private static readonly LIFT_BANDS = 2; // bands above standing a paw must rise to count as a real swing
 
   private readonly count: number;
-  private readonly previousZ: Float32Array; // m along the body last step
+  private readonly previousZ: Float32Array;
   private readonly armed: Uint8Array; // lifted clear since its last landing
   private hasPrevious: boolean;
 

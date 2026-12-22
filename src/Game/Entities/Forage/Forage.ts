@@ -48,14 +48,14 @@ export default class Forage implements Huntable {
   };
   private static readonly SAVE_PREFIX = 'forage:';
   private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
-  private static readonly SNOW_STEP = 0.01; // m the snow must change before lying items are redrawn
-  private static readonly DISSOLVE_MARGIN = 0.05; // m the pickup cut starts below and ends above the item
+  private static readonly SNOW_STEP = 0.01;
+  private static readonly DISSOLVE_MARGIN = 0.05;
 
   private readonly spots: ForageSpot[];
   private readonly grid: PointGrid;
   private readonly cooldownUntil: Map<number, number>; // spot → epoch ms it grows back
-  private readonly drawn: Set<number>; // spots with an instance
-  private readonly falling: Set<number>; // apples on their way down
+  private readonly drawn: Set<number>;
+  private readonly falling: Set<number>;
   private readonly material: THREE.MeshStandardMaterial;
   private readonly matrix: THREE.Matrix4;
   private readonly position: THREE.Vector3;
@@ -65,10 +65,10 @@ export default class Forage implements Huntable {
   private readonly centre: THREE.Vector3;
   private readonly bounds: THREE.Box3;
   private readonly dissolve: PickupDissolve;
-  private dissolving: number; // spot being picked up, -1 while none
-  private scanTime: number; // s to the next streaming pass
-  private readonly snowLift: () => number; // m the ground sits under the snow layer
-  private snowShown: number; // snow lift the lying items were last drawn at
+  private dissolving: number;
+  private scanTime: number;
+  private readonly snowLift: () => number;
+  private snowShown: number;
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;

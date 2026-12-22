@@ -23,35 +23,35 @@ export default class CookPot {
     [0, 0.44],
   ];
 
-  private static readonly COOK_TIME = 2.3; // s from Cook to the reveal
+  private static readonly COOK_TIME = 2.3;
   private static readonly PIXEL_SCALE = 1.5;
   private static readonly BROTH_Y = 1.27;
-  private static readonly BROTH_RADIUS = 0.965; // the bowl's inner wall at that height
+  private static readonly BROTH_RADIUS = 0.965;
   private static readonly ITEM_Y = 1.3; // centre of a floating food, so about half of it is under
   private static readonly ITEM_REACH = 0.2; // scene units the broth reacts around a food
   private static readonly ITEM_SCALE = 0.25;
   private static readonly DROP_HEIGHT = 1.2;
-  private static readonly FALL_TIME = 0.26; // s
-  private static readonly DIP_DEPTH = 0.11; // how far a landing food plunges before it bobs up
-  private static readonly BURST_TIME = 1.4; // s until a splash slot is free again
+  private static readonly FALL_TIME = 0.26;
+  private static readonly DIP_DEPTH = 0.11;
+  private static readonly BURST_TIME = 1.4;
   private static readonly DROPS_PER_BURST = 16;
-  private static readonly PUFF_TIME = 1.1; // s
+  private static readonly PUFF_TIME = 1.1;
   private static readonly PUFFS_PER_BURST = 3;
   private static readonly MAX_BURSTS = 5;
   private static readonly SCENE_ZOOM = 0.9; // under 1 shrinks the whole scene in its panel
   private static readonly DISH_ORDER = 3.5; // drawn after the steam and puffs, so they never cut through it
   private static readonly DISH_SCALE = 0.66;
   private static readonly DISH_Y = 2.05;
-  private static readonly DISH_TILT = 0.45; // rad toward the camera
-  private static readonly SIMMER = 0.45; // heat under a finished dish
-  private static readonly HOP_TIME = 0.4; // s per bounce of the pot
+  private static readonly DISH_TILT = 0.45;
+  private static readonly SIMMER = 0.45;
+  private static readonly HOP_TIME = 0.4;
   private static readonly HOP_HEIGHT = 0.26;
   private static readonly HOP_LAG = 0.035; // s each ingredient trails the one before it
-  private static readonly TOSS_START = 1.2; // s after Cook, three hops in
-  private static readonly TOSS_TIME = 0.75; // s
+  private static readonly TOSS_START = 1.2;
+  private static readonly TOSS_TIME = 0.75;
   private static readonly TOSS_HEIGHT = 0.85;
-  private static readonly SINK_SPEED = 3; // scene units per s once the toss lands
-  private static readonly LEAVES_TIME = 2.4; // s
+  private static readonly SINK_SPEED = 3;
+  private static readonly LEAVES_TIME = 2.4;
   private static readonly LEAVES_SIZE = [3.4, 2.8] as const;
   private static readonly BOWL_LIFT = 0.2; // share of a hop the bowl itself rises
   // The back cards end below BROTH_Y so no tip pokes through the broth.
@@ -95,11 +95,11 @@ export default class CookPot {
   private bowl: THREE.Object3D | null;
   private readonly time: THREE.IUniform<number>; // s on the pot clock, drives the embers and steam
   private readonly flow: THREE.IUniform<number>; // eased clock that runs faster with heat, drives the fire and broth
-  private readonly boil: THREE.IUniform<number>; // eased heat, 0 idle to 1 full boil
+  private readonly boil: THREE.IUniform<number>;
   private splashes: THREE.Mesh | null;
   private readonly splashPuffs: THREE.Sprite[];
   private readonly bursts: THREE.IUniform<THREE.Vector4[]>; // x, z, s since landing (negative when idle), seed
-  private readonly burstTimes: number[]; // s on the pot clock each burst slot lands
+  private readonly burstTimes: number[];
   private readonly foods: THREE.IUniform<THREE.Vector4[]>; // x, z, reach and strength of each floating food
   private readonly landings: Map<number, number>; // spot → s on the pot clock its food lands
   private readonly items: THREE.Group;
@@ -110,13 +110,13 @@ export default class CookPot {
   private onDone: (() => void) | null;
   private cookTime: number; // s since Cook, -1 when idle
   private finishTime: number; // s since the dish came up, -1 when idle
-  private nextBurst: number; // burst slot the next splash takes
-  private sunkCount: number; // foods back in the broth after the toss
+  private nextBurst: number;
+  private sunkCount: number;
   private lookY: number;
   private flash: number;
   private readonly startTime: number; // ms
   private lastTime: number; // ms
-  private frame: number; // requestAnimationFrame id, 0 when stopped
+  private frame: number;
   private isFailed: boolean;
 
   public onFlash: ((opacity: number) => void) | null;
@@ -329,7 +329,7 @@ export default class CookPot {
     const scene = new THREE.Scene();
     this.addLights(scene);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
-    this.camera.position.set(0, 2.75, 4.75);
+    this.camera.position.set(0, 3.0, 4.5);
     this.camera.zoom = CookPot.SCENE_ZOOM;
     const pot = this.models.pot();
     this.bowl = pot.getObjectByName('pot_bowl') ?? null;

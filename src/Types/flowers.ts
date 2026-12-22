@@ -29,13 +29,13 @@ export interface FlowersSetup {
 }
 
 export interface FlowersParams {
-  activeRadius: number; // m
-  readonly windStrengthMults: number[]; // per type
+  activeRadius: number;
+  readonly windStrengthMults: number[];
 }
 
 export interface FlowerWindUniforms {
   readonly [name: string]: THREE.IUniform;
-  readonly uWindTime: THREE.IUniform<number>; // s, wrapped at WIND.timeWrap
-  readonly uWindStrength: THREE.IUniform<number>; // rad
+  readonly uWindTime: THREE.IUniform<number>;
+  readonly uWindStrength: THREE.IUniform<number>;
   readonly uWindDirection: THREE.IUniform<THREE.Vector2>;
 }

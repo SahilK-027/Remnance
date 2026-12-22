@@ -69,12 +69,12 @@ import WindLines from './WindLines/WindLines';
 
 export default class World {
   private static readonly DOWN = new THREE.Vector3(0, -1, 0);
-  private static readonly SKY_HEIGHT = 200; // m, above anything a surface ray can start from
+  private static readonly SKY_HEIGHT = 200;
 
   private readonly perchRay: THREE.Raycaster;
-  private readonly sightHit: RayHit; // scratch for the land the scope looks at
+  private readonly sightHit: RayHit;
   private readonly perchOrigin: THREE.Vector3;
-  private readonly outside: THREE.Object3D[]; // everything the world draws, hidden while the player is inside a shrine
+  private readonly outside: THREE.Object3D[];
   private readonly weatherFrame: {
     -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
   };

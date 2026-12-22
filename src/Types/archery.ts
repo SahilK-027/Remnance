@@ -15,7 +15,7 @@ export type GlowingArrowKind = Exclude<ArrowKind, 'basic'>;
 
 export interface AttachTransform {
   readonly position: readonly [number, number, number];
-  readonly rotation: readonly [number, number, number]; // rad, Euler XYZ
+  readonly rotation: readonly [number, number, number];
   readonly scale: number;
 }
 
@@ -56,18 +56,18 @@ export interface ArrowTrailStyle {
   readonly color: number;
   readonly coreColor: number;
   readonly opacity: number;
-  readonly width: number; // m
+  readonly width: number;
   readonly additive: boolean;
 }
 
 export interface ArrowGlowStyle {
   readonly color: number;
-  readonly size: number; // m
+  readonly size: number;
   readonly opacity: number;
 }
 
 export interface ArrowWakeRates {
-  readonly sparkles: number; // per m of flight
+  readonly sparkles: number;
   readonly zaps: number;
   readonly embers: number;
   readonly smoke: number;
@@ -164,7 +164,7 @@ export interface ArcheryConfig {
   readonly trailRenderOrder: number;
   readonly defaultKind: ArrowKind;
   readonly kinds: readonly ArrowKind[]; // switch order
-  readonly glowTipShare: number; // of the tip distance, where the glow sits
+  readonly glowTipShare: number;
   readonly trails: Readonly<Record<ArrowKind, ArrowTrailStyle>>;
   readonly glows: Readonly<Record<GlowingArrowKind, ArrowGlowStyle>>;
   readonly wakes: Readonly<Record<ArrowKind, ArrowWakeRates>>;
@@ -178,9 +178,9 @@ export interface HuntHit {
 }
 
 export interface Huntable {
-  readonly hitEffect: HitEffect; // what an arrow knocks out of the body
+  readonly hitEffect: HitEffect;
   readonly seatAtHitPoint: boolean; // arrow sits where it struck, not at the body centre
-  readonly arrowSeatDepth: number | null; // m past the hit point, null for the archery default
+  readonly arrowSeatDepth: number | null;
   raycast(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
@@ -201,7 +201,7 @@ export interface ArcheryEvents {
   impact: THREE.Vector3;
   deflected: { readonly point: THREE.Vector3; readonly collider: number };
   bled: BloodHit;
-  brushed: THREE.Vector3; // an arrow flew through a tree crown here
+  brushed: THREE.Vector3;
   burst: ElementBurst;
 }
 
@@ -216,12 +216,12 @@ export interface ArrowVfxEvents {
 
 export interface BloodHit {
   readonly point: THREE.Vector3;
-  readonly direction: THREE.Vector3; // unit, along the arrow
+  readonly direction: THREE.Vector3;
 }
 
 export interface CrownHit {
-  readonly point: THREE.Vector3; // nearest point on the arrow's path to the crown centre
-  crownX: number; // which crown, by its tree's position
+  readonly point: THREE.Vector3;
+  crownX: number;
   crownZ: number;
 }
 
@@ -257,7 +257,7 @@ export interface ArcherySetup {
 export interface ArrowPreviewKit {
   readonly model: THREE.Object3D;
   readonly axis: THREE.Vector3;
-  readonly tipDistance: number; // m, origin to tip along the axis
+  readonly tipDistance: number;
   readonly trails: Readonly<Record<ArrowKind, THREE.ShaderMaterial>>;
   readonly glows: Readonly<Record<GlowingArrowKind, THREE.SpriteMaterial>>;
 }

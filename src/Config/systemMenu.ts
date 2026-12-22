@@ -1,63 +1,44 @@
 import type {
   AudioSave,
-  GearMenuConfig,
+  LookSave,
   SystemMenuConfig,
 } from '../Types/systemMenu';
-
-export const GEAR_MENU = {
-  closeAfter: 4,
-  items: [
-    { target: 'map', label: 'Map', icon: 'map', action: 'map' },
-    {
-      target: 'inventory',
-      label: 'Inventory',
-      icon: 'book',
-      action: 'inventory',
-    },
-    { target: 'system', label: 'Menu', icon: 'menu', action: 'menu' },
-  ],
-} as const satisfies GearMenuConfig;
 
 export const AUDIO_DEFAULTS = {
   isMuted: false,
   volumes: { master: 1, music: 0.7, ambient: 0.8, effects: 0.9 },
 } as const satisfies AudioSave;
 
+export const LOOK_DEFAULTS = {
+  sensitivity: 1,
+  isInverted: false,
+} as const satisfies LookSave;
+
 export const SYSTEM_MENU = {
   pages: [
     {
       name: 'audio',
       title: 'Audio',
-      sub: 'Volume and mix.',
-      help: 'Changes apply right away and are remembered.',
       icon: 'speaker',
     },
     {
       name: 'graphics',
       title: 'Graphics',
-      sub: 'Picture quality.',
-      help: 'Auto picks for this computer and lowers itself if play runs slow.',
       icon: 'screen',
     },
     {
       name: 'interface',
       title: 'Interface',
-      sub: 'Minimap and control hints.',
-      help: 'Minimap and control hints.',
       icon: 'compass',
     },
     {
       name: 'controls',
       title: 'Controls',
-      sub: 'Keyboard and mouse.',
-      help: 'Every key the game uses.',
       icon: 'keyboard',
     },
     {
       name: 'progress',
       title: 'Progress',
-      sub: 'Your save.',
-      help: 'Progress saves automatically in this browser.',
       icon: 'bookmark',
     },
   ],
@@ -65,7 +46,7 @@ export const SYSTEM_MENU = {
     {
       name: 'music',
       label: 'Music',
-      help: 'The score that follows you across the isle.',
+      help: 'Background music.',
     },
     {
       name: 'ambient',
@@ -79,50 +60,22 @@ export const SYSTEM_MENU = {
     },
   ],
   foliage: [
-    { choice: 'auto', label: 'Auto', note: 'Follows Quality.' },
-    {
-      choice: 'near',
-      label: 'Near',
-      note: 'Grass close around you. Frees the most for slower machines.',
-    },
-    {
-      choice: 'normal',
-      label: 'Normal',
-      note: 'Grass a short way ahead. A good middle ground.',
-    },
-    {
-      choice: 'far',
-      label: 'Far',
-      note: 'Grass well into the distance. The full look of the meadows.',
-    },
-    {
-      choice: 'veryFar',
-      label: 'Very far',
-      note: 'Grass deep into the distance. For strong graphics cards.',
-    },
+    { choice: 'auto', label: 'Auto' },
+    { choice: 'near', label: 'Near' },
+    { choice: 'normal', label: 'Normal' },
+    { choice: 'far', label: 'Far' },
+    { choice: 'veryFar', label: 'Very far' },
   ],
   minimap: [
     {
       mode: 'rotate',
       label: 'Rotating',
-      note: 'The map turns with you. What’s ahead is always up.',
+      note: 'The map turns as you turn.',
     },
     {
       mode: 'fixed',
       label: 'North up',
-      note: 'The map stays put, north on top. Your arrow turns instead.',
-    },
-  ],
-  hints: [
-    {
-      isOn: true,
-      label: 'On',
-      note: 'Keys for what you are doing show at the screen edge.',
-    },
-    {
-      isOn: false,
-      label: 'Off',
-      note: 'A clean screen. Keys live on the Controls page.',
+      note: 'The map stays still. Your arrow turns.',
     },
   ],
   controls: [
@@ -133,38 +86,49 @@ export const SYSTEM_MENU = {
         { label: 'Sprint', action: 'sprint' },
         { label: 'Jump', action: 'jump' },
         { label: 'Look around', keys: 'Drag' },
-        { label: 'Zoom', keys: 'Wheel' },
+        { label: 'Zoom', keys: 'Scroll' },
       ],
     },
     {
       title: 'Actions',
       binds: [
         { label: 'Interact and pick up', action: 'interact' },
-        { label: 'Ride Horo or the boat, get off', action: 'ride' },
-        { label: 'Whistle for Horo', action: 'whistle' },
-        { label: 'Ready the bow', action: 'archery' },
-        { label: 'Aim, or lower the bow', action: 'aim' },
-        { label: 'Shoot while aiming', action: 'jump' },
-        { label: 'Hold to aim', keys: 'Right-click' },
-        { label: 'Shoot while holding right-click', keys: 'Left-click' },
-        { label: 'Cancel a shot', action: 'menu' },
-        { label: 'Change arrow', action: 'switchArrow' },
+        { label: 'Get on or off Horo or the boat', action: 'ride' },
+        { label: 'Call Horo', action: 'whistle' },
+        { label: 'Tool wheel', action: 'toolWheel' },
         { label: 'Paraglider', action: 'glide' },
         { label: 'Torch', action: 'torch' },
-        { label: 'Binoculars', action: 'scope' },
-        { label: 'Heat view in binoculars', action: 'heatView' },
-        { label: 'Zoom binoculars', keys: 'Scroll' },
       ],
     },
     {
-      title: 'Wolves and Kiro',
+      title: 'Bow',
       binds: [
-        { label: 'Tame a downed wolf, feed Kiro', action: 'interact' },
-        { label: 'Send Kiro to hunt', action: 'hunt' },
+        { label: 'Take out the bow', action: 'archery' },
+        { label: 'Aim, or stop aiming', action: 'aim' },
+        { label: 'Hold to aim', keys: 'Right-click' },
+        { label: 'Shoot while aiming', keys: 'Left-click' },
+        { label: 'Shoot after pressing Q', action: 'jump' },
+        { label: 'Cancel a shot', action: 'menu' },
+        { label: 'Hold to change arrows', action: 'switchArrow' },
       ],
     },
     {
-      title: 'Food tab',
+      title: 'Binoculars',
+      binds: [
+        { label: 'Look or put away', action: 'scope' },
+        { label: 'Heat view', action: 'heatView' },
+        { label: 'Zoom', keys: 'Scroll' },
+      ],
+    },
+    {
+      title: 'Companions',
+      binds: [
+        { label: 'Tame a hurt wolf, heal Kiro', action: 'interact' },
+        { label: 'Send your companion', action: 'hunt' },
+      ],
+    },
+    {
+      title: 'Food page',
       binds: [
         { label: 'Eat', keys: 'F' },
         { label: 'Cook', keys: 'C' },
@@ -184,25 +148,25 @@ export const SYSTEM_MENU = {
       binds: [
         { label: 'Map', action: 'map' },
         { label: 'Inventory', action: 'inventory' },
-        { label: 'System menu', action: 'menu' },
-        { label: 'Trail', keys: 'H' },
-        { label: 'Recentre', keys: 'R' },
-        { label: 'Clear markers', keys: 'C' },
+        { label: 'Menu', action: 'menu' },
+        { label: 'Show or hide your path', keys: 'H' },
+        { label: 'Centre the map on you', keys: 'R' },
+        { label: 'Remove all markers', keys: 'C' },
       ],
     },
   ],
+  look: { min: 0.25, max: 2, step: 0.05 },
   text: {
+    lookLabel: 'Mouse sensitivity',
+    lookHelp: 'How fast the view turns when you move the mouse.',
     autoLabel: 'Auto',
-    autoNote: 'Picked for this computer, lowered if play runs slow.',
-    recommended: 'Recommended',
-    foliageAuto: 'Follows Quality. Right now that is {label}, about {reach} m.',
-    muteHelp: 'Turn all game sound on or off.',
-    masterHelp: 'Overall loudness of everything.',
-    resetIdle: 'Wipe this browser’s save and begin again from the shore.',
-    rescueReady: 'Back to the last solid ground',
+    autoNow: 'Auto ({label})',
+    autoNote: 'Auto picks the best setting for your computer.',
+    masterHelp: 'Volume of all sound.',
+    resetIdle: 'Delete your save and start the game again.',
+    rescueReady: 'Move to the last safe place',
     rescueBlocked: 'Not during a fight',
-    resetAsk:
-      'Erase keys, unlocked regions and discoveries? The world starts over.',
+    resetAsk: 'Delete all progress? This cannot be undone.',
     fpsRefresh: 0.5,
   },
 } as const satisfies SystemMenuConfig;

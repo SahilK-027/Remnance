@@ -5,8 +5,8 @@ import gustVertexShader from '../../../Shaders/Archery/gust.vert';
 interface Gust {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   active: boolean;
-  elapsed: number; // s
-  duration: number; // s
+  elapsed: number;
+  duration: number;
 }
 
 export default class GustSwirls {

@@ -71,7 +71,7 @@ export default class ShrineHall implements ShrineTrialHost {
     'trim',
     'relief',
     'runner',
-  ]; // painted stone that takes the theme's hue shift
+  ];
   private static readonly PROP_NAMES: readonly ShrinePropName[] = [
     'terminal',
     'reward_sanctum',
@@ -84,12 +84,12 @@ export default class ShrineHall implements ShrineTrialHost {
   private static readonly LANTERN_PROP: ShrinePropName = 'lantern'; // its flame mesh marks a small caged flame
   private static readonly BAKED_SHADOW = {
     value: SHRINE_HALL.shadow.bakedStrength,
-  }; // share of the baked light Inyo's shadow takes away
+  };
   private static readonly FLAT = 0.001; // m of height a lava triangle may span and still pool; the rest pour
   private static readonly POUR_LIFT = 0.05; // m above the lowest pour vertex that still counts as where it lands
-  private static readonly FLUID_TIME = { value: 0 }; // s the lava or poison surface has flowed
-  private static readonly EXIT_MARKER = 'exit_door'; // just behind the portal veil
-  private static readonly REWARD_MARKER = 'prop_reward_sanctum'; // the sanctum foot the reward terminal stands above
+  private static readonly FLUID_TIME = { value: 0 };
+  private static readonly EXIT_MARKER = 'exit_door';
+  private static readonly REWARD_MARKER = 'prop_reward_sanctum';
   private static readonly WALK_FLAGS = RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES; // merges block seams so Inyo glides over them instead of catching triangle edges
   private static readonly SPOT_OVERSAMPLE = 4; // the moat plane runs on under the floor slabs: sample wide, keep the open ones
   private static readonly COVER_SURFACES: readonly ShrineSurface[] = [
@@ -97,8 +97,8 @@ export default class ShrineHall implements ShrineTrialHost {
     'bay',
     'runner',
     'trim',
-  ]; // what can lie over the moat plane
-  private static readonly COVER_REACH = 6; // m above a spot searched for a cover
+  ];
+  private static readonly COVER_REACH = 6;
   private static readonly HINGE_AXIS = new THREE.Vector3(1, 0, 0); // the drawbridge leaf swings about its local x
   private static readonly REWARD_PROP: ShrinePropName = 'terminal'; // the sanctum's terminal mount, which the reward terminal stands in for
   private static readonly MOUNT_SUFFIX = '_mount'; // an empty named <prop>_mount inside a prop places that prop on it
@@ -110,7 +110,7 @@ export default class ShrineHall implements ShrineTrialHost {
   private readonly shells: Map<ShrineSurface, THREE.Mesh>; // the hall's own mesh per surface, trials build on them
   private readonly decorCopies: Map<THREE.Material, THREE.Material>; // one copy per model material, shared by every mesh using it
   private readonly decor: THREE.Material[]; // copies of the model's own materials for surfaces the hall has no look for
-  private readonly poolBox: THREE.Box3; // world box of the pool surface, the mirror and refraction draw only while it is in view
+  private readonly poolBox: THREE.Box3;
   private readonly frustum: THREE.Frustum;
   private readonly viewProjection: THREE.Matrix4;
   private readonly materials: Map<ShrineSurface, THREE.Material>; // hall shell, lit by the baked lightmap
@@ -119,36 +119,36 @@ export default class ShrineHall implements ShrineTrialHost {
   private readonly lavaGlow: THREE.MeshStandardMaterial[]; // additive layer over the pool and the pours, brightening the hottest melt, empty without lava
   private readonly propMaterials: Map<ShrineSurface, THREE.Material>; // instanced props, no second UV set
   private readonly geometries: THREE.BufferGeometry[];
-  private readonly markers: Map<string, THREE.Matrix4>; // hall markers by name, in world space
+  private readonly markers: Map<string, THREE.Matrix4>;
   private readonly hemisphere: THREE.HemisphereLight;
   private readonly theme: ShrineTheme;
   private readonly key: THREE.DirectionalLight; // soft overhead light so normal maps read under the flat lightmap
   private readonly effects: ShrineEffects;
-  private readonly casters: THREE.Object3D[]; // hall props and tiles that cast live shadows
-  private readonly lamps: THREE.PointLight[]; // the few real lights that give the hall speculars and moving light on Inyo
+  private readonly casters: THREE.Object3D[];
+  private readonly lamps: THREE.PointLight[];
   private reflection: THREE.WebGLRenderTarget | null; // prefiltered capture of the hall the stone reflects
   private readonly flamePoints: THREE.Vector3[]; // hall-local flame bases, where the fire billboards stand
-  private elapsed: number; // s since the hall opened
+  private elapsed: number;
   private readonly colliderVertices: number[];
   private readonly colliderIndices: number[];
-  private readonly barrierVertices: number[]; // exit portal: blocks Inyo, camera and arrows
+  private readonly barrierVertices: number[];
   private readonly barrierIndices: number[];
-  private readonly shieldVertices: number[]; // reward shield: blocks like the portal and ripples where arrows hit
+  private readonly shieldVertices: number[];
   private readonly shieldIndices: number[];
   private shieldHandle: number | null;
   private shieldShape: { vertices: Float32Array; indices: Uint32Array } | null; // kept so the shield can rise again
   private shieldMesh: THREE.InstancedMesh | null;
-  private shieldBreak: number; // 0 whole, 1 gone
+  private shieldBreak: number;
   private isShieldBreaking: boolean;
-  private readonly rewardScreen: THREE.ShaderMaterial; // the reward terminal's own screen, apart from the memory terminal's
-  private readonly rewardFoot: THREE.Vector3; // hall-local
-  private readonly exitPoint: THREE.Vector3; // world
+  private readonly rewardScreen: THREE.ShaderMaterial;
+  private readonly rewardFoot: THREE.Vector3;
+  private readonly exitPoint: THREE.Vector3;
   private readonly barrierHandles: number[];
   private readonly hazards: THREE.Box3[]; // hall-local lava or poison surfaces, flat at their level
-  private readonly veil: FluidVeil | null; // murk over the view while the camera is under the lava or poison
-  private readonly hazardPoint: THREE.Vector3; // scratch for the nearest hazard search
-  private fluidBox: THREE.Box3 | null; // the hall's own lava or poison surface among the hazards
-  private readonly poison: PoisonEffects | null; // mist, motes and bubbles over the moat and the trial's pools
+  private readonly veil: FluidVeil | null;
+  private readonly hazardPoint: THREE.Vector3;
+  private fluidBox: THREE.Box3 | null;
+  private readonly poison: PoisonEffects | null;
   private poisonSpots: THREE.Vector3[]; // hall-local spots on the moat the poison effects rise from
   private readonly textures: ShrineTextures;
   private readonly bakedMaterials: Map<
@@ -158,22 +158,22 @@ export default class ShrineHall implements ShrineTrialHost {
   private shellHandle: number | null; // the hall's own collider, which the orbit camera stops in front of
   private body: RAPIER.RigidBody | null;
   private readonly parts: Map<string, THREE.Group>; // named hall nodes kept apart from the shell so they can move, origin on the node
-  private readonly leaf: THREE.Group; // drawbridge leaf, origin on the hinge, swings down once the trial is solved
+  private readonly leaf: THREE.Group;
   private readonly leafRaised: THREE.Quaternion; // the leaf's pose as modelled
   private readonly leafTurn: THREE.Quaternion;
   private readonly leafVertices: number[]; // leaf collider, in leaf space
   private readonly leafIndices: number[];
-  private leafBody: RAPIER.RigidBody | null; // kinematic, follows the leaf as it lowers
-  private leafLowered: number; // 0 raised, 1 down
+  private leafBody: RAPIER.RigidBody | null;
+  private leafLowered: number;
   private isLeafLowering: boolean;
 
   public readonly group: THREE.Group;
   public readonly meshes: THREE.Mesh[];
-  public readonly screen: THREE.ShaderMaterial; // the hall terminal's screen
+  public readonly screen: THREE.ShaderMaterial;
   public readonly shafts: readonly ShrineShaft[];
   public readonly trial: ShrineTrial | null;
   public readonly region: number;
-  public readonly reward: RewardTerminal; // the unlock terminal on the sanctum dais
+  public readonly reward: RewardTerminal;
 
   public constructor(setup: ShrineHallSetup) {
     this.physics = setup.physics;

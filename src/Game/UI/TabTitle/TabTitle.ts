@@ -3,7 +3,7 @@ import type { TabScene, TabState } from '../../../Types/tabTitle';
 
 export default class TabTitle {
   private lastStep: number; // ms
-  private step: number; // strip frames shown
+  private step: number;
   private shown: string;
 
   public constructor() {

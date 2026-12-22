@@ -14,7 +14,7 @@
 
   small {
     display: block;
-    font: var(--tip-label-weight, 500) clamp(10px, 1.15vh, 12px) $text;
+    font: var(--tip-label-weight, 500) clamp(11px, 1.15vh, 12px) $text;
     letter-spacing: 0.32em;
     text-transform: uppercase;
     color: var(--tip-label);

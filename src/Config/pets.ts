@@ -100,7 +100,7 @@ export const MAVI = {
     maxTailYaw: 17 * DEGREE,
   },
   forager: {
-    toast: 'Mavi found something to eat. It is marked on your map',
+    toast: 'Mavi found food. See your map.',
     every: 120,
     retry: 15,
     radius: 50, // forage is drawn out to 55 m

@@ -25,24 +25,24 @@ import TileGrid from './TileGrid';
 
 export default class PathTrial implements ShrineTrial {
   private static readonly GRID_MARKER = 'tile_grid';
-  private static readonly TERMINAL_MARKER = 'prop_terminal'; // the memory terminal's foot
+  private static readonly TERMINAL_MARKER = 'prop_terminal';
 
   private readonly grid: TileGrid;
   private readonly path: RememberedPath;
   private readonly frame: GridFrame;
   private readonly terminal: MemoryTerminal;
   private readonly terminalPosition: THREE.Vector3; // hall-local
-  private readonly terminalMarker: FloorMarker; // calls Inyo over until the first recall
-  private hasBegun: boolean; // this attempt has a correct first step
-  private hasRecalled: boolean; // the current path has been shown
-  private misses: number; // misses on the current path
+  private readonly terminalMarker: FloorMarker;
+  private hasBegun: boolean;
+  private hasRecalled: boolean;
+  private misses: number;
 
-  private readonly glow: THREE.PointLight; // the screen lighting the stone around it
+  private readonly glow: THREE.PointLight;
   private line: string | null;
-  private hasToldEarly: boolean; // once per reveal
-  private hasToldCasual: boolean; // once per path
+  private hasToldEarly: boolean;
+  private hasToldCasual: boolean;
   private isLongerLook: boolean; // the next reveal is held longer, say so then
-  private nudgeLeft: number; // s until Inyo is pointed at the terminal again
+  private nudgeLeft: number;
 
   public readonly events: EventEmitter<ShrineTrialEvents>;
   public readonly reflective: readonly THREE.MeshStandardMaterial[];

@@ -1,8 +1,8 @@
 @use "../tokens" as *;
 
 $side: unit(44);
-$minimap-left: unit(30.5); // left edge of the minimap and its calendar ring, bottom right
-$race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle run
+$minimap-left: unit(30);
+$race-fade: 0.6s;
 
 .hud {
   position: fixed;
@@ -64,8 +64,7 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
 
 .hud-race,
 .hud-notice,
-.hud-actions,
-.hud-hints {
+.hud-actions {
   left: 50%;
   align-items: center;
   width: max-content;
@@ -83,23 +82,15 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
 }
 
 .hud-actions {
-  bottom: unit(8);
+  bottom: unit(4);
   justify-content: flex-end;
   max-height: 34vh;
-}
-
-// One line along the bottom edge, under the prompts and clear of the tools.
-.hud-hints {
-  bottom: unit(2.6);
-  flex-direction: row;
-  gap: unit(3);
 }
 
 .hud-status,
 .hud-map,
 .hud-gear,
 .hud-tools,
-.hud-hints,
 .hud .minimap {
   transition:
     opacity $race-fade ease-in-out,
@@ -110,7 +101,6 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
   transition: top $race-fade ease-in-out;
 }
 
-// The stack animates the opacity of its items, so these fade through a filter.
 .hud-actions > :not(.shrine-prompt) {
   transition:
     filter $race-fade ease-in-out,
@@ -122,7 +112,6 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
   .hud-map,
   .hud-gear,
   .hud-tools,
-  .hud-hints,
   .minimap {
     opacity: 0;
     visibility: hidden;
@@ -134,47 +123,19 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
   }
 
   .hud-notice {
-    top: 20vh; // under the timer and the hurdle count
+    top: 20vh;
   }
 }
 
-// Only the minimap and notices stay over the scope, which switches behind black.
 .hud.scoped {
   .hud-status,
   .hud-map,
   .hud-race,
   .hud-gear,
   .hud-tools,
-  .hud-hints,
   .hud-actions,
   .stamina-wheel {
     visibility: hidden;
     transition: none;
-  }
-
-  .calendar-ring-label {
-    padding: px(5) px(20);
-
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: #3f7284;
-      clip-path: polygon(
-        px(14) 0,
-        calc(100% - #{px(14)}) 0,
-        100% 50%,
-        calc(100% - #{px(14)}) 100%,
-        px(14) 100%,
-        0 50%
-      );
-    }
-
-    &::after {
-      inset: px(1.5);
-      background: #143243;
-    }
   }
 }

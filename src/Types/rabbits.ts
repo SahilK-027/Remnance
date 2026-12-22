@@ -57,7 +57,7 @@ export interface RabbitGroup {
   readonly region: number;
   readonly members: Rabbit[];
   isActive: boolean;
-  alarm: number; // s the group keeps fleeing
+  alarm: number;
 }
 
 export interface Rabbit extends AnimalBody {
@@ -70,26 +70,26 @@ export interface Rabbit extends AnimalBody {
   x: number;
   y: number;
   z: number;
-  yaw: number; // rad, 0 faces +Z
-  roll: number; // rad onto its side
-  restY: number; // m, ground under the lying body
-  restPitch: number; // rad along the slope it lies on
-  speed: number; // m/s
-  timer: number; // s, graze length or death and respawn countdown
+  yaw: number;
+  roll: number;
+  restY: number;
+  restPitch: number;
+  speed: number;
+  timer: number;
   targetX: number;
   targetZ: number;
-  phase: number; // rad of the flee weave
-  startle: number; // s left frozen before bolting
-  fleeTimer: number; // s until the flee target is picked again
-  cornered: number; // s frozen before trying again when boxed in
-  animationTime: number; // s of mixer time not yet applied
+  phase: number;
+  startle: number;
+  fleeTimer: number;
+  cornered: number;
+  animationTime: number;
   white: boolean;
 }
 
 export interface RabbitEvents {
-  caught: boolean; // white coat
-  fled: SoundPosition; // the first of a group to bolt
-  hit: SoundPosition; // struck down by an arrow
+  caught: boolean;
+  fled: SoundPosition;
+  hit: SoundPosition;
 }
 
 export interface RabbitsSetup {
@@ -103,6 +103,6 @@ export interface RabbitsSetup {
   readonly white: THREE.Texture;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the slot respawns
   readonly isWinter: () => boolean;
-  readonly snowLift: () => number; // m the ground sits under the snow layer
+  readonly snowLift: () => number;
   readonly bloodPools: BloodPoolSpawner;
 }

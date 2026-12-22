@@ -25,10 +25,10 @@ export default class WolfTemplate {
   public readonly pivotYaw: number; // rad that turns the head toward +Z
   public readonly offset: THREE.Vector3; // model units, feet on y = 0 and the body centred
   public readonly paws: readonly WolfPaw[] | null;
-  public readonly bodyCentre: THREE.Vector3; // m in holder space at size 1
-  public readonly headLocal: THREE.Vector3; // m in holder space at size 1
+  public readonly bodyCentre: THREE.Vector3;
+  public readonly headLocal: THREE.Vector3;
   public scale: number;
-  public height: number; // m, Idle pose at size 1
+  public height: number;
 
   public constructor(
     model: THREE.Object3D,

@@ -27,8 +27,8 @@ import WaterSpray from './WaterSpray';
 export default class Water {
   private static readonly CACHE_KEY = 'water';
 
-  private readonly snapStep: number; // m, dense grid spacing the patch snaps to
-  private readonly forwardBias: number; // m
+  private readonly snapStep: number;
+  private readonly forwardBias: number;
   private readonly forwardOffset: THREE.Vector2;
   private readonly cameraForward: THREE.Vector3;
   private readonly sunColor: THREE.Color;

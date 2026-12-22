@@ -14,7 +14,7 @@ export default class ShadingSwap {
   >;
   private readonly converted: Map<LitMaterial, Map<Shading, LitMaterial>>;
 
-  public readonly initial: Shading; // kind of the first lit material found
+  public readonly initial: Shading;
 
   public constructor(roots: THREE.Object3D | readonly THREE.Object3D[]) {
     this.originals = new Map();

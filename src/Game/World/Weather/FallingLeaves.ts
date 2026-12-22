@@ -16,25 +16,25 @@ export default class FallingLeaves {
   private static readonly FALLING = 0;
   private static readonly SETTLED_LAND = 1;
   private static readonly SETTLED_WATER = 2;
-  private static readonly SIZE_SCALE = 0.5; // point size share of the drawing buffer height
-  private static readonly SPIN_RANGE = 3.2; // rad/s
-  private static readonly WATER_DRIFT = 0.08; // share of wind a floating leaf follows
-  private static readonly SETTLE_ZONE = 2; // m above Inyo's feet where landing is checked
-  private static readonly LOST_BELOW = 60; // m under Inyo where a falling leaf is recycled
+  private static readonly SIZE_SCALE = 0.5;
+  private static readonly SPIN_RANGE = 3.2;
+  private static readonly WATER_DRIFT = 0.08;
+  private static readonly SETTLE_ZONE = 2;
+  private static readonly LOST_BELOW = 60;
 
   private readonly heightField: HeightField;
   private readonly trees: Trees;
   private readonly emitters: Float32Array; // x, top, z, radius
-  private readonly velocities: Float32Array; // m/s down
+  private readonly velocities: Float32Array;
   private readonly swayPhase: Float32Array;
-  private readonly swayFrequency: Float32Array; // rad/s
+  private readonly swayFrequency: Float32Array;
   private readonly swayAmplitude: Float32Array;
-  private readonly drag: Float32Array; // share of wind caught
-  private readonly dwell: Float32Array; // s before falling again
-  private readonly settleTime: Float32Array; // s settled
-  private readonly settleLife: Float32Array; // s this landing lasts
+  private readonly drag: Float32Array;
+  private readonly dwell: Float32Array;
+  private readonly settleTime: Float32Array;
+  private readonly settleLife: Float32Array;
   private readonly states: Uint8Array;
-  private readonly ramp: Float32Array; // shadow, mid, highlight rgb of the tree a leaf falls from
+  private readonly ramp: Float32Array;
   private readonly geometry: THREE.BufferGeometry;
   private readonly positions: Float32Array;
   private readonly colors: Float32Array;
@@ -48,13 +48,13 @@ export default class FallingLeaves {
     readonly uOpacity: THREE.IUniform<number>;
   };
   private emitterCount: number;
-  private emitterTimer: number; // s
+  private emitterTimer: number;
   private currentCount: number; // fractional, ramps toward targetCount
-  private time: number; // s
+  private time: number;
   private season: Season; // picks the colour of leaves from trees without a crown palette
 
   public readonly mesh: THREE.Points;
-  public readonly burst: LeafBurst; // leaves a hit shakes loose, any season
+  public readonly burst: LeafBurst;
   public enabled: boolean;
   public targetCount: number;
   public count: number;

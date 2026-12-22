@@ -4,14 +4,14 @@ import { shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class KoiSwim {
-  private static readonly PROBE_STEP = 0.5; // m between the height samples of a slope probe
+  private static readonly PROBE_STEP = 0.5;
   private static readonly OPEN_HEADINGS = 8;
   private static readonly OPEN_REACH = 0.6; // of the look-ahead, where open headings are sampled
-  private static readonly FLEE_REACH = 0.75; // of the look-ahead, where a flee heading is checked
-  private static readonly FLEE_TURN_BOOST = 2; // extra turn rate at full fear
-  private static readonly ESCAPE_TURN = 3; // turn rate multiplier while stranded
+  private static readonly FLEE_REACH = 0.75;
+  private static readonly FLEE_TURN_BOOST = 2;
+  private static readonly ESCAPE_TURN = 3;
   private static readonly WANDER_START = 0.6; // of the wander radius, where the pull home begins
-  private static readonly DEPTH_SCORE_CAP = 6; // m of depth that still counts toward an open heading
+  private static readonly DEPTH_SCORE_CAP = 6;
 
   private readonly heightField: HeightField;
   private readonly params: KoiParams;

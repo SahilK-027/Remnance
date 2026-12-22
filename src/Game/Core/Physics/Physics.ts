@@ -10,7 +10,7 @@ import TerrainPatch from './TerrainPatch';
 export default class Physics {
   private static readonly STATIC_ONLY = (RAPIER.QueryFilterFlags
     .EXCLUDE_DYNAMIC |
-    RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) as RAPIER.QueryFilterFlags; // rays see fixed colliders only
+    RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) as RAPIER.QueryFilterFlags;
   private static readonly GROUND_RAY_LIFT = 5; // m, ground ray starts this far above the body so it never begins inside the ground
   private static readonly DOWN = { x: 0, y: -1, z: 0 } as const;
   private static initPromise: Promise<void> | null = null; // one WASM init shared by every Physics, cleared on failure so it can retry
@@ -19,9 +19,9 @@ export default class Physics {
   private readonly patches: Map<InterpolatedBody, TerrainPatch>;
   private ray: RAPIER.Ray | null;
   private physicsDestroyed: boolean;
-  private patchViewMaterial: THREE.MeshBasicMaterial | null; // set while the patch view shows
-  private colliderLines: THREE.LineSegments | null; // Rapier's own outline of the shown colliders, set while shown
-  private readonly viewTags: Map<string, Set<number>>; // collider handles per system, for the debug outline
+  private patchViewMaterial: THREE.MeshBasicMaterial | null;
+  private colliderLines: THREE.LineSegments | null;
+  private readonly viewTags: Map<string, Set<number>>;
   private readonly shownTags: Set<string>;
   private readonly isShown: (collider: RAPIER.Collider) => boolean;
   private readonly isCameraBlocker: (collider: RAPIER.Collider) => boolean;

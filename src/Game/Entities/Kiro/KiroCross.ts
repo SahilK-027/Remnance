@@ -12,8 +12,8 @@ export default class KiroCross {
   private fromZ: number;
   private toX: number;
   private toZ: number;
-  private length: number; // m
-  private share: number; // 0 to 1 across
+  private length: number;
+  private share: number;
   private region: number; // the region on the far side
 
   public isActive: boolean;

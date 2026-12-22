@@ -37,7 +37,7 @@ export default class GuideTab {
         ? world.isLearned(rule.learn)
         : world.knows(rule.learn);
     const all = sections.flatMap((section) => section.rules);
-    parts.setTotal('Learned', all.filter(isOn).length, all.length);
+    parts.setTotal('Unlocked', all.filter(isOn).length, all.length);
     parts.list.className = 'inventory-list inventory-cards';
     parts.list.replaceChildren(
       ...sections.map((section, index) => {
@@ -49,11 +49,10 @@ export default class GuideTab {
         parts.text(
           card,
           'small',
-          `${String(section.rules.filter(isOn).length)} of ${String(section.rules.length)} learned`,
+          `${String(section.rules.filter(isOn).length)} of ${String(section.rules.length)} unlocked`,
         );
         return card;
       }),
-      ...parts.padCards(sections.length),
     );
     const section = sections[selected];
     if (!section) return;
@@ -62,7 +61,7 @@ export default class GuideTab {
       section.rules.length - 1,
     );
     parts.setHead(section.id, [
-      `${String(section.rules.filter(isOn).length)} of ${String(section.rules.length)} learned`,
+      `${String(section.rules.filter(isOn).length)} of ${String(section.rules.length)} unlocked`,
     ]);
     const tabs = parts.clone('rules');
     section.rules.forEach((rule, index) => {
@@ -74,7 +73,7 @@ export default class GuideTab {
       else {
         const lock = parts.svg('state');
         parts.setUse(lock, 'lock');
-        tab.replaceChildren(lock, 'Not learned');
+        tab.replaceChildren(lock, rule.name);
       }
       tabs.append(tab);
     });
@@ -121,10 +120,15 @@ export default class GuideTab {
       }
       body.push(keys);
     }
-    if (rule.more) body.push(this.note('Good to know', rule.more));
-    const learned = parts.clone('learned');
-    parts.text(learned, 'span', `Learned: ${rule.at}`);
-    body.push(learned);
+    if (rule.steps.length > 0) {
+      const steps = parts.clone('rule-steps');
+      for (const text of rule.steps) {
+        const step = parts.clone('rule-step');
+        step.textContent = text;
+        steps.append(step);
+      }
+      body.push(steps);
+    }
     return body;
   }
 
@@ -134,8 +138,8 @@ export default class GuideTab {
     hero.classList.add('unknown');
     parts.setUse(hero, 'lock');
     parts.text(hero, 'small', sectionId);
-    parts.text(hero, 'b', 'Not learned yet');
-    return [hero, this.note('How to learn it', `${rule.hint}.`)];
+    parts.text(hero, 'b', rule.name);
+    return [hero, this.note('How to unlock', `${rule.hint}.`)];
   }
 
   private note(title: string, text: string): HTMLElement {
@@ -163,18 +167,22 @@ export default class GuideTab {
       rules: traits.map((trait) => {
         const { name, effect } =
           trait === 'wind' ? BUFFS.wind : BUFFS.list[trait];
-        const time =
+        const lasts =
           trait === 'wind'
-            ? 'Each cooked one adds more, and it is spent before your own stamina.'
-            : `Lasts ${clock(BUFFS.cookedTime)} from a dish, ${clock(BUFFS.rawTime)} from a raw bite. Up to ${String(BUFFS.maxActive)} boosts run at once, and a dish carries up to ${String(BUFFS.maxPerDish)}.`;
+            ? 'Each cooked ingredient adds more.'
+            : `Lasts ${clock(BUFFS.cookedTime)} cooked, or ${clock(BUFFS.rawTime)} raw.`;
+        const foods = GuideTab.foodsWith(trait);
         return {
           name,
           learn: { trait },
-          hint: `Eat one of these: ${GuideTab.foodsWith(trait)}`,
-          rule: `${effect}. ${time}`,
+          hint: `Eat one of these: ${foods}`,
+          rule: `${effect}.`,
           keys: [],
-          more: `Found in ${GuideTab.foodsWith(trait)}.`,
-          at: 'First time you ate it',
+          steps: [
+            lasts,
+            `You can have ${String(BUFFS.maxActive)} boosts at once.`,
+            `Foods: ${foods}.`,
+          ],
         };
       }),
     };
@@ -192,19 +200,20 @@ export default class GuideTab {
               .map((category) => COOKING.categoryNames[category])
               .join(' + ');
         const hint = need
-          ? `Cook ${need}${recipe.only ? ', nothing else' : ''}`
-          : 'Cook anything that matches no other recipe';
+          ? `Cook ${need}${recipe.only ? ' and nothing else' : ''}`
+          : 'Cook a mix that matches no other recipe';
         return {
           name: recipe.name,
           learn: { recipe: recipe.id },
           hint,
           rule: recipe.text,
           keys: [],
-          more:
+          steps: [
+            `Needs: ${need || 'any food'}.`,
             recipe.bonus > 0
-              ? `The recipe itself adds ${String(recipe.bonus)} extra hearts.`
-              : 'No recipe bonus: try a named recipe for more hearts.',
-          at: 'First time you cooked it',
+              ? `Heals ${String(recipe.bonus)} extra hearts.`
+              : 'No extra hearts.',
+          ],
         };
       }),
     };

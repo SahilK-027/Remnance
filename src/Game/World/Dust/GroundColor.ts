@@ -13,8 +13,8 @@ interface NoisePixels {
 }
 
 export default class GroundColor {
-  private static readonly PROBE_HALF = 0.1; // m, half width of the probe's view square
-  private static readonly PROBE_HEIGHT = 20; // m above the ground the probe looks down from
+  private static readonly PROBE_HALF = 0.1;
+  private static readonly PROBE_HEIGHT = 20;
   private static readonly SNOW_DETAIL = 3.7; // second snow noise tap scale, as in snowCoverage.glsl
   private static readonly SNOW_DETAIL_OFFSET = { x: 0.31, z: 0.67 };
 
@@ -32,7 +32,7 @@ export default class GroundColor {
   private readonly savedClearColor: THREE.Color;
   private readonly snowColor: THREE.Color;
   private readonly white: THREE.Color;
-  private noisePixels: NoisePixels | null | undefined; // read once on the first snowy landing
+  private noisePixels: NoisePixels | null | undefined;
 
   public constructor(setup: LandingDustSetup) {
     const half = GroundColor.PROBE_HALF;

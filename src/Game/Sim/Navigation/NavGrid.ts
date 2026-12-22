@@ -9,8 +9,8 @@ import type {
 export default class NavGrid {
   private static readonly HEADER_WORDS = 7;
 
-  private readonly costs: Uint8Array; // 0 blocked
-  private readonly regions: Uint8Array; // region id, plus the beach bit
+  private readonly costs: Uint8Array;
+  private readonly regions: Uint8Array;
   private readonly obstacles: NavObstacles;
   private readonly sampleHeight: HeightSampler;
   private readonly islands: Map<
@@ -18,8 +18,8 @@ export default class NavGrid {
     { labels: Int32Array; sizes: Int32Array }
   >; // per region mask: each cell's patch of 4-connected walkable cells, and each patch's cell count
 
-  public readonly size: number; // cells per side
-  public readonly half: number; // m, the grid covers minus half to half
+  public readonly size: number;
+  public readonly half: number;
   public regionMask: number;
 
   public constructor(

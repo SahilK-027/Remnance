@@ -22,13 +22,13 @@ export default class Bushes {
   private readonly leafStart: Uint32Array; // first leaf of each cluster, plus one end
   private readonly bushPositions: Float32Array; // x, z per bush
   private readonly leavesPerBush: number;
-  private readonly shadowFocus: THREE.Vector2; // where the shadow-casting bushes were last picked
+  private readonly shadowFocus: THREE.Vector2;
   private shadowSlots: number; // leading slots that cast shadows
   private readonly streaming: ClusterStreaming;
-  private readonly spawnTimes: Float32Array; // s on the grow clock, per cluster
+  private readonly spawnTimes: Float32Array;
   private readonly leafTexture: THREE.DataTexture;
-  private readonly leafIndices: THREE.InstancedBufferAttribute; // leaf drawn by each slot
-  private readonly leafSpawnTimes: THREE.InstancedBufferAttribute; // grow-in stamp of each slot
+  private readonly leafIndices: THREE.InstancedBufferAttribute;
+  private readonly leafSpawnTimes: THREE.InstancedBufferAttribute;
   private readonly geometry: THREE.InstancedBufferGeometry;
   private readonly material: BushLeafMaterial;
   private warm: boolean; // false until the first streaming pass, which skips the grow-in

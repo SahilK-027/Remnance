@@ -20,8 +20,8 @@ export default class WindScore {
   private readonly unit: HTMLElement;
   private readonly stack: HudStack;
   private pips: SVGSVGElement[];
-  private shownScore: number; // -1 before the first view
-  private shownArrows: number; // -1 before the first view
+  private shownScore: number;
+  private shownArrows: number;
 
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'WindScore');

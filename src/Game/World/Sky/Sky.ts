@@ -26,7 +26,7 @@ export default class Sky {
   };
   private readonly moonTexture: THREE.Texture;
   private readonly moonBloodTexture: THREE.Texture;
-  private time: number; // s, sky clock for twinkle and cloud motion
+  private time: number;
 
   public readonly group: THREE.Group;
   public readonly mesh: THREE.Mesh;
@@ -34,7 +34,7 @@ export default class Sky {
   public readonly moon: Moon;
   public readonly stars: Stars;
   public readonly clouds: Clouds;
-  public rotation: number; // rad around y
+  public rotation: number;
   public rotationSpeed: number;
 
   public constructor(setup: SkySetup) {

@@ -10,20 +10,20 @@ import type { TrialTally } from './trialTally';
 export interface HurdleSpot {
   readonly x: number;
   readonly z: number;
-  readonly yaw: number; // rad, one of the two ways over it
+  readonly yaw: number;
 }
 
 export interface HurdlePost {
-  readonly offset: number; // m from the middle
+  readonly offset: number;
   readonly halfWidth: number;
   readonly halfHeight: number;
   readonly halfDepth: number;
 }
 
 export interface HurdleTrialConfig {
-  readonly timeLimit: number; // s
-  readonly urgentUnder: number; // s left at which the timer turns
-  readonly countdown: number; // s
+  readonly timeLimit: number;
+  readonly urgentUnder: number;
+  readonly countdown: number;
   readonly start: HurdleSpot & { readonly radius: number };
   readonly flag: HurdleSpot;
   readonly hurdles: readonly HurdleSpot[];
@@ -88,40 +88,35 @@ export interface HurdleTrialSetup {
 }
 
 export interface HurdlesSave {
-  readonly best: number | null; // s, fastest win
+  readonly best: number | null;
 }
 
 export type HurdleTrialPhase =
   | 'idle'
   | 'countdown'
   | 'running'
-  | 'over' // the result is on screen, controls locked
-  | 'resetting'; // the view goes dark before he stands at the gate again
+  | 'over'
+  | 'resetting';
 
-export type HurdleGuide =
-  | 'locked' // no Horo yet
-  | 'call' // Horo is far off
-  | 'mount' // Horo stands beside her
-  | 'gate' // riding him, not yet at the gate
-  | 'ready'; // riding him at the gate
+export type HurdleGuide = 'locked' | 'call' | 'mount' | 'gate' | 'ready';
 
 export type HurdleFailure = 'time' | 'dismounted' | 'left';
 
 export interface HurdleTrialEvents {
-  counted: number; // whole seconds left of the countdown
+  counted: number;
   started: null;
   cleared: TrialTally;
   completed: TrialTally & {
-    readonly time: number; // s
+    readonly time: number;
     readonly isFirst: boolean;
-    readonly isRecord: boolean; // faster than every run before
+    readonly isRecord: boolean;
   };
   failed: TrialTally & {
-    readonly time: number; // s
+    readonly time: number;
     readonly reason: HurdleFailure;
   };
-  closed: null; // the result was answered
-  returned: { readonly yaw: number }; // back at the gate, still dark
-  cancelled: null; // she got off during the countdown
+  closed: null;
+  returned: { readonly yaw: number };
+  cancelled: null;
   visit: { readonly spot: THREE.Vector3; readonly yaw: number };
 }

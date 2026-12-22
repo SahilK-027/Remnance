@@ -491,7 +491,7 @@
         <svg aria-hidden="true"><use data-icon="map-eye" /></svg>
         <div>
           <div class="main-map-caption">Whitetide Isle</div>
-          <div>The Known Realm</div>
+          <div>World map</div>
         </div>
       </div>
       <button class="main-map-jump" type="button" data-jump="system">
@@ -504,7 +504,7 @@
       <div class="main-map-veils">
         <div>
           <div class="main-map-caption main-map-count">Regions 0 / 0</div>
-          <div>Veils lifted</div>
+          <div>Unlocked</div>
         </div>
         <div class="main-map-pips"></div>
       </div>
@@ -514,7 +514,7 @@
         class="main-map-action"
         type="button"
         data-act="recentre"
-        data-tip="Recenter on you"
+        data-tip="Centre on you"
       >
         <svg aria-hidden="true"><use data-icon="map-recentre" /></svg
         ><span class="main-map-action-key">R</span>
@@ -523,7 +523,7 @@
         class="main-map-action"
         type="button"
         data-act="trail"
-        data-tip="Toggle your path"
+        data-tip="Show or hide your path"
       >
         <svg aria-hidden="true"><use data-icon="map-trail" /></svg
         ><span class="main-map-action-key">H</span>
@@ -532,7 +532,7 @@
         class="main-map-action"
         type="button"
         data-act="clear"
-        data-tip="Clear markers"
+        data-tip="Remove all markers"
       >
         <svg aria-hidden="true"><use data-icon="map-clear" /></svg
         ><span class="main-map-action-key">C</span>
@@ -546,23 +546,24 @@
         <span class="main-map-key square">Wheel</span>Zoom
       </div>
       <div class="main-map-hint">
-        <span class="main-map-key square">Click</span>Pin marker
+        <span class="main-map-key square">Click</span>Add marker
       </div>
       <div class="main-map-separator"></div>
       <div class="main-map-hint">
-        <span class="main-map-key square">Esc</span>Return
+        <span class="main-map-key square">Esc</span>Back
       </div>
     </div>
     <div class="main-map-info">
-      <div class="main-map-row main-map-share">0% revealed</div>
+      <div class="main-map-row main-map-share">0% explored</div>
       <div class="main-map-row main-map-clock">--:--</div>
       <div class="main-map-row main-map-coords">0, 0, 0</div>
       <div class="main-map-region">
-        <span class="main-map-region-name">Uncharted Lands</span
+        <span class="main-map-region-name">Locked region</span
         ><span class="main-map-region-icon"><i></i></span>
       </div>
     </div>
   </div>
+  <div class="main-map-notice"></div>
   <div class="main-map-cursor"><b></b><b></b><b></b><b></b><span></span></div>
   <template data-part="pip"><i class="main-map-pip"></i></template>
   <template data-part="icon">

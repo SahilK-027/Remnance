@@ -94,8 +94,8 @@ export interface DustKick {
   readonly x: number;
   readonly y: number;
   readonly z: number;
-  readonly heading: number; // rad, atan2(dz, dx) of the runner's way
-  readonly strength: number; // 0 to 1
+  readonly heading: number;
+  readonly strength: number;
   readonly surface: FootSurface;
 }
 
@@ -106,12 +106,12 @@ export interface PuffSpawn {
   readonly velocityX: number;
   readonly velocityY: number;
   readonly velocityZ: number;
-  readonly life: number; // s
-  readonly size: number; // m
+  readonly life: number;
+  readonly size: number;
   readonly kind: number; // 0 puff, 1 wisp
   readonly startScale: number;
-  readonly stretch: number; // width over height
-  readonly spin: number; // rad over life
+  readonly stretch: number;
+  readonly spin: number;
   readonly color: THREE.Color;
 }
 
@@ -124,5 +124,5 @@ export interface DustDecal {
 }
 
 export interface LandingDustEvents {
-  landed: number; // strength 0 to 1, on dry ground
+  landed: number;
 }

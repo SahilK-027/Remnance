@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import type { BloomParams } from '../../Types/postFx';
 
 export default class SunBloomEffect extends BloomEffect {
-  public active: boolean; // false skips the bloom passes while the sun is off screen
+  public active: boolean;
 
   public constructor(params: BloomParams) {
     super({

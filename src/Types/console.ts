@@ -7,7 +7,7 @@ export interface ConsoleSetup {
   readonly pixelRatio: number;
 }
 
-export type ConsoleLine = string | readonly [string, string]; // text, or a label and its value
+export type ConsoleLine = string | readonly [string, string];
 
 export interface ConsoleSection {
   readonly title: string;

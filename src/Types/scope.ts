@@ -29,10 +29,10 @@ export interface ScopeSetup {
 export interface ScopeEvents {
   opened: undefined;
   closed: undefined;
-  zoomed: undefined; // the zoom moved to another bar
-  heatSwitched: boolean; // the heat view went on or off
-  marked: undefined; // a pin was placed or taken away
-  missed: 'nothing' | 'full'; // no land under the reticle, or no pin left
+  zoomed: undefined;
+  heatSwitched: boolean;
+  marked: undefined;
+  missed: 'nothing' | 'full';
 }
 
 export interface ScopeZoom {
@@ -40,19 +40,19 @@ export interface ScopeZoom {
   readonly min: number;
   readonly max: number;
   readonly bars: number; // steps from min to max, one wheel notch each
-  readonly smoothing: number; // share of the gap closed per 60 Hz frame
+  readonly smoothing: number;
 }
 
 export interface ScopeConfig {
   readonly zoom: ScopeZoom;
-  readonly eyeHeight: number; // m above the feet
-  readonly seatDrop: { readonly horse: number; readonly boat: number }; // m her eyes sit lower than standing
-  readonly minPolar: number; // rad, looking down
-  readonly maxPolar: number; // rad, looking up
-  readonly coverIn: number; // s to black, both ways in and out
-  readonly coverOut: number; // s back from black
-  readonly range: number; // m the farthest spot a pin lands on
-  readonly rangeEvery: number; // s between distance readings
-  readonly pickAngle: number; // rad round the reticle that still picks a pin, at 1x
+  readonly eyeHeight: number;
+  readonly seatDrop: { readonly horse: number; readonly boat: number };
+  readonly minPolar: number;
+  readonly maxPolar: number;
+  readonly coverIn: number;
+  readonly coverOut: number;
+  readonly range: number;
+  readonly rangeEvery: number;
+  readonly pickAngle: number;
   readonly toasts: Readonly<Record<ScopeEvents['missed'], string>>;
 }

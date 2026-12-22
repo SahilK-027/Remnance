@@ -5,7 +5,7 @@ import { isDebugMode } from '../Utils/debugMode';
 
 export default class LoaderRenderer {
   private ratio: number;
-  private windowStart: number; // ms, 0 while no window runs
+  private windowStart: number;
   private windowFrames: number;
 
   public readonly instance: THREE.WebGLRenderer;

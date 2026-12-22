@@ -11,7 +11,7 @@ uniform vec3 uWaterColor;
 uniform float uWaterOpacity;
 uniform vec3 uWaterColorDeep;
 uniform float uWaterOpacityDeep;
-uniform float uColorDepthMax; // m
+uniform float uColorDepthMax;
 
 uniform float uWaterTime;
 
@@ -63,7 +63,7 @@ uniform sampler2D uReflectionMap; // linear, lit and fogged
 uniform float uReflectionValid; // 1 = map is current, 0 = sky gradient only
 uniform vec2 uReflectionSize; // texels
 uniform vec4 uReflectionParams; // x = strength, y = fresnel power, z = fresnel floor, w = distortion
-uniform float uReflectionShoreFade; // m of depth
+uniform float uReflectionShoreFade;
 uniform vec3 uReflectionSkyColor;
 uniform vec3 uReflectionHorizonColor;
 uniform vec3 uGlitterDirection; // surface to the sun or moon

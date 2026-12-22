@@ -3,12 +3,12 @@ import type { TrailSave } from '../../../Types/mainMap';
 
 export default class Trail {
   private readonly ring: Float32Array; // x, z per point, oldest at start
-  private readonly last: { x: number; y: number; z: number }; // m, last recorded spot
+  private readonly last: { x: number; y: number; z: number };
   private start: number; // ring slot of the oldest point
-  private sinceSave: number; // s
+  private sinceSave: number;
 
   public count: number;
-  public isShown: boolean; // drawn on the main map, H toggles it
+  public isShown: boolean;
   public changes: number; // bumped on each new point or toggle
 
   public constructor(save: TrailSave) {

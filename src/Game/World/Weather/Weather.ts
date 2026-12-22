@@ -49,7 +49,7 @@ export default class Weather {
   private sentRain: number;
   private sentIce: number;
   private rainbowYear: number;
-  private lastYaw: number; // rad, Inyo's facing last frame
+  private lastYaw: number;
 
   public readonly group: THREE.Group;
   public readonly rain: Rain;

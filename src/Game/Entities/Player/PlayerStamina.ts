@@ -2,10 +2,10 @@ import { PLAYER } from '../../../Config/player';
 import type { StaminaUse } from '../../../Types/player';
 
 export default class PlayerStamina {
-  private restTime: number; // s since the last drain
+  private restTime: number;
 
   public value: number;
-  public bonus: number; // extra pool from cooked dishes
+  public bonus: number;
   public isExhausted: boolean; // emptied, locked until full again
 
   public constructor() {

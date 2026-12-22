@@ -4,8 +4,8 @@ import type Analytics from './Analytics';
 
 export default class PerfSampler {
   private readonly analytics: Analytics;
-  private readonly frameTimes: number[]; // ms between drawn frames in this window
-  private lastFrame: number; // ms, 0 after a break
+  private readonly frameTimes: number[];
+  private lastFrame: number;
   private windowStart: number; // ms
   private samples: number;
 

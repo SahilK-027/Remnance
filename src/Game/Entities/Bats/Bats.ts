@@ -43,36 +43,36 @@ export default class Bats implements Huntable, WarmUpTarget {
   private static readonly DUSK_AFTER = 1; // h after sunset it is full night
   private static readonly DAWN_BEFORE = 1; // h before sunrise night starts to lift
   private static readonly DAWN_AFTER = 0.5; // h after sunrise it is day
-  private static readonly ROOST_BOB_RATE = 1.4; // rad/s
-  private static readonly ROOST_BOB_HEIGHT = 0.8; // m
-  private static readonly PACK_BOB_RATE = 3.1; // rad/s
-  private static readonly PACK_BOB_HEIGHT = 0.15; // m
-  private static readonly PACK_SPEED_BOOST = 1.4; // of chase or dive speed
+  private static readonly ROOST_BOB_RATE = 1.4;
+  private static readonly ROOST_BOB_HEIGHT = 0.8;
+  private static readonly PACK_BOB_RATE = 3.1;
+  private static readonly PACK_BOB_HEIGHT = 0.15;
+  private static readonly PACK_SPEED_BOOST = 1.4;
   private static readonly PACK_TURN_BOOST = 1.5; // of the turn rate
-  private static readonly PACK_FLATTEN = 0.5; // clump height, of its radius
-  private static readonly ORIENT_RATE = 6; // per second
-  private static readonly MAX_PITCH = 0.9; // rad
-  private static readonly MAX_ROLL = 0.8; // rad
+  private static readonly PACK_FLATTEN = 0.5;
+  private static readonly ORIENT_RATE = 6;
+  private static readonly MAX_PITCH = 0.9;
+  private static readonly MAX_ROLL = 0.8;
   private static readonly BANK = 0.25; // roll per rad/s of turning
-  private static readonly MIN_FLAT_SPEED = 0.1; // m/s used for the pitch angle
-  private static readonly FACE_SPEED = 0.05; // m/s below which the heading holds
-  private static readonly GLIDE_MIN_SPEED = 1.5; // m/s
-  private static readonly GLIDE_MAX_SINK = 2; // m/s
-  private static readonly GLIDE_EASE = 8; // per second toward the spread pose
-  private static readonly SICK_DRAG = 2.5; // per second
-  private static readonly SICK_SINK = 3; // m/s²
+  private static readonly MIN_FLAT_SPEED = 0.1;
+  private static readonly FACE_SPEED = 0.05;
+  private static readonly GLIDE_MIN_SPEED = 1.5;
+  private static readonly GLIDE_MAX_SINK = 2;
+  private static readonly GLIDE_EASE = 8;
+  private static readonly SICK_DRAG = 2.5;
+  private static readonly SICK_SINK = 3;
   private static readonly SICK_WOBBLE = 9; // times the bob
-  private static readonly SICK_ROLL = 6; // rad/s
-  private static readonly SICK_FLAP = 0.45; // clip speed
-  private static readonly DEATH_SLOWDOWN = 0.3; // of speed kept when shot
-  private static readonly DEATH_LIFT = 1.5; // m/s up at least when shot
-  private static readonly DEATH_SPIN = { min: 4, range: 4 }; // rad/s
-  private static readonly DEATH_FLAP = 0.3; // clip speed
-  private static readonly SLIDE_PROBE = 0.6; // m either side for the slope
-  private static readonly SLIDE_BASE_SPEED = 1.5; // m/s
-  private static readonly SLIDE_SLOPE_SPEED = 4; // m/s per rise over run
-  private static readonly SPREAD_HOLD = 99; // s the pack hangs while an arrow effect spreads through it
-  private static readonly FIRE_JITTER = 0.05; // s
+  private static readonly SICK_ROLL = 6;
+  private static readonly SICK_FLAP = 0.45;
+  private static readonly DEATH_SLOWDOWN = 0.3;
+  private static readonly DEATH_LIFT = 1.5;
+  private static readonly DEATH_SPIN = { min: 4, range: 4 };
+  private static readonly DEATH_FLAP = 0.3;
+  private static readonly SLIDE_PROBE = 0.6;
+  private static readonly SLIDE_BASE_SPEED = 1.5;
+  private static readonly SLIDE_SLOPE_SPEED = 4;
+  private static readonly SPREAD_HOLD = 99;
+  private static readonly FIRE_JITTER = 0.05;
   private static readonly SPARKLE_COUNT = 3;
   private static readonly UP = new THREE.Vector3(0, 1, 0);
 
@@ -92,14 +92,14 @@ export default class Bats implements Huntable, WarmUpTarget {
   private readonly goal: THREE.Vector3;
   private readonly cloudCentre: THREE.Vector3;
   private readonly glintPoint: THREE.Vector3;
-  private night: number; // 0 day to 1 night, last pushed to the look
+  private night: number;
 
   public readonly hitEffect = 'burst';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = 0.02;
   public readonly root: THREE.Group;
   public readonly events: EventEmitter<BatsEvents>;
-  public effects: BatEffects | null; // archery effects, drawn on chained kills
+  public effects: BatEffects | null;
 
   public constructor(setup: BatsSetup) {
     this.heightField = setup.heightField;

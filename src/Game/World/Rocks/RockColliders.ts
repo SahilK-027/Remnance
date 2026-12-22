@@ -13,8 +13,8 @@ export default class RockColliders {
   private readonly physics: Physics;
   private readonly types: readonly ColliderType[];
   private readonly grids: PointGrid[];
-  private readonly bodies: (RAPIER.RigidBody | undefined)[][]; // per type, per rock
-  private readonly built: number[][]; // rock indices with a body, per type
+  private readonly bodies: (RAPIER.RigidBody | undefined)[][];
+  private readonly built: number[][];
   private readonly hulls: (Float32Array | null)[]; // hull corners at scale 1, per type
   private readonly hullGeometries: (THREE.BufferGeometry | null)[];
   private readonly matrix: THREE.Matrix4;

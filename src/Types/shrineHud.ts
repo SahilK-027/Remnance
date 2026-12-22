@@ -16,7 +16,7 @@ export interface PathMapView {
   readonly cols: number;
   readonly rows: number;
   path: readonly PathCell[];
-  shown: Uint8Array; // path tiles lit right now, in path order
+  shown: Uint8Array;
   readonly isStepped: (cell: PathCell) => boolean;
   playerCell: number; // col + row * cols, -1 off the floor
 }
@@ -24,25 +24,25 @@ export interface PathMapView {
 export interface MazeMapView {
   layout: MazeLayout;
   version: number; // grows with every new layout, so the drawing rebuilds once
-  column: number; // Inyo, in cells from the maze's left edge
-  row: number; // Inyo, in cells from the entrance edge
+  column: number;
+  row: number;
   isInside: boolean;
   isOpen: boolean;
   note: string;
-  chip: string; // the map chip's label
+  chip: string;
 }
 
 export interface WindHudView {
   isShown: boolean;
-  round: number; // 1 based
+  round: number;
   rounds: number;
-  distance: number; // m from the mark to the target
-  speed: number; // m/s
+  distance: number;
+  speed: number;
   side: number; // -1 or 1, the way the wind blows along hall x
   score: number;
   passScore: number;
   arrowsLeft: number;
-  arrows: number; // per run
+  arrows: number;
 }
 
 export interface TrialHudView {
@@ -55,7 +55,7 @@ export interface TrialHudView {
 
 export interface TrialHit {
   readonly text: string;
-  readonly at: { readonly x: number; readonly y: number; readonly z: number }; // world
+  readonly at: { readonly x: number; readonly y: number; readonly z: number };
   readonly isBig: boolean;
   readonly isMiss: boolean;
 }
@@ -65,11 +65,11 @@ export interface MazeChipEvents {
 }
 
 export interface ShrineHudConfig {
-  readonly windEase: number; // per s, gauge needle follow
+  readonly windEase: number;
   readonly windDelay: number; // s the gauge waits after the score panel, so the hall's pennants are read first
   readonly windBars: number;
-  readonly windPerBar: number; // m/s each lit strength bar stands for
-  readonly lowArrows: number; // arrows left from which the count turns red
-  readonly mazePad: number; // cells of margin round the maze drawing
-  readonly mazeYou: number; // cells, size of Inyo's arrow on the maze map
+  readonly windPerBar: number;
+  readonly lowArrows: number;
+  readonly mazePad: number;
+  readonly mazeYou: number;
 }

@@ -4,15 +4,15 @@ import { rollRange } from '../../Utils/random';
 import type FlightBounds from './FlightBounds';
 
 export default class WaypointRoam implements BirdRoam {
-  private static readonly MOVING_SQ = 0.0004; // (m/s)², slower and her heading is noise
-  private static readonly DWELL_AHEAD = 2; // m ahead of her heading she drifts toward
+  private static readonly MOVING_SQ = 0.0004;
+  private static readonly DWELL_AHEAD = 2;
 
   private readonly config: WaypointRoamConfig;
   private readonly bounds: FlightBounds;
   private readonly waypoint: THREE.Vector3;
-  private bearing: number; // rad round Inyo
-  private legTime: number; // s on this leg
-  private dwellLeft: number; // s, above 0 while looking round
+  private bearing: number;
+  private legTime: number;
+  private dwellLeft: number;
 
   public readonly target: THREE.Vector3;
 

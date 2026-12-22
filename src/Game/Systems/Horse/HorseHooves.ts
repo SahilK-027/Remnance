@@ -6,9 +6,9 @@ import FootPlant from '../../Sim/Movement/FootPlant';
 interface Hoof {
   readonly bone: THREE.Object3D;
   readonly sole: THREE.Vector3; // middle of the sole in the bone's frame
-  readonly standing: number; // m over his feet in the first idle frame
-  readonly length: number; // m, half the sole's length
-  readonly width: number; // m, half its width
+  readonly standing: number;
+  readonly length: number;
+  readonly width: number;
 }
 
 export default class HorseHooves {
@@ -18,15 +18,15 @@ export default class HorseHooves {
     'pasternHL',
     'pasternHR',
   ] as const; // in the order of HorseLegs.CHAINS
-  private static readonly SOLE_BAND = 0.02; // m over the lowest point that still counts as sole
+  private static readonly SOLE_BAND = 0.02;
   private static readonly ANY_WAY = -Infinity; // a hoof lands whichever way it moves
 
   private readonly group: THREE.Object3D;
   private readonly hooves: readonly Hoof[];
   private readonly plant: FootPlant;
-  private readonly heights: Float32Array; // m above standing height
-  private readonly along: Float32Array; // m ahead of his centre
-  private readonly spots: readonly THREE.Vector3[]; // soles in the world
+  private readonly heights: Float32Array;
+  private readonly along: Float32Array;
+  private readonly spots: readonly THREE.Vector3[];
   private readonly local: THREE.Vector3;
 
   public constructor(group: THREE.Object3D, model: THREE.Object3D) {

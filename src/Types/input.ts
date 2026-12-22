@@ -20,7 +20,8 @@ export type Action =
   | 'inventory'
   | 'switchArrow'
   | 'mazeMap'
-  | 'quickEat';
+  | 'quickEat'
+  | 'toolWheel';
 
 export type KeyBindings = Readonly<Record<Action, readonly string[]>>;
 

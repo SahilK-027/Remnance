@@ -19,30 +19,17 @@ export type MinimapMode = 'rotate' | 'fixed';
 
 export interface AudioSave {
   readonly isMuted: boolean;
-  readonly volumes: Readonly<Record<VolumeName, number>>; // 0 to 1
+  readonly volumes: Readonly<Record<VolumeName, number>>;
 }
 
-export interface GearItem {
-  readonly target: MenuTarget;
-  readonly label: string;
-  readonly icon: string; // hud_icons.svg symbol
-  readonly action: Action;
-}
-
-export interface GearMenuConfig {
-  readonly closeAfter: number; // s the open fan waits untouched before folding
-  readonly items: readonly GearItem[];
-}
-
-export interface GearMenuEvents {
-  picked: MenuTarget;
+export interface LookSave {
+  readonly sensitivity: number;
+  readonly isInverted: boolean;
 }
 
 export interface SystemPage {
   readonly name: SystemPageName;
   readonly title: string;
-  readonly sub: string;
-  readonly help: string; // help strip line while nothing on the page is hovered
   readonly icon: string; // hud_icons.svg symbol
 }
 
@@ -55,7 +42,6 @@ export interface VolumeSlider {
 export interface FoliageOption {
   readonly choice: FoliageChoice;
   readonly label: string;
-  readonly note: string;
 }
 
 export interface MinimapOption {
@@ -66,8 +52,8 @@ export interface MinimapOption {
 
 export interface ControlBind {
   readonly label: string;
-  readonly action?: Action; // key comes from the live binding
-  readonly keys?: string; // mouse moves and keys outside the bindings
+  readonly action?: Action;
+  readonly keys?: string;
 }
 
 export interface ControlGroup {
@@ -76,17 +62,17 @@ export interface ControlGroup {
 }
 
 export interface SystemMenuText {
+  readonly lookLabel: string;
+  readonly lookHelp: string;
   readonly autoLabel: string;
+  readonly autoNow: string;
   readonly autoNote: string;
-  readonly recommended: string;
-  readonly foliageAuto: string; // {label} and {reach} filled in
-  readonly muteHelp: string;
   readonly masterHelp: string;
   readonly resetIdle: string;
-  readonly rescueReady: string; // under I'm stuck, when it can be used
-  readonly rescueBlocked: string; // under I'm stuck, during a fight
+  readonly rescueReady: string;
+  readonly rescueBlocked: string;
   readonly resetAsk: string;
-  readonly fpsRefresh: number; // s between frame rate readouts
+  readonly fpsRefresh: number;
 }
 
 export interface SystemMenuConfig {
@@ -94,24 +80,27 @@ export interface SystemMenuConfig {
   readonly volumes: readonly VolumeSlider[];
   readonly foliage: readonly FoliageOption[];
   readonly minimap: readonly MinimapOption[];
-  readonly hints: readonly HintsOption[];
   readonly controls: readonly ControlGroup[];
+  readonly look: {
+    readonly min: number;
+    readonly max: number;
+    readonly step: number;
+  };
   readonly text: SystemMenuText;
-}
-
-export interface HintsOption {
-  readonly isOn: boolean;
-  readonly label: string;
-  readonly note: string;
 }
 
 export interface SaveSummary {
   readonly keys: number;
+  readonly keyTotal: number;
   readonly regionsOpen: number;
   readonly regionTotal: number;
+  readonly explored: number; // percent of the island
+  readonly outfits: number;
+  readonly outfitTotal: number;
+  readonly travelled: number; // m
   readonly season: string;
   readonly day: number;
-  readonly canRescue: boolean; // safe to fade back to solid ground right now
+  readonly canRescue: boolean;
 }
 
 export interface SystemMenuEvents {
@@ -121,6 +110,7 @@ export interface SystemMenuEvents {
   reset: undefined;
   rescue: undefined;
   audio: AudioSave;
+  look: LookSave;
   minimap: MinimapMode;
   hints: boolean;
 }
@@ -130,6 +120,7 @@ export interface SystemMenuParts {
   readonly time: Time;
   readonly viewport: Viewport;
   readonly audio: AudioSave;
+  readonly look: LookSave;
   readonly minimap: MinimapMode;
   readonly hints: boolean;
 }

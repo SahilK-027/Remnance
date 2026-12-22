@@ -19,12 +19,12 @@ import { placementMatrices } from '../Placement/placementMatrices';
 
 export default class Flowers {
   private readonly uniforms: FlowerWindUniforms;
-  private readonly strengthUniforms: THREE.IUniform<number>[]; // per type
-  private readonly materials: THREE.MeshLambertMaterial[][]; // per type
+  private readonly strengthUniforms: THREE.IUniform<number>[];
+  private readonly materials: THREE.MeshLambertMaterial[][];
   private readonly batches: InstanceBatch[];
   private readonly members: ClusterMembers;
   private readonly streaming: ClusterStreaming;
-  private windTime: number; // s, wrapped at WIND.timeWrap
+  private windTime: number;
 
   public readonly params: FlowersParams;
   public readonly group: THREE.Group;

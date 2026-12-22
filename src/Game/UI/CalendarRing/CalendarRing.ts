@@ -1,36 +1,29 @@
 import './calendarRing.scss';
-import { CALENDAR } from '../../../Config/calendar';
-import { NOTICES } from '../../../Config/hud';
 import { CALENDAR_RING } from '../../../Config/minimap';
 import { TITLE_SCREEN } from '../../../Config/titleScreen';
-import {
-  elementFromTemplate,
-  svgElement,
-  templatePart,
-} from '../../Utils/template';
+import type { CalendarRingEvents } from '../../../Types/minimap';
+import EventEmitter from '../../Core/EventEmitter';
+import { linkIcons, setIcon } from '../../Utils/icons';
+import { elementFromTemplate, templatePart } from '../../Utils/template';
 import type Calendar from '../../World/Seasons/Calendar';
 import template from './calendarRing.html?raw';
 
 export default class CalendarRing {
   private readonly element: HTMLElement;
-  private readonly medal: SVGElement;
   private readonly glyph: SVGUseElement;
   private readonly bead: SVGElement;
   private readonly time: HTMLElement;
   private readonly date: HTMLElement;
-  private readonly pips: SVGCircleElement[];
+  private readonly plate: HTMLButtonElement;
   private readonly calendar: Calendar;
   private minute: number; // shown minute of the day, -1 before the first
   private isNight: boolean;
 
+  public readonly events: EventEmitter<CalendarRingEvents>;
+
   public constructor(host: HTMLElement, calendar: Calendar) {
     this.element = elementFromTemplate(template, 'CalendarRing');
-    this.medal = templatePart(
-      this.element,
-      '.calendar-ring-medal',
-      SVGElement,
-      'CalendarRing',
-    );
+    linkIcons(this.element);
     this.glyph = templatePart(
       this.element,
       '.calendar-ring-glyph',
@@ -58,8 +51,14 @@ export default class CalendarRing {
     this.calendar = calendar;
     this.minute = -1;
     this.isNight = false;
-    this.pips = this.setPips();
-    this.setMedal();
+    this.plate = templatePart(
+      this.element,
+      '.calendar-ring-plate',
+      HTMLButtonElement,
+      'CalendarRing',
+    );
+    this.events = new EventEmitter();
+    this.plate.addEventListener('click', this.onPlate);
     this.showDay();
     calendar.events.on('dayChanged', this.onDay);
     calendar.events.on('seasonChanged', this.onSeason);
@@ -72,6 +71,10 @@ export default class CalendarRing {
 
   public set hidden(hidden: boolean) {
     this.element.hidden = hidden;
+  }
+
+  public set isCalendarOpen(isOpen: boolean) {
+    this.plate.classList.toggle('on', isOpen);
   }
 
   public update(hour: number): void {
@@ -95,56 +98,22 @@ export default class CalendarRing {
   public destroy(): void {
     this.calendar.events.off('dayChanged', this.onDay);
     this.calendar.events.off('seasonChanged', this.onSeason);
+    this.plate.removeEventListener('click', this.onPlate);
+    this.events.destroy();
     this.element.remove();
-  }
-
-  private setPips(): SVGCircleElement[] {
-    const group = templatePart(
-      this.element,
-      '.calendar-ring-pips',
-      SVGElement,
-      'CalendarRing',
-    );
-    const pips: SVGCircleElement[] = [];
-    for (let i = 0; i < CALENDAR.daysPerSeason; i++) {
-      const [x, y] = CalendarRing.point(
-        CALENDAR_RING.medalAngle +
-          CALENDAR_RING.pipStart +
-          i * CALENDAR_RING.pipStep,
-        CALENDAR_RING.medalDistance + CALENDAR_RING.pipLift,
-      );
-      const pip = svgElement('circle', {
-        class: 'calendar-ring-pip',
-        cx: x.toFixed(2),
-        cy: y.toFixed(2),
-        r: CALENDAR_RING.pipRadius,
-      });
-      group.append(pip);
-      pips.push(pip);
-    }
-    return pips;
-  }
-
-  private setMedal(): void {
-    const [x, y] = CalendarRing.point(
-      CALENDAR_RING.medalAngle,
-      CALENDAR_RING.medalDistance,
-    );
-    this.medal.setAttribute(
-      'transform',
-      `translate(${x.toFixed(2)} ${y.toFixed(2)})`,
-    );
   }
 
   private showDay(): void {
     const { season, dayInSeason } = this.calendar;
     this.element.dataset.season = season;
-    this.glyph.setAttribute('href', `${NOTICES.iconSheet}#season-${season}`);
+    setIcon(this.glyph, `season-${season}`);
     this.date.textContent = `${TITLE_SCREEN.seasonNames[season]} · day ${String(dayInSeason)}`;
-    this.pips.forEach((pip, index) => {
-      pip.classList.toggle('on', index < dayInSeason);
-    });
   }
+
+  private readonly onPlate = (): void => {
+    this.plate.blur();
+    this.events.emit('pressed');
+  };
 
   private readonly onDay = (): void => {
     this.showDay();
@@ -158,14 +127,12 @@ export default class CalendarRing {
     });
   };
 
-  private static point(
-    degrees: number,
-    radius: number = CALENDAR_RING.radius,
-  ): [number, number] {
+  private static point(degrees: number): [number, number] {
+    const { centre, radius } = CALENDAR_RING;
     const angle = (degrees * Math.PI) / 180;
     return [
-      CALENDAR_RING.centre + Math.sin(angle) * radius,
-      CALENDAR_RING.centre - Math.cos(angle) * radius,
+      centre + Math.sin(angle) * radius,
+      centre - Math.cos(angle) * radius,
     ];
   }
 }

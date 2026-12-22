@@ -6,9 +6,9 @@ import type HudStack from '../Hud/HudStack';
 import template from './pathMap.html?raw';
 
 export default class PathMap {
-  private static readonly GAP = 0.18; // of a cell, between two tiles
-  private static readonly PAD = 0.3; // of a cell, round the grid
-  private static readonly RADIUS = 0.14; // of a cell, tile corners
+  private static readonly GAP = 0.18;
+  private static readonly PAD = 0.3;
+  private static readonly RADIUS = 0.14;
   private static readonly MAX_DPR = 2;
   private static readonly COLORS = {
     stepped: 'rgba(60, 170, 235, 0.55)',
@@ -31,7 +31,7 @@ export default class PathMap {
   private readonly observer: ResizeObserver;
   private width: number; // css px
   private height: number; // css px
-  private elapsed: number; // s, drives the pulse on Inyo's tile
+  private elapsed: number;
 
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'PathMap');

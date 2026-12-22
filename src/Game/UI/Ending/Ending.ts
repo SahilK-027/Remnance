@@ -16,7 +16,7 @@ import template from './ending.html?raw';
 
 export default class Ending {
   private static readonly NAME = 'Ending';
-  private static readonly REMOVE_AFTER = 1700; // ms after the fade out starts
+  private static readonly REMOVE_AFTER = 1700;
   private static readonly PREVIOUS_KEYS = ['ArrowUp', 'KeyW'];
   private static readonly NEXT_KEYS = ['ArrowDown', 'KeyS'];
   private static readonly SELECT_KEYS = ['Enter', 'NumpadEnter', 'Space'];
@@ -31,9 +31,9 @@ export default class Ending {
   private readonly note: HTMLElement;
   private readonly items: HTMLElement[];
   private phase: EndingPhase;
-  private phaseTime: number; // s
+  private phaseTime: number;
   private rollOffset: number; // px
-  private skipHeld: number; // s Escape has been held, 0 when up
+  private skipHeld: number;
   private selected: number;
   private isFast: boolean;
   private isClosing: boolean;

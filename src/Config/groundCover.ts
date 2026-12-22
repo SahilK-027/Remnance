@@ -1,9 +1,9 @@
 import type { GroundCoverConfig } from '../Types/groundCover';
 
 export const GROUND_COVER = {
-  tileSize: 56, // m, instance tile wrapped around the grass centre
-  fadeRadius: 26, // m, plants grow out to this, fading over the last 30 %
-  pushRadius: 1.1, // m, plants bend away from Inyo inside this
+  tileSize: 56,
+  fadeRadius: 26,
+  pushRadius: 1.1,
   deepForestThreshold: 0.15, // forest cover blue under which ferns can't grow
   kinds: {
     daisy: {
@@ -11,15 +11,15 @@ export const GROUND_COVER = {
       define: 'KIND_DAISY',
       needsForest: false,
       deepOnly: false,
-      show: 0.2, // share of instances drawn, set by the season
+      show: 0.2,
       patch: [0.035, 0.52, 0.72, 0.015], // noise 1/m, threshold low, high, stray density
       zone: [0.0025, 0.52, 0.72], // meadow zone noise 1/m, threshold low, high
       patchOffset: [0.011704753155751329, 0.06195825758901384],
-      colorNoise: 0.012, // 1/m
+      colorNoise: 0.012,
       sway: 0.06, // m of tip sway at full wind
       fitGrass: 1.05, // top height as a share of the local grass
-      fitAdd: 0.04, // m above it
-      petalMix: 0.12, // yellow share inside a clump
+      fitAdd: 0.04,
+      petalMix: 0.12,
       colors: {
         stem: 0x4f8a2a,
         petalA: 0xf7f5ec,

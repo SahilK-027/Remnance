@@ -11,11 +11,11 @@ import type { BloodDrop } from '../../../Types/blood';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class BloodSpray {
-  private static readonly BACK = 0.8; // share of the arrow direction thrown back out of the wound
-  private static readonly LANDING = 0.02; // m above the ground where a falling drop ends
-  private static readonly FALLING_GRAVITY = 2; // m/s², drops pulled harder than this end on the ground
-  private static readonly STREAK = 0.03; // s of motion a fast drop stretches over
-  private static readonly MAX_STREAK = 0.22; // m
+  private static readonly BACK = 0.8;
+  private static readonly LANDING = 0.02;
+  private static readonly FALLING_GRAVITY = 2;
+  private static readonly STREAK = 0.03;
+  private static readonly MAX_STREAK = 0.22;
 
   private readonly heightField: HeightField;
   private readonly drops: BloodDrop[];

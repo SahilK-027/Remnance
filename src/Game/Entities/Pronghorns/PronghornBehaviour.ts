@@ -25,42 +25,42 @@ export default class PronghornBehaviour {
   private static readonly FULL_TURN = Math.PI * 2;
   private static readonly WEAVE_MAIN = 0.65; // share of the swing in the main wave, the rest in a slower one so it never repeats
   private static readonly WEAVE_SLOW = 0.43; // rate of the slower wave over the main one
-  private static readonly WEAVE_OFFSET = 2.1; // rad between neighbouring animals' swings
-  private static readonly QUARTER_TURN = Math.PI / 2; // rad the turn clips swing
+  private static readonly WEAVE_OFFSET = 2.1;
+  private static readonly QUARTER_TURN = Math.PI / 2;
   private static readonly MIN_PIVOT_SHARE = 0.6; // of the turn clip a short standing turn still takes
-  private static readonly SLOPE_STEP = 1; // m each side of a slope sample
+  private static readonly SLOPE_STEP = 1;
   private static readonly SPOT_TRIES = 6;
   private static readonly PATH_CHECKS = [0.25, 0.5, 0.75, 1]; // shares of the way tested for open ground
-  private static readonly FLEE_JITTER = 0.2; // rad
+  private static readonly FLEE_JITTER = 0.2;
   private static readonly FLEE_LEASH_WEIGHT = 0.01; // score lost per m past the leash
   private static readonly FLEE_CLIMB_WEIGHT = 0.05; // score lost per m the flee point sits above the herd
-  private static readonly FLEE_REPICK = 20; // s a flee point is kept at most while the herd runs to it
-  private static readonly ARRIVED_REPICK = 1.5; // s at the flee point before a new one when Inyo is still close
-  private static readonly HERD_ARRIVED = 10; // m from the herd's middle to the flee point that counts as there
-  private static readonly PASS_CLEAR = 15; // m a flee path keeps from Inyo
-  private static readonly FLEE_MIN_HOLD = 1; // s a flee point is kept before Inyo closing in forces a new one
+  private static readonly FLEE_REPICK = 20;
+  private static readonly ARRIVED_REPICK = 1.5;
+  private static readonly HERD_ARRIVED = 10;
+  private static readonly PASS_CLEAR = 15;
+  private static readonly FLEE_MIN_HOLD = 1;
   private static readonly FLEE_SHORTER = [1, 0.65, 0.4]; // shares of the flee distance tried in turn
   private static readonly FLEE_BACKWARD = 0.6; // score lost per rad past the flee spread
-  private static readonly FLEE_ARRIVE = 4; // m from its flee place that counts as there
-  private static readonly FAWN_FLEE_SHARE = 0.92; // of the flee speed a fawn keeps
-  private static readonly LOOKOUT_ALERT_SHARE = 0.5; // of the alert time the lookout waits
-  private static readonly PRESSED_SHARE = 0.8; // of the fear distance that turns moving off into bolting
-  private static readonly SPEED_UP = 6; // m/s²
-  private static readonly SLOW_DOWN = 5; // m/s²
-  private static readonly HARD_TURN = 1.4; // rad off the heading that brakes
+  private static readonly FLEE_ARRIVE = 4;
+  private static readonly FAWN_FLEE_SHARE = 0.92;
+  private static readonly LOOKOUT_ALERT_SHARE = 0.5;
+  private static readonly PRESSED_SHARE = 0.8;
+  private static readonly SPEED_UP = 6;
+  private static readonly SLOW_DOWN = 5;
+  private static readonly HARD_TURN = 1.4;
   private static readonly HARD_TURN_BRAKE = 0.94; // speed kept per frame in a hard turn
-  private static readonly MIN_SPEED = 0.02; // m/s
-  private static readonly LOOK_AHEAD = 1.5; // m checked ahead of each step
+  private static readonly MIN_SPEED = 0.02;
+  private static readonly LOOK_AHEAD = 1.5;
   private static readonly SLIDE_TURNS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5]; // rad off the heading tried when the way ahead is blocked
-  private static readonly BLOCKED_REPICK = 0.5; // s at most before a blocked herd picks a new flee point
-  private static readonly MIN_RATE = 0.4; // slowest playback of a moving clip
-  private static readonly WATER_GUARD = 0.5; // of minAboveWater, the per-frame water check
+  private static readonly BLOCKED_REPICK = 0.5;
+  private static readonly MIN_RATE = 0.4;
+  private static readonly WATER_GUARD = 0.5;
 
   private readonly heightField: HeightField;
   private readonly navGrid: NavGrid;
   private readonly regions: Regions;
   private readonly clips: PronghornClips;
-  private readonly landRadius: number; // m from the island centre a pronghorn stays inside
+  private readonly landRadius: number;
   private readonly alive: Pronghorn[]; // reused each herd update, the herd's living members
 
   public constructor(

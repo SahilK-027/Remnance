@@ -11,7 +11,7 @@ export default class TrialCount {
   private readonly taken: HTMLElement;
   private readonly total: HTMLElement;
   private readonly stack: HudStack;
-  private shown: number; // taken on show, 0 while hidden
+  private shown: number;
 
   public constructor(stack: HudStack, icon: HudIcon) {
     this.element = elementFromTemplate(template, 'TrialCount');

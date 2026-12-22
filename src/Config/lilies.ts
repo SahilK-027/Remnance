@@ -1,18 +1,18 @@
 import type { LiliesConfig } from '../Types/lilies';
 
 export const LILIES = {
-  activeRadius: 80, // m, clusters nearer than this are drawn
-  unloadMargin: 0, // m, loads and unloads at the same radius
-  minMove: 0.5, // m Inyo moves before the next streaming pass
-  gridCellSize: 40, // m
+  activeRadius: 80,
+  unloadMargin: 0,
+  minMove: 0.5,
+  gridCellSize: 40,
   pads: {
-    color: 0xeade6d, // tint over the pad texture
-    surfaceOffset: 0.04, // m above the water level
-    pushRadius: 1.8, // m around Inyo that pads drift away from
-    maxPush: 1.3, // m at her feet
+    color: 0xeade6d,
+    surfaceOffset: 0.04,
+    pushRadius: 1.8,
+    maxPush: 1.3,
   },
   flowers: {
-    surfaceOffset: -0.125, // m, the stem base sits under the surface
+    surfaceOffset: -0.125,
     pushRadius: 1.5,
     maxPush: 1.2,
   },

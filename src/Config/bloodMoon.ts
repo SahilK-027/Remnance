@@ -24,7 +24,7 @@ export const BLOOD_MOON = {
     mistColor: 0x1a0f1c,
   },
   moon: {
-    color: 0xe03a30, // tints the disc texture
+    color: 0xe03a30,
     glowColor: 0xff5a4a,
     glowSize: 40,
     glowIntensity: 0.9,
@@ -33,8 +33,8 @@ export const BLOOD_MOON = {
     coverage: 0.35, // share of the season's cover kept, so the moon shows through
   },
   water: {
-    glitterColor: 0xff7a5e, // moon path on water, warm but not neon
-    glitterIntensity: 0.45, // share of the normal moon glitter
-    reflection: 0.45, // share of the normal mirror strength, so the red sky reads as water, not oil
+    glitterColor: 0xff7a5e,
+    glitterIntensity: 0.45,
+    reflection: 0.45,
   },
 } as const satisfies BloodMoonConfig;

@@ -10,10 +10,10 @@ interface ShrineRow {
   readonly color: string;
   readonly name: string;
   readonly isOpen: boolean;
-  readonly isAwake: boolean;
-  readonly isCalling: boolean;
+  readonly isComplete: boolean;
+  readonly isCurrent: boolean;
   readonly found: number;
-  readonly sub: string; // why a closed shrine is asleep
+  readonly sub: string;
 }
 
 export default class JourneyTab {
@@ -36,7 +36,6 @@ export default class JourneyTab {
     parts.list.className = 'inventory-list inventory-cards';
     parts.list.replaceChildren(
       ...rows.map((row, index) => this.card(row, index, selected)),
-      ...parts.padCards(rows.length),
     );
     const row = rows[selected];
     if (!row) {
@@ -47,13 +46,12 @@ export default class JourneyTab {
       parts.setHead(
         row.name,
         [`${REGIONS.names[row.region] ?? ''} region`],
-        'Asleep',
+        'Locked',
         'lock',
         true,
       );
       const asleep = parts.clone('journey-asleep');
-      parts.find(asleep, 'p').textContent =
-        `${row.sub}. Wake the shrine before it to reach this land. Its remnants and memories wait here.`;
+      parts.find(asleep, 'p').textContent = `${row.sub}.`;
       parts.detail.replaceChildren(asleep);
       return;
     }
@@ -61,10 +59,10 @@ export default class JourneyTab {
       row.name,
       [
         `${REGIONS.names[row.region] ?? ''} region`,
-        `${String(row.found)} of ${String(perRegion)} remnants`,
+        `${String(row.found)} of ${String(perRegion)} keys`,
       ],
-      row.isAwake ? 'Awake' : '',
-      row.isAwake ? 'tick' : null,
+      row.isComplete ? 'Complete' : '',
+      row.isComplete ? 'tick' : null,
     );
     parts.detail.replaceChildren(
       this.steps(row, world),
@@ -86,7 +84,7 @@ export default class JourneyTab {
     const frontier = unlock.frontier;
     return unlock.sequence.map((region, index) => {
       const isOpen = unlock.isUnlocked(region);
-      const isAwake = isOpen && (unlock.isComplete || region !== frontier);
+      const isComplete = isOpen && (unlock.isComplete || region !== frontier);
       return {
         region,
         color:
@@ -94,13 +92,13 @@ export default class JourneyTab {
         name:
           world.shrineNames[region] ?? `${REGIONS.names[region] ?? ''} Shrine`,
         isOpen,
-        isAwake,
-        isCalling: isOpen && !isAwake,
+        isComplete,
+        isCurrent: isOpen && !isComplete,
         found: isOpen ? (world.keys?.count(region) ?? 0) : 0,
         sub:
           index === 1
             ? `Opens after the ${world.shrineNames[unlock.sequence[0] ?? 0] ?? 'first shrine'}`
-            : 'Region not revealed',
+            : 'Complete the other shrines first',
       };
     });
   }
@@ -111,7 +109,7 @@ export default class JourneyTab {
     card.dataset.index = String(index);
     card.classList.toggle('selected', index === selected);
     card.classList.toggle('asleep', !row.isOpen);
-    card.classList.toggle('calling', row.isCalling);
+    card.classList.toggle('calling', row.isCurrent);
     const ring = parts.find(card, '.inventory-ring');
     if (ring instanceof HTMLImageElement) {
       ring.src = row.isOpen
@@ -124,7 +122,7 @@ export default class JourneyTab {
     parts.text(
       card,
       'small',
-      row.isAwake ? 'Awake' : row.isCalling ? 'Calling you' : 'Asleep',
+      row.isComplete ? 'Complete' : row.isCurrent ? 'In progress' : 'Locked',
     );
     const count = parts.find(card, '.inventory-card-count');
     if (row.isOpen) {
@@ -138,8 +136,8 @@ export default class JourneyTab {
   private steps(row: ShrineRow, world: InventoryWorld): HTMLElement {
     const { parts } = this;
     const keysDone = row.found >= SHRINE_KEYS.perRegion;
-    const solved = row.isAwake || (keysDone && world.isSolved(row.region));
-    const done = [keysDone, solved, row.isAwake, row.isAwake];
+    const solved = row.isComplete || (keysDone && world.isSolved(row.region));
+    const done = [keysDone, solved, row.isComplete, row.isComplete];
     const now = done.indexOf(false);
     const strip = parts.clone('steps');
     INVENTORY_MENU.steps.forEach((label, index) => {
@@ -164,19 +162,6 @@ export default class JourneyTab {
           ? this.foundKey(key, row)
           : this.missingKey(key, world),
       );
-    if (row.isAwake) {
-      const memory = parts.clone('key-found');
-      memory.style.setProperty('--region', row.color);
-      parts.setUse(parts.find(memory, '.key-icon'), 'memory-shrine');
-      parts.text(
-        memory,
-        '.memory-line',
-        `The ${REGIONS.names[row.region] ?? ''} woods remember.`,
-      );
-      parts.text(memory, 'small', `Heard when the ${row.name} woke`);
-      parts.find(memory, '.key-state').remove();
-      list.append(memory);
-    }
     return list;
   }
 
@@ -184,12 +169,9 @@ export default class JourneyTab {
     const { parts } = this;
     const element = parts.clone('key-found');
     element.style.setProperty('--region', row.color);
-    parts.setUse(
-      parts.find(element, '.key-icon'),
-      JourneyTab.memoryIcon(key.memory),
-    );
-    parts.text(element, '.memory-line', key.memory);
-    parts.text(element, 'small', key.name);
+    parts.setUse(parts.find(element, '.key-icon'), 'memory-shrine');
+    parts.text(element, 'b', key.name);
+    parts.text(element, 'small', `Found · ${key.hint}`);
     parts.setUse(parts.find(element, '.key-state'), 'tick');
     return element;
   }
@@ -208,7 +190,7 @@ export default class JourneyTab {
     parts.text(
       element,
       '.key-state',
-      isTracked ? `Tracking${distance ? ` · ${distance}` : ''}` : distance,
+      isTracked ? `Following${distance ? ` · ${distance}` : ''}` : distance,
     );
     return element;
   }
@@ -220,21 +202,12 @@ export default class JourneyTab {
     parts.text(
       foot,
       '.keys-note',
-      row.isAwake
-        ? 'This land is awake.'
+      row.isComplete
+        ? 'Shrine complete.'
         : left > 0
-          ? 'Pick a missing remnant to track it.'
-          : 'All remnants found. The door can open.',
+          ? 'Click a missing key to follow it.'
+          : 'All keys found. Go to the shrine.',
     );
     return foot;
-  }
-
-  private static memoryIcon(memory: string): string {
-    const text = memory.toLowerCase();
-    return (
-      INVENTORY_MENU.memoryIcons.find((entry) =>
-        entry.words.some((word) => text.includes(word)),
-      )?.icon ?? 'memory-other'
-    );
   }
 }

@@ -4,7 +4,7 @@ import { HURDLE_TRIAL } from '../../../Config/hurdleTrial';
 export default class FlagCloth {
   private readonly art: CanvasImageSource;
   private readonly context: CanvasRenderingContext2D;
-  private best: number | null; // s
+  private best: number | null;
   private isDestroyed: boolean;
 
   public readonly texture: THREE.CanvasTexture;

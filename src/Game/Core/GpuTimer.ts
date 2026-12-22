@@ -5,12 +5,12 @@ interface TimerQueryExtension {
 
 export default class GpuTimer {
   private static readonly QUERY_COUNT = 4; // results arrive frames later, so several stay in flight
-  private static readonly SMOOTHING = 0.1; // share of each new result taken into ms
+  private static readonly SMOOTHING = 0.1;
 
   private readonly gl: WebGL2RenderingContext;
   private readonly extension: TimerQueryExtension | null;
   private readonly queries: WebGLQuery[];
-  private oldest: number; // index of the oldest query in flight
+  private oldest: number;
   private inFlight: number;
   private running: boolean;
   private msValue: number;

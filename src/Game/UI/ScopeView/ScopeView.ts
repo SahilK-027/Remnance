@@ -6,6 +6,7 @@ import type { MarkerPin } from '../../../Types/mainMap';
 import type Scope from '../../Systems/Scope/Scope';
 import { cssHex } from '../../Utils/cssColor';
 import { keyLabel } from '../../Utils/keyLabel';
+import { pinColors } from '../../Utils/pinLook';
 import {
   cloneSvgPart,
   elementFromTemplate,
@@ -15,18 +16,18 @@ import template from './scopeView.html?raw';
 
 export default class ScopeView {
   private static readonly WIDTH = 1536; // drawing units, the lens viewBox
-  private static readonly HEIGHT = 864; // drawing units
-  private static readonly DEGREE = 3; // drawing units on the compass strip
-  private static readonly STOCK_GAP = 48; // drawing units between the pins left to place
+  private static readonly HEIGHT = 864;
+  private static readonly DEGREE = 3;
+  private static readonly STOCK_GAP = 48;
 
   private readonly element: HTMLElement;
   private readonly pinLayer: SVGGElement;
-  private readonly stock: readonly SVGGElement[]; // one per colour, dim once placed
+  private readonly stock: readonly SVGGElement[];
   private readonly markLabel: HTMLElement;
   private readonly lookLabel: HTMLElement;
   private readonly zoomLabel: SVGTextElement;
   private readonly rangeLabel: SVGTextElement;
-  private readonly bars: readonly Element[]; // zoom bars, lit up to the one in use
+  private readonly bars: readonly Element[];
   private readonly tape: SVGGElement;
   private readonly ahead: THREE.Vector3;
   private readonly pins: SVGGElement[];
@@ -93,7 +94,7 @@ export default class ScopeView {
       if (!pin || !isAhead) return;
       const x = ScopeView.WIDTH / 2 + (spot.x * innerWidth) / 2 / scale;
       const y = ScopeView.HEIGHT / 2 - (spot.y * innerHeight) / 2 / scale;
-      element.style.color = cssHex(MARKERS.looks[pin.kind].color);
+      element.style.color = cssHex(pinColors(pin).color);
       element.setAttribute(
         'transform',
         `translate(${x.toFixed(1)} ${y.toFixed(1)})`,

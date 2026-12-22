@@ -2,22 +2,22 @@ import type { GrassConfig } from '../Types/grass';
 
 export const GRASS = {
   bladesPerAxis: 501,
-  tileSize: 34, // m, blade tile wrapped around the grass centre
+  tileSize: 34,
   chunksPerAxis: 12,
   maxBladesPerAxis: 900, // debug density and tile size never build more than this
   fadeRadius: 16, // m, visible disc around the grass centre, at most tileSize * 0.48
-  lodDistance: 12, // m from the camera, chunks past it draw the 5 vertex blade
+  lodDistance: 12,
   forwardBias: 20, // m the disc centre sits ahead along the view, at most fadeRadius * 0.6
-  forwardBiasSmoothing: 0.6, // share of the new bias taken per 60 fps frame
+  forwardBiasSmoothing: 0.6,
   aimBiasScale: 0.6,
-  aimBiasTime: 0.35, // s, bias easing time while aiming the bow
-  cullMargin: 6, // m added to chunk boxes for lean, wind, push and height
-  cullHeight: 40, // m above and below Inyo a chunk box spans
-  cullRadiusMargin: 2.5, // m added to the disc for chunk culling
+  aimBiasTime: 0.35,
+  cullMargin: 6,
+  cullHeight: 40,
+  cullRadiusMargin: 2.5,
   seed: 501,
   blade: {
-    widthRatio: 0.4, // of the blade spacing
-    heightRatio: 10, // of the blade spacing
+    widthRatio: 0.4,
+    heightRatio: 10,
     heightRandomness: 0.55,
     height: 0.8,
     levels: [0, 0.3, 0.58, 0.82], // height share of each vertex pair, the tip is at 1
@@ -25,7 +25,7 @@ export const GRASS = {
   },
   tuft: {
     cells: 3, // blades per tuft = cells²
-    spread: 0.5, // radius as a share of the tuft block
+    spread: 0.5,
     heightVariation: 0.3,
     irregular: 0.55, // 0 even grid, 1 very uneven
     bigShare: 0.15,
@@ -34,12 +34,12 @@ export const GRASS = {
   colors: {
     dark: 0x003f0c,
     light: 0x68820e,
-    paintDark: 0x365224, // ground paint the roots and disc edge blend into
+    paintDark: 0x365224,
     paintLight: 0x4b660d,
   },
   season: {
     height: 1.08,
-    dry: 0.04, // share of blades that are dry
+    dry: 0.04,
     tint: 1,
     density: 1,
     tipBleach: 0.4,
@@ -66,7 +66,7 @@ export const GRASS = {
     tint: 0.55,
     driftStrength: 0.7,
     edgeBlend: 0.9,
-    rootBlend: 0.5, // blade share over which the root rises into the blade colour
+    rootBlend: 0.5,
     rootDarken: 0.9,
   },
   ground: {
@@ -84,15 +84,15 @@ export const GRASS = {
     baseStrength: 1,
   },
   push: {
-    radius: 2.6, // m
+    radius: 2.6,
     strength: 9,
-    velocitySmoothing: 0.2, // share of the new speed taken per 60 fps frame
+    velocitySmoothing: 0.2,
   },
   clearings: {
-    shrineRadius: 6, // m
-    springRadius: 4.6, // m
+    shrineRadius: 6,
+    springRadius: 4.6,
     minHeight: 0.15, // blade height share at the centre
-    springPickInterval: 0.5, // s
+    springPickInterval: 0.5,
   },
   useForestCover: false,
 } as const satisfies GrassConfig;

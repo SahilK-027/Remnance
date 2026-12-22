@@ -30,7 +30,7 @@ interface FoliageLayer extends Layer {
   readonly width: number;
   readonly height: number;
   readonly isRight: boolean;
-  homeX: number; // px before the parallax
+  homeX: number;
 }
 
 interface FogLayer extends Layer {

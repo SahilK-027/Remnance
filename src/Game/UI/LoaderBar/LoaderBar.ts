@@ -6,7 +6,7 @@ export default class LoaderBar {
   private static readonly STEP = 0.002; // smaller changes keep the last width
 
   private readonly fill: HTMLElement;
-  private shown: number; // 0 to 1, -1 before the first write
+  private shown: number;
 
   public readonly element: HTMLElement;
 

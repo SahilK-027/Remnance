@@ -53,7 +53,7 @@ export interface ForageSpot {
   readonly item: ForageItem;
   readonly food: string; // inventory food id, `mushroom_hearthcap`, `berries_red`, `pineCone`, `apple`
   readonly geometry: number; // BatchedMesh geometry id, full detail
-  readonly farGeometry: number; // light model drawn past detailNear
+  readonly farGeometry: number;
   x: number;
   z: number;
   readonly hangX: number; // where it grows; x, z drift to land while it falls
@@ -62,35 +62,35 @@ export interface ForageSpot {
   readonly landZ: number;
   readonly growsHanging: boolean;
   readonly groundY: number; // m, where a fallen apple rests
-  readonly homeY: number; // m, where it grows (hanging height for apples)
-  readonly yaw: number; // rad
+  readonly homeY: number;
+  readonly yaw: number;
   readonly scale: number;
   y: number;
-  fallSpeed: number; // m/s, downward
-  tumble: number; // rad, apple spin while falling
+  fallSpeed: number;
+  tumble: number;
   state: ForageState;
   isHanging: boolean;
-  isNear: boolean; // drawn with the full-detail model
+  isNear: boolean;
   instance: number; // BatchedMesh instance id, -1 while not drawn
 }
 
 export interface GoldcapLand {
   readonly spots: readonly (readonly [number, number, number, number])[]; // x, y, z, yaw in growth order
   step: number; // times picked, the Goldcap stands at spots[step % length]
-  readyDay: number; // game day it grows back
+  readyDay: number;
 }
 
 export interface ForageSave {
   readonly goldcap: readonly {
     readonly step: number;
     readonly readyDay: number;
-  }[]; // per land
+  }[];
 }
 
 export interface ForageEvents {
-  picked: string; // inventory food id
-  goldcapPicked: number; // land
-  shaken: THREE.Vector3; // where an arrow knocked a hanging fruit loose
+  picked: string;
+  goldcapPicked: number;
+  shaken: THREE.Vector3;
 }
 
 export interface ForageSetup {
@@ -99,7 +99,7 @@ export interface ForageSetup {
   readonly model: GLTF;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the spot grows back
   readonly saved: ForageSave | null;
-  readonly day: () => number; // game days elapsed
+  readonly day: () => number;
   readonly groundHeight: (x: number, z: number) => number;
-  readonly snowLift: () => number; // m the ground sits under the snow layer
+  readonly snowLift: () => number;
 }

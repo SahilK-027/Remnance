@@ -20,7 +20,7 @@ $shadow:
     }
 
     .region-card-name {
-      font-size: unit(5.5);
+      font-size: unit(4.4);
     }
 
     .region-card-rule {
@@ -34,9 +34,9 @@ $shadow:
 }
 
 .region-card-kicker {
-  font-size: unit(1.9);
+  font-size: unit(1.7);
   font-weight: 700;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: $brass;
 }
@@ -44,7 +44,7 @@ $shadow:
 .region-card-name {
   margin-top: unit(0.75);
   font-family: $display;
-  font-size: unit(7.75);
+  font-size: unit(5.5);
   letter-spacing: 0.08em;
 }
 
@@ -75,9 +75,9 @@ $shadow:
 }
 
 .region-card-lore {
-  margin-top: unit(1.4);
-  font-size: unit(2.4);
-  color: $muted;
+  margin-top: unit(1.1);
+  font-size: unit(2);
+  color: $cream;
 }
 
 @keyframes region-card-rule {

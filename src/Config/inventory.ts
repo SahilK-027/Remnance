@@ -6,7 +6,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Rabbit Meat',
     source: 'Hunted · rabbit',
     tags: ['Food', 'Meadows · woods'],
-    text: 'Lean meat from a wild rabbit. Keeps you going on long walks.',
+    text: 'Meat from a wild rabbit. Cook it to eat it.',
     icon: '/assets/textures/icons/food/raw_meat.webp',
   },
   {
@@ -14,7 +14,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Heron Leg',
     source: 'Hunted · heron',
     tags: ['Food', 'Ponds · rivers'],
-    text: 'A plump leg from a shore heron. Hard to get close to; the flock takes off at the first wrong step.',
+    text: 'Meat from a heron. Walk up slowly, or they fly away.',
     icon: '/assets/textures/icons/food/heron_meat.webp',
   },
   {
@@ -22,7 +22,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Raw Fish',
     source: 'Hunted · koi',
     tags: ['Food', 'Lakes · rivers'],
-    text: 'A fresh cut from the koi of the island’s lakes and streams.',
+    text: 'Fish from a koi. Koi live in lakes and rivers.',
     icon: '/assets/textures/icons/food/raw_fish.webp',
   },
   {
@@ -30,7 +30,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Crab Meat',
     source: 'Hunted · crab',
     tags: ['Food', 'Beach'],
-    text: 'Tender strips of shore crab, sweet and flaky. Found on the sandy coast.',
+    text: 'Meat from a crab. Crabs live on the beach.',
     icon: '/assets/textures/icons/food/crab_meat.webp',
   },
   {
@@ -38,7 +38,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Turtle Meat',
     source: 'Hunted · turtle',
     tags: ['Food', 'Beach'],
-    text: 'A dense, dark red cut from a beach turtle. Hearty and filling.',
+    text: 'Meat from a turtle. Turtles live on the beach.',
     icon: '/assets/textures/icons/food/turtle_meat.webp',
   },
   {
@@ -46,7 +46,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Bat Wing',
     source: 'Hunted · bat',
     tags: ['Food', 'Deep woods'],
-    text: 'A thin, leathery wing from a deep-woods bat. Its veins still glow faintly.',
+    text: 'A wing from a bat. Bats live in the deep woods.',
     icon: '/assets/textures/icons/food/bat_wing.webp',
   },
   {
@@ -54,7 +54,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Wolf Meat',
     source: 'Hunted · wolf',
     tags: ['Food', 'Woods'],
-    text: 'A thick, bone-in cut from a wild wolf. Rich and heavy, it keeps you strong for a long time.',
+    text: 'Meat from a wild wolf. It heals more than most raw meat.',
     icon: '/assets/textures/icons/food/wolf_meat.webp',
   },
   {
@@ -62,13 +62,13 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Venison',
     source: 'Hunted · pronghorn',
     tags: ['Food', 'Meadows'],
-    text: 'A lean, deep red loin from a meadow pronghorn. Hard won: the herd sees you long before you see it.',
+    text: 'Meat from a pronghorn. They run away early, so shoot from far.',
     icon: '/assets/textures/icons/food/venison.webp',
   },
   {
     id: 'mushroom_sparkcap',
     name: 'Sparkcap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_sparkcap.webp',
@@ -76,7 +76,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_starshroom',
     name: 'Starshroom',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_starshroom.webp',
@@ -84,7 +84,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_duskcap',
     name: 'Duskcap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_duskcap.webp',
@@ -92,7 +92,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_embercap',
     name: 'Embercap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_embercap.webp',
@@ -100,7 +100,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_skydot',
     name: 'Skydot',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_skydot.webp',
@@ -108,15 +108,15 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_hearthcap',
     name: 'Hearthcap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'The common red-orange cap, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_hearthcap.webp',
   },
   {
     id: 'mushroom_shellcap',
     name: 'Shellcap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_shellcap.webp',
@@ -124,7 +124,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_frostcap',
     name: 'Frostcap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_frostcap.webp',
@@ -132,7 +132,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_greencap',
     name: 'Mosscap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_greencap.webp',
@@ -140,7 +140,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_lacecap',
     name: 'Lacecap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_lacecap.webp',
@@ -148,7 +148,7 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_hushbell',
     name: 'Hushbell',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_hushbell.webp',
@@ -156,15 +156,15 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'mushroom_goldcap',
     name: 'Goldcap',
-    source: 'Foraged · one per land',
+    source: 'Found · one per region',
     tags: ['Food', 'Mushroom', 'Rare'],
-    text: 'A cap of real gold. Only one grows in each land at a time, and it moves on once picked. Cooked, it fills the golden heart.',
+    text: 'A rare mushroom, one per region. Cook it to fill the golden heart.',
     icon: '/assets/textures/icons/food/mushroom_goldcap.webp',
   },
   {
     id: 'mushroom_sunfire',
     name: 'Sunfire Cap',
-    source: 'Foraged · forest floor',
+    source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
     text: 'A mushroom from the forest floor, found at the foot of old trees.',
     icon: '/assets/textures/icons/food/mushroom_sunfire.webp',
@@ -172,17 +172,17 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'apple',
     name: 'Apple',
-    source: 'Foraged · apple tree',
+    source: 'Found · apple tree',
     tags: ['Food', 'Fruit'],
-    text: 'Crisp and sweet. Knock it loose from the branch with an arrow.',
+    text: 'Shoot it off an apple tree with an arrow, then pick it up.',
     icon: '/assets/textures/icons/food/apple.webp',
   },
   {
     id: 'coconut',
     name: 'Coconut',
-    source: 'Foraged · beach palm',
+    source: 'Found · beach palm',
     tags: ['Food', 'Fruit', 'Drink'],
-    text: 'A young green coconut, heavy with water. Drink it raw to refill your stamina, or cook with it for an extra ring of wind.',
+    text: 'Shoot it off a palm tree. Eat it raw to refill your stamina.',
     icon: '/assets/textures/icons/food/coconut.webp',
   },
   {
@@ -190,39 +190,39 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Honey',
     source: 'Fallen beehive',
     tags: ['Food', 'Sweet'],
-    text: 'Golden comb from a wild hive. Shoot the hive down, then pick it up. Run first: the bees remember.',
+    text: 'Shoot down a beehive, wait for the bees to leave, then pick it up.',
     icon: '/assets/textures/icons/food/honey.webp',
   },
   {
     id: 'pineCone',
     name: 'Pine Cone',
-    source: 'Foraged · pine ridge',
+    source: 'Found · pine ridge',
     tags: ['Food', 'Nut'],
-    text: 'Fallen from the high pines. The seeds inside are small but filling.',
+    text: 'Found on the ground under pine trees.',
     icon: '/assets/textures/icons/food/pine_cone.webp',
   },
   {
     id: 'berries_red',
     name: 'Red Berries',
-    source: 'Foraged · berry patch',
+    source: 'Found · berry patch',
     tags: ['Food', 'Fruit'],
-    text: 'Juicy red berries from the few patches that still bear fruit.',
+    text: 'Red berries. Pick them from berry bushes.',
     icon: '/assets/textures/icons/food/berries_red.webp',
   },
   {
     id: 'berries_blue',
     name: 'Blue Berries',
-    source: 'Foraged · berry patch',
+    source: 'Found · berry patch',
     tags: ['Food', 'Fruit'],
-    text: 'Juicy blue berries from the few patches that still bear fruit.',
+    text: 'Blue berries. Pick them from berry bushes.',
     icon: '/assets/textures/icons/food/berries_blue.webp',
   },
   {
     id: 'berries_purple',
     name: 'Purple Berries',
-    source: 'Foraged · berry patch',
+    source: 'Found · berry patch',
     tags: ['Food', 'Fruit'],
-    text: 'Juicy purple berries from the few patches that still bear fruit.',
+    text: 'Purple berries. Pick them from berry bushes.',
     icon: '/assets/textures/icons/food/berries_purple.webp',
   },
 ];
@@ -434,7 +434,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'skewer',
     bonus: 0.25,
-    text: 'Chunks of meat seared over open flame.',
+    text: 'Grilled meat on a stick.',
   },
   {
     id: 'wolfBroth',
@@ -444,7 +444,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'bowl',
     bonus: 0.5,
-    text: 'Wolf meat simmered down to a dark, rich broth.',
+    text: 'Soup made from wolf meat.',
   },
   {
     id: 'heronRoast',
@@ -454,7 +454,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'plate',
     bonus: 0.5,
-    text: 'A heron leg roasted whole until the skin turns golden.',
+    text: 'A roasted heron leg.',
   },
   {
     id: 'venisonStew',
@@ -464,7 +464,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'bowl',
     bonus: 0.5,
-    text: 'Tender venison stewed low and slow.',
+    text: 'Venison cooked slowly in a stew.',
   },
   {
     id: 'turtleSoup',
@@ -474,7 +474,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'bowl',
     bonus: 0.5,
-    text: 'A clear, salty soup the shore folk swear by.',
+    text: 'Soup made from turtle meat.',
   },
   {
     id: 'grilled',
@@ -483,7 +483,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'skewer',
     bonus: 0.25,
-    text: 'Fish roasted on a stick until the skin crackles.',
+    text: 'Grilled fish on a stick.',
   },
   {
     id: 'mshroom',
@@ -492,7 +492,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'skewer',
     bonus: 0.25,
-    text: 'Caps threaded and charred, earthy and sweet.',
+    text: 'Grilled mushrooms on a stick.',
   },
   {
     id: 'berry',
@@ -501,7 +501,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'bowl',
     bonus: 0.25,
-    text: 'Fresh fruit warmed in its own juice. Light and sweet.',
+    text: 'A bowl of warm fruit.',
   },
   {
     id: 'cones',
@@ -510,7 +510,7 @@ export const RECIPES: readonly Recipe[] = [
     only: true,
     vessel: 'cup',
     bonus: 0.25,
-    text: 'Seeds shaken from roasted cones. Crunchy trail food.',
+    text: 'Roasted seeds from pine cones.',
   },
   {
     id: 'stew',
@@ -519,7 +519,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'bowl',
     bonus: 0.5,
-    text: 'A thick, slow stew. Smells like the deep woods.',
+    text: 'A thick stew of meat and mushrooms.',
   },
   {
     id: 'broth',
@@ -528,7 +528,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'bowl',
     bonus: 0.5,
-    text: 'Clear broth with tender flakes of fish.',
+    text: 'Soup made from fish and mushrooms.',
   },
   {
     id: 'glazed',
@@ -537,7 +537,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'plate',
     bonus: 0.5,
-    text: 'Meat glazed in a sticky fruit reduction.',
+    text: 'Roasted meat with a sweet fruit sauce.',
   },
   {
     id: 'platter',
@@ -546,7 +546,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'plate',
     bonus: 0.5,
-    text: 'Everything you caught today, on one plate.',
+    text: 'Meat and fish served together.',
   },
   {
     id: 'saute',
@@ -555,7 +555,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'plate',
     bonus: 0.5,
-    text: 'Mushrooms tossed with fruit until caramelised. Light on the stomach.',
+    text: 'Mushrooms fried with sweet fruit.',
   },
   {
     id: 'crumble',
@@ -564,7 +564,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'pie',
     bonus: 0.5,
-    text: 'Baked fruit under a crust of pine nuts. Light trail food that keeps you going.',
+    text: 'Baked fruit topped with pine nuts.',
   },
   {
     id: 'nutmeat',
@@ -573,7 +573,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'plate',
     bonus: 0.5,
-    text: 'Meat rolled in crushed pine seeds and roasted.',
+    text: 'Roasted meat covered in pine nuts.',
   },
   {
     id: 'medley',
@@ -582,7 +582,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'bowl',
     bonus: 0.75,
-    text: 'Everything the forest floor gives, tossed warm.',
+    text: 'Mushrooms, fruit and pine nuts cooked together.',
   },
   {
     id: 'pie',
@@ -591,7 +591,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'pie',
     bonus: 1,
-    text: 'A golden pie stuffed with the best of the island.',
+    text: 'A pie filled with meat, mushrooms and fruit.',
   },
   {
     id: 'chowder',
@@ -600,7 +600,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'bowl',
     bonus: 1,
-    text: 'Creamy, sweet and salty. A coastal favourite.',
+    text: 'A creamy soup of fish, mushrooms and fruit.',
   },
   {
     id: 'feast',
@@ -609,7 +609,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'plate',
     bonus: 1.5,
-    text: 'A feast fit for a returning hero.',
+    text: 'A full meal of meat, fish, mushrooms and fruit.',
   },
   {
     id: 'hash',
@@ -618,7 +618,7 @@ export const RECIPES: readonly Recipe[] = [
     only: false,
     vessel: 'bowl',
     bonus: 0,
-    text: 'Whatever was in the bag, cooked together. It works.',
+    text: 'A simple mix of ingredients with no recipe bonus.',
   },
 ];
 
@@ -626,12 +626,12 @@ export const COOKING = {
   maxHearts: 6,
   proteinMultiplier: 1.75, // meat, fish
   lightMultiplier: 1.25, // fruit, nut, mushroom
-  windRings: 0.5, // bonus stamina rings per cooked wind ingredient
-  rawWindRings: 0.25, // bonus stamina rings from a raw wind bite
+  windRings: 0.5,
+  rawWindRings: 0.25,
   maxBonusRings: 1.5,
-  varietyHearts: 0.25, // extra hearts per food category past the first
+  varietyHearts: 0.25,
   potSize: 5,
-  heartStep: 4, // hearts move in quarters
+  heartStep: 4,
   goldId: 'mushroom_goldcap', // the only food that fills the golden heart
   categoryNames: {
     meat: 'Meat',

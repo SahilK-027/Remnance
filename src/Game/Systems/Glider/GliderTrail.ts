@@ -15,10 +15,10 @@ export default class GliderTrail {
   private readonly airTint: AirTint;
   private readonly uniforms: Record<string, THREE.IUniform>;
   private readonly ribbons: readonly [GliderRibbon, GliderRibbon];
-  private readonly leftTip: THREE.Vector3; // rig space, from the canopy bounds
+  private readonly leftTip: THREE.Vector3;
   private readonly rightTip: THREE.Vector3;
   private readonly tip: THREE.Vector3;
-  private speedAlpha: number; // 0 slow flare, 1 dive
+  private speedAlpha: number;
   private hasTips: boolean;
 
   public readonly params: GliderTrailParams;

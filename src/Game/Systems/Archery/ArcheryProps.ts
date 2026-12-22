@@ -4,7 +4,7 @@ import { ARCHERY } from '../../../Config/archery';
 import type { ArcheryPropBones, AttachTransform } from '../../../Types/archery';
 
 export default class ArcheryProps {
-  private static readonly AXES_SIZE = 0.5; // in the prop's own units
+  private static readonly AXES_SIZE = 0.5;
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly stretch: THREE.AnimationAction | null;
@@ -18,7 +18,7 @@ export default class ArcheryProps {
   public readonly quiver: THREE.Object3D;
   public readonly nockArrow: THREE.Object3D;
   public readonly props: readonly THREE.Object3D[];
-  public readonly releaseDuration: number; // s
+  public readonly releaseDuration: number;
 
   public constructor(
     bones: ArcheryPropBones,

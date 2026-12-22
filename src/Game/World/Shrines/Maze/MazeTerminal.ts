@@ -5,7 +5,7 @@ import type { MazeLook } from '../../../../Types/maze';
 export default class MazeTerminal {
   private readonly screen: THREE.ShaderMaterial;
   private readonly screens: MazeLook['screens'];
-  private readonly baseColor: THREE.Color; // the screen's idle tint, restored on destroy
+  private readonly baseColor: THREE.Color;
 
   public constructor(
     screen: THREE.ShaderMaterial,

@@ -81,17 +81,17 @@ export interface Fish {
   readonly homeZ: number;
   readonly position: THREE.Vector3;
   readonly clock: StateClock<KoiState>;
-  readonly pace: number; // times the swim speed
+  readonly pace: number;
   readonly scale: number;
-  readonly phase: number; // rad, tail wave offset
-  readonly variant: number; // index into KOI.tints
-  yaw: number; // rad, 0 faces +Z
+  readonly phase: number;
+  readonly variant: number;
+  yaw: number;
   roll: number; // rad about the body's length, π is belly-up
-  fade: number; // 0..1 render scale while sinking
-  fear: number; // 0..1
-  escapeTime: number; // s left steering out of the shallows
-  thrashTime: number; // s of death flop left
-  goneTime: number; // s hidden before the respawn
+  fade: number;
+  fear: number;
+  escapeTime: number;
+  thrashTime: number;
+  goneTime: number;
   restY: number; // m ground height a koi dropped on land lies at, NaN on water
   probeSlope: number;
   probeNormalX: number;
@@ -106,7 +106,7 @@ export interface KoiSchool {
 }
 
 export interface KoiEvents {
-  caught: number; // variant of the collected koi
+  caught: number;
 }
 
 export interface KoiSetup {

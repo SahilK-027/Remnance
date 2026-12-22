@@ -11,7 +11,7 @@ import CritterKind from './CritterKind';
 import CritterMotion from './CritterMotion';
 
 export default class BeachCritters {
-  private static readonly MAX_DELTA = 0.1; // s
+  private static readonly MAX_DELTA = 0.1;
 
   private readonly fear: PlayerFear;
   private frame: number;

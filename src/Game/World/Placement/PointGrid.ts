@@ -3,7 +3,7 @@ import { TERRAIN } from '../../../Config/terrain';
 
 export default class PointGrid {
   private readonly positions: Float32Array; // x, z per point
-  private readonly cellSize: number; // m
+  private readonly cellSize: number;
   private readonly cellsPerAxis: number;
   private readonly cellStart: Uint32Array; // first entry of each cell, plus one end
   private readonly entries: Uint32Array; // point indices, cell after cell

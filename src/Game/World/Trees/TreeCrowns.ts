@@ -22,14 +22,14 @@ export default class TreeCrowns {
   private readonly paletteStart: readonly number[]; // first palette of each tree type
   private readonly crownStart: Uint32Array; // first crown of each cluster, plus one end
   private readonly clusterLevel: Int8Array; // detail level the crowns were thinned to, -1 when unloaded
-  private readonly visible: Uint8Array; // per crown
+  private readonly visible: Uint8Array;
   private readonly spawnTimes: Float32Array; // per crown, s on the bush grow clock
   private readonly fadeOutTimes: Float32Array; // per crown, LONG_AGO when not fading
   private readonly slots: Int32Array; // first drawn slot of each crown, -1 when not drawn
   private readonly crownPositions: Float32Array; // x, z per crown
   private readonly shadowFocus: THREE.Vector2; // where the shadow-casting crowns were last picked
   private shadowSlots: number; // leading slots that cast shadows
-  private readonly fading: number[]; // crowns shrinking out
+  private readonly fading: number[];
   private readonly leafTexture: THREE.DataTexture;
   private readonly uniforms: CrownLeafUniforms;
   private shakeStart: number; // leaf clock time of the last hit
@@ -40,7 +40,7 @@ export default class TreeCrowns {
   private readonly material: THREE.ShaderMaterial;
   private readonly depthMaterial: THREE.MeshDepthMaterial;
   private isDirty: boolean;
-  private lastRepack: number; // s on the bush grow clock
+  private lastRepack: number;
 
   public readonly mesh: THREE.Mesh;
 

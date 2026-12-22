@@ -8,7 +8,6 @@ vec4 cubicBSpline(float v) {
   return vec4(x, y, z, w) * (1.0 / 6.0);
 }
 
-// Four bilinear taps placed so their blend equals a 4×4 B-spline footprint.
 // xy = first and second column uv, zw = first and second row uv, then the two blend weights.
 void bSplineTaps(vec2 uv, vec2 size, out vec4 offset, out vec2 weight) {
   vec2 st = uv * size - 0.5;

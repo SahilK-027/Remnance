@@ -8,7 +8,7 @@ interface LeafLayer {
   readonly mesh: THREE.InstancedMesh;
   readonly rect: THREE.InstancedBufferAttribute;
   readonly look: THREE.InstancedBufferAttribute;
-  readonly members: number[]; // leaf indices, sorted far to near each frame
+  readonly members: number[];
 }
 
 export default class LoaderLeaves {

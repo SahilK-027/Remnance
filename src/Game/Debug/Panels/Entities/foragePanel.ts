@@ -5,7 +5,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type Forage from '../../../Entities/Forage/Forage';
 import { addMaterialBinding } from '../materialBinding';
 
-const GOLDCAP_STAND_OFF = 3; // m from the Goldcap, facing it
+const GOLDCAP_STAND_OFF = 3;
 
 export function addForagePanel(
   parent: FolderApi,

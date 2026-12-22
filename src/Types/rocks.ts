@@ -17,7 +17,7 @@ export interface MossConfig {
 }
 
 export interface MossSeasonConfig {
-  readonly tint: readonly [number, number, number]; // rgb multiplier
+  readonly tint: readonly [number, number, number];
   readonly ice: number;
 }
 

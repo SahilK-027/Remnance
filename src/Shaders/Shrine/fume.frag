@@ -1,4 +1,4 @@
-uniform vec3 uColor; // linear
+uniform vec3 uColor;
 uniform float uStrength;
 uniform float uTime;
 varying float vLife;

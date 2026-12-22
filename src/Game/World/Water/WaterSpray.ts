@@ -6,7 +6,7 @@ import { rollRange } from '../../Utils/random';
 interface Drop {
   readonly position: THREE.Vector3;
   readonly velocity: THREE.Vector3;
-  size: number; // m
+  size: number;
 }
 
 export default class WaterSpray {

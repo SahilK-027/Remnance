@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 export type WarmUpStage = 'off' | 'plain' | 'dissolve';
 
 export interface WarmUpTarget {
-  setWarmUp(stage: WarmUpStage): void; // shows sample bodies, with their dissolve materials on 'dissolve'
+  setWarmUp(stage: WarmUpStage): void;
 }
 
 export interface ShaderWarmUpSetup {

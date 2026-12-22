@@ -136,8 +136,12 @@ export const ENDING: EndingConfig = {
     {
       id: 'island',
       label: 'Return to the island',
-      note: 'Every veil is lifted. Walk the island freely, your save is kept.',
+      note: 'Keep playing. The whole island is open and your save is kept.',
     },
-    { id: 'title', label: 'Title screen', note: 'Back to the main menu.' },
+    {
+      id: 'title',
+      label: 'Exit to main menu',
+      note: 'Your progress is saved.',
+    },
   ],
 };

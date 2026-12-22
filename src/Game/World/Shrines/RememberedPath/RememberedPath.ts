@@ -18,21 +18,21 @@ interface Ghost {
 export default class RememberedPath {
   private readonly grid: TileGrid;
   private onPath: Set<number>; // tile indices of the path
-  private shown: Uint8Array; // path tiles lit by the current reveal
-  private last: PathCell | null; // last correct tile this attempt
-  private trail: PathCell[]; // correct tiles this attempt, in order
+  private shown: Uint8Array;
+  private last: PathCell | null;
+  private trail: PathCell[];
   private ghost: Ghost | null; // replay of the tiles got right before a miss
   private furthestRow: number;
   private blinkTimer: number;
-  private offFloorTime: number; // s off the floor while an attempt is armed
-  private revealTime: number; // s into the current reveal
-  private fails: number; // misses on this path
+  private offFloorTime: number;
+  private revealTime: number;
+  private fails: number;
 
   public readonly events: EventEmitter<RememberedPathEvents>;
   public path: PathCell[];
   public start: PathCell;
   public isRevealing: boolean;
-  public extraHold: number; // s added to the reveal hold after repeated misses
+  public extraHold: number;
 
   public constructor(grid: TileGrid) {
     this.grid = grid;

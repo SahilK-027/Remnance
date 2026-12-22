@@ -32,7 +32,7 @@ export interface LegacySaveConfig {
   readonly foliage: readonly ('near' | 'normal' | 'far' | 'veryFar')[];
   readonly defaultSkin: string;
   readonly boatSpawn: string; // mooring the boat was saved against, the same spot as BOAT.position
-  readonly gear: readonly ('bow' | 'glider')[]; // gear every earlier player already carried
+  readonly gear: readonly ('bow' | 'glider')[];
   readonly seenMark: string;
   readonly torchOff: string;
 }

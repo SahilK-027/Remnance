@@ -3,12 +3,12 @@ import type { IntroScene, SkyState } from '../../../Types/intro';
 import IntroArt from './IntroArt';
 
 export default class IntroPalette {
-  private static readonly VEIL_START = 4; // s into the scene
-  private static readonly VEIL_LENGTH = 6; // s
+  private static readonly VEIL_START = 4;
+  private static readonly VEIL_LENGTH = 6;
 
   private readonly from: SkyState;
   private readonly target: SkyState;
-  private since: number; // s, when the current blend began
+  private since: number;
 
   public readonly current: SkyState;
 

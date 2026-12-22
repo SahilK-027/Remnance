@@ -24,8 +24,8 @@ uniform float uBeachSandHeight;
 uniform float uBeachGrassCut;
 uniform float uWaterLevel;
 
-uniform vec3 uDirtColor1; // damp
-uniform vec3 uDirtColor2; // dry
+uniform vec3 uDirtColor1;
+uniform vec3 uDirtColor2;
 uniform float uDirtStrength;
 uniform vec3 uStoneColor;
 uniform vec4 uDirtParams; // stone cell m, stone share, damp amount, worn rim darken
@@ -37,7 +37,7 @@ uniform float uShoreRockCut; // m above water where rock may start
 uniform sampler2D uCliffColorMap;
 uniform sampler2D uCliffNormalMap;
 uniform sampler2D uCliffAoMap;
-uniform float uCliffTiling; // 1/m
+uniform float uCliffTiling;
 uniform float uCliffColorStrength;
 uniform float uCliffNormalStrength;
 uniform float uCliffAoStrength;
@@ -46,7 +46,7 @@ uniform vec3 uSandColor2;
 uniform sampler2D uSandColorMap;
 uniform sampler2D uSandNormalMap;
 uniform sampler2D uSandAoMap;
-uniform float uSandTiling; // 1/m
+uniform float uSandTiling;
 uniform float uSandColorStrength;
 uniform float uSandNormalStrength;
 uniform float uSandAoStrength;
@@ -55,14 +55,14 @@ uniform sampler2D uShoreDistanceMap; // land metres to the waterline over uShore
 uniform float uShoreDistanceRange; // m at texel value 1
 uniform vec3 uUnderwaterShallow;
 uniform vec3 uUnderwaterDeep;
-uniform float uUnderwaterDepthRange; // m
+uniform float uUnderwaterDepthRange;
 uniform float uWaterlineBlend; // m either side of the waterline
 uniform float uBedTime;
 uniform vec4 uBedStone; // strength, cell m, fade start depth, fade end depth
-uniform float uBedRefract; // m
+uniform float uBedRefract;
 uniform float uBedStoneDensity;
 uniform float uRainIntensity;
-uniform float uWetnessScale; // 1/m
+uniform float uWetnessScale;
 uniform float uWetnessThreshold;
 uniform float uWetnessDarken;
 uniform float uWetnessSpecular;

@@ -14,15 +14,15 @@ import type World from '../World/World';
 
 interface Foot {
   readonly bone: THREE.Object3D;
-  low: number; // m, recent lowest height above the root
-  isArmed: boolean; // lifted since the last step
+  low: number;
+  isArmed: boolean;
 }
 
 interface PlayerSoundsSetup {
   readonly sound: SoundPlayer;
   readonly world: World;
   readonly isInHall: () => boolean;
-  readonly boatSpeed: () => number; // m/s
+  readonly boatSpeed: () => number;
   readonly isThreatened: () => boolean;
 }
 
@@ -51,8 +51,8 @@ export default class PlayerSounds {
   private player: Player | null;
   private feet: Foot[];
   private jumps: number;
-  private idle: number; // s standing still
-  private untilBeat: number; // s
+  private idle: number;
+  private untilBeat: number;
   private beatsLeft: number;
   private lastHearts: number;
   private wasSwimming: boolean;
@@ -62,7 +62,7 @@ export default class PlayerSounds {
   private wasHanging: boolean;
   private wasSlipping: boolean;
   private wasThreatened: boolean;
-  private sinceSurprised: number; // s
+  private sinceSurprised: number;
   private wasBowOut: boolean;
   private wasDrawing: boolean;
 

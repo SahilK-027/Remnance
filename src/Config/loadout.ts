@@ -5,6 +5,6 @@ export const LOADOUT: LoadoutConfig = {
   startCompanions: [],
   startArrows: ['basic'],
   startGear: [],
-  startOutfits: ['sunny'], // Trail Rider comes from the hilltop chest east of the Red Shrine
+  startOutfits: ['sunny'],
   testingUnlocked: true,
 };

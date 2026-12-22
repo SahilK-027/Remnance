@@ -48,14 +48,13 @@
   <template data-part="state"><svg aria-hidden="true"><use/></svg></template>
 
   <template data-part="card"><div class="inventory-card"><img class="inventory-ring" alt="" draggable="false"><div><b></b><small></small></div><span class="inventory-card-count"></span></div></template>
-  <template data-part="empty-card"><div class="inventory-card empty"></div></template>
   <template data-part="medal-card"><div class="inventory-card"><span class="inventory-medal"><svg aria-hidden="true"><use/></svg></span><div><b></b><small></small></div></div></template>
 
   <template data-part="journey-asleep"><div class="inventory-asleep"><img alt="" draggable="false" src="/assets/icons/key_ring_locked.svg"><p></p></div></template>
   <template data-part="steps"><div class="inventory-steps"></div></template>
   <template data-part="step"><div class="inventory-step"><i></i><span></span></div></template>
   <template data-part="keys"><div class="inventory-keys"></div></template>
-  <template data-part="key-found"><div class="inventory-key found"><span class="key-icon"><svg aria-hidden="true"><use/></svg></span><div><b class="memory-line"></b><small></small></div><span class="key-state"><svg aria-hidden="true"><use data-icon="tick"/></svg></span></div></template>
+  <template data-part="key-found"><div class="inventory-key found"><span class="key-icon"><svg aria-hidden="true"><use/></svg></span><div><b></b><small></small></div><span class="key-state"><svg aria-hidden="true"><use data-icon="tick"/></svg></span></div></template>
   <template data-part="key-missing"><div class="inventory-key"><span class="key-icon"><i></i></span><div><b></b><small></small></div><span class="key-state"></span></div></template>
   <template data-part="keys-foot"><div class="inventory-keys-foot"><span class="keys-note"></span><button type="button" data-act="map">Show on map <span class="system-menu-gem small">M</span></button></div></template>
 
@@ -67,7 +66,8 @@
   <template data-part="rule-keys"><div class="inventory-rule-keys"></div></template>
   <template data-part="rule-key"><span class="inventory-rule-key"><span class="system-menu-gem"></span><span></span></span></template>
   <template data-part="note"><div class="inventory-note"><small></small><p></p></div></template>
-  <template data-part="learned"><div class="inventory-learned"><svg aria-hidden="true"><use data-icon="tick"/></svg><span></span></div></template>
+  <template data-part="rule-steps"><ul class="inventory-rule-steps"></ul></template>
+  <template data-part="rule-step"><li></li></template>
 
   <template data-part="grid"><div class="inventory-grid"></div></template>
   <template data-part="tile"><div class="inventory-tile"><i class="inventory-placeholder"></i></div></template>
@@ -91,13 +91,13 @@
   <template data-part="pager"><div><div class="food-pager"><div class="food-viewport"><div class="food-track"></div></div><button class="food-chevron left" type="button" data-turn="-1" aria-label="Previous page">&lsaquo;</button><button class="food-chevron right" type="button" data-turn="1" aria-label="Next page">&rsaquo;</button></div><div class="food-dots"></div></div></template>
   <template data-part="food-grid"><div class="inventory-grid food-page"></div></template>
   <template data-part="food-tile"><div class="inventory-tile"><img alt="" draggable="false"><span class="inventory-count"></span><span class="food-tile-actions"><button class="food-eat" type="button" data-tile="eat">Eat</button><button class="food-cook" type="button" data-tile="cook">Cook</button></span></div></template>
-  <template data-part="empty-bag"><div class="food-empty"><svg aria-hidden="true"><use data-icon="cook-pot"/></svg><div><b>Nothing to cook yet</b><small>Hunt with the bow, forage the forest, then press <span class="system-menu-gem small">E</span> to pick up</small></div></div></template>
+  <template data-part="empty-bag"><div class="food-empty"><svg aria-hidden="true"><use data-icon="cook-pot"/></svg><div><b>No food yet</b><small>Hunt animals or find mushrooms and fruit, then press <span class="system-menu-gem small">E</span> to pick up</small></div></div></template>
   <template data-part="slot"><div class="food-slot"><img alt="" draggable="false"></div></template>
   <template data-part="heart"><svg class="food-heart" viewBox="0 0 24 24" aria-hidden="true"><use class="heart-socket" href="#heart-shape"/><use class="heart-fill" href="#heart-shape"/></svg></template>
   <template data-part="hearts"><span class="food-hearts"></span></template>
   <template data-part="effect"><span class="food-effect"></span></template>
   <template data-part="result"><div class="food-card"><div class="food-new">New recipe</div><h4></h4><p></p><div class="food-why"></div><div class="food-card-actions"><button class="inventory-button" type="button" data-act="take">Take<span class="system-menu-gem small">Enter</span></button></div></div></template>
-  <template data-part="choice"><div class="food-card food-choice"><div class="food-new">Too many boosts</div><h4></h4><p></p><div class="food-choice-list"></div><div class="food-choice-count"></div><div class="food-card-actions"><button class="inventory-button" type="button" data-act="choice-cook">Cook<span class="system-menu-gem small">Enter</span></button><button class="inventory-button ghost" type="button" data-act="choice-back">Back<span class="system-menu-gem small">Esc</span></button></div></div></template>
+  <template data-part="choice"><div class="food-card food-choice"><div class="food-new">Choose your boosts</div><h4></h4><p></p><div class="food-choice-list"></div><div class="food-choice-count"></div><div class="food-card-actions"><button class="inventory-button" type="button" data-act="choice-cook">Cook<span class="system-menu-gem small">Enter</span></button><button class="inventory-button ghost" type="button" data-act="choice-back">Back<span class="system-menu-gem small">Esc</span></button></div></div></template>
   <template data-part="choice-option"><button class="food-choice-option" type="button"><span class="food-choice-icon"><svg aria-hidden="true"><use/></svg></span><span class="food-choice-text"><b></b><small></small></span><span class="food-choice-tick"></span></button></template>
   <template data-part="dish-view"><div class="food-card"><div class="food-card-actions"><button class="inventory-button" type="button" data-act="eat">Eat<span class="system-menu-gem small">F</span></button><button class="inventory-button ghost" type="button" data-act="back">Back to pot</button></div></div></template>
 </div>

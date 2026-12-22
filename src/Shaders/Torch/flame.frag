@@ -9,7 +9,7 @@ varying vec2 vUv;
 
 const int SPARKS = 14;
 const int LICKS = 4; // even ones climb the middle, odd ones curl off the shoulders
-const vec2 SPREAD = vec2(2.5, 2.0); // card size over the flame's
+const vec2 SPREAD = vec2(2.5, 2.0);
 const float FOOT = 0.12; // share of the card under the flame, room for the halo
 // The tone mapping takes the weakest channel out of dark colours, so faint red alone
 // would turn a blue night black round the fire. A pale haze leads the halo in instead.

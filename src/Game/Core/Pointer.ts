@@ -1,21 +1,21 @@
 import type { PointerButton } from '../../Types/input';
 
 export default class Pointer {
-  private static readonly BUTTON_BITS = { left: 1, right: 2, middle: 4 }; // bits of PointerEvent.buttons
+  private static readonly BUTTON_BITS = { left: 1, right: 2, middle: 4 };
   private static readonly WHEEL_MODE_SCALE = [1, 16, 100]; // px per deltaMode unit
-  private static readonly PINCH_SCALE = 10; // trackpad pinch is ctrl+wheel
+  private static readonly PINCH_SCALE = 10;
   private static readonly CLICK_SLOP = 6; // px a press may travel and still count as a click
 
   private readonly element: HTMLElement;
-  private buttons: number; // buttons held now, as bits
+  private buttons: number;
   private lastX: number; // px
   private lastY: number; // px
-  private dragXValue: number; // px dragged since the last drawn frame
-  private dragYValue: number; // px dragged since the last drawn frame
-  private wheelValue: number; // px scrolled since the last drawn frame
-  private clicked: number; // mouse buttons pressed and let go without dragging since the last drawn frame, as bits
-  private pressed: number; // buttons pressed down since the last drawn frame, as bits
-  private pressTravel: number; // px moved since the last press
+  private dragXValue: number;
+  private dragYValue: number;
+  private wheelValue: number;
+  private clicked: number;
+  private pressed: number;
+  private pressTravel: number;
 
   public constructor(element: HTMLElement) {
     this.element = element;

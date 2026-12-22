@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type Bats from '../../../Entities/Bats/Bats';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 40; // m from the roost, outside the night aggro radius
+const GO_TO_DISTANCE = 40;
 
 export function addBatsPanel(
   parent: FolderApi,

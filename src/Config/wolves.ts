@@ -1,28 +1,28 @@
 import type { WolvesConfig } from '../Types/wolves';
 
 export const WOLF_STATE = {
-  wander: 0, // patrol loop round home: walk, sniff, look, rest
-  alert: 1, // stops, faces Inyo, watches
-  stalk: 2, // committed, closing in
+  wander: 0,
+  alert: 1,
+  stalk: 2,
   circle: 3,
   rush: 4,
   windup: 5,
   lunge: 6,
   recover: 7,
   backstep: 8,
-  flinch: 9, // an arrow hit that did not down it
-  retreat: 10, // hurt, breaks off once
-  return: 11, // gave up, heading home
-  prey: 12, // after a rabbit
+  flinch: 9,
+  retreat: 10,
+  return: 11,
+  prey: 12,
   eat: 13,
-  downed: 14, // the tameable wolf, lying alive
+  downed: 14,
   dead: 15,
-  fade: 16, // warm dissolve
-  gone: 17, // hidden until it respawns
+  fade: 16,
+  gone: 17,
 } as const;
 
 export const WOLVES = {
-  length: 2.2, // m nose to tail, Inyo is 1.8 m tall
+  length: 2.2,
   irisColor: 0xffbf2e,
   eyeGlow: { day: 0.35, night: 0.7 }, // iris emissive, blends over sunset and sunrise
   edgeColor: 0xffd98a,

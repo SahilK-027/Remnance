@@ -16,7 +16,7 @@ import { keyLabel } from '../../Utils/keyLabel';
 
 interface Offer {
   readonly id: LessonId;
-  wait: number; // s spent waiting for a calm moment, negative while still delayed
+  wait: number;
 }
 
 interface Showing {
@@ -32,8 +32,8 @@ export default class Lessons {
   private readonly seen: Set<LessonId>;
   private readonly offers: Offer[];
   private showing: Showing | null;
-  private isShown: boolean; // the tab is up, false while a fight or card hides it
-  private gapTime: number; // s since the last lesson ended
+  private isShown: boolean;
+  private gapTime: number;
   private wolfWarned: boolean;
 
   public readonly events: EventEmitter<LessonsEvents>;

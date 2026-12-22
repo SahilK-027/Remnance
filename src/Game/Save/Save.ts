@@ -18,7 +18,12 @@ import type { DishStack, InventorySave } from '../../Types/inventory';
 import type { KiroSave } from '../../Types/kiro';
 import type { LessonId, LessonsSave } from '../../Types/lessons';
 import type { LoadoutSave } from '../../Types/loadout';
-import type { MarkerPin, MarkersSave, TrailSave } from '../../Types/mainMap';
+import type {
+  ExplorationSave,
+  MarkerPin,
+  MarkersSave,
+  TrailSave,
+} from '../../Types/mainMap';
 import type { RegionsSave } from '../../Types/regions';
 import type {
   BoatSave,
@@ -32,16 +37,17 @@ import type {
 } from '../../Types/save';
 import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
+import Exploration from '../Systems/Exploration/Exploration';
 import { importLegacySave } from './legacySave';
 
 export default class Save {
   private static readonly KEY = 'remnance.save';
   private static readonly BACKUP_KEY = 'remnance.save.backup'; // a save this build can't read is kept here, never deleted
-  private static readonly INTERVAL = 5; // s, changes wait at most this long
+  private static readonly INTERVAL = 5;
 
   private data: SaveData;
   private dirty: boolean;
-  private sinceWrite: number; // s
+  private sinceWrite: number;
   private isImported: boolean; // this run converted an earlier release's save
   private isSealed: boolean; // reset for a new game, no more writes before the reload
 
@@ -150,6 +156,7 @@ export default class Save {
       },
       markers: Save.validMarkers(data.markers),
       trail: Save.validTrail(data.trail),
+      exploration: Save.validExploration(data.exploration),
       inventory: Save.validInventory(data.inventory),
       achievements: Save.validAchievements(data.achievements),
       pets: {
@@ -254,6 +261,22 @@ export default class Save {
           Number.isInteger(region) &&
           region >= 0 &&
           region < REGION_CARD.titles.length,
+      ),
+    };
+  }
+
+  private static validExploration(
+    exploration: ExplorationSave | undefined,
+  ): ExplorationSave {
+    const segments: readonly unknown[] = Array.isArray(exploration?.segments)
+      ? exploration.segments
+      : [];
+    return {
+      segments: segments.filter(
+        (segment): segment is number =>
+          Number.isInteger(segment) &&
+          (segment as number) >= 0 &&
+          (segment as number) < Exploration.total,
       ),
     };
   }

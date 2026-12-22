@@ -30,7 +30,7 @@ import type PreviewModels from './PreviewModels';
 
 export default class FoodTab {
   private static readonly COLUMNS = 5;
-  private static readonly MESSAGE_TIME = 1400; // ms a "Hearts are full" line stays
+  private static readonly MESSAGE_TIME = 1400;
   private static readonly RING_NAMES: Readonly<Record<string, string>> = {
     '0.25': '¼',
     '0.5': '½',
@@ -39,7 +39,7 @@ export default class FoodTab {
     '1.25': '1¼',
     '1.5': '1½',
   };
-  private static readonly POT_HINT = 'Mix foods for more hearts';
+  private static readonly POT_HINT = 'Mix food types for more hearts';
 
   private readonly root: HTMLElement;
   private readonly bag: HTMLElement;
@@ -65,7 +65,7 @@ export default class FoodTab {
   private readonly fitBuffs: (times: BuffTimes) => BuffFit;
   private readonly events: EventEmitter<InventoryMenuEvents>;
   private readonly eatFood: (food: FoodEffect) => void;
-  private readonly inPot: string[]; // ingredient ids
+  private readonly inPot: string[];
   private readonly skip: BuffId[]; // pot effects the cook dropped to fit the per-dish limit
   private choice: BuffId[] | null; // effects ticked in the choose dialog, null while it is closed
   private readonly spots: number[]; // pot spot per ingredient, parallel to inPot
@@ -74,12 +74,12 @@ export default class FoodTab {
   private filter: FoodCategory | 'all';
   private selected: number;
   private hovered: BagEntry | null;
-  private viewed: DishStack | null; // dish shown over the pot
+  private viewed: DishStack | null;
   private isResultUp: boolean;
-  private isCooking: boolean; // Cook pressed, the boil runs until the reveal
-  private isActive: boolean; // the Food tab is on show
+  private isCooking: boolean;
+  private isActive: boolean;
   private pot: CookPot | null;
-  private messageTimer: number; // setTimeout id, 0 when no message is up
+  private messageTimer: number;
 
   public constructor(parts: FoodTabParts) {
     this.root = parts.root;
@@ -469,7 +469,7 @@ export default class FoodTab {
     const note = this.clone('empty-bag');
     note.classList.add('slim');
     templatePart(note, 'small', HTMLElement, 'InventoryMenu').textContent =
-      `No ${COOKING.categoryNames[this.filter].toLowerCase()} in your bag.`;
+      `No ${COOKING.categoryNames[this.filter].toLowerCase()} in your Inventory.`;
     return [note];
   }
 
@@ -569,7 +569,7 @@ export default class FoodTab {
       const food = FOOD.find((item) => item.id === entry.id);
       const ingredient = this.cooking.ingredient(entry.id);
       this.name.textContent = food?.name ?? '';
-      this.meta.textContent = `Ingredient · ${COOKING.categoryNames[ingredient.category]} · ${food?.source ?? ''}`;
+      this.meta.textContent = `${COOKING.categoryNames[ingredient.category]} · ${food?.source ?? ''}`;
       this.desc.textContent = food?.text ?? '';
       this.fillTraits(entry.id);
     } else if (entry?.kind === 'dish') {
@@ -579,18 +579,14 @@ export default class FoodTab {
       this.desc.textContent = recipe.text;
       this.fillEffects(this.stat, this.cooking.dishEffect(entry.stack), '');
     } else {
-      this.name.textContent = 'Cooking Pot';
-      this.meta.textContent = 'Campfire';
+      this.name.textContent = 'Cooking pot';
+      this.meta.textContent = this.inventory.total
+        ? 'Point at a food to see what it does.'
+        : 'Hunt and forage to find food.';
       this.desc.textContent = this.inventory.total
-        ? 'Hover a food to see what it gives'
+        ? 'Click a food to add it. Press F to eat it raw.'
         : '';
-      this.say(
-        this.stat,
-        this.inventory.total
-          ? 'Click food to add it to the pot. Press F to eat raw food.'
-          : 'Hunt and forage to find food',
-        'dim',
-      );
+      this.stat.replaceChildren();
     }
   }
 
@@ -643,7 +639,7 @@ export default class FoodTab {
           ),
         },
         isOver
-          ? `You choose ${String(BUFFS.maxPerDish)} of ${String(dish.options.length)} boosts when cooking`
+          ? `Pick ${String(BUFFS.maxPerDish)} of ${String(dish.options.length)} boosts when you cook`
           : FoodTab.POT_HINT,
         !isOver,
       );
@@ -791,7 +787,7 @@ export default class FoodTab {
     if (effect.stamina) {
       const ring =
         FoodTab.RING_NAMES[String(effect.stamina)] ?? String(effect.stamina);
-      parts.push(this.effect(`Second wind +${ring}`, 'wind'));
+      parts.push(this.effect(`Extra stamina +${ring}`, 'wind'));
     }
     if (effect.refills) parts.push(this.effect('Refills stamina', 'wind'));
     if (effect.gold) parts.push(this.effect('Golden heart', 'gold'));
@@ -805,9 +801,7 @@ export default class FoodTab {
     const parts: Element[] = [];
     if (ingredient.isRaw) parts.push(this.heartRow('Raw', ingredient.heal));
     if (trait === 'wind')
-      parts.push(
-        this.effect('Second wind · extra stamina when cooked', 'wind'),
-      );
+      parts.push(this.effect('Extra stamina when cooked', 'wind'));
     else if (trait) {
       const buff = BUFFS.list[trait];
       parts.push(this.buffChip(trait, `${buff.name} · ${buff.effect}`));
@@ -815,12 +809,12 @@ export default class FoodTab {
     if (ingredient.refills) parts.push(this.effect('Refills stamina', 'wind'));
     if (id === COOKING.goldId) parts.push(this.effect('Golden heart', 'gold'));
     if (!trait && Cooking.isProtein(ingredient.category))
-      parts.push(this.effect('Hearty · heals most when cooked', 'hearty'));
+      parts.push(this.effect('Heals more when cooked', 'hearty'));
     const each =
       trait && trait !== 'wind'
         ? ` · ${clock(BUFFS.cookedTime)} cooked${ingredient.isRaw ? `, ${clock(BUFFS.rawTime)} raw` : ''}`
         : '';
-    const how = ingredient.isRaw ? 'Eat raw (F) or cook' : 'Cook only';
+    const how = ingredient.isRaw ? 'Eat raw or cook' : 'Must be cooked';
     parts.push(this.effect(`${how}${each}`, 'dim'));
     this.stat.replaceChildren(...parts);
   }

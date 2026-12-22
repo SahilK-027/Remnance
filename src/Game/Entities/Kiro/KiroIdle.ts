@@ -6,30 +6,30 @@ import { rollRange } from '../../Utils/random';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroIdle {
-  private static readonly SNIFF_REACHED = 0.7; // m
+  private static readonly SNIFF_REACHED = 0.7;
   private static readonly SNIFF_WALK = 6; // s at most walking to the spot
   private static readonly SNIFF_TRIES = 6;
   private static readonly SNIFF_NOT_HERE = 1.5; // m, a spot nearer than this is no errand
   private static readonly PREY_LOOK_CHANCE = 0.6;
-  private static readonly PIVOT_SETTLED = 0.3; // rad off what he watches the body stops turning
-  private static readonly PIVOT_GAIN = 2.2; // rad/s per rad off
-  private static readonly PIVOT_MOVING = 0.05; // rad/s
-  private static readonly GROWL_FACING = 0.6; // rad off the wolf he growls within
-  private static readonly HOWL_NIGHT = 0.6; // night share he howls past
+  private static readonly PIVOT_SETTLED = 0.3;
+  private static readonly PIVOT_GAIN = 2.2;
+  private static readonly PIVOT_MOVING = 0.05;
+  private static readonly GROWL_FACING = 0.6;
+  private static readonly HOWL_NIGHT = 0.6;
 
   private readonly motion: KiroMotion;
   private readonly target: WolfTarget;
   private readonly rabbits: KiroPreySource | null;
   private readonly candidates: KiroPrey[];
-  private errandTime: number; // s to the next errand
-  private nextLook: number; // idle s of the next look round
+  private errandTime: number;
+  private nextLook: number;
   private pivot: boolean;
-  private pivotVelocity: number; // rad/s
-  private howlAt: number; // idle s of the next howl
-  private lastHowl: number; // clock s
-  private clock: number; // s since he was made
+  private pivotVelocity: number;
+  private howlAt: number;
+  private lastHowl: number;
+  private clock: number;
   private growledAt: Wolf | null;
-  private wasIdle: boolean; // stood about this frame
+  private wasIdle: boolean;
 
   public errand: KiroErrand | null;
 

@@ -12,6 +12,7 @@ import type {
   MapWake,
 } from '../../../Types/mainMap';
 import EventEmitter from '../../Core/EventEmitter';
+import type Exploration from '../../Systems/Exploration/Exploration';
 import type Markers from '../../Systems/Markers/Markers';
 import type RegionUnlock from '../../Systems/RegionUnlock/RegionUnlock';
 import type Trail from '../../Systems/Trail/Trail';
@@ -30,7 +31,7 @@ import MapView from './MapView';
 import template from './mainMap.html?raw';
 
 export default class MainMap {
-  private static readonly MAX_STEP = 0.05; // s, longest frame the animations take
+  private static readonly MAX_STEP = 0.05;
   private static readonly REFERENCE_FPS = 60; // pan velocity and damping are per frame at this rate
   private static readonly ZOOM_IN_KEYS = ['Equal', 'NumpadAdd'];
   private static readonly ZOOM_OUT_KEYS = ['Minus', 'NumpadSubtract'];
@@ -42,12 +43,14 @@ export default class MainMap {
   private readonly pins: HTMLElement[];
   private readonly markers: Markers;
   private readonly trail: Trail;
+  private readonly exploration: Exploration;
   private readonly trailButton: HTMLElement;
-  private readonly pressed: { x: number; y: number }; // px where the drag began
-  private readonly last: { x: number; y: number }; // px of the last drag event
+  private readonly notice: HTMLElement;
+  private readonly pressed: { x: number; y: number };
+  private readonly last: { x: number; y: number };
   private readonly velocity: { x: number; z: number }; // map units per 60 fps frame
-  private readonly shownAt: { x: number; z: number }; // Inyo at the last overlay draw
-  private readonly pending: number[]; // regions waiting on their reveal
+  private readonly shownAt: { x: number; z: number };
+  private readonly pending: number[];
   private view: MapView | null;
   private icons: MapIcons | null;
   private overlay: MapOverlay | null;
@@ -58,20 +61,21 @@ export default class MainMap {
   private seeds: MainMapSetup['seeds'];
   private isOpenValue: boolean;
   private isDragging: boolean;
-  private pinch: number; // px between two fingers, 0 with fewer
+  private pinch: number;
   private zoomHeld: number; // -1 zooming in, 1 out, 0 neither
-  private lastTime: number; // ms, previous update
+  private lastTime: number;
   private tween: MapTween | null;
   private reveal: MapReveal | null;
   private wake: MapWake | null;
-  private isHolding: boolean; // the unlock flight is still on its way
-  private shownChanges: number; // marker change count at the last overlay draw
-  private overlayChanges: number; // pin changes plus trail toggles
-  private heading: number; // rad, camera heading
+  private isHolding: boolean;
+  private shownChanges: number;
+  private overlayChanges: number;
+  private heading: number;
+  private noticeLeft: number; // s
 
   public readonly events: EventEmitter<MainMapEvents>;
 
-  public constructor(markers: Markers, trail: Trail) {
+  public constructor(markers: Markers, trail: Trail, exploration: Exploration) {
     this.element = elementFromTemplate(template, 'MainMap');
     const part = (selector: string): HTMLElement =>
       templatePart(this.element, selector, HTMLElement, 'MainMap');
@@ -90,7 +94,10 @@ export default class MainMap {
     );
     this.markers = markers;
     this.trail = trail;
+    this.exploration = exploration;
     this.trailButton = part('[data-act="trail"]');
+    this.notice = part('.main-map-notice');
+    this.notice.textContent = MARKERS.full;
     this.pins = this.setPins(part('.main-map-markers'));
     this.pressed = { x: 0, y: 0 };
     this.last = { x: 0, y: 0 };
@@ -117,6 +124,7 @@ export default class MainMap {
     this.shownChanges = -1;
     this.overlayChanges = 0;
     this.heading = 0;
+    this.noticeLeft = 0;
     this.events = new EventEmitter();
     this.setListeners();
     this.setElement();
@@ -141,7 +149,12 @@ export default class MainMap {
       setup.springs,
     );
     this.overlay = new MapOverlay(this.routes, setup.regions, setup.cover);
-    this.slate = new MapSlate(this.element, setup.unlock, setup.calendar);
+    this.slate = new MapSlate(
+      this.element,
+      setup.unlock,
+      setup.calendar,
+      this.exploration,
+    );
     this.syncFog();
     await view.compile(setup.renderer);
   }
@@ -173,6 +186,7 @@ export default class MainMap {
     this.isOpenValue = false;
     this.isDragging = false;
     this.zoomHeld = 0;
+    this.noticeLeft = 0;
     this.surface.classList.remove('dragging');
     this.element.hidden = true;
     window.removeEventListener('keydown', this.onKey, true);
@@ -223,6 +237,8 @@ export default class MainMap {
         ? 0
         : Math.min(MainMap.MAX_STEP, (timestamp - this.lastTime) / 1000);
     this.lastTime = timestamp;
+    this.noticeLeft = Math.max(0, this.noticeLeft - delta);
+    this.notice.classList.toggle('on', this.noticeLeft > 0);
     this.stepReveal(delta);
     this.stepWake(delta);
     this.stepTween(delta);
@@ -366,7 +382,7 @@ export default class MainMap {
       if (!isShown) return;
       element.style.left = `${String(x)}px`;
       element.style.top = `${String(y)}px`;
-      setPinLook(element, pin.kind);
+      setPinLook(element, pin);
     });
   }
 
@@ -632,10 +648,11 @@ export default class MainMap {
     );
     const view = this.view;
     if (moved < MAIN_MAP.clickSlop && view) {
-      this.markers.toggleAt(
+      const isDone = this.markers.toggleAt(
         view.worldX(event.clientX),
         view.worldZ(event.clientY),
       );
+      this.noticeLeft = isDone ? 0 : MARKERS.fullHold;
     }
   };
 

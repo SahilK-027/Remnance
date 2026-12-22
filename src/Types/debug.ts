@@ -62,7 +62,7 @@ export interface DebugTargets {
   readonly world: World;
 }
 
-export type Traveller = Pick<Player, 'position' | 'teleport'>; // Inyo, with Kiro warping after
+export type Traveller = Pick<Player, 'position' | 'teleport'>;
 
 export interface PlayerDebugTargets {
   player: Player;
@@ -90,11 +90,11 @@ export interface PlayerDebugTargets {
   regionUnlock: RegionUnlock;
   borders: RegionBorders;
   blood: Blood;
-  shrineHall: () => ShrineHall | null; // the open shrine hall
+  shrineHall: () => ShrineHall | null;
   chests: Chests;
   lessons: Lessons;
   showCard: (id: RewardId) => void; // previews a reward card without the chest
-  playEnding: () => void; // plays the ending and credits
+  playEnding: () => void;
   travel: TravelTracker;
   inventory: Inventory;
   shrineKeys: ShrineKeys;

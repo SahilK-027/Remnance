@@ -2,9 +2,9 @@ import { HORSE } from '../../../Config/horse';
 
 export default class HorseStamina {
   private value: number;
-  private restTime: number; // s since the last gallop
+  private restTime: number;
 
-  public isExhausted: boolean; // emptied, no gallop until full again
+  public isExhausted: boolean;
 
   public constructor() {
     this.value = HORSE.stamina.max;

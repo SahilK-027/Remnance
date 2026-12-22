@@ -4,17 +4,17 @@ import { SPRING_PADS } from '../../../Config/springPads';
 interface Leaf {
   readonly mesh: THREE.Mesh;
   readonly velocity: THREE.Vector3; // model units/s
-  readonly spin: THREE.Vector3; // rad/s
+  readonly spin: THREE.Vector3;
 }
 
 export default class SpringPadsFx {
   private static readonly RING_RISE = 3.2; // model units/s
-  private static readonly RING_GROWTH = 0.6; // scale per s
+  private static readonly RING_GROWTH = 0.6;
   private static readonly RING_OPACITY = 0.8;
-  private static readonly RING_FADE = 1.6; // opacity per s
-  private static readonly DUST_GROWTH = 2.4; // scale per s
+  private static readonly RING_FADE = 1.6;
+  private static readonly DUST_GROWTH = 2.4;
   private static readonly DUST_OPACITY = 0.5;
-  private static readonly LEAF_FADE = 0.7; // opacity per s
+  private static readonly LEAF_FADE = 0.7;
   private static readonly LEAF_FLOOR = 0.03; // model units
 
   private readonly ringMaterial: THREE.MeshBasicMaterial;
@@ -23,7 +23,7 @@ export default class SpringPadsFx {
   private readonly ring: THREE.Mesh;
   private readonly dust: THREE.Mesh;
   private readonly leaves: Leaf[];
-  private time: number; // s since the launch, negative when idle
+  private time: number;
 
   public readonly group: THREE.Group;
 

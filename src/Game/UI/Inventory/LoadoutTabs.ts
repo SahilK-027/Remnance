@@ -28,7 +28,7 @@ interface PickRow {
   readonly isOwned: boolean;
   readonly isActive: boolean;
   readonly isNew: boolean;
-  readonly make: (() => PreviewItem) | null; // null while its texture loads
+  readonly make: (() => PreviewItem) | null;
 }
 
 interface CardView {
@@ -46,7 +46,7 @@ export default class LoadoutTabs {
   private readonly parts: MenuParts;
   private readonly preview: ItemPreview;
   private readonly models: PreviewModels;
-  private tileKeys: string; // keys of the grid on show, to only flip classes when the selection moves
+  private tileKeys: string;
   private isFetching: boolean;
 
   public constructor(
@@ -385,13 +385,13 @@ export default class LoadoutTabs {
     const hasBow = world.loadout?.gear.has('bow') ?? false;
     const note =
       row.isOwned && hasBow
-        ? [' Press ', this.parts.gem('V'), ' while holding the bow to switch.']
+        ? [' Hold ', this.parts.gem('V'), ' with the bow out to change arrows.']
         : [];
     const { needsBow } = INVENTORY_MENU;
     return {
       row,
       name: arrow.name,
-      tags: ['Arrow', arrow.id === 'basic' ? 'Starting' : 'Energy'],
+      tags: ['Arrow', arrow.id === 'basic' ? 'Starting' : 'Special'],
       state: row.isOwned ? '' : 'Locked',
       stateIcon: row.isOwned ? null : 'lock',
       body: [this.paragraph(arrow.blurb, ...note)],
@@ -445,7 +445,7 @@ export default class LoadoutTabs {
       state = 'Choose tomorrow';
       stateIcon = 'lock';
     } else if (!isHorse && !isLocked && !row.isActive) {
-      state = 'Free to choose today';
+      state = 'Available today';
       stateIcon = 'eye-open';
     }
     const activeName =
@@ -455,17 +455,17 @@ export default class LoadoutTabs {
     let earn: (Node | string)[];
     let actions: HTMLElement[] = [];
     if (row.isOwned && isHorse) {
-      earn = this.earnLine('Always with you', companion.blurb);
+      earn = this.earnLine('Always available', companion.blurb);
     } else if (row.isOwned) {
       let rule: string;
       if (row.isActive) {
         rule = isLocked
-          ? `${companion.name} is with you today. You can choose again tomorrow.`
-          : `${companion.name} is with you. Equip another and that choice holds for the day.`;
+          ? 'You can change companion tomorrow.'
+          : 'You can change companion once today.';
       } else {
         rule = isLocked
-          ? `${activeName} is with you today. Come back tomorrow.`
-          : 'Equip to bring them along. The choice holds until tomorrow.';
+          ? `${activeName} is with you today. Choose again tomorrow.`
+          : 'Your choice stays until tomorrow.';
       }
       earn = this.earnLine('One companion per day', rule);
       const label = row.isActive
@@ -481,13 +481,12 @@ export default class LoadoutTabs {
       if (isKiro && world.tameableWolf) {
         const hot = parts.clone('earn-note');
         hot.classList.add('hot');
-        hot.textContent =
-          'A wounded wolf is waiting for you. It is marked on your map.';
+        hot.textContent = 'A hurt wolf is marked on your map.';
         wolfNote.push(hot);
         actions = [parts.button('Show on map', 'wolf-map', 'Enter')];
       }
       earn = this.earnLine(
-        isKiro ? 'How to tame a wolf' : 'How to unlock',
+        isKiro ? 'How to tame' : 'How to unlock',
         companion.earn,
         ...this.travelNote(companion.id, world),
         ...wolfNote,
@@ -534,7 +533,7 @@ export default class LoadoutTabs {
       earn: row.isOwned
         ? []
         : this.earnLine(
-            'How to earn',
+            'How to unlock',
             outfit.earn,
             ...this.eventNote(id, world),
             ...this.travelNote(id, world),

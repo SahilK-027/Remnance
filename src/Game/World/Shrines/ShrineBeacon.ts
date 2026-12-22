@@ -36,8 +36,8 @@ export default class ShrineBeacon {
   private readonly cameraPosition: THREE.Vector3;
   private hasTarget: boolean;
   private opacity: number;
-  private elapsed: number; // s the beam has been showing
-  private viewHeight: number; // px of the drawing buffer
+  private elapsed: number;
+  private viewHeight: number;
 
   public readonly group: THREE.Group;
 

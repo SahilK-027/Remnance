@@ -20,57 +20,57 @@ export type Reward =
   | { readonly kind: 'gear'; readonly gear: GearId }
   | { readonly kind: 'arrow'; readonly arrow: ArrowKind }
   | { readonly kind: 'outfit'; readonly outfit: OutfitId }
-  | { readonly kind: 'food'; readonly food: string; readonly count: number } // inventory food id
+  | { readonly kind: 'food'; readonly food: string; readonly count: number }
   | {
-      readonly kind: 'horo'; // Horo joins
+      readonly kind: 'horo';
       readonly at: {
         readonly x: number;
         readonly z: number;
         readonly yaw: number;
-      }; // where he waits, rad
+      };
     };
 
 export interface RewardCard {
   readonly kicker: string;
   readonly name: string;
-  readonly stat: string | null; // what it does in two words, gear only
+  readonly stat: string | null;
   readonly text: string;
-  readonly art: string; // url of the reward icon
+  readonly art: string;
 }
 
 export interface ChestSpot {
-  readonly id: string; // save key
+  readonly id: string;
   readonly x: number;
   readonly z: number;
-  readonly yaw: number; // rad, the lid's front faces this way
+  readonly yaw: number;
   readonly reward: RewardId;
-  readonly perched?: boolean; // stands on a spire or floating rock, not on the terrain
-  readonly sealed?: boolean; // opens only once unsealed, by winning the trial it crowns
+  readonly perched?: boolean;
+  readonly sealed?: boolean;
 }
 
 export interface ChestGlowConfig {
   readonly color: number;
   readonly shafts: number;
-  readonly height: number; // m of the longest ray
-  readonly spread: number; // m either side of centre the ray feet spread along the mouth
-  readonly brightness: number; // peak alpha of one ray, rays add up where they cross
-  readonly baseWidth: number; // m at the chest mouth
-  readonly topWidth: number; // m at the shaft tip
-  readonly tilt: number; // rad the outermost ray leans out from upright
-  readonly coreRadius: number; // m of the soft glow inside the mouth
-  readonly mouthHeight: number; // m above the chest's feet
-  readonly rise: { readonly start: number; readonly end: number }; // s into the open clip the glow climbs to full
-  readonly fade: number; // s from full to gone once the card closes
+  readonly height: number;
+  readonly spread: number;
+  readonly brightness: number;
+  readonly baseWidth: number;
+  readonly topWidth: number;
+  readonly tilt: number;
+  readonly coreRadius: number;
+  readonly mouthHeight: number;
+  readonly rise: { readonly start: number; readonly end: number };
+  readonly fade: number;
 }
 
 export interface ChestsConfig {
   readonly layout: number;
   readonly legacyIds: Readonly<Record<string, string>>;
   readonly spots: readonly ChestSpot[];
-  readonly reach: number; // m from the chest centre Inyo can open it
+  readonly reach: number;
   readonly clip: string;
-  readonly cardDelay: number; // s into the open clip the reward card shows
-  readonly lockTime: number; // s Inyo stands still while the lid opens
+  readonly cardDelay: number;
+  readonly lockTime: number;
   readonly collider: {
     readonly halfWidth: number;
     readonly halfHeight: number;
@@ -82,8 +82,8 @@ export interface ChestsConfig {
 }
 
 export interface ChestsSave {
-  readonly opened: readonly string[]; // spot ids
-  readonly unsealed: readonly string[]; // sealed spot ids whose trial is won
+  readonly opened: readonly string[];
+  readonly unsealed: readonly string[];
   readonly layout?: number; // absent on saves from before the ids named their rewards
 }
 
@@ -97,6 +97,6 @@ export interface ChestsSetup {
 }
 
 export interface ChestsEvents {
-  opening: ChestSpot; // the lid starts to move
-  opened: ChestSpot; // time for the reward card
+  opening: ChestSpot;
+  opened: ChestSpot;
 }

@@ -1,6 +1,7 @@
 import { MAIN_MAP } from '../../../Config/mainMap';
 import { REGIONS } from '../../../Config/regions';
 import { TITLE_SCREEN } from '../../../Config/titleScreen';
+import type Exploration from '../../Systems/Exploration/Exploration';
 import type RegionUnlock from '../../Systems/RegionUnlock/RegionUnlock';
 import { clonePart, templatePart } from '../../Utils/template';
 import type Calendar from '../../World/Seasons/Calendar';
@@ -15,13 +16,15 @@ export default class MapSlate {
   private readonly cursor: HTMLElement;
   private readonly unlock: RegionUnlock;
   private readonly calendar: Calendar;
-  private sinceClock: number; // s
-  private sinceCoords: number; // s
+  private readonly exploration: Exploration;
+  private sinceClock: number;
+  private sinceCoords: number;
 
   public constructor(
     root: HTMLElement,
     unlock: RegionUnlock,
     calendar: Calendar,
+    exploration: Exploration,
   ) {
     const part = (selector: string): HTMLElement =>
       templatePart(root, selector, HTMLElement, 'MainMap');
@@ -40,6 +43,7 @@ export default class MapSlate {
     this.cursor = part('.main-map-cursor');
     this.unlock = unlock;
     this.calendar = calendar;
+    this.exploration = exploration;
     this.sinceClock = Number.POSITIVE_INFINITY;
     this.sinceCoords = Number.POSITIVE_INFINITY;
   }
@@ -86,13 +90,11 @@ export default class MapSlate {
     this.coords.textContent = `${String(Math.round(position.x))}, ${String(Math.round(position.z))}, ${String(Math.max(0, Math.round(position.y))).padStart(4, '0')}`;
     this.regionName.textContent = unlock.isUnlocked(region)
       ? `${REGIONS.names[region] ?? ''} Region`
-      : 'Uncharted Lands';
+      : 'Locked region';
   }
 
   private showClock(hour: number): void {
-    const open = this.unlock.unlocked.length;
-    const total = this.unlock.sequence.length;
-    this.share.textContent = `${((open / total) * 100).toFixed(0)}% revealed`;
+    this.share.textContent = `${String(this.exploration.percent)}% explored`;
     const hours = Math.floor(hour);
     const minutes = Math.floor((hour - hours) * 60);
     const { season, dayInSeason } = this.calendar;

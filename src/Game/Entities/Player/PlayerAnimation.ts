@@ -54,17 +54,17 @@ export default class PlayerAnimation {
   private static readonly TAKEOFF_RISE = 0.005; // track units the hips must rise past rest to count as leaving the ground
   private static readonly PACED: readonly PlayerClip[] = ['run', 'swim']; // clips that slow with ground speed while exhausted
   private static readonly MIN_FLIGHT_PACE = 0.15; // slowest a jump clip stretches to fill a long fall
-  private static readonly PACE_EASE = 3; // 1/s, how fast stride pace follows its target
+  private static readonly PACE_EASE = 3;
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<PlayerClip, THREE.AnimationAction>;
   private readonly clipByAction: Map<THREE.AnimationAction, PlayerClip>;
-  private readonly takeoffs: Map<PlayerClip, number>; // s into each grounded clip where the feet leave the ground
-  private readonly touchdowns: Map<PlayerClip, number>; // s into each grounded clip where the feet come back down
-  private pace: number; // playback rate of paced clips, 1 is normal
+  private readonly takeoffs: Map<PlayerClip, number>;
+  private readonly touchdowns: Map<PlayerClip, number>;
+  private pace: number;
   private targetPace: number;
   public readonly events: EventEmitter<PlayerAnimationEvents>;
-  public readonly hold: PlayerHold; // arm pose laid over the clip
+  public readonly hold: PlayerHold;
   public current: PlayerClip | null;
   public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
 

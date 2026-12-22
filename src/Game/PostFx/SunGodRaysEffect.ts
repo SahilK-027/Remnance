@@ -7,7 +7,7 @@ export default class SunGodRaysEffect extends GodRaysEffect {
   private readonly sun: Sun;
   private readonly diskColor: THREE.Color; // mesh colour on screen, restored after the light mask
 
-  public active: boolean; // false skips the ray passes while the sun is off screen
+  public active: boolean;
 
   public constructor(camera: THREE.Camera, sun: Sun, params: GodRaysParams) {
     super(camera, sun.mesh, {

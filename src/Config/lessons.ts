@@ -4,7 +4,7 @@ import { HORSE } from './horse';
 export const LESSONS: LessonsConfig = {
   lessons: {
     firstSteps: {
-      title: 'First steps',
+      title: 'Basic controls',
       icon: 'walk',
       steps: [
         {
@@ -18,17 +18,17 @@ export const LESSONS: LessonsConfig = {
       isLive: false,
     },
     bow: {
-      title: 'Bow',
+      title: 'Using the bow',
       icon: 'bow',
       steps: [
-        { text: 'Take out your bow', keys: ['archery'], doneOn: 'bowDrawn' },
+        { text: 'Take out the bow', keys: ['archery'], doneOn: 'bowDrawn' },
         {
           text: 'Press {key} to aim',
           keys: ['aim'],
           doneOn: 'aimed',
         },
         {
-          text: 'Press {key} to shoot',
+          text: 'Click or press {key} to shoot',
           keys: ['jump'],
           doneOn: 'shot',
         },
@@ -36,11 +36,11 @@ export const LESSONS: LessonsConfig = {
       isLive: false,
     },
     arrows: {
-      title: 'Arrows',
+      title: 'Changing arrows',
       icon: 'arrows',
       steps: [
         {
-          text: 'Switch arrows',
+          text: 'Hold {key} and scroll to change arrows',
           keys: ['switchArrow'],
           doneOn: 'arrowSwitched',
         },
@@ -52,7 +52,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'glide',
       steps: [
         {
-          text: 'Press {key} to glide. No jump needed',
+          text: 'Press {key} to glide from here',
           keys: ['glide'],
           doneOn: 'glided',
         },
@@ -60,11 +60,11 @@ export const LESSONS: LessonsConfig = {
       isLive: true,
     },
     tame: {
-      title: 'Wild wolf',
+      title: 'Injured wolf',
       icon: 'paw',
       steps: [
         {
-          text: 'Tame it before it dies',
+          text: 'Press {key} to tame it',
           keys: ['interact'],
           doneOn: 'wolfDecided',
         },
@@ -72,11 +72,11 @@ export const LESSONS: LessonsConfig = {
       isLive: false,
     },
     kiro: {
-      title: 'Kiro',
+      title: 'Hunting with Kiro',
       icon: 'paw',
       steps: [
         {
-          text: "The paw marks Kiro's prey. Ask him to hunt it",
+          text: 'Press {key} to send Kiro to the marked animal',
           keys: ['hunt'],
           doneOn: 'kiroSent',
         },
@@ -84,11 +84,11 @@ export const LESSONS: LessonsConfig = {
       isLive: false,
     },
     heal: {
-      title: 'Hurt',
+      title: 'You are hurt',
       icon: 'heart',
       steps: [
         {
-          text: 'Open your bag and cook food to heal',
+          text: 'Press {key} to eat or cook food',
           keys: ['inventory'],
           doneOn: 'inventoryOpened',
         },
@@ -100,7 +100,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'horse',
       steps: [
         {
-          text: 'Ride',
+          text: 'Steer Horo',
           keys: ['forward', 'left', 'backward', 'right'],
           doneOn: 'horseMoved',
         },
@@ -130,11 +130,47 @@ export const LESSONS: LessonsConfig = {
       ],
       isLive: false,
     },
+    map: {
+      title: 'Your goal',
+      icon: 'map',
+      steps: [
+        {
+          text: 'Find 3 shrine keys. Press {key} for the map',
+          keys: ['map'],
+          doneOn: 'mapOpened',
+        },
+      ],
+      isLive: false,
+    },
+    scope: {
+      title: 'Binoculars',
+      icon: 'scope',
+      steps: [
+        {
+          text: 'Press {key} to look far away',
+          keys: ['scope'],
+          doneOn: 'scopeOpened',
+        },
+      ],
+      isLive: false,
+    },
+    toolWheel: {
+      title: 'Tool wheel',
+      icon: 'wheel',
+      steps: [
+        {
+          text: 'Press {key} to choose a tool or menu',
+          keys: ['toolWheel'],
+          doneOn: 'wheelOpened',
+        },
+      ],
+      isLive: false,
+    },
   },
   okTime: 0.7,
   gap: 3,
   waitLimit: 30,
   firstStepsDelay: 1.5,
   tameDistance: 10,
-  relearnAfter: 14, // days away before every lesson teaches again
+  relearnAfter: 14,
 };

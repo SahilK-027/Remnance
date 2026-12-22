@@ -14,8 +14,8 @@ import type HuntMark from './HuntMark';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroHunter {
-  private static readonly AIM_LIFT = 0.3; // m over the prey's feet the aim test looks at
-  private static readonly WALK_AREA = 2; // m round prey that must be walkable
+  private static readonly AIM_LIFT = 0.3;
+  private static readonly WALK_AREA = 2;
 
   private readonly motion: KiroMotion;
   private readonly mark: HuntMark;
@@ -27,9 +27,9 @@ export default class KiroHunter {
   private readonly cameraPosition: THREE.Vector3;
   private readonly cameraDirection: THREE.Vector3;
   private readonly toward: THREE.Vector3;
-  private scanTime: number; // s to the next scan
+  private scanTime: number;
 
-  public marked: KiroQuarry | null; // what R would send him after now
+  public marked: KiroQuarry | null;
   public hunt: KiroHunt | null;
 
   public constructor(

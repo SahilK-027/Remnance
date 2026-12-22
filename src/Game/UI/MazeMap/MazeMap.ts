@@ -9,12 +9,12 @@ import template from './mazeMap.html?raw';
 
 export default class MazeMap {
   private static readonly SVG = 'http://www.w3.org/2000/svg';
-  private static readonly LAMP = 0.08; // cells, lantern dot radius
-  private static readonly LAMP_HALO = 0.2; // cells
-  private static readonly HEART = 0.5; // cells, button disc radius
-  private static readonly HEART_CORE = 0.2; // cells
-  private static readonly MIN_MOVE = 0.003; // cells Inyo moves before the arrow is redrawn
-  private static readonly MIN_TURN = 0.01; // rad
+  private static readonly LAMP = 0.08;
+  private static readonly LAMP_HALO = 0.2;
+  private static readonly HEART = 0.5;
+  private static readonly HEART_CORE = 0.2;
+  private static readonly MIN_MOVE = 0.003;
+  private static readonly MIN_TURN = 0.01;
 
   private readonly element: HTMLElement;
   private readonly note: HTMLElement;
@@ -26,7 +26,7 @@ export default class MazeMap {
   private readonly heartCore: SVGCircleElement;
   private readonly you: SVGGElement;
   private readonly stack: HudStack;
-  private version: number; // layout drawn, -1 before the first
+  private version: number;
   private shownX: number;
   private shownY: number;
   private shownHeading: number;

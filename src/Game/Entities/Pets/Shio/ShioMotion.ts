@@ -7,20 +7,20 @@ import type HeightField from '../../../World/Terrain/HeightField';
 import type ShioNav from './ShioNav';
 
 export default class ShioMotion {
-  private static readonly STOPPED = 0.25; // m/s, slower counts as standing
-  private static readonly SHARP_FROM = 0.5; // rad off the heading before a turn slows him
-  private static readonly SHARP_SPAN = 1.6; // rad over which the slow-down builds
-  private static readonly SHARP_MOST = 0.75; // share of speed a sharp turn takes off
+  private static readonly STOPPED = 0.25;
+  private static readonly SHARP_FROM = 0.5;
+  private static readonly SHARP_SPAN = 1.6;
+  private static readonly SHARP_MOST = 0.75;
   private static readonly STAND_SPIN_DECAY = 10; // 1/s, standing he never turns on the spot
-  private static readonly GROUND_EASE = 10; // 1/s, only stepping between land and water
-  private static readonly SLOPE_REACH = 0.3; // of his length, ahead and behind, the ground is sampled for his tilt
-  private static readonly MAX_TILT = 0.8; // rad
-  private static readonly TILT_EASE = 12; // 1/s on land
+  private static readonly GROUND_EASE = 10;
+  private static readonly SLOPE_REACH = 0.3;
+  private static readonly MAX_TILT = 0.8;
+  private static readonly TILT_EASE = 12;
   private static readonly STUCK_SHARE = 0.25; // of the wanted step, less counts as stuck
-  private static readonly FLIP_AFTER = 0.8; // s stuck before he tries the other side round
+  private static readonly FLIP_AFTER = 0.8;
 
   private readonly heightField: HeightField;
-  private hasFlipped: boolean; // slipped round the other side this time stuck
+  private hasFlipped: boolean;
 
   public readonly body: ShioBody;
   public readonly nav: ShioNav;

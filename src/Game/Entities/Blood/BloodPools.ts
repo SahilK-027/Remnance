@@ -14,8 +14,8 @@ import type {
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class BloodPools implements BloodPoolSpawner {
-  private static readonly MAX_SLOPE = 0.45; // rise per run read as the steepest flow
-  private static readonly SIZE_JITTER = 0.2; // ± share of the asked size
+  private static readonly MAX_SLOPE = 0.45;
+  private static readonly SIZE_JITTER = 0.2;
   private static readonly SEED_RANGE = 100;
 
   private readonly heightField: HeightField;

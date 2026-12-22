@@ -14,41 +14,41 @@ export const REGIONS: RegionsConfig = {
   },
   shrineColors: [0x7adcfd, 0xf7746e, 0x8ef77e], // per region, tints the light wall once past the start region
   fences: {
-    height: 2.2, // m, model scaled to this
+    height: 2.2,
     sink: 0.12, // m into the ground so bases don't float on bumps
     waterClamp: 0.5, // m below the water level a base over water rides
-    minLength: 0.75, // m, shorter segments get no fence
+    minLength: 0.75,
     scatter: {
-      activeRadius: 150, // m
-      unloadMargin: 20, // m, unloads past sqrt(activeRadius² + unloadMargin²)
-      minMove: 2, // m before the next pass
+      activeRadius: 150,
+      unloadMargin: 20,
+      minMove: 2,
     },
   },
   wall: {
-    top: 160, // m, above any peak or glide line
-    bottom: -15, // m, below the deepest seabed
+    top: 160,
+    bottom: -15,
     color: 0x31b3ff,
     colorHot: 0x2977c2, // where energy concentrates: pulses, contact, surges
-    fadeNear: 6, // m, full brightness within this of Inyo
-    fadeFar: 45, // m, invisible past this
-    gridScale: 0.75, // m per hex cell
+    fadeNear: 6,
+    fadeFar: 45,
+    gridScale: 0.75,
     scrollSpeed: 0.6,
     waterSink: 3, // m below the water level the lattice is fully gone above
-    colliderHalfThickness: 0.35, // m
+    colliderHalfThickness: 0.35,
     colliderOverlap: 0.3, // m added to each half length so neighbours leave no seam
-    minColliderLength: 0.5, // m
+    minColliderLength: 0.5,
     hitSlots: 3,
-    hitLife: 1.1, // s a hit ripple lasts
-    windowMargin: 12, // m past fadeFar a segment stays in the drawn window
-    minMove: 2, // m before the window is rebuilt
+    hitLife: 1.1,
+    windowMargin: 12,
+    minMove: 2,
     renderOrder: 6,
-    mirrorStrength: 0.33, // share of the glow the water reflection shows
-    mirrorHeight: 12, // m above the water the reflected glow fades out by
+    mirrorStrength: 0.33,
+    mirrorHeight: 12,
   },
 };
 
 export const REGION_NAG = {
-  waiting: '{region} awaits. Open it at your last shrine terminal.',
-  last: 'Last veil awaits. Lift it at your last shrine terminal.',
+  waiting: 'Activate the shrine to unlock the {region} region.',
+  last: 'Activate the last shrine to finish.',
   hold: 6.5,
 } as const satisfies RegionNagConfig;

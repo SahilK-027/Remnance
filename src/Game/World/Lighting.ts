@@ -19,7 +19,7 @@ export default class Lighting {
   private readonly hemisphere: THREE.HemisphereLight;
 
   public readonly params: LightingParams;
-  public readonly keyDirection: THREE.Vector3; // unit vector from the key light's target to the light
+  public readonly keyDirection: THREE.Vector3;
 
   public constructor(scene: THREE.Scene) {
     Lighting.installShadowFade();

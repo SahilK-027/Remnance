@@ -7,8 +7,8 @@ export default class TerminalScreen {
   private readonly context: CanvasRenderingContext2D;
   private readonly texture: THREE.CanvasTexture;
   private readonly material: THREE.ShaderMaterial;
-  private readonly baseColor: THREE.Color; // the screen's idle tint, restored on destroy
-  private readonly onFont: () => void; // redraws once the game font has loaded
+  private readonly baseColor: THREE.Color;
+  private readonly onFont: () => void;
   private isDestroyed: boolean;
 
   public constructor(material: THREE.ShaderMaterial, onFont: () => void) {

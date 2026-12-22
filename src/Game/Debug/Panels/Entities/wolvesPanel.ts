@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type WildWolves from '../../../Entities/Wolves/WildWolves';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 55; // m from the nearest wolf, past its sense radius
+const GO_TO_DISTANCE = 55;
 
 export function addWolvesPanel(
   parent: FolderApi,

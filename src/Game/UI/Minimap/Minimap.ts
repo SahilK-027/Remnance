@@ -13,7 +13,7 @@ import type Assets from '../../Core/Assets';
 import EventEmitter from '../../Core/EventEmitter';
 import { cssHex } from '../../Utils/cssColor';
 import { linkIcons } from '../../Utils/icons';
-import { setPinLook } from '../../Utils/pinLook';
+import { pinColors, setPinLook } from '../../Utils/pinLook';
 import { drawRegionBorders } from '../../Utils/regionBorders';
 import {
   clonePart,
@@ -31,31 +31,30 @@ export default class Minimap {
   private readonly paint: CanvasRenderingContext2D;
   private readonly fogCanvas: HTMLCanvasElement;
   private readonly fog: CanvasRenderingContext2D;
-  private readonly mask: ImageData; // fog alpha for the patch
+  private readonly mask: ImageData;
   private readonly maskPaint: OffscreenCanvasRenderingContext2D; // holds the mask to cut the fog ink with
   private readonly cone: SVGElement;
   private readonly arrow: SVGElement;
   private readonly compass: HTMLElement;
-  private readonly notches: HTMLElement;
   private readonly boat: SVGElement;
   private readonly horse: SVGElement;
   private readonly wolf: HTMLElement;
   private readonly disc: HTMLElement;
   private readonly pins: HTMLElement[];
   private readonly routes: CanvasRenderingContext2D;
-  private hasRoutes: boolean; // the routes canvas holds lines
+  private hasRoutes: boolean;
   private readonly assets: Assets;
   private readonly patchCentre: { x: number; z: number };
-  private held: readonly (MapTileId | MapFogId)[]; // tiles the shown patch needs
+  private held: readonly (MapTileId | MapFogId)[];
   private regions: MapRegions | null;
-  private patchColumn: number; // baked grid column of patch pixel 0
+  private patchColumn: number;
   private patchRow: number;
   private shownOpen: number; // open region count the fog was painted for
   private isLoading: boolean;
-  private sinceTick: number; // s since the last transform write
-  private heading: number; // radians, eased camera heading
+  private sinceTick: number;
+  private heading: number;
   private shownTerrain: string;
-  private readonly shownAt: THREE.Vector3; // Inyo's map position at the last terrain write
+  private readonly shownAt: THREE.Vector3;
   private shownRotating: boolean;
   private shownDegrees: number;
   private shownCompass: string;
@@ -99,12 +98,6 @@ export default class Minimap {
     this.compass = templatePart(
       this.element,
       '.minimap-compass',
-      HTMLElement,
-      'Minimap',
-    );
-    this.notches = templatePart(
-      this.element,
-      '.minimap-notches',
       HTMLElement,
       'Minimap',
     );
@@ -186,7 +179,7 @@ export default class Minimap {
     const isRotating = view.mode === 'rotate';
     const degrees = THREE.MathUtils.radToDeg(this.heading);
     this.placeTerrain(view.position, isRotating, degrees);
-    this.placeCompass(isRotating ? `rotate(${degrees.toFixed(2)}deg)` : 'none');
+    this.placeCompass(isRotating ? `${degrees.toFixed(2)}deg` : '0deg');
     this.cone.style.transform = isRotating
       ? 'none'
       : `rotate(${(-degrees).toFixed(2)}deg)`;
@@ -375,11 +368,10 @@ export default class Minimap {
     this.fogCanvas.style.transform = transform;
   }
 
-  private placeCompass(transform: string): void {
-    if (transform === this.shownCompass) return;
-    this.shownCompass = transform;
-    this.compass.style.transform = transform;
-    this.notches.style.transform = transform;
+  private placeCompass(turn: string): void {
+    if (turn === this.shownCompass) return;
+    this.shownCompass = turn;
+    this.compass.style.setProperty('--turn', turn);
   }
 
   private placeRide(
@@ -429,7 +421,7 @@ export default class Minimap {
       element.hidden = !isInside;
       if (!isInside) return;
       Minimap.place(element, spot.x, spot.y);
-      setPinLook(element, pin.kind);
+      setPinLook(element, pin);
     });
   }
 
@@ -452,7 +444,7 @@ export default class Minimap {
       const distance = Math.hypot(spot.x, spot.y);
       const isOutside = distance > 0.5;
       const pull = isOutside ? 0.5 / distance : 1;
-      paint.strokeStyle = cssHex(MARKERS.looks[pin.kind].color);
+      paint.strokeStyle = cssHex(pinColors(pin).color);
       paint.globalAlpha = isOutside
         ? MINIMAP_ROUTES.edgeAlpha
         : MINIMAP_ROUTES.alpha;

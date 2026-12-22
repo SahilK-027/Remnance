@@ -8,24 +8,24 @@ import type { FadeConfig } from './sky';
 export type Palette = readonly [number, number, number, number, number, number]; // h, s, l of the wing, then of its markings
 
 export interface ScareConfig {
-  readonly radius: number; // m
-  readonly rise: number; // per s
-  readonly fall: number; // per s
-  readonly height: number; // m
-  readonly distance: number; // m
+  readonly radius: number;
+  readonly rise: number;
+  readonly fall: number;
+  readonly height: number;
+  readonly distance: number;
 }
 
 export interface SwarmConfig {
-  readonly activeRadius: number; // m
-  readonly unloadMargin: number; // m
-  readonly minMove: number; // m
-  readonly gridCellSize: number; // m
+  readonly activeRadius: number;
+  readonly unloadMargin: number;
+  readonly minMove: number;
+  readonly gridCellSize: number;
   readonly scare: ScareConfig;
 }
 
 export interface ButterfliesConfig extends SwarmConfig {
-  readonly flapAngle: number; // rad
-  readonly lift: number; // share of its own colour added as glow, keeps shaded sides bright
+  readonly flapAngle: number;
+  readonly lift: number;
   readonly hiddenSeasons: readonly Season[];
   readonly whiteSeasons: readonly Season[];
   readonly palettes: readonly Palette[];
@@ -34,19 +34,19 @@ export interface ButterfliesConfig extends SwarmConfig {
 
 export interface SwarmParams {
   visible: boolean;
-  activeRadius: number; // m
-  scareRadius: number; // m
-  scareHeight: number; // m
-  scareDistance: number; // m
+  activeRadius: number;
+  scareRadius: number;
+  scareHeight: number;
+  scareDistance: number;
 }
 
 export interface SwarmUniforms {
   readonly [name: string]: THREE.IUniform;
-  readonly uTime: THREE.IUniform<number>; // s
+  readonly uTime: THREE.IUniform<number>;
   readonly uFade: THREE.IUniform<number>; // 0 hidden, 1 shown
   readonly uPlayerPosition: THREE.IUniform<THREE.Vector3>;
-  readonly uScareHeight: THREE.IUniform<number>; // m
-  readonly uScareDistance: THREE.IUniform<number>; // m
+  readonly uScareHeight: THREE.IUniform<number>;
+  readonly uScareDistance: THREE.IUniform<number>;
 }
 
 export interface SwarmAttribute {
@@ -66,38 +66,38 @@ export interface SwarmSetup {
 }
 
 export interface FlashConfig {
-  readonly rise: number; // s
-  readonly hold: number; // s
-  readonly fall: number; // s
+  readonly rise: number;
+  readonly hold: number;
+  readonly fall: number;
 }
 
 export interface ShellConfig {
-  readonly inflate: number; // m
+  readonly inflate: number;
   readonly sharpness: number;
   readonly intensity: number;
 }
 
 export interface HaloConfig {
-  readonly size: number; // m
+  readonly size: number;
   readonly intensity: number;
-  readonly fadeNear: number; // m
-  readonly fadeFar: number; // m
+  readonly fadeNear: number;
+  readonly fadeFar: number;
 }
 
 export interface FirefliesConfig extends SwarmConfig {
   readonly scale: number;
-  readonly flapAngle: number; // rad
-  readonly flapFrequency: number; // rad/s
-  readonly wingHinge: number; // model units
-  readonly coverAngle: number; // rad
-  readonly coverHinge: number; // model units
-  readonly lantern: readonly [number, number, number]; // model units
+  readonly flapAngle: number;
+  readonly flapFrequency: number;
+  readonly wingHinge: number;
+  readonly coverAngle: number;
+  readonly coverHinge: number;
+  readonly lantern: readonly [number, number, number];
   readonly emissiveIntensity: number;
   readonly ember: number;
   readonly flash: FlashConfig;
   readonly glowColor: number;
   readonly selfLight: number;
-  readonly selfLightReach: number; // m
+  readonly selfLightReach: number;
   readonly bodyLift: number;
   readonly shell: ShellConfig;
   readonly halo: HaloConfig;
@@ -109,36 +109,36 @@ export interface FireflyGlowParams {
   emissiveIntensity: number;
   selfLight: number;
   bodyLift: number;
-  shellInflate: number; // m
+  shellInflate: number;
   shellIntensity: number;
-  haloSize: number; // m
+  haloSize: number;
   haloIntensity: number;
   ember: number;
 }
 
 export interface FireflyUniforms {
   readonly [name: string]: THREE.IUniform;
-  readonly uFlapAngle: THREE.IUniform<number>; // rad
-  readonly uFlapFrequency: THREE.IUniform<number>; // rad/s
-  readonly uWingHinge: THREE.IUniform<number>; // m
-  readonly uCoverAngle: THREE.IUniform<number>; // rad
-  readonly uCoverHinge: THREE.IUniform<number>; // m
+  readonly uFlapAngle: THREE.IUniform<number>;
+  readonly uFlapFrequency: THREE.IUniform<number>;
+  readonly uWingHinge: THREE.IUniform<number>;
+  readonly uCoverAngle: THREE.IUniform<number>;
+  readonly uCoverHinge: THREE.IUniform<number>;
   readonly uEmber: THREE.IUniform<number>;
-  readonly uFlashRise: THREE.IUniform<number>; // s
-  readonly uFlashHold: THREE.IUniform<number>; // s
-  readonly uFlashFall: THREE.IUniform<number>; // s
-  readonly uLanternOffset: THREE.IUniform<THREE.Vector3>; // m
+  readonly uFlashRise: THREE.IUniform<number>;
+  readonly uFlashHold: THREE.IUniform<number>;
+  readonly uFlashFall: THREE.IUniform<number>;
+  readonly uLanternOffset: THREE.IUniform<THREE.Vector3>;
   readonly uGlowColor: THREE.IUniform<THREE.Color>;
   readonly uSelfLight: THREE.IUniform<number>;
-  readonly uSelfLightReach: THREE.IUniform<number>; // m
+  readonly uSelfLightReach: THREE.IUniform<number>;
   readonly uBodyLift: THREE.IUniform<number>;
-  readonly uShellInflate: THREE.IUniform<number>; // m
+  readonly uShellInflate: THREE.IUniform<number>;
   readonly uShellSharpness: THREE.IUniform<number>;
   readonly uShellIntensity: THREE.IUniform<number>;
-  readonly uHaloSize: THREE.IUniform<number>; // m
+  readonly uHaloSize: THREE.IUniform<number>;
   readonly uHaloIntensity: THREE.IUniform<number>;
-  readonly uFadeNear: THREE.IUniform<number>; // m
-  readonly uFadeFar: THREE.IUniform<number>; // m
+  readonly uFadeNear: THREE.IUniform<number>;
+  readonly uFadeFar: THREE.IUniform<number>;
 }
 
 export interface FirefliesSetup {
@@ -156,7 +156,7 @@ export interface ButterfliesSetup {
 
 export interface ButterflyUniforms {
   readonly [name: string]: THREE.IUniform;
-  readonly uFlapAngle: THREE.IUniform<number>; // rad
+  readonly uFlapAngle: THREE.IUniform<number>;
   readonly uWingColors: THREE.IUniform<THREE.Vector3[]>; // h, s, l per palette
   readonly uMarkColors: THREE.IUniform<THREE.Vector3[]>;
 }

@@ -17,11 +17,11 @@ export default class GrassBlades {
   private readonly levelCount: number;
   private readonly verticesPerBlade: number;
   private readonly trianglesPerBlade: number;
-  private readonly bladeHalfWidth: number; // m at the root
+  private readonly bladeHalfWidth: number;
 
-  public readonly tileSize: number; // m
+  public readonly tileSize: number;
   public readonly bladesPerAxis: number;
-  public readonly spacing: number; // m between blade cells
+  public readonly spacing: number;
   public readonly inputs: GrassBladeInputs;
   public readonly mesh: THREE.BatchedMesh;
   public readonly chunks: GrassChunk[];

@@ -1,4 +1,4 @@
-const REFERENCE_FPS = 60; // shares are tuned per frame at this rate
+const REFERENCE_FPS = 60;
 
 export function frameShare(sharePerFrame: number, delta: number): number {
   return 1 - (1 - sharePerFrame) ** (delta * REFERENCE_FPS);

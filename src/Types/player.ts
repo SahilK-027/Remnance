@@ -87,7 +87,7 @@ export interface SpawnConfig {
 
 export interface SpawnGround {
   readonly height: (x: number, z: number) => number;
-  readonly isOpen: (x: number, z: number) => boolean; // clear of trunks and deep forest
+  readonly isOpen: (x: number, z: number) => boolean;
   readonly isUnlocked: (x: number, z: number) => boolean;
 }
 
@@ -126,9 +126,9 @@ export interface PlayerConfig {
   readonly swim: SwimConfig;
   readonly stamina: StaminaConfig;
   readonly hitKnockback: {
-    readonly speed: number; // m/s
-    readonly time: number; // s
-    readonly up: number; // m/s
+    readonly speed: number;
+    readonly time: number;
+    readonly up: number;
   };
   readonly health: HealthConfig;
 }
@@ -139,10 +139,10 @@ export interface PlayerSetup {
   readonly heightField: HeightField;
   readonly input: Input;
   readonly model: GLTF;
-  readonly rideClips: readonly THREE.AnimationClip[]; // seated on the horse, kept in their own file
+  readonly rideClips: readonly THREE.AnimationClip[];
   readonly spawn: THREE.Vector3;
   readonly spawnYaw: number; // rad, 0 faces +z
-  readonly spawnSwimming: boolean; // saved mid-swim, floats from the first step
+  readonly spawnSwimming: boolean;
   readonly vitals: { readonly hearts: number; readonly gold: number } | null;
 }
 
@@ -152,13 +152,13 @@ export interface PlayerAnimationEvents {
 
 export interface PlayerEvents {
   jumped: { moving: boolean };
-  jumpLanded: { moving: boolean }; // the feet touch down after a jump
+  jumpLanded: { moving: boolean };
   respawned: undefined;
 }
 
 export interface PlayerHealthEvents {
   respawn: undefined;
-  regen: undefined; // a heart grew back
+  regen: undefined;
 }
 
 export type PlayerClip =

@@ -1,4 +1,3 @@
-import { INVENTORY_MENU } from '../../../Config/inventoryMenu';
 import { setIcon } from '../../Utils/icons';
 import {
   clonePart,
@@ -100,13 +99,6 @@ export default class MenuParts {
     const value = document.createElement('b');
     value.textContent = String(count);
     this.total.replaceChildren(label, value, `/ ${String(of)}`);
-  }
-
-  public padCards(count: number): HTMLElement[] {
-    const pads: HTMLElement[] = [];
-    for (let i = count; i < INVENTORY_MENU.listRows; i++)
-      pads.push(this.clone('empty-card'));
-    return pads;
   }
 
   public gem(label: string): HTMLElement {

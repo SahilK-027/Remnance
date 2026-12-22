@@ -33,7 +33,7 @@ export default class Koi implements Huntable {
   private static readonly FIELDS = {
     x: 0,
     z: 1,
-    heading: 2, // rad, 0 faces +X
+    heading: 2,
     phase: 3,
     scale: 4,
     pace: 5,
@@ -63,16 +63,16 @@ export default class Koi implements Huntable {
   private readonly waterLevel: number;
   private readonly heightField: KoiSetup['heightField'];
   private readonly predator: { x: number; z: number }; // Shio swimming, NaN when he is not
-  private collecting: Fish | null; // dissolving after a pickup
+  private collecting: Fish | null;
   private frame: number;
-  private elapsed: number; // s
+  private elapsed: number;
 
   public readonly hitEffect = 'blood';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth = null;
   public readonly events: EventEmitter<KoiEvents>;
   public readonly params: KoiParams;
-  public readonly swish: THREE.IUniform<THREE.Vector3>; // frequency, amplitude, speed
+  public readonly swish: THREE.IUniform<THREE.Vector3>;
   public readonly mesh: THREE.InstancedMesh;
 
   public constructor(setup: KoiSetup) {

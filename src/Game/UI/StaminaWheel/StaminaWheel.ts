@@ -7,8 +7,8 @@ import template from './staminaWheel.html?raw';
 
 export default class StaminaWheel {
   private static readonly FULL = 0.999;
-  private static readonly HUE_FRESH = 52; // slice colour as it opens
-  private static readonly HUE_SPENT = 4; // slice colour as it cuts
+  private static readonly HUE_FRESH = 52;
+  private static readonly HUE_SPENT = 4;
 
   private readonly element: HTMLElement;
   private readonly left: SVGElement;
@@ -20,12 +20,12 @@ export default class StaminaWheel {
   private isShown: boolean;
   private state: '' | 'low' | 'locked';
   private wasLocked: boolean;
-  private previous: number; // last frame's fraction
+  private previous: number;
   private sliceTop: number | null; // fraction when the live slice opened
-  private sliceAge: number; // s
-  private sliceLife: number; // s
-  private cutTop: number; // fraction at the top of the slice that just cut
-  private cutLeft: number; // s of cut glow left
+  private sliceAge: number;
+  private sliceLife: number;
+  private cutTop: number;
+  private cutLeft: number;
 
   public constructor(attach: (element: HTMLElement) => void) {
     this.element = elementFromTemplate(template, 'StaminaWheel');

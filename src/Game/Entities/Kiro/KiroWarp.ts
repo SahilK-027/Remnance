@@ -10,14 +10,14 @@ import { rollRange } from '../../Utils/random';
 import type WolfRig from '../Wolves/WolfRig';
 
 export default class KiroWarp {
-  private static readonly CUT_BELOW = 0.05; // m under the feet the dissolve line starts
-  private static readonly TOP_PAD = 0.1; // m over his head the line ends
-  private static readonly ARC_LIFT = 0.6; // m the spark trail rides above the ground
-  private static readonly ARC_HEIGHT = { base: 1, perMetre: 0.08, max: 6 }; // m the trail bows up
+  private static readonly CUT_BELOW = 0.05;
+  private static readonly TOP_PAD = 0.1;
+  private static readonly ARC_LIFT = 0.6;
+  private static readonly ARC_HEIGHT = { base: 1, perMetre: 0.08, max: 6 };
   private static readonly TRAIL_SPREAD = 0.12; // share of the trail sparks are scattered along
-  private static readonly JITTER = 0.25; // m
-  private static readonly BODY_RING = 0.35; // m round his spine sparks rise from
-  private static readonly BODY_SHARE = 0.4; // of his length sparks spread along
+  private static readonly JITTER = 0.25;
+  private static readonly BODY_RING = 0.35;
+  private static readonly BODY_SHARE = 0.4;
 
   private readonly pool: ParticlePool;
   private readonly scale: THREE.IUniform<number>; // px per m at 1 m away
@@ -26,11 +26,11 @@ export default class KiroWarp {
   private readonly from: THREE.Vector3;
   private readonly to: THREE.Vector3;
   private readonly spot: THREE.Vector3;
-  private time: number; // s, the pool clock
-  private phaseTime: number; // s in this phase
-  private rate: number; // sparks per s
+  private time: number;
+  private phaseTime: number;
+  private rate: number;
   private owed: number; // sparks not yet emitted
-  private trailShare: number; // 0 to 1 along the arc
+  private trailShare: number;
 
   public phase: KiroWarpPhase | null;
   public toYaw: number;

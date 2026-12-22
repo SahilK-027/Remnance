@@ -53,11 +53,11 @@ export interface SnowCoverConfig extends TrailPatchConfig {
 export interface Footprint {
   x: number;
   z: number;
-  heading: number; // rad, atan2(dz, dx) of the walk
+  heading: number;
   strength: number;
   shape: 'boot' | 'paw' | 'hoof';
-  length: number; // m, half the paw's or hoof's length
-  width: number; // m, half its width
+  length: number;
+  width: number;
   gait: number; // 0 at a walk or trot to 1 at a sprint
 }
 
@@ -67,7 +67,7 @@ export interface HeightSampler {
 
 export interface SandPrintsSetup {
   readonly heightField: HeightSampler;
-  readonly terrainUniforms: Record<string, THREE.IUniform>; // terrain and grass uniforms, shared by reference
+  readonly terrainUniforms: Record<string, THREE.IUniform>;
 }
 
 export interface SnowCoverSetup {
@@ -85,6 +85,6 @@ export interface SnowCoverSetup {
 export interface TrailPatchSetup {
   readonly config: TrailPatchConfig;
   readonly material: THREE.Material;
-  readonly uniforms: Record<string, THREE.IUniform>; // the material's own; trail uniforms are added in
+  readonly uniforms: Record<string, THREE.IUniform>;
   readonly accepts: (x: number, z: number) => boolean;
 }

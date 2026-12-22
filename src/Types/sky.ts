@@ -8,8 +8,8 @@ export interface SunColorsConfig {
 export interface SunConfig {
   readonly radius: number;
   readonly glowIntensity: number;
-  readonly arcOvershoot: number; // rad the arc runs past each horizon
-  readonly hiddenDip: number; // rad below the horizon while down
+  readonly arcOvershoot: number;
+  readonly hiddenDip: number;
   readonly colors: {
     readonly sunrise: SunColorsConfig;
     readonly morning: SunColorsConfig;
@@ -29,16 +29,16 @@ export interface MoonPhaseConfig {
 }
 
 export interface FadeConfig {
-  readonly inAfterDusk: number; // h after dusk end the fade in starts
-  readonly inDuration: number; // h
-  readonly outBeforeDawn: number; // h before dawn start the fade out starts
-  readonly outDuration: number; // h
+  readonly inAfterDusk: number;
+  readonly inDuration: number;
+  readonly outBeforeDawn: number;
+  readonly outDuration: number;
 }
 
 export interface MoonConfig {
   readonly radius: number;
   readonly elevation: number; // y of the unnormalised direction (0, y, 0.866)
-  readonly rotationShare: number; // of the sky rotation
+  readonly rotationShare: number;
   readonly fade: FadeConfig;
   readonly phases: readonly MoonPhaseConfig[];
 }
@@ -53,21 +53,21 @@ export interface StarsConfig {
 }
 
 export interface CloudsConfig {
-  readonly radius: number; // m, dome mesh
+  readonly radius: number;
   readonly depthShare: number; // of the camera far plane the dome is drawn at
-  readonly coverage: number; // 0 clear, 1 overcast
+  readonly coverage: number;
   readonly scale: number;
   readonly speed: number;
   readonly floor: number; // view dir y below which the sky stays clear
   readonly driftRate: number; // noise units per second at speed 1
   readonly noiseTile: number; // noise units the baked texture repeats over
-  readonly noiseSize: number; // texels per side
+  readonly noiseSize: number;
 }
 
 export interface SkyConfig {
-  readonly radius: number; // m
+  readonly radius: number;
   readonly segments: number;
-  readonly rotationSpeed: number; // rad/s
+  readonly rotationSpeed: number;
   readonly sun: SunConfig;
   readonly moon: MoonConfig;
   readonly stars: StarsConfig;
@@ -97,7 +97,7 @@ export interface MoonUniforms {
   readonly uMoonGlowColor: THREE.IUniform<THREE.Color>;
   readonly uMoonOpacity: THREE.IUniform<number>;
   readonly uMoonPhase: THREE.IUniform<number>;
-  readonly uMoonColor: THREE.IUniform<THREE.Color>; // tints the disc on a blood moon
+  readonly uMoonColor: THREE.IUniform<THREE.Color>;
   readonly uIsBloodMoon: THREE.IUniform<number>;
 }
 

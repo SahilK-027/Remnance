@@ -30,28 +30,28 @@ export default class WindTrial implements ShrineTrial {
   private readonly chains: TargetChains;
   private readonly fans: WindFans;
   private readonly terminal: WindTerminal;
-  private readonly pending: number[]; // s each counted arrow has flown
+  private readonly pending: number[];
   private roll: WindRoll | null;
   private state: WindTrialState;
   private round: number;
-  private roundArrows: number; // left this round
+  private roundArrows: number;
   private arrowsLeft: number;
   private score: number;
-  private shiftTo: number; // round the change is heading for
+  private shiftTo: number;
   private windTo: number; // m/s along hall x, signed
   private isLastShotClose: boolean;
   private hasFeet: boolean;
   private readonly view: WindHudView;
   private gaugeLeft: number; // s the gauge stays after a pass, -1 when not counting
-  private gateLeft: number; // s until the next off-the-mark toast may show
+  private gateLeft: number;
 
   public readonly events: EventEmitter<ShrineTrialEvents>;
   public readonly reflective: readonly THREE.MeshStandardMaterial[];
   public readonly title: string;
   public readonly hud: TrialHudView;
   public readonly target: WindTarget;
-  public readonly drift: THREE.Vector3; // m/s, world, carried by every arrow while the trial runs
-  public wind: number; // m/s along hall x, eased
+  public readonly drift: THREE.Vector3;
+  public wind: number;
   public attempt: number; // runs started, each one a fresh loan of the shrine's arrow
 
   public constructor(host: ShrineTrialHost) {

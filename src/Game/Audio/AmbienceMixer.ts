@@ -18,7 +18,7 @@ import type SoundLoop from './SoundLoop';
 interface AmbienceChannel {
   sound: SoundLoop;
   weight: number;
-  quiet: number; // s below the start weight
+  quiet: number;
 }
 
 export default class AmbienceMixer {
@@ -41,14 +41,14 @@ export default class AmbienceMixer {
   private readonly world: World;
   private readonly channels: Map<AmbienceLoop, AmbienceChannel>;
   private readonly targets: Map<AmbienceLoop, number>;
-  private untilEval: number; // s
-  private storm: number; // s of heavy rain left after a strike
+  private untilEval: number;
+  private storm: number;
   private lastBolts: number;
-  private birds: number; // songbird weight at the last evaluation
-  private untilBird: number; // s
-  private inyoAt: SoundPosition; // Inyo at the last evaluation
-  private nightWeight: number; // night share at the last evaluation
-  private untilHowl: number; // s
+  private birds: number;
+  private untilBird: number;
+  private inyoAt: SoundPosition;
+  private nightWeight: number;
+  private untilHowl: number;
 
   public constructor(sound: SoundEngine, world: World) {
     this.sound = sound;

@@ -9,7 +9,7 @@ export default class LoaderTips {
   private readonly text: HTMLElement;
   private readonly tips: readonly string[];
   private index: number;
-  private elapsed: number; // s since the tip changed
+  private elapsed: number;
   private isFading: boolean;
 
   public readonly element: HTMLElement;

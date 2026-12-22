@@ -42,9 +42,9 @@ export default class ShrineEffects {
   private static readonly IDLE_HIT = -100; // hit slot time that never shows
 
   private readonly noise: THREE.Texture;
-  private readonly time: THREE.IUniform<number>; // s since the hall opened, drives every shrine shader
+  private readonly time: THREE.IUniform<number>;
   private readonly waveTime: THREE.IUniform<number>; // s, slowed so the pool stays calm
-  private readonly theme: THREE.Color; // the shrine's accent
+  private readonly theme: THREE.Color;
   private readonly shieldColors: ShrineTheme['shield'];
   private readonly landing: THREE.Color;
   private readonly screen: THREE.Color;
@@ -57,8 +57,8 @@ export default class ShrineEffects {
   private readonly meshes: (THREE.InstancedMesh | THREE.Points)[];
 
   public readonly group: THREE.Group;
-  public readonly mirror: ShrineMirror; // planar reflection the pool samples
-  public readonly refraction: ShrineRefraction; // the hall under the pool, bent by the ripples
+  public readonly mirror: ShrineMirror;
+  public readonly refraction: ShrineRefraction;
   public readonly materials: Map<ShrineSurface, THREE.ShaderMaterial>; // animated stand-ins for the placeholder surfaces
 
   public constructor(

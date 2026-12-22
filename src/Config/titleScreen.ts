@@ -10,12 +10,12 @@ export const TITLE_SCREEN = {
     winter: 'Winter',
   },
   beginNote: [
-    { text: 'Wake on the shore of ' },
+    { text: 'Start a new adventure on ' },
     { text: 'Whitetide Isle', isBold: true },
     { text: '.' },
   ],
   newGameNote: [
-    { text: 'Start over from the shore. Asks before erasing your save.' },
+    { text: 'Start again from the beginning. This replaces your save.' },
   ],
-  creditsNote: [{ text: 'Everyone who made the lost woods.' }],
+  creditsNote: [{ text: 'See who made the game.' }],
 } as const satisfies TitleConfig;

@@ -1,8 +1,9 @@
-import { MAIN_MAP, MARKERS } from '../../../Config/mainMap';
+import { MAIN_MAP } from '../../../Config/mainMap';
 import { TERRAIN } from '../../../Config/terrain';
 import type { MapPoint, MarkerPin } from '../../../Types/mainMap';
 import type Trail from '../../Systems/Trail/Trail';
 import { cssHex } from '../../Utils/cssColor';
+import { pinColors } from '../../Utils/pinLook';
 import { drawRegionBorders } from '../../Utils/regionBorders';
 import type ForestCover from '../../World/Trees/ForestCover';
 import type MapRegions from '../Minimap/MapRegions';
@@ -16,9 +17,9 @@ export default class MapOverlay {
   private readonly paint: CanvasRenderingContext2D;
   private readonly regions: MapRegions;
   private readonly cover: ForestCover;
-  private readonly woods: ImageData; // canopy tint over deep forest
+  private readonly woods: ImageData;
   private readonly woodsPaint: OffscreenCanvasRenderingContext2D;
-  private readonly cellRegions: Int8Array; // region of each forest cover cell
+  private readonly cellRegions: Int8Array;
   private woodsKey: string; // woken regions the tint was baked for
 
   public constructor(
@@ -154,7 +155,7 @@ export default class MapOverlay {
     paint.lineJoin = 'round';
     paint.setLineDash(MAIN_MAP.routeDash);
     for (const pin of pins) {
-      paint.strokeStyle = cssHex(MARKERS.looks[pin.kind].color);
+      paint.strokeStyle = cssHex(pinColors(pin).color);
       paint.beginPath();
       paint.moveTo(fromX, fromY);
       paint.lineTo(view.screenX(pin.x), view.screenY(pin.z));

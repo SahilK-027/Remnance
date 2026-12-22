@@ -3,11 +3,12 @@ export type PauseReason =
   | 'blur'
   | 'menu'
   | 'map'
+  | 'wheel'
   | 'debug'
   | 'ending';
 
 export interface PauseEvents {
   paused: undefined;
   resumed: undefined;
-  changed: undefined; // any reason added or removed
+  changed: undefined;
 }

@@ -8,7 +8,7 @@ interface HeldBone {
   readonly low: THREE.Quaternion;
   readonly share: number;
   readonly steady: number;
-  readonly parentRest: THREE.Quaternion; // parent bone under the root, before any clip
+  readonly parentRest: THREE.Quaternion;
 }
 
 export default class PlayerHold {

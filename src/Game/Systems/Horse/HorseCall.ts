@@ -8,10 +8,10 @@ import type HorsePath from './HorsePath';
 import HorseRoute from './HorseRoute';
 
 export default class HorseCall {
-  private static readonly DIRECTIONS = 16; // headings round Inyo tried for a spot, his own first
+  private static readonly DIRECTIONS = 16;
   private static readonly UNSURE = 60; // s added to a route he may not manage, so any other is picked first
   private static readonly VIEW_RADIUS = 3; // m round him that must be off screen
-  private static readonly VIEW_HEIGHT = 1.2; // m
+  private static readonly VIEW_HEIGHT = 1.2;
 
   private readonly player: Player;
   private readonly path: HorsePath;
@@ -22,16 +22,16 @@ export default class HorseCall {
   private readonly course: HorseCourse;
   private readonly spot: THREE.Vector3;
   private readonly fallback: THREE.Vector3; // quickest spot that is not in time
-  private readonly lastSpot: THREE.Vector3; // where he was at the last progress check
+  private readonly lastSpot: THREE.Vector3;
   private readonly stuckAt: THREE.Vector3; // where he last got stuck, routes past it are refused
   private readonly view: THREE.Frustum;
   private readonly viewMatrix: THREE.Matrix4;
   private readonly bounds: THREE.Sphere;
   private planIn: number; // s until the route follows Inyo
-  private checkIn: number; // s until the next progress check
-  private movesLeft: number; // times he may still be moved closer when stuck
-  private hurriesLeft: number; // times he may still be moved closer when late
-  private timeLeft: number; // s until he should be with Inyo, held while she glides
+  private checkIn: number;
+  private movesLeft: number;
+  private hurriesLeft: number;
+  private timeLeft: number;
 
   public isActive: boolean;
 

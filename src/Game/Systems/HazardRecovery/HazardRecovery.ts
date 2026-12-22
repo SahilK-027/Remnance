@@ -8,11 +8,11 @@ import type Player from '../../Entities/Player/Player';
 
 export default class HazardRecovery {
   private readonly player: Player;
-  private readonly entry: THREE.Vector3; // the hall's entry pad, where Inyo comes back
+  private readonly entry: THREE.Vector3;
   private entryYaw: number;
   private hasEntry: boolean;
   private phase: HazardRecoveryPhase;
-  private phaseTime: number; // s into the current phase
+  private phaseTime: number;
 
   public constructor(player: Player) {
     this.player = player;

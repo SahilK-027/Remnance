@@ -2,12 +2,12 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from '../../../Config/player';
 
 export default class PlayerKnockback {
-  private readonly shove: { x: number; z: number }; // m/s at full strength
+  private readonly shove: { x: number; z: number };
   private readonly push: { x: number; z: number }; // m/s steady push, a fan's wind
-  private readonly added: { x: number; z: number }; // m/s added on the last step
+  private readonly added: { x: number; z: number };
   private readonly velocity: { x: number; y: number; z: number };
-  private timeLeft: number; // s
-  private lift: number; // m/s up on the first step only
+  private timeLeft: number;
+  private lift: number;
 
   public constructor() {
     this.shove = { x: 0, z: 0 };

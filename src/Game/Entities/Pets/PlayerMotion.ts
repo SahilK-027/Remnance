@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 
 export default class PlayerMotion {
-  private static readonly TELEPORT = 60; // m/s, faster is a teleport, not flight
-  private static readonly SMOOTHING = 8; // 1/s
+  private static readonly TELEPORT = 60;
+  private static readonly SMOOTHING = 8;
 
   private readonly previous: THREE.Vector3;
   private hasPrevious: boolean;
 
-  public speed: number; // m/s, measured from position so the boat and glider count
+  public speed: number;
 
   public constructor() {
     this.previous = new THREE.Vector3();

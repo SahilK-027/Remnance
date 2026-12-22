@@ -10,31 +10,29 @@
     <div class="system-menu-frame">
       <i class="system-menu-knot top-left"></i><i class="system-menu-knot top-right"></i><i class="system-menu-knot bottom-left"></i><i class="system-menu-knot bottom-right"></i>
       <nav class="system-menu-nav">
-        <div class="system-menu-kicker">Settings</div>
         <div class="system-menu-list"></div>
         <div class="system-menu-spacer"></div>
         <button class="system-menu-link system-menu-rescue" type="button" data-act="rescue"><svg aria-hidden="true"><use data-icon="steps"/></svg><span>I'm stuck<small></small></span></button>
-        <button class="system-menu-link system-menu-exit" type="button" data-act="exit"><svg aria-hidden="true"><use data-icon="exit"/></svg>Return to title</button>
+        <button class="system-menu-link system-menu-exit" type="button" data-act="exit"><svg aria-hidden="true"><use data-icon="exit"/></svg>Exit to main menu</button>
       </nav>
       <div class="system-menu-page">
-        <div class="system-menu-head"><h2></h2><p></p></div>
+        <div class="system-menu-head"><h2></h2></div>
         <div class="system-menu-content"></div>
-        <div class="system-menu-help"><i></i><span></span></div>
       </div>
     </div>
   </div>
   <div class="system-menu-bottom">
     <span class="system-menu-action">Section <span class="system-menu-gem small">↑</span><span class="system-menu-gem small">↓</span></span>
-    <span class="system-menu-action">Adjust <span class="system-menu-gem small">Click</span></span>
     <span class="system-menu-action">Back <span class="system-menu-gem small">Esc</span></span>
   </div>
   <div class="system-menu-modal">
     <div class="system-menu-card">
-      <h3>Return to title?</h3>
-      <p>Your progress is saved. You can pick up where you left off with Continue.</p>
+      <i class="system-menu-knot top-left"></i><i class="system-menu-knot top-right"></i><i class="system-menu-knot bottom-left"></i><i class="system-menu-knot bottom-right"></i>
+      <h3>Exit to main menu?</h3>
+      <p>Your progress is saved.</p>
       <div class="system-menu-buttons">
-        <button class="system-menu-button primary" type="button" data-act="title">Return to title</button>
-        <button class="system-menu-button" type="button" data-act="stay">Stay</button>
+        <button class="system-menu-button primary" type="button" data-act="title">Exit</button>
+        <button class="system-menu-button" type="button" data-act="stay">Cancel</button>
       </div>
     </div>
   </div>
@@ -44,47 +42,51 @@
   </template>
 
   <template data-part="audio">
-    <div class="system-menu-section">Output</div>
-    <div class="system-menu-row" data-help="mute">
-      <span>Sound</span>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>All sound</span><small>Turn all game sound on or off.</small></span>
       <span class="system-menu-switch"><button type="button" data-mute="false">On</button><button type="button" data-mute="true">Off</button></span>
     </div>
     <div class="system-menu-master"></div>
-    <div class="system-menu-section">Mix</div>
     <div class="system-menu-mix"></div>
   </template>
 
   <template data-part="slider">
     <label class="system-menu-row">
-      <span class="system-menu-row-label"></span>
+      <span class="system-menu-text"><span></span><small></small></span>
       <span class="system-menu-slider"><input type="range" min="0" max="100" step="1"><output></output></span>
     </label>
   </template>
 
   <template data-part="graphics">
-    <div class="system-menu-section">Quality</div>
-    <div class="system-menu-choices" data-list="quality"></div>
-    <p class="system-menu-note" data-note="quality"></p>
-    <div class="system-menu-section">Foliage distance</div>
-    <div class="system-menu-choices" data-list="foliage"></div>
-    <p class="system-menu-note" data-note="foliage"></p>
-    <div class="system-menu-section">Right now</div>
-    <div class="system-menu-facts">
-      <div><span>Quality</span><b data-fact="quality"></b></div>
-      <div><span>Render scale</span><b data-fact="scale"></b></div>
-      <div><span>Frame rate</span><b data-fact="fps"></b></div>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Quality</span><small data-note="quality"></small></span>
+      <span class="system-menu-switch many" data-list="quality"></span>
+    </div>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Grass distance</span><small>How far away you can see grass.</small></span>
+      <span class="system-menu-switch many" data-list="foliage"></span>
+    </div>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Resolution</span><small>Set by the quality and the window size.</small></span>
+      <b class="system-menu-value" data-fact="resolution"></b>
+    </div>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Frame rate</span><small>60 is smooth. If it stays lower, choose a lower quality.</small></span>
+      <b class="system-menu-value" data-fact="fps"></b>
     </div>
   </template>
 
-  <template data-part="choice">
-    <button class="system-menu-choice" type="button"><b></b><span class="system-menu-pips"></span><span class="system-menu-reach"><i></i></span><small></small></button>
+  <template data-part="option">
+    <button type="button"></button>
   </template>
 
   <template data-part="interface">
     <div class="system-menu-section">Minimap</div>
     <div class="system-menu-cards"></div>
-    <div class="system-menu-section">Control hints</div>
-    <div class="system-menu-choices" data-list="hints"></div>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Control hints</span><small>Shows useful keys on screen while you play.</small></span>
+      <span class="system-menu-switch"><button type="button" data-hints="true">On</button><button type="button" data-hints="false">Off</button></span>
+    </div>
   </template>
 
   <template data-part="minimap">
@@ -97,11 +99,18 @@
         </span>
         <span class="minimap-preview-north">N</span>
       </span>
-      <span class="system-menu-card-text"><b></b><small></small></span>
+      <b></b>
+      <small></small>
     </button>
   </template>
 
   <template data-part="controls">
+    <div class="system-menu-section">Mouse</div>
+    <div class="system-menu-look"></div>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Invert up and down</span><small>Move the mouse up to look down.</small></span>
+      <span class="system-menu-switch"><button type="button" data-invert="true">On</button><button type="button" data-invert="false">Off</button></span>
+    </div>
     <div class="system-menu-binds"></div>
   </template>
 
@@ -114,21 +123,26 @@
   </template>
 
   <template data-part="progress">
-    <div class="system-menu-section">This save</div>
     <div class="system-menu-save">
-      <div><small>Keys found</small><b data-save="keys"></b></div>
+      <div><small>Keys found</small><b><span data-save="keys"></span> <span class="system-menu-of" data-save="keyTotal"></span></b></div>
       <div><small>Regions open</small><b><span data-save="regions"></span> <span class="system-menu-of" data-save="regionTotal"></span></b></div>
+      <div><small>Explored</small><b><span data-save="explored"></span> <span class="system-menu-of" data-save="exploredOf"></span></b></div>
+      <div><small>Outfits</small><b><span data-save="outfits"></span> <span class="system-menu-of" data-save="outfitTotal"></span></b></div>
+      <div><small>Distance travelled</small><b><span data-save="distance"></span> <span class="system-menu-of" data-save="distanceUnit"></span></b></div>
       <div><small>Season</small><b><span data-save="season"></span> <span class="system-menu-of" data-save="day"></span></b></div>
     </div>
-    <div class="system-menu-section">Reset</div>
-    <div class="system-menu-danger">
-      <p></p>
+    <div class="system-menu-row">
+      <span class="system-menu-text"><span>Autosave</span><small>Progress saves automatically in this browser.</small></span>
+      <b class="system-menu-value">On</b>
+    </div>
+    <div class="system-menu-row system-menu-danger">
+      <span class="system-menu-text"><span>Reset progress</span><small></small></span>
       <div class="system-menu-buttons idle">
-        <button class="system-menu-button danger" type="button" data-act="reset">Reset progress</button>
+        <button class="system-menu-button danger" type="button" data-act="reset">Reset</button>
       </div>
       <div class="system-menu-buttons asking">
-        <button class="system-menu-button primary" type="button" data-act="reset-no">Never mind</button>
-        <button class="system-menu-button danger" type="button" data-act="reset-yes">Erase everything</button>
+        <button class="system-menu-button primary" type="button" data-act="reset-no">Cancel</button>
+        <button class="system-menu-button danger" type="button" data-act="reset-yes">Delete progress</button>
       </div>
     </div>
   </template>

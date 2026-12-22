@@ -14,8 +14,8 @@ interface Fan {
   readonly side: WindSide;
   readonly centre: THREE.Vector3; // hall-local
   readonly wheels: readonly Wheel[];
-  angle: number; // rad, blade turn so far
-  speed: number; // rad/s
+  angle: number;
+  speed: number;
 }
 
 export default class WindFans {
@@ -26,7 +26,7 @@ export default class WindFans {
 
   private readonly lines: FanWindLines;
 
-  public readonly push: THREE.Vector2; // m/s on Inyo's feet along hall x and z
+  public readonly push: THREE.Vector2;
 
   public constructor(host: ShrineTrialHost) {
     this.turn = new THREE.Quaternion();

@@ -13,33 +13,33 @@ import type { Season } from './seasons';
 
 export interface RandomRange {
   readonly min: number;
-  readonly range: number; // added on top of min times a random 0 to 1
+  readonly range: number;
 }
 
 export interface ShowerTimingConfig {
-  readonly wait: RandomRange; // game h before the next shower
-  readonly duration: RandomRange; // game h
-  readonly transitionSpeed: number; // particles per s added or removed
+  readonly wait: RandomRange;
+  readonly duration: RandomRange;
+  readonly transitionSpeed: number;
 }
 
 export interface RainConfig extends ShowerTimingConfig {
   readonly maxCount: number;
-  readonly radius: number; // m, column side around Inyo
-  readonly fallSpeed: RandomRange; // m/s
-  readonly startHeight: number; // m, first fill spread above the origin
-  readonly streak: number; // m
+  readonly radius: number;
+  readonly fallSpeed: RandomRange;
+  readonly startHeight: number;
+  readonly streak: number;
   readonly brightness: RandomRange;
   readonly blueLift: number;
   readonly opacity: number;
   readonly peak: RandomRange; // drops at the shower's height
   readonly peakDurationOffset: number; // game h taken off the duration before scaling the peak
   readonly peakDurationScale: number; // game h of duration for the full peak range
-  readonly respawnBelow: number; // m under Inyo where a drop goes back up
-  readonly respawnHeight: RandomRange; // m above Inyo
-  readonly keyMix: number; // share of key-light hue over the haze
-  readonly lift: number; // brighter than the haze it falls through
+  readonly respawnBelow: number;
+  readonly respawnHeight: RandomRange;
+  readonly keyMix: number;
+  readonly lift: number;
   readonly maxChannel: number; // never pure white
-  readonly minChannel: number; // brightest channel never below this, at night
+  readonly minChannel: number;
   readonly windInfluence: number;
 }
 
@@ -48,17 +48,17 @@ export interface SnowfallConfig extends ShowerTimingConfig {
   readonly radius: number;
   readonly fallSpeed: RandomRange;
   readonly startHeight: RandomRange;
-  readonly size: number; // m
+  readonly size: number;
   readonly opacity: number;
   readonly renderOrder: number;
   readonly heavyChance: number;
   readonly heavyPeak: RandomRange;
   readonly lightPeak: RandomRange;
-  readonly windDrift: number; // share of wind velocity a flake follows
+  readonly windDrift: number;
   readonly respawnBelow: number;
   readonly respawnHeight: RandomRange;
   readonly windInfluence: number;
-  readonly nightLevel: number; // brightness floor at night
+  readonly nightLevel: number;
   readonly dayLuminance: readonly [number, number]; // fog luminance that reads as night, then day
   readonly referenceKeyIntensity: number;
   readonly keyMix: number;
@@ -66,17 +66,17 @@ export interface SnowfallConfig extends ShowerTimingConfig {
 
 export interface SplashesConfig {
   readonly maxParticles: number;
-  readonly lifetime: number; // s
-  readonly stepInterval: number; // s between footstep splashes
-  readonly radius: number; // m, droplet sphere
-  readonly count: RandomRange; // droplets per splash at intensity 1
+  readonly lifetime: number;
+  readonly stepInterval: number;
+  readonly radius: number;
+  readonly count: RandomRange;
   readonly horizontalSpeed: RandomRange;
   readonly upwardSpeed: RandomRange;
-  readonly lift: number; // m, footstep spawn above the feet
+  readonly lift: number;
   readonly scale: RandomRange;
   readonly maxScaleIntensity: number;
-  readonly gravity: number; // m/s²
-  readonly drag: number; // horizontal speed kept per frame
+  readonly gravity: number;
+  readonly drag: number;
   readonly landingIntensity: number;
   readonly sprintIntensity: number;
   readonly walkIntensity: number;
@@ -87,91 +87,91 @@ export interface RainbowConfig {
   readonly startHour: number;
   readonly endHour: number;
   readonly chance: number;
-  readonly lightFadeStart: number; // h, full brightness until here
-  readonly hazeMix: number; // base blend toward fog colour
-  readonly horizonHaze: number; // extra blend where the arc meets the horizon
-  readonly rainDim: number; // alpha lost at full rain
-  readonly fadeSpeed: number; // opacity per s
+  readonly lightFadeStart: number;
+  readonly hazeMix: number;
+  readonly horizonHaze: number;
+  readonly rainDim: number;
+  readonly fadeSpeed: number;
   readonly maxPerYear: number;
-  readonly distance: number; // m ahead of the camera
-  readonly heightOffset: number; // m, mesh origin against camera height
-  readonly radius: number; // m
-  readonly arc: number; // rad
+  readonly distance: number;
+  readonly heightOffset: number;
+  readonly radius: number;
+  readonly arc: number;
   readonly segments: number;
-  readonly thickness: number; // m
-  readonly drop: number; // share of radius the arc centre sits below the origin
+  readonly thickness: number;
+  readonly drop: number;
   readonly renderOrder: number;
   readonly depthDistance: number; // m, depth each vertex is pushed to along its view ray
   readonly shimmerSpeed: number;
-  readonly duration: RandomRange; // game h
+  readonly duration: RandomRange;
   readonly minDuration: number; // game h
-  readonly endMargin: number; // game h kept before the window closes
-  readonly tintMix: number; // share of the key light hue
+  readonly endMargin: number;
+  readonly tintMix: number;
 }
 
 export interface BoltLayerConfig {
   readonly color: number;
-  readonly thickness: number; // m
+  readonly thickness: number;
   readonly alpha: number;
 }
 
 export interface LightningConfig {
-  readonly interval: RandomRange; // s between strikes
-  readonly skyDistance: RandomRange; // m from Inyo
-  readonly spread: number; // rad, arc ahead of Inyo strikes land in
+  readonly interval: RandomRange;
+  readonly skyDistance: RandomRange;
+  readonly spread: number;
   readonly skyThickness: number; // bolt width multiplier so a distant bolt still reads
-  readonly strikeDuration: number; // s
-  readonly fadeDuration: number; // s
-  readonly tail: number; // s kept after the fade
-  readonly spreadOut: number; // outward drift while fading
-  readonly height: RandomRange; // m
+  readonly strikeDuration: number;
+  readonly fadeDuration: number;
+  readonly tail: number;
+  readonly spreadOut: number;
+  readonly height: RandomRange;
   readonly roughness: RandomRange;
-  readonly topJitter: number; // m
-  readonly depth: number; // fractal subdivisions of the main strand
+  readonly topJitter: number;
+  readonly depth: number;
   readonly branchDepth: number;
-  readonly roughnessDecay: number; // per subdivision
+  readonly roughnessDecay: number;
   readonly branches: RandomRange;
-  readonly fork: RandomRange; // share down the main strand
-  readonly branchLength: RandomRange; // share of the remaining height
+  readonly fork: RandomRange;
+  readonly branchLength: RandomRange;
   readonly branchThickness: number;
   readonly branchAlpha: number;
   readonly branchRoughness: number;
-  readonly layers: readonly BoltLayerConfig[]; // outer glow to core
+  readonly layers: readonly BoltLayerConfig[];
 }
 
 export interface MistConfig {
-  readonly radius: number; // m, used until a season phase sets one
-  readonly exclusionRadius: number; // m, first spread keeps clear of Inyo
-  readonly driftSpeed: number; // m/s at light wind
+  readonly radius: number;
+  readonly exclusionRadius: number;
+  readonly driftSpeed: number;
   readonly flowStrength: number;
-  readonly flowRelax: number; // velocity relaxation per s
+  readonly flowRelax: number;
   readonly verticalSpeed: number;
-  readonly fadeSpeed: number; // opacity per s
-  readonly instanceFadeSpeed: number; // per s
-  readonly nearFadeStart: number; // m view depth, fully dissolved
-  readonly nearFadeEnd: number; // m view depth, full opacity
-  readonly edgeFadeStart: number; // share of radius where planes melt out
-  readonly forwardBias: number; // share of radius the field sits ahead of the camera
-  readonly forwardBiasSmooth: number; // per s
+  readonly fadeSpeed: number;
+  readonly instanceFadeSpeed: number;
+  readonly nearFadeStart: number;
+  readonly nearFadeEnd: number;
+  readonly edgeFadeStart: number;
+  readonly forwardBias: number;
+  readonly forwardBiasSmooth: number;
   readonly minScale: number;
   readonly maxScale: number;
-  readonly planeSize: number; // m
-  readonly minHeight: number; // m above ground
+  readonly planeSize: number;
+  readonly minHeight: number;
   readonly maxHeight: number;
   readonly stretchX: number;
   readonly stretchY: number;
   readonly coverageGain: number;
-  readonly hazeMatch: number; // share toward the live fog colour
-  readonly skyMatch: number; // share toward the sky gradient behind it
-  readonly skyFade: number; // alpha kept against open sky
+  readonly hazeMatch: number;
+  readonly skyMatch: number;
+  readonly skyFade: number;
   readonly opacityScale: number;
-  readonly meander: number; // rad, heading swing of the stream
-  readonly meanderScale: number; // 1/m
-  readonly scrollRate: number; // plane widths per s
+  readonly meander: number;
+  readonly meanderScale: number;
+  readonly scrollRate: number;
   readonly rise: number; // plane widths per s, so mist seen along the wind still moves
-  readonly bobAmplitude: number; // m
-  readonly heightFollow: number; // per s
-  readonly referenceWindSpeed: number; // m/s that counts as full wind
+  readonly bobAmplitude: number;
+  readonly heightFollow: number;
+  readonly referenceWindSpeed: number;
   readonly fallbackWindSpeed: number;
   readonly color: number;
   readonly renderOrder: number;
@@ -180,24 +180,24 @@ export interface MistConfig {
 
 export interface FallingLeavesConfig {
   readonly maxCount: number;
-  readonly baseCount: number; // calm air
-  readonly gustCount: number; // full wind and gust
-  readonly radius: number; // m
-  readonly fallSpeed: number; // m/s
-  readonly transitionSpeed: number; // leaves per s
-  readonly emitterRefreshInterval: number; // s
+  readonly baseCount: number;
+  readonly gustCount: number;
+  readonly radius: number;
+  readonly fallSpeed: number;
+  readonly transitionSpeed: number;
+  readonly emitterRefreshInterval: number;
   readonly maxEmitters: number;
   readonly perCanopyMax: number;
   readonly opacity: number;
   readonly sizeMin: number;
   readonly sizeVar: number;
-  readonly settleLife: number; // s on land
-  readonly waterSettleLife: number; // s on water
-  readonly settleFade: number; // s
+  readonly settleLife: number;
+  readonly waterSettleLife: number;
+  readonly settleFade: number;
   readonly settleChance: number;
-  readonly dwellMin: number; // s before a retired leaf falls again
+  readonly dwellMin: number;
   readonly dwellVar: number;
-  readonly firstDwell: number; // s, staggers the first fall
+  readonly firstDwell: number;
   readonly renderOrder: number;
   readonly needleRamps: Readonly<Record<Season, readonly number[]>>;
   readonly burstCount: readonly [number, number];
@@ -206,7 +206,7 @@ export interface FallingLeavesConfig {
 }
 
 export interface WeatherConfig {
-  readonly iceSpeed: number; // ice ratio per s
+  readonly iceSpeed: number;
   readonly rain: RainConfig;
   readonly snowfall: SnowfallConfig;
   readonly splashes: SplashesConfig;
@@ -227,7 +227,7 @@ export interface WeatherFrame {
 
 export interface WeatherPlayer {
   readonly position: THREE.Vector3;
-  readonly root: THREE.Object3D; // turned by facing yaw
+  readonly root: THREE.Object3D;
   readonly isGrounded: boolean;
   readonly isMoving: boolean;
   readonly isSprinting: boolean;
@@ -260,5 +260,5 @@ export interface WeatherSystems {
 }
 
 export interface LightningEvents {
-  struck: number; // m from the focus
+  struck: number;
 }

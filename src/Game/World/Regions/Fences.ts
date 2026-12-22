@@ -13,9 +13,9 @@ export default class Fences {
 
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.Material;
-  private readonly matrices: Float32Array; // 16 per fence
+  private readonly matrices: Float32Array;
   private readonly positions: Float32Array; // x, z per fence
-  private readonly pairs: Uint8Array; // segment pair index per fence
+  private readonly pairs: Uint8Array;
   private readonly removedPairs: Set<number>;
   private scatter: Scatter;
   private lastX: number;

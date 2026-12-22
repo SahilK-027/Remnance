@@ -20,7 +20,7 @@ uniform float uCanopyTop; // m above ground where the shade has faded out
 uniform float uCanopyShade; // floor darkening share under a closed roof
 uniform float uCanopyFleck; // brightening inside a sun fleck
 uniform float uCanopyDim; // forest light dim, caps flecks at open air brightness
-uniform float uCanopyFleckScale; // 1/m
+uniform float uCanopyFleckScale;
 uniform float uCanopyTime;
 
 #define MAX_POISON_ZONES 4

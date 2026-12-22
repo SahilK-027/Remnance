@@ -6,7 +6,7 @@ import type { RayHit } from '../../../Types/physics';
 export default class HeightField {
   private static readonly MARCH_STEP = 1; // m, short enough not to skip a 2 to 4 m cliff lip
   private static readonly BISECT_STEPS = 8;
-  private static readonly NORMAL_OFFSET = 0.5; // m, sample spacing for the hit normal
+  private static readonly NORMAL_OFFSET = 0.5;
 
   private readonly vertices: Float32Array;
   private readonly gradient: { x: number; z: number };

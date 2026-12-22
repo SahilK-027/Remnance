@@ -5,8 +5,8 @@ export default class Huntables {
   private readonly list: Huntable[];
   private readonly candidate: HuntHit;
 
-  public readonly hit: HuntHit; // nearest hit of the latest raycast
-  public target: Huntable | null; // owner of hit, null when the latest raycast missed
+  public readonly hit: HuntHit;
+  public target: Huntable | null;
 
   public constructor() {
     this.list = [];

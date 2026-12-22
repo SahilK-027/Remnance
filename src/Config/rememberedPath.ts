@@ -74,7 +74,7 @@ export const REMEMBERED_PATH = {
   },
   terminal: {
     reach: 3.4,
-    prompt: 'Recall the path',
+    prompt: 'Show the path',
     light: { offset: [0, 2.68, -0.45], intensity: 4, distance: 6 },
     colors: {
       ready: 0x4fb8ff,

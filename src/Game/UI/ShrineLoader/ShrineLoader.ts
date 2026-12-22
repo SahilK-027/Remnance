@@ -14,12 +14,12 @@ export default class ShrineLoader {
   private readonly wash: HTMLImageElement;
   private readonly bar: LoaderBar;
   private readonly tips: LoaderTips;
-  private frameId: number; // requestAnimationFrame id, 0 while stopped
-  private last: number; // ms, 0 before the first frame
+  private frameId: number;
+  private last: number;
   private shownFor: number; // s since the reveal, -1 before it
   private leftIn: number; // s left of the fade away, -1 while showing
-  private onShown: (() => void) | null; // waiting close, run once minShown has passed
-  private onLeft: (() => void) | null; // waiting close, run once faded away
+  private onShown: (() => void) | null;
+  private onLeft: (() => void) | null;
 
   public constructor(name: ShrineHallName) {
     const entry = SHRINE_LOADERS[name];

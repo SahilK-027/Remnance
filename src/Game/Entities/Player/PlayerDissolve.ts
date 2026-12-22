@@ -10,8 +10,8 @@ import { pointScale } from '../../Utils/pointScale';
 import { extendShader } from '../../Utils/shaderPatch';
 
 export default class PlayerDissolve {
-  private static readonly START_SCALE = 500; // point scale until the first resize
-  private static readonly WARM_HUE = 0.14; // yellow, the hue the burning edge leans toward
+  private static readonly START_SCALE = 500;
+  private static readonly WARM_HUE = 0.14;
 
   private readonly burn: THREE.IUniform<number>;
   private readonly theme: THREE.IUniform<THREE.Color>;
@@ -19,7 +19,7 @@ export default class PlayerDissolve {
   private readonly shape: THREE.IUniform<THREE.Vector3>;
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.ShaderMaterial;
-  private readonly motes: THREE.Points; // swirl in around Inyo before they form
+  private readonly motes: THREE.Points;
   private readonly gatherUniforms: {
     uProgress: THREE.IUniform<number>;
     uTime: THREE.IUniform<number>;
@@ -69,6 +69,10 @@ export default class PlayerDissolve {
         this.patch(child.material);
       }
     });
+  }
+
+  public get amount(): number {
+    return this.burn.value;
   }
 
   public set amount(burn: number) {

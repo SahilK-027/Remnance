@@ -12,6 +12,6 @@ uniform sampler2D uSnowNormalMap;
 uniform sampler2D uSnowAoMap;
 uniform float uSnowNormalStrength;
 uniform float uSnowAoStrength;
-uniform float uSnowMapTiling; // 1/m
+uniform float uSnowMapTiling;
 varying float vSnowCover;
 #include "mound.glsl"

@@ -14,22 +14,22 @@ interface Blast {
   readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly burst: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   active: boolean;
-  elapsed: number; // s
-  size: number; // m
-  duration: number; // s of the fireball
+  elapsed: number;
+  size: number;
+  duration: number;
   hasBurst: boolean; // ground burst under it, off for blasts in the air
 }
 
 export default class FireBlasts {
-  private static readonly FIREBALL_SIZE = 0.55; // m
-  private static readonly FIREBALL_DURATION = 0.5; // s
-  private static readonly FIREBALL_START = 0.3; // of full size at birth
+  private static readonly FIREBALL_SIZE = 0.55;
+  private static readonly FIREBALL_DURATION = 0.5;
+  private static readonly FIREBALL_START = 0.3;
   private static readonly GLOW_OPACITY = 0.5;
-  private static readonly GLOW_SIZE = 1.7; // of fireball size at birth
-  private static readonly GLOW_GROWTH = 0.9; // of fireball size added as it swells
-  private static readonly BURST_SIZE = 1.1; // m
-  private static readonly BURST_DURATION = 0.6; // s
-  private static readonly BURST_LIFT = 0.11; // m off the surface
+  private static readonly GLOW_SIZE = 1.7;
+  private static readonly GLOW_GROWTH = 0.9;
+  private static readonly BURST_SIZE = 1.1;
+  private static readonly BURST_DURATION = 0.6;
+  private static readonly BURST_LIFT = 0.11;
   private static readonly FIREBALL_DETAIL = 4;
   private static readonly PLANE_NORMAL = new THREE.Vector3(0, 0, 1);
   private static readonly UP = new THREE.Vector3(0, 1, 0);

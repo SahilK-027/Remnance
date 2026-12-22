@@ -2,12 +2,14 @@
 @use "../tokens" as *;
 
 $size: 175;
-$border: 3;
+$border: 2;
 $pad: 15;
 $dial: $size + $pad * 2;
 $ring: 264;
-$right: -4.5; // old px, ring centre 127.5 from the right edge at 1536 x 864
-$bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
+$band: 208; // meets the middle of the day ring in calendarRing.html
+$margin: $edge * 8.64; // old px, the gap every HUD corner keeps
+$right: $margin - math.div($ring - $band, 2);
+$bottom: $margin + 15; // the plate in calendarRing.scss hangs 15 below the box
 
 .minimap {
   position: absolute;
@@ -31,25 +33,16 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
   transform: translate(-50%, -50%);
 }
 
-.minimap-notches {
+.minimap-band {
   position: absolute;
-  top: px($pad);
-  left: px($pad);
+  left: 50%;
+  top: 50%;
   z-index: 1;
-  width: px($size);
-  height: px($size);
-}
-
-.minimap-notch {
-  position: absolute;
-  inset: px($size * 0.025);
-  border-radius: px(12);
-  background: rgba(0, 0, 0, 0.2);
-  transform: rotate(45deg);
-
-  &.square {
-    transform: none;
-  }
+  width: px($band);
+  height: px($band);
+  border-radius: 50%;
+  background: rgba(14, 16, 24, 0.38);
+  transform: translate(-50%, -50%);
 }
 
 .minimap-disc {
@@ -234,36 +227,22 @@ $bottom: 19.5; // old px, ring centre 151.5 from the bottom edge at 1536 x 864
   position: absolute;
   inset: 0;
   z-index: 4;
+  transform: rotate(var(--turn, 0deg));
 }
 
-.minimap-point {
+.minimap-north {
+  @include keycap;
+
   position: absolute;
   left: 50%;
   top: 50%;
-  color: $gold;
-  font-size: px(8);
-  font-weight: 600;
-  opacity: 0.75;
-  text-shadow:
-    0 0 px(4) rgba(0, 0, 0, 0.95),
-    0 0 px(8) rgba(0, 0, 0, 0.8),
-    0 0 px(2) rgba(200, 168, 75, 0.4);
-  transform: translate(-50%, -50%) rotate(var(--angle))
-    translateY(px(-(math.div($size, 2) + $border + 8)));
+  width: px(22);
+  height: px(22);
+  padding: 0;
+  font: px(15) / 1 $display;
+  transform: translate(-50%, -50%) translateY(px(math.div($band, -2)))
+    rotate(calc(-1 * var(--turn, 0deg)));
   user-select: none;
-
-  &.major {
-    font-size: px(12);
-    font-weight: 700;
-    opacity: 1;
-    transform: translate(-50%, -50%) rotate(var(--angle))
-      translateY(px(-(math.div($size, 2) + $border + 8)))
-      rotate(calc(-1 * var(--angle)));
-  }
-
-  &.north {
-    color: #ff7a6b;
-  }
 }
 
 @keyframes minimap-beep {

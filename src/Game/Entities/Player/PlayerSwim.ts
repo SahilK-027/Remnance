@@ -7,7 +7,7 @@ import type { RayHit } from '../../../Types/physics';
 
 export default class PlayerSwim {
   private readonly velocity: { x: number; y: number; z: number };
-  private switchTimer: number; // s
+  private switchTimer: number;
   private splashEntry: boolean; // next water contact swims at once, set when stepping off the boat into deep water
 
   public isSwimming: boolean;

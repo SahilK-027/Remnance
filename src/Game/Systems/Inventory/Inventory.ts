@@ -11,9 +11,9 @@ import EventEmitter from '../../Core/EventEmitter';
 
 export default class Inventory {
   private readonly counts: Map<string, number>; // food id → count, every food id present
-  private readonly known: Set<string>; // recipe ids cooked at least once
-  private readonly traits: Set<FoodTrait>; // food effects felt at least once
-  private pinned: string | null; // quick-eat food key
+  private readonly known: Set<string>;
+  private readonly traits: Set<FoodTrait>;
+  private pinned: string | null;
 
   public readonly dishes: DishStack[];
   public readonly events: EventEmitter<InventoryEvents>;

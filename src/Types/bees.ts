@@ -24,7 +24,7 @@ export interface HiveConfig {
   readonly centre: number;
   readonly hitRadius: number;
   readonly bottom: number;
-  readonly top: number; // model units above the origin, tip of the twig
+  readonly top: number;
   readonly regrowTime: number;
   readonly regrowDistance: number;
 }
@@ -88,38 +88,38 @@ export interface BeesParams {
 
 export interface Hive {
   readonly index: number;
-  readonly anchor: THREE.Vector3; // origin while hanging
-  readonly home: THREE.Vector3; // bees orbit here
-  readonly centre: THREE.Vector3; // hit sphere centre, follows the fall
-  readonly position: THREE.Vector3; // origin now
+  readonly anchor: THREE.Vector3;
+  readonly home: THREE.Vector3;
+  readonly centre: THREE.Vector3;
+  readonly position: THREE.Vector3;
   readonly quaternion: THREE.Quaternion;
   readonly groundY: number;
   readonly clock: StateClock<HiveState>;
-  fallSpeed: number; // m/s
+  fallSpeed: number;
   mood: HiveMood;
-  nearTime: number; // s inside the attack radius
-  angerTime: number; // s of the current attack, scaled while Inyo swims
+  nearTime: number;
+  angerTime: number;
   emptyTime: number; // s since it broke or its bees died, -1 while whole
-  isActive: boolean; // bees simulated and drawn
+  isActive: boolean;
 }
 
 export interface Bee {
   readonly hive: number;
-  readonly slot: number; // order inside the hive, scouts first
+  readonly slot: number;
   readonly position: THREE.Vector3;
   readonly velocity: THREE.Vector3;
-  readonly goal: THREE.Vector3; // retreat point
+  readonly goal: THREE.Vector3;
   readonly clock: StateClock<BeeState>;
-  readonly orbitRadius: number; // m
-  readonly orbitHeight: number; // m
-  readonly orbitSpeed: number; // rad/s
-  readonly phase: number; // rad
+  readonly orbitRadius: number;
+  readonly orbitHeight: number;
+  readonly orbitSpeed: number;
+  readonly phase: number;
   yaw: number;
 }
 
 export interface BeesEvents {
   sting: number; // hearts
-  honeyPicked: number; // honey items
+  honeyPicked: number;
 }
 
 export interface BeesSetup {

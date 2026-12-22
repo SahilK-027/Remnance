@@ -10,16 +10,16 @@ import outlineVertexPars from '../../../Shaders/Patches/BatOutline/vertexPars.gl
 import type { BatBody } from '../../../Types/bats';
 
 export default class BatModel {
-  private static readonly SPREAD_SAMPLES = 32; // flight clip times tried for the widest wings
-  private static readonly THICKNESS_SHARE = 0.25; // of the body height a corpse lies above the ground
-  private static readonly MIN_THICKNESS = 0.03; // m
-  private static readonly EYE_FALLBACK = { up: 0.05, forward: 0.15 }; // share of the length when the head bone is missing
+  private static readonly SPREAD_SAMPLES = 32;
+  private static readonly THICKNESS_SHARE = 0.25;
+  private static readonly MIN_THICKNESS = 0.03;
+  private static readonly EYE_FALLBACK = { up: 0.05, forward: 0.15 };
 
   private readonly source: THREE.Object3D;
   private readonly clip: THREE.AnimationClip;
   private readonly pivotQuaternion: THREE.Quaternion; // turns the model so tail to head is +Z and the back is +Y
-  private readonly pivotOffset: THREE.Vector3; // m, centres the body on the holder
-  private readonly eyePosition: THREE.Vector3; // m in holder space
+  private readonly pivotOffset: THREE.Vector3;
+  private readonly eyePosition: THREE.Vector3;
   private readonly skins: THREE.MeshLambertMaterial[];
   private readonly outline: THREE.MeshBasicMaterial;
   private readonly eyeMaterial: THREE.SpriteMaterial;
@@ -33,11 +33,11 @@ export default class BatModel {
   private readonly rimNight: THREE.Color;
 
   public readonly scale: number;
-  public readonly thickness: number; // m a corpse lies above the ground
-  public readonly spreadTime: number; // s into the flight clip where the wings spread widest
-  public readonly restDrop: number; // m the spread pose hangs below the holder
-  public readonly restHalfWidth: number; // m, half the wingspan in the spread pose
-  public readonly restHalfLength: number; // m, half the nose to tail length in the spread pose
+  public readonly thickness: number;
+  public readonly spreadTime: number;
+  public readonly restDrop: number;
+  public readonly restHalfWidth: number;
+  public readonly restHalfLength: number;
 
   public constructor(model: GLTF, eyeTexture: THREE.Texture) {
     this.source = model.scene;

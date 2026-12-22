@@ -102,7 +102,7 @@ export const KIRO = {
   },
   band: { roughness: 0.85 },
   shore: { slotSnap: 3, herSnap: 10 },
-  herStand: 3, // m round Inyo the patch she stands on is sought when her own cell is not walkable
+  herStand: 3,
   minIsland: 50, // cells, smaller patches of walkable ground are pockets he never stands in
   cross: {
     max: 14,

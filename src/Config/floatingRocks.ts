@@ -106,6 +106,6 @@ export const FLOATING_ROCKS = {
     shadeFrom: 0.38, // moss brightness that gets the dark paint
     shadeTo: 0.56, // moss brightness that gets the light paint
   },
-  flightReach: 1.5, // m
-  visitLift: 0.5, // m
+  flightReach: 1.5,
+  visitLift: 0.5,
 } as const satisfies FloatingRocksConfig;

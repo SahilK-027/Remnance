@@ -51,7 +51,7 @@ export default class Player {
   private readonly body: InterpolatedBody;
   private readonly spawn: THREE.Vector3;
   private hallSpawn: { feet: THREE.Vector3; yaw: number } | null; // where a downed Inyo wakes inside a shrine hall
-  private readonly centre: THREE.Vector3; // interpolated capsule centre
+  private readonly centre: THREE.Vector3;
   private readonly velocity: { x: number; y: number; z: number };
   private readonly spineBones: readonly THREE.Object3D[];
   private readonly chestPosition: THREE.Vector3; // aim pivot over the feet, fixed to the body so turning cannot move it
@@ -59,14 +59,14 @@ export default class Player {
   private readonly bendRotation: THREE.Quaternion;
   private readonly parentRotation: THREE.Quaternion;
   private readonly localBend: THREE.Quaternion;
-  private yaw: number; // rad, facing after the latest fixed step
-  private previousYaw: number; // rad, facing before the latest fixed step
-  private wasAirborne: boolean; // off the ground at the last fixed step
-  private coyoteLeft: number; // s a jump may still start after leaving the ground
-  private bufferLeft: number; // s a pressed jump waits for the ground
+  private yaw: number;
+  private previousYaw: number;
+  private wasAirborne: boolean;
+  private coyoteLeft: number;
+  private bufferLeft: number;
   private wasJumpHeld: boolean;
-  private inputX: number; // left minus right, -1 to 1
-  private inputZ: number; // forward minus backward, -1 to 1
+  private inputX: number;
+  private inputZ: number;
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
@@ -76,14 +76,14 @@ export default class Player {
   private readonly ownMaps: Map<
     THREE.MeshStandardMaterial,
     THREE.Texture | null
-  >; // the model's own look, back when Sunny Fields is worn
+  >;
   private hasLaunched: boolean; // the jump's upward kick was given, once the clip's feet left the ground
-  public readonly root: THREE.Object3D; // feet at the origin, turned by yaw
-  public readonly position: THREE.Vector3; // interpolated feet position
+  public readonly root: THREE.Object3D;
+  public readonly position: THREE.Vector3;
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
   public readonly events: EventEmitter<PlayerEvents>;
   public readonly buffs: PlayerBuffs;
-  public isControlLocked: boolean; // ignores movement keys while travelling
+  public isControlLocked: boolean;
   public isMoving: boolean;
   public isSprinting: boolean;
   public isJumping: boolean;

@@ -12,14 +12,14 @@ export default class PoisonEffects {
   private static readonly DOME_SEGMENTS = 14;
   private static readonly DOME_RINGS = 6;
 
-  private readonly time: THREE.IUniform<number>; // s since the hall opened
-  private readonly capacity: number; // spots the buffers hold
+  private readonly time: THREE.IUniform<number>;
+  private readonly capacity: number;
   private readonly geometries: THREE.BufferGeometry[];
   private readonly materials: THREE.ShaderMaterial[];
   private readonly matrix: THREE.Matrix4;
-  private readonly fumes: THREE.Points; // wisps curling up off the surface
-  private readonly bubbles: THREE.InstancedMesh; // domes that swell and pop, clustered per spot
-  private readonly rings: THREE.InstancedMesh; // flat rings spreading where each bubble popped
+  private readonly fumes: THREE.Points;
+  private readonly bubbles: THREE.InstancedMesh;
+  private readonly rings: THREE.InstancedMesh;
 
   public readonly group: THREE.Group;
 

@@ -9,25 +9,24 @@ export type HudRegionName =
   | 'actions'
   | 'gear'
   | 'tools'
-  | 'belt'
-  | 'hints';
+  | 'belt';
 
 export interface ToolSlotView {
-  readonly isShown: boolean; // Inyo has the tool
-  readonly isUsable: boolean; // dimmed in place while not
+  readonly isShown: boolean;
+  readonly icon: string; // hud_icons.svg symbol
   readonly isActive: boolean;
-  readonly cooldown?: number; // share of the repack left, 0 when ready
+  readonly cooldown: number; // share of the repack left, 0 when ready
 }
 
 export type HudEntrance = 'rise' | 'pop';
 
 export interface HudMotionConfig {
-  readonly enter: number; // s
-  readonly exit: number; // s
-  readonly reflow: number; // s
+  readonly enter: number;
+  readonly exit: number;
+  readonly reflow: number;
   readonly rise: number; // px an entering item rises from
-  readonly pop: number; // s, a tool button popping in
-  readonly stagger: number; // s between tool buttons popping in together
+  readonly pop: number;
+  readonly stagger: number;
 }
 
 export type HudIcon =
@@ -57,7 +56,7 @@ export interface ToastRequest {
   readonly text: string;
   readonly kind?: ToastKind;
   readonly icon?: HudIcon;
-  readonly hold?: number; // s
+  readonly hold?: number;
 }
 
 export interface BannerRequest {
@@ -65,7 +64,7 @@ export interface BannerRequest {
   readonly kicker?: string;
   readonly sub?: string;
   readonly accent?: readonly [number, number, number]; // 0 to 255
-  readonly hold?: number; // s
+  readonly hold?: number;
 }
 
 export interface FieldNoticesConfig {
@@ -76,14 +75,13 @@ export interface FieldNoticesConfig {
   readonly kiroLostTrail: string;
   readonly revaStruck: string;
   readonly stuck: string; // tip when Inyo pushes without moving
-  readonly glideRepeat: number; // s before the too-low toast may show again
+  readonly glideRepeat: number;
   readonly horseUnreachable: string;
   readonly noBow: string;
   readonly noGlider: string;
   readonly noScope: string;
-  readonly missingRepeat: number; // s before a missing-gear toast may show again
+  readonly missingRepeat: number;
   readonly ringsStart: string; // {glide}: key label
-  readonly ringsStartHold: number; // s
   readonly ringsDone: string;
   readonly ringsMissed: string;
   readonly ringsShort: string; // landed on the spire without every ring
@@ -96,7 +94,7 @@ export interface FieldNoticesConfig {
   readonly hurdlesDone: string;
   readonly hurdlesDoneAgain: string;
   readonly hurdlesRecord: string;
-  readonly hurdlesBest: string; // {time}: s
+  readonly hurdlesBest: string;
   readonly hurdlesFailed: Readonly<Record<HurdleFailure, string>>;
   readonly revealedKicker: string;
   readonly revealedTitle: string; // {region}: the shrine just woken
@@ -108,19 +106,21 @@ export interface FieldNoticesConfig {
 
 export interface NoticesConfig {
   readonly iconSheet: string;
-  readonly gap: number; // s of quiet between two centre pieces
-  readonly toastHold: number; // s
-  readonly toastChainHold: number; // s cap per toast while a queue drains
+  readonly gap: number;
+  readonly toastHold: number;
+  readonly toastChainHold: number;
+  readonly readBase: number;
+  readonly readRate: number;
   readonly toastWaitMax: number;
-  readonly toastStale: number; // s a waiting toast lives before it is dropped
-  readonly bannerHold: number; // s
+  readonly toastStale: number;
+  readonly bannerHold: number;
   readonly bannerAccent: readonly [number, number, number];
 }
 
 export interface RegionCardConfig {
-  readonly settle: number; // s inside a new region before the card shows
-  readonly firstHold: number; // s
-  readonly revisitHold: number; // s
+  readonly settle: number;
+  readonly firstHold: number;
+  readonly revisitHold: number;
   readonly titles: readonly string[];
   readonly lore: readonly string[];
 }
@@ -130,34 +130,34 @@ export interface RegionCardSave {
 }
 
 export interface NoticesState {
-  readonly region: number; // -1 outside every region
-  readonly isBlocked: boolean; // a menu, map, shrine or title owns the screen
+  readonly region: number;
+  readonly isBlocked: boolean;
 }
 
 export interface ObjectiveConfig {
-  readonly tint: number; // hex, fallback needle and count colour
-  readonly tick: number; // s between updates
-  readonly sealedNear: number; // m from a sealed shrine where its plate line shows
+  readonly tint: number;
+  readonly tick: number;
+  readonly sealedNear: number;
   readonly compass: readonly string[]; // clockwise from north
   readonly doneTitle: string;
   readonly doneReason: string;
   readonly sealedText: string;
   readonly keysTitle: string;
-  readonly keysReason: string; // reason words when the key has no route
+  readonly keysReason: string;
 }
 
 export interface ObjectiveSave {
-  readonly pinnedKey: number | null; // key id picked in the Inventory
+  readonly pinnedKey: number | null;
 }
 
 export interface ObjectiveView {
   readonly title: string;
-  readonly count: string | null; // found / needed beside the title
-  readonly route: KeyRoute | null; // how the target key is reached
+  readonly count: string | null;
+  readonly route: KeyRoute | null;
   readonly reason: string;
   readonly angle: number | null; // rad clockwise from camera forward, null without a target
-  readonly progress: number; // 0 to 1
-  readonly tint: number; // hex, the shrine region's colour
+  readonly progress: number;
+  readonly tint: number;
 }
 
 export interface NoticesEvents {
@@ -173,8 +173,8 @@ export interface StaminaWheelConfig {
 }
 
 export interface PetCallView {
-  readonly text: string; // who sensed what
-  readonly icon: string; // symbol id in the HUD icon sheet
+  readonly text: string;
+  readonly icon: string;
 }
 
 export type TrialResultSlot = 'primary' | 'secondary';
@@ -186,8 +186,8 @@ export interface TrialResultTexts {
 }
 
 export interface TrialResultConfig {
-  readonly failed: TrialResultTexts; // primary rides again
-  readonly won: TrialResultTexts; // primary leaves
+  readonly failed: TrialResultTexts;
+  readonly won: TrialResultTexts;
 }
 
 export interface TrialResultView {
@@ -196,7 +196,7 @@ export interface TrialResultView {
   readonly reason: string;
   readonly taken: number;
   readonly total: number;
-  readonly time: number; // s
+  readonly time: number;
   readonly best: number | null; // s, null before the first win
 }
 

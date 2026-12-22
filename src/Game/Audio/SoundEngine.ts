@@ -24,11 +24,11 @@ export default class SoundEngine {
   private readonly buses: Readonly<Record<SoundBus, AudioNode>>;
   private readonly buffers: Map<string, SoundBuffer>;
   private readonly voices: Set<SoundVoice>;
-  private readonly lastPlayed: Map<SoundName, number>; // context time
+  private readonly lastPlayed: Map<SoundName, number>;
   private readonly lastTake: Map<SoundName, number>;
   private readonly settingsCache: Map<SoundName, SoundSettings>;
   private readonly listener: { x: number; y: number; z: number };
-  private sinceEvict: number; // s
+  private sinceEvict: number;
 
   public constructor(
     context: AudioContext,

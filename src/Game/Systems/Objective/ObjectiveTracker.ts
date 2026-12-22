@@ -11,7 +11,7 @@ export default class ObjectiveTracker {
   private readonly regionUnlock: RegionUnlock;
   private readonly shrines: Shrines;
   private readonly keys: ShrineKeys;
-  private sinceTick: number; // s
+  private sinceTick: number;
   private current: ObjectiveView | null;
   private pinned: number | null; // key id picked in the Inventory, wins over the nearest one
 
@@ -68,7 +68,7 @@ export default class ObjectiveTracker {
         title:
           shrine.distance < OBJECTIVE.sealedNear
             ? OBJECTIVE.sealedText
-            : `Seek the ${name}`,
+            : `Go to the ${name}`,
         count: null,
         route: null,
         reason: `${String(shrine.distance)} m ${shrine.direction}`,
@@ -115,7 +115,7 @@ export default class ObjectiveTracker {
       title: `Enter the ${name}`,
       count: null,
       route: null,
-      reason: `All ${String(perRegion)} remnants found. ${String(shrine.distance)} m ${shrine.direction}`,
+      reason: `All ${String(perRegion)} keys found · ${String(shrine.distance)} m ${shrine.direction}`,
       angle: shrine.angle,
       progress: 1,
       tint,

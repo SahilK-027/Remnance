@@ -23,7 +23,7 @@ import BoatWake from './BoatWake';
 
 export default class Boat {
   private static readonly SEAT_MARKER = 'SittingPosition';
-  private static readonly GROUND_RAY_REACH = 10; // m below the probe, past it the water counts as deep
+  private static readonly GROUND_RAY_REACH = 10;
 
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
@@ -34,7 +34,7 @@ export default class Boat {
   private readonly isBorderOpen: BoatSetup['isBorderOpen'];
   private readonly seatAnchor: THREE.Object3D;
   private readonly hullCentre: THREE.Vector3; // m, hull box centre in boat axes
-  private readonly hullHalfLength: number; // m, bow reach for the shallow-water probe
+  private readonly hullHalfLength: number;
   private readonly body: InterpolatedBody;
   private readonly groundHit: RayHit;
   private readonly seat: THREE.Vector3;
@@ -44,19 +44,19 @@ export default class Boat {
   private readonly probe: THREE.Vector3;
   private readonly centre: THREE.Vector3;
   private readonly disembark: THREE.Vector3;
-  private bobTime: number; // s
-  private idleTime: number; // s since the last steering input
+  private bobTime: number;
+  private idleTime: number;
   private pendingBoard: boolean; // Inyo was aboard when the page closed
   private exitSwims: boolean; // the last disembark spot is swimming depth
 
   public readonly events: EventEmitter<BoatEvents>;
   public readonly params: BoatParams;
-  public readonly group: THREE.Object3D; // heading and position, +z is the bow
+  public readonly group: THREE.Object3D;
   public readonly hull: THREE.Object3D;
   public readonly oar: BoatOar;
   public readonly wake: BoatWake;
   public isRiding: boolean;
-  public speed: number; // m/s along the heading, negative in reverse
+  public speed: number;
 
   public constructor(setup: BoatSetup) {
     this.scene = setup.scene;

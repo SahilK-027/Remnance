@@ -1,4 +1,4 @@
-uniform float uTrailTexel; // m per trail texel
+uniform float uTrailTexel;
 uniform float uNormalPush;
 
 vec2 reliefSlope(vec2 worldXZ) {

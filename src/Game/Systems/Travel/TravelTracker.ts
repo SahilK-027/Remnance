@@ -12,8 +12,8 @@ export default class TravelTracker {
   private total: number;
   private onFoot: number;
   private swum: number;
-  private lastX: number | null; // m, where Inyo stood last frame, null until the first frame
-  private lastZ: number; // m
+  private lastX: number | null;
+  private lastZ: number;
 
   public readonly events: EventEmitter<TravelEvents>;
 

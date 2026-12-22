@@ -28,18 +28,18 @@ export default class CritterKind
   private static readonly FIELDS = {
     x: 0,
     z: 1,
-    yaw: 2, // rad, 0 faces +Z
-    clipFraction: 3, // share of the clip it starts at
+    yaw: 2,
+    clipFraction: 3,
     homeX: 4,
     homeZ: 5,
   };
   private static readonly HOME_TRIES = 10;
-  private static readonly BODY_HEIGHT = 0.45; // of the body height, where the hit sphere sits
-  private static readonly RESPAWN_SPREAD = { min: 0.7, range: 0.6 }; // times the respawn time
-  private static readonly ALARM_DASH = 1; // s a turtle startled by a kill keeps fleeing
+  private static readonly BODY_HEIGHT = 0.45;
+  private static readonly RESPAWN_SPREAD = { min: 0.7, range: 0.6 };
+  private static readonly ALARM_DASH = 1;
 
   private readonly heightField: HeightField;
-  private readonly rayCentre: THREE.Vector3; // reused by raycast
+  private readonly rayCentre: THREE.Vector3;
   private readonly motion: CritterMotion;
   private readonly root: THREE.Object3D;
   private readonly rig: AnimalRig;
@@ -49,7 +49,7 @@ export default class CritterKind
   private readonly dissolve: CorpseDissolve<Critter>;
   private readonly events: EventEmitter<CritterEvents>;
   private readonly snowLift: () => number;
-  private readonly bodyCentre: THREE.Vector3; // m in holder space
+  private readonly bodyCentre: THREE.Vector3;
   private readonly predator: { x: number; z: number; radius: number }; // Kiro on a hunt, radius 0 when none
 
   public readonly name: CritterKindName;
@@ -58,7 +58,7 @@ export default class CritterKind
   public readonly hitEffect = 'blood';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth: number;
-  public fearRadius: number; // m, from Inyo's pace this frame
+  public fearRadius: number;
 
   public constructor(setup: CritterKindSetup, motion: CritterMotion) {
     this.name = setup.name;

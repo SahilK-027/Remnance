@@ -5,9 +5,9 @@ import fragmentShader from '../../../Shaders/Torch/flame.frag';
 import vertexShader from '../../../Shaders/Torch/flame.vert';
 
 export default class TorchFlame {
-  private static readonly ORDER = 10; // over other transparents
+  private static readonly ORDER = 10;
   private static readonly FLICKER_BASE = 0.95;
-  private static readonly MAX_SPEED = 20; // m/s, so a jump across the map does not fling the fire
+  private static readonly MAX_SPEED = 20;
   private static readonly MAX_STEP = 1 / 30; // s, keeps the spring stable on slow frames
 
   private readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -19,13 +19,13 @@ export default class TorchFlame {
     readonly uGlow: THREE.IUniform<number>;
     readonly uLean: THREE.IUniform<THREE.Vector3>;
   };
-  private readonly previous: THREE.Vector3; // flame position last frame
-  private readonly speed: THREE.Vector3; // m/s of the torch
-  private readonly pull: THREE.Vector3; // m the tip is drawn toward
-  private readonly swing: THREE.Vector3; // m/s of the tip on its spring
-  private time: number; // s
+  private readonly previous: THREE.Vector3;
+  private readonly speed: THREE.Vector3;
+  private readonly pull: THREE.Vector3;
+  private readonly swing: THREE.Vector3;
+  private time: number;
 
-  public glow: number; // 0 out to 1 burning
+  public glow: number;
   public flicker: number;
 
   public constructor(scene: THREE.Scene) {

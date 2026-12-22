@@ -26,9 +26,9 @@ export default class HorseSounds {
   private wasSwimming: boolean;
   private wasExhausted: boolean;
   private snortIn: number; // s until the next snort
-  private neighIn: number; // s until a gallop may start with a neigh
-  private gallopFor: number; // s of the current gallop
-  private sinceNeigh: number; // s
+  private neighIn: number;
+  private gallopFor: number;
+  private sinceNeigh: number;
 
   public constructor(setup: HorseSoundsSetup) {
     this.sound = setup.sound;

@@ -16,7 +16,7 @@ export default class ControlHints {
   private readonly stack: HudStack;
   private shown: ControlHintsView | null;
 
-  public isEnabled: boolean; // the player's Control hints setting
+  public isEnabled: boolean;
 
   public constructor(stack: HudStack, isEnabled: boolean) {
     this.element = elementFromTemplate(template, 'ControlHints');

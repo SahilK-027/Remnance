@@ -13,7 +13,7 @@ export default class Objective {
   private readonly arc: SVGElement;
   private readonly glow: SVGElement;
   private readonly stack: HudStack;
-  private shownProgress: number; // percent, -1 before the first view
+  private shownProgress: number;
 
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'Objective');

@@ -19,7 +19,7 @@ import template from './mainLoader.html?raw';
 
 export default class MainLoader {
   private static readonly FONTS = ['100px Remnant', '500 16px "Fira Sans"'];
-  private static readonly LEAVE = 0.8; // s the screen takes to fade away
+  private static readonly LEAVE = 0.8;
 
   private readonly element: HTMLElement;
   private readonly sound: HTMLButtonElement;
@@ -30,7 +30,7 @@ export default class MainLoader {
   private readonly tips: LoaderTips;
   private readonly startSeason: Season;
   private scene: MainLoaderScene | null;
-  private progressValue: number; // 0 to 1, from the game's own loading
+  private progressValue: number;
   private isShown: boolean; // art, fonts and title are ready and fading in
   private readyIn: number; // s left before the prompt, -1 until the bar is full
   private isReady: boolean;

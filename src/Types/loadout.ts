@@ -27,13 +27,13 @@ export interface OutfitConfig {
 
 export interface LoadoutSave {
   readonly companion: CompanionId | null;
-  readonly lockDay: number | null; // game day of the last manual choice
+  readonly lockDay: number | null;
   readonly companions: readonly CompanionId[];
   readonly arrows: readonly ArrowKind[];
   readonly gear?: readonly GearId[]; // missing in saves from before chests
   readonly outfits?: readonly OutfitId[]; // missing in saves from before chests
   readonly outfit?: OutfitId; // worn, missing in saves from before outfits could be worn
-  readonly fresh?: readonly FreshKey[]; // earned but not yet looked at in the inventory
+  readonly fresh?: readonly FreshKey[];
 }
 
 export type FreshCategory = 'arrows' | 'companions' | 'outfits';
@@ -42,18 +42,18 @@ export type FreshKey = `${FreshCategory}:${string}`;
 
 export interface LoadoutEvents {
   changed: undefined;
-  joined: CompanionId; // newly earned
-  outfit: OutfitId; // newly earned
+  joined: CompanionId;
+  outfit: OutfitId;
   worn: OutfitId;
 }
 
 export interface LoadoutConfig {
-  readonly companions: readonly CompanionId[]; // inventory order; the first earned comes out
+  readonly companions: readonly CompanionId[];
   readonly startCompanions: readonly CompanionId[];
   readonly startArrows: readonly ArrowKind[];
   readonly startGear: readonly GearId[];
   readonly startOutfits: readonly OutfitId[]; // owned without being earned, never written to the save
-  readonly testingUnlocked: boolean; // with ?mode=debug, every companion but Kiro and every arrow kind from the start
+  readonly testingUnlocked: boolean;
 }
 
 export type OutfitAsset =

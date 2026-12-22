@@ -1,8 +1,8 @@
 import './toolSlot.scss';
-import { NOTICES } from '../../../Config/hud';
 import { KEY_BINDINGS } from '../../../Config/input';
 import type { ToolSlotView } from '../../../Types/hud';
 import type { Action } from '../../../Types/input';
+import { iconHref } from '../../Utils/icons';
 import { keyLabel } from '../../Utils/keyLabel';
 import { elementFromTemplate } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
@@ -12,11 +12,12 @@ export default class ToolSlot {
   private readonly element: HTMLButtonElement;
   private readonly stack: HudStack;
   private readonly onPress: () => void;
-  private shownCooldown: number; // percent of the repack left on the face
+  private readonly use: Element;
+  private shownIcon: string;
+  private shownCooldown: number;
 
   public constructor(
     stack: HudStack,
-    icon: string,
     action: Action,
     label: string,
     onPress: () => void,
@@ -28,7 +29,8 @@ export default class ToolSlot {
       throw new Error('ToolSlot template is missing parts');
     }
     this.element = element;
-    use.setAttribute('href', `${NOTICES.iconSheet}#${icon}`);
+    this.use = use;
+    this.shownIcon = '';
     key.textContent = keyLabel(KEY_BINDINGS[action][0]);
     element.setAttribute('aria-label', label);
     this.stack = stack;
@@ -38,15 +40,17 @@ export default class ToolSlot {
     stack.add(element);
   }
 
-  public update({
-    isShown,
-    isUsable,
-    isActive,
-    cooldown = 0,
-  }: ToolSlotView): void {
+  public set hasNew(hasNew: boolean) {
+    this.element.classList.toggle('has-new', hasNew);
+  }
+
+  public update({ isShown, icon, isActive, cooldown }: ToolSlotView): void {
     this.stack.setVisible(this.element, isShown);
-    this.element.classList.toggle('resting', !isUsable);
-    this.element.classList.toggle('active', isUsable && isActive);
+    this.element.classList.toggle('active', isActive);
+    if (icon !== this.shownIcon) {
+      this.shownIcon = icon;
+      this.use.setAttribute('href', iconHref(icon));
+    }
     const percent = cooldown > 0 ? Math.max(1, Math.round(cooldown * 100)) : 0;
     if (percent === this.shownCooldown) return;
     this.shownCooldown = percent;

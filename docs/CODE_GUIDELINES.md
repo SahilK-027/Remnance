@@ -22,7 +22,13 @@
 - Whatever a class creates, its `destroy()` disposes of (geometry, materials, textures, render targets, event listeners, animation loops).
 - No singletons; pass dependencies into the constructor. Pass only what the class needs, never the whole `Game`. When there are many dependencies, use one typed object.
 - Children never reach up to their parents; they emit events, and `Game` connects them.
-- Comments only on fields and constants a name can't explain (unit, range, reason for the value). None in method bodies.
+- No comment by default. Try a better variable name before writing one.
+- Comments go only on fields, constants, config values and shader inputs, never in method bodies. Write one only when the reader could not guess:
+  - what packed values hold (`// x, z, radius per circle`);
+  - what a special value means (`// -1 while hidden`, `// null until the first write`);
+  - why the value is what it is, or what it must match (`// matches MAX_POISON_ZONES in the fog shader`);
+  - an unusual unit. Metres, seconds and radians are the default and are never written; `px`, `ms`, `deg`, `h` and `dB` are, unless the name says it.
+- Write the comment once, on the config value, not again on its type.
 - A param uses the most general type that works (`THREE.Camera`, not `PerspectiveCamera`).
 
 ## Naming and structure

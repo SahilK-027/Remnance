@@ -17,7 +17,7 @@ export default class ToonRipples {
   private static readonly MAX_DELTA = 0.05; // s of ageing per frame at most
 
   private readonly scene: THREE.Scene;
-  private readonly texelWorld: number; // m per field texel
+  private readonly texelWorld: number;
   private readonly maskTarget: THREE.WebGLRenderTarget;
   private readonly maskCamera: THREE.OrthographicCamera;
   private readonly fieldScene: THREE.Scene;

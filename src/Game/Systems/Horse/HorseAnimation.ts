@@ -18,8 +18,8 @@ export default class HorseAnimation {
 
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<HorseClip, THREE.AnimationAction>;
-  private breakIn: number; // s until the next look or graze
-  private restTime: number; // s standing, runs on through idle breaks
+  private breakIn: number;
+  private restTime: number;
 
   public current: HorseClip;
 

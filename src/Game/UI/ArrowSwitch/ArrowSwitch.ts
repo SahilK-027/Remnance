@@ -16,8 +16,8 @@ import {
 import template from './arrowSwitch.html?raw';
 
 export default class ArrowSwitch {
-  private static readonly LINGER = 500; // ms the rail stays after V is released
-  private static readonly SLOT_PITCH = 13.6; // units, slot width plus gap
+  private static readonly LINGER = 500;
+  private static readonly SLOT_PITCH = 13.6;
   private static readonly STEP_KEYS: Readonly<Record<string, number>> = {
     KeyA: -1,
     ArrowLeft: -1,
@@ -37,7 +37,7 @@ export default class ArrowSwitch {
   private hideTimer: number;
 
   public readonly events: EventEmitter<ArrowSwitchEvents>;
-  public isAvailable: boolean; // V is ignored while a menu or map has the game
+  public isAvailable: boolean;
 
   public constructor(state: ArrowSwitchState) {
     this.element = elementFromTemplate(template, 'ArrowSwitch');

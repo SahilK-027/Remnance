@@ -8,13 +8,13 @@ export type WindTrialState =
 export type WindSide = -1 | 1; // which way the wind blows along hall x
 
 export interface WindRoundConfig {
-  readonly marker: string; // hall marker of the modelled target, its z is the round's distance
-  readonly x: number; // m, furthest the target hangs off the lane centre
-  readonly y: readonly [number, number]; // m, target centre height range
-  readonly radius: number; // m, scoring face
-  readonly wind: readonly [number, number]; // m/s
-  readonly chain: string; // hall part the target hangs from
-  readonly pennant: string; // hall part clamped on the chain
+  readonly marker: string;
+  readonly x: number;
+  readonly y: readonly [number, number];
+  readonly radius: number;
+  readonly wind: readonly [number, number];
+  readonly chain: string;
+  readonly pennant: string;
 }
 
 export interface WindRound {
@@ -23,8 +23,8 @@ export interface WindRound {
   readonly z: number;
   readonly radius: number;
   readonly side: WindSide;
-  readonly speed: number; // m/s
-  readonly distance: number; // m from the mark to the target
+  readonly speed: number;
+  readonly distance: number;
 }
 
 export interface WindRoll {
@@ -33,32 +33,32 @@ export interface WindRoll {
 }
 
 export interface WindFanConfig {
-  readonly side: WindSide; // the wind this fan makes
-  readonly marker: string; // fan centre on the wall
+  readonly side: WindSide;
+  readonly marker: string;
   readonly blades: string;
   readonly gears: readonly [string, string];
 }
 
 export interface WindTrialConfig {
   readonly passScore: number;
-  readonly arrows: readonly number[]; // per round
+  readonly arrows: readonly number[];
   readonly ringScores: readonly number[]; // centre ring outward
   readonly mark: {
     readonly marker: string;
-    readonly radius: number; // m, shots count from inside it
+    readonly radius: number;
   };
   readonly minShotDistance: number; // m, shots loosed nearer than this to the target never score
   readonly driftPerWind: number; // sideways arrow speed per m/s of wind
-  readonly band: readonly [number, number]; // accepted roll difficulty
-  readonly rolls: number; // candidates tried before the closest is kept
-  readonly turnChance: number; // 0 to 1, the wind flips side between rounds
-  readonly gustStep: number; // m/s, least change of speed between arrows
-  readonly windEase: number; // per s
+  readonly band: readonly [number, number];
+  readonly rolls: number;
+  readonly turnChance: number;
+  readonly gustStep: number;
+  readonly windEase: number;
   readonly shotTimeout: number; // s, a shot that never lands is a miss
   readonly rounds: readonly WindRoundConfig[];
   readonly target: {
-    readonly bob: number; // m
-    readonly bobSpeed: number; // rad/s
+    readonly bob: number;
+    readonly bobSpeed: number;
     readonly rim: number; // of the radius, the bronze edge that scores nothing
     readonly hitSlots: number;
     readonly colors: {
@@ -69,37 +69,37 @@ export interface WindTrialConfig {
   };
   readonly chains: {
     readonly ceiling: number; // m, hall-local height the chains hang from
-    readonly lowerTime: number; // s
-    readonly swing: number; // rad, most a pennant turns into the wind
-    readonly swingRate: number; // per s
+    readonly lowerTime: number;
+    readonly swing: number;
+    readonly swingRate: number;
   };
   readonly fans: {
     readonly list: readonly WindFanConfig[];
-    readonly spin: number; // rad/s per m/s of wind
+    readonly spin: number;
     readonly gearRatio: readonly [number, number]; // gear turns per blade turn, signed
-    readonly spinEase: number; // per s
-    readonly reach: number; // m from the wall Inyo feels the fan
-    readonly width: number; // m along the wall either side of the fan centre
-    readonly push: number; // m/s per m/s of wind at the wall
+    readonly spinEase: number;
+    readonly reach: number;
+    readonly width: number;
+    readonly push: number;
   };
   readonly windLines: {
-    readonly count: number; // ribbons in flight at most
-    readonly strands: readonly [number, number]; // ribbons per burst at light and full wind
-    readonly color: number; // muted warm air, never white
-    readonly fullWind: number; // m/s at which ribbons leave most often
-    readonly interval: readonly [number, number]; // s between bursts at full and at light wind
-    readonly mouth: number; // m, radius on the fan face ribbons start from
-    readonly length: number; // m a ribbon runs across the hall
-    readonly spread: number; // m of wander by the ribbon's end
-    readonly floor: number; // m, height ribbons sink toward
-    readonly sink: number; // 0 to 1, share of the drop to the floor height
-    readonly thickness: number; // m at full wind
+    readonly count: number;
+    readonly strands: readonly [number, number];
+    readonly color: number;
+    readonly fullWind: number;
+    readonly interval: readonly [number, number];
+    readonly mouth: number;
+    readonly length: number;
+    readonly spread: number;
+    readonly floor: number;
+    readonly sink: number;
+    readonly thickness: number;
     readonly opacity: number;
-    readonly duration: number; // s per ribbon at light wind
+    readonly duration: number;
   };
   readonly terminal: {
     readonly marker: string;
-    readonly reach: number; // m from the terminal foot it answers
+    readonly reach: number;
     readonly prompts: {
       readonly ready: string;
       readonly running: string;

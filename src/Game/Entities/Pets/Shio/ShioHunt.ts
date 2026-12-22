@@ -20,7 +20,7 @@ export default class ShioHunt {
   private static readonly DROP_REACH = 0.35; // m past the drop distance that still counts as there
   private static readonly ON_LAND = 0.05; // m, ground this far under the water level still takes a dropped koi on land
   private static readonly SURFACED = 0.01; // m of dive left that counts as up
-  private static readonly SURFACE_RATE = 0.5; // swim clip rate coming up
+  private static readonly SURFACE_RATE = 0.5;
 
   private readonly koi: Koi;
   private readonly motion: ShioMotion;
@@ -28,12 +28,12 @@ export default class ShioHunt {
   private readonly koiPosition: THREE.Vector3;
   private readonly mouthPosition: THREE.Vector3;
   private target: number; // koi index R would send him after, -1 for none
-  private index: number; // koi index being hunted
+  private index: number;
   private carrying: number; // koi index in his mouth, -1 for none
   private dropped: DroppedKoi | null; // koi he put down, until it is collected
-  private scanIn: number; // s
-  private time: number; // s in this phase
-  private clock: number; // s, drives the wriggle
+  private scanIn: number;
+  private time: number;
+  private clock: number;
 
   public phase: ShioHuntPhase | null;
 

@@ -13,9 +13,9 @@ export default class HorsePath {
   private static readonly OBJECT_LIFT = 0.04; // m over the terrain a ray hit must be to count as an object
   private static readonly LEVEL_DIRECTIONS = 16;
   private static readonly LEVEL_SHARE = 0.75; // of the standing limit a level spot may use
-  private static readonly LEVEL_STEP = 0.5; // m
-  private static readonly BANK_STEP = 0.4; // m
-  private static readonly GROUND_REACH = 3; // m below the feet searched for an object to stand on
+  private static readonly LEVEL_STEP = 0.5;
+  private static readonly BANK_STEP = 0.4;
+  private static readonly GROUND_REACH = 3;
 
   private readonly physics: Physics;
   private readonly heightField: HeightField;

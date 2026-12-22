@@ -9,12 +9,12 @@ export const CONTROL_HINTS = {
       { keys: ['archery'], label: 'Put bow away' },
     ],
     aimKey: [
-      { keys: ['jump'], label: 'Shoot' },
+      { keys: ['click', 'jump'], label: 'Shoot' },
       { keys: ['aim'], label: 'Lower bow' },
     ],
     gliding: [
       { keys: ['left', 'right'], label: 'Steer' },
-      { keys: ['glide'], label: 'Close glider' },
+      { keys: ['glide'], label: 'Close paraglider' },
     ],
     riding: [
       { keys: ['sprint'], label: 'Hold to gallop' },

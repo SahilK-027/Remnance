@@ -24,134 +24,134 @@ export type KiroWarpPhase = 'glow' | 'out' | 'trail' | 'in' | 'fade';
 
 export interface KiroConfig {
   readonly slotBack: number; // m behind Inyo, level with her, never ahead
-  readonly slotSide: number; // m to her right
-  readonly headingFollow: number; // 1/s his line follows hers while running with her
-  readonly startDistance: number; // m off his slot before he sets off while she stands
-  readonly stopDistance: number; // m from the slot to settle, once she is slow
-  readonly nearDistance: number; // m from her close enough to stand while she does
-  readonly startSpeed: number; // m/s she moves faster than this and he sets off
+  readonly slotSide: number;
+  readonly headingFollow: number;
+  readonly startDistance: number;
+  readonly stopDistance: number;
+  readonly nearDistance: number;
+  readonly startSpeed: number;
   readonly catchUp: number; // m/s extra per m off his slot
   readonly boost: number; // m/s² extra acceleration on top of the wild wolves' body
-  readonly maxSpeed: number; // m/s
-  readonly teleportFar: number; // m, further with no way to run to her, he warps
-  readonly farPatience: number; // s he runs for her from beyond teleportFar before warping anyway
-  readonly teleportMax: number; // m, beyond this he warps at once
-  readonly lostTime: number; // s stuck before he warps
-  readonly cutOffTime: number; // s on ground parted from hers before he warps
-  readonly lookAt: TimeRange; // s standing before a look round
-  readonly lieAfter: number; // s standing before he lies down
-  readonly sprintAbove: number; // m/s, Inyo faster than this is sprinting
-  readonly sprintBurst: number; // s of Run when she breaks into a sprint
+  readonly maxSpeed: number;
+  readonly teleportFar: number;
+  readonly farPatience: number;
+  readonly teleportMax: number;
+  readonly lostTime: number;
+  readonly cutOffTime: number;
+  readonly lookAt: TimeRange;
+  readonly lieAfter: number;
+  readonly sprintAbove: number;
+  readonly sprintBurst: number;
   readonly trotTop: number; // times the Trot clip speed, his fastest Trot
-  readonly runBehind: number; // m behind his slot before he runs
-  readonly runUntil: number; // m back within which he trots again
-  readonly gaitUp: number; // s a Run is wanted before he breaks into it
-  readonly gaitDown: number; // s before he eases back to a Trot
-  readonly pivotFrom: number; // rad she is round before his body turns, less turns only his head
-  readonly pivotRate: number; // rad/s coming round
-  readonly pivotAccel: number; // rad/s²
-  readonly turnWalk: number; // m/s forward while he comes round, a tight circle, never a spin
+  readonly runBehind: number;
+  readonly runUntil: number;
+  readonly gaitUp: number;
+  readonly gaitDown: number;
+  readonly pivotFrom: number;
+  readonly pivotRate: number;
+  readonly pivotAccel: number;
+  readonly turnWalk: number;
   readonly howl: {
-    readonly chance: number; // per idle spell, at night
-    readonly after: TimeRange; // s into the spell
-    readonly gap: number; // s between howls
+    readonly chance: number;
+    readonly after: TimeRange;
+    readonly gap: number;
   };
-  readonly getUpSpeed: number; // GetUp time scale when she sets off
-  readonly appearRadius: number; // m, nearer and on screen he warps visibly
-  readonly watchRadius: number; // m from him a wolf after Inyo is watched within
-  readonly watchPivot: number; // rad off the wolf before his body turns to it
+  readonly getUpSpeed: number;
+  readonly appearRadius: number;
+  readonly watchRadius: number;
+  readonly watchPivot: number;
   readonly hp: number;
-  readonly hitImmune: number; // s
-  readonly regenDelay: number; // s out of a fight before he recovers
-  readonly regenEvery: number; // s per hp
-  readonly wornTime: number; // s lying worn out
+  readonly hitImmune: number;
+  readonly regenDelay: number;
+  readonly regenEvery: number;
+  readonly wornTime: number;
   readonly ask: {
-    readonly glance: TimeRange; // s into the alert his head is round to her
-    readonly at: number; // s, Inyo is asked
-    readonly answerTime: number; // s before Stay is taken
-    readonly near: number; // m from her he only asks within
+    readonly glance: TimeRange;
+    readonly at: number;
+    readonly answerTime: number;
+    readonly near: number;
     readonly calm: number; // s without a threat before the next wolf is a new encounter
   };
   readonly guard: {
-    readonly near: number; // m from Inyo a wolf commits within
-    readonly kiroNear: number; // m from Kiro
-    readonly leash: number; // m from Inyo it draws him off before he breaks away
-    readonly cooldown: number; // s
+    readonly near: number;
+    readonly kiroNear: number;
+    readonly leash: number;
+    readonly cooldown: number;
   };
   readonly defend: {
-    readonly radius: number; // m from Inyo to the wolf
-    readonly leash: number; // m from Inyo before he breaks off
-    readonly ring: number; // m circling the wolf
-    readonly circleTime: TimeRange; // s between his attacks
-    readonly circleSpeed: number; // m/s
-    readonly runSpeed: number; // m/s
-    readonly lungeFrom: number; // m
-    readonly windupSpeed: number; // AttackStart time scale
-    readonly reach: number; // m muzzle to the wolf at the end of his lunge
-    readonly lock: number; // s before the lunge his aim locks
-    readonly pinGap: number; // m past his head he holds a pinned wolf at
+    readonly radius: number;
+    readonly leash: number;
+    readonly ring: number;
+    readonly circleTime: TimeRange;
+    readonly circleSpeed: number;
+    readonly runSpeed: number;
+    readonly lungeFrom: number;
+    readonly windupSpeed: number;
+    readonly reach: number;
+    readonly lock: number;
+    readonly pinGap: number;
   };
   readonly hunt: {
-    readonly range: number; // m from Inyo prey can be marked within
-    readonly leash: number; // m from Inyo before he gives it up
-    readonly aimCone: number; // rad off the crosshair that marks the aimed prey
-    readonly scanEvery: number; // s
-    readonly speed: number; // m/s
-    readonly catch: number; // m
-    readonly fear: number; // m prey bolts from him at
-    readonly giveUp: number; // s chasing
+    readonly range: number;
+    readonly leash: number;
+    readonly aimCone: number;
+    readonly scanEvery: number;
+    readonly speed: number;
+    readonly catch: number;
+    readonly fear: number;
+    readonly giveUp: number;
     readonly lostTime: number; // s without a route before the trail is lost
-    readonly dropAt: number; // m from Inyo he puts it down
-    readonly carrySpeed: number; // m/s at most on the way back
-    readonly carryRun: number; // m from her, further he runs with it
-    readonly carryHeight: number; // times his height, where the body hangs
-    readonly after: number; // s he stands over it looking up at her
+    readonly dropAt: number;
+    readonly carrySpeed: number;
+    readonly carryRun: number;
+    readonly carryHeight: number;
+    readonly after: number;
     readonly mark: {
-      readonly markSize: number; // times the screen height
-      readonly markLift: Readonly<Record<KiroPreyKind, number>>; // m from the prey's feet to the mark's foot
-      readonly bob: { readonly height: number; readonly speed: number }; // m, cycles per s
-      readonly pulse: { readonly size: number; readonly speed: number }; // extra scale while chasing, cycles per s
+      readonly markSize: number;
+      readonly markLift: Readonly<Record<KiroPreyKind, number>>;
+      readonly bob: { readonly height: number; readonly speed: number };
+      readonly pulse: { readonly size: number; readonly speed: number };
     };
   };
   readonly errands: {
-    readonly every: TimeRange; // s standing before the next
-    readonly range: TimeRange; // m from Inyo he noses about at
-    readonly sniffTime: TimeRange; // s nose down
-    readonly preyLook: number; // m, a rabbit nearer he watches
-    readonly lookTime: TimeRange; // s
+    readonly every: TimeRange;
+    readonly range: TimeRange;
+    readonly sniffTime: TimeRange;
+    readonly preyLook: number;
+    readonly lookTime: TimeRange;
   };
   readonly warp: {
-    readonly glow: number; // s the body glows before it goes
-    readonly out: number; // s dissolving up into sparks
-    readonly trail: number; // s the sparks arc to her
-    readonly in: number; // s forming from the feet up
-    readonly fade: number; // s the glow fades
-    readonly sparks: number; // particles in the pool
-    readonly sparkSize: { readonly from: number; readonly to: number }; // m over a spark's life
-    readonly sparkLife: TimeRange; // s
+    readonly glow: number;
+    readonly out: number;
+    readonly trail: number;
+    readonly in: number;
+    readonly fade: number;
+    readonly sparks: number;
+    readonly sparkSize: { readonly from: number; readonly to: number };
+    readonly sparkLife: TimeRange;
     readonly rates: {
-      readonly out: number; // sparks per s leaving
+      readonly out: number;
       readonly trail: number;
       readonly in: number;
     };
   };
   readonly band: { readonly roughness: number };
   readonly shore: {
-    readonly slotSnap: number; // m round a slot on unwalkable shore cells a walkable one is sought
+    readonly slotSnap: number;
     readonly herSnap: number; // m round Inyo, when none is near the slot
   };
-  readonly herStand: number; // m round Inyo the patch she stands on is sought when her own cell is not walkable
-  readonly minIsland: number; // cells, smaller patches of walkable ground are pockets he never stands in
+  readonly herStand: number;
+  readonly minIsland: number;
   readonly cross: {
     readonly max: number; // m, an open border nearer than this he trots across instead of warping
-    readonly minAboveWater: number; // m of ground above the water on the strip
-    readonly maxSlope: number; // rise per m step on the strip
-    readonly borderStrip: number; // m either side of a border the strip needs no nav cell
-    readonly trotScale: number; // Trot time scale while crossing
-    readonly turnRate: number; // rad/s
+    readonly minAboveWater: number;
+    readonly maxSlope: number;
+    readonly borderStrip: number;
+    readonly trotScale: number;
+    readonly turnRate: number;
   };
-  readonly tameRadius: number; // m from the downed wolf the tame key works within
-  readonly tameHeight: number; // m apart in height they still work within
+  readonly tameRadius: number;
+  readonly tameHeight: number;
 }
 
 export interface KiroPrey {
@@ -166,7 +166,7 @@ export interface KiroPreySource {
   isLive(prey: KiroPrey): boolean;
   killBy(prey: KiroPrey, isCarried: boolean): void;
   isCorpse(prey: KiroPrey): boolean;
-  carryTo?(prey: KiroPrey, x: number, y: number, z: number, yaw: number): void; // left out by prey too big to carry
+  carryTo?(prey: KiroPrey, x: number, y: number, z: number, yaw: number): void;
   dropHere?(prey: KiroPrey): void;
   setPredator(x: number, z: number, radius: number): void;
   clearPredator(): void;
@@ -180,28 +180,28 @@ export interface KiroQuarry {
 
 export interface KiroHunt {
   readonly quarry: KiroQuarry;
-  time: number; // s since it began or since the catch
+  time: number;
   lostTime: number; // s without a route
-  doneTime: number; // s left standing over it after the drop
+  doneTime: number;
   isCarrying: boolean;
 }
 
 export interface KiroFight {
   readonly wolf: Wolf;
   step: KiroFightStep;
-  time: number; // s in this step
-  duration: number; // s this step lasts
+  time: number;
+  duration: number;
   direction: number; // 1 or -1 round the ring
-  yaw: number; // lunge heading
+  yaw: number;
   isGuard: boolean; // one bite then back to her
   pinX: number;
   pinZ: number;
 }
 
 export interface KiroAsk {
-  readonly pack: object; // the pack (or lone wolf) the question is about
-  time: number; // s
-  isPut: boolean; // the question went out to Inyo
+  readonly pack: object;
+  time: number;
+  isPut: boolean;
 }
 
 export interface KiroErrand {
@@ -209,10 +209,10 @@ export interface KiroErrand {
   readonly x: number;
   readonly z: number;
   readonly look: KiroPrey | null; // the rabbit he watches
-  time: number; // s left
-  walkTime: number; // s walking to the spot
+  time: number;
+  walkTime: number;
   isThere: boolean;
-  isDown: boolean; // nose down
+  isDown: boolean;
 }
 
 export interface KiroSave {
@@ -237,7 +237,7 @@ export interface KiroSetup {
   readonly markSeenTexture: THREE.Texture;
   readonly markChaseTexture: THREE.Texture;
   readonly camera: THREE.PerspectiveCamera;
-  readonly prey: readonly (readonly [KiroPreyKind, KiroPreySource])[]; // rabbits first, the nearest-prey fallback skips pronghorn
+  readonly prey: readonly (readonly [KiroPreyKind, KiroPreySource])[];
   readonly isBowOut: () => boolean;
   readonly isAiming: () => boolean;
   readonly pixelHeight: () => number; // drawing buffer height in px
@@ -248,8 +248,8 @@ export interface KiroEvents {
   tamed: undefined;
   worn: undefined;
   fed: undefined;
-  health: number; // hp left
-  waitsOnShore: undefined; // the first boat ride
-  asked: boolean; // a wolf noticed Inyo, true for a pack; answer with sic or stay
+  health: number;
+  waitsOnShore: undefined;
+  asked: boolean;
   lostTrail: undefined;
 }

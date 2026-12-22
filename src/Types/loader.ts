@@ -6,13 +6,13 @@ import type { ShrineHallName } from './shrines';
 export interface LoaderQualityConfig {
   readonly maxDpr: number; // the screen's pixel ratio is capped here
   readonly msaa: boolean;
-  readonly leaves: number; // of LOADER_LEAVES, front five always first
+  readonly leaves: number;
   readonly pollen: number;
-  readonly flocks: readonly number[]; // birds per flock
-  readonly fogs: number; // fog banks, nearest dropped first
+  readonly flocks: readonly number[];
+  readonly fogs: number;
   readonly rainLayers: 1 | 2;
   readonly snowLayers: 1 | 2 | 3;
-  readonly textDetail: number; // share of the title's curve and bevel segments
+  readonly textDetail: number;
 }
 
 export interface LoaderSeasonLook {
@@ -29,21 +29,21 @@ export type LoaderSeasons = Readonly<Record<Season, LoaderSeasonLook>>;
 
 export interface LoaderLeaf {
   readonly sprite: number;
-  readonly x: number; // 0 to 1 of the screen, wraps
+  readonly x: number;
   readonly y: number;
   readonly z: number; // px toward the camera
   readonly size: number;
-  readonly fall: number; // screens per s
-  readonly drift: number; // screens per s
+  readonly fall: number;
+  readonly drift: number;
   readonly spin: number;
-  readonly phase: number; // rad
-  readonly tilt: number; // rad
+  readonly phase: number;
+  readonly tilt: number;
 }
 
 export interface LoaderFog {
   readonly order: number;
   readonly y: number; // 0 top to 1 bottom of the screen
-  readonly height: number; // share of the screen
+  readonly height: number;
   readonly alpha: number;
   readonly speed: number;
   readonly offset: number;
@@ -51,32 +51,32 @@ export interface LoaderFog {
 }
 
 export interface LoaderFoliage {
-  readonly width: number; // art px
+  readonly width: number;
   readonly height: number;
   readonly isRight: boolean;
   readonly phase: number;
 }
 
 export interface LoaderFlock {
-  readonly startX: number; // 0 to 1
-  readonly height: number; // 0 top to 1 bottom
+  readonly startX: number;
+  readonly height: number;
   readonly direction: 1 | -1;
-  readonly speed: number; // crossings per s
-  readonly span: number; // px wing span
+  readonly speed: number;
+  readonly span: number;
   readonly haze: number;
 }
 
 export interface LoaderLight {
   readonly kind: 'hemisphere' | 'directional';
   readonly color: number;
-  readonly ground?: number; // hemisphere only
+  readonly ground?: number;
   readonly intensity: number;
   readonly position?: readonly [number, number, number];
-  readonly tinted?: boolean; // takes the shrine tint
+  readonly tinted?: boolean;
 }
 
 export interface LoaderTitleConfig {
-  readonly sizes: readonly number[]; // glyph size per letter, the last one repeats
+  readonly sizes: readonly number[];
   readonly depth: number;
   readonly bevelThickness: number;
   readonly bevelSize: number;
@@ -84,10 +84,10 @@ export interface LoaderTitleConfig {
   readonly bevelSegments: number;
   readonly gap: number; // glyph units between letters
   readonly space: number; // glyph units for a space
-  readonly back: number; // glyph units the face sits behind its pivot
-  readonly phaseStep: number; // rad of idle bob between letters
-  readonly width: number; // layout units the word fills
-  readonly centre: readonly [number, number]; // layout units in the 1000 × 500 box
+  readonly back: number;
+  readonly phaseStep: number;
+  readonly width: number;
+  readonly centre: readonly [number, number];
   readonly z: number; // px toward the camera
   readonly cameraDistance: number; // px
   readonly cameraDistancePerHeight: number; // added per px of screen height
@@ -111,7 +111,7 @@ export type ShrineLoaderEntries = Readonly<
 
 export interface LoaderEvents {
   begin: undefined;
-  sound: boolean; // true when muted
+  sound: boolean;
 }
 
 export interface MainLoaderArt {
@@ -125,8 +125,8 @@ export interface MainLoaderArt {
 }
 
 export interface LoaderFrame {
-  readonly time: number; // s since the page opened, 0 with reduced motion
-  readonly delta: number; // s
+  readonly time: number;
+  readonly delta: number;
   readonly dpr: number;
   readonly hasNewDpr: boolean;
 }

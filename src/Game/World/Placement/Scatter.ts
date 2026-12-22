@@ -4,9 +4,9 @@ import InstanceBatch from './InstanceBatch';
 import PointGrid from './PointGrid';
 
 export default class Scatter {
-  private activeRadius: number; // m
-  private readonly unloadMargin: number; // m
-  private readonly minMove: number; // m
+  private activeRadius: number;
+  private readonly unloadMargin: number;
+  private readonly minMove: number;
   private readonly batches: InstanceBatch[];
   private readonly typePositions: Float32Array[]; // x, z per instance, per type
   private readonly itemType: Uint16Array; // grid point to type

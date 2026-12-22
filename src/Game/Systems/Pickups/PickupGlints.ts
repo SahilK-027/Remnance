@@ -11,8 +11,8 @@ export default class PickupGlints {
   private readonly point: THREE.Vector3;
   private readonly feet: THREE.Vector3;
   private readonly visit: (x: number, y: number, z: number) => void;
-  private radius: number; // m, of the source being walked
-  private wait: number; // s until the next sparkle round
+  private radius: number;
+  private wait: number;
 
   public constructor(
     effects: Pick<BatEffects, 'emitSparkles'>,

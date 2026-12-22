@@ -7,19 +7,19 @@ import type DayNight from '../Sky/DayNight';
 import type Calendar from './Calendar';
 
 export default class Aurora {
-  private static readonly WARNING = 'The northern lights dance above...';
+  private static readonly WARNING = 'Aurora tonight';
 
   private readonly calendar: Calendar;
   private readonly dayNight: DayNight;
   private lastPhase: DayPhase | null;
   private fading: boolean;
-  private fade: number; // 0 to 1 before easing
+  private fade: number;
   private checked: boolean; // first update looked at tonight's schedule
 
   public readonly events: EventEmitter<CelestialEvents>;
   public active: boolean;
   public scheduled: boolean;
-  public brightness: number; // eased fade, 0 to 1
+  public brightness: number;
 
   public constructor(calendar: Calendar, dayNight: DayNight) {
     this.calendar = calendar;

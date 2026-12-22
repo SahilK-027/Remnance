@@ -10,13 +10,13 @@ export default class Regions {
   private static readonly CENTIMETRES = 0.01;
 
   private readonly distance: Uint16Array; // cm to the nearest border, per grid point
-  private readonly distanceSize: number; // grid points per side
-  private readonly distanceStep: number; // m between grid points
-  private readonly half: number; // m, the grid covers minus half to half
+  private readonly distanceSize: number;
+  private readonly distanceStep: number;
+  private readonly half: number;
 
   public readonly count: number;
-  public readonly seeds: readonly RegionPoint[]; // shrine-side centre of each region
-  public readonly starts: readonly RegionPoint[]; // fresh-start spot of each region
+  public readonly seeds: readonly RegionPoint[];
+  public readonly starts: readonly RegionPoint[];
   public readonly pairs: readonly RegionPair[];
   public readonly adjacency: readonly (readonly number[])[]; // regions sharing a border with each region, in border-trace order
   public readonly segments: RegionSegments;

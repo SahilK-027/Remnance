@@ -5,7 +5,7 @@ export type Season = 'spring' | 'rain' | 'autumn' | 'winter';
 
 export interface CalendarConfig {
   readonly daysPerSeason: number;
-  readonly fullMoonDay: number; // day of the season with the full moon
+  readonly fullMoonDay: number;
   readonly startDay: number;
   readonly seasons: readonly Season[];
 }
@@ -24,7 +24,7 @@ export interface SeasonGrassConfig {
   readonly tipBleach: number;
   readonly driftRusset: number;
   readonly snow: number;
-  readonly groundMatch: number; // share the ground paint shifts toward the blade colour
+  readonly groundMatch: number;
   readonly darkColor: number;
   readonly lightColor: number;
 }
@@ -69,7 +69,7 @@ export interface SeasonMistConfig {
   readonly enabled: boolean;
   readonly opacity: number;
   readonly maxCount: number;
-  readonly radius: number; // m
+  readonly radius: number;
 }
 
 export interface SeasonConfig {

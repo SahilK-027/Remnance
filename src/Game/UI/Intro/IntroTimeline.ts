@@ -3,7 +3,7 @@ import type { TimedLine, TimedScene } from '../../../Types/intro';
 
 export default class IntroTimeline {
   public readonly scenes: readonly TimedScene[];
-  public readonly total: number; // s
+  public readonly total: number;
 
   public constructor() {
     const scenes: TimedScene[] = [];

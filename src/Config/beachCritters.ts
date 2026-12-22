@@ -4,10 +4,10 @@ export const CRITTER_STATE = {
   idle: 0,
   walk: 1,
   flee: 2,
-  hide: 3, // crab digging into the sand
-  gone: 4, // dug in, dived or collected, hidden until it respawns
-  dying: 5, // rolling over
-  dead: 6, // lying there, Inyo can collect it
+  hide: 3,
+  gone: 4,
+  dying: 5,
+  dead: 6,
 } as const;
 
 export const BEACH_CRITTERS = {
@@ -23,11 +23,11 @@ export const BEACH_CRITTERS = {
   collectRadius: 2.5,
   alarmRadius: 8,
   crab: {
-    size: 0.32, // m leg span
-    minRoughness: 0.55, // a little wet shell sheen
+    size: 0.32,
+    minRoughness: 0.55,
     hitRadius: 0.17,
     arrowSeatDepth: 0,
-    deathRoll: Math.PI, // onto its back
+    deathRoll: Math.PI,
     spread: 3,
     wanderRadius: 5,
     wanderMin: 1,
@@ -50,18 +50,18 @@ export const BEACH_CRITTERS = {
     hideDepth: 0.25,
   },
   turtle: {
-    size: 0.8, // m nose to tail
+    size: 0.8,
     minRoughness: 0.9,
     hitRadius: 0.3,
     arrowSeatDepth: 0.04,
-    deathRoll: 0.35, // slumps onto one side
+    deathRoll: 0.35,
     spread: 1,
     wanderRadius: 7,
     wanderMin: 2,
     arrive: 0.3,
     wanderRetry: 2,
     minAboveWater: 0.2,
-    maxAboveWater: 1.5, // near the waterline
+    maxAboveWater: 1.5,
     maxSlope: 0.3,
     idleTime: { min: 5, range: 9 },
     wanderSpeed: 0.18,

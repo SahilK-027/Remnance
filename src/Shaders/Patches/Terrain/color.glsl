@@ -9,13 +9,13 @@
   grass = smoothstep(0.35, 0.65, grass);
 
   #ifdef TERRAIN_MESH_SLOPE
-  float slope = 1.0 - clamp(vTerrainWorldNormal.y, 0.0, 1.0); // a free-standing mesh reads its own facing, not the ground below
+  float slope = 1.0 - clamp(vTerrainWorldNormal.y, 0.0, 1.0);
   #else
   float slope = terrainSlope(terrainUV);
   #endif
   float rockSlope = slope + rockSlopeNoise(position.xz);
   #ifdef TERRAIN_MESH_SLOPE
-  rockSlope -= creepEdge(position, MOSS_CREEP_SCALE) * MOSS_CREEP * (uRockSlopeEnd - uRockSlopeStart) * 2.0; // moss creeps over the ledge edges in fingers
+  rockSlope -= creepEdge(position, MOSS_CREEP_SCALE) * MOSS_CREEP * (uRockSlopeEnd - uRockSlopeStart) * 2.0;
   #endif
   grass *= 1.0 - smoothstep(0.35, 0.65, smoothstep(uRockSlopeStart, uRockSlopeEnd, rockSlope));
 

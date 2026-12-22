@@ -12,9 +12,9 @@ export default class ShioGoal {
   private holdFromZ: number;
   private settleX: number; // m, the goal he gave up on, NaN for none
   private settleZ: number;
-  private blockedTime: number; // s getting nowhere toward the goal
-  private offGridTime: number; // s since he left the grid
-  private lostTime: number; // s cut off from her patch of ground
+  private blockedTime: number;
+  private offGridTime: number;
+  private lostTime: number;
 
   public constructor(nav: ShioNav) {
     this.nav = nav;

@@ -1,7 +1,7 @@
 import type { FolderApi } from 'tweakpane';
 import type Physics from '../../../Core/Physics/Physics';
 
-const COLLIDER_TAGS = ['spires', 'trees'] as const; // systems that tag their colliders with Physics.tagCollider
+const COLLIDER_TAGS = ['spires', 'trees'] as const;
 
 export function addPhysicsPanel(parent: FolderApi, physics: Physics): void {
   const folder = parent.addFolder({ title: 'Physics', expanded: false });

@@ -4,7 +4,7 @@ export default class PlanarMirror {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
 
   private readonly plane: THREE.Plane;
-  private readonly planePoint: THREE.Vector3; // on the surface below the eye, then lowered by the clip bias
+  private readonly planePoint: THREE.Vector3;
   private readonly rotation: THREE.Matrix4;
   private readonly lookAt: THREE.Vector3;
   private readonly target: THREE.Vector3;
@@ -12,7 +12,7 @@ export default class PlanarMirror {
   private readonly clipCorner: THREE.Vector4;
 
   public readonly camera: THREE.PerspectiveCamera;
-  public readonly textureMatrix: THREE.Matrix4; // world to mirror uv
+  public readonly textureMatrix: THREE.Matrix4;
 
   public constructor() {
     this.plane = new THREE.Plane();

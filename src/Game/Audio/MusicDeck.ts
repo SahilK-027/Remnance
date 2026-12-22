@@ -1,13 +1,13 @@
 export default class MusicDeck {
-  private static readonly SETTLE = 5; // time constants before a fade counts as done
+  private static readonly SETTLE = 5;
 
   private readonly context: AudioContext;
   private readonly element: HTMLAudioElement;
   private readonly source: MediaElementAudioSourceNode;
   private readonly gain: GainNode;
-  private target: number; // gain the deck is fading toward
-  private settleAt: number; // context time the current fade is done
-  private wasPlaying: boolean; // playing when the game went away
+  private target: number;
+  private settleAt: number;
+  private wasPlaying: boolean;
 
   public constructor(context: AudioContext, output: AudioNode) {
     this.context = context;

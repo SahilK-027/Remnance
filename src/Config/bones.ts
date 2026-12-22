@@ -19,18 +19,18 @@ export const BONES = {
     },
   ],
   look: {
-    color: 0xe8dcc0, // clean ivory
-    stain: 0xb09468, // aged ochre patches
-    cavity: 0x5c4632, // brown in creases, from the baked occlusion
-    dirt: 0x5e4b36, // soil creeping up from the ground
-    roughness: 0.7, // soft sheen on weathered bone, not wet
+    color: 0xe8dcc0,
+    stain: 0xb09468,
+    cavity: 0x5c4632,
+    dirt: 0x5e4b36,
+    roughness: 0.7,
     grainScale: 0.35, // stain patches per m, lower is bigger
-    aoStrength: 0.9, // 0 to 1, how much the baked occlusion darkens and browns
-    dirtHeight: 1.4, // m above the base the soil reaches on average
+    aoStrength: 0.9,
+    dirtHeight: 1.4,
   },
-  visitGap: 4, // m beside the ribcage where a debug visit lands
+  visitGap: 4,
   colliders: {
-    minMove: 0.5, // m before the next streaming pass
+    minMove: 0.5,
     friction: 1,
     restitution: 0,
   },

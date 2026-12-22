@@ -11,7 +11,7 @@ export default class RewardTerminal {
   private readonly screens: Readonly<Record<RewardState, THREE.Texture>>;
   private readonly colors: Readonly<Record<RewardState, number>>;
   private readonly baseColor: THREE.Color; // the screen's idle tint, restored on destroy
-  private readonly ring: FloorMarker; // rune circle on the dais, tinted with the state
+  private readonly ring: FloorMarker;
   private readonly foot: THREE.Vector3; // hall-local
 
   public state: RewardState;

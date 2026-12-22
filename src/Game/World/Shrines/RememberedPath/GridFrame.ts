@@ -12,7 +12,7 @@ export default class GridFrame {
   private readonly grid: TileGrid;
   private readonly group: THREE.Group;
   private readonly time: THREE.IUniform<number>;
-  private readonly solved: THREE.IUniform<number>; // eased 0 to 1
+  private readonly solved: THREE.IUniform<number>;
   private readonly lamps: THREE.InstancedMesh; // one pair per row, lit as Inyo advances
   private readonly lampColors: {
     off: THREE.Color;
@@ -21,7 +21,7 @@ export default class GridFrame {
   };
   private readonly disposables: (THREE.BufferGeometry | THREE.Material)[];
   private solvedTarget: number;
-  private reached: number; // lamp pairs lit
+  private reached: number;
 
   public constructor(
     parent: THREE.Object3D,

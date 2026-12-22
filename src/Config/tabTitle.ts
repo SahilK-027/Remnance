@@ -9,7 +9,7 @@ export const TAB_TITLE: TabTitleConfig = {
   cells: 7,
   propCells: [1, 5],
   gap: '　',
-  away: '🌫️ Inyo waits in the mist',
+  away: '⏸️ Game paused',
   credits: '✨ Thank you for playing',
   shrine: '⛩️',
   night: { mover: INYO, props: ['🌲', '🌙'] },

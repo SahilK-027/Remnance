@@ -5,7 +5,7 @@ import type {
   ConsoleSetup,
 } from '../../Types/console';
 
-let hasBanner = false; // a hot reload runs the entry again
+let hasBanner = false;
 
 export function consoleBanner(): void {
   if (hasBanner) return;

@@ -24,9 +24,9 @@ $band-mask: linear-gradient(
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: unit(2.6);
+  gap: unit(2);
   width: calc(100vw - 2 * (#{unit($edge)} + #{unit(44)}));
-  height: unit(20);
+  height: unit(14);
   color: $cream;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 
@@ -52,8 +52,8 @@ $band-mask: linear-gradient(
 .banner-medal {
   display: grid;
   place-items: center;
-  width: unit(8);
-  height: unit(8);
+  width: unit(6);
+  height: unit(6);
   border-radius: 50%;
   background: radial-gradient(
     circle at 36% 30%,
@@ -64,8 +64,8 @@ $band-mask: linear-gradient(
   box-shadow: 0 0 unit(2) rgba(var(--accent), 0.55);
 
   i {
-    width: unit(1.6);
-    height: unit(2.6);
+    width: unit(1.2);
+    height: unit(2);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
     background: rgba($glass, 0.5);
   }
@@ -77,8 +77,8 @@ $band-mask: linear-gradient(
 }
 
 .banner-kicker {
-  font-size: unit(1.45);
-  letter-spacing: 0.4em;
+  font-size: unit(1.5);
+  letter-spacing: 0.16em;
   color: $brass;
   text-transform: uppercase;
 
@@ -90,7 +90,7 @@ $band-mask: linear-gradient(
 .banner-title {
   margin-top: unit(0.2);
   font-family: $display;
-  font-size: unit(4.4);
+  font-size: unit(3.2);
   font-weight: 400;
   color: $gold;
   letter-spacing: 0.06em;
@@ -98,7 +98,7 @@ $band-mask: linear-gradient(
 
 .banner-sub {
   margin-top: unit(0.4);
-  font-size: unit(1.8);
+  font-size: unit(1.7);
   font-style: normal;
 
   &:empty {

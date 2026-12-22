@@ -61,8 +61,8 @@ export const CONSOLE = {
       ],
     },
   ] satisfies readonly ConsoleSection[],
-  ruleLength: 24, // dashes after a card title and along its bottom
-  rowColors: ['#fff1c8', '#f4dca0', '#e9cc8f', '#d8bd8a', '#bfa274', '#9c8460'], // bright gold fading to old brass, top to bottom
+  ruleLength: 24,
+  rowColors: ['#fff1c8', '#f4dca0', '#e9cc8f', '#d8bd8a', '#bfa274', '#9c8460'],
   gold: '#f4dca0',
   brass: '#d8bd8a',
   cream: '#efe7d6',

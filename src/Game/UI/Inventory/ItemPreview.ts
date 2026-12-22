@@ -4,7 +4,7 @@ import type { BakeEntry, PreviewItem } from '../../../Types/inventory';
 import { isDebugMode } from '../../Utils/debugMode';
 
 export default class ItemPreview {
-  private static readonly DRAG_TURN = 0.012; // rad per px
+  private static readonly DRAG_TURN = 0.012;
   private static readonly TALL_SCALE = 1.25;
   private static readonly MAX_DPR = 1.5;
 
@@ -23,12 +23,12 @@ export default class ItemPreview {
   private pixels: Uint8Array;
   private readonly output: HTMLCanvasElement;
   private host: HTMLElement | null;
-  private card: HTMLElement | null; // text card the model sits above
+  private card: HTMLElement | null;
   private observer: ResizeObserver | null;
   private shown: PreviewItem | null;
   private isShownCached: boolean;
   private readonly centre: THREE.Vector3;
-  private spin: number; // rad
+  private spin: number;
   private dragX: number | null; // px
   private frame: number;
   private lastTime: number; // ms

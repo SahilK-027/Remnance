@@ -355,7 +355,7 @@ export const SHRINE_EFFECTS = {
     refraction: { scale: 0.5, bend: 0.03 },
     waves: {
       timeScale: 0.45,
-      cell: 0.2, // m between grid vertices on the pool surface
+      cell: 0.2,
       list: [
         [0.6, 7.3, 0.045, 0.4],
         [1.45, 4.1, 0.026, 0.35],
@@ -486,7 +486,7 @@ export const SHRINES = {
   seatPercentile: 0.3,
   lift: 0.12,
   activateRadius: 2,
-  keepOut: 4.2, // m round each shrine that no animal enters
+  keepOut: 4.2,
   routeMargin: 1, // m wider still for the routes of Horo and Shio, so he does not catch on the edge
   fadeSpeed: 4,
   hideGlow: 0.01,
@@ -568,7 +568,7 @@ export const SHRINE_TRAVEL = {
 export const SHRINE_RENDER_ORDER = {
   glow: 2, // flame cards, halos, glow pools and light shafts, after the opaque hall
   particles: 3, // embers, smoke and the grid aura, over the glow cards
-  outdoorEmbers: 4, // embers over the outdoor shrine rings
+  outdoorEmbers: 4,
   floorMarker: 6, // rune circles over the floor glow
   gridMotes: 7, // grid frame motes over the rune circles
   dissolveMotes: 10, // Inyo's gather motes, over every hall effect

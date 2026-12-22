@@ -6,7 +6,7 @@ export default class FanWindLines {
   private readonly pool: WindLine[];
   private readonly path: Float32Array;
   private readonly color: THREE.Color;
-  private wait: number; // s until the next ribbon leaves the fan
+  private wait: number;
   private elapsed: number;
 
   public constructor(parent: THREE.Object3D) {

@@ -5,10 +5,10 @@ import type { AnalyticsProps, AnalyticsValue } from '../../Types/analytics';
 export default class Analytics {
   private mixpanel: Mixpanel | null;
   private readonly queue: [string, Record<string, AnalyticsValue>][];
-  private readonly sent: Set<string>; // once-per-session event keys
+  private readonly sent: Set<string>;
   private errorCount: number;
-  private shownAt: number; // ms, when the tab last became visible, 0 while hidden
-  private playedMs: number; // visible time in this session segment
+  private shownAt: number;
+  private playedMs: number;
   private isEnded: boolean;
 
   public readonly isLive: boolean;

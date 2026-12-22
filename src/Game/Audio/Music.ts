@@ -5,12 +5,12 @@ import MusicDeck from './MusicDeck';
 
 export default class Music {
   private readonly decks: readonly [MusicDeck, MusicDeck];
-  private active: MusicDeck | null; // deck carrying the scene
-  private fading: MusicDeck | null; // deck fading the last scene out
+  private active: MusicDeck | null;
+  private fading: MusicDeck | null;
   private sceneValue: MusicScene | null;
-  private shrine: number; // region of the shrine track
+  private shrine: number;
   private waitTime: number; // s until the next world or shrine track, -1 when none waits
-  private bag: number[]; // world tracks left this round, shuffled
+  private bag: number[];
   private lastWorld: number;
   private isBagNight: boolean;
   private isNight: boolean;

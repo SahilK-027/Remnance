@@ -1,7 +1,7 @@
 import type { QualityTierConfig } from '../../Types/quality';
 
 export default class Viewport {
-  private static readonly RESIZE_DELAY_MS = 300; // ms, apply resize only after the window stops changing for this long
+  private static readonly RESIZE_DELAY_MS = 300;
 
   private widthValue: number;
   private heightValue: number;

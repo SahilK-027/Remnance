@@ -34,20 +34,20 @@ import KiroMotion from './KiroMotion';
 import KiroWarp from './KiroWarp';
 
 export default class Kiro implements WolfCompanion, WarmUpTarget {
-  private static readonly ON_GROUND = 2.5; // m over the terrain she still counts as on his ground
-  private static readonly OTHER_REGION = 4; // m apart before another region needs a crossing or a warp
-  private static readonly STUCK = 0.8; // s pressed against something before it counts as lost
-  private static readonly DRY_STEP = 0.5; // m between height samples on the line to a landing spot
-  private static readonly WADE = 0.3; // m under the water level the line to a landing spot may dip
+  private static readonly ON_GROUND = 2.5;
+  private static readonly OTHER_REGION = 4;
+  private static readonly STUCK = 0.8;
+  private static readonly DRY_STEP = 0.5;
+  private static readonly WADE = 0.3;
   private static readonly TRYING_FROM = 8; // m from her his getting nowhere counts as lost
   private static readonly STALL_FROM = 16; // m from her not closing in counts as lost
   private static readonly STALL = 5; // s without closing in before he warps
-  private static readonly PROGRESS = 1; // m closer that counts as closing in
-  private static readonly WORN_LIE_SPEED = 1.6; // LieDown time scale when worn out
+  private static readonly PROGRESS = 1;
+  private static readonly WORN_LIE_SPEED = 1.6;
   private static readonly WARP_BACK = 3; // m behind her the landing spot is sought first
   private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
   private static readonly WARP_WIDE = 20; // m round her, the last try
-  private static readonly SEEN_LIFT = 0.5; // m over his feet the on-screen test looks at
+  private static readonly SEEN_LIFT = 0.5;
   private static readonly SEEN_EDGE = 1.1; // NDC past the screen edge still counted as seen
 
   private readonly heightField: HeightField;
@@ -70,20 +70,20 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private readonly point: { x: number; z: number };
   private readonly seen: THREE.Vector3;
   private readonly cameraPosition: THREE.Vector3;
-  private clock: number; // s since he was made
+  private clock: number;
   private hp: number;
-  private wornTime: number; // s left worn out
-  private immuneUntil: number; // clock s
-  private hurtAt: number; // clock s
-  private regenTime: number; // s toward the next hp
-  private lostTime: number; // s getting nowhere
-  private closest: number; // m, nearest he has been to her since he last closed in
-  private stallTime: number; // s since he last closed in on her
+  private wornTime: number;
+  private immuneUntil: number;
+  private hurtAt: number;
+  private regenTime: number;
+  private lostTime: number;
+  private closest: number;
+  private stallTime: number;
   private isCutOff: boolean; // water or a drop parts his ground from hers
-  private crossTime: number; // s she has been in another region
+  private crossTime: number;
   private sizeFrom: number;
-  private sizeShare: number; // 0 to 1 through the size ease
-  private sizeDuration: number; // s
+  private sizeShare: number;
+  private sizeDuration: number;
   private wasInBoat: boolean;
   private isAppearDue: boolean;
   private hasWaitedOnShore: boolean;

@@ -34,7 +34,7 @@ export default class MazeWalls {
   private readonly host: ShrineTrialHost;
   private readonly centre: THREE.Vector3;
   private readonly origin: THREE.Vector3; // the hall's world position, colliders sit on the hall body in world space
-  private readonly walls: THREE.InstancedMesh[]; // one per wall material
+  private readonly walls: THREE.InstancedMesh[];
   private readonly posts: THREE.InstancedMesh[]; // one per node block material, on every inner grid node a wall reaches
   private readonly lampStones: THREE.InstancedMesh[]; // one per lantern material
   private readonly lamps: MazeLamps;

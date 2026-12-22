@@ -6,14 +6,14 @@ export default class AnimalRig {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
 
   private readonly source: THREE.Object3D;
-  private readonly pivotOffset: THREE.Vector3; // m, puts the body centre over the holder and the feet on y = 0
-  private readonly probe: THREE.Object3D; // measuring copy in the clip pose
-  private readonly probeBox: THREE.Box3; // bounds of the probe in the clip pose
+  private readonly pivotOffset: THREE.Vector3;
+  private readonly probe: THREE.Object3D;
+  private readonly probeBox: THREE.Box3;
 
   public readonly scale: number;
-  public readonly forwardYaw: number; // rad, where the model's head points
-  public readonly width: number; // m across the body after scaling
-  public readonly height: number; // m, feet to the top after scaling
+  public readonly forwardYaw: number;
+  public readonly width: number;
+  public readonly height: number;
 
   public constructor(setup: AnimalRigSetup) {
     this.source = setup.scene;

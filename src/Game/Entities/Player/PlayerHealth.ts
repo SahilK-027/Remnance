@@ -5,28 +5,28 @@ import EventEmitter from '../../Core/EventEmitter';
 
 export default class PlayerHealth {
   private static readonly ROUNDING = 1000;
-  private static readonly TELEPORT_DISTANCE = 30; // m in one step
+  private static readonly TELEPORT_DISTANCE = 30;
   private static readonly MIN_FALL_DAMAGE = 0.5; // hearts
   private static readonly DOWNED_FLASH = 0.55;
   private static readonly FLASH_ATTACK = 1.4;
   private static readonly FLASH_PEAK = 0.85;
   private static readonly BLACK_AT =
-    PLAYER.health.deathWatch + PLAYER.health.deathFade; // s after going down
+    PLAYER.health.deathWatch + PLAYER.health.deathFade;
 
-  private sinceHit: number; // s
-  private regenTimer: number; // s
-  private fallPeak: number | null; // m, highest feet height while airborne
-  private lastFeetY: number | null; // m
-  private downTime: number | null; // s since going down
-  private wakeTime: number | null; // s since waking
-  private hurtTime: number; // s of flash left
-  private immuneTime: number; // s until a creature's hit can land again
+  private sinceHit: number;
+  private regenTimer: number;
+  private fallPeak: number | null;
+  private lastFeetY: number | null;
+  private downTime: number | null;
+  private wakeTime: number | null;
+  private hurtTime: number;
+  private immuneTime: number;
 
   public readonly events: EventEmitter<PlayerHealthEvents>;
   public value: number; // hearts
   public gold: number; // hearts
   public isDowned: boolean;
-  public flash: number; // 0 to 1, red mix on Inyo
+  public flash: number;
 
   public constructor() {
     this.sinceHit = Number.POSITIVE_INFINITY;

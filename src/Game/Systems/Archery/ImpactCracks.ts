@@ -12,31 +12,31 @@ interface Crack {
   readonly distances: Float32Array;
   quads: number;
   active: boolean;
-  elapsed: number; // s
+  elapsed: number;
 }
 
 export default class ImpactCracks {
   private static readonly RAYS_MIN = 7;
   private static readonly RAYS_RANGE = 3;
-  private static readonly ANGLE_JITTER = 0.7; // rad
-  private static readonly LENGTH_MIN = 0.18; // m
-  private static readonly LENGTH_RANGE = 0.3; // m
+  private static readonly ANGLE_JITTER = 0.7;
+  private static readonly LENGTH_MIN = 0.18;
+  private static readonly LENGTH_RANGE = 0.3;
   private static readonly ROUGH_MIN = 0.6; // rad of turn per step
   private static readonly ROUGH_RANGE = 0.35;
   private static readonly START_MIN = 0.03; // m, rays start off-centre so the middle stays a clean flash
-  private static readonly START_RANGE = 0.07; // m
+  private static readonly START_RANGE = 0.07;
   private static readonly STEPS_MIN = 4;
   private static readonly STEPS_RANGE = 4;
   private static readonly FORK_DEPTH = 2;
   private static readonly FORK_CHANCE = 0.72;
-  private static readonly GLOW_WIDTH = 0.005; // m, half-width
-  private static readonly CORE_WIDTH = 0.016; // m, half-width
+  private static readonly GLOW_WIDTH = 0.005;
+  private static readonly CORE_WIDTH = 0.016;
   private static readonly GLOW_ALPHA = 0.55;
-  private static readonly CORE_FADE = 0.6; // core fades at this share of the fade time
-  private static readonly LIFT = 0.09; // m off the surface
-  private static readonly REVEAL_TIME = 0.14; // s
-  private static readonly FADE_TIME = 1.6; // s
-  private static readonly LINGER = 0.2; // s after the fade before the slot frees
+  private static readonly CORE_FADE = 0.6;
+  private static readonly LIFT = 0.09;
+  private static readonly REVEAL_TIME = 0.14;
+  private static readonly FADE_TIME = 1.6;
+  private static readonly LINGER = 0.2;
   private static readonly MAX_POINTS =
     ImpactCracks.STEPS_MIN + ImpactCracks.STEPS_RANGE;
   private static readonly MAX_QUADS =

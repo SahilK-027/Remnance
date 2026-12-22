@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type Pronghorns from '../../../Entities/Pronghorns/Pronghorns';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 45; // m from the nearest pronghorn, past its walking fear distance
+const GO_TO_DISTANCE = 45;
 
 export function addPronghornsPanel(
   parent: FolderApi,

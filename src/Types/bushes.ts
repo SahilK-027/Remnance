@@ -49,13 +49,13 @@ export interface BushColors {
 }
 
 export interface BushesParams {
-  activeRadius: number; // m
+  activeRadius: number;
   readonly colors: BushColors;
   colorVariation: number;
   variationTiling: number;
   breezeScale: number;
   squallScale: number;
-  pushRadius: number; // m
+  pushRadius: number;
   pushStrength: number;
   velocitySmoothing: number;
 }
@@ -89,7 +89,7 @@ export interface BushLeafUniforms {
   readonly uBreezeScale: THREE.IUniform<number>;
   readonly uSquallScale: THREE.IUniform<number>;
   readonly uPlayerPosition: THREE.IUniform<THREE.Vector3>;
-  readonly uPlayerVelocity: THREE.IUniform<THREE.Vector2>; // m/s, smoothed
+  readonly uPlayerVelocity: THREE.IUniform<THREE.Vector2>;
   readonly uPlayerRadius: THREE.IUniform<number>;
   readonly uPlayerBendStrength: THREE.IUniform<number>;
 }
@@ -101,7 +101,7 @@ export interface PackedLeaves {
 }
 
 export interface LeafParents {
-  readonly centers: Float32Array; // x, y, z per bush or crown
+  readonly centers: Float32Array;
   readonly scales: Float32Array; // x, y, z per bush or crown
   readonly leavesPerParent: number;
 }

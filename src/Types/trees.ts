@@ -114,5 +114,5 @@ export interface TreeCollidersSetup {
   readonly physics: Physics;
   readonly placement: PlacementSet;
   readonly clusters: TreeClusters;
-  readonly widths: readonly number[]; // trunk half width per unit of scale, per type
+  readonly widths: readonly number[];
 }

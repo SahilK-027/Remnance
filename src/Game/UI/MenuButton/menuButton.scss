@@ -1,0 +1,41 @@
+@use "../tokens" as *;
+
+.menu-button {
+  display: grid;
+  place-items: center;
+  width: unit(5.4);
+  height: unit(5.4);
+  padding: 0;
+  border: unit(0.22) solid $brass-dim;
+  border-radius: 50%;
+  background: $slate;
+  color: $gold;
+  box-shadow: 0 unit(0.3) unit(1) rgba(0, 0, 0, 0.6);
+  opacity: 0.72;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    opacity 0.3s,
+    border-color 0.3s;
+
+  svg {
+    width: unit(3);
+    height: unit(3);
+    transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  &:hover {
+    opacity: 1;
+    border-color: $brass;
+
+    svg {
+      transform: rotate(60deg);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-button svg {
+    transition: none;
+  }
+}

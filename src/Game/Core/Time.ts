@@ -1,21 +1,21 @@
 export default class Time {
-  private static readonly MAX_DELTA = 0.05; // s, game never advances more than this per frame
-  private static readonly FIXED_DELTA = 1 / 60; // s, how far physics steps forward each time it runs
-  private static readonly MAX_ACCUMULATOR = 0.2; // stops a stall queuing a burst of steps
-  private static readonly MAX_GAP_MS = 250; // a gap longer than this isn't a slow frame perhaps a hidden tab or stall
-  private static readonly FPS_SMOOTHING = 0.05; // how fast the fps number shown in Settings follows the real value
+  private static readonly MAX_DELTA = 0.05;
+  private static readonly FIXED_DELTA = 1 / 60;
+  private static readonly MAX_ACCUMULATOR = 0.2;
+  private static readonly MAX_GAP_MS = 250;
+  private static readonly FPS_SMOOTHING = 0.05;
 
-  private startTime: number; // ms, time when game began, shifted forward by pauses
+  private startTime: number;
   private lastFrameTime: number; // ms
-  private elapsedTime: number; // s, startTime → now
-  private deltaTime: number; // s, this frame - last frame
-  private accumulator: number; // s, the leftover time saved for the next frame
-  private alphaValue: number; // 0..1, progress between two physics steps
-  private fixedStepCount: number; // how many fixed physics steps fit right now
+  private elapsedTime: number;
+  private deltaTime: number;
+  private accumulator: number;
+  private alphaValue: number;
+  private fixedStepCount: number;
   private paused: boolean;
-  private pauseStart: number; // ms, when pause began
-  private lastRenderTime: number; // ms, timestamp of the last drawn frame
-  private fpsValue: number; // the smoothed fps for Settings
+  private pauseStart: number;
+  private lastRenderTime: number;
+  private fpsValue: number;
 
   public constructor() {
     this.startTime = performance.now();

@@ -43,9 +43,9 @@ export default class Horse {
     jump: 'rideJump',
   } as const satisfies Record<HorseClip, PlayerClip>;
   private static readonly START_DIRECTIONS = 12;
-  private static readonly FACING_SPOT = 0.5; // rad off it, past which he turns before walking
-  private static readonly ARRIVED = 0.25; // m
-  private static readonly STOP_SPEED = 0.15; // m/s
+  private static readonly FACING_SPOT = 0.5;
+  private static readonly ARRIVED = 0.25;
+  private static readonly STOP_SPEED = 0.15;
   private static readonly SIDE = Math.PI / 2;
 
   private readonly physics: Physics;
@@ -70,28 +70,28 @@ export default class Horse {
   private readonly seatRotation: THREE.Quaternion;
   private readonly centre: THREE.Vector3;
   private readonly spot: THREE.Vector3;
-  private yaw: number; // rad
-  private turnSpeed: number; // rad/s
+  private yaw: number;
+  private turnSpeed: number;
   private gait: HorseGait;
   private lastPhase: number; // clip share at the last hoof check
-  private readonly levelSpot: THREE.Vector3; // ground he walks to off a steep place
-  private spread: number; // m between his highest and lowest foot
-  private steepFor: number; // s left alone on steep ground
-  private isLevelling: boolean; // walking to the level spot
-  private stillFor: number; // s standing still under Inyo
-  private trick: HorseTrick | null; // rear or jump under way
-  private takeoffY: number; // m, ground height he jumped from
-  private landingY: number; // m, ground height he jumps to
-  private isMountPending: boolean; // Inyo was riding when the page closed
+  private readonly levelSpot: THREE.Vector3;
+  private spread: number;
+  private steepFor: number;
+  private isLevelling: boolean;
+  private stillFor: number;
+  private trick: HorseTrick | null;
+  private takeoffY: number;
+  private landingY: number;
+  private isMountPending: boolean;
   private answerIn: number; // s until he answers the whistle, NaN when not called
 
   public readonly events: EventEmitter<HorseEvents>;
-  public readonly group: THREE.Group; // feet at the origin, +z is forward
+  public readonly group: THREE.Group;
   public isRiding: boolean;
   public isSwimming: boolean;
   public isEarned: boolean; // unlocked for good, not just open for testing
   public isAwake: boolean; // near enough to Inyo to move and be heard
-  public speed: number; // m/s along the heading
+  public speed: number;
 
   public constructor(setup: HorseSetup) {
     this.physics = setup.physics;

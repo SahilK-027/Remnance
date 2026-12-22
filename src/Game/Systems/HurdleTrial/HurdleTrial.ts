@@ -32,21 +32,21 @@ export default class HurdleTrial {
   private readonly flag: FinishFlag;
   private readonly bodies: HurdleBodies;
   private readonly gate: StartGate;
-  private readonly isCleared: boolean[]; // per hurdle, this run
-  private readonly area: THREE.Box2; // x, z she may ride in during a run
-  private readonly middle: THREE.Vector2; // x, z of the course
-  private readonly from: THREE.Vector2; // Horo's x, z last frame
+  private readonly isCleared: boolean[];
+  private readonly area: THREE.Box2;
+  private readonly middle: THREE.Vector2;
+  private readonly from: THREE.Vector2;
   private readonly to: THREE.Vector2;
-  private fastest: number | null; // s, best win so far
+  private fastest: number | null;
   private phase: HurdleTrialPhase;
-  private time: number; // s, for the flag's cloth
+  private time: number;
   private phaseTime: number; // s since the countdown or the run began
-  private counted: number; // whole seconds of the countdown last told
+  private counted: number;
   private isReturned: boolean; // this countdown follows a retry, so the view comes back from dark
 
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<HurdleTrialEvents>;
-  public isDone: boolean; // won at least once
+  public isDone: boolean;
 
   public constructor({
     scene,

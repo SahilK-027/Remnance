@@ -19,7 +19,7 @@ export interface TitleItem {
 
 export interface TitleView {
   readonly hasSave: boolean;
-  readonly note: TitleNote; // the Continue line, what the save holds
+  readonly note: TitleNote;
 }
 
 export interface TitleConfig {

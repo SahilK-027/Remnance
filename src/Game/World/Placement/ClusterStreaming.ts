@@ -5,8 +5,8 @@ import PointGrid from './PointGrid';
 export default class ClusterStreaming {
   private readonly centers: Float32Array; // x, z per cluster
   private readonly grid: PointGrid;
-  private readonly unloadMargin: number; // m, unloads past sqrt(radius² + unloadMargin²)
-  private readonly minMove: number; // m before the next pass
+  private readonly unloadMargin: number;
+  private readonly minMove: number;
   private readonly loaded: Uint8Array;
   private readonly lastFocus: THREE.Vector2;
   private readonly onLoad: (cluster: number) => void;

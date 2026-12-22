@@ -9,8 +9,8 @@ export type MusicScene =
 export type MusicStage = 'loading' | 'intro' | 'title' | 'credits' | 'play';
 
 export interface GapRange {
-  readonly min: number; // s
-  readonly range: number; // s added at random on top of min
+  readonly min: number;
+  readonly range: number;
 }
 
 export interface MusicTracks {
@@ -20,29 +20,29 @@ export interface MusicTracks {
   readonly danger: string;
   readonly worldDay: readonly string[];
   readonly worldNight: readonly string[];
-  readonly shrines: readonly string[]; // one per region, in region order
+  readonly shrines: readonly string[];
 }
 
 export interface MusicFades {
-  readonly first: number; // s, the title's first note after the begin press
-  readonly scene: number; // s, crossfade between scenes
-  readonly worldIn: number; // s, a world or shrine track starting out of silence
-  readonly danger: number; // s, danger fading in
-  readonly calm: number; // s, danger or hunting fading out
+  readonly first: number;
+  readonly scene: number;
+  readonly worldIn: number;
+  readonly danger: number;
+  readonly calm: number;
 }
 
 export interface MixerConfig {
   readonly musicLevel: number; // music bus gain at full settings, leaves room for effects
-  readonly ambientLevel: number; // ambience bus gain at full settings, beds stay under everything
-  readonly effectsLevel: number; // effects bus gain at full settings, keeps one-shots near the music
+  readonly ambientLevel: number;
+  readonly effectsLevel: number;
   readonly taper: number; // slider to gain exponent, 2 makes the slider feel even
-  readonly ramp: number; // s time constant of a settings change
-  readonly awayFade: number; // s time constant while the tab or window loses focus
-  readonly menuLevel: number; // music gain behind an open menu or map
-  readonly menuLowpass: number; // Hz, music behind a menu sounds muffled
-  readonly openLowpass: number; // Hz, the filter while nothing covers the game
-  readonly menuRamp: number; // s time constant of the menu duck
-  readonly worldFade: number; // s time constant of the world mute on title, intro and credits
+  readonly ramp: number;
+  readonly awayFade: number;
+  readonly menuLevel: number;
+  readonly menuLowpass: number;
+  readonly openLowpass: number;
+  readonly menuRamp: number;
+  readonly worldFade: number;
 }
 
 export interface MusicConfig {
@@ -50,22 +50,22 @@ export interface MusicConfig {
   readonly tracks: MusicTracks;
   readonly gain: Readonly<Record<MusicScene, number>>; // per scene on the music bus, files are all -20 LUFS
   readonly fades: MusicFades;
-  readonly firstWorldDelay: number; // s of quiet after play begins
-  readonly returnDelay: number; // s of quiet after danger or hunting ends
-  readonly worldGap: GapRange; // silence between world tracks
-  readonly shrineGap: GapRange; // silence before a shrine track plays again
-  readonly nightFrom: number; // h the night list takes over
-  readonly nightUntil: number; // h the day list returns
-  readonly dangerHold: number; // s danger keeps playing after the last threat
+  readonly firstWorldDelay: number;
+  readonly returnDelay: number;
+  readonly worldGap: GapRange;
+  readonly shrineGap: GapRange;
+  readonly nightFrom: number;
+  readonly nightUntil: number;
+  readonly dangerHold: number;
   readonly huntEnter: number; // s the bow must stay out before the hunting score starts
-  readonly huntHold: number; // s hunting keeps playing after the bow is put away
-  readonly minScene: number; // s between calm scene changes
+  readonly huntHold: number;
+  readonly minScene: number;
 }
 
 export interface MusicState {
   readonly stage: MusicStage;
-  readonly shrine: number | null; // region of the open shrine hall
-  readonly isThreatened: boolean; // a wolf hunts Inyo or a bat swarm dives
+  readonly shrine: number | null;
+  readonly isThreatened: boolean;
   readonly isBowOut: boolean;
   readonly hour: number;
 }
@@ -87,16 +87,16 @@ export type SoundGroup =
 export interface SoundSettings {
   readonly bus: SoundBus;
   readonly spatial: boolean; // placed in the world, false plays at the listener
-  readonly refDist: number; // m at which the sound is at full level
-  readonly rolloff: number; // inverse roll-off factor past refDist
-  readonly maxDist: number; // m, culled beyond this
+  readonly refDist: number;
+  readonly rolloff: number;
+  readonly maxDist: number;
   readonly pitchJitter: number; // ± fraction of playback rate per play
   readonly volJitter: number; // ± fraction of gain per play
-  readonly maxVoices: number; // voices of this sound at once
+  readonly maxVoices: number;
   readonly stealSelf: boolean; // at maxVoices, cut the oldest instead of dropping the new one
-  readonly cooldown: number; // s between two plays of this sound
+  readonly cooldown: number;
   readonly priority: number; // weight when the voice cap must steal
-  readonly maxDelay: number; // s a sound still loading may arrive late and still play
+  readonly maxDelay: number;
 }
 
 export interface SoundEntry extends Partial<SoundSettings> {
@@ -108,16 +108,16 @@ export interface SoundEntry extends Partial<SoundSettings> {
 export interface SoundEngineConfig {
   readonly base: string;
   readonly maxVoices: number;
-  readonly cacheLife: number; // s an unused buffer outside the core set stays decoded
-  readonly evictEvery: number; // s between cache sweeps
-  readonly lowpassNear: number; // Hz at the listener
-  readonly lowpassFar: number; // Hz at maxDist, far sounds lose their air
+  readonly cacheLife: number;
+  readonly evictEvery: number;
+  readonly lowpassNear: number;
+  readonly lowpassFar: number;
   readonly maxTakeBoost: number; // × cap on lifting a quiet take to its level
-  readonly loopFadeIn: number; // s
-  readonly stealFade: number; // s a stolen voice takes to go
-  readonly placeRamp: number; // s time constant of a panner move
-  readonly filterRamp: number; // s time constant of the distance low-pass
-  readonly loopPriority: number; // × priority of a loop over its one-shots
+  readonly loopFadeIn: number;
+  readonly stealFade: number;
+  readonly placeRamp: number;
+  readonly filterRamp: number;
+  readonly loopPriority: number;
 }
 
 export interface SoundPosition {
@@ -127,11 +127,11 @@ export interface SoundPosition {
 }
 
 export interface SoundOptions {
-  readonly position?: SoundPosition; // omitted plays at the listener
+  readonly position?: SoundPosition;
   readonly volume?: number;
   readonly pitch?: number; // × playback rate
-  readonly delay?: number; // s
-  readonly fadeIn?: number; // s
+  readonly delay?: number;
+  readonly fadeIn?: number;
 }
 
 export type SoundName =
@@ -267,51 +267,51 @@ export type SoundName =
 export interface SoundVoice {
   readonly name: SoundName;
   readonly path: string;
-  readonly takeGain: number; // brings this file to its sound's level
+  readonly takeGain: number;
   readonly source: AudioBufferSourceNode;
   readonly gain: GainNode;
   readonly panner: PannerNode | null;
   readonly filter: BiquadFilterNode | null;
   readonly settings: SoundSettings;
   readonly weight: number; // priority × audibility × volume when started
-  readonly start: number; // context time
+  readonly start: number;
   readonly isLoop: boolean;
 }
 
 export interface SoundBuffer {
   buffer: AudioBuffer | null;
   readonly ready: Promise<void>;
-  lastUsed: number; // context time
+  lastUsed: number;
   isCore: boolean; // never evicted
 }
 
 export type SoundPreloadGroup = 'core' | 'winter' | 'shrine' | 'wolves';
 
 export interface AmbienceConfig {
-  readonly evalEvery: number; // s between weight evaluations
-  readonly smooth: number; // s time constant of weight changes, walking into a wood fades it in
-  readonly startAt: number; // weight at which a loop starts streaming
-  readonly stopAfter: number; // s below startAt before a loop is released
-  readonly fadeIn: number; // s
-  readonly fadeOut: number; // s
-  readonly waterRing: number; // m radius of the water probe ring
+  readonly evalEvery: number;
+  readonly smooth: number;
+  readonly startAt: number;
+  readonly stopAfter: number;
+  readonly fadeIn: number;
+  readonly fadeOut: number;
+  readonly waterRing: number;
   readonly waterProbes: number;
-  readonly dangerDuck: number; // ambience level while something hunts Inyo
-  readonly stormHold: number; // s rain stays heavy after a strike
-  readonly birdGap: GapRange; // s between songbird calls
-  readonly birdRing: readonly [number, number]; // m from Inyo a bird calls from
-  readonly birdLift: number; // m above Inyo
-  readonly canopyHush: number; // share of wind the deep forest canopy blocks
-  readonly birdMin: number; // bird weight below which no bird calls
-  readonly howlGap: GapRange; // s between far pack howls at night
-  readonly howlRing: readonly [number, number]; // m from Inyo a far pack howls from
-  readonly howlMin: number; // night weight below which no pack howls
+  readonly dangerDuck: number;
+  readonly stormHold: number;
+  readonly birdGap: GapRange;
+  readonly birdRing: readonly [number, number];
+  readonly birdLift: number;
+  readonly canopyHush: number;
+  readonly birdMin: number;
+  readonly howlGap: GapRange;
+  readonly howlRing: readonly [number, number];
+  readonly howlMin: number;
 }
 
 export interface AmbienceState {
-  readonly isActive: boolean; // in play, outside a shrine hall
+  readonly isActive: boolean;
   readonly position: SoundPosition;
-  readonly isSealed: boolean; // standing in a region still under the curse
+  readonly isSealed: boolean;
   readonly isThreatened: boolean;
 }
 
@@ -353,49 +353,49 @@ export type FootSurface =
 
 export interface HorseSoundsConfig {
   readonly hoofVolume: number;
-  readonly textureVolume: number; // the ground's own footstep under a soft hoof
+  readonly textureVolume: number;
   readonly texturePitch: number; // × playback rate, heavier than Inyo's step
-  readonly swimMin: number; // m/s
+  readonly swimMin: number;
   readonly swimVolume: number;
   readonly swimPitch: number; // × playback rate
   readonly splashPitch: number; // × playback rate
   readonly restSnortGap: GapRange; // s between snorts at rest without a rider
-  readonly rideSnortGap: GapRange; // s between snorts under Inyo
-  readonly neighGap: GapRange; // s before another gallop may start with a neigh
-  readonly windedAfter: number; // s of gallop that end in a snort
+  readonly rideSnortGap: GapRange;
+  readonly neighGap: GapRange;
+  readonly windedAfter: number;
   readonly jumpSnortVolume: number;
   readonly jumpSnortPitch: number; // × playback rate, sharper than a resting snort
   readonly landVolume: number;
   readonly landPitch: number; // × playback rate, heavier than Inyo's landing
-  readonly rearNeighGap: number; // s after a neigh in which a rear only snorts
-  readonly loopFadeIn: number; // s
-  readonly loopFadeOut: number; // s
+  readonly rearNeighGap: number;
+  readonly loopFadeIn: number;
+  readonly loopFadeOut: number;
 }
 
 export interface PlayerSoundsConfig {
-  readonly surprisedGap: number; // s, least time between Inyo's startled gasps
-  readonly thudFrom: number; // landing strength, 0 to 1, that adds a body thud
-  readonly attackVoiceEvery: number; // shots per effort grunt
-  readonly footDown: number; // m above the foot's recent low counts as planted
-  readonly footUp: number; // m above it counts as lifted, arms the next step
-  readonly lowCreep: number; // m/s the remembered low drifts up, follows slopes
-  readonly stepMinSpeed: number; // m/s, slower is shuffling and makes no steps
+  readonly surprisedGap: number;
+  readonly thudFrom: number;
+  readonly attackVoiceEvery: number;
+  readonly footDown: number;
+  readonly footUp: number;
+  readonly lowCreep: number;
+  readonly stepMinSpeed: number;
   readonly stepVolume: readonly [number, number]; // base, gain per m/s
-  readonly jumpVoiceEvery: number; // one jump in this many grunts
-  readonly sighAfter: number; // s standing still before Inyo sighs
-  readonly heartbeatGap: number; // s between beats
-  readonly heartbeatBeats: number; // beats after a hit, then quiet until the next hit
-  readonly fallWindFrom: number; // m/s fall speed the wind starts
-  readonly fallWindRange: number; // m/s over which it reaches full
-  readonly loopFadeIn: number; // s
-  readonly loopFadeOut: number; // s
-  readonly loopRamp: number; // s
-  readonly swimMin: number; // m/s
-  readonly boatPaddleMin: number; // m/s
-  readonly waterMargin: number; // m above the water line the feet count as wet
-  readonly bareCanopy: number; // canopy share above which the ground under the trees is bare
-  readonly deepGrass: number; // deep forest share above which the ground is grass, not bare
-  readonly snowCover: number; // snow layer opacity above which steps are snow
+  readonly jumpVoiceEvery: number;
+  readonly sighAfter: number;
+  readonly heartbeatGap: number;
+  readonly heartbeatBeats: number;
+  readonly fallWindFrom: number;
+  readonly fallWindRange: number;
+  readonly loopFadeIn: number;
+  readonly loopFadeOut: number;
+  readonly loopRamp: number;
+  readonly swimMin: number;
+  readonly boatPaddleMin: number;
+  readonly waterMargin: number;
+  readonly bareCanopy: number;
+  readonly deepGrass: number;
+  readonly snowCover: number;
 }
 
 export interface HallBed {
@@ -405,7 +405,7 @@ export interface HallBed {
 }
 
 export interface HallSoundsConfig {
-  readonly fadeIn: number; // s
-  readonly fadeOut: number; // s
-  readonly beds: readonly (readonly HallBed[])[]; // per region: blue, red, green
+  readonly fadeIn: number;
+  readonly fadeOut: number;
+  readonly beds: readonly (readonly HallBed[])[];
 }
