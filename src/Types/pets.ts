@@ -176,7 +176,6 @@ export interface MaviEvents {
 export interface MaviSetup {
   readonly scene: THREE.Scene;
   readonly model: GLTF;
-  readonly torchModel: GLTF;
   readonly player: BirdTarget;
   readonly bounds: FlightBounds;
   readonly forage: Forage;
@@ -237,7 +236,6 @@ export interface RevaEvents {
 export interface RevaSetup {
   readonly scene: THREE.Scene;
   readonly model: GLTF;
-  readonly torchModel: GLTF;
   readonly player: BirdTarget;
   readonly bounds: FlightBounds;
   readonly bats: Bats;
@@ -251,48 +249,4 @@ export interface RevaGuardSetup {
   readonly bats: Bats;
   readonly events: EventEmitter<RevaEvents>;
   readonly recoverSpeed: number; // m/s pulling away after a dive
-}
-
-export interface TorchAttach {
-  readonly bone: string;
-  readonly position: readonly [number, number, number]; // m in the bone's frame
-  readonly rotation: readonly [number, number, number]; // rad, on top of the basis
-  readonly basis:
-    | readonly [
-        readonly [number, number, number],
-        readonly [number, number, number],
-        readonly [number, number, number],
-      ]
-    | null; // torch x, y, z axes in the bone's frame
-  readonly grip: number; // 0 at the cut end to 1 at the tip, where the beak holds it
-}
-
-export interface TorchConfig {
-  readonly lightOn: { readonly from: number; readonly to: number }; // h, fading in
-  readonly lightOff: { readonly from: number; readonly to: number }; // h, fading out
-  readonly glowRate: number; // 1/s
-  readonly shown: number; // glow under this hides the torch
-  readonly stickLength: number; // m
-  readonly flame: {
-    readonly width: number; // m on screen at the flame's distance
-    readonly height: number; // m
-    readonly body: readonly [number, number, number]; // linear rgb
-    readonly core: readonly [number, number, number];
-  };
-  readonly ember: { readonly colour: number; readonly strength: number };
-  readonly light: {
-    readonly colour: number;
-    readonly intensity: number;
-    readonly distance: number; // m
-    readonly decay: number;
-    readonly lift: number; // m along the bird's up, off her feathers
-  };
-  readonly flicker: readonly (readonly [number, number, number])[]; // amplitude, rad/s, phase
-}
-
-export interface PetTorchSetup {
-  readonly scene: THREE.Scene; // holds the light, so the scene's light count never changes
-  readonly model: GLTF;
-  readonly bird: THREE.Object3D;
-  readonly attach: TorchAttach;
 }

@@ -9,7 +9,6 @@ import type {
 import EventEmitter from '../../Core/EventEmitter';
 import { disposeModel } from '../../Utils/disposeModel';
 import BirdFlight from './BirdFlight';
-import PetTorch from './PetTorch';
 import RevaGuard from './RevaGuard';
 
 export default class Reva {
@@ -22,7 +21,6 @@ export default class Reva {
   public readonly root: THREE.Group;
   public isOut: boolean;
   public readonly flight: BirdFlight;
-  public readonly torch: PetTorch;
   public readonly events: EventEmitter<RevaEvents>;
 
   public constructor(setup: RevaSetup) {
@@ -44,12 +42,6 @@ export default class Reva {
     this.fly?.play();
     this.clipState = null;
 
-    this.torch = new PetTorch({
-      scene: setup.scene,
-      model: setup.torchModel,
-      bird: this.model,
-      attach: REVA.torch,
-    });
     this.flight = new BirdFlight(REVA_FLIGHT, setup.player, setup.bounds);
     this.flight.placeBeside();
     this.guard = new RevaGuard({
@@ -83,11 +75,10 @@ export default class Reva {
     if (isOut === this.isOut) return;
     this.isOut = isOut;
     this.root.visible = isOut;
-    if (!isOut) this.torch.douse();
     if (isOut) this.flight.placeBeside();
   }
 
-  public update(delta: number, hour: number): void {
+  public update(delta: number): void {
     if (!this.isOut) return;
     this.guard.update(delta);
     const flight = this.flight;
@@ -100,14 +91,12 @@ export default class Reva {
     const pose = flight.pose;
     this.model.position.copy(pose.position);
     this.model.rotation.set(0, pose.yaw, pose.roll);
-    this.torch.update(delta, hour);
   }
 
   public destroy(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
     this.root.removeFromParent();
-    this.torch.destroy();
     disposeModel(this.model);
   }
 }

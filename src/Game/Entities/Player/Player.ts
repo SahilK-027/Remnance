@@ -246,6 +246,10 @@ export default class Player {
     return this.health.isDowned;
   }
 
+  public get isCollapsed(): boolean {
+    return this.health.isCollapsed;
+  }
+
   public get facing(): number {
     return this.yaw;
   }
@@ -393,11 +397,18 @@ export default class Player {
     this.aimFacingLock = locked;
   }
 
+  public holdTorch(raise: number, low: number): void {
+    this.animation.hold.raise = raise;
+    this.animation.hold.low = low;
+  }
+
   public playDraw(): void {
+    if (this.health.isDowned) return;
     this.animation.play('arrowDraw', ARCHERY.drawFadeTime, true);
   }
 
   public playRecoil(): void {
+    if (this.health.isDowned) return;
     this.animation.play('arrowRecoil', ARCHERY.recoilFadeTime, true);
   }
 
@@ -802,7 +813,7 @@ export default class Player {
   }
 
   private isFacingAim(): boolean {
-    return this.isAiming && this.aimFacingLock;
+    return this.isAiming && this.aimFacingLock && !this.health.isDowned;
   }
 
   private tiredMultiplier(isSwimming: boolean): number {
@@ -826,6 +837,10 @@ export default class Player {
   private clip(): PlayerClip {
     const current = this.animation.current;
     if (this.gliding) return 'hanging';
+    if (this.health.isCollapsed && !this.swim.isSwimming) {
+      if (current === 'death' || current === 'arrowDeath') return current;
+      return this.archeryParams ? 'arrowDeath' : 'death';
+    }
     if (this.isJumping && current) return current;
     if (this.swim.isSwimming) return 'swim';
     if (current === 'arrowDraw' || current === 'arrowRecoil') return current;
@@ -881,6 +896,11 @@ export default class Player {
   }
 
   private updateJump(fixedDelta: number): void {
+    if (this.health.isDowned) {
+      this.isJumping = false;
+      this.bufferLeft = 0;
+      return;
+    }
     const isHeld = this.isHeld('jump');
     if (isHeld && !this.wasJumpHeld) this.bufferLeft = PLAYER.jumpBufferTime;
     else this.bufferLeft = Math.max(0, this.bufferLeft - fixedDelta);

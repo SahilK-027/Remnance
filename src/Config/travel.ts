@@ -41,8 +41,8 @@ export const TRAVEL: TravelConfig = {
       card: {
         kicker: 'Companion',
         name: 'Reva the Owl',
-        stat: 'Guard · Torch',
-        text: 'Keeps watch beside you and lights a torch at dusk.',
+        stat: 'Guard',
+        text: 'Keeps watch beside you and breaks a bat swarm’s charge.',
         art: `${ART}/reward_reva.webp`,
       },
     },

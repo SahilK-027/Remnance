@@ -119,12 +119,13 @@ import FlightBounds from './Entities/Pets/FlightBounds';
 import Mavi from './Entities/Pets/Mavi';
 import Reva from './Entities/Pets/Reva';
 import Shio from './Entities/Pets/Shio/Shio';
-import TorchSwitch from './Entities/Pets/TorchSwitch';
 import { findSafeSpawn } from './Entities/Player/findSafeSpawn';
 import Player from './Entities/Player/Player';
 import PlayerSwim from './Entities/Player/PlayerSwim';
 import Pronghorns from './Entities/Pronghorns/Pronghorns';
 import Rabbits from './Entities/Rabbits/Rabbits';
+import HandTorch from './Entities/Torch/HandTorch';
+import TorchSwitch from './Entities/Torch/TorchSwitch';
 import WildWolves from './Entities/Wolves/WildWolves';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
@@ -257,7 +258,8 @@ export default class Game {
   private mavi: Mavi | null;
   private shio: Shio | null;
   private reva: Reva | null;
-  private torches: TorchSwitch | null;
+  private readonly torchSwitch: TorchSwitch;
+  private handTorch: HandTorch | null;
   private loadout: Loadout | null;
   private wornAsset: OutfitAsset | null; // outfit texture on Inyo, null for Sunny Fields
   private regionUnlock: RegionUnlock | null;
@@ -442,7 +444,13 @@ export default class Game {
     this.mavi = null;
     this.shio = null;
     this.reva = null;
-    this.torches = null;
+    this.torchSwitch = new TorchSwitch(
+      this.save.get('pets').isTorchOn,
+      (isTorchOn) => {
+        this.save.set('pets', { isTorchOn });
+      },
+    );
+    this.handTorch = null;
     this.loadout = null;
     this.wornAsset = null;
     this.regionUnlock = null;
@@ -703,6 +711,7 @@ export default class Game {
     this.kiroWheel.destroy();
     this.quickEat.destroy();
     this.torchSlot.destroy();
+    this.handTorch?.destroy();
     this.glideSlot.destroy();
     this.bowSlot.destroy();
     this.arrowSwitch.destroy();
@@ -819,6 +828,7 @@ export default class Game {
         this.trialPrompt() ?? (this.canClaim() ? 'Wake the shrine' : null),
       );
     } else this.updateOutsideAfterCamera(focus, delta);
+    this.updateTorch(delta);
     this.updatePostFx(delta);
     this.saveWorld(delta);
     this.save.update(delta);
@@ -1208,9 +1218,25 @@ export default class Game {
     this.notices.showToast({ text, kind: 'warn', icon: 'info', hold: 3.6 });
   }
 
+  private get canTorch(): boolean {
+    return (
+      this.handTorch !== null &&
+      !this.handTorch.isHandBusy &&
+      this.shrineHall === null &&
+      !(this.shrineTravel?.isBusy ?? false) &&
+      !(this.player?.isDowned ?? false)
+    );
+  }
+
+  private updateTorch(delta: number): void {
+    this.torchSwitch.update(this.world.dayNight.hour);
+    const isAway =
+      this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
+    this.handTorch?.update(delta, this.torchSwitch.isLit && !isAway);
+  }
+
   private toggleTorch(): void {
-    if (!this.torches?.canToggle) return;
-    this.torches.toggle();
+    if (this.canTorch) this.torchSwitch.toggle();
   }
 
   private updateMinimap(delta: number): void {
@@ -1388,8 +1414,7 @@ export default class Game {
     this.updateArrowSwitch();
     this.updateQuickEat(delta, isAway);
     this.controlHints.show(this.hintsView());
-    const canTorch = !isAway && (this.torches?.canToggle ?? false);
-    this.torchSlot.update(canTorch, this.torches?.isLit ?? false);
+    this.torchSlot.update(this.canTorch, this.torchSwitch.isLit);
     this.updateKiroWheel(delta);
     const runner = this.horse?.isRiding ? this.horse : player;
     if (player && runner)
@@ -1886,10 +1911,9 @@ export default class Game {
     this.wolves?.update(delta);
     this.kiro?.update(delta);
     const hour = this.world.dayNight.hour;
-    this.torches?.update(hour);
-    this.mavi?.update(delta, hour);
+    this.mavi?.update(delta);
     this.shio?.update(delta);
-    this.reva?.update(delta, hour);
+    this.reva?.update(delta);
     this.world.update(focus, this.camera.instance, delta);
     this.world.shrines?.update(focus, this.camera.instance, delta, hour);
     if (this.player) {
@@ -2579,6 +2603,7 @@ export default class Game {
         this.shrineKeys = this.createShrineKeys();
         this.player = this.createPlayer(this.regionUnlock);
         this.player.dissolve.resize(this.viewport.height, this.viewport.dpr);
+        this.handTorch = this.createTorch(this.player);
         this.shrineTravel = new ShrineTravel(this.player);
         this.hazardRecovery = new HazardRecovery(this.player);
         this.rescue = this.createRescue(this.player);
@@ -2736,6 +2761,8 @@ export default class Game {
           travel: this.travel,
           inventory: this.inventory,
           shrineKeys: this.shrineKeys,
+          handTorch: this.handTorch,
+          torchSwitch: this.torchSwitch,
         });
         this.openShrineFromUrl();
         if (this.mainLoader)
@@ -3125,8 +3152,6 @@ export default class Game {
           ...(this.kiro ? [this.kiro] : []),
           ...(this.beachCritters?.kinds ?? []),
           ...(this.bats ? [this.bats] : []),
-          ...(this.mavi ? [this.mavi.torch] : []),
-          ...(this.reva ? [this.reva.torch] : []),
         ],
       });
       this.landingDust?.warmUp();
@@ -4113,14 +4138,6 @@ export default class Game {
       this.save.get('loadout'),
       () => this.world.dayNight.dayCount,
     );
-    const torches = new TorchSwitch(
-      [mavi.torch, reva.torch],
-      () => (isOut('mavi') ? mavi.torch : isOut('reva') ? reva.torch : null),
-      this.save.get('pets').isTorchOn,
-      (isTorchOn) => {
-        this.save.set('pets', { isTorchOn });
-      },
-    );
     const isOut = (id: CompanionId): boolean =>
       loadout.companion === id && !this.horse?.isRiding;
     const apply = (): void => {
@@ -4129,7 +4146,6 @@ export default class Game {
       shio.setOut(isOut('shio'));
       kiro.setOut(isOut('kiro'));
       this.syncArrows(archery, loadout);
-      torches.refresh();
     };
     this.settleShrineArrows(loadout);
     const markNew = (): void => {
@@ -4149,8 +4165,15 @@ export default class Game {
       loadout.earnOutfit('kiro');
     }
     apply();
-    this.torches = torches;
     return loadout;
+  }
+
+  private createTorch(player: Player): HandTorch {
+    return new HandTorch({
+      scene: this.world.scene,
+      model: this.assets.get('torchModel'),
+      bearer: player,
+    });
   }
 
   private createShio(player: Player, koi: Koi): Shio {
@@ -4296,7 +4319,6 @@ export default class Game {
     return new Mavi({
       scene: this.world.scene,
       model: this.assets.get('maviModel'),
-      torchModel: this.assets.get('torchModel'),
       player,
       bounds: this.flightBounds(heightField, MAVI_FLIGHT),
       forage,
@@ -4333,7 +4355,6 @@ export default class Game {
     return new Reva({
       scene: this.world.scene,
       model: this.assets.get('revaModel'),
-      torchModel: this.assets.get('torchModel'),
       player,
       bounds: this.flightBounds(heightField, REVA_FLIGHT),
       bats,
@@ -4421,7 +4442,8 @@ export default class Game {
       this.world.borders &&
       this.blood &&
       this.chests &&
-      this.shrineKeys
+      this.shrineKeys &&
+      this.handTorch
     ) {
       this.debug.addPlayer({
         player: this.player,
@@ -4457,6 +4479,8 @@ export default class Game {
         travel: this.travel,
         inventory: this.inventory,
         shrineKeys: this.shrineKeys,
+        handTorch: this.handTorch,
+        torchSwitch: this.torchSwitch,
       });
     }
   }

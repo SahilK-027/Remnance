@@ -457,10 +457,7 @@ export const ASSETS = {
   maviModel: { kind: 'model', path: '/assets/models/pets/mavi/mavi.glb' },
   revaModel: { kind: 'model', path: '/assets/models/pets/reva/reva.glb' },
   shioModel: { kind: 'model', path: '/assets/models/pets/shio/shio.glb' },
-  torchModel: {
-    kind: 'model',
-    path: '/assets/models/pets/torch/torch_branch.glb',
-  },
+  torchModel: { kind: 'model', path: '/assets/models/player/torch.glb' },
   batEyeTexture: {
     kind: 'texture',
     path: '/assets/textures/bat/bat_eyes.webp',

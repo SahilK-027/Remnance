@@ -77,7 +77,7 @@ export interface PlayerSave {
 }
 
 export interface PetsSave {
-  readonly isTorchOn: boolean; // false once Inyo douses it, lit again at dusk otherwise
+  readonly isTorchOn: boolean; // false once Inyo puts it out at night, lit at dusk otherwise
 }
 
 export interface SaveData {

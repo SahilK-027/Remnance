@@ -11,7 +11,6 @@ import { disposeModel } from '../../Utils/disposeModel';
 import BirdFlight from './BirdFlight';
 import BoneSteering from './BoneSteering';
 import MaviForager from './MaviForager';
-import PetTorch from './PetTorch';
 
 export default class Mavi {
   private readonly player: MaviSetup['player'];
@@ -25,7 +24,6 @@ export default class Mavi {
   public readonly root: THREE.Group;
   public isOut: boolean;
   public readonly flight: BirdFlight;
-  public readonly torch: PetTorch;
   public readonly events: EventEmitter<MaviEvents>;
 
   public constructor(setup: MaviSetup) {
@@ -50,12 +48,6 @@ export default class Mavi {
     this.fly?.play();
     this.clipState = null;
 
-    this.torch = new PetTorch({
-      scene: setup.scene,
-      model: setup.torchModel,
-      bird: this.model,
-      attach: MAVI.torch,
-    });
     this.flight = new BirdFlight(MAVI_FLIGHT, setup.player, setup.bounds);
     this.flight.placeBeside();
     this.steering = new BoneSteering(this.model, MAVI.steering);
@@ -91,11 +83,10 @@ export default class Mavi {
     if (isOut === this.isOut) return;
     this.isOut = isOut;
     this.root.visible = isOut;
-    if (!isOut) this.torch.douse();
     if (isOut) this.flight.placeBeside();
   }
 
-  public update(delta: number, hour: number): void {
+  public update(delta: number): void {
     if (!this.isOut) return;
     const flight = this.flight;
     flight.update(delta);
@@ -109,14 +100,12 @@ export default class Mavi {
     this.model.rotation.set(pose.pitch, pose.yaw, pose.roll);
     this.steering.update(delta, pose);
     this.forager.update(delta, this.player.position);
-    this.torch.update(delta, hour);
   }
 
   public destroy(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
     this.root.removeFromParent();
-    this.torch.destroy();
     disposeModel(this.model);
   }
 }

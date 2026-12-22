@@ -111,12 +111,6 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     icon: `${COMPANION_ICONS}/reva.webp`,
     abilities: [
       {
-        icon: 'ability-torch',
-        name: 'Torch at dusk',
-        key: null,
-        line: 'Carries a light at night, so the path ahead stays lit.',
-      },
-      {
         icon: 'ability-bat',
         name: 'Bat guard',
         key: null,
@@ -309,6 +303,15 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         at: 'From the start',
       },
       {
+        name: 'Torch',
+        learn: 'always',
+        hint: '',
+        rule: 'Inyo lights her torch at dusk and puts it away at dawn.',
+        keys: [['T', 'Light or put away']],
+        more: 'She puts it away for the bow, swimming, boats and gliding, and lights it again once her hands are free.',
+        at: 'From the start',
+      },
+      {
         name: 'Falling',
         learn: 'fell',
         hint: 'Lose all your hearts',
@@ -369,9 +372,9 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Reva the owl',
         learn: 'reva',
         hint: 'Travel far',
-        rule: 'Reva lights a torch at dusk while she is with you.',
-        keys: [['T', 'Douse or light']],
-        more: 'Douse it and later nights stay dark until you light it again.',
+        rule: 'Reva meets bat swarms with you. She asks Hunt or Stay.',
+        keys: [],
+        more: 'On Hunt her dive breaks their charge and takes one bat.',
         at: 'Reva joined',
       },
       {

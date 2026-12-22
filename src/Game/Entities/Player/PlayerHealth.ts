@@ -10,6 +10,8 @@ export default class PlayerHealth {
   private static readonly DOWNED_FLASH = 0.55;
   private static readonly FLASH_ATTACK = 1.4;
   private static readonly FLASH_PEAK = 0.85;
+  private static readonly BLACK_AT =
+    PLAYER.health.deathWatch + PLAYER.health.deathFade; // s after going down
 
   private sinceHit: number; // s
   private regenTimer: number; // s
@@ -42,10 +44,18 @@ export default class PlayerHealth {
     this.flash = 0;
   }
 
+  public get isCollapsed(): boolean {
+    return this.downTime !== null && this.downTime < PlayerHealth.BLACK_AT;
+  }
+
   public get darkness(): number {
     const { health } = PLAYER;
     if (this.downTime !== null) {
-      const fade = Math.min(1, this.downTime / health.deathFade);
+      const fade = THREE.MathUtils.clamp(
+        (this.downTime - health.deathWatch) / health.deathFade,
+        0,
+        1,
+      );
       return fade * fade;
     }
     if (this.wakeTime !== null) {
@@ -166,10 +176,13 @@ export default class PlayerHealth {
 
     const before = this.downTime;
     this.downTime += delta;
-    if (before < health.deathFade && this.downTime >= health.deathFade) {
+    if (
+      before < PlayerHealth.BLACK_AT &&
+      this.downTime >= PlayerHealth.BLACK_AT
+    ) {
       this.events.emit('respawn');
     }
-    if (this.downTime >= health.deathFade + health.deathHold) {
+    if (this.downTime >= PlayerHealth.BLACK_AT + health.deathHold) {
       this.isDowned = false;
       this.hurtTime = 0;
       this.downTime = null;

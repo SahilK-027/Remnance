@@ -1,7 +1,6 @@
 import type { FolderApi } from 'tweakpane';
 import type Mavi from '../../../Entities/Pets/Mavi';
 import { addMaterialBinding } from '../materialBinding';
-import { addTorchPanel } from './torchPanel';
 
 export function addMaviPanel(parent: FolderApi, mavi: Mavi): void {
   const folder = parent.addFolder({ title: 'Mavi', expanded: false });
@@ -50,8 +49,6 @@ export function addMaviPanel(parent: FolderApi, mavi: Mavi): void {
   folder.addButton({ title: 'Place beside Inyo' }).on('click', () => {
     mavi.flight.placeBeside();
   });
-
-  addTorchPanel(folder, mavi.torch);
 
   const resetMaterial = addMaterialBinding(folder, mavi.root, 'mavi');
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../../../Config/player';
 import type { PlayerAnimationEvents, PlayerClip } from '../../../Types/player';
 import EventEmitter from '../../Core/EventEmitter';
+import PlayerHold from './PlayerHold';
 
 export default class PlayerAnimation {
   private static readonly CLIP_NAMES = {
@@ -33,12 +34,16 @@ export default class PlayerAnimation {
     arrowAimBackward: 'arrow_aim_walk_back',
     arrowAimLeft: 'arrow_aim_walk_left',
     arrowAimRight: 'arrow_aim_walk_right',
+    death: 'death',
+    arrowDeath: 'arrow_death',
   } as const satisfies Record<PlayerClip, string>;
   private static readonly ONE_SHOTS: ReadonlySet<PlayerClip> = new Set([
     'jumpInPlace',
     'jumpMoving',
     'arrowDraw',
     'arrowRecoil',
+    'death',
+    'arrowDeath',
   ]);
   private static readonly GROUNDED: readonly PlayerClip[] = [
     'jumpInPlace',
@@ -59,6 +64,7 @@ export default class PlayerAnimation {
   private pace: number; // playback rate of paced clips, 1 is normal
   private targetPace: number;
   public readonly events: EventEmitter<PlayerAnimationEvents>;
+  public readonly hold: PlayerHold; // arm pose laid over the clip
   public current: PlayerClip | null;
   public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
 
@@ -69,6 +75,7 @@ export default class PlayerAnimation {
     this.takeoffs = new Map();
     this.touchdowns = new Map();
     this.events = new EventEmitter();
+    this.hold = new PlayerHold(model);
     this.current = null;
     this.isFrozen = false;
     this.pace = 1;
@@ -135,12 +142,16 @@ export default class PlayerAnimation {
     if (!action) return;
     action.time =
       THREE.MathUtils.clamp(phase, 0, 1) * action.getClip().duration;
+    this.hold.restore();
     this.mixer.update(0);
+    this.hold.apply();
   }
 
   public update(delta: number): void {
     this.updatePace(delta);
+    this.hold.restore();
     if (!this.isFrozen) this.mixer.update(delta);
+    this.hold.apply();
   }
 
   public destroy(): void {

@@ -4,8 +4,6 @@ import type {
   BirdState,
   BoneSteeringConfig,
   ForagerConfig,
-  TorchAttach,
-  TorchConfig,
 } from '../Types/pets';
 
 const DEGREE = Math.PI / 180;
@@ -88,17 +86,6 @@ export const REVA_FLIGHT: BirdFlightConfig = {
 
 export const MAVI = {
   scale: 0.015,
-  torch: {
-    bone: 'body_top1', // moves the head; axes from the bind pose, so the numbers look arbitrary
-    position: [0.0445, 0.011, 0.1829],
-    rotation: [0.5, 0, 0], // forward and out, clear of the wings
-    basis: [
-      [0.867, 0.188, 0.461], // torch tip curl to head up
-      [-0.208, 0.978, -0.008], // stick to sideways
-      [-0.453, -0.089, 0.887], // to forward
-    ],
-    grip: 0.18, // near the cut end, the flame sits well out to the side
-  },
   clip: 'fly_cycle',
   clipSpeed: { sprinting: 1.8, following: 1.3, exploring: 0.9, diving: 0.9 },
   steering: {
@@ -126,7 +113,6 @@ export const MAVI = {
   },
 } as const satisfies {
   readonly scale: number;
-  readonly torch: TorchAttach;
   readonly clip: string;
   readonly clipSpeed: Record<BirdState, number>;
   readonly steering: BoneSteeringConfig;
@@ -135,13 +121,6 @@ export const MAVI = {
 
 export const REVA = {
   scale: 0.0125, // the GLB is about 45 units tall
-  torch: {
-    bone: 'Bip001_Head_00_14', // forward +Y, up +X, sides ±Z
-    position: [0.02, 0.085, 0],
-    rotation: [Math.PI / 2, 0, 0],
-    basis: null,
-    grip: 0.12,
-  },
   clipSpeed: { sprinting: 1.8, following: 1.3, exploring: 0.8, diving: 0.8 },
   guard: {
     radius: 30,
@@ -172,34 +151,6 @@ export const REVA = {
   },
 } as const satisfies {
   readonly scale: number;
-  readonly torch: TorchAttach;
   readonly clipSpeed: Record<BirdState, number>;
   readonly guard: BatGuardConfig;
-};
-
-export const TORCH: TorchConfig = {
-  lightOn: { from: 18, to: 19.5 },
-  lightOff: { from: 4.5, to: 6 },
-  glowRate: 2.5,
-  shown: 0.002,
-  stickLength: 0.27,
-  flame: {
-    width: 0.26,
-    height: 0.36,
-    body: [1, 0.12, 0.01],
-    core: [1, 0.68, 0.08],
-  },
-  ember: { colour: 0xff3a08, strength: 1.1 },
-  light: {
-    colour: 0xff9a40,
-    intensity: 3.2,
-    distance: 24,
-    decay: 1, // gentle, so the bird a hand away is not blown out
-    lift: 0.5,
-  },
-  flicker: [
-    [0.06, 11.3, 0],
-    [0.04, 23.7, 1.3],
-    [0.05, 5.1, 0],
-  ],
 };

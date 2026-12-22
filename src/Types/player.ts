@@ -27,6 +27,7 @@ export interface HealthConfig {
   readonly regenDelay: number;
   readonly regenEvery: number;
   readonly hitImmuneTime: number;
+  readonly deathWatch: number;
   readonly deathFade: number;
   readonly deathHold: number;
   readonly wakeFade: number;
@@ -188,4 +189,6 @@ export type PlayerClip =
   | 'arrowAimForward'
   | 'arrowAimBackward'
   | 'arrowAimLeft'
-  | 'arrowAimRight';
+  | 'arrowAimRight'
+  | 'death'
+  | 'arrowDeath';

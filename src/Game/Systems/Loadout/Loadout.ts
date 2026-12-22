@@ -54,12 +54,6 @@ export default class Loadout {
     this.outfit = this.hasOutfit(worn) ? worn : 'sunny';
   }
 
-  public get bird(): CompanionId | null {
-    return this.companion && LOADOUT.birds.includes(this.companion)
-      ? this.companion
-      : null;
-  }
-
   public get isLocked(): boolean {
     return this.companion !== null && this.lockDay === this.day();
   }

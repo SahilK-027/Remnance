@@ -22,6 +22,8 @@ import type Shio from '../Game/Entities/Pets/Shio/Shio';
 import type Player from '../Game/Entities/Player/Player';
 import type Pronghorns from '../Game/Entities/Pronghorns/Pronghorns';
 import type Rabbits from '../Game/Entities/Rabbits/Rabbits';
+import type HandTorch from '../Game/Entities/Torch/HandTorch';
+import type TorchSwitch from '../Game/Entities/Torch/TorchSwitch';
 import type WildWolves from '../Game/Entities/Wolves/WildWolves';
 import type PostFx from '../Game/PostFx/PostFx';
 import type Save from '../Game/Save/Save';
@@ -96,4 +98,6 @@ export interface PlayerDebugTargets {
   travel: TravelTracker;
   inventory: Inventory;
   shrineKeys: ShrineKeys;
+  handTorch: HandTorch;
+  torchSwitch: TorchSwitch;
 }

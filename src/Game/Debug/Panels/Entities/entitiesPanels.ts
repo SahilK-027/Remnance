@@ -14,6 +14,7 @@ import { addPronghornsPanel } from './pronghornsPanel';
 import { addRabbitsPanel } from './rabbitsPanel';
 import { addRevaPanel } from './revaPanel';
 import { addShioPanel } from './shioPanel';
+import { addTorchPanel } from './torchPanel';
 import { addWolvesPanel } from './wolvesPanel';
 
 export function addEntitiesPanels(
@@ -35,6 +36,8 @@ export function addEntitiesPanels(
     shio,
     blood,
     inventory,
+    handTorch,
+    torchSwitch,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Entities', expanded: false });
@@ -47,6 +50,7 @@ export function addEntitiesPanels(
   };
 
   addPlayerPanel(folder, player, inventory);
+  addTorchPanel(folder, handTorch, torchSwitch);
   addBeesPanel(folder, bees);
   addKoiPanel(folder, koi, traveller);
   if (herons) addHeronsPanel(folder, herons, traveller);

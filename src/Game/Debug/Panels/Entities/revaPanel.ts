@@ -1,7 +1,6 @@
 import type { FolderApi } from 'tweakpane';
 import type Reva from '../../../Entities/Pets/Reva';
 import { addMaterialBinding } from '../materialBinding';
-import { addTorchPanel } from './torchPanel';
 
 export function addRevaPanel(parent: FolderApi, reva: Reva): void {
   const folder = parent.addFolder({ title: 'Reva', expanded: false });
@@ -33,8 +32,6 @@ export function addRevaPanel(parent: FolderApi, reva: Reva): void {
   folder.addButton({ title: 'Place beside Inyo' }).on('click', () => {
     reva.flight.placeBeside();
   });
-
-  addTorchPanel(folder, reva.torch);
 
   const resetMaterial = addMaterialBinding(folder, reva.root, 'reva');
 

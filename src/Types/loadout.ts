@@ -49,7 +49,6 @@ export interface LoadoutEvents {
 
 export interface LoadoutConfig {
   readonly companions: readonly CompanionId[]; // inventory order; the first earned comes out
-  readonly birds: readonly CompanionId[]; // torch carriers
   readonly startCompanions: readonly CompanionId[];
   readonly startArrows: readonly ArrowKind[];
   readonly startGear: readonly GearId[];
