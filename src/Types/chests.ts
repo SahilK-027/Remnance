@@ -8,6 +8,7 @@ import type { GearId, OutfitId } from './loadout';
 export type RewardId =
   | 'bow'
   | 'glider'
+  | 'scope'
   | 'goldcap'
   | 'embercap'
   | 'frostcap'

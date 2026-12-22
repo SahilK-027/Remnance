@@ -167,7 +167,6 @@ export type SoundName =
   | 'bat_screech'
   | 'bats'
   | 'crab_scuttle'
-  | 'fish_splash'
   | 'macaw'
   | 'otter_chirp'
   | 'owl_hoot'
@@ -186,7 +185,6 @@ export type SoundName =
   | 'hoof_soft'
   | 'footstep_dirt'
   | 'footstep_grass'
-  | 'footstep_leaves'
   | 'footstep_mud'
   | 'footstep_rock'
   | 'footstep_sand'
@@ -241,7 +239,6 @@ export type SoundName =
   | 'wake'
   | 'wall_dissolve'
   | 'sting_blood_moon'
-  | 'sting_danger'
   | 'sting_death'
   | 'sting_discovery'
   | 'sting_region_unlocked'
@@ -253,6 +250,7 @@ export type SoundName =
   | 'ui_item_get'
   | 'ui_map_unfold'
   | 'ui_menu_open'
+  | 'ui_zoom'
   | 'boat_hull'
   | 'bush_rustle'
   | 'creak'
@@ -345,7 +343,6 @@ export interface SoundHandle {
 export type FootSurface =
   | 'grass'
   | 'dirt'
-  | 'leaves'
   | 'rock'
   | 'sand'
   | 'snow'
@@ -397,8 +394,7 @@ export interface PlayerSoundsConfig {
   readonly boatPaddleMin: number; // m/s
   readonly waterMargin: number; // m above the water line the feet count as wet
   readonly bareCanopy: number; // canopy share above which the ground under the trees is bare
-  readonly autumnLeafCanopy: number; // canopy share above which fallen autumn leaves cover the grass
-  readonly deepLeaves: number; // deep forest share above which the ground is leaves
+  readonly deepGrass: number; // deep forest share above which the ground is grass, not bare
   readonly snowCover: number; // snow layer opacity above which steps are snow
 }
 

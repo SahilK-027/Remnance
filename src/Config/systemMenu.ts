@@ -151,6 +151,9 @@ export const SYSTEM_MENU = {
         { label: 'Change arrow', action: 'switchArrow' },
         { label: 'Paraglider', action: 'glide' },
         { label: 'Torch', action: 'torch' },
+        { label: 'Binoculars', action: 'scope' },
+        { label: 'Heat view in binoculars', action: 'heatView' },
+        { label: 'Zoom binoculars', keys: 'Scroll' },
       ],
     },
     {

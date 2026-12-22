@@ -31,6 +31,7 @@ import type {
   TileGridEvents,
 } from '../../Types/rememberedPath';
 import type { RingTrialEvents } from '../../Types/ringTrial';
+import type { ScopeEvents } from '../../Types/scope';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
@@ -115,6 +116,9 @@ export default class EventSounds {
     sources.rabbits?.on('caught', pluck);
     sources.pronghorns?.on('caught', pluck);
     sources.critters?.on('caught', pluck);
+    sources.critters?.on('scuttled', (at) => {
+      sound.play('crab_scuttle', { position: at });
+    });
     sources.koi?.on('caught', pluck);
     sources.herons?.on('caught', pluck);
     sources.herons?.on('called', (at) => {
@@ -364,6 +368,28 @@ export default class EventSounds {
     });
     sources.reward.on('opened', () => {
       sound.play('ui_item_get');
+    });
+  }
+
+  public scope(events: EventEmitter<ScopeEvents>): void {
+    const { sound } = this;
+    events.on('opened', () => {
+      sound.play('ui_menu_open');
+    });
+    events.on('closed', () => {
+      sound.play('ui_click');
+    });
+    events.on('marked', () => {
+      sound.play('ui_click', { pitch: 1.3 });
+    });
+    events.on('zoomed', () => {
+      sound.play('ui_zoom');
+    });
+    events.on('heatSwitched', (isOn) => {
+      sound.play('ui_click', { pitch: isOn ? 1.6 : 0.8 });
+    });
+    events.on('missed', () => {
+      sound.play('ui_denied');
     });
   }
 

@@ -100,4 +100,5 @@ export interface PlayerDebugTargets {
   shrineKeys: ShrineKeys;
   handTorch: HandTorch;
   torchSwitch: TorchSwitch;
+  toggleScope: () => void;
 }

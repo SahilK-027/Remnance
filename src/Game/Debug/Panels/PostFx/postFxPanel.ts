@@ -3,7 +3,7 @@ import type PostFx from '../../../PostFx/PostFx';
 
 export function addPostFxPanel(parent: FolderApi, postFx: PostFx): void {
   const folder = parent.addFolder({ title: 'PostFx', expanded: false });
-  const { bloom, godRays, sprint, grade } = postFx.params;
+  const { bloom, godRays, sprint, grade, heat } = postFx.params;
 
   const stagesFolder = folder.addFolder({ title: 'Stages', expanded: true });
   for (const key of [
@@ -103,6 +103,21 @@ export function addPostFxPanel(parent: FolderApi, postFx: PostFx): void {
       label: 'contrast',
       min: 0.8,
       max: 1.3,
+      step: 0.01,
+    });
+  }
+
+  const heatFolder = folder.addFolder({
+    title: 'Heat view (binoculars)',
+    expanded: false,
+  });
+  heatFolder.addBinding(heat, 'glow', { min: 0, max: 1.5, step: 0.01 });
+  heatFolder.addBinding(heat, 'patches', { min: 0, max: 0.5, step: 0.01 });
+  for (const phase of ['day', 'golden', 'night'] as const) {
+    heatFolder.addBinding(heat.midtone, phase, {
+      label: `${phase} midtone`,
+      min: 0.01,
+      max: 1,
       step: 0.01,
     });
   }

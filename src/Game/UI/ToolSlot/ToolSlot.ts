@@ -1,6 +1,7 @@
 import './toolSlot.scss';
 import { NOTICES } from '../../../Config/hud';
 import { KEY_BINDINGS } from '../../../Config/input';
+import type { ToolSlotView } from '../../../Types/hud';
 import type { Action } from '../../../Types/input';
 import { keyLabel } from '../../Utils/keyLabel';
 import { elementFromTemplate } from '../../Utils/template';
@@ -37,9 +38,15 @@ export default class ToolSlot {
     stack.add(element);
   }
 
-  public update(isShown: boolean, isActive: boolean, cooldown = 0): void {
+  public update({
+    isShown,
+    isUsable,
+    isActive,
+    cooldown = 0,
+  }: ToolSlotView): void {
     this.stack.setVisible(this.element, isShown);
-    this.element.classList.toggle('active', isActive);
+    this.element.classList.toggle('resting', !isUsable);
+    this.element.classList.toggle('active', isUsable && isActive);
     const percent = cooldown > 0 ? Math.max(1, Math.round(cooldown * 100)) : 0;
     if (percent === this.shownCooldown) return;
     this.shownCooldown = percent;

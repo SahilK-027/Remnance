@@ -8,13 +8,26 @@ export type HudRegionName =
   | 'notice'
   | 'actions'
   | 'gear'
-  | 'tools';
+  | 'tools'
+  | 'belt'
+  | 'hints';
+
+export interface ToolSlotView {
+  readonly isShown: boolean; // Inyo has the tool
+  readonly isUsable: boolean; // dimmed in place while not
+  readonly isActive: boolean;
+  readonly cooldown?: number; // share of the repack left, 0 when ready
+}
+
+export type HudEntrance = 'rise' | 'pop';
 
 export interface HudMotionConfig {
   readonly enter: number; // s
   readonly exit: number; // s
   readonly reflow: number; // s
   readonly rise: number; // px an entering item rises from
+  readonly pop: number; // s, a tool button popping in
+  readonly stagger: number; // s between tool buttons popping in together
 }
 
 export type HudIcon =
@@ -67,6 +80,7 @@ export interface FieldNoticesConfig {
   readonly horseUnreachable: string;
   readonly noBow: string;
   readonly noGlider: string;
+  readonly noScope: string;
   readonly missingRepeat: number; // s before a missing-gear toast may show again
   readonly ringsStart: string; // {glide}: key label
   readonly ringsStartHold: number; // s

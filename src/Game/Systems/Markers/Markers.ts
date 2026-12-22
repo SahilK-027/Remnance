@@ -25,22 +25,28 @@ export default class Markers {
   }
 
   public toggleAt(x: number, z: number): void {
-    const hit = this.pinList.findIndex(
+    const hit = this.pinList.find(
       (pin) => Math.hypot(pin.x - x, pin.z - z) < MARKERS.pickRadius,
     );
-    if (hit !== -1) {
-      this.pinList.splice(hit, 1);
-      this.events.emit('changed');
-      return;
-    }
+    if (hit) this.remove(hit);
+    else this.place(x, z);
+  }
+
+  public remove(pin: MarkerPin): void {
+    this.pinList = this.pinList.filter((kept) => kept !== pin);
+    this.events.emit('changed');
+  }
+
+  public place(x: number, z: number): boolean {
     const placed = this.pinList.filter((pin) => pin.kind !== 'food');
-    if (placed.length >= MARKERS.max) return;
+    if (placed.length >= MARKERS.max) return false;
     const kind = MARKERS.order.find(
       (free) => !placed.some((pin) => pin.kind === free),
     );
-    if (!kind) return;
+    if (!kind) return false;
     this.pinList.push({ kind, x, z });
     this.events.emit('changed');
+    return true;
   }
 
   public setFood(

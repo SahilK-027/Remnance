@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARCHERY } from '../../Config/archery';
 import { CAMERA } from '../../Config/camera';
+import { SCOPE } from '../../Config/scope';
 import type { CameraSave } from '../../Types/save';
 import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
@@ -29,6 +30,9 @@ export default class Camera {
   private hasTarget: boolean;
   private aimTarget: number; // 1 while aiming, else 0
   private aimAmount: number; // eases toward aimTarget, 0 orbit to 1 over the shoulder
+  private isInScope: boolean; // looks from Inyo's eyes, zoomed in
+  private scopeZoom: number; // times the normal view
+  private orbitPolar: number; // rad, the orbit's tilt to go back to after the scope
 
   public readonly instance: THREE.PerspectiveCamera;
 
@@ -55,6 +59,9 @@ export default class Camera {
     this.hasTarget = false;
     this.aimTarget = 0;
     this.aimAmount = 0;
+    this.isInScope = false;
+    this.scopeZoom = SCOPE.zoom.start;
+    this.orbitPolar = this.offset.phi;
     this.instance = new THREE.PerspectiveCamera(
       CAMERA.fov,
       1,
@@ -74,7 +81,8 @@ export default class Camera {
 
   public get orientation(): CameraSave {
     const { theta, phi, radius } = this.offset;
-    return { azimuth: theta, polar: phi, distance: radius };
+    const polar = this.isInScope ? this.orbitPolar : phi;
+    return { azimuth: theta, polar, distance: radius };
   }
 
   public restore(orientation: CameraSave): void {
@@ -96,8 +104,23 @@ export default class Camera {
     this.aimTarget = aiming ? 1 : 0;
   }
 
+  public setScoped(isScoped: boolean, zoom: number): void {
+    this.scopeZoom = zoom;
+    if (isScoped === this.isInScope) return;
+    this.isInScope = isScoped;
+    this.pendingAzimuth = 0;
+    this.pendingPolar = 0;
+    if (isScoped) {
+      this.orbitPolar = this.offset.phi;
+      this.offset.phi = Math.PI / 2;
+    } else {
+      this.offset.phi = this.orbitPolar;
+      this.snap();
+    }
+  }
+
   public setFovBoost(boost: number): void {
-    const fov = CAMERA.fov + boost;
+    const fov = this.isInScope ? this.scopeFov : CAMERA.fov + boost;
     if (Math.abs(this.instance.fov - fov) <= Camera.FOV_EPSILON) return;
     this.instance.fov = fov;
     this.instance.updateProjectionMatrix();
@@ -109,6 +132,10 @@ export default class Camera {
     heightField: HeightField | null,
     physics: Physics | null,
   ): void {
+    if (this.isInScope) {
+      this.lookFromEyes(delta, focus);
+      return;
+    }
     this.idealTarget.set(focus.x, focus.y + CAMERA.lookAtHeight, focus.z);
     if (this.hasTarget) {
       this.target.lerp(
@@ -141,31 +168,54 @@ export default class Camera {
     this.instance.updateProjectionMatrix();
   }
 
-  private orbit(delta: number): void {
+  private get scopeFov(): number {
+    const { degToRad, radToDeg } = THREE.MathUtils;
+    const slope = Math.tan(degToRad(CAMERA.fov / 2)) / this.scopeZoom;
+    return radToDeg(2 * Math.atan(slope));
+  }
+
+  private lookFromEyes(delta: number, focus: THREE.Vector3): void {
+    this.turn(delta, CAMERA.aimOrbitDamping, 1 / this.scopeZoom);
+    this.offset.phi = THREE.MathUtils.clamp(
+      this.offset.phi,
+      SCOPE.minPolar,
+      SCOPE.maxPolar,
+    );
+    const eye = this.target.set(focus.x, focus.y + SCOPE.eyeHeight, focus.z);
+    const ahead = this.aimLook.setFromSpherical(this.offset).negate().add(eye);
+    this.instance.position.copy(eye);
+    this.instance.lookAt(ahead);
+    this.instance.updateMatrixWorld();
+  }
+
+  private turn(delta: number, damping: number, sensitivity: number): void {
     if (this.pointer.isHeld('left') || this.pointer.isLocked) {
       const radiansPerPixel =
-        (Math.PI * 2 * CAMERA.rotateSpeed) / this.viewportHeight;
+        (Math.PI * 2 * CAMERA.rotateSpeed * sensitivity) / this.viewportHeight;
       this.pendingAzimuth -= this.pointer.dragX * radiansPerPixel;
       this.pendingPolar -= this.pointer.dragY * radiansPerPixel;
     }
 
-    const damping = THREE.MathUtils.lerp(
-      CAMERA.orbitDamping,
-      CAMERA.aimOrbitDamping,
-      this.aimAmount,
-    );
     const share = frameShare(damping, delta);
     const azimuthStep = this.pendingAzimuth * share;
     const polarStep = this.pendingPolar * share;
     this.pendingAzimuth -= azimuthStep;
     this.pendingPolar -= polarStep;
-
     this.offset.theta += azimuthStep;
+    this.offset.phi += polarStep;
+  }
+
+  private orbit(delta: number): void {
     const { lerp, clamp } = THREE.MathUtils;
     const aim = ARCHERY.aimCamera;
     const amount = this.aimAmount;
+    this.turn(
+      delta,
+      lerp(CAMERA.orbitDamping, CAMERA.aimOrbitDamping, amount),
+      1,
+    );
     this.offset.phi = clamp(
-      this.offset.phi + polarStep,
+      this.offset.phi,
       lerp(CAMERA.minPolar, aim.minPolar, amount),
       lerp(CAMERA.maxPolar, aim.maxPolar, amount),
     );

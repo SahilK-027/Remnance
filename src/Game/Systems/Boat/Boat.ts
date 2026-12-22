@@ -220,12 +220,14 @@ export default class Boat {
   }
 
   private drive(delta: number): void {
-    const { params } = this;
-    const turn =
-      Number(this.input.isHeld('left')) - Number(this.input.isHeld('right'));
-    const thrust =
-      Number(this.input.isHeld('forward')) -
-      Number(this.input.isHeld('backward'));
+    const { params, input } = this;
+    const isLocked = this.player.isControlLocked;
+    const turn = isLocked
+      ? 0
+      : Number(input.isHeld('left')) - Number(input.isHeld('right'));
+    const thrust = isLocked
+      ? 0
+      : Number(input.isHeld('forward')) - Number(input.isHeld('backward'));
     const hasInput = turn !== 0 || thrust !== 0;
 
     const tired = this.player.stepPaddleStamina(delta, hasInput)

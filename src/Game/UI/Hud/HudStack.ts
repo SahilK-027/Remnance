@@ -1,15 +1,39 @@
 import { HUD_MOTION } from '../../../Config/hud';
+import type { HudEntrance } from '../../../Types/hud';
 
 export default class HudStack {
   private static readonly EASE = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
 
+  private static readonly ENTER: Readonly<Record<HudEntrance, Keyframe[]>> = {
+    rise: [
+      { opacity: 0, transform: `translateY(${String(HUD_MOTION.rise)}px)` },
+      { opacity: 1, transform: 'none' },
+    ],
+    pop: [
+      { opacity: 0, transform: 'scale(0.3)', filter: 'brightness(2.2)' },
+      {
+        opacity: 1,
+        transform: 'scale(1.14)',
+        filter: 'brightness(1.5)',
+        offset: 0.55,
+      },
+      { opacity: 1, transform: 'none', filter: 'brightness(1)' },
+    ],
+  };
+  private static readonly EXIT: Readonly<Record<HudEntrance, Keyframe>> = {
+    rise: { opacity: 0 },
+    pop: { opacity: 0, transform: 'scale(0.5)' },
+  };
+
   private readonly element: HTMLElement;
+  private readonly entrance: HudEntrance;
   private readonly wanted: Map<HTMLElement, boolean>;
   private readonly reducedMotion: MediaQueryList;
   private isMoving: boolean;
 
-  public constructor(element: HTMLElement) {
+  public constructor(element: HTMLElement, entrance: HudEntrance = 'rise') {
     this.element = element;
+    this.entrance = entrance;
     this.wanted = new Map();
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.isMoving = false;
@@ -57,10 +81,18 @@ export default class HudStack {
         item.hidden = false;
         item.style.opacity = '0';
       }
+      this.countShown();
       await this.slide(before);
-      await Promise.all(arriving.map((item) => this.fadeIn(item)));
+      await Promise.all(
+        arriving.map((item, index) => this.fadeIn(item, index)),
+      );
     }
     this.isMoving = false;
+  }
+
+  private countShown(): void {
+    const shown = [...this.wanted.keys()].filter((item) => !item.hidden);
+    this.element.dataset.shown = String(shown.length);
   }
 
   private itemsTo(visible: boolean): HTMLElement[] {
@@ -96,20 +128,20 @@ export default class HudStack {
     await Promise.all(moves);
   }
 
-  private async fadeIn(item: HTMLElement): Promise<void> {
-    const motion = item.animate(
-      [
-        { opacity: 0, transform: `translateY(${String(HUD_MOTION.rise)}px)` },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: this.ms(HUD_MOTION.enter), easing: HudStack.EASE },
-    );
+  private async fadeIn(item: HTMLElement, index: number): Promise<void> {
+    const isPop = this.entrance === 'pop';
+    const motion = item.animate(HudStack.ENTER[this.entrance], {
+      duration: this.ms(isPop ? HUD_MOTION.pop : HUD_MOTION.enter),
+      delay: isPop ? this.ms(HUD_MOTION.stagger * index) : 0,
+      easing: HudStack.EASE,
+      fill: 'backwards',
+    });
     item.style.opacity = '';
     await motion.finished;
   }
 
   private async fadeOut(item: HTMLElement): Promise<void> {
-    await item.animate([{}, { opacity: 0 }], {
+    await item.animate([{}, HudStack.EXIT[this.entrance]], {
       duration: this.ms(HUD_MOTION.exit),
       fill: 'forwards',
     }).finished;

@@ -13,6 +13,7 @@ import type { DayBlend, PostFxParams } from '../../Types/postFx';
 import { frameShare } from '../Utils/smoothing';
 import type Sun from '../World/Sky/Sun';
 import ColorGradeEffect from './ColorGradeEffect';
+import HeatView from './HeatView';
 import SprintEffect from './SprintEffect';
 import SunBloomEffect from './SunBloomEffect';
 import SunGodRaysEffect from './SunGodRaysEffect';
@@ -29,6 +30,7 @@ export default class PostFx {
   private readonly sprint: SprintEffect;
   private readonly toneMapping: ToneMappingEffect;
   private readonly grade: ColorGradeEffect;
+  private readonly heat: HeatView;
   private readonly blendFunctions: Map<Effect, BlendFunction>; // each effect's own blend, restored when switched back on
   private readonly viewProjection: THREE.Matrix4;
   private readonly frustum: THREE.Frustum;
@@ -57,6 +59,8 @@ export default class PostFx {
       multisampling: 0,
     });
     this.composer.addPass(new RenderPass(scene, camera));
+    this.heat = new HeatView(scene, camera, this.params.heat);
+    this.composer.addPass(this.heat.pass);
     this.bloom = new SunBloomEffect(this.params.bloom);
     this.sprint = new SprintEffect(this.params.sprint);
     this.toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
@@ -94,6 +98,11 @@ export default class PostFx {
     this.rebuildEffectPass();
   }
 
+  public showHeat(bodies: readonly THREE.Object3D[] | null): void {
+    this.heat.show(bodies);
+    if (this.effectPass) this.effectPass.enabled = !this.heat.isOn;
+  }
+
   public update(
     delta: number,
     skyColor: THREE.Color,
@@ -113,10 +122,16 @@ export default class PostFx {
     this.setEffectOn(this.grade, stages.grade);
     this.applySettings();
     this.updateGrade(skyColor);
+    this.heat.update(
+      delta,
+      PostFx.blendDay(this.params.heat.midtone, this.dayBlend),
+    );
   }
 
   public render(delta: number): void {
-    if (this.params.stages.enabled && !this.indoors) {
+    const isComposed = this.params.stages.enabled || this.heat.isOn;
+    if (isComposed && !this.indoors) {
+      if (this.heat.isOn) this.heat.render(this.renderer);
       this.composer.render(delta);
       return;
     }
@@ -140,6 +155,9 @@ export default class PostFx {
     Object.assign(params.grade.exposure, exposure);
     Object.assign(params.grade.saturation, saturation);
     Object.assign(params.grade.contrast, contrast);
+    const { midtone, ...heat } = POST_FX.heat;
+    Object.assign(params.heat, heat);
+    Object.assign(params.heat.midtone, midtone);
   }
 
   public destroy(): void {
@@ -149,6 +167,7 @@ export default class PostFx {
     this.godRays?.dispose();
     this.toneMapping.dispose();
     this.grade.dispose();
+    this.heat.destroy();
     this.composer.dispose();
   }
 
@@ -166,7 +185,9 @@ export default class PostFx {
       }
     }
     this.effectPass = new EffectPass(this.camera, ...effects);
+    this.effectPass.enabled = !this.heat.isOn;
     this.composer.addPass(this.effectPass);
+    this.heat.pass.renderToScreen = true; // only one of the two runs in a frame
   }
 
   private setEffectOn(effect: Effect, on: boolean): void {

@@ -44,6 +44,10 @@ export default class TorchFlame {
         fragmentShader: noise + fragmentShader,
         transparent: true,
         depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
         side: THREE.DoubleSide,
         uniforms: {
           ...this.uniforms,

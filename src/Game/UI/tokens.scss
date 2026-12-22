@@ -16,6 +16,7 @@ $brass-dim: rgba(216, 189, 138, 0.45);
 $sheikah: rgb(159, 216, 255);
 $stamina: rgb(155, 225, 93);
 $shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+$slate: radial-gradient(circle at 40% 30%, #363b4a, #12141b 78%); // the round HUD buttons
 
 @mixin keycap {
   display: inline-grid;
@@ -31,6 +32,23 @@ $shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   font-weight: 700;
   line-height: 1;
   text-shadow: none;
+}
+
+// The round tags on a tool button: how many are left, and the switch.
+@mixin tool-badge {
+  position: absolute;
+  z-index: 1; // over the cooldown and eating rings
+  display: grid;
+  place-items: center;
+  min-width: unit(2.1);
+  height: unit(2.1);
+  padding: 0 unit(0.45);
+  border: unit(0.1) solid $brass-dim;
+  border-radius: 99px;
+  background: linear-gradient(#2e323e, #1a1d26);
+  color: $cream;
+  font: 700 unit(1.15) / 1 $text;
+  white-space: nowrap;
 }
 
 @mixin brass-frame {

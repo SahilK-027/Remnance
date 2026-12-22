@@ -1,0 +1,370 @@
+@use "../tokens" as *;
+
+// Soft navy round a glowing lens, with the map's parchment for the writing.
+$parchment: #f0dfb8;
+$glow: #7fe6f5;
+
+.scope-view {
+  position: fixed;
+  inset: 0;
+  z-index: 75; // over the game, under the HUD's minimap and notices
+  overflow: hidden;
+  pointer-events: none;
+  color: $parchment;
+  font-family: $text;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.scope-lens {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+
+  // The frame never changes, so it keeps a layer of its own and only the
+  // readings over it are drawn again.
+  &.still {
+    will-change: transform;
+    animation: scope-raise 0.7s $ease;
+  }
+}
+
+.scope-body {
+  fill: url("#scope-body");
+}
+
+.scope-line,
+.scope-tick,
+.scope-reticle {
+  fill: none;
+}
+
+.scope-line {
+  &.glow {
+    stroke: $glow;
+    stroke-width: 8;
+    opacity: 0.34;
+  }
+
+  &.rim {
+    stroke: url("#scope-rim");
+    stroke-width: 1.8;
+  }
+}
+
+.scope-tick {
+  stroke: $parchment;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.45;
+
+  &.major {
+    stroke-width: 2.4;
+    opacity: 0.75;
+  }
+}
+
+.scope-badge {
+  fill: rgba(28, 66, 82, 0.95);
+  stroke: rgba(127, 200, 215, 0.45);
+  stroke-width: 1.5;
+}
+
+.scope-bars {
+  stroke: $parchment;
+  stroke-width: 3;
+  stroke-linecap: round;
+
+  path {
+    opacity: 0.22;
+    transition: opacity 0.12s ease;
+  }
+
+  .on {
+    opacity: 1;
+  }
+}
+
+.scope-reticle {
+  stroke: $parchment;
+  stroke-width: 2.5;
+
+  // The corners close in on a marker that a click would take.
+  &.corners {
+    stroke-width: 3.5;
+    transform-origin: 768px 432px;
+    transition: transform 0.2s $ease;
+  }
+}
+
+.scope-view.on-marker .scope-reticle.corners {
+  transform: scale(0.66);
+}
+
+.scope-dot {
+  fill: $parchment;
+}
+
+.scope-zoom,
+.scope-range {
+  fill: #fdf3d8;
+  font: 32px $display;
+  text-anchor: middle;
+}
+
+.scope-range {
+  font: 600 16px $text;
+  letter-spacing: 0.06em;
+  paint-order: stroke;
+  stroke: rgba(4, 16, 26, 0.5);
+  stroke-width: 3px;
+}
+
+.scope-heat-scale {
+  visibility: hidden;
+
+  path {
+    stroke: #f6e8c4;
+    stroke-width: 1.5;
+  }
+
+  text {
+    fill: #f6e8c4;
+    font: 600 13px $text;
+    letter-spacing: 0.06em;
+    text-anchor: end;
+  }
+}
+
+.scope-view.heat .scope-heat-scale {
+  visibility: visible;
+}
+
+.scope-pin {
+  fill: currentColor;
+}
+
+.scope-pin-halo {
+  opacity: 0.16;
+}
+
+.scope-pin-ring {
+  fill: rgba(9, 24, 36, 0.88);
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+// The marker a click would place glows, the ones after it wait, used ones fade.
+.scope-stock .scope-pin {
+  transition: opacity 0.2s $ease;
+
+  &:not(.next) {
+    opacity: 0.55;
+
+    .scope-pin-halo {
+      visibility: hidden;
+    }
+  }
+
+  &.placed {
+    opacity: 0.2;
+  }
+
+  &.next .scope-pin-halo {
+    opacity: 0.3;
+  }
+}
+
+.scope-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+
+  &.right {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+  }
+}
+
+.scope-swoop {
+  fill: rgba(120, 170, 190, 0.05);
+}
+
+.scope-fret {
+  fill: none;
+  stroke: #b08f55;
+  stroke-width: 3;
+  opacity: 0.6;
+}
+
+.scope-top,
+.scope-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+}
+
+.scope-top {
+  top: px(12);
+  flex-direction: column;
+  animation: scope-drop 0.5s 0.15s $ease backwards;
+}
+
+.scope-compass {
+  width: px(440);
+  height: px(34);
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 28%,
+    #000 72%,
+    transparent
+  );
+
+  path {
+    stroke: rgba(241, 226, 189, 0.5);
+    stroke-width: 1;
+  }
+
+  text {
+    fill: rgba(233, 215, 174, 0.8);
+    font: 500 12px $text;
+    text-anchor: middle;
+  }
+
+  .major {
+    fill: #fff0c2;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .north {
+    fill: #ff7a68;
+  }
+}
+
+.scope-caret {
+  width: px(7);
+  height: px(7);
+  margin-top: px(1);
+  background: $parchment;
+  transform: rotate(45deg);
+}
+
+.scope-title {
+  display: flex;
+  align-items: center;
+  gap: px(26);
+  margin-top: px(10);
+  font-family: $display;
+  font-size: px(32);
+  line-height: 1;
+
+  &::before,
+  &::after {
+    content: "";
+    width: px(50);
+    height: px(7);
+    background: $parchment;
+    clip-path: polygon(
+      0 46%,
+      76% 46%,
+      88% 0,
+      100% 50%,
+      88% 100%,
+      76% 54%,
+      0 54%
+    );
+    opacity: 0.75;
+  }
+
+  &::after {
+    transform: scaleX(-1);
+  }
+}
+
+.scope-bottom {
+  bottom: px(14);
+  justify-content: center;
+  animation: scope-lift 0.5s 0.15s $ease backwards;
+  font-size: px(16);
+}
+
+.scope-hint {
+  display: flex;
+  align-items: center;
+  gap: px(12);
+  padding: 0 px(30);
+
+  & + & {
+    border-left: px(1.5) solid rgba(240, 223, 184, 0.2);
+  }
+}
+
+.scope-mouse {
+  width: px(19);
+  height: px(25);
+  fill: none;
+  stroke: $parchment;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  .pressed {
+    fill: $parchment;
+  }
+}
+
+.scope-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: px(25);
+  height: px(25);
+  padding: 0 px(6);
+  border: px(1.8) solid $parchment;
+  border-radius: px(6);
+  font-size: px(14);
+  font-weight: 700;
+}
+
+.scope-mark,
+.scope-look {
+  min-width: 5.6em; // these hold the row still when the words change
+}
+
+@keyframes scope-raise {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes scope-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes scope-lift {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope-lens.still,
+  .scope-top,
+  .scope-bottom {
+    animation: none;
+  }
+}

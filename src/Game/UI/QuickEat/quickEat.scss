@@ -45,24 +45,16 @@
 }
 
 .quick-eat-wrap {
-  position: relative;
   pointer-events: auto;
 }
 
 .quick-eat-swap {
-  position: absolute;
-  top: unit(-0.9);
-  right: unit(-0.9);
-  display: grid;
-  place-items: center;
-  width: unit(2.4);
-  height: unit(2.4);
+  @include tool-badge;
+
+  top: unit(-0.55);
+  right: unit(-0.55);
+  width: unit(2.1);
   padding: 0;
-  border: unit(0.18) solid $brass-dim;
-  border-radius: 50%;
-  background: #1a1d26;
-  box-shadow: 0 unit(0.2) unit(0.5) rgba(0, 0, 0, 0.6);
-  color: $gold;
   cursor: pointer;
   transition:
     border-color 0.2s ease,
@@ -85,15 +77,15 @@
 }
 
 .quick-eat-count {
-  position: absolute;
-  right: calc(100% + #{unit(4.2)});
-  top: 50%;
-  color: $cream;
-  font: 700 unit(1.4) / 1 $text;
-  text-shadow: $shadow;
-  white-space: nowrap;
-  transform: translateY(-50%);
+  @include tool-badge;
+
+  top: unit(-0.55);
+  left: unit(-0.55);
   pointer-events: none;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .quick-eat-picker .arrow-switch-icon {

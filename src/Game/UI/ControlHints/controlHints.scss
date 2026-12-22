@@ -2,9 +2,8 @@
 
 .control-hints {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: unit(0.6);
+  align-items: center;
+  gap: unit(2.4);
   color: $cream;
   font: 700 unit(1.4) $text;
   text-shadow: $shadow;
@@ -15,6 +14,7 @@
   display: flex;
   align-items: center;
   gap: unit(0.5);
+  white-space: nowrap;
 }
 
 .control-hints-or {

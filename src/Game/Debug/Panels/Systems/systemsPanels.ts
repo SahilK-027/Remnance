@@ -10,6 +10,7 @@ import { addLoadoutPanel } from './loadoutPanel';
 import { addRegionBordersPanel } from './regionBordersPanel';
 import { addRegionUnlockPanel } from './regionUnlockPanel';
 import { addRingTrialPanel } from './ringTrialPanel';
+import { addScopePanel } from './scopePanel';
 import { addShrineTrialPanel } from './shrineTrialPanel';
 import { addSpringPadsPanel } from './springPadsPanel';
 
@@ -34,10 +35,12 @@ export function addSystemsPanels(
     travel,
     playEnding,
     shrineKeys,
+    toggleScope,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
 
+  addScopePanel(folder, loadout, toggleScope);
   addArcheryPanel(folder, archery, loadout);
   addBoatPanel(folder, boat, player);
   addHorsePanel(folder, horse);

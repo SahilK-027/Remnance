@@ -35,6 +35,7 @@ import { QUALITY_OPTIONS } from '../Config/quality';
 import { QUICK_EAT } from '../Config/quickEat';
 import { REGION_NAG, REGIONS } from '../Config/regions';
 import { RING_TRIAL } from '../Config/ringTrial';
+import { SCOPE } from '../Config/scope';
 import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
 import { SHRINE_KEYS } from '../Config/shrineKeys';
 import {
@@ -150,6 +151,7 @@ import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
 import Rescue from './Systems/Rescue/Rescue';
 import RingTrial from './Systems/RingTrial/RingTrial';
+import Scope from './Systems/Scope/Scope';
 import ShrineKeys from './Systems/ShrineKeys/ShrineKeys';
 import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
@@ -183,6 +185,7 @@ import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
 import RaceTimer from './UI/RaceTimer/RaceTimer';
 import RegionNag from './UI/RegionNag/RegionNag';
+import ScopeView from './UI/ScopeView/ScopeView';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
@@ -305,6 +308,8 @@ export default class Game {
   private wasDowned: boolean; // Inyo was down last frame, so a wake inside a hall restarts its trial
   private hallColor: number; // the open hall's accent, Inyo burns away in it when she falls into its hazard
   private readonly crosshair: Crosshair;
+  private scope: Scope | null;
+  private readonly scopeView: ScopeView;
   private chests: Chests | null;
   private readonly lessons: Lessons;
   private readonly guideFlags: Set<GuideFlag>; // guide rules learned from moments nothing else records
@@ -323,6 +328,7 @@ export default class Game {
   private isQuickTipped: boolean; // quick-eat tip shown this session
   private readonly glideSlot: ToolSlot;
   private readonly torchSlot: ToolSlot;
+  private readonly scopeSlot: ToolSlot;
   private readonly bowSlot: ToolSlot;
   private readonly arrowChip: ArrowChip;
   private readonly controlHints: ControlHints;
@@ -496,6 +502,8 @@ export default class Game {
     this.rescue = null;
     this.hallColor = 0;
     this.crosshair = new Crosshair();
+    this.scope = null;
+    this.scopeView = new ScopeView();
     this.chests = null;
     this.lessons = new Lessons(
       this.save.get('lessons'),
@@ -509,20 +517,11 @@ export default class Game {
     this.cooking = new Cooking();
     this.bite = null;
     this.isQuickTipped = false;
-    this.quickEat = new QuickEat(this.hud.stack('tools'), (food) =>
+    this.quickEat = new QuickEat(this.hud.stack('belt'), (food) =>
       this.lookOf(food),
     );
-    this.glideSlot = new ToolSlot(
-      this.hud.stack('tools'),
-      'glide',
-      'glide',
-      'Glide',
-      () => {
-        this.toggleGlide();
-      },
-    );
     this.torchSlot = new ToolSlot(
-      this.hud.stack('tools'),
+      this.hud.stack('belt'),
       'torch',
       'torch',
       'Torch',
@@ -530,8 +529,17 @@ export default class Game {
         this.toggleTorch();
       },
     );
+    this.scopeSlot = new ToolSlot(
+      this.hud.stack('belt'),
+      'scope',
+      'scope',
+      'Binoculars',
+      () => {
+        this.toggleScope();
+      },
+    );
     this.bowSlot = new ToolSlot(
-      this.hud.stack('tools'),
+      this.hud.stack('belt'),
       'bow',
       'archery',
       'Bow',
@@ -539,9 +547,18 @@ export default class Game {
         this.toggleBow();
       },
     );
-    this.arrowChip = new ArrowChip(this.hud.stack('tools'));
+    this.glideSlot = new ToolSlot(
+      this.hud.stack('belt'),
+      'glide',
+      'glide',
+      'Glide',
+      () => {
+        this.toggleGlide();
+      },
+    );
+    this.arrowChip = new ArrowChip(this.hud.stack('hints'));
     this.controlHints = new ControlHints(
-      this.hud.stack('tools'),
+      this.hud.stack('hints'),
       this.save.get('settings').hints,
     );
     this.arrowSwitch = new ArrowSwitch({
@@ -711,6 +728,7 @@ export default class Game {
     this.kiroWheel.destroy();
     this.quickEat.destroy();
     this.torchSlot.destroy();
+    this.scopeSlot.destroy();
     this.handTorch?.destroy();
     this.glideSlot.destroy();
     this.bowSlot.destroy();
@@ -723,6 +741,8 @@ export default class Game {
     this.hazardRecovery?.destroy();
     this.rescue?.destroy();
     this.crosshair.destroy();
+    this.scope?.destroy();
+    this.scopeView.destroy();
     this.gpuTimer?.destroy();
     this.physics.destroy();
     this.assets.destroy();
@@ -803,6 +823,12 @@ export default class Game {
       this.world.windLines?.wetness ?? 0,
     );
     this.updateArchery(delta);
+    this.scope?.update(delta);
+    this.hideMount();
+    this.camera.setScoped(
+      this.scope?.isViewing ?? false,
+      this.scope?.zoom ?? SCOPE.zoom.start,
+    );
     if (!this.shrineHall) this.updateOutside(delta);
     this.blood?.update(delta);
     this.landingDust?.update(delta);
@@ -838,9 +864,18 @@ export default class Game {
         this.player?.darkness ?? 0,
         this.shrineTravel?.cover ?? 0,
         this.hurdleTrial?.cover ?? 0,
+        this.scope?.cover ?? 0,
       ),
     );
     this.crosshair.update(this.archery?.wantsAimCamera ?? false);
+    if (this.scope) {
+      this.scope.readRange(this.camera.instance, delta);
+      this.scopeView.update(
+        this.scope,
+        this.markers.pins,
+        this.camera.instance,
+      );
+    }
     this.updateHud(delta);
     if (!this.shrineLoader?.isCovering) this.render();
     this.updateMinimap(delta);
@@ -898,6 +933,10 @@ export default class Game {
       this.answerHurdleResult();
       return;
     }
+    if (this.scope?.isActive) {
+      this.scope.handleInput(this.camera.instance);
+      return;
+    }
     this.handleArcheryInput();
     if (
       this.input.wasPressed('menu') &&
@@ -945,6 +984,7 @@ export default class Game {
     }
     if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
+    if (this.input.wasPressed('scope')) this.toggleScope();
     if (
       this.input.wasPressed('hunt') &&
       !this.trySendPet() &&
@@ -1232,11 +1272,52 @@ export default class Game {
     this.torchSwitch.update(this.world.dayNight.hour);
     const isAway =
       this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
-    this.handTorch?.update(delta, this.torchSwitch.isLit && !isAway);
+    this.handTorch?.update(
+      delta,
+      this.torchSwitch.isLit && !isAway && !this.scope?.isActive,
+    );
   }
 
   private toggleTorch(): void {
     if (this.canTorch) this.torchSwitch.toggle();
+  }
+
+  private get canScope(): boolean {
+    return (
+      this.shrineHall === null &&
+      !(this.shrineTravel?.isBusy ?? false) &&
+      !(this.hurdleTrial?.isActive ?? false) &&
+      (this.loadout?.gear.has('scope') ?? false) &&
+      (this.scope?.canUse ?? false)
+    );
+  }
+
+  private hideMount(): void {
+    const { horse, boat } = this;
+    const isViewing = this.scope?.isViewing ?? false;
+    if (horse)
+      horse.group.visible = horse.isUnlocked && !(isViewing && horse.isRiding);
+    if (boat) boat.group.visible = !(isViewing && boat.isRiding);
+  }
+
+  private readonly toggleScope = (): void => {
+    if (this.scope?.isActive) this.scope.close();
+    else if (this.canScope) this.scope?.open();
+    else if (!this.loadout?.gear.has('scope'))
+      this.warnMissing(FIELD_NOTICES.noScope);
+  };
+
+  private createScope(player: Player): Scope {
+    const { input, pointer, world, markers } = this;
+    const scope = new Scope({ input, pointer, player, world, markers });
+    scope.events.on('missed', (reason) => {
+      this.notices.showToast({
+        text: SCOPE.toasts[reason],
+        kind: 'warn',
+        icon: 'info',
+      });
+    });
+    return scope;
   }
 
   private updateMinimap(delta: number): void {
@@ -1400,21 +1481,11 @@ export default class Game {
       }
     }
     this.kiroRest.update(kiro?.restLeft ?? 0, KIRO.wornTime);
-    const glider = this.hasGlider && !isAway ? this.glider : null;
-    this.glideSlot.update(
-      glider !== null &&
-        (glider.isGliding || glider.isGateOpen || glider.cooldownShare > 0),
-      glider?.isGliding ?? false,
-      glider?.isGliding ? 0 : (glider?.cooldownShare ?? 0),
-    );
-    this.bowSlot.update(
-      this.canToggleBow && !(this.shrineTravel?.isBusy ?? false),
-      this.archery?.isActive ?? false,
-    );
+    this.updateTools(isAway);
     this.updateArrowSwitch();
     this.updateQuickEat(delta, isAway);
     this.controlHints.show(this.hintsView());
-    this.torchSlot.update(this.canTorch, this.torchSwitch.isLit);
+    this.hud.isScoped = this.scope?.isViewing ?? false;
     this.updateKiroWheel(delta);
     const runner = this.horse?.isRiding ? this.horse : player;
     if (player && runner)
@@ -1433,6 +1504,35 @@ export default class Game {
           ? navGrid.regionAt(player.position.x, player.position.z)
           : -1,
       isBlocked: isAway,
+    });
+  }
+
+  private updateTools(isAway: boolean): void {
+    const { loadout, archery, glider } = this;
+    const isGliding = glider?.isGliding ?? false;
+    const cooldown = isGliding ? 0 : (glider?.cooldownShare ?? 0);
+    this.torchSlot.update({
+      isShown: !isAway && this.handTorch !== null,
+      isUsable: this.canTorch,
+      isActive: this.torchSwitch.isLit,
+    });
+    this.scopeSlot.update({
+      isShown: !isAway && (loadout?.gear.has('scope') ?? false),
+      isUsable: this.canScope,
+      isActive: false,
+    });
+    this.bowSlot.update({
+      isShown:
+        !this.shrineTravel?.isBusy &&
+        ((loadout?.gear.has('bow') ?? false) || (archery?.isActive ?? false)),
+      isUsable: this.canToggleBow,
+      isActive: archery?.isActive ?? false,
+    });
+    this.glideSlot.update({
+      isShown: !isAway && this.hasGlider,
+      isUsable: isGliding || cooldown > 0 || (glider?.isGateOpen ?? false),
+      isActive: isGliding,
+      cooldown,
     });
   }
 
@@ -1619,6 +1719,7 @@ export default class Game {
       playerSounds.onLand(strength);
     });
     if (this.archery) eventSounds.archery(this.archery.events);
+    if (this.scope) eventSounds.scope(this.scope.events);
     eventSounds.animals({
       rabbits: this.rabbits?.events ?? null,
       pronghorns: this.pronghorns?.events ?? null,
@@ -1737,7 +1838,7 @@ export default class Game {
       player !== null &&
       this.hasPlayBegun &&
       !isAway &&
-      (foods.length > 0 || this.bite !== null);
+      (foods.length > 0 || this.bite !== null || this.isQuickTipped);
     if (isShown && !this.isQuickTipped && foods.length > 0) {
       this.isQuickTipped = true;
       this.notices.showToast({
@@ -1999,7 +2100,6 @@ export default class Game {
       return archery.isAiming ? 'aimKey' : 'bow';
     }
     if (this.hasGlider && glider?.isGliding) return 'gliding';
-    if (this.hasGlider && glider?.canDeploy) return 'glide';
     return !this.shrineHall && this.horse?.isCallHintDue ? 'callHorse' : null;
   }
 
@@ -2031,7 +2131,27 @@ export default class Game {
     archery.launch(camera);
   }
 
+  private get warmBodies(): THREE.Object3D[] {
+    return [
+      this.rabbits?.root,
+      this.pronghorns?.root,
+      this.wolves?.root,
+      this.herons?.root,
+      this.bats?.root,
+      this.beachCritters?.root,
+      this.koi?.mesh,
+      this.bees?.swarm.mesh,
+      this.mavi?.root,
+      this.shio?.root,
+      this.reva?.root,
+      this.horse?.group,
+      ...(this.kiro?.bodies ?? []),
+    ].filter((body) => body !== undefined);
+  }
+
   private updatePostFx(delta: number): void {
+    const isHeatOn = this.scope?.isViewing === true && this.scope.isHeatOn;
+    this.postFx.showHeat(isHeatOn ? this.warmBodies : null);
     this.postFx.update(
       delta,
       this.world.dayNight.current.skyColor,
@@ -2137,6 +2257,7 @@ export default class Game {
     this.pause.events.on('changed', this.onPauseChanged);
     this.pause.events.on('paused', () => {
       this.aimControl?.cancel();
+      this.scope?.close();
       this.time.pause();
     });
     this.pause.events.on('resumed', () => {
@@ -2604,6 +2725,7 @@ export default class Game {
         this.player = this.createPlayer(this.regionUnlock);
         this.player.dissolve.resize(this.viewport.height, this.viewport.dpr);
         this.handTorch = this.createTorch(this.player);
+        this.scope = this.createScope(this.player);
         this.shrineTravel = new ShrineTravel(this.player);
         this.hazardRecovery = new HazardRecovery(this.player);
         this.rescue = this.createRescue(this.player);
@@ -2688,6 +2810,7 @@ export default class Game {
         );
         this.dressInyo(this.player, this.loadout);
         this.chests = this.createChests();
+        if (this.chests.isOpened('blueGoldcap')) this.loadout.earnGear('scope');
         if (this.chests.isUnsealed(RING_TRIAL.chest)) this.ringTrial.markDone();
         this.hurdleTrial.isDone = this.chests.isUnsealed(HURDLE_TRIAL.chest);
         this.hurdleTrial.best = this.save.get('hurdles').best;
@@ -2763,6 +2886,7 @@ export default class Game {
           shrineKeys: this.shrineKeys,
           handTorch: this.handTorch,
           torchSwitch: this.torchSwitch,
+          toggleScope: this.toggleScope,
         });
         this.openShrineFromUrl();
         if (this.mainLoader)
@@ -3583,9 +3707,14 @@ export default class Game {
   private cameraFocus(): THREE.Vector3 {
     const player = this.player;
     if (!player) return this.emptyFocus;
-    const lift = player.isRiding
-      ? HORSE.cameraDrop
-      : (this.world.floatingRocks?.liftUnder(player.groundCollider) ?? 0);
+    const isViewing = this.scope?.isViewing ?? false;
+    const { horse, boat } = isViewing
+      ? SCOPE.seatDrop
+      : { horse: HORSE.cameraDrop, boat: 0 };
+    let lift = boat;
+    if (player.isRiding) lift = horse;
+    else if (!player.isInBoat)
+      lift = this.world.floatingRocks?.liftUnder(player.groundCollider) ?? 0;
     return this.steadyFocus
       .copy(player.position)
       .setY(player.position.y - lift);
@@ -4074,6 +4203,8 @@ export default class Game {
         return loadout?.hasCompanion('mavi') ?? false;
       case 'glide':
         return this.lessons.hasSeen('glide');
+      case 'scope':
+        return loadout?.gear.has('scope') ?? false;
       case 'route':
         return (this.shrineKeys?.saveState.routesSeen.length ?? 0) > 0;
       case 'trial':
@@ -4481,6 +4612,7 @@ export default class Game {
         shrineKeys: this.shrineKeys,
         handTorch: this.handTorch,
         torchSwitch: this.torchSwitch,
+        toggleScope: this.toggleScope,
       });
     }
   }

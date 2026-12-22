@@ -4,7 +4,7 @@ import type { Traveller } from '../../../../Types/debug';
 import type Herons from '../../../Entities/Herons/Herons';
 import { addMaterialBinding } from '../materialBinding';
 
-const GO_TO_DISTANCE = 20; // m from the flock, past its walking alert distance
+const GO_TO_DISTANCE = 26; // m from the flock, past its walking alert distance
 
 export function addHeronsPanel(
   parent: FolderApi,

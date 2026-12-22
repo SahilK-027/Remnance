@@ -11,8 +11,10 @@ import type {
 export const HUD_MOTION = {
   enter: 0.28,
   exit: 0.2,
-  reflow: 0.32,
+  reflow: 0.42,
   rise: 10,
+  pop: 0.45,
+  stagger: 0.06,
 } as const satisfies HudMotionConfig;
 
 export const GOLD_HEART_TIP = {
@@ -43,6 +45,7 @@ export const FIELD_NOTICES = {
   horseUnreachable: 'Horo can’t reach you here',
   noBow: 'No bow yet. Search the chests to find one.',
   noGlider: 'No glider yet. Search the chests to find one.',
+  noScope: 'No binoculars yet. Search the chests to find them.',
   missingRepeat: 8,
   ringsStart:
     'Ring trial: press {glide} to glide off the hill. Each ring’s updraft lifts you a little. Take all 8 rings in one flight, then land on the spire to open its chest.',

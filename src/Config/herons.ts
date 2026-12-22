@@ -47,19 +47,22 @@ export const HERONS = {
   walkChance: 0.45,
   drinkChance: 0.3,
   soloChance: 0.12, // flies a short hop on its own
-  callChance: 0.15, // croaks when it picks its next activity
+  callChance: 0.08, // croaks when it picks its next activity
+  callGap: { min: 14, range: 16 }, // s a flock stays quiet after one of them croaks
   solo: { reach: { min: 10, range: 14 }, height: 4, speed: 6 }, // m, m above the ground, m/s
-  reaction: { min: 0.3, range: 2.2 }, // s before a bird notices Inyo
-  wariness: { min: 0.55, range: 0.6 }, // × alert radius per bird, so the flock notices her one by one
+  reaction: { min: 0.15, range: 0.9 }, // s before a bird notices Inyo
+  wariness: { min: 0.7, range: 0.5 }, // × alert radius per bird, so the flock notices her one by one
   calmRate: 0.5, // 1/s chance an alert bird relaxes once she is gone
   rateSpread: 0.12, // ± clip speed per bird
   walkSpeed: 0.53, // m/s, matches the Walk clip at this size
   walkReach: 4, // m a walk goes at most
   turnRate: 1.6, // rad/s on the ground
-  alertRadius: { still: 10, walk: 16, sprint: 26 },
-  fleeRadius: { still: 4.5, walk: 8, sprint: 14 },
+  alertRadius: { still: 11, walk: 20, sprint: 38 },
+  fleeRadius: { still: 5.5, walk: 12, sprint: 24 },
   calmTime: 4, // s past the alert radius before the flock settles
-  takeoffDelay: { min: 0, range: 0.7 }, // s each bird waits after the first
+  takeoffDelay: { min: 0.25, range: 0.45 }, // s between one bird leaving and the next
+  takeoffHeed: 0.5, // s before it leaves a waiting bird raises its neck
+  haste: { min: 1.3, range: 0.6 }, // × takeoff speed when scared, most when Inyo is right beside it
   stay: { min: 70, range: 110 }, // s at a site before the flock moves on
   hopRange: { min: 50, max: 260 }, // m to the next site
   takeoff: {
@@ -69,7 +72,10 @@ export const HERONS = {
   },
   flight: {
     speed: 9, // m/s cruise
+    speedSpread: 1.3, // ± m/s per bird and flight
     height: 12, // m above the ground
+    heightSpread: 3.5, // ± m per bird and flight
+    veer: 0.7, // ± rad off its course a bird leaves the ground
     turnRate: 1.1, // rad/s
     bank: 0.35, // rad of roll per rad/s of turn
     glideDistance: 45, // m out where the descent starts

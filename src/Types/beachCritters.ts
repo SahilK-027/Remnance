@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { CRITTER_STATE } from '../Config/beachCritters';
+import type EventEmitter from '../Game/Core/EventEmitter';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type {
   AnimalBody,
@@ -8,6 +9,7 @@ import type {
   FearRadius,
   TimeRange,
 } from './animals';
+import type { SoundPosition } from './audio';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
 
@@ -85,6 +87,7 @@ export interface Critter extends AnimalBody {
 
 export interface CritterEvents {
   caught: CritterKindName;
+  scuttled: SoundPosition; // a crab bolting
 }
 
 export interface CritterKindSetup {
@@ -95,6 +98,7 @@ export interface CritterKindSetup {
   readonly fieldCount: number;
   readonly model: GLTF;
   readonly config: CrabConfig | TurtleConfig;
+  readonly events: EventEmitter<CritterEvents>;
   readonly snowLift: () => number;
 }
 

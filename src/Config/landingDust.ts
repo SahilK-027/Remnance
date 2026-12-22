@@ -51,19 +51,17 @@ export const LANDING_DUST = {
       grass: 0.1,
       dirt: 0.2,
       mud: 0.08,
-      leaves: 0.12,
       rock: 0.35,
       snow: 1,
       water: 1,
       wood: 0.2,
       shrine_stone: 0.2,
-    }, // share of the puffs that rise; dirt, mud and leaves lie under trees, where grass grows too
+    }, // share of the puffs that rise; dirt and mud lie under trees, where grass grows too
     colors: {
       sand: 0xc8b99a,
       grass: 0x868a6a,
       dirt: 0xa8957a,
       mud: 0x7d6c58,
-      leaves: 0x97825f,
       rock: 0xa5a29b,
       snow: 0xf2f6fb,
       water: 0xc8b99a,

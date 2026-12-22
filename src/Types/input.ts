@@ -13,6 +13,8 @@ export type Action =
   | 'hunt'
   | 'glide'
   | 'torch'
+  | 'scope'
+  | 'heatView'
   | 'menu'
   | 'map'
   | 'inventory'

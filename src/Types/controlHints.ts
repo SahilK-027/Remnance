@@ -8,7 +8,6 @@ export type ControlHintsView =
   | 'bow'
   | 'aimKey'
   | 'aimMouse'
-  | 'glide'
   | 'gliding'
   | 'riding'
   | 'callHorse';

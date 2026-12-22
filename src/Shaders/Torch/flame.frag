@@ -11,6 +11,11 @@ const int SPARKS = 14;
 const int LICKS = 4; // even ones climb the middle, odd ones curl off the shoulders
 const vec2 SPREAD = vec2(2.5, 2.0); // card size over the flame's
 const float FOOT = 0.12; // share of the card under the flame, room for the halo
+// The tone mapping takes the weakest channel out of dark colours, so faint red alone
+// would turn a blue night black round the fire. A pale haze leads the halo in instead.
+const vec3 HAZE = vec3(0.02, 0.0172, 0.016);
+const float HAZE_REACH = 0.06; // halo strength over which the haze builds up
+const float WARM_FROM = 0.09; // halo strength that is fully orange
 
 float flameNoise(vec2 point) {
   return shrineNoise(point) * 0.68 + shrineNoise(point * 2.1 + 19.3) * 0.32;
@@ -90,12 +95,14 @@ void main() {
   color = mix(color, uCore, smoothstep(0.3, 0.72, heat));
   color = mix(color, pale, smoothstep(0.62, 1.0, heat));
   float seeThrough = mix(0.68, 0.97, smoothstep(0.15, 0.5, height));
-  float alpha = max(body * seeThrough, halo);
-  color = mix(uRim, color, body);
+  float cover = body * seeThrough;
 
   float spark = sparkMask(vUv);
   color = mix(color, pale, spark);
-  alpha = max(alpha, spark) * smoothstep(0.0, 0.3, uGlow);
-  if (alpha < 0.002) discard;
-  gl_FragColor = vec4(color, alpha);
+  cover = max(cover, spark);
+  float lit = smoothstep(0.0, 0.3, uGlow);
+  vec3 glow = uRim * halo * smoothstep(0.0, WARM_FROM, halo) + HAZE * (1.0 - exp(-halo / HAZE_REACH));
+  float veil = halo * smoothstep(0.0, 0.3, halo);
+  if (max(cover, halo) * lit < 0.002) discard;
+  gl_FragColor = vec4(color * cover + glow * (1.0 - cover), 1.0 - (1.0 - cover) * (1.0 - veil)) * lit;
 }

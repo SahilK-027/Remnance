@@ -1,4 +1,5 @@
 import './hud.scss';
+import './toolBelt.scss';
 import type { HudRegionName } from '../../../Types/hud';
 import { elementFromTemplate } from '../../Utils/template';
 import HudStack from './HudStack';
@@ -13,6 +14,8 @@ export default class Hud {
     'actions',
     'gear',
     'tools',
+    'belt',
+    'hints',
   ];
 
   private readonly element: HTMLElement;
@@ -31,6 +34,10 @@ export default class Hud {
 
   public set isRacing(isRacing: boolean) {
     this.element.classList.toggle('racing', isRacing);
+  }
+
+  public set isScoped(isScoped: boolean) {
+    this.element.classList.toggle('scoped', isScoped);
   }
 
   public stack(name: HudRegionName): HudStack {
@@ -54,7 +61,8 @@ export default class Hud {
         `[data-region="${name}"]`,
       );
       if (!region) throw new Error(`Hud template has no ${name} region`);
-      this.stacks.set(name, new HudStack(region));
+      const entrance = name === 'belt' ? 'pop' : 'rise';
+      this.stacks.set(name, new HudStack(region, entrance));
     }
   }
 }

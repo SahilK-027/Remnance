@@ -11,6 +11,8 @@ import { SHALLOWS } from '../../Config/shallows';
 import { SHRINES } from '../../Config/shrines';
 import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
+import { WATER } from '../../Config/water';
+import type { RayHit } from '../../Types/physics';
 import type { FoliageReachConfig } from '../../Types/quality';
 import type { TimeSave } from '../../Types/save';
 import type { SeasonLook } from '../../Types/seasons';
@@ -23,7 +25,7 @@ import type {
 import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
-import type Physics from '../Core/Physics/Physics';
+import Physics from '../Core/Physics/Physics';
 import NavGrid from '../Sim/Navigation/NavGrid';
 import Regions from '../Sim/Regions/Regions';
 import Bones from './Bones/Bones';
@@ -70,6 +72,7 @@ export default class World {
   private static readonly SKY_HEIGHT = 200; // m, above anything a surface ray can start from
 
   private readonly perchRay: THREE.Raycaster;
+  private readonly sightHit: RayHit; // scratch for the land the scope looks at
   private readonly perchOrigin: THREE.Vector3;
   private readonly outside: THREE.Object3D[]; // everything the world draws, hidden while the player is inside a shrine
   private readonly weatherFrame: {
@@ -150,6 +153,7 @@ export default class World {
     this.rocks = null;
     this.bones = null;
     this.perchRay = new THREE.Raycaster();
+    this.sightHit = Physics.createRayHit();
     this.perchOrigin = new THREE.Vector3();
     this.spires = null;
     this.floatingRocks = null;
@@ -604,6 +608,34 @@ export default class World {
     return this.castPerch(x, World.SKY_HEIGHT, z, World.SKY_HEIGHT * 2);
   }
 
+  public sightPoint(
+    camera: THREE.Camera,
+    range: number,
+    out: THREE.Vector3,
+  ): THREE.Vector3 | null {
+    const { heightField, perchRay, sightHit } = this;
+    if (!heightField) return null;
+    const { origin, direction } = perchRay.ray;
+    camera.getWorldPosition(origin);
+    camera.getWorldDirection(direction);
+    perchRay.far = range;
+    const land = heightField.raymarch(origin, direction, range, sightHit);
+    if (land.hit) perchRay.far = land.distance;
+    const toWater = (WATER.level - origin.y) / direction.y;
+    if (toWater > 0) perchRay.far = Math.min(perchRay.far, toWater);
+    const landmark = this.nearestOnRay([
+      ...this.perches,
+      ...(this.shrines?.buildings ?? []),
+    ]);
+    const distance = landmark?.distance ?? perchRay.far;
+    if (distance >= range) return null;
+    out.copy(origin).addScaledVector(direction, distance);
+    const isOnIsland =
+      Math.abs(out.x) < TERRAIN.width / 2 &&
+      Math.abs(out.z) < TERRAIN.depth / 2;
+    return isOnIsland ? out : null;
+  }
+
   public trackFeet(
     position: THREE.Vector3,
     camera: THREE.Camera,
@@ -723,15 +755,22 @@ export default class World {
     z: number,
     far: number,
   ): number | null {
-    const targets = [this.spires?.group, this.floatingRocks?.group].filter(
-      (group): group is THREE.Group => group !== undefined,
-    );
-    if (targets.length === 0) return null;
     this.perchRay.set(this.perchOrigin.set(x, y, z), World.DOWN);
     this.perchRay.far = far;
-    for (const group of targets) group.updateMatrixWorld(true);
-    const hit = this.perchRay.intersectObjects(targets, true)[0];
-    return hit ? hit.point.y : null;
+    return this.nearestOnRay(this.perches)?.point.y ?? null;
+  }
+
+  private get perches(): THREE.Object3D[] {
+    return [this.spires?.group, this.floatingRocks?.group].filter(
+      (group) => group !== undefined,
+    );
+  }
+
+  private nearestOnRay(
+    targets: readonly THREE.Object3D[],
+  ): THREE.Intersection | null {
+    for (const target of targets) target.updateMatrixWorld(true);
+    return this.perchRay.intersectObjects([...targets], true)[0] ?? null;
   }
 
   private addOutside(...objects: THREE.Object3D[]): void {

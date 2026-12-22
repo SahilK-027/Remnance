@@ -12,7 +12,6 @@ export const CONTROL_HINTS = {
       { keys: ['jump'], label: 'Shoot' },
       { keys: ['aim'], label: 'Lower bow' },
     ],
-    glide: [{ keys: ['glide'], label: 'Glide' }],
     gliding: [
       { keys: ['left', 'right'], label: 'Steer' },
       { keys: ['glide'], label: 'Close glider' },

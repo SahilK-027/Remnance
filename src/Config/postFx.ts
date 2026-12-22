@@ -45,4 +45,10 @@ export const POST_FX = {
     saturation: { day: 0.98, golden: 1.02, night: 0.95 },
     contrast: { day: 1, golden: 1.02, night: 1 },
   },
+  heat: {
+    midtone: { day: 0.3, golden: 0.2, night: 0.045 },
+    glow: 0.7,
+    patches: 0.22,
+    warmUp: 0.25,
+  },
 } as const satisfies PostFxParams;

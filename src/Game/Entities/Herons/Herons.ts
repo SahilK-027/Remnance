@@ -309,6 +309,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
       if (active !== flock.isActive) this.setFlockActive(flock, active);
       if (!active) continue;
 
+      flock.quiet -= step;
       this.updateThreat(flock, step, feet, alertRadius, fleeRadius);
       for (const heron of flock.members) {
         if (!Herons.isAlive(heron)) continue;
@@ -353,6 +354,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
         site,
         isActive: false,
         alert: 0,
+        quiet: 0,
         stay: rollRange(HERONS.stay, this.random),
       };
       const size = Math.floor(rollRange(HERONS.flockSize, this.random));
@@ -419,6 +421,8 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
       react: -1,
       wariness: rollRange(HERONS.wariness, this.random),
       solo: false,
+      haste: 1,
+      veer: 0,
       cruiseHeight: HERONS.flight.height,
       cruiseSpeed: HERONS.flight.speed,
       glide: HERONS.flight.glideDistance,
@@ -483,7 +487,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     for (const heron of flock.members) {
       if (!Herons.isAlive(heron)) continue;
       if (heron.clock.state >= HERON_STATE.takeoff) {
-        if (!heron.solo) return;
+        if (heron.clock.state === HERON_STATE.takeoff && !heron.solo) return;
         continue;
       }
       nearest = Math.min(
@@ -492,6 +496,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
       );
     }
 
+    if (nearest === Infinity) return;
     if (nearest < fleeRadius) {
       this.leave(flock, feet);
       return;
@@ -512,7 +517,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
         enterState(heron.clock, HERON_STATE.alert);
         heron.speed = 0;
         this.play(heron, 'alert');
-        this.sound(heron, 'called');
+        this.call(heron);
       }
       return;
     }
@@ -569,6 +574,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     for (const heron of order) {
       if (!Herons.isAlive(heron)) continue;
       heron.react = -1;
+      heron.haste = threat ? this.hasteFrom(heron, threat) : 1;
       this.pickOffset(heron);
       const site = this.siteOf(flock);
       let x = site.x + heron.offsetX;
@@ -586,8 +592,14 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
         continue;
       }
       this.startFlight(heron, x, z, false, delay);
-      delay += rollRange(HERONS.takeoffDelay, this.random);
+      delay += rollRange(HERONS.takeoffDelay, this.random) / heron.haste;
     }
+  }
+
+  private hasteFrom(heron: Heron, threat: THREE.Vector3): number {
+    const distance = Math.hypot(heron.x - threat.x, heron.z - threat.z);
+    const closeness = Math.max(0, 1 - distance / HERONS.fleeRadius.walk);
+    return HERONS.haste.min + HERONS.haste.range * closeness;
   }
 
   private sound(
@@ -595,6 +607,16 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     event: 'called' | 'tookOff' | 'landed' | 'shot',
   ): void {
     if (heron.flock.isActive) this.events.emit(event, heron);
+  }
+
+  private call(heron: Heron): void {
+    if (heron.flock.quiet > 0) return;
+    heron.flock.quiet = rollRange(HERONS.callGap, this.random);
+    this.sound(heron, 'called');
+  }
+
+  private spread(amount: number): number {
+    return (this.random() * 2 - 1) * amount;
   }
 
   private startFlight(
@@ -609,6 +631,8 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     heron.startY = heron.y;
     heron.speed = 0;
     heron.wantsDrink = false;
+    heron.veer = this.spread(HERONS.flight.veer);
+    if (delay > 0 && heron.current === 'walk') this.play(heron, 'idle');
     enterState(heron.clock, HERON_STATE.takeoff);
   }
 
@@ -618,8 +642,13 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     heron.targetX = x;
     heron.targetZ = z;
     heron.solo = solo;
-    heron.cruiseHeight = solo ? HERONS.solo.height : flight.height;
-    heron.cruiseSpeed = solo ? HERONS.solo.speed : flight.speed;
+    if (solo) heron.haste = 1;
+    heron.cruiseHeight = solo
+      ? HERONS.solo.height
+      : flight.height + this.spread(flight.heightSpread);
+    heron.cruiseSpeed = solo
+      ? HERONS.solo.speed
+      : flight.speed * Math.sqrt(heron.haste) + this.spread(flight.speedSpread);
     heron.glide = Math.max(4, Math.min(flight.glideDistance, distance * 0.5));
   }
 
@@ -662,7 +691,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
   }
 
   private chooseActivity(heron: Heron): void {
-    if (this.random() < HERONS.callChance) this.sound(heron, 'called');
+    if (this.random() < HERONS.callChance) this.call(heron);
     const roll = this.random();
     if (roll < HERONS.drinkChance) {
       const here = this.heightField.getHeight(heron.x, heron.z) - WATER.level;
@@ -730,24 +759,28 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     if (heron.delay > 0) {
       heron.delay -= delta;
       heron.clock.elapsed = 0;
+      if (heron.delay < HERONS.takeoffHeed) this.play(heron, 'alert');
       return;
     }
     if (heron.current !== 'takeoff') {
+      heron.actions.takeoff.timeScale = heron.haste;
       this.play(heron, 'takeoff', Herons.SHORT_FADE);
       this.sound(heron, 'tookOff');
     }
     const { liftAt, climb, speed } = HERONS.takeoff;
     const duration = this.clips.takeoff.duration;
-    const time = heron.clock.elapsed;
+    const time = heron.clock.elapsed * heron.haste;
+    const course =
+      Math.atan2(heron.targetX - heron.x, heron.targetZ - heron.z) + heron.veer;
     this.turnToward(
       heron,
-      heron.targetX,
-      heron.targetZ,
+      heron.x + Math.sin(course),
+      heron.z + Math.cos(course),
       Herons.TAKEOFF_TURN * delta,
     );
     if (time > liftAt) {
       const progress = Math.min(1, (time - liftAt) / (duration - liftAt));
-      heron.speed = speed * progress;
+      heron.speed = speed * heron.haste * progress;
       heron.y = heron.startY + climb * progress * progress;
       heron.pitch = -0.25 * progress;
       heron.x += Math.sin(heron.yaw) * heron.speed * delta;
@@ -773,13 +806,10 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     heron.bank +=
       (-turnRate * flight.bank - heron.bank) * Math.min(1, delta * 3);
 
+    const surge = Herons.ACCELERATION * heron.haste ** 2 * delta;
     const approach = Math.min(flight.approachSpeed, heron.cruiseSpeed);
     const wanted = approach + (heron.cruiseSpeed - approach) * near;
-    heron.speed += THREE.MathUtils.clamp(
-      wanted - heron.speed,
-      -Herons.ACCELERATION * delta,
-      Herons.ACCELERATION * delta,
-    );
+    heron.speed += THREE.MathUtils.clamp(wanted - heron.speed, -surge, surge);
     heron.x += Math.sin(heron.yaw) * heron.speed * delta;
     heron.z += Math.cos(heron.yaw) * heron.speed * delta;
 

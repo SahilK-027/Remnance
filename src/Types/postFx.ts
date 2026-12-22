@@ -43,6 +43,20 @@ export interface GodRaysParams {
   clampMax: number;
 }
 
+export interface HeatLook {
+  readonly midtone: number;
+  readonly glow: number;
+  readonly patches: number;
+  readonly warmUp: number; // 0 dark to 1 full picture
+}
+
+export interface HeatParams {
+  midtone: DayBlend; // scene luminance that reads half warm, lower lifts the dark
+  glow: number; // heat added round a warm body
+  patches: number; // heat of the soft warm patches on the land
+  warmUp: number; // s for the picture to come up
+}
+
 export interface PostFxStages {
   enabled: boolean; // off draws the scene straight to the screen
   bloom: boolean;
@@ -59,4 +73,5 @@ export interface PostFxParams {
   godRays: GodRaysParams;
   sprint: SprintBlurParams;
   grade: GradeParams;
+  heat: HeatParams;
 }

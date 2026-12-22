@@ -4,6 +4,7 @@ import type { Huntable, HuntHit } from '../../../Types/archery';
 import type {
   CrabConfig,
   Critter,
+  CritterEvents,
   CritterKindName,
   CritterKindSetup,
   CritterState,
@@ -11,6 +12,7 @@ import type {
 } from '../../../Types/beachCritters';
 import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
+import type EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import type HeightField from '../../World/Terrain/HeightField';
@@ -45,6 +47,7 @@ export default class CritterKind
   private readonly dead: Set<Critter>; // dying or dead, ticked while far too
   private readonly cooldownUntil: Map<number, number>; // critter → epoch ms it respawns
   private readonly dissolve: CorpseDissolve<Critter>;
+  private readonly events: EventEmitter<CritterEvents>;
   private readonly snowLift: () => number;
   private readonly bodyCentre: THREE.Vector3; // m in holder space
   private readonly predator: { x: number; z: number; radius: number }; // Kiro on a hunt, radius 0 when none
@@ -64,6 +67,7 @@ export default class CritterKind
     this.rayCentre = new THREE.Vector3();
     this.motion = motion;
     this.root = setup.root;
+    this.events = setup.events;
     this.snowLift = setup.snowLift;
     this.arrowSeatDepth = setup.config.arrowSeatDepth;
     this.fearRadius = setup.config.fearRadius.walk;
@@ -306,6 +310,7 @@ export default class CritterKind
       const awayYaw = Math.atan2(other.x - critter.x, other.z - critter.z);
       if ('fleeTime' in this.config) {
         this.motion.dash(other, awayYaw, this.config, false);
+        this.events.emit('scuttled', other);
       } else {
         enterState(other.clock, CRITTER_STATE.flee);
         other.timer = CritterKind.ALARM_DASH;
@@ -420,7 +425,18 @@ export default class CritterKind
       fear = Math.max(fear, predator.radius);
     }
     if ('fleeTime' in config) {
-      return this.motion.stepCrab(critter, delta, fromX, fromZ, fear, config);
+      const wasCalm = critter.clock.state <= CRITTER_STATE.walk;
+      const isUnder = this.motion.stepCrab(
+        critter,
+        delta,
+        fromX,
+        fromZ,
+        fear,
+        config,
+      );
+      if (wasCalm && critter.clock.state > CRITTER_STATE.walk)
+        this.events.emit('scuttled', critter);
+      return isUnder;
     }
     return this.motion.stepTurtle(
       critter,

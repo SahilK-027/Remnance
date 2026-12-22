@@ -100,8 +100,7 @@ export const PLAYER_SOUNDS: PlayerSoundsConfig = {
   boatPaddleMin: 0.3,
   waterMargin: 0.25,
   bareCanopy: 0.85,
-  autumnLeafCanopy: 0.5,
-  deepLeaves: 0.4,
+  deepGrass: 0.4,
   snowCover: 0.4,
 };
 

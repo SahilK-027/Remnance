@@ -60,6 +60,8 @@ export interface Heron {
   react: number; // s before it notices Inyo, below 0 when not counting
   readonly wariness: number; // × the alert radius for this bird
   solo: boolean; // on a short hop of its own
+  haste: number; // × takeoff speed on this flight, 1 when calm
+  veer: number; // rad off its course while it leaves the ground
   cruiseHeight: number; // m above the ground on this flight
   cruiseSpeed: number; // m/s on this flight
   glide: number; // m out where this flight starts down
@@ -71,6 +73,7 @@ export interface HeronFlock {
   site: number; // index into the sites the flock stands at or flies to
   isActive: boolean;
   alert: number; // s the flock stays alert after Inyo backs off
+  quiet: number; // s before one of them may croak again
   stay: number; // s before it flies to another site on its own
 }
 
@@ -109,6 +112,7 @@ export interface HeronsConfig {
   readonly drinkChance: number;
   readonly soloChance: number;
   readonly callChance: number;
+  readonly callGap: { readonly min: number; readonly range: number };
   readonly solo: {
     readonly reach: { readonly min: number; readonly range: number };
     readonly height: number;
@@ -125,6 +129,8 @@ export interface HeronsConfig {
   readonly fleeRadius: FearRadius;
   readonly calmTime: number;
   readonly takeoffDelay: { readonly min: number; readonly range: number };
+  readonly takeoffHeed: number;
+  readonly haste: { readonly min: number; readonly range: number };
   readonly stay: { readonly min: number; readonly range: number };
   readonly hopRange: { readonly min: number; readonly max: number };
   readonly takeoff: {
@@ -134,7 +140,10 @@ export interface HeronsConfig {
   };
   readonly flight: {
     readonly speed: number;
+    readonly speedSpread: number;
     readonly height: number;
+    readonly heightSpread: number;
+    readonly veer: number;
     readonly turnRate: number;
     readonly bank: number;
     readonly glideDistance: number;

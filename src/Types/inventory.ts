@@ -158,6 +158,7 @@ export type GuideFlag =
   | 'mavi'
   | 'boat'
   | 'glide'
+  | 'scope'
   | 'route'
   | 'trial';
 

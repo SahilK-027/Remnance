@@ -38,6 +38,7 @@ export default class BeachCritters {
       root: this.root,
       heightField: setup.heightField,
       fieldCount,
+      events: this.events,
       snowLift: setup.snowLift,
     };
     this.crabs = new CritterKind(

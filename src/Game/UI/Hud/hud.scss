@@ -64,7 +64,8 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
 
 .hud-race,
 .hud-notice,
-.hud-actions {
+.hud-actions,
+.hud-hints {
   left: 50%;
   align-items: center;
   width: max-content;
@@ -87,10 +88,18 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
   max-height: 34vh;
 }
 
+// One line along the bottom edge, under the prompts and clear of the tools.
+.hud-hints {
+  bottom: unit(2.6);
+  flex-direction: row;
+  gap: unit(3);
+}
+
 .hud-status,
 .hud-map,
 .hud-gear,
 .hud-tools,
+.hud-hints,
 .hud .minimap {
   transition:
     opacity $race-fade ease-in-out,
@@ -113,6 +122,7 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
   .hud-map,
   .hud-gear,
   .hud-tools,
+  .hud-hints,
   .minimap {
     opacity: 0;
     visibility: hidden;
@@ -125,5 +135,46 @@ $race-fade: 0.6s; // the rest of the HUD leaving and returning round a hurdle ru
 
   .hud-notice {
     top: 20vh; // under the timer and the hurdle count
+  }
+}
+
+// Only the minimap and notices stay over the scope, which switches behind black.
+.hud.scoped {
+  .hud-status,
+  .hud-map,
+  .hud-race,
+  .hud-gear,
+  .hud-tools,
+  .hud-hints,
+  .hud-actions,
+  .stamina-wheel {
+    visibility: hidden;
+    transition: none;
+  }
+
+  .calendar-ring-label {
+    padding: px(5) px(20);
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: #3f7284;
+      clip-path: polygon(
+        px(14) 0,
+        calc(100% - #{px(14)}) 0,
+        100% 50%,
+        calc(100% - #{px(14)}) 100%,
+        px(14) 100%,
+        0 50%
+      );
+    }
+
+    &::after {
+      inset: px(1.5);
+      background: #143243;
+    }
   }
 }

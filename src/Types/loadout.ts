@@ -3,7 +3,7 @@ import type { ArrowKind } from './archery';
 
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
-export type GearId = 'bow' | 'glider';
+export type GearId = 'bow' | 'glider' | 'scope';
 export type OutfitId =
   | 'sunny'
   | 'blackmagic'

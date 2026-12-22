@@ -146,16 +146,15 @@ export default class PlayerSounds {
     if (world.heightField?.isRockSlope(x, z)) return 'rock';
     const cover = world.forestCover;
     if (!cover) return 'dirt';
-    if (cover.sampleDeep(x, z) > PLAYER_SOUNDS.deepLeaves) return 'leaves';
-    const canopy = cover.sampleCanopy(x, z);
-    const season = world.seasons.season;
-    if (canopy > PLAYER_SOUNDS.bareCanopy) {
-      if (season === 'autumn') return 'leaves';
-      return season === 'rain' ? 'mud' : 'dirt';
+    const { season } = world.seasons;
+    if (
+      season === 'autumn' ||
+      cover.sampleDeep(x, z) > PLAYER_SOUNDS.deepGrass ||
+      cover.sampleCanopy(x, z) <= PLAYER_SOUNDS.bareCanopy
+    ) {
+      return 'grass';
     }
-    if (season === 'autumn' && canopy > PLAYER_SOUNDS.autumnLeafCanopy)
-      return 'leaves';
-    return 'grass';
+    return season === 'rain' ? 'mud' : 'dirt';
   }
 
   public onRespawn(): void {

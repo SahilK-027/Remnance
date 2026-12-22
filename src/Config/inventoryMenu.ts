@@ -417,6 +417,20 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         at: 'First glide',
       },
       {
+        name: 'Binoculars',
+        learn: 'scope',
+        hint: 'Open the chest near the first shore',
+        rule: 'Look far with the binoculars, pin what you see on the map, and find animals by their heat.',
+        keys: [
+          ['C', 'Look or put away'],
+          ['Scroll', 'Zoom'],
+          ['Click', 'Place or take a pin'],
+          ['H', 'Heat view'],
+        ],
+        more: 'You need both feet on land and the bow put away. A hit makes you lower them.',
+        at: 'First found',
+      },
+      {
         name: 'Key routes',
         learn: 'route',
         hint: 'Follow the needle to a far key',

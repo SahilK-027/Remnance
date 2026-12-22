@@ -10,7 +10,7 @@ export const CHESTS: ChestsConfig = {
     greenOutfit: 'greenGoldcap',
   }, // id in layout 1 → id now
   spots: [
-    { id: 'blueGoldcap', x: -12, z: 138, yaw: -0.34, reward: 'goldcap' }, // 14 m from the fresh start
+    { id: 'blueGoldcap', x: -12, z: 138, yaw: -0.34, reward: 'scope' }, // 14 m from the fresh start; keeps the id of its first reward for older saves
     {
       id: 'blueGlider',
       x: -167.4,
@@ -76,6 +76,7 @@ export const CHESTS: ChestsConfig = {
   rewards: {
     bow: { kind: 'gear', gear: 'bow' },
     glider: { kind: 'gear', gear: 'glider' },
+    scope: { kind: 'gear', gear: 'scope' },
     goldcap: { kind: 'food', food: 'mushroom_goldcap', count: 1 },
     embercap: { kind: 'food', food: 'mushroom_embercap', count: 3 },
     frostcap: { kind: 'food', food: 'mushroom_frostcap', count: 3 },
@@ -100,6 +101,13 @@ export const CHESTS: ChestsConfig = {
       stat: 'Glide',
       text: 'Woven sail on a bent frame. Jump from high ground and ride the air down.',
       art: `${ART}/reward_glider.webp`,
+    },
+    scope: {
+      kicker: 'Found in a chest',
+      name: 'Binoculars',
+      stat: 'Look far · Mark',
+      text: 'Brass and old glass. Press C to look far, then click to pin a spot on your map.',
+      art: `${ART}/reward_scope.webp`,
     },
     goldcap: {
       kicker: 'Ingredient',

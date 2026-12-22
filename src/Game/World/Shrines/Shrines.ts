@@ -53,6 +53,7 @@ export default class Shrines {
   private elapsed: number; // s
 
   public readonly group: THREE.Group;
+  public readonly buildings: THREE.Object3D[]; // the shrine models alone, without rings, embers and beacons
   public readonly events: EventEmitter<ShrinesEvents>;
   public readonly positions: Float32Array; // x, z per shrine, in region order
   public readonly obstacles: FlightObstacle[]; // the ground round each shrine animals keep out of
@@ -62,6 +63,7 @@ export default class Shrines {
     this.physics = setup.physics;
     this.events = new EventEmitter();
     this.group = new THREE.Group();
+    this.buildings = [];
     this.group.name = 'Shrines';
     this.sites = [];
     this.colliderHandles = [];
@@ -180,6 +182,7 @@ export default class Shrines {
       const embers = new ShrineEmbers(config.color, random);
       ring.add(embers.points);
       this.group.add(root, ring);
+      this.buildings.push(root);
       this.positions.set([x, z], i * 2);
       this.obstacles.push({
         x,
