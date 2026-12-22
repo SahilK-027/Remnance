@@ -301,6 +301,11 @@ export default class Trees {
     this.crowns.cull(this.params.cull ? camera : null);
   }
 
+  public viewFrom(camera: THREE.Camera): void {
+    this.cull(camera);
+    this.flushBatches();
+  }
+
   public update(
     position: THREE.Vector3,
     camera: THREE.Camera,
@@ -325,9 +330,7 @@ export default class Trees {
       this.params.far,
       this.params.radiusPeak,
     ]);
-    for (const levels of this.batches) {
-      for (const batch of levels) batch.flush();
-    }
+    this.flushBatches();
     this.crowns.update(position);
     this.warm = true;
   }
@@ -491,6 +494,12 @@ export default class Trees {
     if (distanceSq >= farEdge * farEdge) return 2;
     if (distanceSq >= nearEdge * nearEdge) return 1;
     return 0;
+  }
+
+  private flushBatches(): void {
+    for (const levels of this.batches) {
+      for (const batch of levels) batch.flush();
+    }
   }
 
   private cull(camera: THREE.Camera): void {

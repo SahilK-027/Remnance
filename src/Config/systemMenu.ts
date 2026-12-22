@@ -121,6 +121,17 @@ export const SYSTEM_MENU = {
       ],
     },
     {
+      title: 'Camera',
+      binds: [
+        { label: 'Open or close', action: 'photo' },
+        { label: 'Take a photo', keys: 'Space' },
+        { label: 'Move the camera', keys: 'WASD' },
+        { label: 'Slide the picture', keys: 'Right drag' },
+        { label: 'Change tab', keys: 'Q or E' },
+        { label: 'Open or close the menu', keys: 'H' },
+      ],
+    },
+    {
       title: 'Companions',
       binds: [
         { label: 'Tame a hurt wolf, heal Kiro', action: 'interact' },

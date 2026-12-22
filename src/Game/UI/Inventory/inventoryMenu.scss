@@ -1950,3 +1950,81 @@ $empty-line: rgba(255, 250, 240, 0.08);
   fill: currentColor;
   vertical-align: middle;
 }
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: fit(13.2);
+  gap: fit(1.4);
+  align-content: start;
+}
+
+.album-tile {
+  overflow: hidden;
+
+  img,
+  &.selected img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: none;
+    transform: none;
+  }
+}
+
+.album-picture {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.album-actions {
+  flex: none;
+  justify-content: flex-end;
+  padding-top: fit(1.8);
+  font-size: fit(1.8);
+
+  b {
+    margin-right: auto;
+    color: $gold;
+  }
+}
+
+.album-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: fit(2);
+  height: 100%;
+  color: $dim;
+  font-size: fit(2);
+
+  svg {
+    width: fit(9);
+    height: fit(9);
+    fill: currentColor;
+    opacity: 0.5;
+  }
+}
+
+.album-large {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  background: rgba(6, 8, 12, 0.94);
+  cursor: zoom-out;
+
+  &.open {
+    display: block;
+  }
+
+  .album-picture {
+    width: 100%;
+    height: 100%;
+    cursor: zoom-out;
+  }
+}

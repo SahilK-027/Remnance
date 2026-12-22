@@ -138,6 +138,7 @@ export type InventoryCategory =
   | 'arrows'
   | 'companions'
   | 'outfits'
+  | 'album'
   | 'guide';
 
 export interface CategoryInfo {

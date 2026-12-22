@@ -154,6 +154,18 @@ export const LESSONS: LessonsConfig = {
       ],
       isLive: false,
     },
+    photo: {
+      title: 'Camera',
+      icon: 'camera',
+      steps: [
+        {
+          text: 'Nice view. Press {key} to take a photo',
+          keys: ['photo'],
+          doneOn: 'photoOpened',
+        },
+      ],
+      isLive: false,
+    },
     toolWheel: {
       title: 'Tool wheel',
       icon: 'wheel',

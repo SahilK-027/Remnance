@@ -23,6 +23,7 @@ import type { KoiEvents } from '../../Types/koi';
 import type { LoadoutEvents } from '../../Types/loadout';
 import type { MainMapEvents } from '../../Types/mainMap';
 import type { MaviEvents, RevaEvents } from '../../Types/pets';
+import type { PhotoSounds } from '../../Types/photo';
 import type { PronghornEvents } from '../../Types/pronghorns';
 import type { RabbitEvents } from '../../Types/rabbits';
 import type { RegionUnlockEvents } from '../../Types/regions';
@@ -331,6 +332,20 @@ export default class EventSounds {
     });
     events.on('reset', () => {
       sound.play('stone_grind', { volume: 0.6 });
+    });
+  }
+
+  public photo({ mode, view }: PhotoSounds): void {
+    const { sound } = this;
+    mode.on('opened', () => {
+      sound.play('ui_menu_open');
+    });
+    mode.on('closed', () => {
+      sound.play('ui_click');
+    });
+    view.on('shutter', () => {
+      sound.play('ui_click', { pitch: 0.6 });
+      sound.play('ui_zoom', { pitch: 1.4 });
     });
   }
 

@@ -156,6 +156,15 @@ export default class Grass {
     this.applyParams();
   }
 
+  public viewFrom(
+    focus: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    this.updateCenter(focus, camera, delta);
+    this.cullChunks(focus, camera);
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,

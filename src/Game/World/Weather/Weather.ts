@@ -172,6 +172,11 @@ export default class Weather {
     this.lightning.schedule();
   }
 
+  public viewFrom(camera: THREE.Camera): void {
+    this.mist.face(camera);
+    this.rainbow.follow(camera.getWorldPosition(this.cameraPosition));
+  }
+
   public update(
     frame: WeatherFrame,
     player: WeatherPlayer,

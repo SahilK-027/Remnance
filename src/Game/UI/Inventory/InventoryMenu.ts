@@ -15,8 +15,10 @@ import type { FreshCategory, OutfitId } from '../../../Types/loadout';
 import EventEmitter from '../../Core/EventEmitter';
 import type Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
+import type Album from '../../Systems/Photo/Album';
 import { linkIcons } from '../../Utils/icons';
 import { elementFromTemplate } from '../../Utils/template';
+import AlbumTab from './AlbumTab';
 import FoodTab from './FoodTab';
 import GuideTab from './GuideTab';
 import ItemPreview from './ItemPreview';
@@ -36,9 +38,11 @@ export default class InventoryMenu {
   private readonly food: FoodTab;
   private readonly journey: JourneyTab;
   private readonly guide: GuideTab;
+  private readonly albumTab: AlbumTab;
   private readonly loadout: LoadoutTabs;
   private readonly preview: ItemPreview;
   private readonly inventory: Inventory;
+  private readonly album: Album;
   private readonly selected: Map<InventoryCategory, number>;
   private readonly world: () => InventoryWorld;
   private vitals: { hearts: number; max: number; gold: number };
@@ -52,6 +56,7 @@ export default class InventoryMenu {
   public constructor(
     inventory: Inventory,
     cooking: Cooking,
+    album: Album,
     player: {
       canEat: (food: FoodEffect) => boolean;
       eat: (food: FoodEffect) => void;
@@ -65,6 +70,7 @@ export default class InventoryMenu {
     this.selectAction = this.parts.find(this.element, '.inventory-select');
     this.selectLabel = this.parts.find(this.element, '.inventory-select-label');
     this.inventory = inventory;
+    this.album = album;
     this.world = world;
     this.selected = new Map();
     this.vitals = { hearts: 0, max: 0, gold: 0 };
@@ -89,6 +95,7 @@ export default class InventoryMenu {
     });
     this.journey = new JourneyTab(this.parts);
     this.guide = new GuideTab(this.parts);
+    this.albumTab = new AlbumTab(this.parts, album);
     this.loadout = new LoadoutTabs(this.parts, this.preview, models);
     this.categories = this.buildCategories();
     linkIcons(this.element);
@@ -115,6 +122,7 @@ export default class InventoryMenu {
     document.body.classList.add('menu-open');
     window.addEventListener('keydown', this.onKey, true);
     this.inventory.events.on('change', this.onChange);
+    this.album.events.on('changed', this.onAlbum);
     this.render();
     if (!this.isPrebaked) {
       this.isPrebaked = true;
@@ -144,12 +152,14 @@ export default class InventoryMenu {
     this.isOpenValue = false;
     this.preview.stop();
     this.food.close();
+    this.albumTab.close();
     this.leaveViewed(null);
     this.loadout.close(this.world());
     this.element.classList.remove('open');
     document.body.classList.remove('menu-open');
     window.removeEventListener('keydown', this.onKey, true);
     this.inventory.events.off('change', this.onChange);
+    this.album.events.off('changed', this.onAlbum);
     this.events.emit('closed');
   }
 
@@ -162,6 +172,7 @@ export default class InventoryMenu {
     this.hide();
     this.loadout.destroy();
     this.food.destroy();
+    this.albumTab.destroy();
     this.preview.destroy();
     this.events.destroy();
     this.element.remove();
@@ -171,8 +182,19 @@ export default class InventoryMenu {
     return INVENTORY_CATEGORIES[this.category]?.id ?? 'journey';
   }
 
-  private get isList(): boolean {
-    return this.categoryId === 'journey' || this.categoryId === 'guide';
+  private get columns(): number {
+    switch (this.categoryId) {
+      case 'journey':
+      case 'guide':
+        return 1;
+      case 'album':
+        return INVENTORY_MENU.albumColumns;
+      case 'food':
+      case 'arrows':
+      case 'companions':
+      case 'outfits':
+        return INVENTORY_MENU.gridColumns;
+    }
   }
 
   private buildCategories(): HTMLElement[] {
@@ -202,6 +224,7 @@ export default class InventoryMenu {
     const id = this.categoryId;
     if (id === 'journey') return this.journey.count(world);
     if (id === 'guide') return this.guide.count();
+    if (id === 'album') return this.albumTab.count();
     if (id === 'food') return 0;
     return this.loadout.count(id);
   }
@@ -247,8 +270,10 @@ export default class InventoryMenu {
     this.selectLabel.textContent = verb ?? 'Select';
     const selected = this.selection(world);
     if (id !== 'food') this.food.pause();
+    if (id !== 'album') this.albumTab.close();
     if (id === 'journey') this.journey.render(world, selected);
     else if (id === 'guide') this.guide.render(world, selected);
+    else if (id === 'album') this.albumTab.render(selected);
     else if (id === 'food') {
       this.food.render();
       this.renderHearts();
@@ -299,6 +324,10 @@ export default class InventoryMenu {
 
   private activate(): void {
     const id = this.categoryId;
+    if (id === 'album') {
+      this.albumTab.toggleLarge();
+      return;
+    }
     const world = this.world();
     if (id !== 'arrows' && id !== 'companions' && id !== 'outfits') return;
     if (this.loadout.activate(id, world, this.selection(world)) === 'map')
@@ -321,6 +350,10 @@ export default class InventoryMenu {
     this.render();
   };
 
+  private readonly onAlbum = (): void => {
+    if (this.categoryId === 'album') this.render();
+  };
+
   private readonly onClick = (event: MouseEvent): void => {
     if (!(event.target instanceof Element)) return;
     const target = event.target;
@@ -337,6 +370,10 @@ export default class InventoryMenu {
     const world = this.world();
     if (this.categoryId === 'food') {
       if (this.food.click(target)) this.renderHearts();
+      return;
+    }
+    if (this.categoryId === 'album' && this.albumTab.click(target)) {
+      this.render();
       return;
     }
     const action = target.closest<HTMLElement>('[data-act]')?.dataset.act;
@@ -389,6 +426,11 @@ export default class InventoryMenu {
     if (event.target instanceof HTMLInputElement) return;
     event.stopImmediatePropagation();
     if (event.repeat) return;
+    if (this.albumTab.isLarge) {
+      this.albumTab.toggleLarge();
+      event.preventDefault();
+      return;
+    }
     if (this.categoryId === 'food' && this.food.key(event.code)) {
       this.renderHearts();
       event.preventDefault();
@@ -396,7 +438,7 @@ export default class InventoryMenu {
     }
     const world = this.world();
     const count = this.count(world);
-    const columns = this.isList ? 1 : INVENTORY_MENU.gridColumns;
+    const { columns } = this;
     const move = (step: number): void => {
       if (count > 0)
         this.select(

@@ -61,6 +61,7 @@ export default class Mist {
   private readonly up: THREE.Vector3;
   private readonly dummy: THREE.Object3D;
   private readonly seedColor: THREE.Color;
+  private readonly stillWind: THREE.Vector2; // a frozen picture turns the planes without moving them
   private centerReady: boolean;
   private time: number;
   private targetOpacity: number;
@@ -118,6 +119,7 @@ export default class Mist {
     this.up = new THREE.Vector3();
     this.dummy = new THREE.Object3D();
     this.seedColor = new THREE.Color();
+    this.stillWind = new THREE.Vector2();
     this.centerReady = false;
     this.time = 0;
     this.targetOpacity = 0;
@@ -146,6 +148,12 @@ export default class Mist {
   public disable(): void {
     this.enabled = false;
     this.targetOpacity = 0;
+  }
+
+  public face(camera: THREE.Camera): void {
+    if (!this.mesh.visible || this.opacity === 0) return;
+    camera.getWorldQuaternion(this.billboard);
+    this.drift(this.stillWind, 0, 0);
   }
 
   public update(

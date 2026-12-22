@@ -12,6 +12,7 @@ export type LessonId =
   | 'callHorse'
   | 'map'
   | 'scope'
+  | 'photo'
   | 'toolWheel';
 
 export type LessonSignal =
@@ -33,6 +34,7 @@ export type LessonSignal =
   | 'horseCalled'
   | 'mapOpened'
   | 'scopeOpened'
+  | 'photoOpened'
   | 'wheelOpened';
 
 export type LessonIcon =
@@ -45,6 +47,7 @@ export type LessonIcon =
   | 'horse'
   | 'map'
   | 'scope'
+  | 'camera'
   | 'wheel';
 
 export type LessonKey = Action | 'mouse';

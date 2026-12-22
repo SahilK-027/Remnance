@@ -17,6 +17,7 @@ export const KEY_BINDINGS = {
   torch: ['KeyT'],
   scope: ['KeyC'],
   heatView: ['KeyH'],
+  photo: ['KeyP'],
   menu: ['Escape'],
   map: ['KeyM'],
   inventory: ['KeyI'],

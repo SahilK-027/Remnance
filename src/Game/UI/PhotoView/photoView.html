@@ -1,0 +1,40 @@
+<div class="photo-view" role="dialog" aria-label="Photo mode">
+  <canvas class="photo-stamp"></canvas>
+  <div class="photo-flash"></div>
+  <div class="photo-print"><img alt="" draggable="false"></div>
+  <div class="photo-note" aria-live="polite"></div>
+  <div class="photo-dock">
+    <button class="photo-drawer" type="button" data-act="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg><i class="photo-gem">H</i></button>
+    <i class="photo-knot top-left"></i><i class="photo-knot top-right"></i><i class="photo-knot bottom-left"></i><i class="photo-knot bottom-right"></i>
+    <div class="photo-head">
+      <button type="button" data-act="previous" aria-label="Previous tab"><i class="photo-gem">Q</i></button>
+      <div class="photo-title"><i></i><b></b><i></i></div>
+      <button type="button" data-act="next" aria-label="Next tab"><i class="photo-gem">E</i></button>
+    </div>
+    <div class="photo-tabs"></div>
+    <div class="photo-body"></div>
+    <div class="photo-foot">
+      <button class="photo-act" type="button" data-act="drawer">Hide<i class="photo-gem">H</i></button>
+      <button class="photo-act" type="button" data-act="reset">Reset<i class="photo-gem">R</i></button>
+      <button class="photo-act" type="button" data-act="album">Album<i class="photo-gem">G</i></button>
+      <button class="photo-act" type="button" data-act="close">Close<i class="photo-gem">Esc</i></button>
+    </div>
+  </div>
+  <div class="photo-bar">
+    <i class="photo-knot top-left"></i><i class="photo-knot top-right"></i><i class="photo-knot bottom-left"></i><i class="photo-knot bottom-right"></i>
+    <div class="photo-settings"></div>
+    <div class="photo-hints">
+      <span>Turn<i class="photo-gem">Drag</i></span>
+      <span>Slide<i class="photo-gem">Right drag</i></span>
+      <span>Move<i class="photo-gem">WASD</i></span>
+      <span>Closer or further<i class="photo-gem">Scroll</i></span>
+    </div>
+    <button class="photo-shutter" type="button" data-act="shutter"><i></i><span>Take photo<em class="photo-gem">Space</em></span></button>
+  </div>
+  <template data-part="tab"><button class="photo-tab" type="button"><svg aria-hidden="true"><use/></svg></button></template>
+  <template data-part="section"><section class="photo-section"><div class="photo-choices"></div><div class="photo-dials"></div></section></template>
+  <template data-part="choice"><button class="photo-choice" type="button"><canvas></canvas><span></span></button></template>
+  <template data-part="dial"><label class="photo-dial"><span></span><output></output><input type="range"></label></template>
+  <template data-part="rearrange"><button class="photo-button" type="button">Rearrange</button></template>
+  <template data-part="words"><label class="photo-words"><span>Your own words</span><input type="text" placeholder="Optional" autocomplete="off" spellcheck="false"></label></template>
+</div>

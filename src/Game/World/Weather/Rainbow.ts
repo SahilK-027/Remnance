@@ -134,6 +134,15 @@ export default class Rainbow {
     this.uniforms.uHazeColor.value.copy(preset.fogColor);
   }
 
+  public follow(camera: THREE.Vector3): void {
+    const { distance, heightOffset } = WEATHER.rainbow;
+    this.mesh.position.set(
+      camera.x + Math.sin(this.yaw) * distance,
+      camera.y + heightOffset,
+      camera.z + Math.cos(this.yaw) * distance,
+    );
+  }
+
   public update(camera: THREE.Vector3, delta: number): void {
     const { fadeSpeed, shimmerSpeed } = WEATHER.rainbow;
     this.uniforms.uTime.value += delta * shimmerSpeed;
@@ -155,15 +164,6 @@ export default class Rainbow {
     this.geometry.dispose();
     this.material.dispose();
     this.mesh.removeFromParent();
-  }
-
-  private follow(camera: THREE.Vector3): void {
-    const { distance, heightOffset } = WEATHER.rainbow;
-    this.mesh.position.set(
-      camera.x + Math.sin(this.yaw) * distance,
-      camera.y + heightOffset,
-      camera.z + Math.cos(this.yaw) * distance,
-    );
   }
 
   private static createGeometry(): THREE.BufferGeometry {

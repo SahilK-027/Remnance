@@ -33,6 +33,16 @@ export const TOOL_WHEEL = {
       stop: 'Put away',
     },
     {
+      id: 'photo',
+      icon: 'camera',
+      art: 'wheel-camera',
+      color: '#8fc8ff',
+      action: 'photo',
+      label: 'Camera',
+      use: 'Take a photo',
+      stop: 'Put away',
+    },
+    {
       id: 'map',
       icon: 'map',
       art: 'wheel-map',

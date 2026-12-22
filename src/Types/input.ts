@@ -15,6 +15,7 @@ export type Action =
   | 'torch'
   | 'scope'
   | 'heatView'
+  | 'photo'
   | 'menu'
   | 'map'
   | 'inventory'

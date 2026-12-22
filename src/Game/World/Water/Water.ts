@@ -84,8 +84,9 @@ export default class Water {
   public prepareRender(
     renderer: THREE.WebGLRenderer,
     camera: THREE.PerspectiveCamera,
+    isFrozen: boolean,
   ): void {
-    this.toonRipples.render(renderer);
+    if (!isFrozen) this.toonRipples.render(renderer);
     if (this.mesh.visible) this.reflection.render(renderer, camera);
   }
 
@@ -198,8 +199,25 @@ export default class Water {
     this.veil.update(depth, delta);
   }
 
+  public followFocus(
+    focus: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    camera.getWorldDirection(this.cameraForward);
+    const length = Math.hypot(this.cameraForward.x, this.cameraForward.z);
+    const scale = length > 1e-4 ? this.forwardBias / length : 0;
+    const share = frameShare(WATER.detail.forwardBiasSmoothing, delta);
+    const offset = this.forwardOffset;
+    offset.x += (this.cameraForward.x * scale - offset.x) * share;
+    offset.y += (this.cameraForward.z * scale - offset.y) * share;
+    const step = this.snapStep;
+    this.mesh.position.x = Math.round((focus.x + offset.x) / step) * step;
+    this.mesh.position.z = Math.round((focus.z + offset.y) / step) * step;
+  }
+
   public update(input: WaterUpdate): void {
-    this.followFocus(input);
+    this.followFocus(input.focus, input.camera, input.delta);
     this.updateGlitter(input);
     this.toonRipples.update(input.focus, input.delta);
     this.waterline.update(input.delta);
@@ -332,20 +350,6 @@ export default class Water {
     mesh.receiveShadow = false;
     mesh.castShadow = false;
     return mesh;
-  }
-
-  private followFocus(input: WaterUpdate): void {
-    const { focus, camera, delta } = input;
-    camera.getWorldDirection(this.cameraForward);
-    const length = Math.hypot(this.cameraForward.x, this.cameraForward.z);
-    const scale = length > 1e-4 ? this.forwardBias / length : 0;
-    const share = frameShare(WATER.detail.forwardBiasSmoothing, delta);
-    const offset = this.forwardOffset;
-    offset.x += (this.cameraForward.x * scale - offset.x) * share;
-    offset.y += (this.cameraForward.z * scale - offset.y) * share;
-    const step = this.snapStep;
-    this.mesh.position.x = Math.round((focus.x + offset.x) / step) * step;
-    this.mesh.position.z = Math.round((focus.z + offset.y) / step) * step;
   }
 
   private updateGlitter(input: WaterUpdate): void {

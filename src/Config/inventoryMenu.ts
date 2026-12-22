@@ -11,6 +11,7 @@ const COMPANION_ICONS = '/assets/textures/icons/companions';
 
 export const INVENTORY_MENU = {
   gridColumns: 5,
+  albumColumns: 3,
   gridSlots: 20, // 5 × 4 tile grid
   iconSize: 192, // px, baked tile icons
   bakeTimeout: 250,
@@ -20,6 +21,10 @@ export const INVENTORY_MENU = {
     rain: 'Monsoon',
     autumn: 'Autumn',
     winter: 'Winter',
+  },
+  emptyAlbum: {
+    title: 'No photos yet',
+    text: 'Press P in the game to take a photo.',
   },
   needsBow: {
     title: 'You need the bow',
@@ -44,6 +49,7 @@ export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
     verb: 'Equip',
   },
   { id: 'outfits', label: 'Outfits', icon: 'category-outfits', verb: 'Equip' },
+  { id: 'album', label: 'Album', icon: 'category-album', verb: 'View large' },
   { id: 'guide', label: 'Guide', icon: 'category-guide', verb: null },
 ];
 

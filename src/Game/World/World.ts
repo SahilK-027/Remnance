@@ -126,6 +126,7 @@ export default class World {
   public water: Water | null;
   public shrines: Shrines | null;
   public weather: Weather | null;
+  public isFrozen: boolean; // photo mode holds time still, so ripples must not age
 
   public constructor() {
     this.events = new EventEmitter();
@@ -179,6 +180,7 @@ export default class World {
     this.weather = null;
     this.shrines = null;
     this.savedRainbows = null;
+    this.isFrozen = false;
     this.viewHeight = 1;
     this.viewDpr = 1;
     this.weatherFrame = {
@@ -646,13 +648,27 @@ export default class World {
     this.snowCover?.update(position, camera, walking, delta);
   }
 
+  public viewFrom(
+    focus: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    this.sky?.group.position.copy(camera.position);
+    this.fog.viewFrom(camera);
+    this.trees?.viewFrom(camera);
+    this.grass?.viewFrom(focus, camera, delta);
+    this.water?.followFocus(focus, camera, delta);
+    this.snowCover?.viewFrom(focus, camera, delta);
+    this.weather?.viewFrom(camera);
+  }
+
   public prepareRender(
     renderer: THREE.WebGLRenderer,
     camera: THREE.PerspectiveCamera,
   ): void {
     this.trees?.prepareRender(camera);
     this.grass?.prepareRender(renderer);
-    this.water?.prepareRender(renderer, camera);
+    this.water?.prepareRender(renderer, camera, this.isFrozen);
   }
 
   public update(

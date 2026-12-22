@@ -4,6 +4,7 @@ export type PauseReason =
   | 'menu'
   | 'map'
   | 'wheel'
+  | 'photo'
   | 'debug'
   | 'ending';
 

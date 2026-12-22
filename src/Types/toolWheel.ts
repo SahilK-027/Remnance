@@ -4,6 +4,7 @@ export type WheelItemId =
   | 'bow'
   | 'glider'
   | 'scope'
+  | 'photo'
   | 'map'
   | 'inventory'
   | 'torch';

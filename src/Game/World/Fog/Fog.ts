@@ -152,6 +152,11 @@ export default class Fog {
     );
   }
 
+  public viewFrom(camera: THREE.Camera): void {
+    this.followCamera(camera);
+    this.thinWithHeight(camera.matrixWorld.elements[13]);
+  }
+
   public update(input: FogUpdate): void {
     const { current, focus, delta } = input;
     const source = this.override.enabled ? this.override : current;
@@ -245,6 +250,11 @@ export default class Fog {
     for (const [name, value] of Object.entries(values)) {
       this.setUniform(name, value);
     }
+    this.thinWithHeight(cameraY);
+  }
+
+  private thinWithHeight(cameraY: number): void {
+    const values = this.values;
     this.setUniform(
       'uFogScatterCameraAtten',
       Math.exp(-cameraY * values.fogScatterFalloff),

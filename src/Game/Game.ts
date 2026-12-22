@@ -28,6 +28,7 @@ import {
   OUTFITS,
 } from '../Config/outfits';
 import { MAVI, MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
+import { PHOTO } from '../Config/photo';
 import { PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
 import { QUALITY_OPTIONS } from '../Config/quality';
@@ -63,11 +64,13 @@ import type { ObjectiveView } from '../Types/hud';
 import type {
   FoodEffect,
   GuideFlag,
+  InventoryCategory,
   InventoryWorld,
   QuickFood,
 } from '../Types/inventory';
 import type { CompanionId, OutfitAsset, OutfitId } from '../Types/loadout';
 import type { BirdFlightConfig } from '../Types/pets';
+import type { PhotoCaption, PhotoDetail } from '../Types/photo';
 import type { QualityTier } from '../Types/quality';
 import type { QuickFoodLook } from '../Types/quickEat';
 import type { Season } from '../Types/seasons';
@@ -149,6 +152,8 @@ import Lessons from './Systems/Lessons/Lessons';
 import Loadout from './Systems/Loadout/Loadout';
 import Markers from './Systems/Markers/Markers';
 import ObjectiveTracker from './Systems/Objective/ObjectiveTracker';
+import Album from './Systems/Photo/Album';
+import PhotoMode from './Systems/Photo/PhotoMode';
 import PickupGlints from './Systems/Pickups/PickupGlints';
 import RegionUnlock from './Systems/RegionUnlock/RegionUnlock';
 import Rescue from './Systems/Rescue/Rescue';
@@ -183,6 +188,7 @@ import Minimap from './UI/Minimap/Minimap';
 import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
 import PetCall from './UI/PetCall/PetCall';
+import PhotoView from './UI/PhotoView/PhotoView';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
 import RaceTimer from './UI/RaceTimer/RaceTimer';
@@ -313,6 +319,10 @@ export default class Game {
   private readonly crosshair: Crosshair;
   private scope: Scope | null;
   private readonly scopeView: ScopeView;
+  private readonly album: Album;
+  private readonly photoMode: PhotoMode;
+  private readonly photoView: PhotoView;
+  private isShooting: boolean; // a photo is still being saved
   private chests: Chests | null;
   private readonly lessons: Lessons;
   private foodModelsValue: FoodModels | null;
@@ -506,6 +516,10 @@ export default class Game {
     this.crosshair = new Crosshair();
     this.scope = null;
     this.scopeView = new ScopeView();
+    this.album = new Album();
+    this.photoMode = this.createPhotoMode(canvas);
+    this.photoView = new PhotoView();
+    this.isShooting = false;
     this.chests = null;
     this.lessons = new Lessons(
       this.save.get('lessons'),
@@ -562,6 +576,7 @@ export default class Game {
     this.inventoryMenu = new InventoryMenu(
       this.inventory,
       this.cooking,
+      this.album,
       {
         canEat: (food) => this.player?.canEat(food) ?? false,
         fitBuffs: (times) =>
@@ -622,6 +637,7 @@ export default class Game {
     this.setQuality();
     this.setTitle();
     this.setMenus();
+    this.setPhoto();
     this.setLoop();
     this.setAssets();
     this.setDebug();
@@ -722,6 +738,9 @@ export default class Game {
     this.crosshair.destroy();
     this.scope?.destroy();
     this.scopeView.destroy();
+    this.photoMode.destroy();
+    this.photoView.destroy();
+    this.album.destroy();
     this.gpuTimer?.destroy();
     this.physics.destroy();
     this.assets.destroy();
@@ -747,12 +766,9 @@ export default class Game {
       this.mainMap.resize();
       return;
     }
-    const { width, height, dpr } = this.viewport;
-    this.camera.resize(width, height);
-    this.renderer.resize(width, height, dpr);
-    this.postFx.resize(width, height);
-    this.world.resize(height, dpr);
-    this.player?.dissolve.resize(height, dpr);
+    this.camera.resize(this.viewport.width, this.viewport.height);
+    this.resizeDrawing(this.viewport.dpr);
+    if (this.photoMode.isOpen) this.photoMode.redraw();
     if (this.pause.isPaused) this.render();
   };
 
@@ -775,6 +791,12 @@ export default class Game {
     if (this.mainLoader) return;
     if (this.mainMap.isOpen) {
       this.updateMainMap(timestamp);
+      return;
+    }
+    if (this.photoMode.isOpen) {
+      if (!this.photoMode.update(timestamp)) return;
+      this.input.clear();
+      this.pointer.clear();
       return;
     }
     if (!this.time.update(timestamp) || this.isWarming) return;
@@ -863,6 +885,14 @@ export default class Game {
     this.pointer.clear();
   };
 
+  private resizeDrawing(dpr: number): void {
+    const { width, height } = this.viewport;
+    this.renderer.resize(width, height, dpr);
+    this.postFx.resize(width, height);
+    this.world.resize(height, dpr);
+    this.player?.dissolve.resize(height, dpr);
+  }
+
   private setEvents(): void {
     this.quickEat.events.on('eat', (key) => {
       this.startBite(key);
@@ -927,6 +957,7 @@ export default class Game {
     if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
     if (this.input.wasPressed('map')) this.openMap();
     if (this.input.wasPressed('inventory')) this.openInventory();
+    if (this.input.wasPressed('photo')) this.openPhotoMode();
     if (this.input.wasPressed('toolWheel')) {
       this.openWheel();
       return;
@@ -1294,6 +1325,165 @@ export default class Game {
       this.warnMissing(FIELD_NOTICES.noScope);
   };
 
+  private get canPhoto(): boolean {
+    const { player } = this;
+    return (
+      player !== null &&
+      this.hasPlayBegun &&
+      !player.isDowned &&
+      player.dissolve.amount <= 0 &&
+      !this.scope?.isActive &&
+      !(this.shrineTravel?.isBusy ?? false) &&
+      !(this.hurdleTrial?.isOver ?? false) &&
+      (this.hurdleTrial?.cover ?? 0) <= 0
+    );
+  }
+
+  private createPhotoMode(canvas: HTMLCanvasElement): PhotoMode {
+    return new PhotoMode({
+      camera: this.camera.instance,
+      input: this.input,
+      pointer: this.pointer,
+      physics: this.physics,
+      stage: {
+        canvas,
+        maxSize: this.renderer.instance.capabilities.maxTextureSize,
+        frame: () => this.viewport,
+        resize: (dpr) => {
+          this.resizeDrawing(dpr);
+        },
+        draw: (delta, detail) => {
+          this.drawPhoto(delta, detail);
+        },
+        drawLook: () => {
+          this.postFx.drawPhotoLook(this.photoMode.look);
+        },
+        drawSheet: (looks, layout) => {
+          this.postFx.drawPhotoSheet(looks, layout);
+        },
+      },
+    });
+  }
+
+  private setPhoto(): void {
+    const { photoMode, photoView } = this;
+    this.album.load().catch(console.error);
+    this.eventSounds.photo({ mode: photoMode.events, view: photoView.events });
+    photoMode.events.on('opened', () => {
+      this.input.releaseHeld();
+      this.pause.add('photo');
+      this.world.isFrozen = true;
+      photoView.show(photoMode.look, this.photoCaption());
+      this.lessons.signal('photoOpened');
+    });
+    photoMode.events.on('closed', () => {
+      photoView.hide();
+      this.world.isFrozen = false;
+      this.postFx.hidePhoto();
+      this.input.releaseHeld();
+      this.pause.remove('photo');
+    });
+    photoMode.events.on('previewed', (sheet) => {
+      photoView.showPreviews(sheet);
+    });
+    photoView.events.on('previews', (name) => {
+      photoMode.previews = name;
+    });
+    photoView.events.on('look', (look) => {
+      photoMode.look = look;
+    });
+    photoView.events.on('reset', () => {
+      photoMode.reset();
+      photoView.look = photoMode.look;
+    });
+    photoView.events.on('closed', () => {
+      photoMode.close();
+    });
+    photoView.events.on('album', () => {
+      photoMode.close();
+      this.openInventory('album');
+    });
+    photoView.events.on('shutter', () => {
+      this.shootPhoto().catch(console.error);
+    });
+  }
+
+  private openPhotoMode(): void {
+    const { player } = this;
+    if (!player || !this.canPhoto || this.pause.isPaused) return;
+    this.photoMode.open({
+      feet: this.cameraFocus(),
+      heightField: this.world.heightField,
+      floor: this.shrineHall ? player.position.y : -Infinity,
+    });
+  }
+
+  private drawPhoto(delta: number, detail: PhotoDetail): void {
+    const camera = this.camera.instance;
+    if (this.shrineHall) {
+      this.world.fog.followCamera(camera);
+      this.shrineHall.viewFrom(camera.position, delta);
+    } else this.world.viewFrom(this.cameraFocus(), camera, delta);
+    this.viewWater(delta);
+    this.postFx.showPhoto(
+      this.photoMode.look,
+      this.photoMode.focusDistance,
+      detail,
+    );
+    this.postFx.update(0, this.world.dayNight.current.skyColor, false);
+    this.render();
+  }
+
+  private async shootPhoto(): Promise<void> {
+    const { album, photoMode, photoView } = this;
+    if (this.isShooting) return;
+    if (album.isFull) {
+      photoView.showNote(PHOTO.text.full, true);
+      return;
+    }
+    this.isShooting = true;
+    const caption = this.photoCaption();
+    const { words } = photoMode.look;
+    photoView.flash();
+    try {
+      const { picture, thumb } = await photoMode.shoot(caption);
+      const photo = await album.add({ ...caption, words, thumb }, picture);
+      photoView.showPrint(photo.thumbUrl);
+      photoView.showNote(PHOTO.text.saved);
+    } catch (error) {
+      console.error(error);
+      photoView.showNote(PHOTO.text.failed, true);
+    } finally {
+      this.isShooting = false;
+    }
+  }
+
+  private photoCaption(): PhotoCaption {
+    const { shrineHall, player } = this;
+    const { calendar, navGrid, shrines, weather } = this.world;
+    const region =
+      shrineHall?.region ??
+      (player && navGrid
+        ? navGrid.regionAt(player.position.x, player.position.z)
+        : -1);
+    const name = REGIONS.names[region];
+    const outside = name ? `${name} region` : 'The sea';
+    const when = [
+      TITLE_SCREEN.seasonNames[calendar.season],
+      `Day ${String(calendar.dayInSeason)}`,
+      this.calendarRing.timeText.trim(),
+    ];
+    if (!shrineHall && weather?.isRaining) when.push('Rain');
+    if (!shrineHall && weather?.isSnowing) when.push('Snow');
+    return {
+      place: shrineHall
+        ? (shrines?.siteName(region) ?? `${name ?? ''} Shrine`)
+        : outside,
+      when: when.join(' · '),
+      takenAt: Date.now(),
+    };
+  }
+
   private createScope(player: Player): Scope {
     const { input, pointer, world, markers } = this;
     const scope = new Scope({ input, pointer, player, world, markers });
@@ -1544,6 +1734,7 @@ export default class Game {
         isActive: false,
         isWaiting: false,
       },
+      photo: { ...menu, isUsable: this.canPhoto },
       map: menu,
       inventory: menu,
       torch: {
@@ -1580,6 +1771,9 @@ export default class Game {
       case 'scope':
         this.toggleScope();
         break;
+      case 'photo':
+        this.openPhotoMode();
+        break;
       case 'map':
         this.openMap();
         break;
@@ -1615,6 +1809,13 @@ export default class Game {
     if (this.lessons.hasSeen('map')) this.lessons.offer('toolWheel');
     if (this.loadout?.gear.has('scope')) this.lessons.offer('scope');
     if (this.scope?.isActive) this.lessons.signal('scopeOpened');
+    if (
+      this.lessons.hasSeen('toolWheel') &&
+      this.canPhoto &&
+      !this.shrineHall &&
+      this.world.dayNight.phase === 'dusk'
+    )
+      this.lessons.offer('photo');
     if (this.loadout?.gear.has('bow')) this.lessons.offer('bow');
     if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
@@ -2281,7 +2482,7 @@ export default class Game {
   private render(): void {
     this.gpuTimer?.begin();
     this.renderer.beginFrame();
-    this.boat?.render(this.renderer.instance);
+    if (!this.photoMode.isOpen) this.boat?.render(this.renderer.instance);
     this.world.prepareRender(this.renderer.instance, this.camera.instance);
     this.shrineHall?.prepareRender(
       this.renderer.instance,
@@ -2456,7 +2657,7 @@ export default class Game {
     });
   }
 
-  private openInventory(): void {
+  private openInventory(category: InventoryCategory | null = null): void {
     const { player } = this;
     if (
       !player ||
@@ -2471,7 +2672,7 @@ export default class Game {
       PLAYER.health.max,
       player.goldHearts,
     );
-    this.inventoryMenu.show();
+    this.inventoryMenu.show(category);
     this.lessons.signal('inventoryOpened');
   }
 
@@ -2602,7 +2803,10 @@ export default class Game {
     const isAway = pause.has('hidden') || pause.has('blur');
     mixer.setAway(isAway, pause.has('hidden'));
     mixer.isMenuOpen =
-      pause.has('menu') || pause.has('map') || pause.has('wheel');
+      pause.has('menu') ||
+      pause.has('map') ||
+      pause.has('wheel') ||
+      pause.has('photo');
     this.music.setAway(isAway);
   };
 

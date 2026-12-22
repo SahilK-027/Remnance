@@ -129,6 +129,18 @@ export default class SnowCover {
     this.trail.applyDefaults();
   }
 
+  public viewFrom(
+    position: THREE.Vector3,
+    camera: THREE.Camera,
+    delta: number,
+  ): void {
+    this.updateForwardBias(camera, delta);
+    this.trail.follow(
+      position.x + this.forwardOffset.x,
+      position.z + this.forwardOffset.y,
+    );
+  }
+
   public update(
     position: THREE.Vector3,
     camera: THREE.Camera,
@@ -140,11 +152,7 @@ export default class SnowCover {
     const visible = this.opacity > 0.01 || debug;
     this.trail.setVisible(visible);
     if (!visible) return;
-    this.updateForwardBias(camera, delta);
-    this.trail.follow(
-      position.x + this.forwardOffset.x,
-      position.z + this.forwardOffset.y,
-    );
+    this.viewFrom(position, camera, delta);
     this.trail.fade(delta);
     if (walking && this.canPrint) this.trail.walk(position.x, position.z);
   }

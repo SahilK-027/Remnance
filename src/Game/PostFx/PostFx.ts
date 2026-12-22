@@ -8,12 +8,20 @@ import {
   ToneMappingMode,
 } from 'postprocessing';
 import * as THREE from 'three';
+import { PHOTO } from '../../Config/photo';
 import { POST_FX } from '../../Config/postFx';
+import type {
+  PhotoDetail,
+  PhotoLook,
+  PhotoSheetLayout,
+} from '../../Types/photo';
 import type { DayBlend, PostFxParams } from '../../Types/postFx';
 import { frameShare } from '../Utils/smoothing';
 import type Sun from '../World/Sky/Sun';
 import ColorGradeEffect from './ColorGradeEffect';
 import HeatView from './HeatView';
+import PhotoFocusEffect from './PhotoFocusEffect';
+import PhotoLookEffect from './PhotoLookEffect';
 import SprintEffect from './SprintEffect';
 import SunBloomEffect from './SunBloomEffect';
 import SunGodRaysEffect from './SunGodRaysEffect';
@@ -31,6 +39,10 @@ export default class PostFx {
   private readonly toneMapping: ToneMappingEffect;
   private readonly grade: ColorGradeEffect;
   private readonly heat: HeatView;
+  private readonly photoFocus: PhotoFocusEffect;
+  private readonly photoLook: PhotoLookEffect;
+  private readonly focusPass: EffectPass; // sits before the main effects, so bright spots blur before toning
+  private readonly lookPass: EffectPass;
   private readonly blendFunctions: Map<Effect, BlendFunction>; // each effect's own blend, restored when switched back on
   private readonly viewProjection: THREE.Matrix4;
   private readonly frustum: THREE.Frustum;
@@ -39,6 +51,7 @@ export default class PostFx {
   private godRays: SunGodRaysEffect | null;
   private sun: Sun | null;
   private effectPass: EffectPass | null;
+  private isPhoto: boolean;
   private indoors: boolean; // shrine halls render straight to the screen, no outdoor grade
 
   public readonly params: PostFxParams;
@@ -61,6 +74,14 @@ export default class PostFx {
     this.composer.addPass(new RenderPass(scene, camera));
     this.heat = new HeatView(scene, camera, this.params.heat);
     this.composer.addPass(this.heat.pass);
+    this.photoFocus = new PhotoFocusEffect();
+    this.photoLook = new PhotoLookEffect();
+    this.focusPass = new EffectPass(camera, this.photoFocus);
+    this.lookPass = new EffectPass(camera, this.photoLook);
+    this.focusPass.enabled = false;
+    this.lookPass.enabled = false;
+    this.composer.addPass(this.focusPass);
+    this.composer.addPass(this.lookPass);
     this.bloom = new SunBloomEffect(this.params.bloom);
     this.sprint = new SprintEffect(this.params.sprint);
     this.toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
@@ -73,6 +94,7 @@ export default class PostFx {
     this.godRays = null;
     this.sun = null;
     this.effectPass = null;
+    this.isPhoto = false;
     this.indoors = false;
     this.sprintStrength = 0;
     this.sunOnScreen = false;
@@ -100,7 +122,55 @@ export default class PostFx {
 
   public showHeat(bodies: readonly THREE.Object3D[] | null): void {
     this.heat.show(bodies);
-    if (this.effectPass) this.effectPass.enabled = !this.heat.isOn;
+    this.arrangePasses();
+  }
+
+  public showPhoto(
+    look: PhotoLook,
+    focusDistance: number,
+    detail: PhotoDetail,
+  ): void {
+    this.isPhoto = true;
+    const config = PHOTO.detail[detail];
+    this.photoFocus.setFocus(focusDistance, look.blur, config.blurSamples);
+    this.photoLook.setLens(focusDistance, this.camera.fov);
+    this.photoLook.setLook(look, config);
+    this.focusPass.enabled = look.blur > 0;
+    this.arrangePasses();
+  }
+
+  public hidePhoto(): void {
+    this.isPhoto = false;
+    this.focusPass.enabled = false;
+    this.arrangePasses();
+  }
+
+  public drawPhotoLook(look: PhotoLook): void {
+    this.photoLook.setLook(look, PHOTO.detail.full);
+    this.renderLook();
+  }
+
+  public drawPhotoSheet(
+    looks: readonly PhotoLook[],
+    { columns, width, height }: PhotoSheetLayout,
+  ): void {
+    const { renderer } = this;
+    const ratio = renderer.getPixelRatio();
+    const full = renderer.getViewport(new THREE.Vector4());
+    const rows = renderer.domElement.height;
+    looks.forEach((look, index) => {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      renderer.setViewport(
+        (column * width) / ratio,
+        (rows - (row + 1) * height) / ratio,
+        width / ratio,
+        height / ratio,
+      );
+      this.photoLook.setLook(look, PHOTO.detail.preview);
+      this.renderLook();
+    });
+    renderer.setViewport(full);
   }
 
   public update(
@@ -130,7 +200,7 @@ export default class PostFx {
 
   public render(delta: number): void {
     const isComposed = this.params.stages.enabled || this.heat.isOn;
-    if (isComposed && !this.indoors) {
+    if (this.isPhoto || (isComposed && !this.indoors)) {
       if (this.heat.isOn) this.heat.render(this.renderer);
       this.composer.render(delta);
       return;
@@ -168,6 +238,10 @@ export default class PostFx {
     this.toneMapping.dispose();
     this.grade.dispose();
     this.heat.destroy();
+    this.focusPass.dispose();
+    this.lookPass.dispose();
+    this.photoFocus.dispose();
+    this.photoLook.dispose();
     this.composer.dispose();
   }
 
@@ -185,9 +259,32 @@ export default class PostFx {
       }
     }
     this.effectPass = new EffectPass(this.camera, ...effects);
-    this.effectPass.enabled = !this.heat.isOn;
-    this.composer.addPass(this.effectPass);
-    this.heat.pass.renderToScreen = true;
+    this.composer.addPass(
+      this.effectPass,
+      this.composer.passes.indexOf(this.lookPass),
+    );
+    this.arrangePasses();
+  }
+
+  private renderLook(): void {
+    const { composer, lookPass, renderer } = this;
+    const before = composer.passes.slice(0, composer.passes.indexOf(lookPass));
+    const swaps = before.filter((pass) => pass.enabled && pass.needsSwap);
+    const picture =
+      swaps.length % 2 === 0 ? composer.inputBuffer : composer.outputBuffer;
+    lookPass.render(renderer, picture, null);
+  }
+
+  private arrangePasses(): void {
+    const { effectPass, lookPass, heat, isPhoto } = this;
+    lookPass.enabled = isPhoto;
+    lookPass.renderToScreen = true;
+    this.focusPass.renderToScreen = false;
+    heat.pass.renderToScreen = true;
+    if (!effectPass) return;
+    effectPass.enabled =
+      !heat.isOn && (!isPhoto || (this.params.stages.enabled && !this.indoors));
+    effectPass.renderToScreen = !isPhoto;
   }
 
   private setEffectOn(effect: Effect, on: boolean): void {
@@ -230,7 +327,7 @@ export default class PostFx {
         this.sprintStrength = target;
       }
     }
-    this.sprint.apply(this.sprintStrength);
+    this.sprint.apply(this.isPhoto ? 0 : this.sprintStrength);
   }
 
   private isSunOnScreen(): boolean {
