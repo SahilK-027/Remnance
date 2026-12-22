@@ -8,18 +8,22 @@ import type HeightField from '../Game/World/Terrain/HeightField';
 export type PhotoFilterId =
   | 'none'
   | 'toon'
-  | 'comic'
   | 'manga'
   | 'pencil'
   | 'watercolour'
   | 'oil'
+  | 'woodblock'
+  | 'paperCut'
+  | 'stainedGlass'
+  | 'blueprint'
+  | 'pixel'
   | 'hologram'
+  | 'neon'
+  | 'echo'
   | 'halloween'
   | 'golden'
   | 'noir'
-  | 'vintage'
-  | 'dream'
-  | 'pixel';
+  | 'vintage';
 
 export type PhotoFrameId =
   | 'none'
@@ -118,6 +122,8 @@ export interface PhotoCameraConfig {
   readonly panSpeed: number;
   readonly damping: number;
   readonly groundClearance: number;
+  readonly rideHeight: number;
+  readonly echoGap: number;
 }
 
 export interface PhotoFocusConfig {
@@ -177,8 +183,15 @@ export interface PhotoConfig {
 
 export interface PhotoSpot {
   readonly feet: THREE.Vector3;
+  readonly heading: number;
   readonly heightField: HeightField | null;
   readonly floor: number; // the camera stays above it, -Infinity outdoors
+}
+
+export interface PhotoLens {
+  readonly focusDistance: number;
+  readonly ground: number; // height under the focus, from the camera
+  readonly echoStep: number; // to the right in the picture, negative to the left
 }
 
 export interface PhotoCameraSetup {

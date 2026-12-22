@@ -25,7 +25,7 @@ export function addShioPanel(parent: FolderApi, shio: Shio): void {
       return shio.distanceToInyo;
     },
     get target(): boolean {
-      return shio.hasHuntTarget;
+      return shio.canHunt;
     },
   };
   folder.addBinding(view, 'out', { readonly: true });

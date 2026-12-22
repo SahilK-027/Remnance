@@ -131,7 +131,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
         icon: 'ability-bow',
         name: 'Catches koi',
         key: 'R',
-        line: 'Near koi, take out the bow and send him.',
+        line: 'When koi are near, send him to catch one.',
       },
     ],
   },
@@ -153,7 +153,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
         icon: 'ability-bow',
         name: 'Hunts',
         key: 'R',
-        line: 'Take out the bow. He marks a rabbit, crab or turtle and brings it.',
+        line: 'When an animal is marked, send him to hunt it.',
       },
       {
         icon: 'ability-shore',
@@ -553,6 +553,21 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         ],
       },
       {
+        name: 'Shio the otter',
+        learn: 'shio',
+        hint: 'Swim 2 km',
+        rule: 'Shio catches koi for you.',
+        keys: [
+          ['R', 'Send Shio'],
+          ['E', 'Pick up the koi'],
+        ],
+        steps: [
+          'Go near koi. A paw marks one.',
+          'Press R to send him. Press R again to call him back.',
+          'He brings the koi to you. Press E to pick it up.',
+        ],
+      },
+      {
         name: 'Kiro the wolf',
         learn: 'kiro',
         hint: 'Press E next to a hurt wolf to tame it',
@@ -563,7 +578,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         ],
         steps: [
           'When wolves are near, press R. He holds one down so you can shoot it.',
-          'To hunt, take out the bow. When a paw marks an animal, press R.',
+          'When a paw marks an animal, press R. He hunts it for you.',
           'If he is hurt, press E next to him to heal him.',
         ],
       },

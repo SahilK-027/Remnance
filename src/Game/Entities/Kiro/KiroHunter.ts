@@ -10,7 +10,7 @@ import type {
 } from '../../../Types/kiro';
 import type { WolfSenses } from '../../../Types/wolves';
 import type EventEmitter from '../../Core/EventEmitter';
-import type HuntMark from './HuntMark';
+import type HuntMark from '../Animals/HuntMark';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroHunter {
@@ -52,6 +52,10 @@ export default class KiroHunter {
     this.scanTime = 0;
     this.marked = null;
     this.hunt = null;
+  }
+
+  public get hasOffer(): boolean {
+    return !this.hunt && this.marked !== null;
   }
 
   public get label(): string | null {
@@ -101,6 +105,7 @@ export default class KiroHunter {
     delta: number,
     isFree: boolean,
     isAiming: boolean,
+    range: number,
   ): void {
     const config = KIRO.hunt;
     if (!isFree || this.hunt || !inyo.isPresent || !inyo.isReachable) {
@@ -125,7 +130,7 @@ export default class KiroHunter {
     for (const [kind, source] of this.prey) {
       const list = this.candidates;
       list.length = 0;
-      source.liveNear(inyo.x, inyo.z, config.range, list);
+      source.liveNear(inyo.x, inyo.z, range, list);
       for (const prey of list) {
         if (!this.canReach(prey)) continue;
         const distance = (prey.x - inyo.x) ** 2 + (prey.z - inyo.z) ** 2;
@@ -147,13 +152,14 @@ export default class KiroHunter {
     else if (current?.prey !== chosen.prey) this.marked = chosen;
   }
 
-  public showMark(isBowOut: boolean): void {
+  public showMark(): void {
     const hunt = this.hunt;
     const quarry = hunt?.quarry ?? this.marked;
     const isChasing = !!hunt && !hunt.isCarrying && hunt.doneTime <= 0;
-    if (quarry && (isChasing || (!hunt && isBowOut))) {
+    if (quarry && (isChasing || !hunt)) {
       const { prey, kind } = quarry;
-      this.mark.show(prey.x, prey.y, prey.z, kind, isChasing);
+      const lift = KIRO.hunt.mark.markLift[kind];
+      this.mark.show(prey.x, prey.y, prey.z, lift, isChasing);
     } else {
       this.mark.hide();
     }

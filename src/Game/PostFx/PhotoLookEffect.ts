@@ -2,7 +2,11 @@ import { BlendFunction, Effect, EffectAttribute } from 'postprocessing';
 import * as THREE from 'three';
 import { PHOTO } from '../../Config/photo';
 import fragmentShader from '../../Shaders/PostFx/Photo/photoLook.frag';
-import type { PhotoDetailConfig, PhotoLook } from '../../Types/photo';
+import type {
+  PhotoDetailConfig,
+  PhotoLens,
+  PhotoLook,
+} from '../../Types/photo';
 
 export default class PhotoLookEffect extends Effect {
   private static readonly DIALS = [
@@ -18,13 +22,18 @@ export default class PhotoLookEffect extends Effect {
     'seed',
   ] as const;
 
+  private readonly up: THREE.Vector3;
+
   public constructor() {
+    const up = new THREE.Vector3(0, 1, 0);
     const names = [
       'uKind',
       'uFrame',
       'uParticle',
       'uFocus',
       'uView',
+      'uGround',
+      'uTrail',
       'uLines',
       'uGlowSamples',
     ];
@@ -33,13 +42,24 @@ export default class PhotoLookEffect extends Effect {
     super('PhotoLookEffect', fragmentShader, {
       blendFunction: BlendFunction.NORMAL,
       attributes: EffectAttribute.DEPTH,
-      uniforms: new Map(names.map((name) => [name, new THREE.Uniform(0)])),
+      uniforms: new Map<string, THREE.Uniform>([
+        ...names.map((name) => [name, new THREE.Uniform(0)] as const),
+        ['uUp', new THREE.Uniform(up)],
+      ]),
     });
+    this.up = up;
   }
 
-  public setLens(focusDistance: number, fov: number): void {
+  public setLens(
+    { focusDistance, ground, echoStep }: PhotoLens,
+    camera: THREE.PerspectiveCamera,
+  ): void {
+    const view = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     this.setNumber('uFocus', focusDistance);
-    this.setNumber('uView', 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
+    this.setNumber('uView', view);
+    this.setNumber('uGround', ground);
+    this.setNumber('uTrail', echoStep / (focusDistance * view * camera.aspect));
+    this.up.setFromMatrixColumn(camera.matrixWorldInverse, 1);
   }
 
   public setLook(look: PhotoLook, detail: PhotoDetailConfig): void {

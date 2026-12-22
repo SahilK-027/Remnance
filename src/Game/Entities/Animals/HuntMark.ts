@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
-import type { KiroPreyKind } from '../../../Types/kiro';
 
 export default class HuntMark {
   private static readonly RENDER_ORDER = 999;
@@ -38,10 +37,6 @@ export default class HuntMark {
     parent.add(this.sprite);
   }
 
-  public get isVisible(): boolean {
-    return this.sprite.visible;
-  }
-
   public update(delta: number): void {
     this.time = this.sprite.visible ? this.time + delta : 0;
   }
@@ -50,10 +45,10 @@ export default class HuntMark {
     x: number,
     y: number,
     z: number,
-    kind: KiroPreyKind,
+    lift: number,
     isChasing: boolean,
   ): void {
-    const { markSize, markLift, bob, pulse } = KIRO.hunt.mark;
+    const { markSize, bob, pulse } = KIRO.hunt.mark;
     const wave = Math.sin(this.time * bob.speed * Math.PI * 2);
     const grow = isChasing
       ? 1 +
@@ -62,7 +57,7 @@ export default class HuntMark {
       : 1;
     const screen = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     this.sprite.scale.setScalar(markSize * screen * grow);
-    this.sprite.position.set(x, y + markLift[kind] + wave * bob.height, z);
+    this.sprite.position.set(x, y + lift + wave * bob.height, z);
     const texture = isChasing ? this.chaseTexture : this.seenTexture;
     if (this.material.map !== texture) {
       this.material.map = texture;

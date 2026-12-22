@@ -16,82 +16,110 @@ export const PHOTO = {
       shader: 1,
     },
     {
-      id: 'comic',
-      label: 'Comic book',
-      swatch:
-        'radial-gradient(#d3312c 38%, transparent 42%) 0 0 / 0.5em 0.5em #ffe45c',
-      shader: 2,
-    },
-    {
       id: 'manga',
       label: 'Manga',
       swatch:
         'radial-gradient(#111 38%, transparent 42%) 0 0 / 0.4em 0.4em #fff',
-      shader: 3,
+      shader: 2,
     },
     {
       id: 'pencil',
       label: 'Pencil',
       swatch:
         'repeating-linear-gradient(45deg, #ece9e0 0 0.16em, #55555e 0.16em 0.26em)',
-      shader: 4,
+      shader: 3,
     },
     {
       id: 'watercolour',
       label: 'Watercolour',
       swatch:
         'radial-gradient(circle at 32% 32%, #f7eedb, #86c3cf 60%, #d98ea2)',
-      shader: 5,
+      shader: 4,
     },
     {
       id: 'oil',
       label: 'Oil paint',
       swatch: 'conic-gradient(#274c8f, #d98b2b, #5a7f2f, #8a2f3c, #274c8f)',
+      shader: 5,
+    },
+    {
+      id: 'woodblock',
+      label: 'Woodblock print',
+      swatch: 'linear-gradient(#2b5485, #73a1b3 40%, #f2e3c2 60%, #c75440)',
       shader: 6,
     },
     {
-      id: 'hologram',
-      label: 'Hologram',
+      id: 'paperCut',
+      label: 'Paper cut-out',
       swatch:
-        'repeating-linear-gradient(#0a3a5a 0 0.12em, #5fe3ff 0.12em 0.24em)',
+        'linear-gradient(160deg, #f6c9a0 30%, #e58b6b 31% 55%, #5f9c86 56% 78%, #2f5a5e 79%)',
       shader: 7,
     },
     {
-      id: 'halloween',
-      label: 'Halloween',
-      swatch: 'linear-gradient(135deg, #ff8a1c 40%, #4a0f73 60%)',
+      id: 'stainedGlass',
+      label: 'Stained glass',
+      swatch:
+        'conic-gradient(#d8433f 0 20%, #15151b 0 23%, #f2b632 0 45%, #15151b 0 48%, #2f7fd0 0 72%, #15151b 0 75%, #3fa65a 0 97%, #15151b 0)',
       shader: 8,
     },
     {
-      id: 'golden',
-      label: 'Golden hour',
-      swatch: 'linear-gradient(135deg, #ffe0a0, #e0742f)',
+      id: 'blueprint',
+      label: 'Blueprint',
+      swatch:
+        'repeating-linear-gradient(90deg, #cfe2ff 0 0.05em, transparent 0.05em 0.4em), repeating-linear-gradient(#cfe2ff 0 0.05em, #164a9e 0.05em 0.4em)',
       shader: 9,
-    },
-    {
-      id: 'noir',
-      label: 'Film noir',
-      swatch: 'linear-gradient(135deg, #f2f2f2, #101014)',
-      shader: 10,
-    },
-    {
-      id: 'vintage',
-      label: 'Vintage',
-      swatch: 'linear-gradient(135deg, #c9603a, #d9c79a 45%)',
-      shader: 11,
-    },
-    {
-      id: 'dream',
-      label: 'Dream',
-      swatch: 'radial-gradient(circle, #fff, #f0b6d2 55%, #8f7bc4)',
-      shader: 12,
     },
     {
       id: 'pixel',
       label: 'Pixel art',
       swatch:
         'conic-gradient(#4fb35a 25%, #3a6fd8 0 50%, #4fb35a 0 75%, #ffd54a 0)',
+      shader: 10,
+    },
+    {
+      id: 'hologram',
+      label: 'Hologram',
+      swatch:
+        'repeating-linear-gradient(#0a3a5a 0 0.12em, #5fe3ff 0.12em 0.24em)',
+      shader: 11,
+    },
+    {
+      id: 'neon',
+      label: 'Night neon',
+      swatch:
+        'linear-gradient(135deg, #ff2a9d 30%, #12061f 45% 55%, #19d9ff 70%)',
+      shader: 12,
+    },
+    {
+      id: 'echo',
+      label: 'Echo',
+      swatch:
+        'repeating-linear-gradient(90deg, #dff6ff 0 0.12em, #3f7fb0 0.12em 0.32em)',
       shader: 13,
+    },
+    {
+      id: 'halloween',
+      label: 'Halloween',
+      swatch: 'linear-gradient(135deg, #ff8a1c 40%, #4a0f73 60%)',
+      shader: 14,
+    },
+    {
+      id: 'golden',
+      label: 'Golden hour',
+      swatch: 'linear-gradient(135deg, #ffe0a0, #e0742f)',
+      shader: 15,
+    },
+    {
+      id: 'noir',
+      label: 'Film noir',
+      swatch: 'linear-gradient(135deg, #f2f2f2, #101014)',
+      shader: 16,
+    },
+    {
+      id: 'vintage',
+      label: 'Vintage',
+      swatch: 'linear-gradient(135deg, #c9603a, #d9c79a 45%)',
+      shader: 17,
     },
   ],
   frames: [
@@ -401,6 +429,8 @@ export const PHOTO = {
     panSpeed: 0.9, // at a distance of 1
     damping: 0.25,
     groundClearance: 0.25,
+    rideHeight: 2, // Inyo's feet this far up or less are still over the ground
+    echoGap: 0.75, // between two copies in the Echo filter
   },
   focus: {
     keep: 0.5, // stays sharp around the focus

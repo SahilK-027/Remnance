@@ -86,12 +86,6 @@ vec3 glowAround(vec2 uv, vec2 sheet, float radius, float floorLight) {
   return bright / float(uGlowSamples);
 }
 
-float dots(vec2 sheet, float size, float angle, float amount) {
-  vec2 cell = fract(turned(sheet, angle) * uLines / size) - 0.5;
-  float radius = sqrt(clamp(amount, 0.0, 1.0)) * 0.72;
-  return 1.0 - smoothstep(radius - 0.1, radius + 0.1, length(cell));
-}
-
 float stroke(float across, float width) {
   float line = abs(fract(across) - 0.5) * 2.0;
   return 1.0 - smoothstep(width, width + 0.3, line);
@@ -106,23 +100,6 @@ vec3 toon(Page page) {
   color = saturated(color * clamp(band / light, 0.5, 1.7), 1.45);
   float line = drawnLine(page.uv, page.lineStep, 1.5);
   return mix(color, color * color * 0.18 + INK * 0.5, line);
-}
-
-vec3 comic(Page page) {
-  vec3 color = brushed(page.uv, page.lineStep * 1.5);
-  float light = max(lightness(color), 0.01);
-  float tone = fullRange(light, 0.15, 2.3);
-  float level = tone * 4.0;
-  float band = (floor(level) + smoothstep(0.45, 0.55, fract(level)) + 0.55) / 4.0;
-  vec3 hue = saturated(color / light, 1.55);
-  vec3 flatInk = clamp(hue * mix(band * 0.92, 0.5, 0.25), 0.0, 1.0);
-  flatInk = mix(flatInk, vec3(1.0, 0.95, 0.8), 0.1);
-  float shade = smoothstep(0.62, 0.12, tone);
-  float dotted = dots(page.sheet, 8.5, 0.52, shade * 0.8);
-  color = mix(flatInk, flatInk * vec3(0.42, 0.34, 0.55), dotted);
-  color = mix(color, vec3(1.0, 0.97, 0.88), dots(page.sheet, 8.5, 0.52, smoothstep(0.72, 1.0, tone) * 0.85) * 0.7);
-  float line = max(drawnLine(page.uv, page.lineStep, 2.4), 1.0 - smoothstep(0.025, 0.05, tone));
-  return mix(color, INK, line) * mix(vec3(1.0), PAPER, 0.7);
 }
 
 float whiteRimAt(Page page, float radius) {
@@ -285,13 +262,11 @@ vec2 slopeAt(vec2 uv, float span, vec2 lineStep) {
 
 vec3 hologram(Page page) {
   vec2 sheet = page.sheet;
-  float row = floor(sheet.y * 34.0);
-  float slide = (hash(vec2(row, 8.0)) - 0.5) * 0.03 * step(0.9, hash(vec2(row, 3.0)));
-  vec2 uv = page.uv + vec2(slide, 0.0);
-  float span = spanAt(uv);
+  vec2 uv = page.uv;
+  float span = page.span;
   float body = 1.0 - smoothstep(1.2, 5.0, abs(span - uFocus));
   float lift = nightLift(0.6);
-  float light = pow(lightness(pictureAt(uv)), lift);
+  float light = pow(lightness(page.plain), lift);
   float edge = max(outlineAt(uv, page.lineStep * 1.6), smoothstep(0.12, 0.4, edgeAt(uv, page.lineStep * 1.4)) * 0.55);
   float scan = smoothstep(0.15, 0.75, abs(fract(sheet.y * uLines / 6.0) - 0.5) * 2.0);
 
@@ -310,9 +285,7 @@ vec3 hologram(Page page) {
   beam += vec3(0.05, 0.42, 0.55) * smoothstep(0.42, 0.5, max(mesh.x, mesh.y)) * (0.25 + 0.5 * rim);
   beam *= 0.38 + 0.62 * scan;
   float sweep = fract(sheet.y * 1.7 + 0.35);
-  beam *= 0.85 + 0.6 * smoothstep(0.9, 1.0, sweep);
-  float red = max(outlineAt(uv + vec2(0.0045, 0.0), page.lineStep * 1.6), outlineAt(uv - vec2(0.0045, 0.0), page.lineStep * 1.6));
-  beam += vec3(0.85, 0.05, 0.4) * red * 0.45 * (1.0 - edge);
+  beam *= 0.85 + 0.6 * smoothstep(0.7, 0.85, sweep) * smoothstep(1.0, 0.85, sweep);
   beam += vec3(0.55, 1.0, 1.0) * edge;
   beam += glowAround(uv, sheet, 0.03, 0.35) * vec3(0.0, 0.2, 0.32);
 
@@ -375,46 +348,47 @@ vec3 vintage(Page page) {
   return (color + speckle(page.sheet) * 0.06) * corners(uv, 0.35);
 }
 
-vec3 dream(Page page) {
-  vec3 color = page.plain;
-  vec3 halo = glowAround(page.uv, page.sheet, 0.06, 0.2);
-  color = 1.0 - (1.0 - color) * (1.0 - clamp(halo * vec3(1.15, 0.85, 1.1), 0.0, 1.0));
-  float light = lightness(color);
-  vec3 candy = mix(vec3(0.3, 0.2, 0.5), vec3(1.0, 0.72, 0.84), smoothstep(0.05, 0.7, light));
-  candy = mix(candy, vec3(1.0, 0.97, 0.9), smoothstep(0.65, 1.0, light));
-  color = mix(saturated(color, 1.15), candy, 0.42);
-  color = mix(vec3(0.17, 0.11, 0.24), vec3(1.0), clamp(color, 0.0, 1.0));
-  float mist = smoothstep(0.35, 0.95, length((page.uv - 0.5) * vec2(1.25, 1.1)));
-  return mix(color, vec3(0.98, 0.85, 0.94), mist * 0.5);
-}
+const vec3 PIXEL_COLOURS[36] = vec3[](
+  vec3(0.07, 0.06, 0.13), vec3(0.14, 0.13, 0.27), vec3(0.2, 0.25, 0.44), vec3(0.25, 0.4, 0.62),
+  vec3(0.33, 0.58, 0.8), vec3(0.55, 0.79, 0.92), vec3(0.83, 0.94, 0.97), vec3(1.0, 0.99, 0.94),
+  vec3(0.02, 0.27, 0.45), vec3(0.03, 0.42, 0.58), vec3(0.09, 0.17, 0.16), vec3(0.12, 0.29, 0.2),
+  vec3(0.2, 0.42, 0.18), vec3(0.36, 0.56, 0.2), vec3(0.58, 0.72, 0.29), vec3(0.8, 0.86, 0.5),
+  vec3(0.24, 0.13, 0.13), vec3(0.4, 0.22, 0.16), vec3(0.6, 0.36, 0.2), vec3(0.79, 0.55, 0.3),
+  vec3(0.92, 0.76, 0.48), vec3(0.98, 0.89, 0.7), vec3(0.96, 0.75, 0.6), vec3(0.38, 0.1, 0.17),
+  vec3(0.67, 0.17, 0.2), vec3(0.89, 0.34, 0.22), vec3(0.97, 0.6, 0.2), vec3(1.0, 0.84, 0.3),
+  vec3(0.3, 0.17, 0.36), vec3(0.5, 0.3, 0.5), vec3(0.72, 0.46, 0.62), vec3(0.91, 0.5, 0.6),
+  vec3(0.97, 0.74, 0.76), vec3(0.35, 0.36, 0.42), vec3(0.54, 0.55, 0.6), vec3(0.75, 0.75, 0.78)
+);
 
 vec3 pixelArt(Page page) {
-  vec2 cell = floor(page.sheet * 190.0);
-  vec2 middle = (cell + 0.5) / 190.0 / vec2(aspect, 1.0);
-  vec2 quarter = vec2(0.25 / aspect, 0.25) / 190.0;
-  vec3 color = pictureAt(middle + quarter) + pictureAt(middle - quarter);
-  color += pictureAt(middle + quarter * vec2(1.0, -1.0)) + pictureAt(middle - quarter * vec2(1.0, -1.0));
-  color = saturated(pow(color / 4.0, vec3(mix(1.0, nightLift(0.5), 0.5))), 1.4);
-  vec2 even = mod(cell, 2.0);
-  float weave = (even.x * 2.0 + even.y * 3.0 - 4.0 * even.x * even.y) / 4.0 - 0.375;
-  color = floor(clamp(color + weave * 0.12, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
-  float line = outlineAt(middle, vec2(1.0 / aspect, 1.0) / 190.0);
-  return mix(color, color * 0.3, line);
-}
+  const float ROWS = 180.0;
+  vec2 cell = floor(page.sheet * ROWS);
+  vec2 size = vec2(1.0 / aspect, 1.0) / ROWS;
+  vec2 middle = (cell + 0.5) / ROWS / vec2(aspect, 1.0);
+  vec3 color = brushed(middle, size * 0.22);
+  color = saturated(pow(max(color, 0.0), vec3(mix(1.0, nightLift(0.5), 0.6))), 1.35);
+  color = mix(color, color * color * (3.0 - 2.0 * color), 0.25);
 
-vec3 filtered(Page page) {
-  if (uKind == 1) return toon(page);
-  if (uKind == 2) return comic(page);
-  if (uKind == 3) return manga(page);
-  if (uKind == 4) return pencil(page);
-  if (uKind == 5) return waterPaint(page);
-  if (uKind == 6) return oilPaint(page);
-  if (uKind == 7) return hologram(page);
-  if (uKind == 8) return halloween(page);
-  if (uKind == 9) return goldenHour(page);
-  if (uKind == 10) return noir(page);
-  if (uKind == 11) return vintage(page);
-  if (uKind == 12) return dream(page);
-  if (uKind == 13) return pixelArt(page);
-  return page.plain;
+  vec3 first = vec3(0.0);
+  vec3 second = vec3(0.0);
+  float closest = 100.0;
+  float next = 100.0;
+  for (int i = 0; i < 36; i++) {
+    vec3 gap = (PIXEL_COLOURS[i] - color) * vec3(0.9, 1.25, 0.8);
+    float apart = dot(gap, gap);
+    if (apart < closest) {
+      next = closest;
+      second = first;
+      closest = apart;
+      first = PIXEL_COLOURS[i];
+    } else if (apart < next) {
+      next = apart;
+      second = PIXEL_COLOURS[i];
+    }
+  }
+  float share = sqrt(closest) / max(sqrt(closest) + sqrt(next), 0.001);
+  float isEven = mod(cell.x + cell.y, 2.0);
+  color = share > 0.41 && isEven > 0.5 ? second : first;
+  float line = step(0.5, outlineAt(middle, size * 0.75));
+  return mix(color, color * vec3(0.26, 0.24, 0.36), line);
 }

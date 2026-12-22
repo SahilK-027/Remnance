@@ -6,6 +6,7 @@ import type {
   ShioHuntPhase,
   ShioSlope,
 } from '../../../../Types/shio';
+import type HuntMark from '../../Animals/HuntMark';
 import type Koi from '../../Koi/Koi';
 import type ShioMotion from './ShioMotion';
 import type ShioRig from './ShioRig';
@@ -25,6 +26,7 @@ export default class ShioHunt {
   private readonly koi: Koi;
   private readonly motion: ShioMotion;
   private readonly rig: ShioRig;
+  private readonly mark: HuntMark;
   private readonly koiPosition: THREE.Vector3;
   private readonly mouthPosition: THREE.Vector3;
   private target: number; // koi index R would send him after, -1 for none
@@ -37,10 +39,16 @@ export default class ShioHunt {
 
   public phase: ShioHuntPhase | null;
 
-  public constructor(koi: Koi, motion: ShioMotion, rig: ShioRig) {
+  public constructor(
+    koi: Koi,
+    motion: ShioMotion,
+    rig: ShioRig,
+    mark: HuntMark,
+  ) {
     this.koi = koi;
     this.motion = motion;
     this.rig = rig;
+    this.mark = mark;
     this.koiPosition = new THREE.Vector3();
     this.mouthPosition = new THREE.Vector3();
     this.target = -1;
@@ -53,8 +61,8 @@ export default class ShioHunt {
     this.phase = null;
   }
 
-  public get hasTarget(): boolean {
-    return this.target >= 0;
+  public get hasOffer(): boolean {
+    return !this.phase && this.target >= 0;
   }
 
   public get slope(): ShioSlope {
@@ -67,18 +75,37 @@ export default class ShioHunt {
     delta: number,
     inyo: Readonly<InyoSense>,
     isOffered: boolean,
+    range: number,
   ): void {
     if (this.phase) return;
     this.scanIn -= delta;
     if (this.scanIn > 0) return;
     this.scanIn = SHIO.hunt.scanEvery;
-    this.target = isOffered
-      ? this.koi.nearestLive(inyo.x, inyo.z, SHIO.hunt.range)
-      : -1;
+    this.target = isOffered ? this.nearestKoi(inyo.x, inyo.z, range) : -1;
   }
 
   public markNearest(x: number, z: number): void {
-    if (!this.phase) this.target = this.koi.nearestLive(x, z, SHIO.hunt.range);
+    if (!this.phase) this.target = this.nearestKoi(x, z, SHIO.hunt.range);
+  }
+
+  public showMark(delta: number): void {
+    const isChasing = this.phase === 'chase';
+    const index = isChasing ? this.index : this.target;
+    const koi = this.koiPosition;
+    this.mark.update(delta);
+    if (
+      (this.phase && !isChasing) ||
+      index < 0 ||
+      !this.koi.livePosition(index, koi)
+    ) {
+      this.mark.hide();
+      return;
+    }
+    this.mark.show(koi.x, WATER.level, koi.z, SHIO.hunt.markLift, isChasing);
+  }
+
+  public hideMark(): void {
+    this.mark.hide();
   }
 
   public toggle(): 'started' | 'ended' | null {
@@ -176,6 +203,13 @@ export default class ShioHunt {
     this.phase = null;
     this.target = -1;
     this.motion.body.diveWanted = 0;
+  }
+
+  private nearestKoi(x: number, z: number, radius: number): number {
+    const { nav } = this.motion;
+    return this.koi.nearestLive(x, z, radius, (koiX, koiZ) =>
+      nav.isOpen(koiX, koiZ),
+    );
   }
 
   private bring(delta: number, inyo: Readonly<InyoSense>): number {

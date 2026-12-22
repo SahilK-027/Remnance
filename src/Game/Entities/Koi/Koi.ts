@@ -215,7 +215,12 @@ export default class Koi implements Huntable {
     this.writeFish();
   }
 
-  public nearestLive(x: number, z: number, radius: number): number {
+  public nearestLive(
+    x: number,
+    z: number,
+    radius: number,
+    canReach: (x: number, z: number) => boolean,
+  ): number {
     let best = -1;
     let bestDistance = radius * radius;
     for (const school of this.schools) {
@@ -225,7 +230,11 @@ export default class Koi implements Huntable {
         if (fish?.clock.state !== KOI_STATE.alive) continue;
         const distance =
           (fish.position.x - x) ** 2 + (fish.position.z - z) ** 2;
-        if (distance >= bestDistance) continue;
+        if (
+          distance >= bestDistance ||
+          !canReach(fish.position.x, fish.position.z)
+        )
+          continue;
         bestDistance = distance;
         best = index;
       }

@@ -12,6 +12,7 @@ import { PHOTO } from '../../Config/photo';
 import { POST_FX } from '../../Config/postFx';
 import type {
   PhotoDetail,
+  PhotoLens,
   PhotoLook,
   PhotoSheetLayout,
 } from '../../Types/photo';
@@ -127,13 +128,13 @@ export default class PostFx {
 
   public showPhoto(
     look: PhotoLook,
-    focusDistance: number,
+    lens: PhotoLens,
     detail: PhotoDetail,
   ): void {
     this.isPhoto = true;
     const config = PHOTO.detail[detail];
-    this.photoFocus.setFocus(focusDistance, look.blur, config.blurSamples);
-    this.photoLook.setLens(focusDistance, this.camera.fov);
+    this.photoFocus.setFocus(lens.focusDistance, look.blur, config.blurSamples);
+    this.photoLook.setLens(lens, this.camera);
     this.photoLook.setLook(look, config);
     this.focusPass.enabled = look.blur > 0;
     this.arrangePasses();

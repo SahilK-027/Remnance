@@ -22,9 +22,9 @@ import EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import type HeightField from '../../World/Terrain/HeightField';
+import HuntMark from '../Animals/HuntMark';
 import type WildWolves from '../Wolves/WildWolves';
 import type WolfRig from '../Wolves/WolfRig';
-import HuntMark from './HuntMark';
 import KiroCross from './KiroCross';
 import KiroDefence from './KiroDefence';
 import KiroFollow from './KiroFollow';
@@ -180,8 +180,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     return this.isOut && !this.warp.isActive && this.wornTime <= 0;
   }
 
-  public get isMarking(): boolean {
-    return this.mark.isVisible;
+  public get canHunt(): boolean {
+    return this.isOut && this.hunter.hasOffer;
   }
 
   public get isAwaitingOrder(): boolean {
@@ -237,6 +237,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public sendHunt(): boolean {
     return this.isOut && this.hunter.send();
+  }
+
+  public hideMark(): void {
+    this.mark.hide();
   }
 
   public teleport(): boolean {
@@ -337,7 +341,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
         holder.position.x,
         holder.position.y,
         holder.position.z,
-        'rabbit',
+        KIRO.hunt.mark.markLift.rabbit,
         true,
       );
     else this.mark.hide();
@@ -535,13 +539,20 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     )
       hunter.end();
     const isFree =
-      this.isBowOut() &&
       !isBusy &&
+      this.isOnGround(inyo) &&
       !defence.fight &&
       !threat &&
       !defence.isAsking &&
       motion.standTime <= 0;
-    hunter.scan(inyo, delta, isFree, this.isAiming());
+    const { range, nearRange } = KIRO.hunt;
+    hunter.scan(
+      inyo,
+      delta,
+      isFree,
+      this.isAiming(),
+      this.isBowOut() ? range : nearRange,
+    );
     this.regenerate(delta);
 
     if (this.warp.isActive) {
@@ -564,7 +575,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.warp.updateSparks(delta, this.rig, this.body);
     this.rig.update(delta, motion.look);
     this.mark.update(delta);
-    hunter.showMark(this.isBowOut());
+    hunter.showMark();
   }
 
   private tryWarp(inyo: Readonly<WolfSenses>, delta: number): boolean {

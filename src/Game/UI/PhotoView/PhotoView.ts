@@ -30,6 +30,7 @@ export default class PhotoView {
 
   private readonly element: HTMLElement;
   private readonly drawer: HTMLElement;
+  private readonly body: HTMLElement;
   private readonly flashPane: HTMLElement;
   private readonly print: HTMLElement;
   private readonly printImage: HTMLImageElement;
@@ -52,6 +53,7 @@ export default class PhotoView {
   public constructor() {
     this.element = elementFromTemplate(template, PhotoView.NAME);
     this.drawer = this.part('.photo-drawer');
+    this.body = this.part('.photo-body');
     this.flashPane = this.part('.photo-flash');
     this.print = this.part('.photo-print');
     this.printImage = templatePart(
@@ -218,7 +220,7 @@ export default class PhotoView {
       if (wordsField) section.append(wordsField);
     }
     this.sections.set(id, section);
-    this.part('.photo-body').append(section);
+    this.body.append(section);
   }
 
   private createChoices(name: PhotoChoiceName): HTMLElement[] {
@@ -296,7 +298,7 @@ export default class PhotoView {
     for (const [name, section] of this.sections) section.hidden = name !== id;
     const tab = PHOTO.tabs.find((entry) => entry.id === id);
     this.part('.photo-title b').textContent = tab?.label ?? '';
-    this.part('.photo-body').scrollTop = 0;
+    this.body.scrollTop = 0;
     this.requestPreviews();
   }
 
@@ -358,7 +360,17 @@ export default class PhotoView {
     const next = choices[index + by];
     if (!next) return;
     this.choose(name, next.id);
-    this.choices.get(name)?.get(next.id)?.scrollIntoView({ block: 'nearest' });
+    const button = this.choices.get(name)?.get(next.id);
+    if (button) this.scrollTo(button);
+  }
+
+  private scrollTo(button: HTMLElement): void {
+    const { body } = this;
+    const list = body.getBoundingClientRect();
+    const tile = button.getBoundingClientRect();
+    if (tile.top < list.top) body.scrollTop -= list.top - tile.top;
+    else if (tile.bottom > list.bottom)
+      body.scrollTop += tile.bottom - list.bottom;
   }
 
   private setDrawer(isDrawerOpen: boolean): void {

@@ -83,6 +83,18 @@ export const LESSONS: LessonsConfig = {
       ],
       isLive: false,
     },
+    shio: {
+      title: 'Fishing with Shio',
+      icon: 'paw',
+      steps: [
+        {
+          text: 'Press {key} to send Shio to the marked koi',
+          keys: ['hunt'],
+          doneOn: 'shioSent',
+        },
+      ],
+      isLive: false,
+    },
     heal: {
       title: 'You are hurt',
       icon: 'heart',

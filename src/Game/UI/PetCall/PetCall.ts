@@ -10,6 +10,7 @@ import template from './petCall.html?raw';
 export default class PetCall {
   private readonly element: HTMLElement;
   private readonly kicker: HTMLElement;
+  private readonly action: HTMLElement;
   private readonly icon: Element;
   private readonly stack: HudStack;
   private shown: PetCallView | null;
@@ -17,6 +18,7 @@ export default class PetCall {
   public constructor(stack: HudStack) {
     this.element = elementFromTemplate(template, 'PetCall');
     this.kicker = this.part('.pet-call-kicker');
+    this.action = this.part('.pet-call-action');
     this.icon = PetCall.findIcon(this.element);
     this.shown = null;
     this.stack = stack;
@@ -29,6 +31,7 @@ export default class PetCall {
     this.stack.setVisible(this.element, view !== null);
     if (!view) return;
     this.kicker.textContent = view.text;
+    this.action.textContent = view.action;
     this.icon.setAttribute('href', `${NOTICES.iconSheet}#${view.icon}`);
   }
 

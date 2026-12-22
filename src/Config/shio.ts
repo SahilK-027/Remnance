@@ -60,7 +60,9 @@ export const SHIO: ShioConfig = {
   },
   sitAfter: 30,
   hunt: {
-    range: 22,
+    range: 22, // from Inyo, with the bow out
+    nearRange: 18, // from Inyo, without the bow
+    markLift: 0.3, // over the water
     scanEvery: 0.4,
     speed: 5.5, // koi flee him at up to 3 times 1.25 m/s
     minDepth: 0.3,

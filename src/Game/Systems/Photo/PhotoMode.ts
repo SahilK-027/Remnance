@@ -2,6 +2,7 @@ import { PHOTO } from '../../../Config/photo';
 import type {
   PhotoCaption,
   PhotoDetail,
+  PhotoLens,
   PhotoLook,
   PhotoModeEvents,
   PhotoPreviewName,
@@ -63,8 +64,8 @@ export default class PhotoMode {
     this.arePreviewsDue = name !== null;
   }
 
-  public get focusDistance(): number {
-    return this.camera.focusDistance;
+  public get lens(): PhotoLens {
+    return this.camera.lens;
   }
 
   public open(spot: PhotoSpot): void {
@@ -163,13 +164,15 @@ export default class PhotoMode {
     if (!name) return;
     const { canvas } = stage;
     const { columns } = PHOTO.previews;
+    const looks = this.previewLooks(name);
+    const rows = Math.ceil(looks.length / columns);
     const width = Math.min(
       PHOTO.previews.width,
-      Math.floor(canvas.width / columns),
+      Math.floor(canvas.width / Math.max(columns, rows)),
     );
-    const height = Math.round((width * canvas.height) / canvas.width);
+    const height = Math.floor((width * canvas.height) / canvas.width);
     const layout = { columns, width, height };
-    stage.drawSheet(this.previewLooks(name), layout);
+    stage.drawSheet(looks, layout);
     this.events.emit('previewed', { ...layout, name, canvas });
     this.drawLook();
   }

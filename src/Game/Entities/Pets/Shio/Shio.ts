@@ -4,6 +4,7 @@ import { WATER } from '../../../../Config/water';
 import type { InyoSense, ShioSetup, ShioTarget } from '../../../../Types/shio';
 import { shortestAngle } from '../../../Utils/angle';
 import { rollRange } from '../../../Utils/random';
+import HuntMark from '../../Animals/HuntMark';
 import type Koi from '../../Koi/Koi';
 import ShioGoal from './ShioGoal';
 import ShioHunt from './ShioHunt';
@@ -54,6 +55,7 @@ export default class Shio {
   private readonly nav: ShioNav;
   private readonly goal: ShioGoal;
   private readonly hunt: ShioHunt;
+  private readonly mark: HuntMark;
   private readonly koi: Koi;
   private readonly inyo: InyoSense;
   private readonly slotSpot: THREE.Vector2; // x, z
@@ -78,7 +80,13 @@ export default class Shio {
     this.motion = new ShioMotion(setup.heightField, this.nav);
     this.goal = new ShioGoal(this.nav);
     this.koi = setup.koi;
-    this.hunt = new ShioHunt(setup.koi, this.motion, this.rig);
+    this.mark = new HuntMark(
+      setup.scene,
+      setup.markSeenTexture,
+      setup.markChaseTexture,
+      setup.camera,
+    );
+    this.hunt = new ShioHunt(setup.koi, this.motion, this.rig, this.mark);
     this.inyo = {
       x: 0,
       y: 0,
@@ -139,8 +147,8 @@ export default class Shio {
     return Math.hypot(this.inyo.x - body.x, this.inyo.z - body.z);
   }
 
-  public get hasHuntTarget(): boolean {
-    return this.isOut && this.hunt.hasTarget;
+  public get canHunt(): boolean {
+    return this.isOut && this.hunt.hasOffer;
   }
 
   public get isHunting(): boolean {
@@ -152,6 +160,7 @@ export default class Shio {
     this.isOut = isOut;
     if (!isOut) {
       this.hunt.end();
+      this.hunt.hideMark();
       this.koi.setPredator(Number.NaN, Number.NaN);
       this.rig.holder.removeFromParent();
       return;
@@ -211,7 +220,13 @@ export default class Shio {
       this.hunt.end();
       this.placeBeside();
     }
-    this.hunt.scan(delta, inyo, this.player.isBowOut && !this.player.isGliding);
+    const { range, nearRange } = SHIO.hunt;
+    this.hunt.scan(
+      delta,
+      inyo,
+      !this.player.isGliding,
+      this.player.isBowOut ? range : nearRange,
+    );
     body.look = 0;
     if (this.lockTime > 0) {
       this.lockTime -= delta;
@@ -231,12 +246,17 @@ export default class Shio {
     this.pose();
     this.rig.update(delta, body.look);
     this.hunt.poseCarried(delta);
+    this.hunt.showMark(delta);
   }
 
   public huntNearest(): boolean {
     if (!this.isOut || this.hunt.phase) return false;
     this.hunt.markNearest(this.inyo.x, this.inyo.z);
     return this.tryHunt();
+  }
+
+  public hideMark(): void {
+    this.hunt.hideMark();
   }
 
   public endHunt(): void {
@@ -254,6 +274,7 @@ export default class Shio {
   }
 
   public destroy(): void {
+    this.mark.destroy();
     this.rig.destroy();
   }
 

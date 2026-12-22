@@ -96,7 +96,7 @@ export const MAIN_LOADER = {
     'Eat or cook food in the Inventory to get hearts back.',
     'Jump from high ground and press G to glide.',
     'Press E next to an injured wolf to tame it.',
-    'With the bow out, press R to send Kiro after a marked animal.',
+    'When a paw marks an animal, press R to send Kiro after it.',
     'Swim 2 km in total and Shio the otter joins you.',
     'Press X to call Horo, your horse.',
     'With the bow out, hold V to change arrows.',

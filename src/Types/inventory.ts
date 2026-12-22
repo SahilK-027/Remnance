@@ -148,7 +148,7 @@ export interface CategoryInfo {
   readonly verb: string | null; // bottom bar Select label, null hides it
 }
 
-export type GuideFlag = 'always' | 'kiro' | 'reva' | 'mavi';
+export type GuideFlag = 'always' | CompanionId;
 
 export type FoodFact =
   | { readonly trait: FoodTrait }

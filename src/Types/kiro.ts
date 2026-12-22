@@ -93,6 +93,7 @@ export interface KiroConfig {
   };
   readonly hunt: {
     readonly range: number;
+    readonly nearRange: number;
     readonly leash: number;
     readonly aimCone: number;
     readonly scanEvery: number;

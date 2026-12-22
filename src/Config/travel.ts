@@ -28,7 +28,7 @@ export const TRAVEL: TravelConfig = {
         kicker: 'Companion',
         name: 'Shio the Otter',
         stat: 'Catches koi',
-        text: 'Near koi, take out the bow and press R to send him.',
+        text: 'When koi are near, press R to send him.',
         art: `${ART}/reward_shio.webp`,
       },
     },

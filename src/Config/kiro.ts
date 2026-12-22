@@ -61,7 +61,8 @@ export const KIRO = {
     pinGap: 0.35,
   },
   hunt: {
-    range: 35,
+    range: 35, // from Inyo, with the bow out
+    nearRange: 16, // from Inyo, without the bow
     leash: 50,
     aimCone: 0.1,
     scanEvery: 0.25,

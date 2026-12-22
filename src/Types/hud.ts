@@ -71,6 +71,10 @@ export interface FieldNoticesConfig {
   readonly kiroWorn: string;
   readonly kiroSenses: string;
   readonly revaSenses: string;
+  readonly kiroFinds: string;
+  readonly shioFinds: string;
+  readonly sendToAttack: string;
+  readonly sendToHunt: string;
   readonly kiroShore: string;
   readonly kiroLostTrail: string;
   readonly revaStruck: string;
@@ -175,6 +179,7 @@ export interface StaminaWheelConfig {
 
 export interface PetCallView {
   readonly text: string;
+  readonly action: string;
   readonly icon: string;
 }
 

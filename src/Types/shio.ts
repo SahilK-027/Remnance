@@ -70,6 +70,8 @@ export interface ShioConfig {
   readonly sitAfter: number;
   readonly hunt: {
     readonly range: number;
+    readonly nearRange: number;
+    readonly markLift: number;
     readonly scanEvery: number;
     readonly speed: number;
     readonly minDepth: number;
@@ -130,6 +132,9 @@ export interface ShioSetup {
   readonly navGrid: NavGrid;
   readonly player: ShioTarget;
   readonly koi: Koi;
+  readonly markSeenTexture: THREE.Texture;
+  readonly markChaseTexture: THREE.Texture;
+  readonly camera: THREE.PerspectiveCamera;
 }
 
 export interface ShioBody {

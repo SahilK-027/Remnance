@@ -60,7 +60,7 @@ import type { BuffFit, BuffId, FoodTrait } from '../Types/buffs';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
 import type { EndingStats } from '../Types/ending';
-import type { ObjectiveView } from '../Types/hud';
+import type { ObjectiveView, PetCallView } from '../Types/hud';
 import type {
   FoodEffect,
   GuideFlag,
@@ -999,13 +999,10 @@ export default class Game {
     if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
     if (this.input.wasPressed('scope')) this.toggleScope();
-    if (
-      this.input.wasPressed('hunt') &&
-      !this.trySendPet() &&
-      this.archery?.isActive
-    ) {
-      if (this.kiro?.isMarking) this.lessons.signal('kiroSent');
+    if (this.input.wasPressed('hunt') && !this.trySendPet()) {
+      if (this.kiro?.canHunt) this.lessons.signal('kiroSent');
       this.kiro?.sendHunt();
+      if (this.shio?.canHunt) this.lessons.signal('shioSent');
       if (this.shio?.tryHunt()) {
         this.soundEngine.play('otter_chirp', {
           position: this.player?.position,
@@ -1372,6 +1369,8 @@ export default class Game {
     photoMode.events.on('opened', () => {
       this.input.releaseHeld();
       this.pause.add('photo');
+      this.kiro?.hideMark();
+      this.shio?.hideMark();
       this.world.isFrozen = true;
       photoView.show(photoMode.look, this.photoCaption());
       this.lessons.signal('photoOpened');
@@ -1413,6 +1412,7 @@ export default class Game {
     if (!player || !this.canPhoto || this.pause.isPaused) return;
     this.photoMode.open({
       feet: this.cameraFocus(),
+      heading: player.facing,
       heightField: this.world.heightField,
       floor: this.shrineHall ? player.position.y : -Infinity,
     });
@@ -1425,11 +1425,7 @@ export default class Game {
       this.shrineHall.viewFrom(camera.position, delta);
     } else this.world.viewFrom(this.cameraFocus(), camera, delta);
     this.viewWater(delta);
-    this.postFx.showPhoto(
-      this.photoMode.look,
-      this.photoMode.focusDistance,
-      detail,
-    );
+    this.postFx.showPhoto(this.photoMode.look, this.photoMode.lens, detail);
     this.postFx.update(0, this.world.dayNight.current.skyColor, false);
     this.render();
   }
@@ -1826,7 +1822,8 @@ export default class Game {
     if (this.horse?.isRiding && this.horse.speed > 0)
       this.lessons.signal('horseMoved');
     if (this.horse?.isGalloping) this.lessons.signal('horseGalloped');
-    if (this.kiro?.isMarking && this.kiro.isTamed) this.lessons.offer('kiro');
+    if (this.kiro?.canHunt) this.lessons.offer('kiro');
+    if (this.shio?.canHunt) this.lessons.offer('shio');
     if (this.archery?.isActive && this.archery.unlockedKinds.size > 1)
       this.lessons.offer('arrows');
     const downed = this.wolves?.tameable;
@@ -2305,13 +2302,22 @@ export default class Game {
   }
 
   private showOrderPrompts(): void {
-    this.petCall.show(
-      this.kiro?.isAwaitingOrder
-        ? { text: FIELD_NOTICES.kiroSenses, icon: 'paw' }
-        : this.reva?.isAsking
-          ? { text: FIELD_NOTICES.revaSenses, icon: 'ability-bat' }
-          : null,
-    );
+    this.petCall.show(this.orderPrompt());
+  }
+
+  private orderPrompt(): PetCallView | null {
+    const { kiroSenses, revaSenses, kiroFinds, shioFinds } = FIELD_NOTICES;
+    const { sendToAttack, sendToHunt } = FIELD_NOTICES;
+    if (this.kiro?.isAwaitingOrder)
+      return { text: kiroSenses, icon: 'paw', action: sendToAttack };
+    if (this.reva?.isAsking)
+      return { text: revaSenses, icon: 'ability-bat', action: sendToAttack };
+    if (this.scope?.isActive) return null;
+    if (this.shio?.canHunt)
+      return { text: shioFinds, icon: 'paw', action: sendToHunt };
+    if (this.kiro?.canHunt)
+      return { text: kiroFinds, icon: 'paw', action: sendToHunt };
+    return null;
   }
 
   private trySendPet(): boolean {
@@ -3199,6 +3205,7 @@ export default class Game {
     const site = SHRINES.sites[SHRINE_HALLS[name].region];
     if (!travel || this.shrineHall) return;
     this.shrinePrompt.show(null);
+    this.petCall.show(null);
     this.ridePrompt.show(null, 'ride');
     this.archery?.putAway();
     travel
@@ -4470,6 +4477,7 @@ export default class Game {
       case 'kiro':
         return this.kiro?.isTamed ?? false;
       case 'reva':
+      case 'shio':
       case 'mavi':
         return this.loadout?.hasCompanion(flag) ?? false;
     }
@@ -4573,6 +4581,9 @@ export default class Game {
       navGrid: this.swimmerGrid(),
       player,
       koi,
+      markSeenTexture: this.assets.get('kiroHuntMarkSeenTexture'),
+      markChaseTexture: this.assets.get('kiroHuntMarkChaseTexture'),
+      camera: this.camera.instance,
     });
   }
 

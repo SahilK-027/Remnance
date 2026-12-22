@@ -3,6 +3,7 @@ import { CAMERA } from '../../../Config/camera';
 import { PHOTO } from '../../../Config/photo';
 import type {
   PhotoCameraSetup,
+  PhotoLens,
   PhotoLook,
   PhotoSpot,
 } from '../../../Types/photo';
@@ -52,21 +53,25 @@ export default class PhotoCamera {
     this.pendingPolar = 0;
   }
 
-  public get focusDistance(): number {
-    const { camera } = this;
+  public get lens(): PhotoLens {
+    const { camera, spot } = this;
     camera.getWorldDirection(this.forward);
-    const { minDistance, subjectReach } = PHOTO.camera;
+    const { minDistance, subjectReach, echoGap } = PHOTO.camera;
     const away = THREE.MathUtils.smoothstep(
       this.pan.length(),
       subjectReach.near,
       subjectReach.far,
     );
-    const ahead = this.direction
+    const focus = this.direction
       .copy(this.subject)
-      .addScaledVector(this.pan, away)
-      .sub(camera.position)
-      .dot(this.forward);
-    return Math.max(ahead, minDistance);
+      .addScaledVector(this.pan, away);
+    const ground = spot ? PhotoCamera.groundAt(focus, spot, away) : 0;
+    const ahead = focus.sub(camera.position).dot(this.forward);
+    return {
+      focusDistance: Math.max(ahead, minDistance),
+      ground: ground - camera.position.y,
+      echoStep: echoGap * (this.isHeadingRight ? -1 : 1),
+    };
   }
 
   public open(spot: PhotoSpot): void {
@@ -123,6 +128,14 @@ export default class PhotoCamera {
     const hasMoved = this.move(delta, zoom);
     const hasSlid = this.slide(viewHeight);
     return this.approach() || hasTurned || hasMoved || hasSlid;
+  }
+
+  private get isHeadingRight(): boolean {
+    const heading = this.spot?.heading ?? 0;
+    this.right.setFromMatrixColumn(this.camera.matrixWorld, 0);
+    return (
+      Math.sin(heading) * this.right.x + Math.cos(heading) * this.right.z > 0
+    );
   }
 
   private get isSliding(): boolean {
@@ -218,6 +231,16 @@ export default class PhotoCamera {
     const ground = spot.heightField?.getHeight(point.x, point.z) ?? -Infinity;
     const floor = Math.max(ground, spot.floor) + PHOTO.camera.groundClearance;
     if (point.y < floor) point.y = floor;
+  }
+
+  private static groundAt(
+    focus: THREE.Vector3,
+    { feet, heightField }: PhotoSpot,
+    away: number,
+  ): number {
+    const height = heightField?.getHeight(focus.x, focus.z) ?? feet.y;
+    const isRaised = feet.y - height > PHOTO.camera.rideHeight;
+    return isRaised && away < 1 ? feet.y : height;
   }
 
   private static fovAt(zoom: number): number {
