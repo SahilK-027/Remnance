@@ -373,7 +373,7 @@ export default class EventSounds {
     });
     sources.inventory.on('cookStarted', () => {
       this.boil?.stop(0);
-      this.boil = sound.loop('pot_boil', { fadeIn: 0.3 });
+      this.boil = sound.loop('pot_boil', { fadeIn: 0.3, playsPaused: true });
     });
     sources.inventory.on('cooked', () => {
       this.boil?.stop(0.25);

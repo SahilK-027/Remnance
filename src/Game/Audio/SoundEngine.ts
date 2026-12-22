@@ -22,6 +22,7 @@ import SoundLoop from './SoundLoop';
 export default class SoundEngine {
   private readonly context: AudioContext;
   private readonly buses: Readonly<Record<SoundBus, AudioNode>>;
+  private readonly worldLoops: GainNode; // silent while the game is paused
   private readonly buffers: Map<string, SoundBuffer>;
   private readonly voices: Set<SoundVoice>;
   private readonly lastPlayed: Map<SoundName, number>;
@@ -36,6 +37,8 @@ export default class SoundEngine {
   ) {
     this.context = context;
     this.buses = buses;
+    this.worldLoops = context.createGain();
+    this.worldLoops.connect(buses.effects);
     this.buffers = new Map();
     this.voices = new Set();
     this.lastPlayed = new Map();
@@ -43,6 +46,14 @@ export default class SoundEngine {
     this.settingsCache = new Map();
     this.listener = { x: 0, y: 0, z: 0 };
     this.sinceEvict = 0;
+  }
+
+  public set isPaused(isPaused: boolean) {
+    this.worldLoops.gain.setTargetAtTime(
+      isPaused ? 0 : 1,
+      this.context.currentTime,
+      SOUND_ENGINE.pauseFade,
+    );
   }
 
   public preload(group: SoundPreloadGroup, isCore: boolean): Promise<void> {
@@ -196,6 +207,7 @@ export default class SoundEngine {
 
   public destroy(): void {
     this.stopAll(0);
+    this.worldLoops.disconnect();
     this.buffers.clear();
   }
 
@@ -388,7 +400,9 @@ export default class SoundEngine {
       tail = panner;
     }
     source.connect(gain);
-    tail.connect(this.buses[settings.bus]);
+    const isWorldLoop =
+      isLoop && settings.bus === 'effects' && !options.playsPaused;
+    tail.connect(isWorldLoop ? this.worldLoops : this.buses[settings.bus]);
 
     const voice: SoundVoice = {
       name,

@@ -114,6 +114,7 @@ export interface SoundEngineConfig {
   readonly lowpassFar: number;
   readonly maxTakeBoost: number; // × cap on lifting a quiet take to its level
   readonly loopFadeIn: number;
+  readonly pauseFade: number;
   readonly stealFade: number;
   readonly placeRamp: number;
   readonly filterRamp: number;
@@ -132,6 +133,7 @@ export interface SoundOptions {
   readonly pitch?: number; // × playback rate
   readonly delay?: number;
   readonly fadeIn?: number;
+  readonly playsPaused?: boolean; // a loop that belongs to a menu, not to the frozen world
 }
 
 export type SoundName =

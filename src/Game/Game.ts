@@ -2515,9 +2515,11 @@ export default class Game {
       this.arrowSwitch.isAvailable = false;
       this.quickEat.isAvailable = false;
       this.time.pause();
+      this.soundEngine.isPaused = true;
     });
     this.pause.events.on('resumed', () => {
       this.time.resume();
+      this.soundEngine.isPaused = false;
       this.input.clear();
       this.pointer.clear();
     });

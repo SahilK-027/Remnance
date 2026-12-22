@@ -16,6 +16,7 @@ export const SOUND_ENGINE: SoundEngineConfig = {
   lowpassFar: 2200,
   maxTakeBoost: 4,
   loopFadeIn: 1,
+  pauseFade: 0.05,
   stealFade: 0.03,
   placeRamp: 0.02,
   filterRamp: 0.05,
