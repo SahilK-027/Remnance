@@ -2,6 +2,7 @@ import { EffectMaterial, EffectPass } from 'postprocessing';
 import * as THREE from 'three';
 import { LAYERS } from '../../Config/layers';
 import type { HeatParams } from '../../Types/postFx';
+import type Sun from '../World/Sky/Sun';
 import HeatEffect from './HeatEffect';
 
 export default class HeatView {
@@ -51,11 +52,18 @@ export default class HeatView {
     else this.target.setSize(1, 1);
   }
 
-  public update(delta: number, midtone: number): void {
+  public update(delta: number, midtone: number, sun: Sun | null): void {
     if (!this.isOn) return;
     this.warmUp = Math.min(1, this.warmUp + delta / this.params.warmUp);
     const { glow, patches } = this.params;
-    this.effect.setLook({ midtone, glow, patches, warmUp: this.warmUp });
+    if (sun) this.effect.sunDirection.copy(sun.direction);
+    this.effect.setLook({
+      midtone,
+      glow,
+      patches,
+      warmUp: this.warmUp,
+      sunVisible: sun?.uniforms.uSunVisible.value ?? 0,
+    });
   }
 
   public render(renderer: THREE.WebGLRenderer): void {

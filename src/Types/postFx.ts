@@ -48,6 +48,7 @@ export interface HeatLook {
   readonly glow: number;
   readonly patches: number;
   readonly warmUp: number;
+  readonly sunVisible: number;
 }
 
 export interface HeatParams {

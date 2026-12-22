@@ -195,6 +195,7 @@ export default class PostFx {
     this.heat.update(
       delta,
       PostFx.blendDay(this.params.heat.midtone, this.dayBlend),
+      this.indoors ? null : this.sun,
     );
   }
 

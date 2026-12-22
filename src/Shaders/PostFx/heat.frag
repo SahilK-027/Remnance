@@ -5,7 +5,11 @@ uniform float uMidtone;
 uniform float uGlow;
 uniform float uPatches;
 uniform float uWarmUp;
+uniform vec3 uSunDirection;
+uniform float uSunVisible;
 
+const float SUN_DISC = 0.06; // matches the size of the sun mesh in Sun.ts
+const float SUN_HALO = 0.07;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float COLD_TOP = 0.5; // the land and sky never read warmer than this, patches aside
 const float BODY_EDGE = 0.56;
@@ -63,6 +67,18 @@ float patchAt(vec2 spot, float depth) {
   return smoothstep(0.38, 0.72, cloud) * fade;
 }
 
+float sunAt(vec2 spot, float depth, float light) {
+  if (uSunVisible <= 0.0 || depth < 1.0) return 0.0;
+  vec4 near = uClipToWorld * vec4(spot * 2.0 - 1.0, -1.0, 1.0);
+  vec4 far = uClipToWorld * vec4(spot * 2.0 - 1.0, 0.998, 1.0);
+  vec3 direction = normalize(far.xyz / far.w - near.xyz / near.w);
+  float away = distance(direction, uSunDirection);
+  float disc = 1.0 - smoothstep(SUN_DISC * 0.96, SUN_DISC, away);
+  float halo = 0.72 * exp(-max(away - SUN_DISC, 0.0) / SUN_HALO);
+  float core = mix(0.92, 0.82, smoothstep(0.0, SUN_DISC, away));
+  return max(halo * smoothstep(0.3, 0.7, light), core * disc) * uSunVisible;
+}
+
 float bodyAt(vec2 spot) {
   float body = texture2D(uBodies, spot).a;
   if (body <= 0.0) return 0.0;
@@ -85,6 +101,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float light = crispShade(inputColor.rgb, uv);
   float cold = light * COLD_TOP;
   cold += patchAt(uv, depth) * uPatches * (0.4 + light);
+  cold = max(cold, sunAt(uv, depth, light));
 
   float body = bodyAt(uv);
   float grain = hash(gl_FragCoord.xy);

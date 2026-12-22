@@ -49,8 +49,8 @@ export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
     verb: 'Equip',
   },
   { id: 'outfits', label: 'Outfits', icon: 'category-outfits', verb: 'Equip' },
-  { id: 'album', label: 'Album', icon: 'category-album', verb: 'View large' },
   { id: 'guide', label: 'Guide', icon: 'category-guide', verb: null },
+  { id: 'album', label: 'Album', icon: 'category-album', verb: 'View large' },
 ];
 
 export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
