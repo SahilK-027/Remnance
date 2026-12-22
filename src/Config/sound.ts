@@ -416,6 +416,35 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
   },
   glider_flutter: { group: 'player', level: -30, spatial: false },
   rabbit_squeal: { group: 'creatures', takes: 3, level: -21 },
+  heron_call: {
+    group: 'creatures',
+    takes: 3,
+    level: -15,
+    refDist: 12,
+    pitchJitter: 0.1,
+    maxVoices: 2,
+    cooldown: 0.6,
+  },
+  heron_takeoff: {
+    group: 'creatures',
+    takes: 2,
+    level: -14,
+    refDist: 12,
+    maxVoices: 3,
+  },
+  heron_flap: {
+    group: 'creatures',
+    takes: 2,
+    level: -18,
+    refDist: 8,
+    maxDist: 50,
+  },
+  heron_death: {
+    group: 'creatures',
+    level: -13,
+    refDist: 12,
+    pitchJitter: 0.06,
+  },
   chest_open: { group: 'world', level: -20 },
   fruit_drop: { group: 'world', level: -26 },
   quiver: {
@@ -628,6 +657,14 @@ export const SOUND_TAKE_LEVELS: Readonly<Record<string, number>> = {
   horse_neigh_1: -16,
   horse_neigh_2: -16,
   horse_breath: -15.9,
+  heron_call_1: -30.9,
+  heron_call_2: -24.3,
+  heron_call_3: -24,
+  heron_death: -17.8,
+  heron_flap_1: -12.8,
+  heron_flap_2: -10.8,
+  heron_takeoff_1: -11,
+  heron_takeoff_2: -11.9,
 };
 
 // decoded ahead and never evicted: what can play in the first second of any moment

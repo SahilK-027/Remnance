@@ -9,7 +9,8 @@ export default class AimControl {
   private isCancelled: boolean; // a draw was dropped; waits for the aim input to let go
   private wasAiming: boolean;
   private wasLocked: boolean; // the pointer was locked for aiming last frame
-  private isMouseAim: boolean; // the draw began on the right button, so a left click shoots
+  private isMouseAim: boolean; // the draw began on the right button
+  private isKeyAim: boolean; // Q toggled aiming on; Space shoots until Q toggles it off
 
   public tookEscape: boolean; // Esc cancelled a draw this frame, so it opens no menu
 
@@ -21,13 +22,13 @@ export default class AimControl {
     this.wasAiming = false;
     this.wasLocked = false;
     this.isMouseAim = false;
+    this.isKeyAim = false;
     this.tookEscape = false;
   }
 
   public get isAimHeld(): boolean {
     return (
-      this.input.isHeld('aim') ||
-      (this.archery.isActive && this.pointer.isHeld('right'))
+      this.isKeyAim || (this.archery.isActive && this.pointer.isHeld('right'))
     );
   }
 
@@ -39,14 +40,17 @@ export default class AimControl {
     const wasAiming = this.archery.isAiming;
     if (wasAiming) {
       this.archery.cancelAim();
-      this.isCancelled = true;
+      this.isCancelled = !this.isKeyAim;
     }
+    this.isKeyAim = false;
     this.lockFor(false);
     return wasAiming;
   }
 
   public update(): void {
     const archery = this.archery;
+    if (!archery.isActive) this.isKeyAim = false;
+    else if (this.input.wasPressed('aim')) this.isKeyAim = !this.isKeyAim;
     const held = this.isAimHeld;
     if (!held) this.isCancelled = false;
 
@@ -56,16 +60,20 @@ export default class AimControl {
     if (this.tookEscape) this.cancel();
 
     if (!archery.isAiming) {
-      this.isMouseAim =
-        !this.input.isHeld('aim') && this.pointer.isHeld('right');
+      this.isMouseAim = !this.isKeyAim && this.pointer.isHeld('right');
     }
     if (this.isCancelled) {
       this.lockFor(archery.isAiming);
       return;
     }
-    if (this.isMouseAiming) {
-      if (this.pointer.wasPressed('left')) archery.release();
-      if (!held) archery.lower();
+    if (archery.isAiming) {
+      if (
+        this.pointer.wasPressed('left') ||
+        (this.isKeyAim && this.input.wasPressed('jump'))
+      )
+        archery.release();
+      if (held) archery.setAimHeld(true);
+      else archery.lower();
     } else {
       archery.setAimHeld(held);
     }

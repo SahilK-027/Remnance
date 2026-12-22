@@ -48,6 +48,7 @@ export interface Recipe {
   readonly id: string;
   readonly name: string;
   readonly need: readonly FoodCategory[];
+  readonly ingredient?: string; // a food id the pot must hold, for a dish named after one animal
   readonly only: boolean; // no other categories allowed
   readonly vessel: FoodVessel;
   readonly bonus: number; // hearts

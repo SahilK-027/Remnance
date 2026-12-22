@@ -1,6 +1,6 @@
 # Archery
 
-`B` takes the bow out or puts it away. Hold `Q` to draw, let go to loose. A left click (not an orbit drag) while drawn looses and draws the next arrow without lowering the bow. `Game/Systems/Archery/Archery.ts` owns the mode; `Config/archery.ts` holds the values.
+`B` takes the bow out or puts it away. `Q` raises the bow to aim and `Q` again lowers it; while aiming, `Space` looses and draws the next arrow without lowering the bow (jump is off with the bow out, so Space is free). With the mouse, hold the right button to aim; a left click (not an orbit drag) looses the same way. `Esc` cancels either. `Game/Systems/Archery/AimControl.ts` maps the input. `Game/Systems/Archery/Archery.ts` owns the mode; `Config/archery.ts` holds the values.
 
 ## Concepts used
 

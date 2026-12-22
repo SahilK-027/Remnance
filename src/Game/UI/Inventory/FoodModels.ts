@@ -23,14 +23,23 @@ export default class FoodModels {
   private readonly fitted: Map<string, THREE.Object3D>; // food id → source scaled to FIT_SIZE
   private readonly ramp: THREE.Texture; // three-step toon light ramp
 
-  public constructor(foods: GLTF, pot: GLTF, ramp: THREE.Texture) {
+  public constructor(
+    foods: GLTF,
+    pot: GLTF,
+    ramp: THREE.Texture,
+    extras: readonly GLTF[] = [], // foods kept in their own small files
+  ) {
     this.items = new Map();
     this.inks = new Map();
     this.toons = new Map();
     this.fitted = new Map();
     this.ramp = ramp;
     this.setRamp();
-    for (const item of [...foods.scene.children, ...pot.scene.children]) {
+    for (const item of [
+      ...foods.scene.children,
+      ...pot.scene.children,
+      ...extras.flatMap((extra) => extra.scene.children),
+    ]) {
       this.prepare(item);
       this.items.set(item.name, item);
     }

@@ -19,6 +19,7 @@ export const BLOOD = {
   ground: { growTime: 3, dryTime: 60, linger: 25, fade: 4 }, // s
   flow: { stretch: 1.6, fingers: 0.45, flowTime: 9, wobble: 1 }, // flowTime in s
   rabbit: { size: 0.75, growTime: 2.2, linger: 25, fade: 3 }, // size in m across, times in s
+  heron: { size: 0.85, growTime: 2.5, linger: 25, fade: 3 },
   pronghorn: { size: 1.4, growTime: 3, linger: 40, fade: 4 },
   wolf: { size: 1.65, growTime: 5 }, // lingers and fades like ground blood
   spray: {

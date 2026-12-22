@@ -5,12 +5,12 @@ export const CONTROL_HINTS = {
   mouse: { rightClick: 'Right-click', click: 'Left-click' },
   views: {
     bow: [
-      { keys: ['aim'], label: 'Hold to aim' },
+      { keys: ['aim'], label: 'Aim' },
       { keys: ['archery'], label: 'Put bow away' },
     ],
     aimKey: [
-      { keys: ['aim'], label: 'Let go to shoot' },
-      { keys: ['menu'], label: 'Cancel' },
+      { keys: ['jump'], label: 'Shoot' },
+      { keys: ['aim'], label: 'Lower bow' },
     ],
     glide: [{ keys: ['glide'], label: 'Glide' }],
     gliding: [

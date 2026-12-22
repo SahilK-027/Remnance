@@ -78,7 +78,7 @@ export const FIELD_NOTICES = {
   revealedTitle: 'The {region} woods remember.',
   finishKicker: 'Every veil lifted',
   finishSub: 'The island remembers',
-  wolfScent: 'Wolf nearby! Press {bow} for the bow, hold {aim} to aim',
+  wolfScent: 'Wolf nearby! Press {bow} for the bow, press {aim} to aim',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 

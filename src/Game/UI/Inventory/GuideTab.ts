@@ -185,9 +185,12 @@ export default class GuideTab {
       id: 'Recipes',
       icon: 'category-food',
       rules: RECIPES.map((recipe) => {
-        const need = recipe.need
-          .map((category) => COOKING.categoryNames[category])
-          .join(' + ');
+        const named = FOOD.find((item) => item.id === recipe.ingredient);
+        const need = named
+          ? named.name
+          : recipe.need
+              .map((category) => COOKING.categoryNames[category])
+              .join(' + ');
         const hint = need
           ? `Cook ${need}${recipe.only ? ', nothing else' : ''}`
           : 'Cook anything that matches no other recipe';

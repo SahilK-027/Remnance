@@ -10,7 +10,7 @@ Hunting and foraging add food through `Game.pickUpFood`: koi give Raw Fish, rabb
 
 `Systems/Inventory/Cooking.ts` turns up to 5 ingredient ids into a dish. Every ingredient has a category (meat, fish, mushroom, fruit, nut) and a raw heal value.
 
-- Recipe: the one whose `need` categories are all in the pot, most specific first (more needed categories, then `only` recipes that allow nothing else). Nothing matches → Campfire Hash.
+- Recipe: the one whose `need` categories are all in the pot, most specific first (more needed categories, then `only` recipes that allow nothing else). A recipe with an `ingredient` also needs that food id in the pot and wins over an otherwise equal one: a pot of meat only is Wolf Broth, Heron Leg Roast, Venison Stew or Turtle Soup when it holds that meat (bonus 0.5, no buffs), else Meat Skewer. Nothing matches → Campfire Hash.
 - Hearts: sum of heal × 1.75 for meat and fish, × 1.25 for the rest, plus the recipe bonus, rounded to quarters, at most 6.
 - Bonus stamina: half a ring for one light category (fruit, nut, mushroom), ¾ for two, a full ring for three; a coconut adds half a ring; at most 1½.
 - Gold: a Goldcap anywhere in the pot fills the golden heart.

@@ -15,6 +15,7 @@ import type { BonesEvents } from '../../Types/bones';
 import type { CelestialEvents } from '../../Types/celestial';
 import type { ChestsEvents } from '../../Types/chests';
 import type { ForageEvents } from '../../Types/forage';
+import type { HeronEvents } from '../../Types/herons';
 import type { HurdleTrialEvents } from '../../Types/hurdleTrial';
 import type { InventoryMenuEvents } from '../../Types/inventory';
 import type { KiroEvents } from '../../Types/kiro';
@@ -99,6 +100,7 @@ export default class EventSounds {
     readonly koi: EventEmitter<KoiEvents> | null;
     readonly bees: EventEmitter<BeesEvents> | null;
     readonly wolves: EventEmitter<WolvesEvents> | null;
+    readonly herons: EventEmitter<HeronEvents> | null;
   }): void {
     const { sound } = this;
     sources.rabbits?.on('fled', (at) => {
@@ -114,6 +116,19 @@ export default class EventSounds {
     sources.pronghorns?.on('caught', pluck);
     sources.critters?.on('caught', pluck);
     sources.koi?.on('caught', pluck);
+    sources.herons?.on('caught', pluck);
+    sources.herons?.on('called', (at) => {
+      sound.play('heron_call', { position: at });
+    });
+    sources.herons?.on('tookOff', (at) => {
+      sound.play('heron_takeoff', { position: at });
+    });
+    sources.herons?.on('landed', (at) => {
+      sound.play('heron_flap', { position: at });
+    });
+    sources.herons?.on('shot', (at) => {
+      sound.play('heron_death', { position: at });
+    });
     sources.wolves?.on('meatPicked', pluck);
     sources.bees?.on('honeyPicked', pluck);
     sources.bees?.on('sting', () => {

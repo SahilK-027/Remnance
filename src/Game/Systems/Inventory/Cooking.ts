@@ -36,7 +36,7 @@ export default class Cooking {
     if (keys.length === 0) return null;
     const ingredients = keys.map((key) => this.ingredient(key));
     const categories = new Set(ingredients.map((each) => each.category));
-    const recipe = this.bestRecipe(categories);
+    const recipe = this.bestRecipe(categories, keys);
     const cooked = ingredients.reduce((sum, ingredient) => {
       const multiplier = Cooking.PROTEIN.includes(ingredient.category)
         ? COOKING.proteinMultiplier
@@ -91,13 +91,20 @@ export default class Cooking {
     return trait && trait !== 'wind' ? { [trait]: BUFFS.rawTime } : {};
   }
 
-  private bestRecipe(categories: ReadonlySet<FoodCategory>): Recipe {
+  private bestRecipe(
+    categories: ReadonlySet<FoodCategory>,
+    keys: readonly string[],
+  ): Recipe {
     let best = this.recipe('hash');
     let bestScore = -1;
     for (const recipe of RECIPES) {
       if (!recipe.need.every((category) => categories.has(category))) continue;
       if (recipe.only && categories.size !== recipe.need.length) continue;
-      const score = recipe.need.length * 2 + (recipe.only ? 1 : 0);
+      if (recipe.ingredient && !keys.includes(recipe.ingredient)) continue;
+      const score =
+        recipe.need.length * 2 +
+        (recipe.only ? 1 : 0) +
+        (recipe.ingredient ? 1 : 0);
       if (score > bestScore) {
         best = recipe;
         bestScore = score;

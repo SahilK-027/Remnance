@@ -13,6 +13,7 @@ import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
 import type Blood from '../Game/Entities/Blood/Blood';
 import type Forage from '../Game/Entities/Forage/Forage';
+import type Herons from '../Game/Entities/Herons/Herons';
 import type Kiro from '../Game/Entities/Kiro/Kiro';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type Mavi from '../Game/Entities/Pets/Mavi';
@@ -72,6 +73,7 @@ export interface PlayerDebugTargets {
   hurdleTrial: HurdleTrial;
   bees: Bees;
   koi: Koi;
+  herons: Herons | null;
   forage: Forage;
   rabbits: Rabbits;
   pronghorns: Pronghorns;

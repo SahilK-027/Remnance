@@ -23,13 +23,13 @@ export const LESSONS: LessonsConfig = {
       steps: [
         { text: 'Take out your bow', keys: ['archery'], doneOn: 'bowDrawn' },
         {
-          text: 'Hold {key} to aim',
+          text: 'Press {key} to aim',
           keys: ['aim'],
           doneOn: 'aimed',
         },
         {
-          text: 'Let go of {key} to shoot',
-          keys: ['aim'],
+          text: 'Press {key} to shoot',
+          keys: ['jump'],
           doneOn: 'shot',
         },
       ],

@@ -112,6 +112,7 @@ import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
 import Forage from './Entities/Forage/Forage';
+import Herons from './Entities/Herons/Herons';
 import Kiro from './Entities/Kiro/Kiro';
 import Koi from './Entities/Koi/Koi';
 import FlightBounds from './Entities/Pets/FlightBounds';
@@ -246,6 +247,7 @@ export default class Game {
   private aimControl: AimControl | null;
   private bees: Bees | null;
   private koi: Koi | null;
+  private herons: Herons | null;
   private forage: Forage | null;
   private rabbits: Rabbits | null;
   private pronghorns: Pronghorns | null;
@@ -430,6 +432,7 @@ export default class Game {
     this.aimControl = null;
     this.bees = null;
     this.koi = null;
+    this.herons = null;
     this.forage = null;
     this.rabbits = null;
     this.pronghorns = null;
@@ -632,6 +635,7 @@ export default class Game {
     this.archery?.destroy();
     this.bees?.destroy();
     this.koi?.destroy();
+    this.herons?.destroy();
     this.forage?.destroy();
     this.rabbits?.destroy();
     this.pronghorns?.destroy();
@@ -914,6 +918,7 @@ export default class Game {
       !this.bees?.tryPickUp() &&
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
+      !(this.player && this.herons?.tryCollect(this.player.position)) &&
       !(this.player && this.forage?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
       !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
@@ -1089,6 +1094,7 @@ export default class Game {
     );
     if (this.player) {
       this.koi?.update(delta, this.player.position);
+      this.herons?.update(delta, this.player.position);
       this.forage?.update(delta, this.player.position);
       this.rabbits?.update(delta, this.player.position);
       this.pronghorns?.update(delta, this.player.position);
@@ -1145,6 +1151,7 @@ export default class Game {
   private canCollectCatch(feet: THREE.Vector3): boolean {
     return (
       (this.koi?.canCollect(feet) ?? false) ||
+      (this.herons?.canCollect(feet) ?? false) ||
       (this.rabbits?.canCollect(feet) ?? false) ||
       (this.pronghorns?.canCollect(feet) ?? false) ||
       (this.wolves?.canCollect(feet) ?? false) ||
@@ -1594,6 +1601,7 @@ export default class Game {
       koi: this.koi?.events ?? null,
       bees: this.bees?.events ?? null,
       wolves: this.wolves?.events ?? null,
+      herons: this.herons?.events ?? null,
     });
     eventSounds.pets({
       kiro: this.kiro?.events ?? null,
@@ -2063,6 +2071,7 @@ export default class Game {
     if (this.forage) this.save.set('forage', this.forage.saveState);
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
+      ...this.herons?.cooldowns,
       ...this.forage?.cooldowns,
       ...this.rabbits?.cooldowns,
       ...this.pronghorns?.cooldowns,
@@ -2600,6 +2609,7 @@ export default class Game {
         this.koi = this.createKoi(this.archery);
         this.forage = this.createForage(this.player, this.archery);
         this.blood = this.createBlood(this.archery);
+        this.herons = this.createHerons(this.archery, this.blood);
         this.landingDust = this.createLandingDust(this.player);
         this.horseTracks = new HorseTracks({
           horse: this.horse,
@@ -2669,6 +2679,7 @@ export default class Game {
         this.glints = new PickupGlints(this.archery.effects, [
           { source: this.rabbits, radius: PICKUP_GLINT.radius },
           { source: this.koi, radius: PICKUP_GLINT.radius },
+          { source: this.herons, radius: PICKUP_GLINT.radius },
           { source: this.beachCritters, radius: PICKUP_GLINT.radius },
           { source: this.wolves, radius: PICKUP_GLINT.radius },
           { source: this.forage, radius: FORAGE.glintRadius },
@@ -2684,6 +2695,7 @@ export default class Game {
           ...this.kiro.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
           ...this.bats.bodies,
+          ...this.herons.bodies,
           this.horse.group,
           this.chests.group,
         ]);
@@ -2701,6 +2713,7 @@ export default class Game {
           hurdleTrial: this.hurdleTrial,
           bees: this.bees,
           koi: this.koi,
+          herons: this.herons,
           forage: this.forage,
           rabbits: this.rabbits,
           pronghorns: this.pronghorns,
@@ -3105,6 +3118,7 @@ export default class Game {
         target: this.postFx.sceneTarget,
         targets: [
           ...(this.rabbits ? [this.rabbits] : []),
+          ...(this.herons ? [this.herons] : []),
           ...(this.pronghorns ? [this.pronghorns] : []),
           ...(this.wolves ? [this.wolves] : []),
           ...(this.kiro ? [this.kiro] : []),
@@ -3604,6 +3618,26 @@ export default class Game {
     return bees;
   }
 
+  private createHerons(archery: Archery, blood: Blood): Herons {
+    const { heightField, regions } = this.world;
+    if (!heightField || !regions)
+      throw new Error('Herons need the loaded terrain');
+    const herons = new Herons({
+      scene: this.world.scene,
+      heightField,
+      regions,
+      model: this.assets.get('heronModel'),
+      koiPlacement: parsePlacement(this.assets.get('koiPlacement')),
+      cooldowns: this.save.get('hunts'),
+      bloodPools: blood.pools,
+    });
+    archery.addHuntable(herons);
+    herons.events.on('caught', () => {
+      this.pickUpFood('heronMeat');
+    });
+    return herons;
+  }
+
   private createKoi(archery: Archery): Koi {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Koi need the loaded terrain');
@@ -3904,6 +3938,7 @@ export default class Game {
       assets.get('foodModel'),
       assets.get('cookPotModel'),
       assets.get('toonRamp'),
+      assets.has('heronMeatModel') ? [assets.get('heronMeatModel')] : [],
     );
     return this.foodModelsValue;
   }
@@ -4404,6 +4439,7 @@ export default class Game {
         hurdleTrial: this.hurdleTrial,
         bees: this.bees,
         koi: this.koi,
+        herons: this.herons,
         forage: this.forage,
         rabbits: this.rabbits,
         pronghorns: this.pronghorns,
