@@ -142,6 +142,7 @@ export interface ObjectiveConfig {
   readonly doneTitle: string;
   readonly doneReason: string;
   readonly sealedText: string;
+  readonly routeNear: number;
   readonly keysTitle: string;
   readonly keysReason: string;
 }

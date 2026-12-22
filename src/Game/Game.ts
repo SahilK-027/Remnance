@@ -1460,7 +1460,13 @@ export default class Game {
       else if (this.objectiveTracker && isTracked) {
         const view = this.objectiveTracker.view;
         this.objective.show(view);
-        if (view?.route && this.shrineKeys?.markRouteSeen(view.route)) {
+        const knowsKeys =
+          !this.lessons.isEnabled || this.lessons.hasSeen('map');
+        if (
+          knowsKeys &&
+          view?.route &&
+          this.shrineKeys?.markRouteSeen(view.route)
+        ) {
           this.notices.showToast({
             text: SHRINE_KEYS.routeToasts[view.route],
             icon: 'map',

@@ -21,6 +21,8 @@ export interface TreeCrownsConfig {
   readonly repackGap: number;
   readonly shadowRadius: number;
   readonly shadowStep: number;
+  readonly swayReach: number;
+  readonly viewSlack: number;
   readonly dropAfter: number;
   readonly shake: {
     readonly radius: number;

@@ -58,7 +58,7 @@ export default class Archery {
 
   public readonly events: EventEmitter<ArcheryEvents>;
   public readonly params: ArcheryParams;
-  public readonly unlockedKinds: Set<ArrowKind>; // every kind until saves track shrine unlocks
+  public readonly unlockedKinds: Set<ArrowKind>; // the loadout's arrows, every kind until it is created
   public kind: ArrowKind;
   public readonly aimPoint: THREE.Vector3;
   public aimPointValid: boolean;

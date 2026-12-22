@@ -16,6 +16,8 @@ import { isDebugMode } from '../../Utils/debugMode';
 
 export default class Loadout {
   private readonly companions: Set<CompanionId>;
+  private readonly testCompanions: Set<CompanionId>; // free in testing, never saved
+  private readonly testArrows: Set<ArrowKind>; // free in testing, never saved
   private readonly fresh: Set<FreshKey>; // earned, not yet seen in the inventory
   private readonly day: () => number;
   private lockDay: number | null;
@@ -32,17 +34,22 @@ export default class Loadout {
     this.day = day;
     this.events = new EventEmitter();
     this.isTesting = LOADOUT.testingUnlocked && isDebugMode();
-    const testing = this.isTesting
-      ? LOADOUT.companions.filter((id) => id !== 'kiro')
-      : [];
-    this.companions = new Set([
-      ...(save?.companions ?? LOADOUT.startCompanions),
-      ...testing,
-    ]);
-    this.arrows = new Set([
-      ...(save?.arrows ?? LOADOUT.startArrows),
-      ...(this.isTesting ? ARCHERY.kinds : []),
-    ]);
+    const companions = save?.companions ?? LOADOUT.startCompanions;
+    const arrows = save?.arrows ?? LOADOUT.startArrows;
+    this.testCompanions = new Set(
+      this.isTesting
+        ? LOADOUT.companions.filter(
+            (id) => id !== 'kiro' && !companions.includes(id),
+          )
+        : [],
+    );
+    this.testArrows = new Set(
+      this.isTesting
+        ? ARCHERY.kinds.filter((kind) => !arrows.includes(kind))
+        : [],
+    );
+    this.companions = new Set([...companions, ...this.testCompanions]);
+    this.arrows = new Set([...arrows, ...this.testArrows]);
     this.gear = new Set(save?.gear ?? LOADOUT.startGear);
     this.outfits = new Set(save?.outfits ?? []);
     const saved = save?.companion ?? null;
@@ -62,8 +69,10 @@ export default class Loadout {
     return {
       companion: this.companion,
       lockDay: this.lockDay,
-      companions: [...this.companions],
-      arrows: [...this.arrows],
+      companions: [...this.companions].filter(
+        (id) => !this.testCompanions.has(id),
+      ),
+      arrows: [...this.arrows].filter((kind) => !this.testArrows.has(kind)),
       gear: [...this.gear],
       outfits: [...this.outfits],
       outfit: this.outfit,
@@ -92,7 +101,8 @@ export default class Loadout {
   }
 
   public earnCompanion(id: CompanionId): boolean {
-    if (this.companions.has(id)) return false;
+    const isFree = this.testCompanions.delete(id);
+    if (this.companions.has(id) && !isFree) return false;
     this.companions.add(id);
     this.fresh.add(`companions:${id}`);
     this.companion ??= id;
@@ -106,7 +116,8 @@ export default class Loadout {
   }
 
   public earnArrow(kind: ArrowKind): boolean {
-    if (this.arrows.has(kind)) return false;
+    const isFree = this.testArrows.delete(kind);
+    if (this.arrows.has(kind) && !isFree) return false;
     this.arrows.add(kind);
     this.fresh.add(`arrows:${kind}`);
     this.events.emit('changed');

@@ -70,10 +70,10 @@ export const SHRINE_KEYS = {
     },
   ],
   routeToasts: {
-    boat: 'This key is on the water. Use a boat.',
-    glide: 'This key is on a high ledge. Glide to it.',
-    climb: 'This key is on high ground. Climb up to it.',
-    sky: 'This key is in the sky. Use the spring pad, then glide.',
+    boat: 'Shrine key nearby, on the water. Use a boat.',
+    glide: 'Shrine key nearby, on a high ledge. Glide to it.',
+    climb: 'Shrine key nearby, on high ground. Climb up to it.',
+    sky: 'Shrine key nearby, up in the sky. Use the spring pad, then glide.',
   },
   ringArt: '/assets/icons/key_ring_{region}_{found}.svg',
 } as const satisfies ShrineKeysConfig;

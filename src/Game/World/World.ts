@@ -650,6 +650,7 @@ export default class World {
     renderer: THREE.WebGLRenderer,
     camera: THREE.PerspectiveCamera,
   ): void {
+    this.trees?.prepareRender(camera);
     this.grass?.prepareRender(renderer);
     this.water?.prepareRender(renderer, camera);
   }

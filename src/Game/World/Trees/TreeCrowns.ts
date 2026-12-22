@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { CROWN_FIELD } from '../../../Config/placement';
+import { CROWN_FIELD, LEAF_FIELD } from '../../../Config/placement';
 import { TREE_CROWNS } from '../../../Config/treeCrowns';
+import { WATER } from '../../../Config/water';
 import type { LeafParents } from '../../../Types/bushes';
 import type { Season } from '../../../Types/seasons';
 import type {
@@ -26,7 +27,13 @@ export default class TreeCrowns {
   private readonly spawnTimes: Float32Array; // per crown, s on the bush grow clock
   private readonly fadeOutTimes: Float32Array; // per crown, LONG_AGO when not fading
   private readonly slots: Int32Array; // first drawn slot of each crown, -1 when not drawn
-  private readonly crownPositions: Float32Array; // x, z per crown
+  private readonly spheres: Float32Array; // x, y, z and leaf reach per crown
+  private readonly frustum: THREE.Frustum;
+  private readonly sphere: THREE.Sphere;
+  private readonly viewProjection: THREE.Matrix4;
+  private readonly skipped: Int32Array; // crowns left out of the drawn list for being out of view
+  private skippedCount: number;
+  private isCulled: boolean;
   private readonly shadowFocus: THREE.Vector2; // where the shadow-casting crowns were last picked
   private shadowSlots: number; // leading slots that cast shadows
   private readonly fading: number[];
@@ -69,12 +76,22 @@ export default class TreeCrowns {
     this.spawnTimes = new Float32Array(count).fill(TreeCrowns.LONG_AGO);
     this.fadeOutTimes = new Float32Array(count).fill(TreeCrowns.LONG_AGO);
     this.slots = new Int32Array(count).fill(-1);
-    this.crownPositions = TreeCrowns.positions(rows, crowns.fieldCount);
+    this.frustum = new THREE.Frustum();
+    this.sphere = new THREE.Sphere();
+    this.viewProjection = new THREE.Matrix4();
+    this.skipped = new Int32Array(count);
+    this.skippedCount = 0;
+    this.isCulled = false;
     this.shadowFocus = new THREE.Vector2(Infinity, Infinity);
     this.shadowSlots = 0;
     this.fading = [];
+    const leafRows = unpackLeaves(
+      leaves,
+      TreeCrowns.parents(rows, crowns.fieldCount),
+    );
+    this.spheres = TreeCrowns.boundCrowns(rows, crowns.fieldCount, leafRows);
     this.leafTexture = createLeafTexture(
-      unpackLeaves(leaves, TreeCrowns.parents(rows, crowns.fieldCount)),
+      leafRows,
       LEAF_ROW_FIELDS,
       this.leafPalettes(rows, crowns.fieldCount),
     );
@@ -171,6 +188,18 @@ export default class TreeCrowns {
     this.shakeStart = this.leafMaterial.growTime;
   }
 
+  public cull(camera: THREE.Camera | null): void {
+    this.isCulled = camera !== null;
+    if (camera) {
+      this.viewProjection
+        .copy(camera.matrixWorld)
+        .invert()
+        .premultiply(camera.projectionMatrix);
+      this.frustum.setFromProjectionMatrix(this.viewProjection);
+    }
+    if (this.isMissingCrowns()) this.repack();
+  }
+
   public update(focus: THREE.Vector3): void {
     const now = this.leafMaterial.growTime;
     this.updateShake(now);
@@ -255,6 +284,7 @@ export default class TreeCrowns {
 
   private repack(): void {
     this.isDirty = false;
+    this.skippedCount = 0;
     const nearSlots = this.writeCrowns(0, true);
     this.shadowSlots = nearSlots;
     const slot = this.writeCrowns(nearSlots, false);
@@ -282,10 +312,15 @@ export default class TreeCrowns {
         this.slots[crown] = -1;
         continue;
       }
-      const dx = (this.crownPositions[crown * 2] ?? 0) - this.shadowFocus.x;
-      const dz = (this.crownPositions[crown * 2 + 1] ?? 0) - this.shadowFocus.y;
+      const dx = (this.spheres[crown * 4] ?? 0) - this.shadowFocus.x;
+      const dz = (this.spheres[crown * 4 + 2] ?? 0) - this.shadowFocus.y;
       const isNear = dx * dx + dz * dz < radiusSquared;
       if (isNear !== near) continue;
+      if (!near && !this.isInView(crown, TREE_CROWNS.viewSlack)) {
+        this.slots[crown] = -1;
+        this.skipped[this.skippedCount++] = crown;
+        continue;
+      }
       this.slots[crown] = slot;
       const spawnTime = this.spawnTimes[crown] ?? TreeCrowns.LONG_AGO;
       const fadeOutTime = this.fadeOutTimes[crown] ?? TreeCrowns.LONG_AGO;
@@ -298,6 +333,24 @@ export default class TreeCrowns {
       }
     }
     return slot;
+  }
+
+  private isMissingCrowns(): boolean {
+    for (let index = 0; index < this.skippedCount; index++) {
+      if (this.isInView(this.skipped[index] ?? 0, 0)) return true;
+    }
+    return false;
+  }
+
+  private isInView(crown: number, slack: number): boolean {
+    if (!this.isCulled) return true;
+    const { sphere, spheres } = this;
+    const y = spheres[crown * 4 + 1] ?? 0;
+    sphere.center.set(spheres[crown * 4] ?? 0, y, spheres[crown * 4 + 2] ?? 0);
+    sphere.radius = (spheres[crown * 4 + 3] ?? 0) + slack;
+    if (this.frustum.intersectsSphere(sphere)) return true;
+    sphere.center.y = 2 * WATER.level - y;
+    return this.frustum.intersectsSphere(sphere);
   }
 
   private updateShake(now: number): void {
@@ -402,17 +455,32 @@ export default class TreeCrowns {
     return starts;
   }
 
-  private static positions(
+  private static boundCrowns(
     rows: Float32Array,
     fieldCount: number,
+    leafRows: Float32Array,
   ): Float32Array {
+    const { leavesPerCrown, swayReach } = TREE_CROWNS;
     const count = rows.length / fieldCount;
-    const positions = new Float32Array(count * 2);
+    const spheres = new Float32Array(count * 4);
     for (let crown = 0; crown < count; crown++) {
-      positions[crown * 2] = rows[crown * fieldCount + CROWN_FIELD.x] ?? 0;
-      positions[crown * 2 + 1] = rows[crown * fieldCount + CROWN_FIELD.z] ?? 0;
+      const x = rows[crown * fieldCount + CROWN_FIELD.x] ?? 0;
+      const y = rows[crown * fieldCount + CROWN_FIELD.y] ?? 0;
+      const z = rows[crown * fieldCount + CROWN_FIELD.z] ?? 0;
+      let reach = 0;
+      for (let leaf = 0; leaf < leavesPerCrown; leaf++) {
+        const row = (crown * leavesPerCrown + leaf) * LEAF_ROW_FIELDS;
+        const distance = Math.hypot(
+          (leafRows[row + LEAF_FIELD.x] ?? 0) - x,
+          (leafRows[row + LEAF_FIELD.y] ?? 0) - y,
+          (leafRows[row + LEAF_FIELD.z] ?? 0) - z,
+        );
+        const corner = (leafRows[row + LEAF_FIELD.size] ?? 0) * Math.SQRT1_2;
+        reach = Math.max(reach, distance + corner);
+      }
+      spheres.set([x, y, z, reach + swayReach], crown * 4);
     }
-    return positions;
+    return spheres;
   }
 
   private static parents(rows: Float32Array, fieldCount: number): LeafParents {

@@ -86,6 +86,7 @@ export interface WaterRipplesConfig {
 }
 
 export interface WaterToonRipplesConfig {
+  readonly wakeMargin: number;
   readonly regionSize: number;
   readonly targetSize: number;
   readonly waveSpeed: number;
@@ -216,6 +217,8 @@ export interface WaterReflectionSetup {
 
 export interface ToonRipplesSetup {
   readonly scene: THREE.Scene;
+  readonly heights: Float32Array;
+  readonly heightSize: number; // vertices per side
   readonly noise: THREE.Texture;
 }
 

@@ -297,6 +297,10 @@ export default class Trees {
     return search.count;
   }
 
+  public prepareRender(camera: THREE.Camera): void {
+    this.crowns.cull(this.params.cull ? camera : null);
+  }
+
   public update(
     position: THREE.Vector3,
     camera: THREE.Camera,

@@ -103,6 +103,7 @@ export const OBJECTIVE = {
   tint: 0x9fd8ff,
   tick: 0.1,
   sealedNear: 30,
+  routeNear: 60, // m, the tip on how to reach a key waits until it is this close
   compass: [
     'north',
     'north-east',

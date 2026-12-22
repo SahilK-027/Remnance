@@ -86,6 +86,7 @@ export const WATER = {
     targetSize: 512, // texels per side of the mask and the age field
     waveSpeed: 0.65,
     rippleLife: 1.4,
+    wakeMargin: 2, // m past the region's edge where water wakes the ripples; must stay above waveSpeed × rippleLife, the farthest a ripple travels
     sliceBand: 0.4, // m above and below the surface cut into the mask
     contactOffset: 0.03, // age units, 1 = waveSpeed × rippleLife from the outline
     contactWidth: 0.04, // age units, widest stroke

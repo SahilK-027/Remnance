@@ -9,6 +9,7 @@ import vertexPars from '../../../Shaders/Patches/ToonRipple/vertexPars.glsl';
 import fieldFragment from '../../../Shaders/ToonRipples/field.frag';
 import type { ToonRippleParams, ToonRipplesSetup } from '../../../Types/water';
 import { createOverlayMaterial } from '../../Utils/overlayMaterial';
+import WaterFinder from './WaterFinder';
 
 export default class ToonRipples {
   private static readonly CACHE_KEY = 'toonRipple';
@@ -17,6 +18,7 @@ export default class ToonRipples {
   private static readonly MAX_DELTA = 0.05; // s of ageing per frame at most
 
   private readonly scene: THREE.Scene;
+  private readonly waterFinder: WaterFinder;
   private readonly texelWorld: number;
   private readonly maskTarget: THREE.WebGLRenderTarget;
   private readonly maskCamera: THREE.OrthographicCamera;
@@ -45,6 +47,11 @@ export default class ToonRipples {
   public constructor(setup: ToonRipplesSetup) {
     const { regionSize, targetSize } = WATER.toonRipples;
     this.scene = setup.scene;
+    this.waterFinder = new WaterFinder(
+      setup.heights,
+      setup.heightSize,
+      WATER.level + ToonRipples.SURFACE_LIFT,
+    );
     this.texelWorld = regionSize / targetSize;
     this.params = ToonRipples.defaultParams();
     this.maskTarget = new THREE.WebGLRenderTarget(targetSize, targetSize, {
@@ -175,6 +182,8 @@ export default class ToonRipples {
 
   public render(renderer: THREE.WebGLRenderer): void {
     if (!this.started) return;
+    const isIdle = !this.isWaterNear();
+    if (isIdle && this.cleared && this.region.w === 0) return;
     const previousTarget = renderer.getRenderTarget();
     const previousAlpha = renderer.getClearAlpha();
     renderer.getClearColor(this.savedClearColor);
@@ -182,33 +191,13 @@ export default class ToonRipples {
     const previousAutoClear = renderer.autoClear;
     renderer.shadowMap.autoUpdate = false;
     renderer.autoClear = false;
-    if (!this.cleared) this.clearField(renderer);
-
-    renderer.setClearColor(0x000000, 1);
-    renderer.setRenderTarget(this.maskTarget);
-    renderer.clear(true, true, false);
-    renderer.render(this.scene, this.maskCamera);
-
-    (this.fieldUniforms.uPrevious as THREE.IUniform<THREE.Texture>).value =
-      this.readField.texture;
-    renderer.setRenderTarget(this.writeField);
-    renderer.render(this.fieldScene, this.fieldCamera);
+    if (isIdle || !this.cleared) this.clearField(renderer);
+    if (!isIdle) this.drawField(renderer);
 
     renderer.shadowMap.autoUpdate = previousShadowAuto;
     renderer.autoClear = previousAutoClear;
     renderer.setClearColor(this.savedClearColor, previousAlpha);
     renderer.setRenderTarget(previousTarget);
-
-    const written = this.writeField;
-    this.writeField = this.readField;
-    this.readField = written;
-    this.field.value = written.texture;
-    this.region.set(
-      this.originX,
-      this.originZ,
-      WATER.toonRipples.regionSize,
-      1,
-    );
   }
 
   public applyDefaults(): void {
@@ -242,12 +231,46 @@ export default class ToonRipples {
     this.casterMaterial.dispose();
   }
 
+  private isWaterNear(): boolean {
+    const { regionSize, wakeMargin } = WATER.toonRipples;
+    const half = regionSize * 0.5;
+    return this.waterFinder.isNear(
+      this.originX + half,
+      this.originZ + half,
+      half + wakeMargin,
+    );
+  }
+
+  private drawField(renderer: THREE.WebGLRenderer): void {
+    renderer.setClearColor(0x000000, 1);
+    renderer.setRenderTarget(this.maskTarget);
+    renderer.clear(true, true, false);
+    renderer.render(this.scene, this.maskCamera);
+
+    (this.fieldUniforms.uPrevious as THREE.IUniform<THREE.Texture>).value =
+      this.readField.texture;
+    renderer.setRenderTarget(this.writeField);
+    renderer.render(this.fieldScene, this.fieldCamera);
+
+    const written = this.writeField;
+    this.writeField = this.readField;
+    this.readField = written;
+    this.field.value = written.texture;
+    this.region.set(
+      this.originX,
+      this.originZ,
+      WATER.toonRipples.regionSize,
+      1,
+    );
+  }
+
   private clearField(renderer: THREE.WebGLRenderer): void {
     renderer.setClearColor(0xffffff, 1);
     for (const target of [this.readField, this.writeField]) {
       renderer.setRenderTarget(target);
       renderer.clear(true, false, false);
     }
+    this.region.w = 0;
     this.cleared = true;
   }
 

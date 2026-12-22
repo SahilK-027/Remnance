@@ -103,7 +103,7 @@ export default class ObjectiveTracker {
       return {
         title: OBJECTIVE.keysTitle,
         count: `${String(found)}/${String(perRegion)}`,
-        route: key.route,
+        route: target.distance <= OBJECTIVE.routeNear ? key.route : null,
         reason: `${String(target.distance)} m · ${words}`,
         angle: target.angle,
         progress: found / perRegion,

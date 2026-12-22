@@ -154,6 +154,8 @@ export const TREE_CROWNS = {
   repackGap: 0.12, // s between rebuilds of the drawn list while clusters keep changing
   shadowRadius: 50, // m, crowns farther from Inyo never reach the 14 m shadow box: tallest top 21 m + 4.8 m crown + 12 m ground reach at 45° + 6 m step = 44 m
   shadowStep: 6,
+  swayReach: 2.5, // m a leaf can leave its resting place in the strongest wind plus a hit
+  viewSlack: 6, // m of extra crowns kept round the view, so small turns need no rebuild
   shake: {
     radius: 3.5,
     amount: 0.32,

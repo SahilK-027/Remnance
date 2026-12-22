@@ -61,6 +61,8 @@ export default class Water {
     this.reflection = new WaterReflection(setup.reflection);
     this.toonRipples = new ToonRipples({
       scene: setup.reflection.scene,
+      heights: setup.reflection.heights,
+      heightSize: setup.reflection.heightSize,
       noise: setup.noise,
     });
     this.waterline = new Waterline();
