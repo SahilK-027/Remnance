@@ -129,6 +129,15 @@ export default class FoodTab {
     this.preview.onBaked(this.onBaked);
   }
 
+  public async warmUp(): Promise<void> {
+    const { food } = this.sources();
+    const pot = this.cookPot();
+    if (!food || !pot) return;
+    const samples = food.samples();
+    await Promise.all([pot.warmUp(), this.preview.warmUp(samples)]);
+    for (const sample of samples) FoodModels.disposeOwn(sample);
+  }
+
   public render(): void {
     this.isActive = true;
     this.prunePot();
@@ -323,6 +332,7 @@ export default class FoodTab {
   }
 
   private bakeDishes(): void {
+    if (this.isCooking) return;
     const entries = [];
     for (const stack of this.inventory.dishes) {
       const model = this.dishModel(stack);

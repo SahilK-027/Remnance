@@ -381,7 +381,6 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/food/heron_meat.glb',
   },
-  toonRamp: { kind: 'texture', path: '/assets/textures/ui/toon_ramp.png' },
   cookPotModel: { kind: 'model', path: '/assets/models/food/cook_pot.glb' },
   steamPuffTexture: {
     kind: 'texture',
@@ -1103,7 +1102,6 @@ export const START_ASSETS: readonly AssetId[] = [
   'foragePlacement',
   'foodModel',
   'heronMeatModel',
-  'toonRamp',
   'cookPotModel',
   'steamPuffTexture',
   'rabbitModel',

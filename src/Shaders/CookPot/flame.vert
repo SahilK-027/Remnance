@@ -1,14 +1,12 @@
-uniform float uRing;
-uniform vec2 uRadius;
-varying vec2 vUv;
+uniform float uHeat; // 0 idle to 1 full boil
+varying vec2 vPoint; // scene units across and up from the card's foot
+varying vec2 vSize;
+varying float vSeed;
 
 void main() {
-  vUv = uv;
-  if (uRing > 0.5) {
-    vUv = vec2(
-      atan(position.y, position.x) / 6.2832 + 0.5,
-      (length(position.xy) - uRadius.x) / (uRadius.y - uRadius.x)
-    );
-  }
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 foot = instanceMatrix[3].xyz;
+  vSize = vec2(instanceMatrix[0].x, instanceMatrix[1].y) * vec2(1.0, 0.86 + uHeat * 0.14);
+  vPoint = vec2(uv.x - 0.5, uv.y) * vSize;
+  vSeed = dot(foot.xz, vec2(13.7, 7.1));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(foot + vec3(vPoint, 0.0), 1.0);
 }

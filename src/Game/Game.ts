@@ -306,7 +306,7 @@ export default class Game {
   private chests: Chests | null;
   private readonly lessons: Lessons;
   private readonly guideFlags: Set<GuideFlag>; // guide rules learned from moments nothing else records
-  private foodModelsValue: FoodModels | null; // built once food, pot and ramp assets are loaded
+  private foodModelsValue: FoodModels | null; // built once food and pot assets are loaded
   private readonly lessonTab: LessonTab;
   private readonly notices: Notices;
   private readonly hearts: Hearts;
@@ -2744,6 +2744,7 @@ export default class Game {
           this.warmUp(),
           this.loadMaps(this.player),
           this.inventoryMenu.bakeOutfits(),
+          this.inventoryMenu.warmUpFood(),
         ]);
       })
       .then(() => {
@@ -3928,16 +3929,10 @@ export default class Game {
   private foodModels(): FoodModels | null {
     if (this.foodModelsValue) return this.foodModelsValue;
     const { assets } = this;
-    if (
-      !assets.has('foodModel') ||
-      !assets.has('cookPotModel') ||
-      !assets.has('toonRamp')
-    )
-      return null;
+    if (!assets.has('foodModel') || !assets.has('cookPotModel')) return null;
     this.foodModelsValue = new FoodModels(
       assets.get('foodModel'),
       assets.get('cookPotModel'),
-      assets.get('toonRamp'),
       assets.has('heronMeatModel') ? [assets.get('heronMeatModel')] : [],
     );
     return this.foodModelsValue;

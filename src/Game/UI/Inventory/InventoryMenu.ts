@@ -127,6 +127,10 @@ export default class InventoryMenu {
     return this.loadout.bakeOutfits(this.world());
   }
 
+  public warmUpFood(): Promise<void> {
+    return this.food.warmUp();
+  }
+
   public outfitIcon(id: OutfitId): Promise<string> {
     return this.loadout.outfitIcon(id, this.world());
   }

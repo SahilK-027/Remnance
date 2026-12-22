@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INVENTORY_MENU } from '../../../Config/inventoryMenu';
 import type { BakeEntry, PreviewItem } from '../../../Types/inventory';
+import { isDebugMode } from '../../Utils/debugMode';
 
 export default class ItemPreview {
   private static readonly DRAG_TURN = 0.012; // rad per px
@@ -95,6 +96,19 @@ export default class ItemPreview {
   public bakeNow(entry: BakeEntry): string {
     if (!this.icons.has(entry.key)) this.bake(entry);
     return this.icon(entry.key);
+  }
+
+  public async warmUp(models: readonly THREE.Object3D[]): Promise<void> {
+    if (!this.ensure()) return;
+    const { renderer, bakeScene, bakeCamera, target } = this;
+    if (!renderer || !bakeScene || !bakeCamera) return;
+    const group = new THREE.Group();
+    group.add(...models);
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    const ready = renderer.compileAsync(group, bakeCamera, bakeScene);
+    renderer.setRenderTarget(previous);
+    await ready;
   }
 
   public mount(host: HTMLElement, card: HTMLElement): void {
@@ -197,6 +211,7 @@ export default class ItemPreview {
       return false;
     }
     const size = INVENTORY_MENU.iconSize;
+    this.renderer.debug.checkShaderErrors = isDebugMode();
     this.renderer.setClearColor(0x000000, 0);
     this.scene = ItemPreview.createScene();
     this.camera = new THREE.PerspectiveCamera(26, 1, 0.1, 50);

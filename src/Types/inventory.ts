@@ -22,11 +22,6 @@ export type FoodVessel = 'skewer' | 'bowl' | 'cup' | 'plate' | 'pie';
 
 export type FoodCategory = 'meat' | 'fish' | 'mush' | 'fruit' | 'nut';
 
-export interface FoodInk {
-  readonly color: string;
-  readonly scale: number; // hull size against its mesh, 1 when the hull is pushed along normals
-}
-
 export interface FoodInfo {
   readonly id: string;
   readonly name: string;
