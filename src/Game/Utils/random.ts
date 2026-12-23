@@ -37,6 +37,22 @@ export function pickRandom<T>(
   return item;
 }
 
+export function pickWeighted<T extends { readonly weight: number }>(
+  items: readonly T[],
+  random: () => number = Math.random,
+): T {
+  let total = 0;
+  for (const item of items) total += item.weight;
+  let roll = random() * total;
+  for (const item of items) {
+    roll -= item.weight;
+    if (roll <= 0) return item;
+  }
+  const first = items[0];
+  if (first === undefined) throw new Error('Cannot pick from an empty list');
+  return first;
+}
+
 export function shuffle<T>(
   items: T[],
   random: () => number = Math.random,

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { KOI } from '../../../Config/koi';
 import type { Fish, KoiParams } from '../../../Types/koi';
 import { shortestAngle } from '../../Utils/angle';
@@ -39,6 +40,7 @@ export default class KoiSwim {
   ): void {
     const { params } = this;
     const { position } = fish;
+    const startYaw = fish.yaw;
     const requiredDepth = Math.abs(params.swimDepth) + params.minSwimDepth;
 
     let targetFear = 0;
@@ -86,10 +88,20 @@ export default class KoiSwim {
     }
 
     this.pullHome(fish, swimDelta);
+    const { meander, glide } = KOI;
+    const calm = 1 - Math.min(1, fish.fear);
+    fish.yaw +=
+      Math.sin(elapsed * meander.rate + fish.phase * 3) *
+      meander.turn *
+      calm *
+      delta;
 
-    const speed = params.swimSpeed * fish.pace * swimDelta;
-    position.x += Math.sin(fish.yaw) * speed;
-    position.z += Math.cos(fish.yaw) * speed;
+    const beat = elapsed * glide.rate + fish.phase;
+    const surge = 1 + Math.sin(beat - glide.lag) * glide.speed * calm;
+    const step = params.swimSpeed * fish.pace * surge * swimDelta;
+    position.x += Math.sin(fish.yaw) * step;
+    position.z += Math.cos(fish.yaw) * step;
+    this.moveBody(fish, delta, step, Math.sin(beat) * calm, startYaw);
 
     const bob =
       Math.sin(elapsed * KOI.bobRate + position.x * 0.5) * KOI.bobHeight;
@@ -101,6 +113,30 @@ export default class KoiSwim {
       ),
       this.waterLevel - KOI.surfaceClearance,
     );
+  }
+
+  private moveBody(
+    fish: Fish,
+    delta: number,
+    step: number,
+    drive: number,
+    startYaw: number,
+  ): void {
+    if (delta <= 0) return;
+    const { bend, glide, bodyLength, maxStroke } = KOI;
+    const push = 1 + drive * glide.sway;
+    const strideLength = this.params.stride * bodyLength * fish.scale;
+    const strokeStep = ((Math.PI * 2 * step) / strideLength) * push;
+    fish.stroke += Math.min(strokeStep, maxStroke * delta);
+    fish.stroke %= Math.PI * 2;
+    fish.sway = push;
+    const wanted = THREE.MathUtils.clamp(
+      ((fish.yaw - startYaw) / delta) * bend.perTurn,
+      -bend.max,
+      bend.max,
+    );
+    fish.bend = THREE.MathUtils.damp(fish.bend, wanted, bend.rate, delta);
+    fish.roll = -fish.bend * bend.bank;
   }
 
   private avoidShore(

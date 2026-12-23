@@ -115,18 +115,24 @@ export function addKoiPanel(
   const tail = folder.addFolder({ title: 'Tail', expanded: false });
   const { value: swish } = koi.swish;
   tail.addBinding(swish, 'x', {
-    label: 'frequency',
-    min: 0.5,
-    max: 8,
-    step: 0.1,
+    label: 'waves',
+    min: 0.3,
+    max: 2,
+    step: 0.05,
   });
   tail.addBinding(swish, 'y', {
-    label: 'amplitude',
-    min: 0.1,
-    max: 5,
-    step: 0.1,
+    label: 'sway',
+    min: 0,
+    max: 0.3,
+    step: 0.01,
   });
-  tail.addBinding(swish, 'z', { label: 'speed', min: 0, max: 15, step: 0.5 });
+  tail.addBinding(swish, 'z', {
+    label: 'fin lift',
+    min: 0,
+    max: 0.2,
+    step: 0.01,
+  });
+  tail.addBinding(params, 'stride', { min: 0.3, max: 3, step: 0.1 });
 
   folder.addButton({ title: 'Respawn all' }).on('click', () => {
     koi.respawnAll();

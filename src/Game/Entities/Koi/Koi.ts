@@ -3,12 +3,14 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KOI, KOI_STATE } from '../../../Config/koi';
 import { WATER } from '../../../Config/water';
 import swimBegin from '../../../Shaders/Patches/KoiSwim/begin.glsl';
-import swimColor from '../../../Shaders/Patches/KoiSwim/color.glsl';
+import swimCoat from '../../../Shaders/Patches/KoiSwim/coat.glsl';
 import swimFragmentPars from '../../../Shaders/Patches/KoiSwim/fragmentPars.glsl';
+import swimNormal from '../../../Shaders/Patches/KoiSwim/normal.glsl';
 import swimVertexPars from '../../../Shaders/Patches/KoiSwim/vertexPars.glsl';
 import type { Huntable, HuntHit } from '../../../Types/archery';
 import type {
   Fish,
+  KoiCoat,
   KoiEvents,
   KoiParams,
   KoiSchool,
@@ -24,7 +26,7 @@ import {
 } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
-import { seededRandom } from '../../Utils/random';
+import { pickWeighted, seededRandom } from '../../Utils/random';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 import { standOff } from '../Animals/standOff';
 import KoiSwim from './KoiSwim';
@@ -37,7 +39,6 @@ export default class Koi implements Huntable {
     phase: 3,
     scale: 4,
     pace: 5,
-    variant: 6,
     school: 7,
   };
   private static readonly SAVE_PREFIX = 'koi:';
@@ -55,11 +56,9 @@ export default class Koi implements Huntable {
   private readonly rotation: THREE.Quaternion;
   private readonly roll: THREE.Quaternion;
   private readonly size: THREE.Vector3;
-  private readonly phases: THREE.InstancedBufferAttribute;
-  private readonly swishes: THREE.InstancedBufferAttribute;
-  private readonly tints: THREE.InstancedBufferAttribute;
-  private readonly colors: THREE.Color[];
-  private readonly time: THREE.IUniform<number>;
+  private readonly swims: THREE.InstancedBufferAttribute;
+  private readonly bases: THREE.InstancedBufferAttribute;
+  private readonly patches: THREE.InstancedBufferAttribute;
   private readonly waterLevel: number;
   private readonly heightField: KoiSetup['heightField'];
   private readonly predator: { x: number; z: number }; // Shio swimming, NaN when he is not
@@ -72,32 +71,24 @@ export default class Koi implements Huntable {
   public readonly arrowSeatDepth = null;
   public readonly events: EventEmitter<KoiEvents>;
   public readonly params: KoiParams;
-  public readonly swish: THREE.IUniform<THREE.Vector3>;
+  public readonly swish: THREE.IUniform<THREE.Vector4>; // waves, sway, fin lift, body length
   public readonly mesh: THREE.InstancedMesh;
 
   public constructor(setup: KoiSetup) {
     this.waterLevel = WATER.level;
     this.heightField = setup.heightField;
     this.params = Koi.defaultParams();
+    this.random = seededRandom(Koi.SEED);
     this.fish = this.createFish(setup.placement);
     this.schools = Koi.createSchools(this.fish);
     this.swim = new KoiSwim(setup.heightField, this.params, this.waterLevel);
     this.cooldownUntil = new Map();
     this.dissolve = new PickupDissolve();
-    this.random = seededRandom(Koi.SEED);
     this.matrix = new THREE.Matrix4();
     this.rotation = new THREE.Quaternion();
     this.roll = new THREE.Quaternion();
     this.size = new THREE.Vector3();
-    this.colors = KOI.tints.map((tint) => new THREE.Color(tint));
-    this.time = { value: 0 };
-    this.swish = {
-      value: new THREE.Vector3(
-        KOI.swish.frequency,
-        KOI.swish.amplitude,
-        KOI.swish.speed,
-      ),
-    };
+    this.swish = { value: Koi.defaultSwish() };
     this.predator = { x: Number.NaN, z: Number.NaN };
     this.collecting = null;
     this.frame = 0;
@@ -105,9 +96,9 @@ export default class Koi implements Huntable {
     this.events = new EventEmitter();
 
     const count = Math.max(this.fish.length, 1);
-    this.phases = Koi.instanceAttribute(count, 1);
-    this.swishes = Koi.instanceAttribute(count, 1);
-    this.tints = Koi.instanceAttribute(count, 3);
+    this.swims = Koi.instanceAttribute(count, 4);
+    this.bases = Koi.instanceAttribute(count, 3);
+    this.patches = Koi.instanceAttribute(count, 3);
     this.mesh = this.createMesh(setup.model, count);
     this.restoreCooldowns(setup.cooldowns);
     setup.scene.add(this.mesh);
@@ -162,7 +153,7 @@ export default class Koi implements Huntable {
     const reach = KOI.dissolveHeight * nearest.scale;
     this.collecting = nearest;
     this.dissolve.start(nearest.position.y - reach, nearest.position.y + reach);
-    this.events.emit('caught', nearest.variant);
+    this.events.emit('caught');
     return true;
   }
 
@@ -186,17 +177,12 @@ export default class Koi implements Huntable {
 
   public resetParams(): void {
     Object.assign(this.params, Koi.defaultParams());
-    this.swish.value.set(
-      KOI.swish.frequency,
-      KOI.swish.amplitude,
-      KOI.swish.speed,
-    );
+    this.swish.value.copy(Koi.defaultSwish());
   }
 
   public update(delta: number, feet: THREE.Vector3): void {
     this.elapsed += delta;
     this.frame = (this.frame + 1) % KOI.probeEvery;
-    this.time.value = this.elapsed;
     if (this.dissolve.update(delta)) this.finishCollect();
     for (const fish of this.fish) this.updateDeath(fish, delta);
 
@@ -360,6 +346,7 @@ export default class Koi implements Huntable {
     const { clock, position } = fish;
     if (clock.state === KOI_STATE.alive) return;
     tickState(clock, delta);
+    Koi.flop(fish, delta);
     const floatY = this.waterLevel + KOI.floatOffset;
     const swimY = this.waterLevel + this.params.swimDepth;
     switch (clock.state) {
@@ -509,19 +496,20 @@ export default class Koi implements Huntable {
     }
     this.mesh.count = count;
     this.mesh.instanceMatrix.needsUpdate = true;
-    this.phases.needsUpdate = true;
-    this.swishes.needsUpdate = true;
-    this.tints.needsUpdate = true;
+    this.swims.needsUpdate = true;
+    this.bases.needsUpdate = true;
+    this.patches.needsUpdate = true;
   }
 
   private writeOne(fish: Fish, slot: number): void {
     this.size.setScalar(fish.scale * fish.fade);
     this.matrix.compose(fish.position, this.orientation(fish), this.size);
     this.mesh.setMatrixAt(slot, this.matrix);
-    this.phases.setX(slot, fish.phase);
-    this.swishes.setX(slot, Koi.swishOf(fish));
-    const color = this.colors[fish.variant] ?? this.colors[0];
-    if (color) this.tints.setXYZ(slot, color.r, color.g, color.b);
+    const { base, patch, stroke, sway, bend } = fish;
+    const fins = Math.sin(this.elapsed * KOI.finRate + fish.phase) * sway;
+    this.swims.setXYZW(slot, stroke, sway, bend, fins);
+    this.bases.setXYZ(slot, base.r, base.g, base.b);
+    this.patches.setXYZ(slot, patch.r, patch.g, patch.b);
   }
 
   private orientation(fish: Fish): THREE.Quaternion {
@@ -539,6 +527,8 @@ export default class Koi implements Huntable {
       const row = rows.subarray(i * fieldCount, (i + 1) * fieldCount);
       const homeX = row[fields.x] ?? 0;
       const homeZ = row[fields.z] ?? 0;
+      const phase = row[fields.phase] ?? 0;
+      const coat = pickWeighted<KoiCoat>(KOI.coats, this.random);
       fish.push({
         index: i,
         school: row[fields.school] ?? 0,
@@ -547,12 +537,16 @@ export default class Koi implements Huntable {
         position: new THREE.Vector3(homeX, swimY, homeZ),
         clock: createStateClock<KoiState>(KOI_STATE.alive),
         pace: row[fields.pace] ?? 1,
-        scale: row[fields.scale] ?? 1,
-        phase: row[fields.phase] ?? 0,
-        variant: row[fields.variant] ?? 0,
+        scale: (row[fields.scale] ?? 1) * KOI.size,
+        phase,
+        base: new THREE.Color(coat.base),
+        patch: new THREE.Color(coat.patch),
         yaw: Math.PI / 2 - (row[fields.heading] ?? 0),
         roll: 0,
         fade: 1,
+        stroke: phase,
+        sway: 1,
+        bend: 0,
         fear: 0,
         escapeTime: 0,
         thrashTime: 0,
@@ -570,15 +564,23 @@ export default class Koi implements Huntable {
     const [source] = collectMeshes(model);
     if (!source) throw new Error('Koi model has no mesh');
     const geometry = source.geometry.clone();
-    geometry.setAttribute('aPhase', this.phases);
-    geometry.setAttribute('aSwish', this.swishes);
-    geometry.setAttribute('aTint', this.tints);
+    geometry.setAttribute('aFin', geometry.getAttribute('color'));
+    geometry.deleteAttribute('color');
+    geometry.setAttribute('aSwim', this.swims);
+    geometry.setAttribute('aBase', this.bases);
+    geometry.setAttribute('aPatch', this.patches);
     const sourceMaterial = source.material as THREE.MeshStandardMaterial;
     const material = new THREE.MeshLambertMaterial({ map: sourceMaterial.map });
+    const { baseLuma, patchLuma, redness } = KOI.coatTexture;
+    const coat = { value: new THREE.Vector4(baseLuma, patchLuma, ...redness) };
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uTime: this.time, uSwish: this.swish });
+      Object.assign(shader.uniforms, { uSwim: this.swish, uCoat: coat });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${swimVertexPars}`)
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>\n${swimNormal}`,
+        )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>\n${swimBegin}`,
@@ -587,7 +589,7 @@ export default class Koi implements Huntable {
         .replace('#include <common>', `#include <common>\n${swimFragmentPars}`)
         .replace(
           '#include <map_fragment>',
-          `#include <map_fragment>\n${swimColor}`,
+          `#include <map_fragment>\n${swimCoat}`,
         );
       this.dissolve.patch(shader);
     };
@@ -599,10 +601,19 @@ export default class Koi implements Huntable {
     return mesh;
   }
 
-  private static swishOf(fish: Fish): number {
-    if (fish.thrashTime > 0 || fish.clock.state === KOI_STATE.carried)
-      return KOI.thrash.swish;
-    return fish.clock.state === KOI_STATE.alive ? 1 : 0;
+  private static flop(fish: Fish, delta: number): void {
+    const { swish, stroke } = KOI.thrash;
+    const isFlopping =
+      fish.thrashTime > 0 || fish.clock.state === KOI_STATE.carried;
+    const { damp } = THREE.MathUtils;
+    fish.stroke = (fish.stroke + stroke * delta) % (Math.PI * 2);
+    fish.sway = damp(fish.sway, isFlopping ? swish : 0, KOI.bend.rate, delta);
+    fish.bend = damp(fish.bend, 0, KOI.bend.rate, delta);
+  }
+
+  private static defaultSwish(): THREE.Vector4 {
+    const { waves, sway, finLift } = KOI.swish;
+    return new THREE.Vector4(waves, sway, finLift, KOI.bodyLength);
   }
 
   private static createSchools(fish: readonly Fish[]): KoiSchool[] {
@@ -645,6 +656,7 @@ export default class Koi implements Huntable {
       fleeRadius: KOI.fleeRadius,
       fearSpeed: KOI.fearSpeed,
       fearRate: KOI.fearRate,
+      stride: KOI.stride,
     };
   }
 

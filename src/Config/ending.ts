@@ -40,7 +40,6 @@ export const ENDING: EndingConfig = {
         { work: 'Wolf and Kiro', who: 'CoreMesh 3D', licence: 'CC BY 4.0' },
         { work: 'Reva, the owl', who: 'smart1llc', licence: 'CC BY 4.0' },
         { work: 'Pronghorn', who: 'WildMesh 3D', licence: 'CC BY 4.0' },
-        { work: 'Koi', who: 'FlanCasero', licence: 'CC BY 4.0' },
         { work: 'Turtle', who: 'lucas B.', licence: 'CC BY-SA 4.0' },
         { work: 'Bat', who: 'CataRackta', licence: 'CC BY 4.0' },
         { work: 'Butterfly', who: 'SweetRushXR', licence: 'CC BY 4.0' },
@@ -76,7 +75,7 @@ export const ENDING: EndingConfig = {
       title: 'Generated assets',
       rows: [
         {
-          work: 'Boat, glider, Mavi, Shio, rabbit, crab, mountains, fences',
+          work: 'Boat, glider, Mavi, Shio, Horo, koi, heron, rabbit, crab, mountains, fences',
           who: 'Meshy',
         },
         {

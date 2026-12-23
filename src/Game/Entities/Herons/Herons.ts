@@ -24,7 +24,7 @@ import {
 } from '../../Sim/Behaviour/stateMachine';
 import type Regions from '../../Sim/Regions/Regions';
 import { raySphere } from '../../Systems/Archery/raySphere';
-import { rollRange, seededRandom } from '../../Utils/random';
+import { pickWeighted, rollRange, seededRandom } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
 import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
@@ -1193,18 +1193,6 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
     heron.holder.rotation.set(heron.pitch, heron.yaw, heron.bank);
   }
 
-  private pickMorph(): HeronMorph {
-    const { morphs } = HERONS.tint;
-    let total = 0;
-    for (const morph of morphs) total += morph.weight;
-    let roll = this.random() * total;
-    for (const morph of morphs) {
-      roll -= morph.weight;
-      if (roll <= 0) return morph;
-    }
-    return morphs[0];
-  }
-
   private tintedMaterial(
     source: THREE.MeshStandardMaterial,
   ): THREE.MeshLambertMaterial {
@@ -1213,7 +1201,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
       color: source.color,
     });
     const { tint } = HERONS;
-    const morph = this.pickMorph();
+    const morph = pickWeighted<HeronMorph>(tint.morphs, this.random);
     const body = new THREE.Color(morph.color).multiplyScalar(
       (1 + (this.random() * 2 - 1) * tint.value) / tint.plumageLuma,
     );

@@ -28,5 +28,5 @@ export type CompletionCounts = Readonly<
 export interface CompletionPart {
   readonly id: CompletionId;
   readonly label: string;
-  readonly weight: number; // %, all parts add up to 100
+  readonly weight: number;
 }

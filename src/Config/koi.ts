@@ -29,9 +29,17 @@ export const KOI = {
   fearSpeed: 8,
   fearRate: 6,
   predator: { radius: 4.5, fearSpeed: 3 }, // Shio swimming: m, swim speed multiplier at full fear, slow enough for him to run one down
-  restLift: 0.06,
+  restLift: 0.045,
   carriedLinger: 30,
-  swish: { frequency: 5, amplitude: 1, speed: 5 }, // tail wave along the body
+  size: 1.5, // × the placed scale, hitbox included
+  bodyLength: 0.35, // of the model at scale 1
+  swish: { waves: 0.95, sway: 0.1, finLift: 0.05 }, // waves along the body, sway and lift in body lengths
+  stride: 1.2, // body lengths swum per tail beat
+  maxStroke: 30, // fastest tail beat, when fleeing
+  glide: { rate: 0.8, sway: 0.4, speed: 0.2, lag: 0.9 }, // strong strokes, then coasting; the speed trails the strokes by lag
+  meander: { rate: 0.35, turn: 0.35 },
+  bend: { perTurn: 0.22, max: 0.6, rate: 5, bank: 0.35 }, // body curve per turn speed, roll as a share of the curve
+  finRate: 2.2,
   hitRadius: 0.22,
   riseTime: 1.5,
   floatTime: 120,
@@ -39,8 +47,17 @@ export const KOI = {
   floatOffset: 0.02,
   floatBob: { height: 0.03, rate: 1.2 },
   thrashTime: 2.5,
-  thrash: { roll: 0.9, rate: 28, swish: 3 }, // rad, rad/s, tail swish multiplier while flopping
+  thrash: { roll: 0.9, rate: 28, swish: 1.6, stroke: 22 }, // swish multiplies the tail sway while flopping
   collectRadius: 3,
   dissolveHeight: 0.35,
-  tints: ['#ffffff', '#ff999a', '#ffaa77', '#ffdd44', '#ddaa33'], // multiply the palette texture, one per baked variant
+  coats: [
+    { base: '#e9ecea', patch: '#e2412e', weight: 3 }, // Sanke, white and red
+    { base: '#f3ede1', patch: '#f07a22', weight: 2.5 }, // white and orange
+    { base: '#f3dc9c', patch: '#e5a41f', weight: 2 }, // Yamabuki, gold
+    { base: '#eeede8', patch: '#23242b', weight: 1.5 }, // Shiro Utsuri, white and black
+    { base: '#f39a4a', patch: '#e8701f', weight: 1.5 }, // Orenji Ogon, all orange
+    { base: '#93a8bb', patch: '#cc5a30', weight: 1 }, // Asagi, blue grey and rust
+    { base: '#f1f0ea', patch: '#f1f0ea', weight: 1 }, // Platinum, white
+  ],
+  coatTexture: { baseLuma: 0.59, patchLuma: 0.216, redness: [0.35, 0.7] }, // measured on the model's texture
 } as const satisfies KoiConfig;

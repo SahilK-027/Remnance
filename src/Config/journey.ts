@@ -66,4 +66,4 @@ export const COMPLETION: readonly CompletionPart[] = [
   { id: 'chests', label: 'Chests', weight: 15 },
   { id: 'companions', label: 'Companions', weight: 10 },
   { id: 'explored', label: 'Map explored', weight: 10 },
-];
+]; // weights are percent and add up to 100

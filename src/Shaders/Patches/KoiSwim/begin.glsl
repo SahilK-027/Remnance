@@ -1,3 +1,7 @@
-vTint = aTint;
-float koiTail = clamp(-transformed.z * 0.5, 0.0, 1.0);
-transformed.x += sin(transformed.z * uSwish.x + uTime * uSwish.z + aPhase) * uSwish.y * koiTail * aSwish;
+vBase = aBase;
+vPatch = aPatch;
+transformed = vec3(
+  position.x * koiAxis.x + koiOffset,
+  position.y + aFin.x * aSwim.w * uSwim.z * uSwim.w,
+  position.z - position.x * koiAxis.y
+);
