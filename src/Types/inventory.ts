@@ -218,6 +218,7 @@ export interface PreviewSources {
   readonly shio: GLTF | null;
   readonly wolf: GLTF | null;
   readonly horo: GLTF | null;
+  readonly kuma: GLTF | null;
   readonly coat: THREE.Texture | null;
   readonly arrowKit: ArrowPreviewKit | null;
   readonly outfitTexture: (id: OutfitId) => THREE.Texture | null; // null for the model's own look or while loading
@@ -247,6 +248,7 @@ export interface InventoryWorld {
   readonly isLearned: (flag: GuideFlag) => boolean;
   readonly knows: (fact: FoodFact) => boolean;
   readonly isSolved: (region: number) => boolean;
+  readonly honeyAsked: { readonly count: number; readonly need: number } | null; // while Yuta waits for honeycombs
   readonly isQuestDone: (id: QuestId) => boolean;
   readonly completion: CompletionCounts;
   readonly track: (key: number) => void;

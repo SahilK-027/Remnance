@@ -120,6 +120,32 @@ $glow: #7fe6f5;
   stroke-width: 3px;
 }
 
+.scope-frame {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+
+  &.seen {
+    opacity: 1;
+  }
+
+  path {
+    fill: none;
+    stroke: $glow;
+    stroke-width: 2.2;
+  }
+
+  text {
+    fill: #a9f1fb;
+    font: 600 15px $text;
+    letter-spacing: 0.05em;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: rgba(4, 16, 26, 0.75);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+}
+
 .scope-heat-scale {
   visibility: hidden;
 

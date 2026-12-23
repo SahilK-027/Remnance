@@ -15,6 +15,7 @@ import { FLOATING_ROCKS } from './floatingRocks';
 import { HORSE } from './horse';
 import { HURDLE_TRIAL } from './hurdleTrial';
 import { RING_TRIAL } from './ringTrial';
+import { YUTA_CAMP } from './yuta';
 
 export const MAIN_MAP = {
   mapSize: 200,
@@ -118,6 +119,7 @@ export const MAP_ICONS = {
   rocksTrial: { color: '#ffd35c', label: 'Floating rocks' },
   ringTrial: { color: '#ffd35c', label: 'Ring trial' },
   hurdleTrial: { color: '#ffd35c', label: 'Hurdle trial' },
+  yutaCamp: { color: '#ffd35c', label: "Yuta's home" },
 } as const satisfies Record<MapIconKind, MapIconLook>;
 
 export const MAP_TRIALS: readonly MapTrial[] = [
@@ -128,6 +130,7 @@ export const MAP_TRIALS: readonly MapTrial[] = [
   },
   { kind: 'ringTrial', x: RING_TRIAL.launch.x, z: RING_TRIAL.launch.z },
   { kind: 'hurdleTrial', x: HURDLE_TRIAL.start.x, z: HURDLE_TRIAL.start.z },
+  { kind: 'yutaCamp', x: YUTA_CAMP.at.x, z: YUTA_CAMP.at.z },
 ]; // where each one starts, shown as soon as its region opens
 
 export const MAP_NAMES = {

@@ -27,8 +27,8 @@ import type {
 import type { RegionsSave } from '../../Types/regions';
 import type {
   BoatSave,
-  HorseSave,
   HuntsSave,
+  MountSave,
   PlayerSave,
   SaveData,
   SaveFile,
@@ -136,10 +136,19 @@ export default class Save {
       settings: { ...SAVE_DEFAULTS.settings, ...data.settings },
       time: Save.validTime(data.time) ? data.time : null,
       boat: Save.validBoat(data.boat) ? data.boat : null,
-      horse: Save.validHorse(data.horse) ? data.horse : null,
+      horse: Save.validMount(data.horse) ? data.horse : null,
+      bear: Save.validMount(data.bear) ? data.bear : null,
       kiro: Save.validKiro(data.kiro) ? data.kiro : null,
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
+      yuta: {
+        hasMet: data.yuta?.hasMet === true,
+        hasAgreed: data.yuta?.hasAgreed === true,
+        leaveAt: Number.isFinite(data.yuta?.leaveAt)
+          ? (data.yuta?.leaveAt ?? null)
+          : null,
+        hasLeft: data.yuta?.hasLeft === true,
+      },
       loadout: Save.validLoadout(data.loadout) ? data.loadout : null,
       regions: Save.validRegions(data.regions) ? data.regions : null,
       player: Save.validPlayer(data.player) ? data.player : null,
@@ -386,6 +395,7 @@ export default class Save {
         (id): id is LessonId => typeof id === 'string' && ids.includes(id),
       ),
       isWolfWarned: lessons?.isWolfWarned === true,
+      isKumaTipped: lessons?.isKumaTipped === true,
       lastPlayed:
         typeof lessons?.lastPlayed === 'number' &&
         Number.isFinite(lessons.lastPlayed)
@@ -528,18 +538,18 @@ export default class Save {
     );
   }
 
-  private static validHorse(
-    horse: HorseSave | null | undefined,
-  ): horse is HorseSave {
-    if (!horse) return false;
+  private static validMount(
+    mount: MountSave | null | undefined,
+  ): mount is MountSave {
+    if (!mount) return false;
     return (
-      (horse.isUnlocked === undefined ||
-        typeof horse.isUnlocked === 'boolean') &&
-      Number.isFinite(horse.x) &&
-      Number.isFinite(horse.y) &&
-      Number.isFinite(horse.z) &&
-      Number.isFinite(horse.yaw) &&
-      typeof horse.isRiding === 'boolean'
+      (mount.isUnlocked === undefined ||
+        typeof mount.isUnlocked === 'boolean') &&
+      Number.isFinite(mount.x) &&
+      Number.isFinite(mount.y) &&
+      Number.isFinite(mount.z) &&
+      Number.isFinite(mount.yaw) &&
+      typeof mount.isRiding === 'boolean'
     );
   }
 

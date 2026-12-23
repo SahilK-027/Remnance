@@ -10,6 +10,7 @@ export type ControlHintsView =
   | 'aimMouse'
   | 'gliding'
   | 'riding'
+  | 'ridingBear'
   | 'callHorse';
 
 export interface ControlHintRow {

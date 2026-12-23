@@ -21,6 +21,7 @@ import type {
 import EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
+import WarpEffect from '../../Systems/Warp/WarpEffect';
 import type HeightField from '../../World/Terrain/HeightField';
 import HuntMark from '../Animals/HuntMark';
 import type WildWolves from '../Wolves/WildWolves';
@@ -31,7 +32,6 @@ import KiroFollow from './KiroFollow';
 import KiroHunter from './KiroHunter';
 import KiroIdle from './KiroIdle';
 import KiroMotion from './KiroMotion';
-import KiroWarp from './KiroWarp';
 
 export default class Kiro implements WolfCompanion, WarmUpTarget {
   private static readonly ON_GROUND = 2.5;
@@ -58,7 +58,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private readonly root: THREE.Group;
   private readonly rig: WolfRig;
   private readonly motion: KiroMotion;
-  private readonly warp: KiroWarp;
+  private readonly warp: WarpEffect;
   private readonly mark: HuntMark;
   private readonly defence: KiroDefence;
   private readonly hunter: KiroHunter;
@@ -117,7 +117,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.grid,
       this.heightField,
     );
-    this.warp = new KiroWarp(this.root, this.camera, setup.pixelHeight);
+    this.warp = new WarpEffect(this.root, this.camera, setup.pixelHeight);
     this.mark = new HuntMark(
       this.root,
       setup.markSeenTexture,
@@ -572,7 +572,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     defence.glance(inyo);
 
     motion.applyTransform(delta);
-    this.warp.updateSparks(delta, this.rig, this.body);
+    this.warp.updateSparks(delta, this.rig, this.body, this.body.agent.yaw);
     this.rig.update(delta, motion.look);
     this.mark.update(delta);
     hunter.showMark();
@@ -736,6 +736,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.isSeen(),
     );
     if (isInstant) this.arrive();
+    else this.rig.play('Warp', { loop: false, fade: 0.2 });
     return true;
   }
 
@@ -744,6 +745,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.motion.placeAt(to.x, to.y, to.z, this.warp.toYaw);
     this.body.lift = 0;
     this.body.roll = 0;
+    if (!this.rig.play('Appear', { loop: false, fade: 0.05 }))
+      this.rig.play('Idle', { fade: 0.05 });
     this.warp.arrive(this.rig, this.body);
     this.motion.clipTime = 0;
     this.motion.idleTime = 0;

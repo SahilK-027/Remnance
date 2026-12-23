@@ -20,7 +20,6 @@ export type KiroFightStep =
   | 'recover'
   | 'hurt'
   | 'back';
-export type KiroWarpPhase = 'glow' | 'out' | 'trail' | 'in' | 'fade';
 
 export interface KiroConfig {
   readonly slotBack: number; // m behind Inyo, level with her, never ahead
@@ -42,6 +41,10 @@ export interface KiroConfig {
   readonly lieAfter: number;
   readonly sprintAbove: number;
   readonly sprintBurst: number;
+  readonly run: {
+    readonly clipSpeed: number;
+    readonly scale: { readonly min: number; readonly max: number };
+  };
   readonly trotTop: number; // times the Trot clip speed, his fastest Trot
   readonly runBehind: number;
   readonly runUntil: number;
@@ -120,21 +123,6 @@ export interface KiroConfig {
     readonly sniffTime: TimeRange;
     readonly preyLook: number;
     readonly lookTime: TimeRange;
-  };
-  readonly warp: {
-    readonly glow: number;
-    readonly out: number;
-    readonly trail: number;
-    readonly in: number;
-    readonly fade: number;
-    readonly sparks: number;
-    readonly sparkSize: { readonly from: number; readonly to: number };
-    readonly sparkLife: TimeRange;
-    readonly rates: {
-      readonly out: number;
-      readonly trail: number;
-      readonly in: number;
-    };
   };
   readonly band: { readonly roughness: number };
   readonly shore: {

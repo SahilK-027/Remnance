@@ -240,6 +240,18 @@ export default class KiroMotion {
     enterState(this.body.clock, KiroMotion.FOLLOW);
   }
 
+  public paceRun(): void {
+    const { clipSpeed, scale } = KIRO.run;
+    const { rig, body } = this;
+    rig.setTimeScale(
+      THREE.MathUtils.clamp(
+        body.speed / (clipSpeed * rig.sizeScale),
+        scale.min,
+        scale.max,
+      ),
+    );
+  }
+
   public rest(delta: number): void {
     const body = this.body;
     const rig = this.rig;
@@ -343,11 +355,15 @@ export default class KiroMotion {
       if (stopping) return;
     }
     rig.play(gait, { fade: 0.25 });
+    if (gait === 'Run') {
+      this.paceRun();
+      return;
+    }
     rig.setTimeScale(
       THREE.MathUtils.clamp(
         body.speed / rig.clipSpeed(gait),
         0.5,
-        gait === 'Trot' ? KIRO.trotTop : 1.6,
+        KIRO.trotTop,
       ),
     );
   }

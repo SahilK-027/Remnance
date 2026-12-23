@@ -1,4 +1,5 @@
 import type { CompletionPart, SideQuest } from '../Types/journey';
+import { YUTA_TALK } from './yuta';
 
 export const SIDE_QUESTS: readonly SideQuest[] = [
   {
@@ -55,6 +56,21 @@ export const SIDE_QUESTS: readonly SideQuest[] = [
       'Find the bow in the chest near the Blue Shrine.',
       'Defeat a wild wolf with arrows.',
       'While it lies hurt, press E next to it.',
+    ],
+  },
+  {
+    id: 'bear',
+    name: "Yuta's bear",
+    icon: 'map-yutaCamp',
+    region: 2,
+    mapIcon: 'yutaCamp',
+    reward: 'Kuma the bear',
+    text: 'Yuta is looking for someone to care for Kuma.',
+    steps: [
+      "Go to Yuta's home in the deep woods. It is marked on your map.",
+      'Talk to Yuta by the campfire.',
+      'Agree to take care of Kuma.',
+      `Collect ${String(YUTA_TALK.honey.need)} honeycombs from beehives and bring them to Kuma.`,
     ],
   },
 ];

@@ -149,6 +149,8 @@ export const WOLVES = {
     kiroReach: 0.5,
     kiroGap: 1.3,
     kiroBites: 2, // the first staggers it, the second pins it for Inyo's arrow
+    mountHits: 2,
+    shoveEase: 5,
     kiroPin: { time: 2.5, breakBite: 1, struggle: 0.55 },
     retarget: 2.5,
     backStep: 1.6,

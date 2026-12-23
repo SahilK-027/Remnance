@@ -2,6 +2,7 @@ import './scopeView.scss';
 import * as THREE from 'three';
 import { KEY_BINDINGS } from '../../../Config/input';
 import { MARKERS } from '../../../Config/mainMap';
+import { SCOPE } from '../../../Config/scope';
 import type { MarkerPin } from '../../../Types/mainMap';
 import type Scope from '../../Systems/Scope/Scope';
 import { cssHex } from '../../Utils/cssColor';
@@ -12,11 +13,10 @@ import {
   elementFromTemplate,
   templatePart,
 } from '../../Utils/template';
+import ScopeFrame from './ScopeFrame';
 import template from './scopeView.html?raw';
 
 export default class ScopeView {
-  private static readonly WIDTH = 1536; // drawing units, the lens viewBox
-  private static readonly HEIGHT = 864;
   private static readonly DEGREE = 3;
   private static readonly STOCK_GAP = 48;
 
@@ -32,6 +32,7 @@ export default class ScopeView {
   private readonly ahead: THREE.Vector3;
   private readonly pins: SVGGElement[];
   private readonly spot: THREE.Vector3;
+  private readonly frame: ScopeFrame;
 
   public constructor() {
     this.element = elementFromTemplate(template, 'ScopeView');
@@ -45,6 +46,7 @@ export default class ScopeView {
     this.ahead = new THREE.Vector3();
     this.pins = [];
     this.spot = new THREE.Vector3();
+    this.frame = new ScopeFrame(this.part('.scope-frame', SVGGElement));
     this.stock = this.createStock();
     this.part('[data-key="quit"]', HTMLElement).textContent = keyLabel(
       KEY_BINDINGS.scope[0],
@@ -59,9 +61,13 @@ export default class ScopeView {
     scope: Scope,
     pins: readonly MarkerPin[],
     camera: THREE.Camera,
+    delta: number,
   ): void {
     this.element.hidden = !scope.isViewing;
-    if (!scope.isViewing) return;
+    if (!scope.isViewing) {
+      this.frame.hide();
+      return;
+    }
     this.element.classList.toggle('heat', scope.isHeatOn);
     const isOnMarker = scope.pinInSight(camera) !== null;
     this.element.classList.toggle('on-marker', isOnMarker);
@@ -83,17 +89,18 @@ export default class ScopeView {
       this.pins.push(this.createPin(this.pinLayer));
     const { innerWidth, innerHeight } = window;
     const scale = Math.min(
-      innerWidth / ScopeView.WIDTH,
-      innerHeight / ScopeView.HEIGHT,
+      innerWidth / SCOPE.lens.width,
+      innerHeight / SCOPE.lens.height,
     );
+    this.frame.update(scope.spotter.subject, camera, scale, delta);
     this.pins.forEach((element, index) => {
       const pin = pins[index];
       const spot = pin ? scope.pinSpot(pin, this.spot).project(camera) : null;
       const isAhead = spot !== null && spot.z < 1;
       element.style.display = isAhead ? '' : 'none';
       if (!pin || !isAhead) return;
-      const x = ScopeView.WIDTH / 2 + (spot.x * innerWidth) / 2 / scale;
-      const y = ScopeView.HEIGHT / 2 - (spot.y * innerHeight) / 2 / scale;
+      const x = SCOPE.lens.width / 2 + (spot.x * innerWidth) / 2 / scale;
+      const y = SCOPE.lens.height / 2 - (spot.y * innerHeight) / 2 / scale;
       element.style.color = cssHex(pinColors(pin).color);
       element.setAttribute(
         'transform',

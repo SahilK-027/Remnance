@@ -66,6 +66,7 @@ import Water from './Water/Water';
 import Weather from './Weather/Weather';
 import Wind from './Wind/Wind';
 import WindLines from './WindLines/WindLines';
+import YutaCamp from './YutaCamp/YutaCamp';
 
 export default class World {
   private static readonly DOWN = new THREE.Vector3(0, -1, 0);
@@ -103,6 +104,7 @@ export default class World {
   public terrainMaterial: TerrainMaterial | null;
   public rocks: Rocks | null;
   public bones: Bones | null;
+  public yutaCamp: YutaCamp | null;
   public spires: Spires | null;
   public floatingRocks: FloatingRocks | null;
   public mountains: Mountains | null;
@@ -179,6 +181,7 @@ export default class World {
     this.water = null;
     this.weather = null;
     this.shrines = null;
+    this.yutaCamp = null;
     this.savedRainbows = null;
     this.isFrozen = false;
     this.viewHeight = 1;
@@ -320,6 +323,19 @@ export default class World {
     for (const { x, z, radius } of this.shrines.obstacles)
       this.navGrid.blockRound(x, z, radius);
     this.grass.setShrines(this.shrines.positions);
+
+    this.yutaCamp = new YutaCamp({
+      scene: this.scene,
+      house: assets.get('yutaHouseModel'),
+      props: assets.get('campPropsModel'),
+      noise: assets.get('perlinNoise'),
+      heightField: this.heightField,
+      physics,
+    });
+    this.addOutside(this.yutaCamp.group);
+    for (const { x, z, radius } of this.yutaCamp.obstacles)
+      this.navGrid.blockRound(x, z, radius);
+    this.grass.setCamp(this.yutaCamp.clearings);
     this.water.reflection.tag(this.rocks.group);
 
     this.mountains = new Mountains({
@@ -695,6 +711,7 @@ export default class World {
     }
     this.rocks?.update(focus);
     this.bones?.update(focus);
+    this.yutaCamp?.update(focus, camera, delta, this.wind);
     this.spires?.update();
     this.floatingRocks?.update(delta);
     const wind = this.wind;
@@ -739,6 +756,7 @@ export default class World {
     this.spires?.destroy();
     this.floatingRocks?.destroy();
     this.shrines?.destroy();
+    this.yutaCamp?.destroy();
     this.borders?.destroy();
     this.mountains?.destroy();
     this.bushes?.destroy();

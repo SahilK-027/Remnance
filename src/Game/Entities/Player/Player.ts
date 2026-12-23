@@ -7,6 +7,7 @@ import type { ArcheryParams } from '../../../Types/archery';
 import type { BuffFit } from '../../../Types/buffs';
 import type { Action } from '../../../Types/input';
 import type { FoodEffect } from '../../../Types/inventory';
+import type { RiderPoseConfig } from '../../../Types/mount';
 import type {
   PlayerClip,
   PlayerEvents,
@@ -469,12 +470,14 @@ export default class Player {
     yaw: number,
     clip: PlayerClip,
     phase: number,
+    pose: RiderPoseConfig | null,
   ): void {
     this.sit(seat, yaw);
     this.root.quaternion.copy(rotation);
     this.yaw = yaw;
     this.previousYaw = yaw;
     this.animation.follow(clip, phase);
+    this.animation.seat.pose = pose;
   }
 
   public dismount(
@@ -483,6 +486,7 @@ export default class Player {
     intoDeepWater: boolean,
   ): void {
     this.riding = false;
+    this.animation.seat.pose = null;
     this.root.rotation.set(0, yaw, 0);
     this.endCarry(feet);
     if (intoDeepWater) this.swim.expectSplashEntry();

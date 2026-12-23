@@ -5,6 +5,25 @@ $faint-line: rgba(216, 189, 138, 0.16);
 $row: rgba(239, 231, 214, 0.05);
 $tile-lit: rgba(62, 57, 46, 0.78);
 
+@mixin tucked {
+  > :not(.photo-drawer) {
+    visibility: hidden;
+    transition: visibility 0s 0.35s;
+  }
+
+  .photo-drawer {
+    opacity: 0.75;
+
+    &:hover {
+      opacity: 1;
+    }
+
+    svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+
 body.photo-open > div:not(.photo-view) {
   visibility: hidden;
 }
@@ -27,24 +46,17 @@ body.photo-open > div:not(.photo-view) {
 
   &.drawer-closed {
     .photo-dock {
+      @include tucked;
+
       transform: translate(calc(100% + #{unit(2.6)}), -50%);
     }
+  }
 
-    .photo-dock > :not(.photo-drawer) {
-      visibility: hidden;
-      transition: visibility 0s 0.35s;
-    }
+  &.bar-closed {
+    .photo-bar {
+      @include tucked;
 
-    .photo-drawer {
-      opacity: 0.75;
-
-      &:hover {
-        opacity: 1;
-      }
-
-      svg {
-        transform: rotate(180deg);
-      }
+      transform: translateY(calc(100% + 50vh - #{unit(46.5)}));
     }
   }
 }
@@ -97,12 +109,10 @@ body.photo-open > div:not(.photo-view) {
   top: 50%;
   right: 100%;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: unit(1);
-  width: unit(4);
-  height: unit(11);
+  width: unit(3.4);
+  height: unit(8);
   border: unit(0.15) solid $line;
   border-right: 0;
   background: rgba($glass, 0.84);
@@ -443,6 +453,19 @@ body.photo-open > div:not(.photo-view) {
   box-shadow: 0 unit(1) unit(4) rgba(0, 0, 0, 0.4);
   font-size: unit(1.6);
   pointer-events: auto;
+  transition: transform 0.35s $ease;
+
+  .photo-drawer {
+    top: auto;
+    right: auto;
+    bottom: 100%;
+    left: 50%;
+    width: unit(8);
+    height: unit(3.4);
+    border: unit(0.15) solid $line;
+    border-bottom: 0;
+    transform: translateX(-50%);
+  }
 }
 
 .photo-settings {
@@ -578,6 +601,7 @@ body.photo-open > div:not(.photo-view) {
 
 @media (prefers-reduced-motion: reduce) {
   .photo-dock,
+  .photo-bar,
   .photo-drawer svg {
     transition: none;
   }

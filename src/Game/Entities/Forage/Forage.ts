@@ -163,6 +163,13 @@ export default class Forage implements Huntable {
     this.goldcap.forEachGlint(visit);
   }
 
+  public forEachReady(visit: (spot: ForageSpot) => void): void {
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (spot?.state === FORAGE_STATE.ready) visit(spot);
+    }
+  }
+
   public canCollect(feet: THREE.Vector3): boolean {
     return this.goldcap.canCollect(feet) || this.nearestPickable(feet) >= 0;
   }
@@ -643,6 +650,9 @@ export default class Forage implements Huntable {
       spot.state = FORAGE_STATE.ready;
       spot.isHanging = false;
       this.falling.delete(index);
+      this.write(spot);
+      this.events.emit('landed', { item: spot.item, point: this.position });
+      return;
     }
     this.write(spot);
   }

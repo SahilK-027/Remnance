@@ -16,7 +16,7 @@ import EventEmitter from '../../Core/EventEmitter';
 import type Player from '../../Entities/Player/Player';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import type HeightField from '../../World/Terrain/HeightField';
-import type Horse from '../Horse/Horse';
+import type Mount from '../Mount/Mount';
 import FinishFlag from './FinishFlag';
 import HurdleBodies from './HurdleBodies';
 import HurdleMesh from './HurdleMesh';
@@ -26,7 +26,7 @@ export default class HurdleTrial {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
 
   private readonly player: Player;
-  private readonly horse: Horse;
+  private readonly horse: Mount;
   private readonly isHorseEarned: () => boolean;
   private readonly heightField: HeightField;
   private readonly mesh: HurdleMesh;

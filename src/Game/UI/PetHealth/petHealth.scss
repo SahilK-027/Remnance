@@ -1,0 +1,93 @@
+@use "../tokens" as *;
+
+.pet-health {
+  display: grid;
+  justify-items: center;
+  gap: unit(0.3);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.pet-health-picture {
+  width: unit(8.6);
+  height: unit(8.6);
+  object-fit: contain;
+  filter: drop-shadow(0 unit(0.15) unit(0.35) rgba(0, 0, 0, 0.6));
+  transition: opacity 0.4s;
+
+  .is-down & {
+    opacity: 0.55;
+    filter: grayscale(1);
+  }
+}
+
+.pet-health-name {
+  color: $cream;
+  font: 700 unit(1.7) / 1.2 $text;
+  text-shadow: $shadow;
+}
+
+.pet-health-hearts {
+  display: flex;
+  gap: unit(0.2);
+  filter: drop-shadow(0 unit(0.12) unit(0.2) rgba(0, 0, 0, 0.6));
+
+  .is-hit & {
+    animation: pet-health-hit 0.35s ease-out;
+  }
+}
+
+.pet-health-heart {
+  width: unit(2.1);
+  height: unit(2);
+  overflow: visible;
+}
+
+.pet-health-socket {
+  fill: rgba(0, 0, 0, 0.55);
+  stroke: #f3ead6;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.pet-health-fill {
+  fill: #e8332b;
+  transform-origin: 12px 12px;
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.3s ease-out;
+
+  .is-lost & {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+.pet-health.is-low .pet-health-heart:first-child {
+  animation: pet-health-low 0.7s ease-in-out infinite;
+}
+
+@keyframes pet-health-hit {
+  25% {
+    transform: translateX(unit(-0.5));
+  }
+
+  50% {
+    transform: translateX(unit(0.4));
+  }
+}
+
+@keyframes pet-health-low {
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-health.is-low .pet-health-heart:first-child,
+  .pet-health.is-hit .pet-health-hearts {
+    animation: none;
+  }
+}

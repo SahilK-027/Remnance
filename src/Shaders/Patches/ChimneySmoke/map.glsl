@@ -1,0 +1,12 @@
+vec2 smokePoint = vec2((vMapUv.x - 0.5) * uSmokeAspect, vMapUv.y);
+vec2 smokeCurl = texture2D(map, smokePoint * 0.8 - vec2(0.0, uSmokeTime * 0.04)).rg - 0.5;
+float smokeBillow = texture2D(map, smokePoint * 1.9 + smokeCurl * 0.3 - vec2(0.3, uSmokeTime * 0.09)).r - 0.5;
+smokePoint += smokeCurl * 0.09 * smoothstep(0.0, 0.4, smokePoint.y);
+float smokeBody = smokeDensity(smokePoint) + smokeBillow * 0.5 * smoothstep(0.0, 0.3, smokePoint.y);
+float smokeVeil = smoothstep(0.12, 0.62, smokeBody);
+float smokeCore = smoothstep(0.4, 1.3, smokeBody + smokeBillow * 0.7);
+float smokeThinning = 1.0 - 0.3 * smoothstep(0.35, 0.95, vMapUv.y);
+diffuseColor.a = mix(smokeVeil, smokeCore, 0.4) * smokeThinning * smoothstep(0.0, 0.06, vMapUv.y) * uSmokeStrength;
+if (diffuseColor.a < 0.004) discard;
+float smokeBeyond = smokeDensity(smokePoint + vec2(-0.03, 0.04)) + smokeBillow * 0.2;
+diffuseColor.rgb = mix(uSmokeShade, diffuseColor.rgb, clamp(0.6 + (smokeBody - smokeBeyond) * 0.75, 0.0, 1.0));

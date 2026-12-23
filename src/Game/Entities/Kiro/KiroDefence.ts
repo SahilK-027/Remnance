@@ -349,12 +349,10 @@ export default class KiroDefence {
 
   private runAt(wolf: Wolf, delta: number): void {
     const motion = this.motion;
-    const { body, rig } = motion;
+    const { rig } = motion;
     motion.chase(wolf.x, wolf.z, KIRO.defend.runSpeed, delta);
     rig.play('Run', { fade: 0.2 });
-    rig.setTimeScale(
-      THREE.MathUtils.clamp(body.speed / rig.clipSpeed('Run'), 0.6, 1.6),
-    );
+    motion.paceRun();
   }
 
   private lunge(fight: KiroFight, distance: number): void {

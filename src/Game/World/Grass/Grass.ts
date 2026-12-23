@@ -38,7 +38,8 @@ export default class Grass {
   private chunkAtStart: Map<number, GrassChunk>;
   private readonly springSlotDistances: Float32Array;
   private readonly springSlotIndices: Int32Array;
-  private springs: Float32Array; // x, z per spring pad
+  private springs: Float32Array; // x, z per spring pad and camp clearing
+  private camp: Float32Array; // x, z per clearing at Yuta's home
   private springPickTimer: number;
   private hasFocus: boolean;
   private aiming: boolean;
@@ -69,6 +70,7 @@ export default class Grass {
     this.springSlotDistances = new Float32Array(Grass.SPRING_SLOTS);
     this.springSlotIndices = new Int32Array(Grass.SPRING_SLOTS);
     this.springs = new Float32Array();
+    this.camp = new Float32Array();
     this.springPickTimer = 0;
     this.hasFocus = false;
     this.aiming = false;
@@ -105,8 +107,13 @@ export default class Grass {
   }
 
   public setSprings(positions: Float32Array): void {
-    this.springs = positions;
+    this.springs = new Float32Array([...this.camp, ...positions]);
     this.springPickTimer = 0;
+  }
+
+  public setCamp(positions: Float32Array): void {
+    this.camp = positions;
+    this.setSprings(new Float32Array());
   }
 
   public setReach(reach: FoliageReachConfig): void {

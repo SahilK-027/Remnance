@@ -18,6 +18,7 @@ export default class Beehives implements Huntable {
   private static readonly DISSOLVE_MARGIN = 0.05;
 
   private readonly onShot: (hive: number, kind: ArrowKind) => void;
+  private readonly onLanded: (hive: Hive) => void;
   private readonly matrix: THREE.Matrix4;
   private readonly hiveScale: THREE.Vector3;
   private readonly dissolve: PickupDissolve;
@@ -33,8 +34,10 @@ export default class Beehives implements Huntable {
     placement: PlacementSet,
     hiveModel: GLTF,
     onShot: (hive: number, kind: ArrowKind) => void,
+    onLanded: (hive: Hive) => void,
   ) {
     this.onShot = onShot;
+    this.onLanded = onLanded;
     this.matrix = new THREE.Matrix4();
     this.hiveScale = new THREE.Vector3().setScalar(BEES.hive.scale);
     this.dissolve = new PickupDissolve();
@@ -49,6 +52,11 @@ export default class Beehives implements Huntable {
   public get wholeCount(): number {
     return this.hives.filter((hive) => hive.clock.state === HIVE_STATE.hanging)
       .length;
+  }
+
+  public forEachWhole(visit: (centre: THREE.Vector3) => void): void {
+    for (const hive of this.hives)
+      if (hive.clock.state !== HIVE_STATE.broken) visit(hive.centre);
   }
 
   public drop(index: number): void {
@@ -181,6 +189,7 @@ export default class Beehives implements Huntable {
     if (hive.position.y <= rest) {
       hive.position.y = rest;
       enterState(hive.clock, HIVE_STATE.landed);
+      this.onLanded(hive);
     }
     Beehives.placeCentre(hive);
   }

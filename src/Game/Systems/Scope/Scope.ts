@@ -12,6 +12,7 @@ import type Input from '../../Core/Input';
 import type Pointer from '../../Core/Pointer';
 import { frameShare } from '../../Utils/smoothing';
 import type Markers from '../Markers/Markers';
+import ScopeSpotter from './ScopeSpotter';
 
 export default class Scope {
   private static readonly WHEEL_NOTCH = 100; // px
@@ -32,13 +33,21 @@ export default class Scope {
   private lastHealth: number; // hearts and golden hearts last frame, a drop lowers the scope
 
   public readonly events: EventEmitter<ScopeEvents>;
+  public readonly spotter: ScopeSpotter;
   public zoom: number;
   public distance: number | null; // m to what the reticle rests on, null for open sky
   public isHeatOn: boolean;
   public isViewing: boolean;
   public cover: number; // 0 clear to 1 black, hides the switch between views
 
-  public constructor({ input, pointer, player, world, markers }: ScopeSetup) {
+  public constructor({
+    input,
+    pointer,
+    player,
+    world,
+    markers,
+    probe,
+  }: ScopeSetup) {
     this.input = input;
     this.pointer = pointer;
     this.player = player;
@@ -48,6 +57,7 @@ export default class Scope {
     this.toPin = new THREE.Vector3();
     this.ahead = new THREE.Vector3();
     this.events = new EventEmitter();
+    this.spotter = new ScopeSpotter(probe);
     this.wantedZoom = SCOPE.zoom.start;
     this.isWanted = false;
     this.wasLocked = false;
@@ -150,6 +160,7 @@ export default class Scope {
   public readRange(camera: THREE.Camera, delta: number): void {
     if (!this.isViewing) {
       this.sinceRange = Infinity;
+      this.spotter.clear();
       return;
     }
     this.sinceRange += delta;
@@ -158,6 +169,7 @@ export default class Scope {
     const spot = this.world.sightPoint(camera, SCOPE.range, this.spot);
     this.distance =
       spot?.distanceTo(camera.getWorldPosition(this.ahead)) ?? null;
+    this.spotter.look(camera, this.zoom);
   }
 
   public destroy(): void {

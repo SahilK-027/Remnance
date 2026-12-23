@@ -10,6 +10,7 @@ import {
 import * as THREE from 'three';
 import { PHOTO } from '../../Config/photo';
 import { POST_FX } from '../../Config/postFx';
+import { SCOPE } from '../../Config/scope';
 import type {
   PhotoDetail,
   PhotoLens,
@@ -20,6 +21,7 @@ import type { DayBlend, PostFxParams } from '../../Types/postFx';
 import { frameShare } from '../Utils/smoothing';
 import type Sun from '../World/Sky/Sun';
 import ColorGradeEffect from './ColorGradeEffect';
+import DepthProbe from './DepthProbe';
 import HeatView from './HeatView';
 import PhotoFocusEffect from './PhotoFocusEffect';
 import PhotoLookEffect from './PhotoLookEffect';
@@ -56,6 +58,7 @@ export default class PostFx {
   private indoors: boolean; // shrine halls render straight to the screen, no outdoor grade
 
   public readonly params: PostFxParams;
+  public readonly probe: DepthProbe;
   public sprintStrength: number;
   public sunOnScreen: boolean;
 
@@ -73,6 +76,8 @@ export default class PostFx {
       multisampling: 0,
     });
     this.composer.addPass(new RenderPass(scene, camera));
+    this.probe = new DepthProbe(SCOPE.spotting.tries * SCOPE.spotting.points);
+    this.composer.addPass(this.probe);
     this.heat = new HeatView(scene, camera, this.params.heat);
     this.composer.addPass(this.heat.pass);
     this.photoFocus = new PhotoFocusEffect();
@@ -240,6 +245,7 @@ export default class PostFx {
     this.toneMapping.dispose();
     this.grade.dispose();
     this.heat.destroy();
+    this.probe.dispose();
     this.focusPass.dispose();
     this.lookPass.dispose();
     this.photoFocus.dispose();

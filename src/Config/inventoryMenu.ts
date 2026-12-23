@@ -192,6 +192,35 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
       },
     ],
   },
+  {
+    id: 'kuma',
+    name: 'Kuma',
+    kind: 'Bear',
+    personality:
+      'Brave, a bit clumsy and never in a hurry, unless he smells honey.',
+    earn: 'Find Yuta in the deep woods of the Green region and bring honeycombs for Kuma.',
+    icon: `${COMPANION_ICONS}/kuma.webp`,
+    abilities: [
+      {
+        icon: 'map-horse',
+        name: 'Ride',
+        key: 'F',
+        line: 'Slower than Horo, but fighting does not scare him.',
+      },
+      {
+        icon: 'ability-shield',
+        name: 'Fights wolves',
+        key: 'Space',
+        line: 'Press while riding to attack.',
+      },
+      {
+        icon: 'ability-leaf',
+        name: 'Follows you',
+        key: null,
+        line: 'Walks beside you when you are not riding.',
+      },
+    ],
+  },
 ];
 
 export const INVENTORY_OUTFITS: readonly OutfitInfo[] = [
@@ -541,6 +570,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Pick one on the Companions page.',
           'You can choose again the next day.',
+          'To play alone, unequip your companion at any time.',
           'A new companion can be equipped right away.',
         ],
       },
@@ -593,7 +623,25 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'When wolves are near, press R. He holds one down so you can shoot it.',
           'When a paw marks an animal, press R. He hunts it for you.',
-          'If he is hurt, press E next to him to heal him.',
+          'His hearts show how many more bites he can take. With none left he has to rest.',
+          'While he rests, press E next to him to heal him.',
+        ],
+      },
+      {
+        name: 'Kuma the bear',
+        learn: 'kuma',
+        hint: 'Bring Yuta 10 honeycombs',
+        rule: 'Ride Kuma to travel and to fight wolves.',
+        keys: [
+          ['F', 'Get on or off'],
+          ['Space', 'Attack'],
+          ['Shift', 'Run'],
+        ],
+        steps: [
+          'He follows you. Press F next to him to ride.',
+          'Press Space to attack. He only attacks while you ride him.',
+          'While you ride, wolves bite Kuma and not you.',
+          'His hearts show how many more bites he can take. With none left he is worn out for a few seconds, and wolves can hurt you.',
         ],
       },
     ],

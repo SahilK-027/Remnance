@@ -22,6 +22,7 @@ export default class Loadout {
   private readonly untried: Set<CompanionId>; // earned, never equipped, so they skip the wait
   private readonly day: () => number;
   private lockDay: number | null;
+  private resting: CompanionId | null; // unequipped, so she plays alone until she picks one
 
   public readonly arrows: Set<ArrowKind>;
   public readonly gear: Set<GearId>;
@@ -35,7 +36,9 @@ export default class Loadout {
     this.day = day;
     this.events = new EventEmitter();
     this.isTesting = LOADOUT.testingUnlocked && isDebugMode();
-    const companions = save?.companions ?? LOADOUT.startCompanions;
+    const companions = (save?.companions ?? LOADOUT.startCompanions).filter(
+      (id) => LOADOUT.companions.includes(id),
+    );
     const arrows = save?.arrows ?? LOADOUT.startArrows;
     this.testCompanions = new Set(
       this.isTesting
@@ -54,8 +57,14 @@ export default class Loadout {
     this.gear = new Set(save?.gear ?? LOADOUT.startGear);
     this.outfits = new Set(save?.outfits ?? []);
     const saved = save?.companion ?? null;
+    const resting = save?.resting ?? null;
+    this.resting = resting && this.companions.has(resting) ? resting : null;
     this.companion =
-      saved && this.companions.has(saved) ? saved : this.firstEarned();
+      saved && this.companions.has(saved)
+        ? saved
+        : this.resting
+          ? null
+          : this.firstEarned();
     this.lockDay = save?.lockDay ?? null;
     this.fresh = new Set(save?.fresh ?? []);
     this.untried = new Set(save?.untried ?? []);
@@ -64,7 +73,11 @@ export default class Loadout {
   }
 
   public get isLocked(): boolean {
-    return this.companion !== null && this.lockDay === this.day();
+    return this.lockDay === this.day();
+  }
+
+  public get today(): CompanionId | null {
+    return this.companion ?? this.resting;
   }
 
   public get saveState(): LoadoutSave {
@@ -80,6 +93,7 @@ export default class Loadout {
       outfit: this.outfit,
       fresh: [...this.fresh],
       untried: [...this.untried],
+      resting: this.resting,
     };
   }
 
@@ -108,11 +122,18 @@ export default class Loadout {
     if (this.companions.has(id) && !isFree) return false;
     this.companions.add(id);
     this.fresh.add(`companions:${id}`);
-    if (this.companion === null) this.companion = id;
+    if (this.today === null) this.companion = id;
     else if (this.companion !== id) this.untried.add(id);
     this.events.emit('joined', id);
     this.events.emit('changed');
     return true;
+  }
+
+  public welcome(id: CompanionId): void {
+    this.companion = id;
+    this.resting = null;
+    this.untried.delete(id);
+    this.events.emit('changed');
   }
 
   public loseArrow(kind: ArrowKind): void {
@@ -164,7 +185,7 @@ export default class Loadout {
     return (
       this.companions.has(id) &&
       this.companion !== id &&
-      (!this.isLocked || this.untried.has(id))
+      (!this.isLocked || this.untried.has(id) || this.resting === id)
     );
   }
 
@@ -172,11 +193,19 @@ export default class Loadout {
     if (!this.companions.has(id)) return 'unavailable';
     if (this.companion === id) return 'same';
     if (!this.canChoose(id)) return 'locked';
+    if (this.resting !== id) this.lockDay = this.day();
     this.companion = id;
+    this.resting = null;
     this.untried.delete(id);
-    this.lockDay = this.day();
     this.events.emit('changed');
     return 'ok';
+  }
+
+  public unequip(): void {
+    if (this.companion === null) return;
+    this.resting = this.companion;
+    this.companion = null;
+    this.events.emit('changed');
   }
 
   public unlockDay(): void {

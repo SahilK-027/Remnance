@@ -137,6 +137,9 @@ export default class EventSounds {
     });
     sources.wolves?.on('meatPicked', pluck);
     sources.bees?.on('honeyPicked', pluck);
+    sources.bees?.on('hiveLanded', (point) => {
+      sound.play('fruit_land', { position: point, volume: 1.4, pitch: 0.75 });
+    });
     sources.bees?.on('sting', () => {
       sound.play('bee_swarm', { position: this.inyo(), volume: 0.6 });
     });
@@ -196,7 +199,10 @@ export default class EventSounds {
     });
     sources.forage?.on('shaken', (point) => {
       sound.play('bush_rustle', { position: point });
-      sound.play('fruit_drop', { position: point, delay: 0.5 });
+    });
+    sources.forage?.on('landed', ({ item, point }) => {
+      const name = item === 'coconut' ? 'coconut_land' : 'fruit_land';
+      sound.play(name, { position: point });
     });
     sources.chests?.on('opening', ({ x, z }) => {
       const y = this.inyo()?.y ?? 0;

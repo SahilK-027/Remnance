@@ -76,6 +76,7 @@ export type SoundGroup =
   | 'footsteps'
   | 'player'
   | 'inyo'
+  | 'yuta'
   | 'hunt'
   | 'creatures'
   | 'world'
@@ -149,7 +150,9 @@ export type SoundName =
   | 'heron_flap'
   | 'heron_death'
   | 'chest_open'
+  | 'coconut_land'
   | 'fruit_drop'
+  | 'fruit_land'
   | 'quiver'
   | 'shimmer'
   | 'eerie_mist'
@@ -180,6 +183,11 @@ export type SoundName =
   | 'wolf_pack_far'
   | 'wolf_snarl_bark'
   | 'wolf_yelp'
+  | 'bear_attack'
+  | 'bear_call'
+  | 'bear_grunt'
+  | 'bear_hurt'
+  | 'bear_worn'
   | 'horse_breath'
   | 'horse_neigh'
   | 'horse_snort'
@@ -210,8 +218,11 @@ export type SoundName =
   | 'lightning_hit'
   | 'poison_flight'
   | 'poison_hit'
+  | 'inyo_aha'
   | 'inyo_attack'
   | 'inyo_death'
+  | 'inyo_glad'
+  | 'inyo_hm'
   | 'inyo_hurt'
   | 'inyo_jump'
   | 'inyo_panting'
@@ -220,6 +231,8 @@ export type SoundName =
   | 'inyo_whistle_call'
   | 'inyo_whistle_sharp'
   | 'inyo_yay'
+  | 'yuta_hello'
+  | 'yuta_hm'
   | 'cloth'
   | 'deploy'
   | 'eat'
@@ -287,7 +300,12 @@ export interface SoundBuffer {
   isCore: boolean; // never evicted
 }
 
-export type SoundPreloadGroup = 'core' | 'winter' | 'shrine' | 'wolves';
+export type SoundPreloadGroup =
+  | 'core'
+  | 'winter'
+  | 'shrine'
+  | 'wolves'
+  | 'yutaTalk';
 
 export interface AmbienceConfig {
   readonly evalEvery: number;
@@ -353,7 +371,22 @@ export type FootSurface =
   | 'wood'
   | 'shrine_stone';
 
-export interface HorseSoundsConfig {
+export interface MountVoice {
+  readonly rest: SoundName;
+  readonly call: SoundName;
+  readonly tired: SoundName;
+}
+
+export interface MountFightVoice {
+  readonly attack: SoundName;
+  readonly hurt: SoundName;
+  readonly worn: SoundName; // loops while he is knocked down
+}
+
+export interface MountSoundsConfig {
+  readonly voice: MountVoice | null;
+  readonly fight: MountFightVoice | null;
+  readonly step: { readonly hard: SoundName; readonly soft: SoundName } | null;
   readonly hoofVolume: number;
   readonly textureVolume: number;
   readonly texturePitch: number; // × playback rate, heavier than Inyo's step

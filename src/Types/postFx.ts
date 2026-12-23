@@ -76,3 +76,5 @@ export interface PostFxParams {
   grade: GradeParams;
   heat: HeatParams;
 }
+
+export type ProbeAnswer = (inView: readonly boolean[]) => void; // one per point, empty when the read failed

@@ -80,7 +80,8 @@ export interface FieldNoticesConfig {
   readonly revaStruck: string;
   readonly stuck: string; // tip when Inyo pushes without moving
   readonly glideRepeat: number;
-  readonly horseUnreachable: string;
+  readonly mountUnreachable: string;
+  readonly mountDowned: string; // {name}: the pet
   readonly noBow: string;
   readonly noGlider: string;
   readonly noScope: string;
@@ -113,6 +114,7 @@ export interface FieldNoticesConfig {
   readonly finishKicker: string;
   readonly finishSub: string;
   readonly wolfScent: string; // {bow} and {aim}: key labels
+  readonly kumaFights: string; // {ride} and {attack}: key labels
   readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast
 }
 
@@ -218,3 +220,15 @@ export interface TrialResultView {
 export interface TrialResultEvents {
   chosen: 'retry' | 'leave';
 }
+
+export type FighterId = 'kiro' | 'kuma'; // the pets wolves can bite
+
+export interface PetHealthView {
+  readonly id: FighterId;
+  readonly health: number; // bites the pet can still take
+  readonly most: number;
+}
+
+export type PetHealthConfig = Readonly<
+  Record<FighterId, { readonly name: string; readonly icon: string }>
+>;

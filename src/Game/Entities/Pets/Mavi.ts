@@ -62,6 +62,10 @@ export default class Mavi {
     });
   }
 
+  public get bodies(): readonly THREE.Object3D[] {
+    return this.isOut ? [this.model] : [];
+  }
+
   public get state(): BirdState {
     return this.flight.state;
   }

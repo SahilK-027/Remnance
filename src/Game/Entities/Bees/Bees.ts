@@ -33,7 +33,12 @@ export default class Bees {
     this.isOutside = true;
     this.events = new EventEmitter();
     this.params = Bees.defaultParams();
-    this.hives = new Beehives(setup.placement, setup.hive, this.onHiveShot);
+    this.hives = new Beehives(
+      setup.placement,
+      setup.hive,
+      this.onHiveShot,
+      this.onHiveLanded,
+    );
     this.swarm = new BeeSwarm(
       setup.bee,
       this.hives.hives,
@@ -203,6 +208,10 @@ export default class Bees {
     this.hives.drop(index);
     if (kind === 'fire') this.swarm.killHive(index);
     else this.anger(hive);
+  };
+
+  private readonly onHiveLanded = (hive: Hive): void => {
+    this.events.emit('hiveLanded', hive.position);
   };
 
   private readonly onBeeShot = (bee: number, kind: ArrowKind): void => {

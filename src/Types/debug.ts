@@ -30,11 +30,11 @@ import type Save from '../Game/Save/Save';
 import type Archery from '../Game/Systems/Archery/Archery';
 import type Boat from '../Game/Systems/Boat/Boat';
 import type Glider from '../Game/Systems/Glider/Glider';
-import type Horse from '../Game/Systems/Horse/Horse';
 import type HurdleTrial from '../Game/Systems/HurdleTrial/HurdleTrial';
 import type Inventory from '../Game/Systems/Inventory/Inventory';
 import type Lessons from '../Game/Systems/Lessons/Lessons';
 import type Loadout from '../Game/Systems/Loadout/Loadout';
+import type Mount from '../Game/Systems/Mount/Mount';
 import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
 import type RingTrial from '../Game/Systems/RingTrial/RingTrial';
 import type ShrineKeys from '../Game/Systems/ShrineKeys/ShrineKeys';
@@ -44,7 +44,9 @@ import type Chests from '../Game/World/Chests/Chests';
 import type RegionBorders from '../Game/World/Regions/RegionBorders';
 import type ShrineHall from '../Game/World/Shrines/ShrineHall';
 import type World from '../Game/World/World';
+import type YutaCamp from '../Game/World/YutaCamp/YutaCamp';
 import type { RewardId } from './chests';
+import type { YutaTestVisit } from './yuta';
 
 export interface DebugTargets {
   readonly time: Time;
@@ -68,7 +70,8 @@ export interface PlayerDebugTargets {
   player: Player;
   archery: Archery;
   boat: Boat;
-  horse: Horse;
+  horse: Mount;
+  bear: Mount;
   glider: Glider;
   springPads: SpringPads;
   ringTrial: RingTrial;
@@ -101,4 +104,6 @@ export interface PlayerDebugTargets {
   handTorch: HandTorch;
   torchSwitch: TorchSwitch;
   toggleScope: () => void;
+  yutaCamp: YutaCamp;
+  testYuta: (visit: YutaTestVisit) => void; // changes the save, and reloads when he or Kuma has to come back
 }

@@ -187,7 +187,7 @@ export const FOOD: readonly FoodInfo[] = [
   },
   {
     id: 'honey',
-    name: 'Honey',
+    name: 'Honeycomb',
     source: 'Fallen beehive',
     tags: ['Food', 'Sweet'],
     text: 'Shoot down a beehive, wait for the bees to leave, then pick it up.',

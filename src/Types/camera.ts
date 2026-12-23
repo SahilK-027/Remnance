@@ -16,4 +16,5 @@ export interface CameraConfig {
   readonly followSmoothness: number;
   readonly groundClearance: number;
   readonly blockMargin: number;
+  readonly shotReturn: number;
 }

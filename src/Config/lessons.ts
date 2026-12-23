@@ -1,4 +1,5 @@
 import type { LessonsConfig } from '../Types/lessons';
+import { BEAR } from './bear';
 import { HORSE } from './horse';
 
 export const LESSONS: LessonsConfig = {
@@ -127,6 +128,25 @@ export const LESSONS: LessonsConfig = {
           doneOn: 'horseTrick',
         },
         { text: 'Get off', keys: ['ride'], doneOn: 'horseLeft' },
+      ],
+      isLive: true,
+    },
+    ridingKuma: {
+      title: `Riding ${BEAR.name}`,
+      icon: 'paw',
+      steps: [
+        {
+          text: `Steer ${BEAR.name}`,
+          keys: ['forward', 'left', 'backward', 'right'],
+          doneOn: 'kumaMoved',
+        },
+        { text: 'Hold {key} to run', keys: ['sprint'], doneOn: 'kumaRan' },
+        {
+          text: 'Press {key} to attack',
+          keys: ['jump'],
+          doneOn: 'kumaAttacked',
+        },
+        { text: 'Get off', keys: ['ride'], doneOn: 'kumaLeft' },
       ],
       isLive: true,
     },

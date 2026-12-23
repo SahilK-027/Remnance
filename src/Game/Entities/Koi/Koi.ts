@@ -141,6 +141,16 @@ export default class Koi implements Huntable {
     }
   }
 
+  public forEachLive(visit: (position: THREE.Vector3) => void): void {
+    for (const school of this.schools) {
+      if (!school.isActive) continue;
+      for (const index of school.fish) {
+        const fish = this.fish[index];
+        if (fish?.clock.state === KOI_STATE.alive) visit(fish.position);
+      }
+    }
+  }
+
   public canCollect(feet: THREE.Vector3): boolean {
     return this.findCollectable(feet) !== null;
   }

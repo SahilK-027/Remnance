@@ -3,7 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type Player from '../Game/Entities/Player/Player';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
-import type Horse from '../Game/Systems/Horse/Horse';
+import type Mount from '../Game/Systems/Mount/Mount';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TrialTally } from './trialTally';
 
@@ -81,7 +81,7 @@ export interface HurdleTrialSetup {
   readonly scene: THREE.Scene;
   readonly physics: Physics;
   readonly player: Player;
-  readonly horse: Horse;
+  readonly horse: Mount;
   readonly isHorseEarned: () => boolean;
   readonly heightField: HeightField;
   readonly navGrids: readonly NavGrid[]; // every grid that must route round the hurdles

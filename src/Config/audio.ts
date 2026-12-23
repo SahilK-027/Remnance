@@ -1,8 +1,8 @@
 import type {
   AmbienceConfig,
   HallSoundsConfig,
-  HorseSoundsConfig,
   MixerConfig,
+  MountSoundsConfig,
   MusicConfig,
   PlayerSoundsConfig,
 } from '../Types/audio';
@@ -104,7 +104,10 @@ export const PLAYER_SOUNDS: PlayerSoundsConfig = {
   snowCover: 0.4,
 };
 
-export const HORSE_SOUNDS: HorseSoundsConfig = {
+export const HORSE_SOUNDS: MountSoundsConfig = {
+  voice: { rest: 'horse_snort', call: 'horse_neigh', tired: 'horse_breath' },
+  fight: null,
+  step: { hard: 'hoof_hard', soft: 'hoof_soft' }, // laid over the ground's own footstep
   hoofVolume: 0.9,
   textureVolume: 0.4,
   texturePitch: 0.72,
@@ -123,6 +126,16 @@ export const HORSE_SOUNDS: HorseSoundsConfig = {
   rearNeighGap: 6,
   loopFadeIn: 0.6,
   loopFadeOut: 0.5,
+};
+
+export const BEAR_SOUNDS: MountSoundsConfig = {
+  ...HORSE_SOUNDS,
+  voice: { rest: 'bear_grunt', call: 'bear_call', tired: 'bear_grunt' },
+  fight: { attack: 'bear_attack', hurt: 'bear_hurt', worn: 'bear_worn' },
+  step: null,
+  textureVolume: 1.3,
+  texturePitch: 0.7,
+  restSnortGap: { min: 12, range: 14 },
 };
 
 export const HALL_SOUNDS: HallSoundsConfig = {

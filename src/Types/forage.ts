@@ -91,6 +91,7 @@ export interface ForageEvents {
   picked: string;
   goldcapPicked: number;
   shaken: THREE.Vector3;
+  landed: { readonly item: ForageItem; readonly point: THREE.Vector3 };
 }
 
 export interface ForageSetup {

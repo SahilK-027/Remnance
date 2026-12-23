@@ -133,6 +133,8 @@ export interface WildWolvesConfig {
   readonly kiroReach: number; // m added to the bite reach on Kiro, a wolf is a longer mark
   readonly kiroGap: number;
   readonly kiroBites: number;
+  readonly mountHits: number;
+  readonly shoveEase: number;
   readonly kiroPin: {
     readonly time: number;
     readonly breakBite: number;
@@ -386,6 +388,10 @@ export interface Wolf {
   kiroHits: number;
   pinTime: number;
   kiroBitTime: number;
+  mountHits: number;
+  lastBlow: number; // id of the last attack that hit it
+  shoveX: number;
+  shoveZ: number;
 }
 
 export interface WolfInit {
@@ -466,6 +472,29 @@ export interface WolfTarget {
   takeHit(damage: number, fromX: number, fromZ: number): boolean;
 }
 
+export interface WolfShield {
+  readonly halfLength: number;
+  readonly gap: number;
+  takeBite(): boolean; // false once he is knocked down, so the bite reaches Inyo
+}
+
+export interface WolfBlow {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly yaw: number;
+  readonly shove: number;
+}
+
+export interface WolfWound {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+}
+
 export interface WolvesSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
@@ -476,6 +505,7 @@ export interface WolvesSetup {
   readonly brown: THREE.Texture;
   readonly grey: THREE.Texture;
   readonly target: WolfTarget;
+  readonly shield: () => WolfShield | null; // the pet Inyo rides, when it fights
   readonly prey: WolfPreySource;
   readonly bloodPools: BloodPoolSpawner;
   readonly sound: SoundPlayer;
@@ -508,4 +538,5 @@ export interface WolvesEvents {
   bit: undefined;
   meatPicked: undefined;
   downed: undefined;
+  mauled: WolfWound;
 }

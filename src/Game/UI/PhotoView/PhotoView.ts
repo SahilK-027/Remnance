@@ -30,6 +30,7 @@ export default class PhotoView {
 
   private readonly element: HTMLElement;
   private readonly drawer: HTMLElement;
+  private readonly barTab: HTMLElement;
   private readonly body: HTMLElement;
   private readonly flashPane: HTMLElement;
   private readonly print: HTMLElement;
@@ -47,12 +48,14 @@ export default class PhotoView {
   private tab: PhotoTabId;
   private isOpenValue: boolean;
   private isDrawerOpen: boolean;
+  private isBarOpen: boolean;
 
   public readonly events: EventEmitter<PhotoViewEvents>;
 
   public constructor() {
     this.element = elementFromTemplate(template, PhotoView.NAME);
-    this.drawer = this.part('.photo-drawer');
+    this.drawer = this.part('.photo-dock .photo-drawer');
+    this.barTab = this.part('.photo-bar .photo-drawer');
     this.body = this.part('.photo-body');
     this.flashPane = this.part('.photo-flash');
     this.print = this.part('.photo-print');
@@ -74,6 +77,7 @@ export default class PhotoView {
     this.tab = 'filter';
     this.isOpenValue = false;
     this.isDrawerOpen = true;
+    this.isBarOpen = true;
     this.events = new EventEmitter();
     this.tabs = new Map();
     this.sections = new Map();
@@ -98,6 +102,7 @@ export default class PhotoView {
     this.isOpenValue = true;
     this.element.classList.add('open');
     this.setDrawer(true);
+    this.setBar(true);
     this.sync(look);
     document.body.classList.add('photo-open');
     this.openTab(this.tab);
@@ -376,11 +381,22 @@ export default class PhotoView {
   private setDrawer(isDrawerOpen: boolean): void {
     this.isDrawerOpen = isDrawerOpen;
     this.element.classList.toggle('drawer-closed', !isDrawerOpen);
-    const label = isDrawerOpen ? 'Close menu' : 'Open menu';
-    this.drawer.title = label;
-    this.drawer.setAttribute('aria-label', label);
-    this.drawer.setAttribute('aria-expanded', String(isDrawerOpen));
+    PhotoView.label(
+      this.drawer,
+      isDrawerOpen ? 'Close menu' : 'Open menu',
+      isDrawerOpen,
+    );
     this.requestPreviews();
+  }
+
+  private setBar(isBarOpen: boolean): void {
+    this.isBarOpen = isBarOpen;
+    this.element.classList.toggle('bar-closed', !isBarOpen);
+    PhotoView.label(
+      this.barTab,
+      isBarOpen ? 'Hide camera controls' : 'Show camera controls',
+      isBarOpen,
+    );
   }
 
   private act(action: string | undefined): void {
@@ -390,6 +406,9 @@ export default class PhotoView {
         break;
       case 'drawer':
         this.setDrawer(!this.isDrawerOpen);
+        break;
+      case 'bar':
+        this.setBar(!this.isBarOpen);
         break;
       case 'previous':
         this.stepTab(-1);
@@ -451,6 +470,16 @@ export default class PhotoView {
     event.stopImmediatePropagation();
   };
 
+  private static label(
+    button: HTMLElement,
+    label: string,
+    isExpanded: boolean,
+  ): void {
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-expanded', String(isExpanded));
+  }
+
   private static stepOf(code: string): number {
     switch (code) {
       case 'ArrowLeft':
@@ -475,8 +504,6 @@ export default class PhotoView {
         return 'previous';
       case 'KeyE':
         return 'next';
-      case 'KeyH':
-        return 'drawer';
       case 'KeyR':
         return 'reset';
       case 'KeyG':

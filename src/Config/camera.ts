@@ -18,4 +18,5 @@ export const CAMERA = {
   followSmoothness: 0.2,
   groundClearance: 0.5,
   blockMargin: 0.3,
+  shotReturn: 0.9, // from a talk shot back behind Inyo
 } as const satisfies CameraConfig;

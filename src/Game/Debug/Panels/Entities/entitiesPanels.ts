@@ -16,6 +16,7 @@ import { addRevaPanel } from './revaPanel';
 import { addShioPanel } from './shioPanel';
 import { addTorchPanel } from './torchPanel';
 import { addWolvesPanel } from './wolvesPanel';
+import { addYutaPanel } from './yutaPanel';
 
 export function addEntitiesPanels(
   pane: FolderApi,
@@ -38,13 +39,15 @@ export function addEntitiesPanels(
     inventory,
     handTorch,
     torchSwitch,
+    yutaCamp,
+    testYuta,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Entities', expanded: false });
   const traveller: Traveller = {
     position: player.position,
-    teleport: (feet) => {
-      player.teleport(feet);
+    teleport: (feet, yaw) => {
+      player.teleport(feet, yaw);
       kiro.warpNextFrame();
     },
   };
@@ -59,6 +62,7 @@ export function addEntitiesPanels(
   addPronghornsPanel(folder, pronghorns, traveller);
   addWolvesPanel(folder, wolves, traveller);
   addKiroPanel(folder, kiro);
+  addYutaPanel(folder, yutaCamp, traveller, testYuta);
   addBeachCrittersPanel(folder, beachCritters, traveller);
   addBatsPanel(folder, bats, traveller);
   addMaviPanel(folder, mavi);

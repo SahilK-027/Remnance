@@ -1,6 +1,6 @@
 import type { MapIconKind } from './mainMap';
 
-export type QuestId = 'rocks' | 'rings' | 'hurdles' | 'wolf';
+export type QuestId = 'rocks' | 'rings' | 'hurdles' | 'wolf' | 'bear';
 
 export interface SideQuest {
   readonly id: QuestId;

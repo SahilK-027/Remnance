@@ -34,6 +34,11 @@ export default class Camera {
   private isInScope: boolean;
   private scopeZoom: number;
   private orbitPolar: number;
+  private readonly shotPose: THREE.Vector3;
+  private readonly shotLook: THREE.Vector3;
+  private readonly shotAim: THREE.Vector3;
+  private isShotHeld: boolean;
+  private shotShare: number; // 1 in a talk shot, eases to 0 on the way back to the orbit
 
   public look: LookSave;
   public readonly instance: THREE.PerspectiveCamera;
@@ -65,6 +70,11 @@ export default class Camera {
     this.isInScope = false;
     this.scopeZoom = SCOPE.zoom.start;
     this.orbitPolar = this.offset.phi;
+    this.shotPose = new THREE.Vector3();
+    this.shotLook = new THREE.Vector3();
+    this.shotAim = new THREE.Vector3();
+    this.isShotHeld = false;
+    this.shotShare = 0;
     this.instance = new THREE.PerspectiveCamera(
       CAMERA.fov,
       1,
@@ -122,6 +132,18 @@ export default class Camera {
     }
   }
 
+  public holdShot(pose: THREE.Vector3, look: THREE.Vector3): void {
+    this.shotPose.copy(pose);
+    this.shotLook.copy(look);
+    this.isShotHeld = true;
+    this.shotShare = 1;
+  }
+
+  public releaseShot(isCut: boolean): void {
+    this.isShotHeld = false;
+    if (isCut) this.shotShare = 0;
+  }
+
   public setFovBoost(boost: number): void {
     const fov = this.isInScope ? this.scopeFov : CAMERA.fov + boost;
     if (Math.abs(this.instance.fov - fov) <= Camera.FOV_EPSILON) return;
@@ -153,15 +175,17 @@ export default class Camera {
     this.aimAmount +=
       (this.aimTarget - this.aimAmount) *
       (1 - Math.exp(-ARCHERY.aimCamera.blendSpeed * delta));
-    this.orbit(delta);
-    this.zoom();
+    if (!this.isShotHeld) {
+      this.orbit(delta);
+      this.zoom();
+    }
     this.clampDistance();
 
     this.instance.position.setFromSpherical(this.offset).add(this.target);
     const look = this.aimOverShoulder(focus);
     if (physics) this.pullInFrontOfBlockers(physics);
     if (heightField) this.liftAboveGround(heightField);
-    this.instance.lookAt(look);
+    this.instance.lookAt(this.blendShot(delta, look));
     this.instance.updateMatrixWorld();
   }
 
@@ -175,6 +199,15 @@ export default class Camera {
     const { degToRad, radToDeg } = THREE.MathUtils;
     const slope = Math.tan(degToRad(CAMERA.fov / 2)) / this.scopeZoom;
     return radToDeg(2 * Math.atan(slope));
+  }
+
+  private blendShot(delta: number, look: THREE.Vector3): THREE.Vector3 {
+    if (this.shotShare <= 0) return look;
+    if (!this.isShotHeld)
+      this.shotShare = Math.max(0, this.shotShare - delta / CAMERA.shotReturn);
+    const share = THREE.MathUtils.smootherstep(this.shotShare, 0, 1);
+    this.instance.position.lerp(this.shotPose, share);
+    return this.shotAim.copy(look).lerp(this.shotLook, share);
   }
 
   private lookFromEyes(delta: number, focus: THREE.Vector3): void {

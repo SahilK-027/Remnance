@@ -3,6 +3,7 @@ import { PLAYER } from '../../../Config/player';
 import type { PlayerAnimationEvents, PlayerClip } from '../../../Types/player';
 import EventEmitter from '../../Core/EventEmitter';
 import PlayerHold from './PlayerHold';
+import PlayerSeat from './PlayerSeat';
 
 export default class PlayerAnimation {
   private static readonly CLIP_NAMES = {
@@ -65,6 +66,7 @@ export default class PlayerAnimation {
   private targetPace: number;
   public readonly events: EventEmitter<PlayerAnimationEvents>;
   public readonly hold: PlayerHold;
+  public readonly seat: PlayerSeat;
   public current: PlayerClip | null;
   public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
 
@@ -76,6 +78,7 @@ export default class PlayerAnimation {
     this.touchdowns = new Map();
     this.events = new EventEmitter();
     this.hold = new PlayerHold(model);
+    this.seat = new PlayerSeat(model);
     this.current = null;
     this.isFrozen = false;
     this.pace = 1;
@@ -143,14 +146,18 @@ export default class PlayerAnimation {
     action.time =
       THREE.MathUtils.clamp(phase, 0, 1) * action.getClip().duration;
     this.hold.restore();
+    this.seat.restore();
     this.mixer.update(0);
+    this.seat.apply(0);
     this.hold.apply();
   }
 
   public update(delta: number): void {
     this.updatePace(delta);
     this.hold.restore();
+    this.seat.restore();
     if (!this.isFrozen) this.mixer.update(delta);
+    this.seat.apply(delta);
     this.hold.apply();
   }
 

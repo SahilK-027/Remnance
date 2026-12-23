@@ -84,9 +84,9 @@ export default class PreviewModels {
     });
   }
 
-  public horse(model: GLTF): PreviewItem {
+  public horse(model: GLTF, clip: string): PreviewItem {
     const root = PreviewModels.prepare(model.scene);
-    const posed = this.animate(root, model.animations, ['LookAround'], 0);
+    const posed = this.animate(root, model.animations, [clip], 0);
     return this.finish(posed, {
       pose: 0.6,
       tilt: 0,
@@ -215,13 +215,15 @@ export default class PreviewModels {
       readonly shio: GLTF;
       readonly wolf: GLTF;
       readonly horo: GLTF;
+      readonly kuma: GLTF;
       readonly coat: THREE.Texture;
     },
   ): PreviewItem {
     if (id === 'mavi') return this.bird(models.mavi, 2, 1.45);
     if (id === 'reva') return this.bird(models.reva, 1, 1.2);
     if (id === 'shio') return this.shio(models.shio);
-    if (id === 'horo') return this.horse(models.horo);
+    if (id === 'horo') return this.horse(models.horo, 'LookAround');
+    if (id === 'kuma') return this.horse(models.kuma, 'Idle');
     return this.wolf(models.wolf, models.coat);
   }
 

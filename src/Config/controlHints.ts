@@ -21,6 +21,11 @@ export const CONTROL_HINTS = {
       { keys: ['jump'], label: 'Rear or jump' },
       { keys: ['ride'], label: 'Get off' },
     ],
+    ridingBear: [
+      { keys: ['jump'], label: 'Attack' },
+      { keys: ['sprint'], label: 'Hold to run' },
+      { keys: ['ride'], label: 'Get off' },
+    ],
     callHorse: [{ keys: ['whistle'], label: `Call ${HORSE.name}` }],
     aimMouse: [
       { keys: ['click'], label: 'Shoot' },

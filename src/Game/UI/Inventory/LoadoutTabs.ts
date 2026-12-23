@@ -162,7 +162,9 @@ export default class LoadoutTabs {
       if (!companion) return null;
       if (companion.id === 'kiro' && !loadout.hasCompanion('kiro'))
         return world.tameableWolf ? 'map' : null;
-      if (!world.isRiding) loadout.choose(companion.id);
+      if (world.isRiding) return null;
+      if (loadout.companion === companion.id) loadout.unequip();
+      else loadout.choose(companion.id);
     } else {
       const outfit = INVENTORY_OUTFITS[selected];
       if (outfit) loadout.wear(outfit.id);
@@ -223,8 +225,9 @@ export default class LoadoutTabs {
     id: string,
     world: InventoryWorld,
   ): (() => PreviewItem) | null {
-    const { mavi, reva, shio, wolf, horo, coat } = world.preview;
-    if (!mavi || !reva || !shio || !wolf || !horo || !coat) return null;
+    const { mavi, reva, shio, wolf, horo, kuma, coat } = world.preview;
+    if (!mavi || !reva || !shio || !wolf || !horo || !kuma || !coat)
+      return null;
     const companion = INVENTORY_COMPANIONS.find((entry) => entry.id === id);
     if (!companion) return null;
     return () =>
@@ -234,6 +237,7 @@ export default class LoadoutTabs {
         shio,
         wolf,
         horo,
+        kuma,
         coat,
       });
   }
@@ -450,33 +454,32 @@ export default class LoadoutTabs {
       stateIcon = 'eye-open';
     }
     const activeName =
-      INVENTORY_COMPANIONS.find(
-        (entry) => entry.id === world.loadout?.companion,
-      )?.name ?? 'Your companion';
+      INVENTORY_COMPANIONS.find((entry) => entry.id === world.loadout?.today)
+        ?.name ?? 'Your companion';
     let earn: (Node | string)[];
     let actions: HTMLElement[] = [];
     if (row.isOwned) {
       let rule: string;
       if (row.isActive) {
-        rule = isLocked
-          ? 'You can change companion tomorrow.'
-          : 'You can change companion once today.';
+        rule = world.isRiding
+          ? `Get off ${activeName} first.`
+          : isLocked
+            ? 'You can change companion tomorrow, or unequip any time.'
+            : 'You can change companion once today, or unequip any time.';
       } else if (isBlocked) {
-        rule = `${activeName} is with you today. Choose again tomorrow.`;
+        rule = `You chose ${activeName} today. Choose again tomorrow.`;
       } else if (world.isRiding) {
         rule = `Get off ${activeName} first.`;
+      } else if (world.loadout?.today === companion.id) {
+        rule = 'You can equip this companion again any time.';
       } else {
         rule = isLocked
           ? 'New companions can be equipped right away.'
           : 'Your choice stays until tomorrow.';
       }
       earn = this.earnLine('One companion per day', rule);
-      const label = row.isActive
-        ? '✓ Equipped'
-        : isBlocked
-          ? 'Tomorrow'
-          : 'Equip';
-      const isOff = row.isActive || isBlocked || world.isRiding;
+      const label = row.isActive ? 'Unequip' : isBlocked ? 'Tomorrow' : 'Equip';
+      const isOff = isBlocked || world.isRiding;
       actions = [parts.button(label, 'wear', isOff ? null : 'Enter', isOff)];
     } else {
       const isKiro = companion.id === 'kiro';

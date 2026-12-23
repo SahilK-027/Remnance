@@ -3,12 +3,14 @@ import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
 import type { NavAvoid, NavPoint } from '../../../Types/navigation';
 import type {
   Wolf,
+  WolfBlow,
   WolfCompanion,
   WolfPack,
   WolfPlayOptions,
   WolfPreySource,
   WolfQuarry,
   WolfSenses,
+  WolfShield,
   WolfState,
   WolfTarget,
 } from '../../../Types/wolves';
@@ -35,6 +37,7 @@ export default class WolfBrain {
   private static readonly KIRO_BIT = 5; // s a wolf Kiro hurt keeps that in mind
   private static readonly TEAR_FREE_REACH = 3; // m, Kiro this near takes the bite when a pinned wolf tears free
   private static readonly NEAR_SCORE = 14;
+  private static readonly SHOVE_END = 0.2;
 
   private readonly config = WOLVES.wild;
   private readonly heightField: HeightField;
@@ -45,6 +48,8 @@ export default class WolfBrain {
   private readonly kiro: WolfQuarry; // Kiro as a target, filled each frame by the owner
   private readonly prey: WolfPreySource;
   private readonly target: WolfTarget;
+  private readonly shield: () => WolfShield | null;
+  private readonly core: NavPoint; // nearest point of Inyo, or of the pet she rides, to a wolf
   private readonly avoid: NavAvoid[];
   private readonly avoidInyo: { x: number; z: number; radius: number };
   private readonly avoidKiro: { x: number; z: number; radius: number };
@@ -65,6 +70,7 @@ export default class WolfBrain {
     kiro: WolfQuarry,
     prey: WolfPreySource,
     target: WolfTarget,
+    shield: () => WolfShield | null,
   ) {
     this.heightField = heightField;
     this.grid = grid;
@@ -74,6 +80,8 @@ export default class WolfBrain {
     this.kiro = kiro;
     this.prey = prey;
     this.target = target;
+    this.shield = shield;
+    this.core = { x: 0, z: 0 };
     this.avoid = [];
     this.avoidInyo = { x: 0, z: 0, radius: 1 };
     this.avoidKiro = { x: 0, z: 0, radius: WOLVES.wild.kiroGap };
@@ -609,14 +617,17 @@ export default class WolfBrain {
     wolf.lastX = wolf.x;
     wolf.lastZ = wolf.z;
 
-    const gap = config.minGap * rig.sizeScale;
-    const awayX = wolf.x - inyo.x;
-    const awayZ = wolf.z - inyo.z;
+    this.slide(wolf, delta);
+    const shield = this.shield();
+    const core = this.coreNear(wolf.x, wolf.z, shield);
+    const gap = config.minGap * rig.sizeScale + (shield?.gap ?? 0);
+    const awayX = wolf.x - core.x;
+    const awayZ = wolf.z - core.z;
     const awaySquared = awayX * awayX + awayZ * awayZ;
     if (inyo.isReachable && awaySquared < gap * gap && awaySquared > 1e-6) {
       const scale = gap / Math.sqrt(awaySquared);
-      const nextX = inyo.x + awayX * scale;
-      const nextZ = inyo.z + awayZ * scale;
+      const nextX = core.x + awayX * scale;
+      const nextZ = core.z + awayZ * scale;
       if (this.grid.canStep(wolf.x, wolf.z, nextX, nextZ, wolf.region)) {
         wolf.x = nextX;
         wolf.z = nextZ;
@@ -682,6 +693,20 @@ export default class WolfBrain {
     );
   }
 
+  public maul(wolf: Wolf, { yaw, shove }: WolfBlow): void {
+    wolf.lostTime = 0;
+    wolf.angry = Math.max(wolf.angry, 10);
+    wolf.aware = WolfBrain.AWARE_MAX;
+    wolf.calm = 0;
+    wolf.baitTime = 0;
+    wolf.prey = null;
+    wolf.dodgeTime = 0;
+    this.flinch(wolf);
+    wolf.speed = 0;
+    wolf.shoveX = Math.sin(yaw) * shove;
+    wolf.shoveZ = Math.cos(yaw) * shove;
+  }
+
   public goHome(wolf: Wolf, instant = false, lost = false): void {
     wolf.baitTime = lost ? this.config.baitTime : 0;
     wolf.isRunBite = false;
@@ -724,6 +749,7 @@ export default class WolfBrain {
     if (wolf.hp < this.config.hp || wolf.isGrazed) wolf.generation++;
     wolf.isGrazed = false;
     wolf.kiroHits = 0;
+    wolf.mountHits = 0;
     wolf.pinTime = 0;
     wolf.hp = this.config.hp;
     wolf.hasRetreated = false;
@@ -1617,11 +1643,15 @@ export default class WolfBrain {
     const muzzleX = wolf.x + Math.sin(wolf.agent.yaw) * head;
     const muzzleZ = wolf.z + Math.cos(wolf.agent.yaw) * head;
     const reach = config.hitReach + (wolf.isOnKiro ? config.kiroReach : 0);
-    if ((muzzleX - target.x) ** 2 + (muzzleZ - target.z) ** 2 > reach * reach) {
-      return false;
-    }
+    const shield = wolf.isOnKiro ? null : this.shield();
+    const { x, z } = shield ? this.coreNear(muzzleX, muzzleZ, shield) : target;
+    if ((muzzleX - x) ** 2 + (muzzleZ - z) ** 2 > reach * reach) return false;
     if (wolf.isOnKiro)
       return this.companion?.takeHit(config.kiroDamage) ?? false;
+    if (shield?.takeBite()) {
+      this.bites();
+      return true;
+    }
     if (!this.target.takeHit(config.damage, wolf.x, wolf.z)) return false;
     this.bites();
     return true;
@@ -1685,6 +1715,32 @@ export default class WolfBrain {
   ): number {
     const duration = wolf.rig?.play(name, options) ?? 0;
     return duration > 0 ? duration : fallback;
+  }
+
+  private coreNear(x: number, z: number, shield: WolfShield | null): NavPoint {
+    const { core, senses } = this;
+    const half = shield?.halfLength ?? 0;
+    const along = THREE.MathUtils.clamp(
+      (x - senses.x) * senses.facingX + (z - senses.z) * senses.facingZ,
+      -half,
+      half,
+    );
+    core.x = senses.x + senses.facingX * along;
+    core.z = senses.z + senses.facingZ * along;
+    return core;
+  }
+
+  private slide(wolf: Wolf, delta: number): void {
+    if (Math.hypot(wolf.shoveX, wolf.shoveZ) < WolfBrain.SHOVE_END) return;
+    const nextX = wolf.x + wolf.shoveX * delta;
+    const nextZ = wolf.z + wolf.shoveZ * delta;
+    if (this.grid.canStep(wolf.x, wolf.z, nextX, nextZ, wolf.region)) {
+      wolf.x = nextX;
+      wolf.z = nextZ;
+    }
+    const share = Math.exp(-this.config.shoveEase * delta);
+    wolf.shoveX *= share;
+    wolf.shoveZ *= share;
   }
 
   private apart(

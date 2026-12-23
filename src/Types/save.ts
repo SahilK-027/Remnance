@@ -14,6 +14,7 @@ import type { ShrineKeysSave } from './shrineKeys';
 import type { AudioSave, LookSave, MinimapMode } from './systemMenu';
 import type { TravelSave } from './travel';
 import type { RainbowSave } from './weather';
+import type { YutaSave } from './yuta';
 
 export interface QualitySave {
   readonly quality: QualityChoice;
@@ -50,7 +51,7 @@ export interface BoatSave {
   readonly spawn: string; // default spawn it was saved against, a moved spawn makes the spot stale
 }
 
-export interface HorseSave {
+export interface MountSave {
   readonly isUnlocked?: boolean; // only in saves from before Horo joined the companions
   readonly x: number;
   readonly y: number;
@@ -85,11 +86,13 @@ export interface SaveData {
   readonly settings: SettingsSave;
   readonly time: TimeSave | null; // null until the first write
   readonly boat: BoatSave | null; // null until the boat is first saved
-  readonly horse: HorseSave | null; // null until the first write
+  readonly horse: MountSave | null; // null until the first write
+  readonly bear: MountSave | null; // null until the first write
   readonly hunts: HuntsSave;
   readonly kiro: KiroSave | null; // null until the first write
   readonly forage: ForageSave | null; // null until the first write
   readonly pets: PetsSave;
+  readonly yuta: YutaSave;
   readonly loadout: LoadoutSave | null; // null until the first write
   readonly regions: RegionsSave | null; // null until the first write
   readonly player: PlayerSave | null; // null until the first write

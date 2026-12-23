@@ -35,6 +35,7 @@ export default class Lessons {
   private isShown: boolean;
   private gapTime: number;
   private wolfWarned: boolean;
+  private kumaTipped: boolean;
 
   public readonly events: EventEmitter<LessonsEvents>;
   public isEnabled: boolean;
@@ -43,6 +44,7 @@ export default class Lessons {
     this.seen = new Set(save?.seen ?? []);
     this.forgetAfterBreak(save?.lastPlayed ?? null);
     this.wolfWarned = save?.isWolfWarned ?? false;
+    this.kumaTipped = save?.isKumaTipped ?? false;
     this.offers = [];
     this.showing = null;
     this.isShown = false;
@@ -55,6 +57,7 @@ export default class Lessons {
     return {
       seen: [...this.seen],
       isWolfWarned: this.wolfWarned,
+      isKumaTipped: this.kumaTipped,
       lastPlayed: Date.now(),
     };
   }
@@ -71,8 +74,16 @@ export default class Lessons {
     return this.wolfWarned;
   }
 
+  public get isKumaTipped(): boolean {
+    return this.kumaTipped;
+  }
+
   public markWolfWarned(): void {
     this.wolfWarned = true;
+  }
+
+  public markKumaTipped(): void {
+    this.kumaTipped = true;
   }
 
   public hasSeen(id: LessonId): boolean {
@@ -115,6 +126,7 @@ export default class Lessons {
     this.end(false);
     this.seen.clear();
     this.wolfWarned = false;
+    this.kumaTipped = false;
     this.offers.length = 0;
   }
 

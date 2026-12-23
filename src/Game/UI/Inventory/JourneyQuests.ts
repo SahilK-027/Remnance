@@ -93,7 +93,9 @@ export default class JourneyQuests {
         ? 'Side quest complete.'
         : quest.id === 'wolf' && world.tameableWolf
           ? 'A hurt wolf is waiting for you.'
-          : '';
+          : quest.id === 'bear' && world.honeyAsked
+            ? `Honeycombs: ${String(world.honeyAsked.count)} of ${String(world.honeyAsked.need)}.`
+            : '';
     parts.text(foot, '.keys-note', note);
     if (!this.spot(quest, world)) parts.find(foot, 'button').remove();
     return foot;

@@ -3,6 +3,7 @@ import type {
   HudMotionConfig,
   NoticesConfig,
   ObjectiveConfig,
+  PetHealthConfig,
   RegionCardConfig,
   StaminaWheelConfig,
   TrialResultConfig,
@@ -48,7 +49,9 @@ export const FIELD_NOTICES = {
   revaStruck: 'Reva stopped the bat attack.',
   stuck: 'Stuck? Press [Esc] and choose I’m stuck.',
   glideRepeat: 20,
-  horseUnreachable: 'Horo cannot reach you here. Try open ground.',
+  mountUnreachable: '{name} cannot reach you here. Try open ground.',
+  mountDowned:
+    '{name} is worn out and cannot move. Wolves can hurt you until {name} recovers.',
   noBow: 'No bow yet. Find one in a chest.',
   noGlider: 'No paraglider yet. Find one in a chest.',
   noScope: 'No binoculars yet. Find them in a chest.',
@@ -94,6 +97,8 @@ export const FIELD_NOTICES = {
   finishKicker: 'All shrines complete',
   finishSub: 'The whole island is unlocked',
   wolfScent: 'Wolf nearby. Press [{bow}] for the bow, then [{aim}] to aim.',
+  kumaFights:
+    'Wolf nearby. Kuma can fight it. Press [{ride}] to ride him, then [{attack}] to attack.',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 
@@ -144,3 +149,14 @@ export const STAMINA_WHEEL = {
   follow: 18, // 1/s screen position easing
   reach: 0.7, // of the way from the screen middle to its edges, the furthest Inyo's wheel goes
 } as const satisfies StaminaWheelConfig;
+
+export const PET_HEALTH = {
+  kiro: {
+    name: 'Kiro',
+    icon: '/assets/textures/icons/companions/kiro.webp',
+  },
+  kuma: {
+    name: 'Kuma',
+    icon: '/assets/textures/icons/companions/kuma.webp',
+  },
+} as const satisfies PetHealthConfig;

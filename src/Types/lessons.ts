@@ -10,6 +10,7 @@ export type LessonId =
   | 'shio'
   | 'heal'
   | 'riding'
+  | 'ridingKuma'
   | 'callHorse'
   | 'map'
   | 'scope'
@@ -34,6 +35,10 @@ export type LessonSignal =
   | 'horseTrick'
   | 'horseLeft'
   | 'horseCalled'
+  | 'kumaMoved'
+  | 'kumaRan'
+  | 'kumaAttacked'
+  | 'kumaLeft'
   | 'mapOpened'
   | 'scopeOpened'
   | 'photoOpened'
@@ -96,6 +101,7 @@ export interface LessonGate {
 export interface LessonsSave {
   readonly seen: readonly LessonId[];
   readonly isWolfWarned: boolean;
+  readonly isKumaTipped: boolean; // told once that he can fight wolves
   readonly lastPlayed: number | null; // ms epoch of the last save, null before the first
 }
 

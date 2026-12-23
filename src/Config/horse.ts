@@ -1,12 +1,25 @@
-import type { HorseConfig } from '../Types/horse';
+import type { MountConfig } from '../Types/mount';
 import { PLAYER } from './player';
 
 export const HORSE = {
   name: 'Horo',
   scale: 1.5,
+  ahead: 0,
+  clips: {
+    idle: 'Idle',
+    lookAround: 'LookAround',
+    graze: 'Graze',
+    walk: 'Walk',
+    trot: 'Trot',
+    gallop: 'Gallop',
+    swim: 'Swim',
+    rear: 'Rear',
+    jump: 'GallopJump',
+  },
   interactRadius: 2.5,
   seat: [0, 1.614, 0], // m over the feet, where the riding clips sit her in the first idle frame
   seatBone: 'spine1',
+  rider: null, // the riding clips already fit him
   speed: {
     trot: 4.2,
     gallop: 9,
@@ -43,14 +56,48 @@ export const HORSE = {
     swim: { stride: 3, minRate: 0.7, maxRate: 1.1, beats: [] },
   },
   tricks: {
-    rear: { fade: 0.2, exitPhase: 0, beats: [0.82, 0.87] },
+    rear: { fade: 0.2, exitPhase: 0, beats: [0.82, 0.87], braking: 14 },
     jump: {
       fade: 0.12,
       exitPhase: 0.08,
       beats: [0.14, 0.66, 0.73, 0.84, 0.88],
+      minSpeed: 4.9,
+      acceleration: 10,
+      distance: 7,
+      runUp: 1,
+      clears: 1.05,
+      maxStep: 1.2,
     },
   },
+  combat: null,
+  legs: [
+    {
+      front: 1,
+      left: 1,
+      bones: ['humerusL', 'forearmL', 'cannonFL'],
+      sole: ['pasternFL'],
+    },
+    {
+      front: 1,
+      left: -1,
+      bones: ['humerusR', 'forearmR', 'cannonFR'],
+      sole: ['pasternFR'],
+    },
+    {
+      front: -1,
+      left: 1,
+      bones: ['femurL', 'tibiaL', 'cannonHL'],
+      sole: ['pasternHL'],
+    },
+    {
+      front: -1,
+      left: -1,
+      bones: ['femurR', 'tibiaR', 'cannonHR'],
+      sole: ['pasternHR'],
+    },
+  ],
   prints: {
+    shape: 'hoof',
     band: 0.03, // m over standing height at which a coming hoof counts as down
     size: 1.1, // × the sole measured from the model
     depth: 1, // press, 1 is as deep as Inyo's boots
@@ -78,21 +125,21 @@ export const HORSE = {
     faceChance: 0.35, // of turning to Inyo instead of walking
     look: { within: 9, arc: 1.7 }, // m and rad his head follows Inyo in
     idlePause: { min: 2, range: 5 },
-    grazeChance: 0.7,
   },
-  rearBraking: 14,
-  jump: {
-    minSpeed: 4.9,
-    acceleration: 10,
-    distance: 7,
-    runUp: 1,
-    clears: 1.05,
-    maxStep: 1.2,
-  },
+  follow: null,
   walkBelow: 1.9,
+  startsInTrot: false,
   trotBelow: 5.2,
   gaitMargin: 0.3,
   fade: 0.25,
+  breakFade: 0.25,
+  breaks: {
+    alone: [
+      { clip: 'graze', share: 0.7 },
+      { clip: 'lookAround', share: 0.3 },
+    ],
+    ridden: [{ clip: 'lookAround', share: 1 }],
+  },
   idlePause: { min: 6, range: 9 }, // s between looks around under Inyo
   riderRestCycle: 10, // s, length of Inyo's seated idle
   floatDepth: 1.37,
@@ -164,6 +211,7 @@ export const HORSE = {
   promptAfter: 3,
   animateWithin: 90,
   startDistance: 4,
+  isCameraSteady: false, // the camera leaves out how the clips move the seat
   cameraDrop: 0.75, // m the camera target sits lower than for Inyo on foot, as the seat is already high
   bend: {
     fullRate: 1.8,
@@ -178,4 +226,4 @@ export const HORSE = {
       { bone: /^tail3/, turn: -0.1, look: 0 },
     ],
   },
-} as const satisfies HorseConfig;
+} as const satisfies MountConfig;

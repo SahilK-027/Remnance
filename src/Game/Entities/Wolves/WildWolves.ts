@@ -7,6 +7,7 @@ import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
   Wolf,
+  WolfBlow,
   WolfCoat,
   WolfCompanion,
   WolfContact,
@@ -188,6 +189,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       this.kiro,
       setup.prey,
       setup.target,
+      setup.shield,
     );
     this.events = new EventEmitter();
     this.brain.onBite = () => {
@@ -574,6 +576,42 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     return wolf.isShown && this.brain.kiroBite(wolf);
   }
 
+  public strike(blow: WolfBlow): void {
+    for (const wolf of this.wolves) {
+      const { rig } = wolf;
+      if (
+        !rig ||
+        !wolf.isShown ||
+        !WolfBrain.isAlive(wolf.clock.state) ||
+        wolf.lastBlow === blow.id ||
+        Math.abs(wolf.y - blow.y) > WildWolves.REACH_HEIGHT
+      )
+        continue;
+      const { yaw } = wolf.agent;
+      const half = rig.headForward;
+      const along = THREE.MathUtils.clamp(
+        (blow.x - wolf.x) * Math.sin(yaw) + (blow.z - wolf.z) * Math.cos(yaw),
+        -half,
+        half,
+      );
+      const x = wolf.x + Math.sin(yaw) * along;
+      const z = wolf.z + Math.cos(yaw) * along;
+      if (Math.hypot(blow.x - x, blow.z - z) > blow.radius) continue;
+      wolf.lastBlow = blow.id;
+      wolf.mountHits++;
+      const isFinal =
+        wolf.mountHits >= this.config.mountHits || wolf.pinTime > 0;
+      this.events.emit('mauled', {
+        x,
+        y: wolf.y + rig.bodyHeight,
+        z,
+        yaw: blow.yaw,
+      });
+      if (isFinal) this.down(wolf);
+      else this.brain.maul(wolf, blow);
+    }
+  }
+
   public coatTexture(coat: WolfCoat): THREE.Texture {
     return coat === 'grey' ? this.grey : this.brown;
   }
@@ -869,6 +907,10 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       kiroHits: 0,
       pinTime: 0,
       kiroBitTime: 0,
+      mountHits: 0,
+      lastBlow: 0,
+      shoveX: 0,
+      shoveZ: 0,
     };
   }
 
@@ -1179,6 +1221,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     wolf.velocityZ = 0;
     wolf.holdTime = 0;
     wolf.pinTime = 0;
+    wolf.mountHits = 0;
     if (!this.tameable && !this.isKiroTamed) {
       enterState(wolf.clock, WOLF_STATE.downed);
       this.tameable = wolf;
@@ -1302,6 +1345,9 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.cooldownUntil.delete(wolf.index);
     wolf.generation++;
     wolf.hp = this.config.hp;
+    wolf.mountHits = 0;
+    wolf.shoveX = 0;
+    wolf.shoveZ = 0;
     wolf.x = wolf.homeX;
     wolf.z = wolf.homeZ;
     wolf.y = this.heightField.getHeight(wolf.x, wolf.z);
