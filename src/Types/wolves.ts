@@ -42,7 +42,8 @@ export interface WolfPackConfig {
   readonly matesGap: number; // m packmates never stand inside
   readonly flee: number;
   readonly guardFlee: number;
-  readonly guardCounts: readonly number[]; // guards out by region (Blue, Red, Green) while its shrine sleeps
+  readonly guardCounts: readonly number[];
+  readonly bowRegion: number;
   readonly kiroShare: number;
 }
 

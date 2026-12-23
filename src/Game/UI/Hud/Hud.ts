@@ -39,6 +39,10 @@ export default class Hud {
     this.element.classList.toggle('scoped', isScoped);
   }
 
+  public set isDowned(isDowned: boolean) {
+    this.element.classList.toggle('downed', isDowned);
+  }
+
   public stack(name: HudRegionName): HudStack {
     const stack = this.stacks.get(name);
     if (!stack) throw new Error(`Hud has no ${name} region`);

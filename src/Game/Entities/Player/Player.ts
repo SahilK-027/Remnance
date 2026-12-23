@@ -246,6 +246,10 @@ export default class Player {
     return this.health.isDowned;
   }
 
+  public get downTime(): number | null {
+    return this.health.downTime;
+  }
+
   public get isCollapsed(): boolean {
     return this.health.isCollapsed;
   }

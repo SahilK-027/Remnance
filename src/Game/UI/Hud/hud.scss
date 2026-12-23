@@ -15,6 +15,11 @@ $race-fade: 0.6s;
     opacity: 0;
     visibility: hidden;
   }
+
+  &.downed {
+    opacity: 0;
+    transition-duration: 0.8s;
+  }
 }
 
 .hud-region {

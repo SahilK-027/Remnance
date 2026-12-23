@@ -1,0 +1,10 @@
+<div class="death-screen" role="status" hidden>
+  <svg class="death-screen-filter" aria-hidden="true">
+    <filter id="death-vapour" x="-40%" y="-150%" width="180%" height="400%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G" />
+      <feGaussianBlur />
+    </filter>
+  </svg>
+  <span class="death-screen-title"></span>
+</div>

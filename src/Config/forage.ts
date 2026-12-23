@@ -1,4 +1,5 @@
 import type { ForageConfig } from '../Types/forage';
+import { CALENDAR } from './calendar';
 
 export const FORAGE_KIND = {
   mushroom: 0,
@@ -71,7 +72,7 @@ export const FORAGE = {
   fallSpin: 5,
   castShadow: true,
   goldcap: {
-    respawnDays: 3,
+    respawnDays: CALENDAR.daysPerSeason * CALENDAR.seasons.length,
     pulse: 0.45,
     pulseRate: 2,
     glow: 0.32,

@@ -1,0 +1,35 @@
+@use "../tokens" as *;
+
+$blood: rgb(255, 36, 16);
+
+.death-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 85; // over the blackout and the HUD, under the map and menus
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.death-screen-filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.death-screen-title {
+  color: $blood;
+  font-family: $display;
+  font-size: unit(10);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow:
+    0 0 0.08em rgba($blood, 0.8),
+    0 0 0.3em rgba($blood, 0.45);
+  filter: url("#death-vapour");
+}

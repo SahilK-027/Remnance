@@ -178,6 +178,7 @@ import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
 import CalendarRing from './UI/CalendarRing/CalendarRing';
 import ControlHints from './UI/ControlHints/ControlHints';
 import Crosshair from './UI/Crosshair/Crosshair';
+import DeathScreen from './UI/DeathScreen/DeathScreen';
 import Ending from './UI/Ending/Ending';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
@@ -305,6 +306,7 @@ export default class Game {
   private lentAttempt: number; // the trial run the loan belongs to
   private isLoanOpen: boolean; // the hall's arrow stays in hand until the run ends, even after its last shot
   private readonly blackout: Blackout;
+  private readonly deathScreen: DeathScreen;
   private readonly hud: Hud;
   private readonly shrinePrompt: ShrinePrompt;
   private readonly ridePrompt: ShrinePrompt;
@@ -503,6 +505,7 @@ export default class Game {
     this.isLoanOpen = false;
     this.lentAttempt = 0;
     this.blackout = new Blackout();
+    this.deathScreen = new DeathScreen();
     this.hud = new Hud();
     this.hud.hidden = true;
     this.shrinePrompt = new ShrinePrompt(this.hud.stack('actions'));
@@ -691,6 +694,7 @@ export default class Game {
     this.world.destroy();
     this.postFx.destroy();
     this.blackout.destroy();
+    this.deathScreen.destroy();
     this.mainLoader?.destroy();
     this.titleScreen.destroy();
     this.achievements.destroy();
@@ -876,6 +880,7 @@ export default class Game {
         this.scope?.cover ?? 0,
       ),
     );
+    this.deathScreen.update(this.player?.downTime ?? null);
     this.crosshair.update(this.archery?.wantsAimCamera ?? false);
     if (this.scope) {
       this.scope.readRange(this.camera.instance, delta);
@@ -1708,6 +1713,7 @@ export default class Game {
     this.updateQuickEat(delta, isAway);
     this.controlHints.show(this.hintsView());
     this.hud.isScoped = this.scope?.isViewing ?? false;
+    this.hud.isDowned = player?.isDowned ?? false;
     this.updateKiroWheel(delta);
     const runner = this.horse?.isRiding ? this.horse : player;
     if (player && runner)
@@ -1725,7 +1731,7 @@ export default class Game {
         player && navGrid && !isAway
           ? navGrid.regionAt(player.position.x, player.position.z)
           : -1,
-      isBlocked: isAway,
+      isBlocked: isAway || (player?.isDowned ?? false),
     });
   }
 
@@ -4312,6 +4318,7 @@ export default class Game {
       isKiroTamed: !!kiroSave?.isTamed,
       isArmed: () => this.hasBow,
       isGuarded: (region) => {
+        if (region === WOLVES.wild.pack.bowRegion) return !this.hasBow;
         const unlock = this.regionUnlock;
         return !!unlock && !unlock.isWoken(region);
       },

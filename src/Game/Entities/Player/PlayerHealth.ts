@@ -17,7 +17,6 @@ export default class PlayerHealth {
   private regenTimer: number;
   private fallPeak: number | null;
   private lastFeetY: number | null;
-  private downTime: number | null;
   private wakeTime: number | null;
   private hurtTime: number;
   private immuneTime: number;
@@ -26,6 +25,7 @@ export default class PlayerHealth {
   public value: number; // hearts
   public gold: number; // hearts
   public isDowned: boolean;
+  public downTime: number | null; // since the last heart was lost, null while alive
   public flash: number;
 
   public constructor() {
@@ -33,7 +33,6 @@ export default class PlayerHealth {
     this.regenTimer = 0;
     this.fallPeak = null;
     this.lastFeetY = null;
-    this.downTime = null;
     this.wakeTime = null;
     this.hurtTime = 0;
     this.immuneTime = 0;
@@ -41,6 +40,7 @@ export default class PlayerHealth {
     this.value = PLAYER.health.max;
     this.gold = 0;
     this.isDowned = false;
+    this.downTime = null;
     this.flash = 0;
   }
 

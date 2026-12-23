@@ -93,9 +93,9 @@ export const PLAYER = {
     regenDelay: 25,
     regenEvery: 12,
     hitImmuneTime: 0.9,
-    deathWatch: 1.4,
-    deathFade: 0.9,
-    deathHold: 0.7,
+    deathWatch: 2, // Inyo's death clip lands at 1.9
+    deathFade: 1.4,
+    deathHold: 1.1,
     wakeFade: 0.8,
     flashTime: 0.35,
     flashColor: '#ff3d1f',

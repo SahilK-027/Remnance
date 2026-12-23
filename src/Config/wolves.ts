@@ -136,7 +136,8 @@ export const WOLVES = {
       matesGap: 1.4,
       flee: 0.6,
       guardFlee: 0.25,
-      guardCounts: [1, 2, 3],
+      guardCounts: [1, 3, 4], // by region: Blue, Red, Green
+      bowRegion: 0, // its guard leaves once Inyo has the bow, the others once their shrine is woken
       kiroShare: 0.5,
     },
     rushSpeed: 10,
