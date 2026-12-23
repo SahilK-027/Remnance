@@ -175,6 +175,7 @@ export interface StaminaWheelConfig {
   readonly cutFade: number;
   readonly critical: number;
   readonly follow: number;
+  readonly reach: number;
 }
 
 export interface PetCallView {

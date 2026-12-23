@@ -556,10 +556,10 @@ export default class Game {
     });
     this.staminaWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
-    });
+    }, true);
     this.kiroWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
-    });
+    }, false);
     this.minimap = new Minimap((element) => {
       this.hud.attach(element);
     }, this.assets);
@@ -2290,7 +2290,7 @@ export default class Game {
     const kiro = this.kiro;
     const body = kiro?.bodies[0];
     if (!kiro || !body) return;
-    const rest = kiro.restLeft;
+    const rest = this.shrineHall ? 0 : kiro.restLeft;
     this.kiroWheel.update(
       1 - rest / KIRO.wornTime,
       rest > 0,

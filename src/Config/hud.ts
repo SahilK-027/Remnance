@@ -131,4 +131,5 @@ export const STAMINA_WHEEL = {
   cutFade: 0.18, // s a cut slice keeps its red glow
   critical: 0.25,
   follow: 18, // 1/s screen position easing
+  reach: 0.7, // of the way from the screen middle to its edges, the furthest Inyo's wheel goes
 } as const satisfies StaminaWheelConfig;

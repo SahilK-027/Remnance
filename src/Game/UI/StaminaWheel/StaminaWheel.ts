@@ -11,12 +11,12 @@ export default class StaminaWheel {
   private static readonly HUE_SPENT = 4;
 
   private readonly element: HTMLElement;
+  private readonly staysInView: boolean;
   private readonly left: SVGElement;
   private readonly slice: SVGElement;
   private readonly cut: SVGElement;
   private readonly point: THREE.Vector3;
   private readonly screen: THREE.Vector2;
-  private hasScreen: boolean;
   private isShown: boolean;
   private state: '' | 'low' | 'locked';
   private wasLocked: boolean;
@@ -27,7 +27,11 @@ export default class StaminaWheel {
   private cutTop: number;
   private cutLeft: number;
 
-  public constructor(attach: (element: HTMLElement) => void) {
+  public constructor(
+    attach: (element: HTMLElement) => void,
+    staysInView: boolean,
+  ) {
+    this.staysInView = staysInView;
     this.element = elementFromTemplate(template, 'StaminaWheel');
     const left = this.element.querySelector('.stamina-wheel-left');
     const slice = this.element.querySelector('.stamina-wheel-slice');
@@ -44,7 +48,6 @@ export default class StaminaWheel {
     this.cut = cut;
     this.point = new THREE.Vector3();
     this.screen = new THREE.Vector2();
-    this.hasScreen = false;
     this.isShown = false;
     this.state = '';
     this.wasLocked = false;
@@ -68,7 +71,8 @@ export default class StaminaWheel {
     this.element.classList.toggle('steady', isSteady);
     if (this.wasLocked && !isLocked) this.flashRefilled();
     this.wasLocked = isLocked;
-    this.setShown(fraction < StaminaWheel.FULL || isLocked);
+    const isWanted = fraction < StaminaWheel.FULL || isLocked;
+    this.setShown(isWanted && this.follow(feet, camera, delta));
     this.stepSlices(fraction, isLocked, delta);
     StaminaWheel.fill(this.left, fraction);
     StaminaWheel.fill(this.slice, this.sliceTop ?? 0);
@@ -77,7 +81,6 @@ export default class StaminaWheel {
     this.setState(
       isLocked ? 'locked' : fraction < STAMINA_WHEEL.critical ? 'low' : '',
     );
-    if (this.isShown) this.follow(feet, camera, delta);
   }
 
   public destroy(): void {
@@ -127,21 +130,34 @@ export default class StaminaWheel {
     feet: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
-  ): void {
+  ): boolean {
     const chest = PLAYER.height * STAMINA_WHEEL.chest;
     const projected = this.point
       .set(feet.x, feet.y + chest, feet.z)
       .project(camera);
-    if (projected.z > 1) return;
+    const isAhead = Math.abs(projected.z) <= 1;
+    if (this.staysInView) {
+      const { reach } = STAMINA_WHEEL;
+      projected.x = isAhead
+        ? THREE.MathUtils.clamp(projected.x, -reach, reach)
+        : 0;
+      projected.y = isAhead
+        ? THREE.MathUtils.clamp(projected.y, -reach, reach)
+        : 0;
+    } else if (
+      !isAhead ||
+      Math.abs(projected.x) > 1 ||
+      Math.abs(projected.y) > 1
+    )
+      return false;
     const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
-    if (this.hasScreen) {
+    if (this.isShown) {
       const ease = 1 - Math.exp(-STAMINA_WHEEL.follow * delta);
       this.screen.x += (x - this.screen.x) * ease;
       this.screen.y += (y - this.screen.y) * ease;
     } else {
       this.screen.set(x, y);
-      this.hasScreen = true;
     }
     this.element.style.setProperty(
       '--x',
@@ -151,6 +167,7 @@ export default class StaminaWheel {
       '--y',
       `${Math.round(this.screen.y).toFixed(0)}px`,
     );
+    return true;
   }
 
   private setShown(isShown: boolean): void {
