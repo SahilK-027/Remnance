@@ -384,7 +384,7 @@ export const ASSETS = {
   cookPotModel: { kind: 'model', path: '/assets/models/food/cook_pot.glb' },
   steamPuffTexture: {
     kind: 'texture',
-    path: '/assets/textures/ui/steam_puff.png',
+    path: '/assets/textures/ui/steam_puff.webp',
   },
   foragePlacement: {
     kind: 'binary',
@@ -719,23 +719,23 @@ export const ASSETS = {
   },
   rewardScreenLocked: {
     kind: 'texture',
-    path: '/assets/textures/shrines/reward_screen_locked.png',
+    path: '/assets/textures/shrines/reward_screen_locked.webp',
   },
   rewardScreenActive: {
     kind: 'texture',
-    path: '/assets/textures/shrines/reward_screen_active.png',
+    path: '/assets/textures/shrines/reward_screen_active.webp',
   },
   rewardScreenDone: {
     kind: 'texture',
-    path: '/assets/textures/shrines/reward_screen_done.png',
+    path: '/assets/textures/shrines/reward_screen_done.webp',
   },
   rewardScreenComplete: {
     kind: 'texture',
-    path: '/assets/textures/shrines/reward_screen_complete.png',
+    path: '/assets/textures/shrines/reward_screen_complete.webp',
   },
   rewardScreenSpent: {
     kind: 'texture',
-    path: '/assets/textures/shrines/reward_screen_spent.png',
+    path: '/assets/textures/shrines/reward_screen_spent.webp',
   },
   trialTileModel: {
     kind: 'model',
@@ -776,11 +776,11 @@ export const ASSETS = {
   },
   mazeScreenReady: {
     kind: 'texture',
-    path: '/assets/textures/shrines/maze_screen_ready.png',
+    path: '/assets/textures/shrines/maze_screen_ready.webp',
   },
   mazeScreenSolved: {
     kind: 'texture',
-    path: '/assets/textures/shrines/maze_screen_solved.png',
+    path: '/assets/textures/shrines/maze_screen_solved.webp',
   },
   greenMazeLightmap: {
     kind: 'texture',
