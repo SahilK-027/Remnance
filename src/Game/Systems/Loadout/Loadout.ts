@@ -19,6 +19,7 @@ export default class Loadout {
   private readonly testCompanions: Set<CompanionId>; // free in testing, never saved
   private readonly testArrows: Set<ArrowKind>; // free in testing, never saved
   private readonly fresh: Set<FreshKey>; // earned, not yet seen in the inventory
+  private readonly untried: Set<CompanionId>; // earned, never equipped, so they skip the wait
   private readonly day: () => number;
   private lockDay: number | null;
 
@@ -57,6 +58,7 @@ export default class Loadout {
       saved && this.companions.has(saved) ? saved : this.firstEarned();
     this.lockDay = save?.lockDay ?? null;
     this.fresh = new Set(save?.fresh ?? []);
+    this.untried = new Set(save?.untried ?? []);
     const worn = save?.outfit ?? 'sunny';
     this.outfit = this.hasOutfit(worn) ? worn : 'sunny';
   }
@@ -77,6 +79,7 @@ export default class Loadout {
       outfits: [...this.outfits],
       outfit: this.outfit,
       fresh: [...this.fresh],
+      untried: [...this.untried],
     };
   }
 
@@ -105,7 +108,8 @@ export default class Loadout {
     if (this.companions.has(id) && !isFree) return false;
     this.companions.add(id);
     this.fresh.add(`companions:${id}`);
-    this.companion ??= id;
+    if (this.companion === null) this.companion = id;
+    else if (this.companion !== id) this.untried.add(id);
     this.events.emit('joined', id);
     this.events.emit('changed');
     return true;
@@ -156,11 +160,20 @@ export default class Loadout {
     return true;
   }
 
+  public canChoose(id: CompanionId): boolean {
+    return (
+      this.companions.has(id) &&
+      this.companion !== id &&
+      (!this.isLocked || this.untried.has(id))
+    );
+  }
+
   public choose(id: CompanionId): CompanionChoice {
     if (!this.companions.has(id)) return 'unavailable';
     if (this.companion === id) return 'same';
-    if (this.isLocked) return 'locked';
+    if (!this.canChoose(id)) return 'locked';
     this.companion = id;
+    this.untried.delete(id);
     this.lockDay = this.day();
     this.events.emit('changed');
     return 'ok';

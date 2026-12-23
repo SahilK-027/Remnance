@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { HORSE, HORSE_START } from '../../../Config/horse';
+import { HORSE } from '../../../Config/horse';
 import { PLAYER } from '../../../Config/player';
 import { WATER } from '../../../Config/water';
 import type {
@@ -83,13 +83,14 @@ export default class Horse {
   private takeoffY: number;
   private landingY: number;
   private isMountPending: boolean;
+  private isPlacementDue: boolean; // brought out, not yet put near Inyo
   private answerIn: number; // s until he answers the whistle, NaN when not called
 
   public readonly events: EventEmitter<HorseEvents>;
   public readonly group: THREE.Group;
   public isRiding: boolean;
   public isSwimming: boolean;
-  public isEarned: boolean; // unlocked for good, not just open for testing
+  public isOut: boolean; // equipped, so he is in the world
   public isAwake: boolean; // near enough to Inyo to move and be heard
   public speed: number;
 
@@ -139,8 +140,9 @@ export default class Horse {
     this.trick = null;
     this.takeoffY = 0;
     this.landingY = 0;
-    this.isEarned = setup.save?.isUnlocked === true;
+    this.isOut = setup.isOut;
     this.isMountPending = false;
+    this.isPlacementDue = false;
     this.answerIn = NaN;
     this.isRiding = false;
     this.isSwimming = false;
@@ -151,17 +153,12 @@ export default class Horse {
     this.setSeat();
     this.setPlacement(setup.save, setup.isOpen);
     this.body = this.createBody();
-    this.showUnlock();
-  }
-
-  public get isUnlocked(): boolean {
-    return HORSE_START.isUnlocked || this.isEarned;
+    this.showOut();
   }
 
   public get snapshot(): HorseSave {
     const { x, y, z } = this.group.position;
     return {
-      isUnlocked: this.isEarned,
       x,
       y,
       z,
@@ -173,7 +170,8 @@ export default class Horse {
   public get canMount(): boolean {
     const { player } = this;
     return (
-      this.isUnlocked &&
+      this.isOut &&
+      !this.isPlacementDue &&
       !this.isRiding &&
       !player.isCarried &&
       !player.isDowned &&
@@ -185,7 +183,7 @@ export default class Horse {
   public get canCall(): boolean {
     const { player } = this;
     return (
-      this.isUnlocked &&
+      this.isOut &&
       !player.isCarried &&
       !player.isDowned &&
       !player.isGliding &&
@@ -230,21 +228,29 @@ export default class Horse {
     return this.stamina.isExhausted;
   }
 
-  public unlock(at?: { x: number; z: number; yaw: number }): void {
-    this.isEarned = true;
-    if (at) {
-      this.yaw = at.yaw;
-      this.group.position.set(
-        at.x,
-        this.path.ground(at.x, at.z, this.player.position.y),
-        at.z,
-      );
-      this.group.rotation.y = at.yaw;
-    } else {
-      this.setStart();
-    }
+  public waitAt({ x, z, yaw }: { x: number; z: number; yaw: number }): void {
+    this.yaw = yaw;
+    this.group.position.set(
+      x,
+      this.path.ground(x, z, this.player.position.y),
+      z,
+    );
+    this.group.rotation.y = yaw;
     this.syncBody();
-    this.showUnlock();
+  }
+
+  public setOut(isOut: boolean): void {
+    if (isOut === this.isOut) return;
+    this.release();
+    this.isOut = isOut;
+    this.isMountPending = false;
+    this.isPlacementDue = isOut;
+    this.isSwimming = false;
+    this.suspend();
+    this.roam.stop();
+    this.shore.stop();
+    this.hooves.reset();
+    this.showOut();
   }
 
   public whistle(): void {
@@ -310,7 +316,8 @@ export default class Horse {
   }
 
   public update(delta: number, cameraYaw: number): void {
-    if (!this.isUnlocked) return;
+    if (!this.isOut) return;
+    if (this.isPlacementDue) this.placeNear();
     if (this.isMountPending) {
       this.isMountPending = false;
       this.mount();
@@ -806,23 +813,35 @@ export default class Horse {
     });
   }
 
-  private showUnlock(): void {
-    this.group.visible = this.isUnlocked;
-    this.body.body.setEnabled(this.isUnlocked);
+  private showOut(): void {
+    const isShown = this.isOut && !this.isPlacementDue;
+    this.group.visible = isShown;
+    this.body.body.setEnabled(isShown);
+  }
+
+  private placeNear(): void {
+    const { group, player } = this;
+    this.isPlacementDue = false;
+    if (group.position.distanceTo(player.position) > HORSE.call.reach) {
+      this.setStart();
+      this.setCentre();
+      this.body.body.setTranslation(this.centre, true);
+    }
+    this.showOut();
   }
 
   private setPlacement(
     save: HorseSave | null,
     isOpen: HorseSetup['isOpen'],
   ): void {
-    if (!save || !this.isUnlocked || !isOpen(save.x, save.z)) {
+    if (!save || !isOpen(save.x, save.z)) {
       this.setStart();
       return;
     }
     this.yaw = save.yaw;
     this.group.position.set(save.x, save.y, save.z);
     this.group.rotation.y = save.yaw;
-    this.isMountPending = save.isRiding;
+    this.isMountPending = this.isOut && save.isRiding;
   }
 
   private setStart(): void {
@@ -852,7 +871,12 @@ export default class Horse {
         }
       }
     }
-    this.group.position.copy(position);
+    const x = position.x + Math.sin(this.yaw + Horse.SIDE) * startDistance;
+    const z = position.z + Math.cos(this.yaw + Horse.SIDE) * startDistance;
+    if (this.path.depth(x, z) > HORSE.floatDepth)
+      this.group.position.set(x, WATER.level - HORSE.floatDepth, z);
+    else this.group.position.copy(position);
+    this.group.rotation.y = this.yaw;
   }
 
   private syncBody(): void {

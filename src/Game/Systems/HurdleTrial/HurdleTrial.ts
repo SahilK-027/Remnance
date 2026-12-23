@@ -27,6 +27,7 @@ export default class HurdleTrial {
 
   private readonly player: Player;
   private readonly horse: Horse;
+  private readonly isHorseEarned: () => boolean;
   private readonly heightField: HeightField;
   private readonly mesh: HurdleMesh;
   private readonly flag: FinishFlag;
@@ -53,12 +54,14 @@ export default class HurdleTrial {
     physics,
     player,
     horse,
+    isHorseEarned,
     heightField,
     navGrids,
     model,
   }: HurdleTrialSetup) {
     this.player = player;
     this.horse = horse;
+    this.isHorseEarned = isHorseEarned;
     this.heightField = heightField;
     this.group = new THREE.Group();
     this.group.name = 'hurdleTrial';
@@ -169,7 +172,8 @@ export default class HurdleTrial {
     if (this.isActive) return null;
     if (this.distanceTo(HURDLE_TRIAL.start) > HURDLE_TRIAL.guideNear)
       return null;
-    if (!horse.isUnlocked) return 'locked';
+    if (!this.isHorseEarned()) return 'locked';
+    if (!horse.isOut) return 'away';
     if (horse.isRiding) return this.canStart ? 'ready' : 'gate';
     const away = horse.group.position.distanceTo(player.position);
     return away > HORSE.call.hintPast ? 'call' : 'mount';

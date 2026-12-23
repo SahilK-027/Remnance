@@ -169,10 +169,8 @@ export interface GuideSection {
   readonly rules: readonly GuideRule[];
 }
 
-export type CompanionEntryId = CompanionId | 'horo';
-
 export interface CompanionInfo {
-  readonly id: CompanionEntryId;
+  readonly id: CompanionId;
   readonly name: string;
   readonly kind: string;
   readonly blurb: string;
@@ -241,7 +239,7 @@ export interface InventoryWorld {
   readonly hour: number;
   readonly clockText: string;
   readonly player: THREE.Vector3 | null;
-  readonly hasHoro: boolean;
+  readonly isRiding: boolean; // on Horo, so he cannot be swapped out
   readonly tameableWolf: { readonly x: number; readonly z: number } | null;
   readonly kiroCoat: WolfCoat;
   readonly trackedKey: number | null;

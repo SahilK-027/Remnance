@@ -167,7 +167,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'horo',
     name: 'Horo',
     kind: 'Horse',
-    blurb: 'Your horse. He is always available.',
+    blurb: 'A horse you can ride.',
     earn: 'Complete the ring trial in the Red region.',
     icon: `${COMPANION_ICONS}/horo.webp`,
     abilities: [
@@ -434,6 +434,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         ],
         steps: [
           'Win him in the ring trial in the Red region.',
+          'Equip him on the Companions page in the Inventory.',
           'Call him with X. He comes to you.',
         ],
       },
@@ -527,7 +528,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Pick one on the Companions page.',
           'You can choose again the next day.',
-          'Horo is not a companion. You can always call him.',
+          'A new companion can be equipped right away.',
         ],
       },
       {
@@ -646,7 +647,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['Space', 'Jump'],
         ],
         steps: [
-          'Ride Horo to the start gate.',
+          'Equip Horo and ride him to the start gate.',
           'Jump all 10 hurdles in 50 seconds, in any order.',
           'Open the chest by the flag.',
         ],

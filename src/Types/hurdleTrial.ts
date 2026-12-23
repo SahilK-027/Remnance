@@ -82,6 +82,7 @@ export interface HurdleTrialSetup {
   readonly physics: Physics;
   readonly player: Player;
   readonly horse: Horse;
+  readonly isHorseEarned: () => boolean;
   readonly heightField: HeightField;
   readonly navGrids: readonly NavGrid[]; // every grid that must route round the hurdles
   readonly model: GLTF;
@@ -98,7 +99,13 @@ export type HurdleTrialPhase =
   | 'over'
   | 'resetting';
 
-export type HurdleGuide = 'locked' | 'call' | 'mount' | 'gate' | 'ready';
+export type HurdleGuide =
+  | 'locked'
+  | 'away'
+  | 'call'
+  | 'mount'
+  | 'gate'
+  | 'ready';
 
 export type HurdleFailure = 'time' | 'dismounted' | 'left';
 

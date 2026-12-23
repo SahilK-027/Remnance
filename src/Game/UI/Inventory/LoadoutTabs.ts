@@ -159,10 +159,10 @@ export default class LoadoutTabs {
         world.archery?.setKind(arrow.id);
     } else if (category === 'companions') {
       const companion = INVENTORY_COMPANIONS[selected];
-      if (!companion || companion.id === 'horo') return null;
+      if (!companion) return null;
       if (companion.id === 'kiro' && !loadout.hasCompanion('kiro'))
         return world.tameableWolf ? 'map' : null;
-      loadout.choose(companion.id);
+      if (!world.isRiding) loadout.choose(companion.id);
     } else {
       const outfit = INVENTORY_OUTFITS[selected];
       if (outfit) loadout.wear(outfit.id);
@@ -199,8 +199,7 @@ export default class LoadoutTabs {
       return INVENTORY_COMPANIONS.map(({ id }) => ({
         key: `companions-${id}`,
         id,
-        isOwned:
-          id === 'horo' ? world.hasHoro : (loadout?.hasCompanion(id) ?? false),
+        isOwned: loadout?.hasCompanion(id) ?? false,
         isActive: loadout?.companion === id,
         isNew: loadout?.isFresh('companions', id) ?? false,
         make: this.companionMaker(id, world),
@@ -419,9 +418,11 @@ export default class LoadoutTabs {
     const companion = LoadoutTabs.need(
       INVENTORY_COMPANIONS.find((entry) => entry.id === row.id),
     );
-    const isHorse = companion.id === 'horo';
-    const isLocked = !isHorse && (world.loadout?.isLocked ?? false);
-    const isBlocked = row.isOwned && !row.isActive && isLocked;
+    const isLocked = world.loadout?.isLocked ?? false;
+    const isBlocked =
+      row.isOwned &&
+      !row.isActive &&
+      !(world.loadout?.canChoose(companion.id) ?? false);
     const abilities = parts.clone('abilities');
     abilities.classList.toggle('locked', !row.isOwned);
     for (const ability of companion.abilities) {
@@ -434,7 +435,7 @@ export default class LoadoutTabs {
       parts.text(line, '.ability-line', ability.line);
       abilities.append(line);
     }
-    const tags = [isHorse ? 'Mount' : 'Companion', companion.kind];
+    const tags = ['Companion', companion.kind];
     if (!row.isOwned && companion.id === 'kiro') tags.push('Not tamed');
     let state = '';
     let stateIcon: string | null = null;
@@ -444,7 +445,7 @@ export default class LoadoutTabs {
     } else if (isBlocked) {
       state = 'Choose tomorrow';
       stateIcon = 'lock';
-    } else if (!isHorse && !isLocked && !row.isActive) {
+    } else if (!row.isActive) {
       state = 'Available today';
       stateIcon = 'eye-open';
     }
@@ -454,17 +455,19 @@ export default class LoadoutTabs {
       )?.name ?? 'Your companion';
     let earn: (Node | string)[];
     let actions: HTMLElement[] = [];
-    if (row.isOwned && isHorse) {
-      earn = this.earnLine('Always available', companion.blurb);
-    } else if (row.isOwned) {
+    if (row.isOwned) {
       let rule: string;
       if (row.isActive) {
         rule = isLocked
           ? 'You can change companion tomorrow.'
           : 'You can change companion once today.';
+      } else if (isBlocked) {
+        rule = `${activeName} is with you today. Choose again tomorrow.`;
+      } else if (world.isRiding) {
+        rule = `Get off ${activeName} first.`;
       } else {
         rule = isLocked
-          ? `${activeName} is with you today. Choose again tomorrow.`
+          ? 'New companions can be equipped right away.'
           : 'Your choice stays until tomorrow.';
       }
       earn = this.earnLine('One companion per day', rule);
@@ -473,7 +476,7 @@ export default class LoadoutTabs {
         : isBlocked
           ? 'Tomorrow'
           : 'Equip';
-      const isOff = row.isActive || isBlocked;
+      const isOff = row.isActive || isBlocked || world.isRiding;
       actions = [parts.button(label, 'wear', isOff ? null : 'Enter', isOff)];
     } else {
       const isKiro = companion.id === 'kiro';

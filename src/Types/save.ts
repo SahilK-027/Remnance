@@ -51,7 +51,7 @@ export interface BoatSave {
 }
 
 export interface HorseSave {
-  readonly isUnlocked: boolean; // earned in play, false while only the testing start opens him
+  readonly isUnlocked?: boolean; // only in saves from before Horo joined the companions
   readonly x: number;
   readonly y: number;
   readonly z: number;

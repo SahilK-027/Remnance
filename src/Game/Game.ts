@@ -994,6 +994,8 @@ export default class Game {
       this.toggleRide();
     if (this.input.wasPressed('whistle') && !this.shrineHall) {
       if (this.horse?.canCall) this.lessons.signal('horseCalled');
+      else if (this.loadout?.hasCompanion('horo') && !this.horse?.isOut)
+        this.warnMissing(FIELD_NOTICES.horseAway);
       this.horse?.whistle();
     }
     if (this.input.wasPressed('glide')) this.toggleGlide();
@@ -1311,7 +1313,7 @@ export default class Game {
     const { horse, boat } = this;
     const isViewing = this.scope?.isViewing ?? false;
     if (horse)
-      horse.group.visible = horse.isUnlocked && !(isViewing && horse.isRiding);
+      horse.group.visible = horse.isOut && !(isViewing && horse.isRiding);
     if (boat) boat.group.visible = !(isViewing && boat.isRiding);
   }
 
@@ -1527,7 +1529,7 @@ export default class Game {
 
   private horseOnMap(): THREE.Vector3 | null {
     const { horse } = this;
-    return horse?.isUnlocked && !horse.isRiding ? horse.group.position : null;
+    return horse?.isOut && !horse.isRiding ? horse.group.position : null;
   }
 
   private mapPosition(player: Player): THREE.Vector3 {
@@ -1913,11 +1915,14 @@ export default class Game {
   };
 
   private earnHoro(at: { x: number; z: number; yaw: number }): void {
-    const { horse } = this;
-    if (!horse) return;
-    horse.unlock(at);
+    const { horse, loadout } = this;
+    if (!horse || !loadout) return;
+    horse.waitAt(at);
+    loadout.earnCompanion('horo');
     this.save.set('horse', horse.snapshot);
-    this.lessons.offer('callHorse', RING_TRIAL.callLessonDelay);
+    this.save.set('loadout', loadout.saveState);
+    if (horse.isOut)
+      this.lessons.offer('callHorse', RING_TRIAL.callLessonDelay);
   }
 
   private earnFinaleOutfit(): void {
@@ -3739,19 +3744,18 @@ export default class Game {
       shrines: this.world.shrines?.obstacles ?? [],
       camera: this.camera.instance,
       save: this.save.get('horse'),
+      isOut: this.save.get('loadout')?.companion === 'horo',
       isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
     });
     horse.events.on('mounted', () => {
       archery.putAway();
       const { x, y, z } = horse.group.position;
       this.horseSounds.onMount({ x, y, z });
-      this.loadout?.events.emit('changed');
     });
     horse.events.on('dismounted', () => {
       const { lessons } = this;
       if (lessons.isOnScreen && lessons.activeId === 'riding')
         lessons.signal('horseLeft');
-      this.loadout?.events.emit('changed');
     });
     horse.events.on('reared', () => {
       const { x, y, z } = horse.group.position;
@@ -3862,6 +3866,7 @@ export default class Game {
       physics: this.physics,
       player,
       horse,
+      isHorseEarned: () => this.loadout?.hasCompanion('horo') ?? false,
       heightField,
       navGrids: [navGrid, this.swimmerGrid()],
       model: this.assets.get('trialHurdleModel'),
@@ -4448,7 +4453,7 @@ export default class Game {
       tameableWolf: this.kiro?.isTamed
         ? null
         : (this.wolves?.tameable?.agent ?? null),
-      hasHoro: this.horse?.isEarned ?? false,
+      isRiding: this.horse?.isRiding ?? false,
       kiroCoat: this.kiro?.coat ?? 'brown',
       trackedKey: this.objectiveTracker?.pinnedKey ?? null,
       isLearned: (flag) => this.isLearned(flag),
@@ -4479,6 +4484,7 @@ export default class Game {
       case 'reva':
       case 'shio':
       case 'mavi':
+      case 'horo':
         return this.loadout?.hasCompanion(flag) ?? false;
     }
   }
@@ -4532,13 +4538,13 @@ export default class Game {
       this.save.get('loadout'),
       () => this.world.dayNight.dayCount,
     );
-    const isOut = (id: CompanionId): boolean =>
-      loadout.companion === id && !this.horse?.isRiding;
+    const isOut = (id: CompanionId): boolean => loadout.companion === id;
     const apply = (): void => {
       mavi.setOut(isOut('mavi'));
       reva.setOut(isOut('reva'));
       shio.setOut(isOut('shio'));
       kiro.setOut(isOut('kiro'));
+      this.horse?.setOut(isOut('horo'));
       this.syncArrows(archery, loadout);
     };
     this.settleShrineArrows(loadout);
@@ -4559,6 +4565,7 @@ export default class Game {
       loadout.earnCompanion('kiro');
       loadout.earnOutfit('kiro');
     }
+    if (this.save.get('horse')?.isUnlocked) loadout.earnCompanion('horo');
     apply();
     return loadout;
   }

@@ -1,7 +1,7 @@
 import type { KIRO_OUTFIT_TEXTURES, OUTFIT_TEXTURES } from '../Config/outfits';
 import type { ArrowKind } from './archery';
 
-export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro';
+export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro' | 'horo';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
 export type GearId = 'bow' | 'glider' | 'scope';
 export type OutfitId =
@@ -34,6 +34,7 @@ export interface LoadoutSave {
   readonly outfits?: readonly OutfitId[]; // missing in saves from before chests
   readonly outfit?: OutfitId; // worn, missing in saves from before outfits could be worn
   readonly fresh?: readonly FreshKey[];
+  readonly untried?: readonly CompanionId[]; // missing in saves from before new companions skipped the wait
 }
 
 export type FreshCategory = 'arrows' | 'companions' | 'outfits';

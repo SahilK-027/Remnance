@@ -1,9 +1,5 @@
-import type { HorseConfig, HorseStartConfig } from '../Types/horse';
+import type { HorseConfig } from '../Types/horse';
 import { PLAYER } from './player';
-
-export const HORSE_START: HorseStartConfig = {
-  isUnlocked: false,
-};
 
 export const HORSE = {
   name: 'Horo',

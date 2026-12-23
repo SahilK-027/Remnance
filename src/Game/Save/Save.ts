@@ -471,6 +471,7 @@ export default class Save {
       (loadout.gear === undefined || Array.isArray(loadout.gear)) &&
       (loadout.outfits === undefined || Array.isArray(loadout.outfits)) &&
       (loadout.fresh === undefined || Array.isArray(loadout.fresh)) &&
+      (loadout.untried === undefined || Array.isArray(loadout.untried)) &&
       (loadout.lockDay === null || Number.isInteger(loadout.lockDay))
     );
   }
@@ -532,7 +533,8 @@ export default class Save {
   ): horse is HorseSave {
     if (!horse) return false;
     return (
-      typeof horse.isUnlocked === 'boolean' &&
+      (horse.isUnlocked === undefined ||
+        typeof horse.isUnlocked === 'boolean') &&
       Number.isFinite(horse.x) &&
       Number.isFinite(horse.y) &&
       Number.isFinite(horse.z) &&

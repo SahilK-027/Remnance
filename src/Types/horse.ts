@@ -50,10 +50,6 @@ export interface HorsePrint {
   readonly speed: number;
 }
 
-export interface HorseStartConfig {
-  readonly isUnlocked: boolean;
-}
-
 export interface HorseConfig {
   readonly name: string;
   readonly scale: number;
@@ -288,5 +284,6 @@ export interface HorseSetup {
   readonly navGrid: NavGrid;
   readonly camera: THREE.Camera;
   readonly save: HorseSave | null;
+  readonly isOut: boolean;
   readonly isOpen: (x: number, z: number) => boolean;
 }

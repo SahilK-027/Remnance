@@ -52,6 +52,7 @@ export const FIELD_NOTICES = {
   noBow: 'No bow yet. Find one in a chest.',
   noGlider: 'No paraglider yet. Find one in a chest.',
   noScope: 'No binoculars yet. Find them in a chest.',
+  horseAway: 'Horo is not with you. Equip him in the Inventory.',
   missingRepeat: 8,
   ringsStart: 'Press [{glide}] to glide through all 8 rings to the rock tower.',
   ringsDone: 'Ring trial complete. Open the chest here.',
@@ -60,6 +61,7 @@ export const FIELD_NOTICES = {
   hurdlesTitle: 'Hurdle trial',
   hurdlesGuide: {
     locked: 'You need a horse. Win the ring trial in the Red region.',
+    away: 'Equip Horo in the Inventory to start.',
     call: 'Call Horo to start.',
     mount: 'Get on Horo to start.',
     gate: 'Ride Horo to the start gate.',

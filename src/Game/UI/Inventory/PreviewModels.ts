@@ -4,11 +4,8 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { ARCHERY } from '../../../Config/archery';
 import { SHIO } from '../../../Config/shio';
 import type { ArrowKind, ArrowPreviewKit } from '../../../Types/archery';
-import type {
-  CompanionEntryId,
-  PreviewItem,
-  PreviewPose,
-} from '../../../Types/inventory';
+import type { PreviewItem, PreviewPose } from '../../../Types/inventory';
+import type { CompanionId } from '../../../Types/loadout';
 import FoodModels from './FoodModels';
 
 interface BoneTurn {
@@ -211,7 +208,7 @@ export default class PreviewModels {
   }
 
   public companion(
-    id: CompanionEntryId,
+    id: CompanionId,
     models: {
       readonly mavi: GLTF;
       readonly reva: GLTF;

@@ -141,7 +141,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'Companion',
       name: 'Horo',
       stat: 'Ride and swim',
-      text: 'Your horse waits below the rock tower. Press F to ride, X to call him.',
+      text: 'Equip Horo in the Inventory. Then press F to ride him and X to call him.',
       art: '/assets/textures/icons/companions/horo.webp',
     },
     venom: {

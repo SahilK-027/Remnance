@@ -6,13 +6,7 @@ import { addMaterialBinding } from '../materialBinding';
 export function addHorsePanel(parent: FolderApi, horse: Horse): void {
   const folder = parent.addFolder({ title: HORSE.name, expanded: false });
 
-  const unlock = folder
-    .addButton({ title: 'unlock (testing)', disabled: horse.isUnlocked })
-    .on('click', () => {
-      horse.unlock();
-      unlock.disabled = true;
-    });
-
+  folder.addBinding(horse, 'isOut', { label: 'equipped', readonly: true });
   folder.addBinding(horse, 'isRiding', { label: 'riding', readonly: true });
   folder.addBinding(horse, 'isSwimming', { label: 'swimming', readonly: true });
   folder.addBinding(horse, 'speed', {
