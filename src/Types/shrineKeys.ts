@@ -28,6 +28,7 @@ export interface ShrineKeysConfig {
   readonly seed: number;
   readonly keys: readonly KeyEntry[];
   readonly routeToasts: Readonly<Record<KeyRoute, string>>;
+  readonly skyNoGlider: string;
   readonly ringArt: string; // url with {region} and {found}
 }
 

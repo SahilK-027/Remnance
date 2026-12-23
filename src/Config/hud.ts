@@ -52,8 +52,17 @@ export const FIELD_NOTICES = {
   noBow: 'No bow yet. Find one in a chest.',
   noGlider: 'No paraglider yet. Find one in a chest.',
   noScope: 'No binoculars yet. Find them in a chest.',
+  padNoGlider:
+    'You have no paraglider, so the fall will hurt you. Find one in a chest.',
+  shrineNeedsBow: 'You need a bow. Find it in the chest near the Blue Shrine.',
   horseAway: 'Horo is not with you. Equip him in the Inventory.',
   missingRepeat: 8,
+  chestLocked: {
+    rings: 'Complete the ring trial to open it.',
+    hurdles: 'Complete the hurdle trial to open it.',
+    hurdlesNoHorse:
+      'Complete the hurdle trial to open it. You need a horse first.',
+  },
   ringsStart: 'Press [{glide}] to glide through all 8 rings to the rock tower.',
   ringsDone: 'Ring trial complete. Open the chest here.',
   ringsMissed: 'Go back to the hill to retry.',

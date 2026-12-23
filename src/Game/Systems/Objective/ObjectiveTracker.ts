@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { OBJECTIVE } from '../../../Config/hud';
+import { FIELD_NOTICES, OBJECTIVE } from '../../../Config/hud';
 import { SHRINE_KEYS } from '../../../Config/shrineKeys';
 import { SHRINES } from '../../../Config/shrines';
 import type { ObjectiveView } from '../../../Types/hud';
@@ -11,6 +11,7 @@ export default class ObjectiveTracker {
   private readonly regionUnlock: RegionUnlock;
   private readonly shrines: Shrines;
   private readonly keys: ShrineKeys;
+  private readonly needsBow: (region: number) => boolean;
   private sinceTick: number;
   private current: ObjectiveView | null;
   private pinned: number | null; // key id picked in the Inventory, wins over the nearest one
@@ -20,10 +21,12 @@ export default class ObjectiveTracker {
     shrines: Shrines,
     keys: ShrineKeys,
     pinnedKey: number | null,
+    needsBow: (region: number) => boolean,
   ) {
     this.regionUnlock = regionUnlock;
     this.shrines = shrines;
     this.keys = keys;
+    this.needsBow = needsBow;
     this.sinceTick = Number.POSITIVE_INFINITY;
     this.current = null;
     this.pinned = pinnedKey;
@@ -115,7 +118,9 @@ export default class ObjectiveTracker {
       title: `Enter the ${name}`,
       count: null,
       route: null,
-      reason: `All ${String(perRegion)} keys found · ${String(shrine.distance)} m ${shrine.direction}`,
+      reason: this.needsBow(region)
+        ? FIELD_NOTICES.shrineNeedsBow
+        : `All ${String(perRegion)} keys found · ${String(shrine.distance)} m ${shrine.direction}`,
       angle: shrine.angle,
       progress: 1,
       tint,

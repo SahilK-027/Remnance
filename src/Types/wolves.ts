@@ -287,7 +287,7 @@ export interface Wolf {
   readonly index: number;
   readonly pack: WolfPack;
   readonly mate: number; // place in the pack, 0 is the lead while alive
-  readonly isExtra: boolean; // a packmate or guard, only out when packs are
+  readonly isExtra: boolean; // a guard or a Blue region wolf, hidden until its condition is met
   region: number;
   readonly clock: StateClock<WolfState>;
   readonly agent: SteerAgent;
@@ -490,6 +490,7 @@ export interface WolvesSetup {
   readonly attachFog: (root: THREE.Object3D) => void;
   readonly isKiroTamed: boolean;
   readonly isGuarded: (region: number) => boolean;
+  readonly isArmed: () => boolean; // Inyo owns the bow
   readonly kiroCoat: WolfCoat | null;
   readonly downed: WolfDownedSave | null;
 }

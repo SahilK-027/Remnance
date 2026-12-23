@@ -14,6 +14,7 @@ import type PreviewModels from '../Game/UI/Inventory/PreviewModels';
 import type Calendar from '../Game/World/Seasons/Calendar';
 import type { ArrowKind, ArrowPreviewKit } from './archery';
 import type { BuffFit, BuffId, BuffTimes, FoodTrait } from './buffs';
+import type { CompletionCounts, QuestId } from './journey';
 import type { CompanionId, OutfitId } from './loadout';
 import type { TravelField } from './travel';
 import type { WolfCoat } from './wolves';
@@ -173,7 +174,7 @@ export interface CompanionInfo {
   readonly id: CompanionId;
   readonly name: string;
   readonly kind: string;
-  readonly blurb: string;
+  readonly personality: string;
   readonly earn: string;
   readonly icon: string;
   readonly abilities: readonly {
@@ -246,6 +247,8 @@ export interface InventoryWorld {
   readonly isLearned: (flag: GuideFlag) => boolean;
   readonly knows: (fact: FoodFact) => boolean;
   readonly isSolved: (region: number) => boolean;
+  readonly isQuestDone: (id: QuestId) => boolean;
+  readonly completion: CompletionCounts;
   readonly track: (key: number) => void;
 }
 

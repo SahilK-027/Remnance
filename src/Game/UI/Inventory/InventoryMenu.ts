@@ -382,6 +382,13 @@ export default class InventoryMenu {
       this.events.emit('showOnMap', null);
       return;
     }
+    if (action === 'quest-map') {
+      const spot = this.journey.questSpot(world, this.selection(world));
+      if (!spot) return;
+      this.hide();
+      this.events.emit('showOnMap', spot);
+      return;
+    }
     if (action === 'calendar') {
       this.hide();
       this.events.emit('calendar');

@@ -84,8 +84,15 @@ export interface FieldNoticesConfig {
   readonly noBow: string;
   readonly noGlider: string;
   readonly noScope: string;
+  readonly padNoGlider: string;
+  readonly shrineNeedsBow: string;
   readonly horseAway: string;
   readonly missingRepeat: number;
+  readonly chestLocked: {
+    readonly rings: string;
+    readonly hurdles: string;
+    readonly hurdlesNoHorse: string;
+  };
   readonly ringsStart: string; // {glide}: key label
   readonly ringsDone: string;
   readonly ringsMissed: string;

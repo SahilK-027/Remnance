@@ -7,6 +7,22 @@
   gap: 0.55em;
   margin-left: 0;
   padding-left: 0.3em;
+
+  &:not(.locked) .shrine-prompt-lock,
+  &.locked .shrine-prompt-key {
+    display: none;
+  }
+
+  &.locked {
+    padding-left: 0.7em;
+  }
+}
+
+.shrine-prompt-lock {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  color: $gold;
 }
 
 .shrine-prompt-key {

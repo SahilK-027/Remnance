@@ -1,5 +1,7 @@
 @use "../tokens" as *;
 
+$disc: 3.6em; // taller than a two-line plate
+
 .toast {
   @include tip;
 
@@ -15,20 +17,21 @@
 }
 
 .toast-disc {
-  @include tip-disc;
+  @include tip-disc($disc);
 
   background: $slate;
   border: 0.14em solid var(--accent);
 
   svg {
-    width: 58%;
-    height: 58%;
+    width: 52%;
+    height: 52%;
     fill: var(--accent);
   }
 }
 
 .toast-text {
-  @include tip-plate(var(--accent));
+  @include tip-plate(var(--accent), $disc);
 
+  line-height: 1.2;
   text-wrap: balance;
 }

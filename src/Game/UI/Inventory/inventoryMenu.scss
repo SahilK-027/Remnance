@@ -408,6 +408,152 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
+.inventory-menu[data-category="journey"] {
+  .inventory-cards {
+    gap: fit(1);
+  }
+
+  .inventory-card {
+    height: fit(8.3);
+
+    &.done {
+      border-color: rgba($stamina, 0.45);
+      background: linear-gradient(90deg, rgba($stamina, 0.14), $tile 70%);
+
+      small,
+      .inventory-card-count b {
+        color: $stamina;
+      }
+
+      .inventory-medal {
+        border-color: $stamina;
+      }
+
+      .inventory-medal svg {
+        color: $stamina;
+        fill: $stamina;
+      }
+    }
+  }
+
+  .inventory-card-tick {
+    width: fit(2.6);
+    height: fit(2.6);
+    margin-left: auto;
+    color: $stamina;
+  }
+
+  .inventory-card-count + .inventory-card-tick {
+    margin-left: 0;
+  }
+
+  .inventory-state:not(.locked) {
+    border-color: rgba($stamina, 0.6);
+    color: $stamina;
+  }
+
+  .inventory-key.found .key-state,
+  .inventory-key.found .key-state svg {
+    color: $stamina;
+  }
+
+  .inventory-step.done i {
+    border-color: $stamina;
+    background: $stamina;
+  }
+
+  .inventory-step.done::after {
+    background: $stamina;
+  }
+
+  .done .completion-bar::after {
+    background: $stamina;
+  }
+}
+
+.journey-label {
+  flex: none;
+  color: $brass;
+  font-size: fit(1.5);
+  line-height: fit(2.2);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.inventory-menu .journey-quests {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: fit(1);
+
+  .inventory-card {
+    gap: fit(1.6);
+    height: fit(7.6);
+    padding: 0 fit(1.8);
+
+    b {
+      font-size: fit(2);
+    }
+
+    &.asleep .inventory-medal svg {
+      fill: none;
+    }
+  }
+}
+
+.completion-name {
+  flex: 1;
+}
+
+.completion-bar {
+  position: relative;
+  display: block;
+  height: fit(0.7);
+  overflow: hidden;
+  border-radius: fit(0.35);
+  background: rgba(255, 255, 255, 0.12);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--progress);
+    border-radius: inherit;
+    background: linear-gradient(90deg, $brass-dim, $gold);
+  }
+
+  .completion-name & {
+    margin-top: fit(1);
+  }
+}
+
+.completion-list {
+  display: flex;
+  flex-direction: column;
+  gap: fit(2.8);
+}
+
+.completion-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: fit(1);
+  color: $cream;
+  font-size: fit(2);
+
+  em {
+    color: $dim;
+    font-style: normal;
+  }
+
+  .completion-bar {
+    grid-column: 1 / -1;
+  }
+
+  &.done em {
+    color: $stamina;
+  }
+}
+
 .inventory-ring {
   flex: none;
   width: fit(6);

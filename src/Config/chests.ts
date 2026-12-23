@@ -20,7 +20,7 @@ export const CHESTS: ChestsConfig = {
       perched: true,
     }, // on the river spire's crown, reached over the floating rocks
     { id: 'blueBow', x: -18, z: 280, yaw: 2.6, reward: 'bow' }, // 17 m from the Blue Shrine
-    { id: 'redFood', x: -196, z: -168, yaw: 0.54, reward: 'embercap' },
+    { id: 'redFood', x: -182, z: -125, yaw: 1.05, reward: 'embercap' }, // beside the Red Shrine
     {
       id: 'redTrailriderOutfit',
       x: -70,
@@ -30,12 +30,12 @@ export const CHESTS: ChestsConfig = {
     }, // hilltop 10 m over its foot, facing the Red Shrine
     {
       id: 'greenGoldcap',
-      x: 90,
-      z: -148,
-      yaw: 0.68,
+      x: 342,
+      z: -106,
+      yaw: -2.45,
       reward: 'goldcap',
-    }, // hilltop 21 m over its foot
-    { id: 'greenFood', x: 260, z: -142, yaw: -1.02, reward: 'frostcap' },
+    }, // in front of the Sea King remnant, facing the Green Shrine
+    { id: 'greenFood', x: 277, z: -189, yaw: -1.02, reward: 'frostcap' }, // beside the Green Shrine
     {
       id: 'redHoro',
       x: -254.4,
@@ -55,6 +55,7 @@ export const CHESTS: ChestsConfig = {
     }, // in front of the hurdle trial's flag, facing the field; opens once that trial is won
   ],
   reach: 2.2,
+  sealedReach: 3.5, // the locked message shows within this distance
   clip: 'Open',
   cardDelay: 0.45,
   lockTime: 0.6,

@@ -17,7 +17,12 @@ import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
 import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
-import { INVENTORY_ARROWS, INVENTORY_OUTFITS } from '../Config/inventoryMenu';
+import {
+  INVENTORY_ARROWS,
+  INVENTORY_COMPANIONS,
+  INVENTORY_OUTFITS,
+} from '../Config/inventoryMenu';
+import { SIDE_QUESTS } from '../Config/journey';
 import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
@@ -57,7 +62,7 @@ import type { ArrowKind } from '../Types/archery';
 import type { AssetId } from '../Types/assets';
 import type { MusicStage } from '../Types/audio';
 import type { BuffFit, BuffId, FoodTrait } from '../Types/buffs';
-import type { ChestSpot, RewardId } from '../Types/chests';
+import type { ChestSpot, Reward, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
 import type { EndingStats } from '../Types/ending';
 import type { ObjectiveView, PetCallView } from '../Types/hud';
@@ -68,6 +73,7 @@ import type {
   InventoryWorld,
   QuickFood,
 } from '../Types/inventory';
+import type { CompletionCounts, QuestId } from '../Types/journey';
 import type { CompanionId, OutfitAsset, OutfitId } from '../Types/loadout';
 import type { BirdFlightConfig } from '../Types/pets';
 import type { PhotoCaption, PhotoDetail } from '../Types/photo';
@@ -295,6 +301,7 @@ export default class Game {
   private windTrial: WindTrial | null;
   private mazeTrial: MazeTrial | null;
   private hallIntro: ShrineHallName | null; // hall whose entry banner waits until Inyo has formed inside
+  private wasOnPad: boolean;
   private lentAttempt: number; // the trial run the loan belongs to
   private isLoanOpen: boolean; // the hall's arrow stays in hand until the run ends, even after its last shot
   private readonly blackout: Blackout;
@@ -484,6 +491,7 @@ export default class Game {
     this.swimGrid = null;
     this.glider = null;
     this.springPads = null;
+    this.wasOnPad = false;
     this.ringTrial = null;
     this.hurdleTrial = null;
     this.shrineHall = null;
@@ -1179,6 +1187,23 @@ export default class Game {
     return chests.tryOpen(player.position);
   }
 
+  private lockedChestText(): string | null {
+    const { player, chests, ringTrial } = this;
+    if (
+      !player ||
+      this.shrineHall ||
+      (ringTrial?.isRunning && !ringTrial.isDone) ||
+      this.hurdleTrial?.isActive ||
+      !(player.isGrounded || player.isRiding)
+    )
+      return null;
+    const spot = chests?.sealedNear(player.position);
+    if (!spot) return null;
+    const { rings, hurdles, hurdlesNoHorse } = FIELD_NOTICES.chestLocked;
+    if (spot.id !== HURDLE_TRIAL.chest) return rings;
+    return this.loadout?.hasCompanion('horo') ? hurdles : hurdlesNoHorse;
+  }
+
   private answerHurdleResult(): void {
     const { input, hurdleTrial } = this;
     if (!hurdleTrial?.canAnswer) return;
@@ -1245,6 +1270,10 @@ export default class Game {
     return !this.shrineHall && (this.loadout?.gear.has('glider') ?? false);
   }
 
+  private get hasBow(): boolean {
+    return this.loadout?.gear.has('bow') ?? false;
+  }
+
   private toggleGlide(): void {
     const glider = this.glider;
     if (!this.hasGlider && !this.loadout?.gear.has('glider'))
@@ -1257,13 +1286,12 @@ export default class Game {
     const archery = this.archery;
     if (!archery || this.player?.isCarried || this.glider?.isGliding)
       return false;
-    return archery.isActive || (this.loadout?.gear.has('bow') ?? false);
+    return archery.isActive || this.hasBow;
   }
 
   private toggleBow(): void {
     if (this.canToggleBow) this.archery?.toggle();
-    else if (!this.loadout?.gear.has('bow'))
-      this.warnMissing(FIELD_NOTICES.noBow);
+    else if (!this.hasBow) this.warnMissing(FIELD_NOTICES.noBow);
   }
 
   private warnMissing(text: string): void {
@@ -1272,6 +1300,13 @@ export default class Game {
       return;
     this.missingAt = this.time.elapsed;
     this.notices.showToast({ text, kind: 'warn', icon: 'info', hold: 3.6 });
+  }
+
+  private warnPad(): void {
+    const isOnPad = this.springPads?.canUse ?? false;
+    if (isOnPad && !this.wasOnPad && !this.hasGlider)
+      this.warnMissing(FIELD_NOTICES.padNoGlider);
+    this.wasOnPad = isOnPad;
   }
 
   private get canTorch(): boolean {
@@ -1656,7 +1691,10 @@ export default class Game {
           this.shrineKeys?.markRouteSeen(view.route)
         ) {
           this.notices.showToast({
-            text: SHRINE_KEYS.routeToasts[view.route],
+            text:
+              view.route === 'sky' && !this.hasGlider
+                ? SHRINE_KEYS.skyNoGlider
+                : SHRINE_KEYS.routeToasts[view.route],
             icon: 'map',
             hold: 5.2,
           });
@@ -1814,7 +1852,7 @@ export default class Game {
       this.world.dayNight.phase === 'dusk'
     )
       this.lessons.offer('photo');
-    if (this.loadout?.gear.has('bow')) this.lessons.offer('bow');
+    if (this.hasBow) this.lessons.offer('bow');
     if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
     if (this.glider?.isGliding) this.lessons.signal('glided');
@@ -1865,13 +1903,38 @@ export default class Game {
 
   private readonly onChestOpened = (spot: ChestSpot): void => {
     const reward = CHESTS.rewards[spot.reward];
-    if (reward.kind === 'gear') this.loadout?.earnGear(reward.gear);
-    if (reward.kind === 'outfit') this.loadout?.earnOutfit(reward.outfit);
-    if (reward.kind === 'arrow') this.loadout?.earnArrow(reward.arrow);
-    this.showRewardCard(spot.reward);
     if (reward.kind === 'horo') this.earnHoro(reward.at);
+    else if (reward.kind === 'food')
+      this.inventory.add(reward.food, reward.count);
+    else if (this.loadout) Game.giveReward(this.loadout, reward);
+    this.showRewardCard(spot.reward);
+    if (this.loadout) this.save.set('loadout', this.loadout.saveState);
     if (this.chests) this.save.set('chests', this.chests.saveState);
   };
+
+  private restoreRewards(chests: Chests, loadout: Loadout): void {
+    for (const { id, reward } of chests.spots)
+      if (chests.isOpened(id)) Game.giveReward(loadout, CHESTS.rewards[reward]);
+  }
+
+  private static giveReward(loadout: Loadout, reward: Reward): void {
+    switch (reward.kind) {
+      case 'gear':
+        loadout.earnGear(reward.gear);
+        break;
+      case 'outfit':
+        loadout.earnOutfit(reward.outfit);
+        break;
+      case 'arrow':
+        loadout.earnArrow(reward.arrow);
+        break;
+      case 'horo':
+        loadout.earnCompanion('horo');
+        break;
+      case 'food':
+        break;
+    }
+  }
 
   private readonly onOutfitEarned = ({
     outfit,
@@ -2283,7 +2346,10 @@ export default class Game {
       this.world.updateWeather(this.player, this.camera.instance, delta);
     }
     if (!this.shrineTravel?.isBusy) {
-      this.shrinePrompt.show(this.outsidePrompt());
+      this.warnPad();
+      const prompt = this.outsidePrompt();
+      if (prompt) this.shrinePrompt.show(prompt);
+      else this.shrinePrompt.showLocked(this.lockedChestText());
       if (this.hurdleTrial?.guide === 'call')
         this.ridePrompt.show(FIELD_NOTICES.hurdlesCall, 'whistle');
       else this.ridePrompt.show(this.ridePromptText(), 'ride');
@@ -3088,6 +3154,7 @@ export default class Game {
             this.world.shrines,
             this.shrineKeys,
             this.save.get('objective').pinnedKey,
+            this.needsBow,
           );
         this.mavi = this.createMavi(
           this.player,
@@ -3105,7 +3172,7 @@ export default class Game {
         );
         this.dressInyo(this.player, this.loadout);
         this.chests = this.createChests();
-        if (this.chests.isOpened('blueGoldcap')) this.loadout.earnGear('scope');
+        this.restoreRewards(this.chests, this.loadout);
         if (this.chests.isUnsealed(RING_TRIAL.chest)) this.ringTrial.markDone();
         this.hurdleTrial.isDone = this.chests.isUnsealed(HURDLE_TRIAL.chest);
         this.hurdleTrial.best = this.save.get('hurdles').best;
@@ -3554,6 +3621,7 @@ export default class Game {
     this.player?.setPush(0, 0);
     this.windTrial = null;
     this.isLoanOpen = false;
+    this.lentAttempt = 0;
   }
 
   private async warmUp(): Promise<void> {
@@ -4040,6 +4108,9 @@ export default class Game {
       plate: this.assets.get('springPadModel'),
       coil: this.assets.get('springPadCoilModel'),
     });
+    springPads.events.on('launched', () => {
+      this.glider?.repack();
+    });
     this.world.grass?.setSprings(springPads.positions);
     return springPads;
   }
@@ -4239,6 +4310,7 @@ export default class Game {
       model: this.assets.get('wolfModel'),
       kiroClips: this.assets.get('wolfKiroClips'),
       isKiroTamed: !!kiroSave?.isTamed,
+      isArmed: () => this.hasBow,
       isGuarded: (region) => {
         const unlock = this.regionUnlock;
         return !!unlock && !unlock.isWoken(region);
@@ -4465,6 +4537,8 @@ export default class Game {
         regionUnlock !== null &&
         region === regionUnlock.frontier &&
         regionUnlock.saveState.nagShown === true,
+      isQuestDone: (id) => this.isQuestDone(id),
+      completion: this.completion,
       track: (key) => {
         if (!this.objectiveTracker) return;
         this.objectiveTracker.pin(key);
@@ -4472,6 +4546,44 @@ export default class Game {
           pinnedKey: this.objectiveTracker.pinnedKey,
         });
       },
+    };
+  }
+
+  private isQuestDone(id: QuestId): boolean {
+    switch (id) {
+      case 'rocks':
+        return this.loadout?.gear.has('glider') ?? false;
+      case 'rings':
+        return this.loadout?.hasCompanion('horo') ?? false;
+      case 'hurdles':
+        return this.chests?.isOpened(HURDLE_TRIAL.chest) ?? false;
+      case 'wolf':
+        return this.kiro?.isTamed ?? false;
+    }
+  }
+
+  private get completion(): CompletionCounts {
+    const { regionUnlock, shrineKeys, chests, loadout } = this;
+    const count = <T>(all: readonly T[], isDone: (one: T) => boolean) => ({
+      done: all.filter(isDone).length,
+      total: all.length,
+    });
+    return {
+      shrines: count(
+        regionUnlock?.sequence ?? [],
+        (region) => regionUnlock?.isWoken(region) ?? false,
+      ),
+      quests: count(SIDE_QUESTS, ({ id }) => this.isQuestDone(id)),
+      keys: {
+        done: shrineKeys?.saveState.found.length ?? 0,
+        total: SHRINE_KEYS.perRegion * REGIONS.names.length,
+      },
+      chests: count(CHESTS.spots, ({ id }) => chests?.isOpened(id) ?? false),
+      companions: count(
+        INVENTORY_COMPANIONS,
+        ({ id }) => loadout?.hasCompanion(id) ?? false,
+      ),
+      explored: { done: this.exploration.percent, total: 100 },
     };
   }
 
@@ -4628,6 +4740,11 @@ export default class Game {
     return keys;
   }
 
+  private readonly needsBow = (region: number): boolean =>
+    Object.values(SHRINE_HALLS).some(
+      (hall) => hall.region === region && hall.needsBow,
+    ) && !this.hasBow;
+
   private canOpenShrine(region: number): boolean {
     const { regionUnlock, shrineKeys } = this;
     if (regionUnlock?.isSealed(region)) {
@@ -4639,20 +4756,16 @@ export default class Game {
       });
       return false;
     }
-    const hall = Game.HALL_NAMES.find(
-      (name) => SHRINE_HALLS[name].region === region,
-    );
-    const needsBow =
-      hall !== undefined &&
-      SHRINE_HALLS[hall].needsBow &&
-      !(this.loadout?.gear.has('bow') ?? false);
+    const needsBow = this.needsBow(region);
     const hasKeys = !shrineKeys || shrineKeys.hasAll(region);
     if (!needsBow && hasKeys) return true;
     const { perRegion } = SHRINE_KEYS;
     const found = shrineKeys?.count(region) ?? perRegion;
-    const text = hasKeys
-      ? 'You need a bow to enter. Find one in a chest.'
-      : `Locked. You have ${String(found)} of ${String(perRegion)} shrine keys.`;
+    const keysText = `Locked. You have ${String(found)} of ${String(perRegion)} shrine keys.`;
+    const text = [
+      ...(hasKeys ? [] : [keysText]),
+      ...(needsBow ? [FIELD_NOTICES.shrineNeedsBow] : []),
+    ].join(' ');
     this.notices.showToast({ text, kind: 'warn', icon: 'shrine', hold: 4.2 });
     return false;
   }

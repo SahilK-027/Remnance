@@ -97,6 +97,7 @@ export interface BatsConfig {
   readonly corpseSlideMax: number;
   readonly corpseRestPitch: number;
   readonly corpseClearance: number;
+  readonly floatBob: { readonly height: number; readonly rate: number };
   readonly corpseTime: number;
   readonly corpseGlintEvery: number;
   readonly corpseGlintRadius: number;
@@ -160,6 +161,7 @@ export interface Bat extends BatBody {
   trail: number;
   trailIn: number;
   slide: number;
+  isAfloat: boolean;
   timer: number;
   glintIn: number;
 }

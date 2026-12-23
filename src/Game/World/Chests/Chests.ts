@@ -69,7 +69,7 @@ export default class Chests {
   public get saveState(): ChestsSave {
     return {
       opened: this.chests
-        .filter((chest) => chest.isOpen)
+        .filter((chest) => chest.isOpen && !this.isRewardDue(chest))
         .map((chest) => chest.spot.id),
       unsealed: [...this.unsealed],
       layout: CHESTS.layout,
@@ -111,6 +111,16 @@ export default class Chests {
     if (!chest) return false;
     this.start(chest);
     return true;
+  }
+
+  public sealedNear(feet: THREE.Vector3): ChestSpot | null {
+    const chest = this.chests.find(
+      ({ spot, root, isOpen }) =>
+        !isOpen &&
+        this.isSealed(spot) &&
+        root.position.distanceTo(feet) < CHESTS.sealedReach,
+    );
+    return chest?.spot ?? null;
   }
 
   public openById(id: string): void {
@@ -232,6 +242,10 @@ export default class Chests {
       }
     }
     return best;
+  }
+
+  private isRewardDue(chest: Chest): boolean {
+    return this.opening?.chest === chest && this.opening.isCardDue;
   }
 
   private isSealed(spot: ChestSpot): boolean {

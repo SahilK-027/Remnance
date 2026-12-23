@@ -61,6 +61,13 @@
 
 .calendar-ring-sun {
   fill: $gold;
+  stroke: $gold;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+
+  circle {
+    stroke: none;
+  }
 }
 
 .calendar-ring-moon {

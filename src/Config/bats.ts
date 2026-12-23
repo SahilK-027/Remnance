@@ -85,6 +85,7 @@ export const BATS = {
   corpseSlideMax: 8,
   corpseRestPitch: 0.6,
   corpseClearance: 0.03,
+  floatBob: { height: 0.03, rate: 1.2 },
   corpseTime: 120,
   corpseGlintEvery: 0.7,
   corpseGlintRadius: 45,

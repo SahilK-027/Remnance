@@ -1,8 +1,12 @@
 import { INVENTORY_MENU } from '../../../Config/inventoryMenu';
+import { SIDE_QUESTS } from '../../../Config/journey';
 import { REGIONS } from '../../../Config/regions';
 import { SHRINE_KEYS } from '../../../Config/shrineKeys';
 import type { InventoryWorld } from '../../../Types/inventory';
+import type { SideQuest } from '../../../Types/journey';
 import type { ShrineKey } from '../../../Types/shrineKeys';
+import JourneyCompletion from './JourneyCompletion';
+import JourneyQuests from './JourneyQuests';
 import type MenuParts from './MenuParts';
 
 interface ShrineRow {
@@ -18,28 +22,44 @@ interface ShrineRow {
 
 export default class JourneyTab {
   private readonly parts: MenuParts;
+  private readonly quests: JourneyQuests;
+  private readonly completion: JourneyCompletion;
 
   public constructor(parts: MenuParts) {
     this.parts = parts;
+    this.quests = new JourneyQuests(parts);
+    this.completion = new JourneyCompletion(parts);
   }
 
   public count(world: InventoryWorld): number {
-    return world.regionUnlock?.sequence.length ?? 0;
+    return this.questsFrom(world) + SIDE_QUESTS.length + 1;
   }
 
   public render(world: InventoryWorld, selected: number): void {
     const { parts } = this;
     const rows = this.rows(world);
     const { perRegion } = SHRINE_KEYS;
+    const completionIndex = rows.length + SIDE_QUESTS.length;
     const found = rows.reduce((sum, row) => sum + row.found, 0);
     parts.setTotal('Keys', found, perRegion * REGIONS.names.length);
     parts.list.className = 'inventory-list inventory-cards';
     parts.list.replaceChildren(
       ...rows.map((row, index) => this.card(row, index, selected)),
+      ...this.quests.cards(world, rows.length, selected),
+      this.completion.card(
+        world,
+        completionIndex,
+        selected === completionIndex,
+      ),
     );
+    const quest = this.questAt(world, selected);
+    if (quest) {
+      this.quests.detail(quest, world);
+      return;
+    }
     const row = rows[selected];
     if (!row) {
-      parts.detail.replaceChildren();
+      this.completion.detail(world);
       return;
     }
     if (!row.isOpen) {
@@ -71,11 +91,27 @@ export default class JourneyTab {
     );
   }
 
+  public questSpot(
+    world: InventoryWorld,
+    selected: number,
+  ): { readonly x: number; readonly z: number } | null {
+    const quest = this.questAt(world, selected);
+    return quest ? this.quests.spot(quest, world) : null;
+  }
+
   public track(target: Element, world: InventoryWorld): boolean {
     const row = target.closest<HTMLElement>('[data-track]');
     if (!row) return false;
     world.track(Number(row.dataset.track));
     return true;
+  }
+
+  private questsFrom(world: InventoryWorld): number {
+    return world.regionUnlock?.sequence.length ?? 0;
+  }
+
+  private questAt(world: InventoryWorld, selected: number): SideQuest | null {
+    return SIDE_QUESTS[selected - this.questsFrom(world)] ?? null;
   }
 
   private rows(world: InventoryWorld): ShrineRow[] {
@@ -124,6 +160,7 @@ export default class JourneyTab {
       'small',
       row.isComplete ? 'Complete' : row.isCurrent ? 'In progress' : 'Locked',
     );
+    if (row.isComplete) parts.markDone(card);
     const count = parts.find(card, '.inventory-card-count');
     if (row.isOpen) {
       const value = document.createElement('b');

@@ -501,7 +501,7 @@ export default class LoadoutTabs {
       tags,
       state,
       stateIcon,
-      body: [abilities],
+      body: [this.paragraph(companion.personality), abilities],
       earn,
       actions,
     };

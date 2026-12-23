@@ -7,9 +7,11 @@ uniform float uPatches;
 uniform float uWarmUp;
 uniform vec3 uSunDirection;
 uniform float uSunVisible;
+uniform vec3 uViewForward;
 
 const float SUN_DISC = 0.06; // matches the size of the sun mesh in Sun.ts
 const float SUN_HALO = 0.07;
+const float SKY_FROM = 1900.0; // just short of the cloud dome, which writes depth in front of the sun
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float COLD_TOP = 0.5; // the land and sky never read warmer than this, patches aside
 const float BODY_EDGE = 0.56;
@@ -68,14 +70,16 @@ float patchAt(vec2 spot, float depth) {
 }
 
 float sunAt(vec2 spot, float depth, float light) {
-  if (uSunVisible <= 0.0 || depth < 1.0) return 0.0;
+  if (uSunVisible <= 0.0) return 0.0;
   vec4 near = uClipToWorld * vec4(spot * 2.0 - 1.0, -1.0, 1.0);
   vec4 far = uClipToWorld * vec4(spot * 2.0 - 1.0, 0.998, 1.0);
   vec3 direction = normalize(far.xyz / far.w - near.xyz / near.w);
+  float eyeDistance = -getViewZ(depth) / max(dot(direction, uViewForward), 0.01);
+  if (eyeDistance < SKY_FROM) return 0.0;
   float away = distance(direction, uSunDirection);
   float disc = 1.0 - smoothstep(SUN_DISC * 0.96, SUN_DISC, away);
-  float halo = 0.72 * exp(-max(away - SUN_DISC, 0.0) / SUN_HALO);
-  float core = mix(0.92, 0.82, smoothstep(0.0, SUN_DISC, away));
+  float halo = 0.8 * exp(-max(away - SUN_DISC, 0.0) / SUN_HALO);
+  float core = mix(0.88, 0.82, smoothstep(0.0, SUN_DISC, away));
   return max(halo * smoothstep(0.3, 0.7, light), core * disc) * uSunVisible;
 }
 

@@ -48,7 +48,8 @@ export const REGIONS: RegionsConfig = {
 };
 
 export const REGION_NAG = {
-  waiting: 'Activate the shrine to unlock the {region} region.',
-  last: 'Activate the last shrine to finish.',
+  waiting:
+    'Shrine not activated. Complete its trial again, then activate it to unlock the {region} region.',
+  last: 'Last shrine not activated. Complete its trial again, then activate it to finish.',
   hold: 6.5,
 } as const satisfies RegionNagConfig;

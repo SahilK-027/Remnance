@@ -85,7 +85,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'mavi',
     name: 'Mavi',
     kind: 'Macaw',
-    blurb: 'A macaw who finds food.',
+    personality: 'Always hungry. She is no fighter, but she never misses food.',
     earn: 'Travel 400 m.',
     icon: `${COMPANION_ICONS}/mavi.webp`,
     abilities: [
@@ -101,7 +101,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'reva',
     name: 'Reva',
     kind: 'Owl',
-    blurb: 'An owl who fights bats.',
+    personality: 'Small but brave. She is not afraid of any bat.',
     earn: 'Travel 6 km.',
     icon: `${COMPANION_ICONS}/reva.webp`,
     abilities: [
@@ -117,7 +117,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'shio',
     name: 'Shio',
     kind: 'Otter',
-    blurb: 'An otter who catches koi.',
+    personality: 'Playful and quick. He is happiest in the water.',
     earn: 'Swim 2 km.',
     icon: `${COMPANION_ICONS}/shio.webp`,
     abilities: [
@@ -139,7 +139,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'kiro',
     name: 'Kiro',
     kind: 'Wolf',
-    blurb: 'A wolf you tamed.',
+    personality: 'Fearless in a fight, but very scared of water.',
     earn: 'Defeat a wild wolf with arrows. While it lies hurt, press E next to it.',
     icon: `${COMPANION_ICONS}/kiro.webp`,
     abilities: [
@@ -167,7 +167,8 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'horo',
     name: 'Horo',
     kind: 'Horse',
-    blurb: 'A horse you can ride.',
+    personality:
+      'Shy, so he only comes when you call. He is scared of heights and fights, but loves to run.',
     earn: 'Complete the ring trial in the Red region.',
     icon: `${COMPANION_ICONS}/horo.webp`,
     abilities: [
@@ -301,6 +302,18 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           'Follow the arrow. The number is the distance.',
           'The text under it says where the key is.',
           'To follow a different key, pick it on the Journey page.',
+        ],
+      },
+      {
+        name: 'Side quests',
+        learn: 'always',
+        hint: '',
+        rule: 'Side quests give you tools, arrows and companions.',
+        keys: [['I', 'Open the Inventory']],
+        steps: [
+          'Pick a side quest on the Journey page to see what to do.',
+          'Click Show on map to see where it starts.',
+          'Game completion shows how much of the game you have done.',
         ],
       },
       {

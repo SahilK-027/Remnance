@@ -80,6 +80,7 @@ export default class HeatView {
       camera.matrixWorld,
       camera.projectionMatrixInverse,
     );
+    camera.getWorldDirection(this.effect.viewForward);
     const previousLayers = camera.layers.mask;
     const previousTarget = renderer.getRenderTarget();
     const previousAlpha = renderer.getClearAlpha();

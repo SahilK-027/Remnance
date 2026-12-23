@@ -68,6 +68,7 @@ export interface ChestsConfig {
   readonly legacyIds: Readonly<Record<string, string>>;
   readonly spots: readonly ChestSpot[];
   readonly reach: number;
+  readonly sealedReach: number;
   readonly clip: string;
   readonly cardDelay: number;
   readonly lockTime: number;

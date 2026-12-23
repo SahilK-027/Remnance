@@ -57,6 +57,14 @@ export default class MenuParts {
     if (use instanceof SVGUseElement) setIcon(use, id);
   }
 
+  public markDone(card: HTMLElement): void {
+    const tick = this.svg('state');
+    tick.classList.add('inventory-card-tick');
+    this.setUse(tick, 'tick');
+    card.classList.add('done');
+    card.append(tick);
+  }
+
   public tagsOf(words: readonly string[]): HTMLElement[] {
     return words.map((word) => {
       const tag = this.clone('tag');

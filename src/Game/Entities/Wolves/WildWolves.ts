@@ -101,6 +101,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private waitCheck: number;
   private companion: WolfCompanion | null;
   private readonly isGuarded: (region: number) => boolean;
+  private readonly isArmed: () => boolean;
 
   public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = true;
@@ -111,7 +112,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   public tameable: Wolf | null;
   public isKiroTamed: boolean;
   public kiroCoat: WolfCoat | null;
-  public arePacksOut: boolean; // shrine guards roam, and packmates before Kiro is tamed
+  public arePacksOut: boolean; // every hidden wolf is out, whatever its condition
   public frame: number;
 
   public constructor(setup: WolvesSetup) {
@@ -207,6 +208,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.tameable = null;
     this.isKiroTamed = setup.isKiroTamed;
     this.isGuarded = setup.isGuarded;
+    this.isArmed = setup.isArmed;
     this.kiroCoat = setup.kiroCoat;
     this.arePacksOut = false;
     this.frame = 0;
@@ -897,7 +899,9 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       const count = WOLVES.wild.pack.guardCounts[wolf.pack.region] ?? 0;
       return wolf.mate < count && this.isGuarded(wolf.pack.region);
     }
-    return this.isKiroTamed;
+    return (
+      this.isKiroTamed || (this.isArmed() && !this.isGuarded(wolf.pack.region))
+    );
   }
 
   private senseKiro(): void {

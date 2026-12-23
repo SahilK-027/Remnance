@@ -840,6 +840,7 @@ export default class Bats implements Huntable, WarmUpTarget {
     if (bat.clock.state !== BAT_STATE.fly) return;
     enterState(bat.clock, BAT_STATE.fall);
     bat.slide = 0;
+    bat.isAfloat = false;
     bat.dieIn = -1;
     bat.chainFrom = null;
     bat.dieKind = kind;
@@ -911,15 +912,14 @@ export default class Bats implements Huntable, WarmUpTarget {
         return;
       }
       bat.position.y = floor;
-      const inWater = ground < WATER.level;
-      enterState(bat.clock, inWater ? BAT_STATE.gone : BAT_STATE.dead);
+      bat.isAfloat = ground < WATER.level;
+      enterState(bat.clock, BAT_STATE.dead);
       bat.timer = BATS.corpseTime;
       bat.eyes.visible = false;
       bat.action.time = this.model.spreadTime;
       bat.action.timeScale = 0;
       bat.mixer.update(0);
-      if (inWater) showBody(this.root, bat.holder, false);
-      else this.restPose(bat);
+      this.restPose(bat);
       bat.glintIn = Math.random() * 0.5;
     }
     if (swarm.isActive) this.place(bat);
@@ -949,7 +949,18 @@ export default class Bats implements Huntable, WarmUpTarget {
         );
       }
     }
+    if (bat.isAfloat && swarm.isActive) this.float(bat);
     if (bat.timer <= 0) this.hide(bat);
+  }
+
+  private float(bat: Bat): void {
+    const { height, rate } = BATS.floatBob;
+    bat.position.y =
+      WATER.level +
+      this.model.restDrop * bat.holder.scale.x +
+      BATS.corpseClearance +
+      Math.sin(bat.timer * rate + bat.index) * height;
+    this.place(bat);
   }
 
   private slide(bat: Bat, delta: number): boolean {
@@ -989,11 +1000,13 @@ export default class Bats implements Huntable, WarmUpTarget {
     const cos = Math.cos(bat.yaw);
     const sin = Math.sin(bat.yaw);
     const { x, z } = bat.position;
-    const nose = field.getHeight(x + sin * halfLength, z + cos * halfLength);
-    const tail = field.getHeight(x - sin * halfLength, z - cos * halfLength);
-    const right = field.getHeight(x + cos * halfWidth, z - sin * halfWidth);
-    const left = field.getHeight(x - cos * halfWidth, z + sin * halfWidth);
-    const centre = field.getHeight(x, z);
+    const surfaceAt = (atX: number, atZ: number): number =>
+      Math.max(field.getHeight(atX, atZ), WATER.level);
+    const nose = surfaceAt(x + sin * halfLength, z + cos * halfLength);
+    const tail = surfaceAt(x - sin * halfLength, z - cos * halfLength);
+    const right = surfaceAt(x + cos * halfWidth, z - sin * halfWidth);
+    const left = surfaceAt(x - cos * halfWidth, z + sin * halfWidth);
+    const centre = surfaceAt(x, z);
     const limit = BATS.corpseRestPitch;
     bat.pitch = THREE.MathUtils.clamp(
       -Math.atan2(nose - tail, 2 * halfLength),
@@ -1005,12 +1018,7 @@ export default class Bats implements Huntable, WarmUpTarget {
       -limit,
       limit,
     );
-    const ground = Math.max(
-      centre,
-      (nose + tail) / 2,
-      (right + left) / 2,
-      WATER.level,
-    );
+    const ground = Math.max(centre, (nose + tail) / 2, (right + left) / 2);
     bat.position.y =
       ground +
       this.model.restDrop * size +
@@ -1161,6 +1169,7 @@ export default class Bats implements Huntable, WarmUpTarget {
         trail: 0,
         trailIn: 0,
         slide: 0,
+        isAfloat: false,
         timer: 0,
         glintIn: 0,
       };

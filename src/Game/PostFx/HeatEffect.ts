@@ -6,10 +6,12 @@ import type { HeatLook } from '../../Types/postFx';
 export default class HeatEffect extends Effect {
   public readonly clipToWorld: THREE.Matrix4;
   public readonly sunDirection: THREE.Vector3;
+  public readonly viewForward: THREE.Vector3;
 
   public constructor(bodies: THREE.Texture, bodyDepth: THREE.Texture) {
     const clipToWorld = new THREE.Matrix4();
     const sunDirection = new THREE.Vector3(0, 1, 0);
+    const viewForward = new THREE.Vector3(0, 0, -1);
     super('HeatEffect', fragmentShader, {
       blendFunction: BlendFunction.NORMAL,
       attributes: EffectAttribute.DEPTH,
@@ -23,10 +25,12 @@ export default class HeatEffect extends Effect {
         ['uWarmUp', new THREE.Uniform(0)],
         ['uSunDirection', new THREE.Uniform(sunDirection)],
         ['uSunVisible', new THREE.Uniform(0)],
+        ['uViewForward', new THREE.Uniform(viewForward)],
       ]),
     });
     this.clipToWorld = clipToWorld;
     this.sunDirection = sunDirection;
+    this.viewForward = viewForward;
   }
 
   public setLook(look: HeatLook): void {

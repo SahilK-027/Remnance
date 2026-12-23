@@ -75,5 +75,7 @@ export const SHRINE_KEYS = {
     climb: 'Shrine key nearby, on high ground. Climb up to it.',
     sky: 'Shrine key nearby, up in the sky. Use the spring pad, then glide.',
   },
+  skyNoGlider:
+    'Shrine key nearby, up in the sky. You need the paraglider to reach it. Find it in a chest.',
   ringArt: '/assets/icons/key_ring_{region}_{found}.svg',
 } as const satisfies ShrineKeysConfig;

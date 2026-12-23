@@ -108,12 +108,12 @@ export default class Inventory {
       : this.removeDish(food.stack);
   }
 
-  public add(id: string): { count: number; isNew: boolean } {
+  public add(id: string, amount = 1): { count: number; isNew: boolean } {
     const before = this.counts.get(id);
     if (before === undefined) return { count: 0, isNew: false };
-    this.counts.set(id, before + 1);
+    this.counts.set(id, before + amount);
     this.events.emit('change');
-    return { count: before + 1, isNew: before === 0 };
+    return { count: before + amount, isNew: before === 0 };
   }
 
   public remove(id: string, amount = 1): boolean {
