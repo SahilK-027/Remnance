@@ -8,12 +8,14 @@ import type { KiroSave } from './kiro';
 import type { LessonsSave } from './lessons';
 import type { LoadoutSave } from './loadout';
 import type { ExplorationSave, MarkersSave, TrailSave } from './mainMap';
+import type { MountWoundsSave } from './mount';
 import type { FoliageChoice, QualityChoice, QualityTier } from './quality';
 import type { RegionsSave } from './regions';
 import type { ShrineKeysSave } from './shrineKeys';
 import type { AudioSave, LookSave, MinimapMode } from './systemMenu';
 import type { TravelSave } from './travel';
 import type { RainbowSave } from './weather';
+import type { WolvesSave } from './wolves';
 import type { YutaSave } from './yuta';
 
 export interface QualitySave {
@@ -58,6 +60,7 @@ export interface MountSave {
   readonly z: number;
   readonly yaw: number;
   readonly isRiding: boolean; // Inyo was on his back, so a reload puts her there again
+  readonly wounds?: MountWoundsSave; // only for one who can be bitten
 }
 
 export type HuntsSave = Readonly<Record<string, number>>; // animal key → epoch ms its slot respawns
@@ -89,6 +92,7 @@ export interface SaveData {
   readonly horse: MountSave | null; // null until the first write
   readonly bear: MountSave | null; // null until the first write
   readonly hunts: HuntsSave;
+  readonly wolves: WolvesSave;
   readonly kiro: KiroSave | null; // null until the first write
   readonly forage: ForageSave | null; // null until the first write
   readonly pets: PetsSave;

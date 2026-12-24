@@ -90,7 +90,6 @@ export interface WildWolvesConfig {
   readonly windupJitter: TimeRange;
   readonly runBite: {
     readonly fleeSpeed: number;
-    readonly closing: number;
     readonly tell: number;
     readonly lungeScale: number;
   };
@@ -134,7 +133,15 @@ export interface WildWolvesConfig {
   readonly kiroGap: number;
   readonly kiroBites: number;
   readonly mountHits: number;
+  readonly chips: { readonly share: number; readonly most: number };
   readonly shoveEase: number;
+  readonly toss: {
+    readonly time: number;
+    readonly rise: number;
+    readonly landKeep: number;
+    readonly fallScale: number;
+    readonly standScale: number;
+  };
   readonly kiroPin: {
     readonly time: number;
     readonly breakBite: number;
@@ -170,6 +177,7 @@ export interface WildWolvesConfig {
   readonly corpseTime: number;
   readonly fadeTime: number;
   readonly lootFadeTime: number;
+  readonly resumeHold: number;
   readonly respawnTime: number;
   readonly respawnMinDistance: number;
   readonly waitHours: number;
@@ -261,14 +269,27 @@ export interface WolfPose {
   readonly coat: WolfCoat;
 }
 
-export interface WolfDownedSave {
+export interface WolfSpotSave {
   readonly index: number;
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
   readonly coat: WolfCoat;
   readonly size: number;
+}
+
+export interface WolfDownedSave extends WolfSpotSave {
   readonly at: number;
+}
+
+export interface WolfFightSave extends WolfSpotSave {
+  readonly mountHits: number;
+  readonly chips: number;
+  readonly kiroHits: number;
+}
+
+export interface WolvesSave {
+  readonly fights: readonly WolfFightSave[]; // wolves hunting when saved
 }
 
 export interface WolfPack {
@@ -389,9 +410,13 @@ export interface Wolf {
   pinTime: number;
   kiroBitTime: number;
   mountHits: number;
+  chips: number;
   lastBlow: number; // id of the last attack that hit it
   shoveX: number;
   shoveZ: number;
+  air: number; // height above the ground while thrown
+  airTime: number; // until it lands
+  isTossed: boolean; // from the throw until it is back on its feet
 }
 
 export interface WolfInit {
@@ -486,6 +511,7 @@ export interface WolfBlow {
   readonly radius: number;
   readonly yaw: number;
   readonly shove: number;
+  readonly isToss: boolean;
 }
 
 export interface WolfWound {
@@ -524,6 +550,8 @@ export interface WolvesSetup {
   readonly isArmed: () => boolean; // Inyo owns the bow
   readonly kiroCoat: WolfCoat | null;
   readonly downed: WolfDownedSave | null;
+  readonly fights: readonly WolfFightSave[];
+  readonly isPlaying: () => boolean; // false behind the title screen, where a saved fight waits
 }
 
 export interface WolfCompanion {

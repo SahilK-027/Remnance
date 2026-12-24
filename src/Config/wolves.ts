@@ -96,7 +96,7 @@ export const WOLVES = {
     slyDodge: 0.3,
     repath: 0.45,
     stalkSpeed: 4,
-    chaseSpeed: 9.5, // Inyo sprints about 8
+    chaseSpeed: 8.2, // past Inyo's sprint of 7, or 8 with a speed meal, under Horo's gallop of 9
     stalkFlank: { min: 1.6, range: 0.9 },
     circleRadius: { min: 5.5, range: 3 },
     circleSpeed: 3.6,
@@ -106,7 +106,11 @@ export const WOLVES = {
     reRushChance: 0.45,
     windupSpeed: 1.35, // about a 0.9 s tell
     windupJitter: { min: 0.88, range: 0.3 },
-    runBite: { fleeSpeed: 3, closing: 3, tell: 0.45, lungeScale: 1.5 },
+    runBite: {
+      fleeSpeed: 3,
+      tell: 0.45,
+      lungeScale: 1.5,
+    },
     shotPunish: 0.6,
     evadeSpeed: 1.3,
     weave: 2.4,
@@ -140,7 +144,7 @@ export const WOLVES = {
       bowRegion: 0, // its guard leaves once Inyo has the bow, the others once their shrine is woken
       kiroShare: 0.5,
     },
-    rushSpeed: 10,
+    rushSpeed: 10, // charge at a target that is not running away
     lungeFrom: 3.4,
     lungeMax: 3.6,
     hitReach: 1,
@@ -150,7 +154,15 @@ export const WOLVES = {
     kiroGap: 1.3,
     kiroBites: 2, // the first staggers it, the second pins it for Inyo's arrow
     mountHits: 2,
+    chips: { share: 0.1, most: 4 }, // health bar lost to a far arrow or a bite from Kiro, never enough to kill
     shoveEase: 5,
+    toss: {
+      time: 0.8, // in the air
+      rise: 0.8, // height at the top
+      landKeep: 0.4, // share of its speed left to slide with once down
+      fallScale: 1.25, // × playback, so the clip lands with the wolf
+      standScale: 1.4,
+    },
     kiroPin: { time: 2.5, breakBite: 1, struggle: 0.55 },
     retarget: 2.5,
     backStep: 1.6,
@@ -182,6 +194,7 @@ export const WOLVES = {
     corpseTime: 25,
     fadeTime: 1.8,
     lootFadeTime: 0.8,
+    resumeHold: 1.5, // a wolf stands still when a saved fight resumes
     respawnTime: 300,
     respawnMinDistance: 50,
     waitHours: 7.2, // 3 real minutes

@@ -1,9 +1,24 @@
 import type { HealthBarConfig } from '../Types/animals';
 
 export const HEALTH_BAR = {
-  width: 0.45,
-  height: 0.055,
-  lift: 0.45,
-  color: 0xf0663a,
+  size: [0.34, 0.034],
+  border: 0.009,
+  lift: 0.42,
+  gap: 0.03, // between the bar and the tip of its marker
+  markSize: { hunting: 0.075, target: 0.1 },
+  grow: { from: 9, most: 1.8 }, // past this distance it grows, so it stays readable
+  within: 45,
+  shake: 0.02,
+  flashTime: 0.35,
+  trail: { hold: 0.4, rate: 0.9 }, // the lost part stays, then drains, in shares of the bar
+  fadeRate: 5, // 1/s
+  colors: {
+    fill: 0xd8281f, // the hearts' red, dark enough that tone mapping does not turn it pink
+    trail: 0xdfc79a,
+    track: 0x14161c,
+    gold: 0xdfc383, // the gold of Kiro's hunt mark, darker for the same reason
+  },
+  trackOpacity: 0.7,
+  most: 32, // bars at once, as many as there can be wolves
   renderOrder: 10,
 } as const satisfies HealthBarConfig;

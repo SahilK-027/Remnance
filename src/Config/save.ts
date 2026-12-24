@@ -25,6 +25,7 @@ export const SAVE_DEFAULTS = {
   horse: null,
   bear: null,
   hunts: {},
+  wolves: { fights: [] },
   kiro: null,
   forage: null,
   pets: { isTorchOn: true },

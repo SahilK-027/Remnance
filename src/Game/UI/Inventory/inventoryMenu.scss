@@ -2116,6 +2116,63 @@ $empty-line: rgba(255, 250, 240, 0.08);
     filter: none;
     transform: none;
   }
+
+  &:not(.selected, .ticked, :hover) img {
+    filter: brightness(0.6);
+  }
+
+  &.selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: fit(0.5) solid $gold;
+    box-shadow: inset 0 0 0 fit(0.25) rgba(12, 14, 20, 0.85);
+    pointer-events: none;
+  }
+}
+
+.album-tick {
+  position: absolute;
+  top: fit(1);
+  right: fit(1);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: fit(3);
+  height: fit(3);
+  padding: 0;
+  border: fit(0.2) solid $cream;
+  border-radius: 50%;
+  background: rgba(12, 14, 20, 0.6);
+  cursor: pointer;
+
+  svg {
+    width: 70%;
+    height: 70%;
+    color: #2a2111;
+    opacity: 0;
+  }
+
+  &:hover {
+    border-color: $gold;
+  }
+
+  .ticked & {
+    border-color: #2a2111;
+    background: $gold;
+
+    svg {
+      opacity: 1;
+    }
+  }
+}
+
+.album-keys {
+  display: none;
+
+  .inventory-menu[data-category="album"] & {
+    display: flex;
+  }
 }
 
 .album-picture {

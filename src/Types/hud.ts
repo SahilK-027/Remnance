@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { HurdleFailure, HurdleGuide } from './hurdleTrial';
 import type { KeyRoute } from './shrineKeys';
 
@@ -69,6 +70,7 @@ export interface BannerRequest {
 
 export interface FieldNoticesConfig {
   readonly kiroWorn: string;
+  readonly kiroHealHint: string;
   readonly kiroSenses: string;
   readonly revaSenses: string;
   readonly kiroFinds: string;
@@ -227,6 +229,14 @@ export interface PetHealthView {
   readonly id: FighterId;
   readonly health: number; // bites the pet can still take
   readonly most: number;
+}
+
+export interface PetRestView {
+  readonly name: string;
+  readonly left: number;
+  readonly total: number;
+  readonly hint: string; // follows the time left, empty for none
+  readonly position: THREE.Vector3;
 }
 
 export type PetHealthConfig = Readonly<

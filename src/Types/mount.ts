@@ -68,6 +68,7 @@ export interface MountAttackConfig extends MountTrickConfig {
   readonly speed: number;
   readonly aim: { readonly within: number; readonly arc: number };
   readonly shove: number;
+  readonly isToss: boolean;
 }
 
 export interface MountCombatConfig {
@@ -78,6 +79,7 @@ export interface MountCombatConfig {
   readonly knockDown: {
     readonly bites: number;
     readonly time: number;
+    readonly wakeHealth: number;
     readonly fade: number;
   };
   readonly heal: { readonly after: number; readonly every: number };
@@ -335,6 +337,11 @@ export interface TrackPrinter {
     width: number,
     depth: number,
   ): void;
+}
+
+export interface MountWoundsSave {
+  readonly bites: number; // hearts lost
+  readonly restLeft: number; // until he recovers, 0 while on his feet
 }
 
 export interface MountHealth {

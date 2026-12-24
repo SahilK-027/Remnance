@@ -263,6 +263,10 @@ export default class Pronghorns
     return standOff(alive, from, distance, this.heightField, out);
   }
 
+  public hideHealthBars(): void {
+    this.healthBars.hide();
+  }
+
   public setWarmUp(stage: WarmUpStage): void {
     for (const role of [PRONGHORN_ROLE.buck, PRONGHORN_ROLE.doe]) {
       const animal = this.animals.find((each) => each.role === role);
@@ -339,7 +343,7 @@ export default class Pronghorns
       }
     }
 
-    this.healthBars.update();
+    this.healthBars.update(step);
     this.drips.update(step);
     if (this.dead.size > 0) this.updateDead(step, feet);
   }
@@ -647,11 +651,13 @@ export default class Pronghorns
       }
     }
     const wounded = animal.hits > 0 && state <= PRONGHORN_STATE.flee;
-    this.healthBars.set(
-      animal.index,
-      animal.herd.isActive ? (this.heads[animal.index] ?? null) : null,
-      wounded ? 1 - animal.hits / PRONGHORNS.hitsToKill : 0,
-    );
+    const head = this.heads[animal.index];
+    if (head && animal.hits > 0)
+      this.healthBars.show(
+        animal.index,
+        head,
+        wounded ? 1 - animal.hits / PRONGHORNS.hitsToKill : 0,
+      );
     if (
       !wounded ||
       animal.woundTime > PRONGHORNS.heal.bleed ||

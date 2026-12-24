@@ -14,7 +14,7 @@ import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { FORAGE } from '../Config/forage';
 import { HORSE } from '../Config/horse';
-import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
+import { FIELD_NOTICES, OBJECTIVE, PET_HEALTH } from '../Config/hud';
 import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
@@ -71,7 +71,12 @@ import type { BuffFit, BuffId, FoodTrait } from '../Types/buffs';
 import type { ChestSpot, Reward, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
 import type { EndingStats } from '../Types/ending';
-import type { ObjectiveView, PetCallView, PetHealthView } from '../Types/hud';
+import type {
+  ObjectiveView,
+  PetCallView,
+  PetHealthView,
+  PetRestView,
+} from '../Types/hud';
 import type {
   FoodEffect,
   GuideFlag,
@@ -128,6 +133,7 @@ import { warmShaders } from './Core/shaderWarmUp';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
+import BearEyes from './Entities/Animals/BearEyes';
 import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
@@ -199,7 +205,6 @@ import Hud from './UI/Hud/Hud';
 import Intro from './UI/Intro/Intro';
 import FoodModels from './UI/Inventory/FoodModels';
 import InventoryMenu from './UI/Inventory/InventoryMenu';
-import KiroRest from './UI/KiroRest/KiroRest';
 import LessonTab from './UI/LessonTab/LessonTab';
 import MainLoader from './UI/MainLoader/MainLoader';
 import MainMap from './UI/MainMap/MainMap';
@@ -210,6 +215,7 @@ import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
 import PetCall from './UI/PetCall/PetCall';
 import PetHealth from './UI/PetHealth/PetHealth';
+import PetRest from './UI/PetRest/PetRest';
 import PhotoView from './UI/PhotoView/PhotoView';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
@@ -234,6 +240,7 @@ import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
 import { firstGeometry } from './Utils/gltf';
 import { gpuTier } from './Utils/gpuTier';
 import { keyLabel } from './Utils/keyLabel';
+import { nightShare } from './Utils/nightShare';
 import { seasonOfDay } from './Utils/season';
 import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
@@ -308,6 +315,7 @@ export default class Game {
   private boat: Boat | null;
   private horse: Mount | null;
   private bear: Mount | null;
+  private readonly bearEyes: BearEyes;
   private mountTracks: readonly MountTracks[];
   private swimGrid: NavGrid | null;
   private glider: Glider | null;
@@ -364,10 +372,10 @@ export default class Game {
   private readonly hearts: Hearts;
   private readonly buffBar: BuffBar;
   private readonly objective: Objective;
-  private readonly kiroRest: KiroRest;
+  private readonly petRest: PetRest;
   private readonly petHealth: PetHealth;
   private readonly staminaWheel: StaminaWheel;
-  private readonly kiroWheel: StaminaWheel;
+  private readonly petWheel: StaminaWheel;
   private readonly quickEat: QuickEat;
   private readonly cooking: Cooking;
   private bite: { key: string; left: number; hearts: number } | null;
@@ -514,6 +522,7 @@ export default class Game {
     this.boat = null;
     this.horse = null;
     this.bear = null;
+    this.bearEyes = new BearEyes();
     this.mountTracks = [];
     this.swimGrid = null;
     this.glider = null;
@@ -572,7 +581,7 @@ export default class Game {
     this.hearts = new Hearts(this.hud.stack('status'));
     this.buffBar = new BuffBar(this.hud.stack('status'));
     this.objective = new Objective(this.hud.stack('status'));
-    this.kiroRest = new KiroRest(this.hud.stack('status'));
+    this.petRest = new PetRest(this.hud.stack('status'));
     this.cooking = new Cooking();
     this.bite = null;
     this.hasCarriedFood = false;
@@ -601,7 +610,7 @@ export default class Game {
     this.staminaWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     }, true);
-    this.kiroWheel = new StaminaWheel((element) => {
+    this.petWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     }, false);
     this.minimap = new Minimap((element) => {
@@ -772,10 +781,10 @@ export default class Game {
     this.hearts.destroy();
     this.buffBar.destroy();
     this.objective.destroy();
-    this.kiroRest.destroy();
+    this.petRest.destroy();
     this.petHealth.destroy();
     this.staminaWheel.destroy();
-    this.kiroWheel.destroy();
+    this.petWheel.destroy();
     this.quickEat.destroy();
     this.wheelSlot.destroy();
     this.toolWheel.destroy();
@@ -1466,8 +1475,6 @@ export default class Game {
     photoMode.events.on('opened', () => {
       this.input.releaseHeld();
       this.pause.add('photo');
-      this.kiro?.hideMark();
-      this.shio?.hideMark();
       this.world.isFrozen = true;
       photoView.show(photoMode.look, this.photoCaption());
       this.lessons.signal('photoOpened');
@@ -1504,6 +1511,13 @@ export default class Game {
     });
   }
 
+  private hideWorldMarks(): void {
+    this.kiro?.hideMark();
+    this.shio?.hideMark();
+    this.wolves?.hideHealthBars();
+    this.pronghorns?.hideHealthBars();
+  }
+
   private openPhotoMode(): void {
     const { player } = this;
     if (!player || !this.canPhoto || this.pause.isPaused) return;
@@ -1522,6 +1536,7 @@ export default class Game {
       this.shrineHall.viewFrom(camera.position, delta);
     } else this.world.viewFrom(this.cameraFocus(), camera, delta);
     this.viewWater(delta);
+    this.hideWorldMarks();
     this.postFx.showPhoto(this.photoMode.look, this.photoMode.lens, detail);
     this.postFx.update(0, this.world.dayNight.current.skyColor, false);
     this.render();
@@ -1726,8 +1741,29 @@ export default class Game {
     return { id: 'kiro', health: kiro.health, most: KIRO.hp };
   }
 
+  private petRestView(): PetRestView | null {
+    const { bear, kiro } = this;
+    if (bear && bear.restLeft > 0)
+      return {
+        name: bear.name,
+        left: bear.restLeft,
+        total: BEAR.combat.knockDown.time,
+        hint: '',
+        position: bear.group.position,
+      };
+    const body = kiro?.bodies[0];
+    if (!kiro || !body || kiro.restLeft <= 0) return null;
+    return {
+      name: PET_HEALTH.kiro.name,
+      left: kiro.restLeft,
+      total: KIRO.wornTime,
+      hint: FIELD_NOTICES.kiroHealHint,
+      position: body.position,
+    };
+  }
+
   private updateHud(delta: number): void {
-    const { player, kiro } = this;
+    const { player } = this;
     const isAway =
       this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
     const hall = this.shrineHall;
@@ -1782,7 +1818,8 @@ export default class Game {
         }
       }
     }
-    this.kiroRest.update(kiro?.restLeft ?? 0, KIRO.wornTime);
+    const rest = this.petRestView();
+    this.petRest.update(rest);
     this.petHealth.update(isAway ? null : this.petHealthView());
     this.updateTools();
     this.updateArrowSwitch();
@@ -1790,8 +1827,9 @@ export default class Game {
     this.controlHints.show(this.hintsView());
     this.hud.isScoped = this.scope?.isViewing ?? false;
     this.hud.isDowned = player?.isDowned ?? false;
-    this.updateKiroWheel(delta);
-    const runner = this.mount?.isRiding ? this.mount : player;
+    this.updatePetWheel(this.shrineHall ? null : rest, delta);
+    const { mount } = this;
+    const runner = mount?.isRiding && !mount.isDowned ? mount : player;
     if (player && runner)
       this.staminaWheel.update(
         runner.staminaFraction,
@@ -2514,7 +2552,8 @@ export default class Game {
   private updateOutsideAfterCamera(focus: THREE.Vector3, delta: number): void {
     this.wolves?.update(delta);
     this.kiro?.update(delta);
-    const hour = this.world.dayNight.hour;
+    const { hour, timing } = this.world.dayNight;
+    this.bearEyes.update(nightShare(hour, timing.sunrise, timing.sunset));
     this.mavi?.update(delta);
     this.updateYuta(delta);
     this.shio?.update(delta);
@@ -2542,15 +2581,13 @@ export default class Game {
     this.showOrderPrompts();
   }
 
-  private updateKiroWheel(delta: number): void {
-    const kiro = this.kiro;
-    const body = kiro?.bodies[0];
-    if (!kiro || !body) return;
-    const rest = this.shrineHall ? 0 : kiro.restLeft;
-    this.kiroWheel.update(
-      1 - rest / KIRO.wornTime,
-      rest > 0,
-      body.position,
+  private updatePetWheel(rest: PetRestView | null, delta: number): void {
+    const position = rest?.position ?? this.player?.position;
+    if (!position) return;
+    this.petWheel.update(
+      rest ? 1 - rest.left / rest.total : 1,
+      rest !== null,
+      position,
       this.camera.instance,
       delta,
       false,
@@ -2740,6 +2777,7 @@ export default class Game {
       this.save.set('regions', this.regionUnlock.saveState);
     }
     if (this.forage) this.save.set('forage', this.forage.saveState);
+    if (this.wolves) this.save.set('wolves', { fights: this.wolves.fights });
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
       ...this.herons?.cooldowns,
@@ -3312,6 +3350,7 @@ export default class Game {
           this.archery,
           this.regionUnlock,
         );
+        this.bearEyes.attach(this.bear.group);
         for (const { group } of [this.horse, this.bear]) {
           this.world.water?.reflection.tag(group);
           this.world.water?.waterline.attach(group);
@@ -4020,7 +4059,7 @@ export default class Game {
       yutaCamp.yuta,
     );
     this.yuta = yuta;
-    if (leaveAt === null)
+    if (leaveAt === null) {
       this.campKuma = new CampKuma({
         camp: yutaCamp.group,
         model: this.assets.get('kumaModel'),
@@ -4028,7 +4067,8 @@ export default class Game {
         walk: yutaCamp.kumaWalk,
         heightField,
       });
-    else yutaCamp.releaseKuma();
+      this.bearEyes.attach(this.campKuma.root);
+    } else yutaCamp.releaseKuma();
     this.campFireSound = new CampFireSound(this.soundEngine, yutaCamp.fireSpot);
     this.yutaTalk = new YutaTalk({
       box: this.talkBox,
@@ -4805,6 +4845,8 @@ export default class Game {
       },
       kiroCoat: kiroSave?.coat ?? null,
       downed: kiroSave?.downed ?? null,
+      fights: this.save.get('wolves').fights,
+      isPlaying: () => this.hasPlayBegun,
       brown: this.assets.get('wolfBrownTexture'),
       grey: this.assets.get('wolfGreyTexture'),
       target: player,

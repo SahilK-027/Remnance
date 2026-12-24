@@ -37,6 +37,7 @@
     <span class="system-menu-action food-keys">Eat <span class="system-menu-gem small">F</span></span>
     <span class="system-menu-action food-keys">Cook <span class="system-menu-gem small">C</span></span>
     <span class="system-menu-action food-keys">Clear pot <span class="system-menu-gem small">X</span></span>
+    <span class="system-menu-action album-keys">Select photo <span class="system-menu-gem small">X</span></span>
     <span class="system-menu-action inventory-rotate">Rotate <svg class="system-menu-mouse" aria-hidden="true"><use data-icon="mouse-left"/></svg></span>
     <span class="system-menu-action">Tabs <span class="system-menu-gem small">Tab</span></span>
     <span class="system-menu-action">Back <span class="system-menu-gem small">Esc</span></span>
@@ -77,10 +78,10 @@
   <template data-part="rule-step"><li></li></template>
 
   <div class="album-large"></div>
-  <template data-part="album-tile"><div class="inventory-tile album-tile"><img alt="" draggable="false"></div></template>
+  <template data-part="album-tile"><div class="inventory-tile album-tile"><img alt="" draggable="false"><button class="album-tick" type="button" aria-label="Select photo"><svg aria-hidden="true"><use data-icon="tick"/></svg></button></div></template>
   <template data-part="album-picture"><img class="album-picture" alt="" draggable="false"></template>
   <template data-part="album-actions"><div class="inventory-actions album-actions"></div></template>
-  <template data-part="album-ask"><b></b></template>
+  <template data-part="album-note"><b></b></template>
   <template data-part="album-empty"><div class="album-empty"><svg aria-hidden="true"><use data-icon="category-album"/></svg><p></p></div></template>
 
   <template data-part="grid"><div class="inventory-grid"></div></template>

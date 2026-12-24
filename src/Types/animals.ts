@@ -45,10 +45,27 @@ export interface TurnBendConfig {
   readonly bones: readonly TurnBendBone[];
 }
 
+export type HealthMark = 'none' | 'hunting' | 'target';
+
 export interface HealthBarConfig {
-  readonly width: number;
-  readonly height: number;
+  readonly size: readonly [number, number];
+  readonly border: number;
   readonly lift: number;
-  readonly color: number;
+  readonly gap: number;
+  readonly markSize: { readonly hunting: number; readonly target: number };
+  readonly grow: { readonly from: number; readonly most: number };
+  readonly within: number;
+  readonly shake: number;
+  readonly flashTime: number;
+  readonly trail: { readonly hold: number; readonly rate: number };
+  readonly fadeRate: number;
+  readonly colors: {
+    readonly fill: number;
+    readonly trail: number;
+    readonly track: number;
+    readonly gold: number;
+  };
+  readonly trackOpacity: number;
+  readonly most: number;
   readonly renderOrder: number;
 }

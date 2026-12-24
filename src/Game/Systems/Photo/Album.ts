@@ -52,13 +52,13 @@ export default class Album {
     return this.store.picture(id);
   }
 
-  public async remove(id: number): Promise<void> {
-    await this.store.remove(id);
-    const photo = this.entries.find((entry) => entry.id === id);
-    if (!photo) return;
-    this.entries = this.entries.filter((entry) => entry !== photo);
+  public async remove(ids: readonly number[]): Promise<void> {
+    await this.store.remove(ids);
+    const removed = this.entries.filter(({ id }) => ids.includes(id));
+    if (removed.length === 0) return;
+    this.entries = this.entries.filter(({ id }) => !ids.includes(id));
     this.events.emit('changed');
-    URL.revokeObjectURL(photo.thumbUrl);
+    for (const { thumbUrl } of removed) URL.revokeObjectURL(thumbUrl);
   }
 
   public destroy(): void {

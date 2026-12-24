@@ -1,10 +1,13 @@
+import { PLAYER } from '../../../Config/player';
 import type {
   MountAttack,
   MountAttackConfig,
   MountCombatConfig,
   MountGait,
+  MountWoundsSave,
 } from '../../../Types/mount';
 import type { WolfShield } from '../../../Types/wolves';
+import HurtFlash from '../../Entities/HurtFlash';
 
 export default class MountCombat implements WolfShield {
   private readonly config: MountCombatConfig;
@@ -34,6 +37,10 @@ export default class MountCombat implements WolfShield {
     return this.downFor > 0;
   }
 
+  public get restLeft(): number {
+    return this.downFor;
+  }
+
   public get health(): number {
     return this.isDowned ? 0 : this.most - this.bites;
   }
@@ -42,8 +49,16 @@ export default class MountCombat implements WolfShield {
     return this.config.knockDown.bites;
   }
 
+  public get wounds(): MountWoundsSave {
+    return { bites: this.bites, restLeft: this.downFor };
+  }
+
   public get isJustBitten(): boolean {
     return this.sinceBite === 0;
+  }
+
+  public get flash(): number {
+    return HurtFlash.strength(PLAYER.health.flashTime - this.sinceBite);
   }
 
   public get move(): MountAttackConfig | null {
@@ -82,20 +97,40 @@ export default class MountCombat implements WolfShield {
     return true;
   }
 
-  public reset(): void {
-    this.bites = 0;
+  public putAway(): void {
     this.sinceBite = Infinity;
-    this.downFor = 0;
     this.attack = null;
+  }
+
+  public reset(): void {
+    this.putAway();
+    this.bites = 0;
+    this.downFor = 0;
+  }
+
+  public restore({ bites, restLeft }: MountWoundsSave): void {
+    const { knockDown, heal } = this.config;
+    this.bites = Math.min(Math.max(0, bites), knockDown.bites - 1);
+    this.downFor = Math.min(Math.max(0, restLeft), knockDown.time);
+    this.healIn = heal.after;
   }
 
   public update(delta: number): void {
     this.sinceBite += delta;
-    this.downFor = Math.max(0, this.downFor - delta);
+    if (this.downFor > 0) {
+      this.downFor = Math.max(0, this.downFor - delta);
+      if (this.downFor === 0) this.wake();
+      return;
+    }
     if (this.bites === 0) return;
     this.healIn -= delta;
     if (this.healIn > 0) return;
     this.healIn = this.config.heal.every;
     this.bites--;
+  }
+
+  private wake(): void {
+    this.bites = this.most - this.config.knockDown.wakeHealth;
+    this.healIn = this.config.heal.after;
   }
 }

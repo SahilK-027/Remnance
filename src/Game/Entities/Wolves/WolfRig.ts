@@ -216,6 +216,10 @@ export default class WolfRig {
     return this.template.bodyCentre.y * this.sizeScale;
   }
 
+  public get head(): THREE.Object3D | null {
+    return this.bones.get(WolfRig.HEAD_BONE) ?? null;
+  }
+
   public get bandParts(): readonly THREE.Mesh[] {
     return this.band?.parts ?? [];
   }

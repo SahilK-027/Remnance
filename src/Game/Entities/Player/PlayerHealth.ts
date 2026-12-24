@@ -2,14 +2,13 @@ import * as THREE from 'three';
 import { PLAYER } from '../../../Config/player';
 import type { PlayerHealthEvents } from '../../../Types/player';
 import EventEmitter from '../../Core/EventEmitter';
+import HurtFlash from '../HurtFlash';
 
 export default class PlayerHealth {
   private static readonly ROUNDING = 1000;
   private static readonly TELEPORT_DISTANCE = 30;
   private static readonly MIN_FALL_DAMAGE = 0.5; // hearts
   private static readonly DOWNED_FLASH = 0.55;
-  private static readonly FLASH_ATTACK = 1.4;
-  private static readonly FLASH_PEAK = 0.85;
   private static readonly BLACK_AT =
     PLAYER.health.deathWatch + PLAYER.health.deathFade;
 
@@ -156,11 +155,7 @@ export default class PlayerHealth {
       this.hurtTime = Math.max(0, this.hurtTime - delta);
       this.flash = this.isDowned
         ? PlayerHealth.DOWNED_FLASH
-        : Math.min(
-            1,
-            (this.hurtTime / PLAYER.health.flashTime) *
-              PlayerHealth.FLASH_ATTACK,
-          ) * PlayerHealth.FLASH_PEAK;
+        : HurtFlash.strength(this.hurtTime);
     } else {
       this.flash = 0;
     }

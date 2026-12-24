@@ -1,12 +1,12 @@
 @use "../tokens" as *;
 
-.kiro-rest {
+.pet-rest {
   display: flex;
   align-items: center;
   gap: unit(1);
 }
 
-.kiro-rest-ring {
+.pet-rest-ring {
   position: relative;
   width: unit(6.2);
   height: unit(6.2);
@@ -25,18 +25,18 @@
   }
 }
 
-.kiro-rest-track {
+.pet-rest-track {
   stroke: rgba(12, 14, 20, 0.7);
 }
 
-.kiro-rest-bar {
+.pet-rest-bar {
   stroke: rgba(244, 220, 160, 0.55);
   stroke-dasharray: 100;
   stroke-linecap: round;
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
 }
 
-.kiro-rest-disc {
+.pet-rest-disc {
   position: absolute;
   inset: unit(0.85);
   display: grid;
@@ -52,7 +52,7 @@
   }
 }
 
-.kiro-rest-label {
+.pet-rest-label {
   font-size: unit(1.7);
   font-weight: 700;
   color: $cream;

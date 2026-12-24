@@ -373,7 +373,9 @@ export default class InventoryMenu {
       return;
     }
     if (this.categoryId === 'album' && this.albumTab.click(target)) {
-      this.render();
+      const tile = target.closest<HTMLElement>('[data-index]');
+      if (tile) this.select(Number(tile.dataset.index));
+      else this.render();
       return;
     }
     const action = target.closest<HTMLElement>('[data-act]')?.dataset.act;
@@ -440,6 +442,11 @@ export default class InventoryMenu {
     }
     if (this.categoryId === 'food' && this.food.key(event.code)) {
       this.renderHearts();
+      event.preventDefault();
+      return;
+    }
+    if (this.categoryId === 'album' && this.albumTab.key(event.code)) {
+      this.render();
       event.preventDefault();
       return;
     }

@@ -21,9 +21,11 @@ import type Input from '../../Core/Input';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import type Physics from '../../Core/Physics/Physics';
 import TurnBend from '../../Entities/Animals/TurnBend';
+import HurtFlash from '../../Entities/HurtFlash';
 import type Player from '../../Entities/Player/Player';
 import PlayerSwim from '../../Entities/Player/PlayerSwim';
 import { shortestAngle } from '../../Utils/angle';
+import { convert, isLit } from '../../Utils/shading';
 import MountAnimation from './MountAnimation';
 import MountCall from './MountCall';
 import MountCombat from './MountCombat';
@@ -72,6 +74,7 @@ export default class Mount {
   private readonly call: MountCall;
   private readonly follow: MountFollow | null; // null for one who waits to be called
   private readonly warp: MountWarp | null;
+  private readonly hurtFlash: HurtFlash | null; // null for one who cannot be bitten
   private readonly roam: MountRoam;
   private readonly shore: MountShore;
   private readonly legs: MountLegs;
@@ -79,6 +82,7 @@ export default class Mount {
   private readonly feet: readonly MountFoot[];
   private readonly body: InterpolatedBody;
   private readonly model: THREE.Object3D;
+  private readonly materials: Map<THREE.Material, THREE.Material>; // model material → its Standard copy
   private readonly seatBone: THREE.Object3D;
   private readonly seatOffset: THREE.Vector3; // seat in the bone's frame
   private readonly seatTurn: THREE.Quaternion; // rider rotation in the bone's frame
@@ -122,6 +126,7 @@ export default class Mount {
     this.events = new EventEmitter();
     this.group = new THREE.Group();
     this.model = setup.model.scene;
+    this.materials = new Map();
     this.animation = new MountAnimation(
       config,
       this.model,
@@ -129,6 +134,7 @@ export default class Mount {
     );
     this.stamina = new MountStamina(config.stamina);
     this.combat = config.combat && new MountCombat(config.combat);
+    if (setup.save?.wounds) this.combat?.restore(setup.save.wounds);
     this.findFoe = setup.findFoe;
     this.bend = new TurnBend(this.model, config.bend);
     this.legs = new MountLegs(config, this.model);
@@ -193,6 +199,7 @@ export default class Mount {
         length: config.body.length,
         pixelHeight: setup.pixelHeight,
       });
+    this.hurtFlash = this.combat && new HurtFlash(this.model);
     this.setSeat();
     this.setPlacement(setup.save, setup.isOpen);
     this.body = this.createBody();
@@ -219,6 +226,7 @@ export default class Mount {
       z,
       yaw: this.yaw,
       isRiding: this.isRiding || this.isMountPending,
+      ...(this.combat && { wounds: this.combat.wounds }),
     };
   }
 
@@ -285,6 +293,10 @@ export default class Mount {
     return this.combat?.isDowned ?? false;
   }
 
+  public get restLeft(): number {
+    return this.isOut ? (this.combat?.restLeft ?? 0) : 0;
+  }
+
   public get health(): MountHealth | null {
     if (!this.isOut || !this.combat) return null;
     const { health, most } = this.combat;
@@ -325,7 +337,7 @@ export default class Mount {
   public setOut(isOut: boolean): void {
     if (isOut === this.isOut) return;
     this.release();
-    this.combat?.reset();
+    this.combat?.putAway();
     this.warp?.stop();
     this.isOut = isOut;
     this.isMountPending = false;
@@ -415,7 +427,10 @@ export default class Mount {
     if (this.warp?.update(delta)) this.arrive(this.warp);
     this.stamina.update(delta, this.isGalloping);
     if (this.combat?.isJustBitten) this.events.emit('bitten');
-    this.combat?.update(delta);
+    if (this.combat) {
+      this.hurtFlash?.set(this.combat.flash);
+      this.combat.update(delta);
+    }
     const isNear =
       this.group.position.distanceTo(this.player.position) <
       this.config.animateWithin;
@@ -448,6 +463,7 @@ export default class Mount {
     this.physics.removeBody(this.body);
     this.animation.destroy();
     this.warp?.destroy();
+    for (const material of this.materials.values()) material.dispose();
     this.group.removeFromParent();
     this.events.destroy();
   }
@@ -681,6 +697,7 @@ export default class Mount {
       radius,
       yaw: this.yaw,
       shove: move.shove,
+      isToss: move.isToss,
     });
   }
 
@@ -1067,10 +1084,24 @@ export default class Mount {
     scene.add(this.group);
     this.model.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
-      child.castShadow = true;
-      child.receiveShadow = true;
-      child.frustumCulled = false;
+      const mesh = child as THREE.Mesh;
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((material) => this.toStandard(material))
+        : this.toStandard(mesh.material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
     });
+  }
+
+  private toStandard(source: THREE.Material): THREE.Material {
+    if (!isLit(source)) return source;
+    let material = this.materials.get(source);
+    if (!material) {
+      material = convert(source, 'standard');
+      this.materials.set(source, material);
+    }
+    return material;
   }
 
   private showOut(): void {

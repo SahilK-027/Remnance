@@ -36,10 +36,12 @@ export default class PhotoStore {
     return { ...record, id };
   }
 
-  public async remove(id: number): Promise<void> {
+  public async remove(ids: readonly number[]): Promise<void> {
     const change = await this.change();
-    change.objectStore(PhotoStore.RECORDS).delete(id);
-    change.objectStore(PhotoStore.PICTURES).delete(id);
+    for (const id of ids) {
+      change.objectStore(PhotoStore.RECORDS).delete(id);
+      change.objectStore(PhotoStore.PICTURES).delete(id);
+    }
     await PhotoStore.finished(change);
   }
 

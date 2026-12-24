@@ -5,6 +5,7 @@ import type {
   GuideSection,
   OutfitInfo,
 } from '../Types/inventory';
+import { BEAR } from './bear';
 import { CALENDAR } from './calendar';
 
 const COMPANION_ICONS = '/assets/textures/icons/companions';
@@ -176,7 +177,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
         icon: 'map-horse',
         name: 'Ride',
         key: 'F',
-        line: 'Faster than running. He can jump.',
+        line: 'Fast enough to outrun wolves. He can jump.',
       },
       {
         icon: 'ability-shore',
@@ -641,7 +642,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           'He follows you. Press F next to him to ride.',
           'Press Space to attack. He only attacks while you ride him.',
           'While you ride, wolves bite Kuma and not you.',
-          'His hearts show how many more bites he can take. With none left he is worn out for a few seconds, and wolves can hurt you.',
+          `His hearts show how many more bites he can take. With none left he rests for ${String(BEAR.combat.knockDown.time)} seconds, and wolves can hurt you. He gets up with ${String(BEAR.combat.knockDown.wakeHealth)} hearts and slowly heals the rest.`,
         ],
       },
     ],

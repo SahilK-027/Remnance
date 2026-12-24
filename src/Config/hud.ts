@@ -50,6 +50,7 @@ export const FIELD_NOTICES = {
   stuck: 'Stuck? Press [Esc] and choose I’m stuck.',
   glideRepeat: 20,
   mountUnreachable: '{name} cannot reach you here. Try open ground.',
+  kiroHealHint: ' · press E next to him to heal',
   mountDowned:
     '{name} is worn out and cannot move. Wolves can hurt you until {name} recovers.',
   noBow: 'No bow yet. Find one in a chest.',

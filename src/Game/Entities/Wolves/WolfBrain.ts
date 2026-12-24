@@ -316,6 +316,7 @@ export default class WolfBrain {
       if (wolf.angry > 0) wolf.angry -= delta;
       if (
         wolf.pinTime <= 0 &&
+        !wolf.isTossed &&
         ((distance > config.loseRadius && wolf.angry <= 0) ||
           homeDistance > config.leashRadius)
       ) {
@@ -439,6 +440,10 @@ export default class WolfBrain {
       case WOLF_STATE.flinch:
         if (wolf.pinTime > 0) {
           this.pinned(wolf, delta);
+          break;
+        }
+        if (wolf.isTossed) {
+          this.getUp(wolf, delta);
           break;
         }
         this.faceTo(wolf, toTarget);
@@ -617,7 +622,7 @@ export default class WolfBrain {
     wolf.lastX = wolf.x;
     wolf.lastZ = wolf.z;
 
-    this.slide(wolf, delta);
+    this.drift(wolf, delta);
     const shield = this.shield();
     const core = this.coreNear(wolf.x, wolf.z, shield);
     const gap = config.minGap * rig.sizeScale + (shield?.gap ?? 0);
@@ -652,7 +657,10 @@ export default class WolfBrain {
   }
 
   public set(wolf: Wolf, state: WolfState): void {
-    if (state !== WOLF_STATE.flinch) wolf.pinTime = 0;
+    if (state !== WOLF_STATE.flinch) {
+      wolf.pinTime = 0;
+      wolf.isTossed = false;
+    }
     enterState(wolf.clock, state);
     wolf.pathTime = 0;
     wolf.stuckTime = 0;
@@ -681,6 +689,7 @@ export default class WolfBrain {
   }
 
   public flinch(wolf: Wolf): void {
+    if (wolf.isTossed) return;
     this.set(wolf, WOLF_STATE.flinch);
     wolf.isRunBite = false;
     wolf.speed *= 0.3;
@@ -693,7 +702,8 @@ export default class WolfBrain {
     );
   }
 
-  public maul(wolf: Wolf, { yaw, shove }: WolfBlow): void {
+  public maul(wolf: Wolf, blow: WolfBlow): void {
+    const { yaw, shove, isToss } = blow;
     wolf.lostTime = 0;
     wolf.angry = Math.max(wolf.angry, 10);
     wolf.aware = WolfBrain.AWARE_MAX;
@@ -701,10 +711,50 @@ export default class WolfBrain {
     wolf.baitTime = 0;
     wolf.prey = null;
     wolf.dodgeTime = 0;
+    if (isToss) {
+      this.set(wolf, WOLF_STATE.flinch);
+      wolf.isRunBite = false;
+      wolf.holdTime = 0;
+      wolf.isTossed = true;
+      wolf.timer = this.toss(wolf, blow);
+      return;
+    }
     this.flinch(wolf);
     wolf.speed = 0;
     wolf.shoveX = Math.sin(yaw) * shove;
     wolf.shoveZ = Math.cos(yaw) * shove;
+  }
+
+  public toss(wolf: Wolf, { yaw, shove }: WolfBlow): number {
+    const { time, fallScale } = this.config.toss;
+    wolf.speed = 0;
+    wolf.yawVelocity = 0;
+    wolf.desiredYaw = wolf.agent.yaw;
+    wolf.headingX = Math.sin(wolf.agent.yaw);
+    wolf.headingZ = Math.cos(wolf.agent.yaw);
+    wolf.shoveX = Math.sin(yaw) * shove;
+    wolf.shoveZ = Math.cos(yaw) * shove;
+    wolf.airTime = time;
+    const options = {
+      loop: false,
+      fade: 0.08,
+      restart: true,
+      timeScale: fallScale,
+    };
+    return this.play(wolf, 'Death', options, time * fallScale) / fallScale;
+  }
+
+  public drift(wolf: Wolf, delta: number): boolean {
+    this.slide(wolf, delta);
+    if (wolf.airTime <= 0) return false;
+    const { time, rise, landKeep } = this.config.toss;
+    wolf.airTime = Math.max(0, wolf.airTime - delta);
+    const share = wolf.airTime / time;
+    wolf.air = 4 * rise * share * (1 - share);
+    if (wolf.airTime > 0) return false;
+    wolf.shoveX *= landKeep;
+    wolf.shoveZ *= landKeep;
+    return true;
   }
 
   public goHome(wolf: Wolf, instant = false, lost = false): void {
@@ -750,6 +800,7 @@ export default class WolfBrain {
     wolf.isGrazed = false;
     wolf.kiroHits = 0;
     wolf.mountHits = 0;
+    wolf.chips = 0;
     wolf.pinTime = 0;
     wolf.hp = this.config.hp;
     wolf.hasRetreated = false;
@@ -860,7 +911,12 @@ export default class WolfBrain {
   public kiroBite(wolf: Wolf): boolean {
     const config = this.config;
     const rig = wolf.rig;
-    if (!rig || !WolfBrain.isAlive(wolf.clock.state) || wolf.pinTime > 0)
+    if (
+      !rig ||
+      !WolfBrain.isAlive(wolf.clock.state) ||
+      wolf.pinTime > 0 ||
+      wolf.isTossed
+    )
       return false;
     wolf.kiroHits++;
     wolf.kiroBitTime = WolfBrain.KIRO_BIT;
@@ -869,6 +925,7 @@ export default class WolfBrain {
     wolf.aware = WolfBrain.AWARE_MAX;
     wolf.angry = Math.max(wolf.angry, 10);
     wolf.isGrazed = true;
+    wolf.chips++;
     if (wolf.kiroHits >= config.kiroBites) {
       wolf.kiroHits = 0;
       this.set(wolf, WOLF_STATE.flinch);
@@ -1112,9 +1169,7 @@ export default class WolfBrain {
     const runBite = config.runBite;
     const away = this.awaySpeed(wolf, distance);
     const fleeing = away > runBite.fleeSpeed;
-    const speed = fleeing
-      ? Math.max(config.rushSpeed, target.speed + runBite.closing)
-      : config.rushSpeed;
+    const speed = fleeing ? config.chaseSpeed : config.rushSpeed;
     const weave =
       wolf.aimTime > 0 && !fleeing && distance > config.lungeFrom + 3;
     const open =
@@ -1153,13 +1208,7 @@ export default class WolfBrain {
     const target = this.quarry;
     wolf.timer -= delta;
     if (wolf.isRunBite) {
-      this.steerTo(
-        wolf,
-        target.x,
-        target.z,
-        Math.max(config.rushSpeed, target.speed + config.runBite.closing),
-        false,
-      );
+      this.steerTo(wolf, target.x, target.z, config.chaseSpeed, false);
       wolf.lungeYaw = toTarget;
       if (wolf.timer <= 0) {
         if (reach && distance < config.lungeFrom + 2.5)
@@ -1738,6 +1787,7 @@ export default class WolfBrain {
       wolf.x = nextX;
       wolf.z = nextZ;
     }
+    if (wolf.airTime > 0) return;
     const share = Math.exp(-this.config.shoveEase * delta);
     wolf.shoveX *= share;
     wolf.shoveZ *= share;
@@ -1951,6 +2001,19 @@ export default class WolfBrain {
       this.quarry = onKiro ? this.kiro : this.senses;
       this.circle(wolf);
     }
+  }
+
+  private getUp(wolf: Wolf, delta: number): void {
+    wolf.desiredYaw = wolf.agent.yaw;
+    wolf.timer -= delta;
+    if (wolf.timer > 0) return;
+    if (wolf.rig?.currentName === 'Standup') {
+      this.circle(wolf);
+      return;
+    }
+    const { standScale } = this.config.toss;
+    const options = { loop: false, fade: 0.1, timeScale: standScale };
+    wolf.timer = this.play(wolf, 'Standup', options, 1) / standScale;
   }
 
   private pinned(wolf: Wolf, delta: number): void {

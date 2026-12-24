@@ -2,6 +2,14 @@ import type { MountConfig } from '../Types/mount';
 import { HORSE } from './horse';
 import { PLAYER } from './player';
 
+export const BEAR_EYES = {
+  left: [0.1, 0.67, 0.99], // in the unposed model, before its scale
+  right: [-0.061, 0.661, 0.992],
+  radius: 0.03,
+  color: 0xffbf2e, // matches irisColor of the wolves
+  glow: 0.7, // at full night, none by day
+} as const;
+
 export const BEAR = {
   ...HORSE, // slopes, shores, routes and calls follow Horo's rules
   name: 'Kuma',
@@ -69,6 +77,7 @@ export const BEAR = {
         speed: 0,
         aim: { within: 6, arc: Math.PI }, // turns to face the nearest wolf
         shove: 7,
+        isToss: false,
       },
       attackTrot: {
         fade: 0.12,
@@ -80,6 +89,7 @@ export const BEAR = {
         speed: 4,
         aim: { within: 6, arc: 0.7 },
         shove: 7,
+        isToss: false,
       },
       attackGallop: {
         fade: 0.12,
@@ -92,13 +102,14 @@ export const BEAR = {
         strike: [0.14, 0.36],
         speed: 7,
         aim: { within: 8, arc: 0.5 },
-        shove: 10,
+        shove: 6,
+        isToss: true, // throws the wolf into the air
       },
     },
     blow: { ahead: 1, radius: 1.5 },
     body: { half: 0.75, gap: 0.35 }, // wolves stay this far outside him
     immune: 1,
-    knockDown: { bites: 6, time: 8, fade: 0.5 },
+    knockDown: { bites: 6, time: 30, wakeHealth: 2, fade: 0.5 },
     heal: { after: 10, every: 6 }, // one bite at a time
   },
   legs: [

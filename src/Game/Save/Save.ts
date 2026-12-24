@@ -37,6 +37,7 @@ import type {
 } from '../../Types/save';
 import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
+import type { WolfFightSave, WolvesSave } from '../../Types/wolves';
 import Exploration from '../Systems/Exploration/Exploration';
 import { importLegacySave } from './legacySave';
 
@@ -44,6 +45,7 @@ export default class Save {
   private static readonly KEY = 'remnance.save';
   private static readonly BACKUP_KEY = 'remnance.save.backup'; // a save this build can't read is kept here, never deleted
   private static readonly INTERVAL = 5;
+  private static readonly COATS: readonly unknown[] = ['brown', 'grey'];
 
   private data: SaveData;
   private dirty: boolean;
@@ -141,6 +143,7 @@ export default class Save {
       kiro: Save.validKiro(data.kiro) ? data.kiro : null,
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
+      wolves: Save.validWolves(data.wolves),
       yuta: {
         hasMet: data.yuta?.hasMet === true,
         hasAgreed: data.yuta?.hasAgreed === true,
@@ -413,6 +416,22 @@ export default class Save {
     return valid;
   }
 
+  private static validWolves(wolves: WolvesSave | undefined): WolvesSave {
+    const saved: readonly WolfFightSave[] = Array.isArray(wolves?.fights)
+      ? wolves.fights
+      : [];
+    return {
+      fights: saved.filter(
+        ({ index, x, z, yaw, coat, size, mountHits, chips, kiroHits }) =>
+          Number.isInteger(index) &&
+          Save.COATS.includes(coat) &&
+          [x, z, yaw, size, mountHits, chips, kiroHits].every((value) =>
+            Number.isFinite(value),
+          ),
+      ),
+    };
+  }
+
   private static validPlayer(
     player: PlayerSave | null | undefined,
   ): player is PlayerSave {
@@ -505,15 +524,14 @@ export default class Save {
     kiro: KiroSave | null | undefined,
   ): kiro is KiroSave {
     if (!kiro) return false;
-    const coats: readonly unknown[] = ['brown', 'grey'];
-    const coatOk = kiro.coat === null || coats.includes(kiro.coat);
+    const coatOk = kiro.coat === null || Save.COATS.includes(kiro.coat);
     const downed = kiro.downed;
     const downedOk =
       downed === null ||
       (Number.isInteger(downed.index) &&
         Number.isFinite(downed.x) &&
         Number.isFinite(downed.z) &&
-        coats.includes(downed.coat));
+        Save.COATS.includes(downed.coat));
     return (
       typeof kiro.isTamed === 'boolean' &&
       coatOk &&
@@ -549,7 +567,10 @@ export default class Save {
       Number.isFinite(mount.y) &&
       Number.isFinite(mount.z) &&
       Number.isFinite(mount.yaw) &&
-      typeof mount.isRiding === 'boolean'
+      typeof mount.isRiding === 'boolean' &&
+      (mount.wounds === undefined ||
+        (Number.isInteger(mount.wounds.bites) &&
+          Number.isFinite(mount.wounds.restLeft)))
     );
   }
 
