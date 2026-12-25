@@ -73,6 +73,7 @@ export interface InventorySave {
   readonly food: Readonly<Record<string, number>>; // food id → count
   readonly dishes: readonly DishStack[];
   readonly known: readonly string[];
+  readonly found: readonly string[]; // food ids picked up at least once
   readonly traits: readonly FoodTrait[];
   readonly pinned: string | null;
 }

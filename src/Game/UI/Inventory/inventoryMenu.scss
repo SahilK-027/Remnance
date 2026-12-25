@@ -585,10 +585,43 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
+.level-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: fit(0.8) fit(1);
+  margin-bottom: fit(3);
+  padding-bottom: fit(2.4);
+  border-bottom: 1px solid $line;
+
+  b {
+    color: $gold;
+    font-size: fit(3);
+  }
+
+  em {
+    color: $cream;
+    font-size: fit(2);
+    font-style: normal;
+  }
+
+  small {
+    grid-column: 1 / -1;
+    color: $dim;
+    font-size: fit(1.7);
+  }
+
+  .completion-bar {
+    grid-column: 1 / -1;
+    height: fit(1);
+    border-radius: fit(0.5);
+  }
+}
+
 .completion-list {
-  display: flex;
-  flex-direction: column;
-  gap: fit(2.8);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: fit(2.4) fit(3.2);
 }
 
 .completion-row {
@@ -940,6 +973,26 @@ $empty-line: rgba(255, 250, 240, 0.08);
   color: $stamina;
   font-style: normal;
   font-weight: 700;
+}
+
+.weapon-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: fit(0.4) fit(1.8);
+  margin-top: fit(0.4);
+
+  .inventory-abilities & b {
+    display: inline;
+    color: $dim;
+    font-weight: 500;
+  }
+
+  em {
+    color: $cream;
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+  }
 }
 
 .weapon-regions {

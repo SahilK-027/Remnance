@@ -49,7 +49,14 @@ export const SAVE_DEFAULTS = {
   markers: { pins: [] },
   trail: { points: [] },
   exploration: { segments: [] },
-  inventory: { food: {}, dishes: [], known: [], traits: [], pinned: null },
+  inventory: {
+    food: {},
+    dishes: [],
+    known: [],
+    found: [],
+    traits: [],
+    pinned: null,
+  },
 } as const satisfies SaveData;
 
 export const LEGACY_SAVE: LegacySaveConfig = {
@@ -88,4 +95,5 @@ export const LEGACY_SAVE: LegacySaveConfig = {
   gear: ['bow', 'glider'],
   seenMark: '1',
   torchOff: 'off',
+  newLessons: ['weapon', 'spin'], // weapons came after these saves
 };

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { STICK } from '../../../Config/stick';
-import type { GlintSource } from '../../../Types/pickups';
+import type { GlintSource, ItemSpot } from '../../../Types/pickups';
 import type { GroundSticksSetup, StickSpot } from '../../../Types/stick';
 import type HeightField from '../../World/Terrain/HeightField';
 
@@ -37,6 +37,22 @@ export default class GroundSticks implements GlintSource {
       ({ visible, position }) => visible && position.distanceTo(feet) < reach,
     );
     return stick?.name ?? null;
+  }
+
+  public nearestItem(feet: THREE.Vector3, within: number): ItemSpot | null {
+    let nearest: THREE.Object3D | null = null;
+    let nearestDistance = within;
+    for (const stick of this.group.children) {
+      const distance = stick.position.distanceTo(feet);
+      if (!stick.visible || distance > nearestDistance) continue;
+      nearest = stick;
+      nearestDistance = distance;
+    }
+    if (!nearest) return null;
+    const { x, y, z } = nearest.localToWorld(
+      this.glint.set(0, STICK.ground.length / 2, 0),
+    );
+    return { kind: 'stick', id: nearest.name, x, y, z };
   }
 
   public forEachGlint(visit: (x: number, y: number, z: number) => void): void {

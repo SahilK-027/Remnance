@@ -120,7 +120,7 @@ export const WOLVES = {
     pressure: { perAttack: 0.12, max: 0.4 },
     fakeWindup: 0.16,
     doubleLunge: 0.4,
-    quickTell: 0.45,
+    quickTell: 0.65,
     nearMiss: { radius: 4, startle: 12, pressure: 2 },
     shore: { time: 14, pace: 7, hold: { min: 1.2, range: 1.2 } },
     prey: {
@@ -138,7 +138,8 @@ export const WOLVES = {
     pack: {
       offset: 3.2,
       join: { min: 0.3, range: 0.9 },
-      attackGap: 1.2,
+      attackers: [1, 2, 2, 2], // at once, by how many wolves are left
+      attackGap: { onFoot: 1.9, onKuma: 0.2 },
       spread: 2.1, // angle round her that two wolves keep apart, less in a bigger pack
       matesGap: 1.4,
       flee: 0.6,
@@ -151,9 +152,7 @@ export const WOLVES = {
       chest: 'blueBow',
       homeRadius: 7,
       leashRadius: 26,
-      senseRadius: 18,
-      windupSpeed: 1, // about a 1.2 s tell, the first wolf she meets
-      runTell: 0.7,
+      senseRadius: 26,
     },
     rushSpeed: 10, // charge at a target that is not running away
     lungeFrom: 3.4,
@@ -172,6 +171,17 @@ export const WOLVES = {
       landKeep: 0.4, // share of its speed left to slide with once down
       fallScale: 1.25, // × playback, so the clip lands with the wolf
       standScale: 1.4,
+    },
+    breakFree: {
+      evade: { onFoot: [0.8, 0.6, 0.35, 0.2], onKuma: 0.7, within: 4.2 }, // chance to jump clear of a swing while it closes in, on foot by pack size
+      cuts: 2, // in a row stagger it, then it jumps clear and bites back
+      within: 1.6, // between two cuts that still count as in a row
+      stagger: 0.12, // left of the last stagger before the jump
+      time: 0.4,
+      speed: 9.5,
+      rise: 0.35,
+      afterBite: [0.9, 0.6, 0.3, 0], // chance to jump clear and charge again when its bite landed, by pack size
+      heavyHits: 1, // a blow this strong also stops a bite, a lighter one only wounds
     },
     kiroPin: { time: 2.5, breakBite: 1, struggle: 0.55 },
     retarget: 2.5,
@@ -192,7 +202,8 @@ export const WOLVES = {
     retreatDistance: { min: 20, range: 8 },
     regroupTime: { min: 2, range: 1.5 },
     hp: 2, // an arrow in the body or a blow from Kuma takes 1, one in the head all, a cut 0.667
-    leapBonus: 2, // × damage of a hit during its leap
+    leapBonus: 2, // × damage of a hit during its leap, a light cut does not count
+    sureNotice: { within: 22, gain: 2.5 }, // always noticed this near, kept beyond cleanKillRange so an arrow never outranges a wolf
     cleanKillRange: 18,
     grazeAngry: 20,
     grazeFlinchGap: 4,
@@ -210,7 +221,7 @@ export const WOLVES = {
     resumeHold: 1.5, // a wolf stands still when a saved fight resumes
     respawnTime: 300,
     respawnMinDistance: 50,
-    waitHours: 12, // half a game day, 5 real minutes, then a hurt wolf nobody tamed gets up
+    waitHours: 12, // half a game day, 5 real minutes, then a hurt wolf nobody tamed gets up; the chest guard stays down
     getUpSpeed: 1.6, // × playback, the clip is 4.3 s
     collectRadius: 3.2,
     limbLift: 0.06,

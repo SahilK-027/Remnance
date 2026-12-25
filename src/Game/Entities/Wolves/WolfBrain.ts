@@ -207,7 +207,10 @@ export default class WolfBrain {
         else pack.attacker ??= member;
       }
     }
-    if (hadAttacker && !pack.attacker) pack.attackGap = config.pack.attackGap;
+    if (hadAttacker && !pack.attacker) {
+      const { onFoot, onKuma } = config.pack.attackGap;
+      pack.attackGap = this.shield() ? onKuma : onFoot;
+    }
     if (pack.attackGap > 0) pack.attackGap -= delta;
     if (hunter && !pack.isHunting) {
       pack.isHunting = true;
@@ -288,6 +291,7 @@ export default class WolfBrain {
     wolf.isFacing = false;
     wolf.turnScale = 1;
     if (wolf.grazeTime > 0) wolf.grazeTime -= delta;
+    if (wolf.staggerTime > 0) wolf.staggerTime -= delta;
     if (wolf.baitTime > 0) wolf.baitTime -= delta;
     if (wolf.kiroBitTime > 0) wolf.kiroBitTime -= delta;
     if (wolf.hunger > 0) wolf.hunger -= delta;
@@ -402,13 +406,24 @@ export default class WolfBrain {
             !wolf.isDoubled &&
             reach &&
             distance < config.lungeFrom + 2 &&
-            WolfBrain.tricks(wolf, config.doubleLunge)
+            Math.random() < config.doubleLunge
           ) {
             wolf.isDoubled = true;
             this.windup(wolf, false, true);
             break;
           }
           wolf.isDoubled = false;
+          if (
+            hit &&
+            !wolf.isOnKiro &&
+            !this.shield() &&
+            Math.random() <
+              (config.breakFree.afterBite[wolf.pack.members.length - 1] ?? 0)
+          ) {
+            this.breakFree(wolf, toTarget);
+            break;
+          }
+          wolf.isCountering = false;
           enterState(wolf.clock, WOLF_STATE.recover);
           wolf.timer =
             rig.play('AttackEnd', { loop: false, fade: 0.05 }) || 0.2;
@@ -424,9 +439,12 @@ export default class WolfBrain {
         this.faceTo(wolf, toTarget);
         wolf.timer -= delta;
         if (wolf.timer <= 0) {
-          if (
+          if (wolf.isCountering && reach && this.mayAttack(wolf)) {
+            this.rush(wolf);
+            wolf.isFeint = false;
+          } else if (
             reach &&
-            (wolf.isReRush || WolfBrain.tricks(wolf, config.reRushChance)) &&
+            (wolf.isReRush || Math.random() < config.reRushChance) &&
             this.mayAttack(wolf)
           ) {
             this.rush(wolf);
@@ -454,7 +472,9 @@ export default class WolfBrain {
         this.faceTo(wolf, toTarget);
         wolf.timer -= delta;
         if (wolf.timer > 0) break;
-        if (
+        if (wolf.staggers >= config.breakFree.cuts) {
+          this.breakFree(wolf, toTarget);
+        } else if (
           wolf.hp <= config.retreatHp &&
           !wolf.hasRetreated &&
           Math.random() < config.retreatChance &&
@@ -669,6 +689,7 @@ export default class WolfBrain {
       wolf.pinTime = 0;
       wolf.isTossed = false;
     }
+    wolf.isCountering &&= WolfBrain.canCounter(state);
     enterState(wolf.clock, state);
     wolf.pathTime = 0;
     wolf.stuckTime = 0;
@@ -711,13 +732,17 @@ export default class WolfBrain {
   }
 
   public maul(wolf: Wolf, blow: WolfBlow): void {
-    const { yaw, shove, isToss } = blow;
+    const { yaw, shove, isToss, hits } = blow;
+    const { breakFree } = this.config;
+    const { state } = wolf.clock;
     wolf.lostTime = 0;
     wolf.angry = Math.max(wolf.angry, 10);
     wolf.aware = WolfBrain.AWARE_MAX;
     wolf.calm = 0;
     wolf.baitTime = 0;
     wolf.prey = null;
+    const isBiting = state === WOLF_STATE.windup || state === WOLF_STATE.lunge;
+    if (isBiting && !isToss && hits < breakFree.heavyHits) return;
     wolf.dodgeTime = 0;
     if (isToss) {
       this.set(wolf, WOLF_STATE.flinch);
@@ -728,13 +753,31 @@ export default class WolfBrain {
       return;
     }
     this.flinch(wolf);
+    wolf.staggers = wolf.staggerTime > 0 ? wolf.staggers + 1 : 1;
+    wolf.staggerTime = breakFree.within;
+    if (wolf.staggers >= breakFree.cuts) wolf.timer = breakFree.stagger;
     wolf.speed = 0;
     wolf.shoveX = Math.sin(yaw) * shove;
     wolf.shoveZ = Math.cos(yaw) * shove;
   }
 
+  public dodgeSwing(wolf: Wolf, distance: number): void {
+    const { onFoot, onKuma, within } = this.config.breakFree.evade;
+    const { state } = wolf.clock;
+    const isClosing =
+      state === WOLF_STATE.stalk ||
+      state === WOLF_STATE.circle ||
+      state === WOLF_STATE.rush;
+    if (!isClosing || wolf.isOnKiro || distance > within) return;
+    const size = wolf.pack.members.length;
+    const chance = this.shield() ? onKuma : (onFoot[size - 1] ?? 0);
+    if (Math.random() >= chance) return;
+    const { x, z } = this.senses;
+    this.breakFree(wolf, Math.atan2(x - wolf.x, z - wolf.z));
+  }
+
   public toss(wolf: Wolf, { yaw, shove }: WolfBlow): number {
-    const { time, fallScale } = this.config.toss;
+    const { time, rise, fallScale } = this.config.toss;
     wolf.speed = 0;
     wolf.yawVelocity = 0;
     wolf.desiredYaw = wolf.agent.yaw;
@@ -743,6 +786,8 @@ export default class WolfBrain {
     wolf.shoveX = Math.sin(yaw) * shove;
     wolf.shoveZ = Math.cos(yaw) * shove;
     wolf.airTime = time;
+    wolf.airSpan = time;
+    wolf.airRise = rise;
     const options = {
       loop: false,
       fade: 0.08,
@@ -755,10 +800,10 @@ export default class WolfBrain {
   public drift(wolf: Wolf, delta: number): boolean {
     this.slide(wolf, delta);
     if (wolf.airTime <= 0) return false;
-    const { time, rise, landKeep } = this.config.toss;
+    const { landKeep } = this.config.toss;
     wolf.airTime = Math.max(0, wolf.airTime - delta);
-    const share = wolf.airTime / time;
-    wolf.air = 4 * rise * share * (1 - share);
+    const share = wolf.airTime / wolf.airSpan;
+    wolf.air = 4 * wolf.airRise * share * (1 - share);
     if (wolf.airTime > 0) return false;
     wolf.shoveX *= landKeep;
     wolf.shoveZ *= landKeep;
@@ -1193,7 +1238,7 @@ export default class WolfBrain {
     if (!this.mayAttack(wolf)) this.circle(wolf);
     else if (distance <= config.lungeFrom + 0.3 && open) {
       if (wolf.isFeint && !fleeing) this.backStep(wolf);
-      else this.windup(wolf, fleeing);
+      else this.windup(wolf, fleeing, wolf.isCountering);
     } else if (wolf.clock.elapsed > (fleeing ? 7 : 4)) {
       this.circle(wolf);
     }
@@ -1489,7 +1534,8 @@ export default class WolfBrain {
       }
       gain *= scale;
       if (wolf.clock.state === WOLF_STATE.alert) gain *= 1.5;
-      if (distance < 6) gain = Math.max(gain, 2.5);
+      if (distance < config.sureNotice.within)
+        gain = Math.max(gain, config.sureNotice.gain);
     }
     if (wolf.calm > 0) wolf.calm -= delta;
     wolf.aware = THREE.MathUtils.clamp(
@@ -1550,7 +1596,20 @@ export default class WolfBrain {
     if (pack.members.length < 2) return true;
     if (wolf.isOnKiro) return !pack.kiroAttacker || pack.kiroAttacker === wolf;
     if (pack.attacker === wolf) return true;
-    return !pack.attacker && pack.attackGap <= 0;
+    let alive = 0;
+    let attacking = 0;
+    for (const { clock, isShown, isOnKiro } of pack.members) {
+      if (!isShown || !WolfBrain.isAlive(clock.state)) continue;
+      alive++;
+      if (
+        WolfBrain.isAttacking(clock.state) &&
+        !isOnKiro &&
+        clock !== wolf.clock
+      )
+        attacking++;
+    }
+    const isFull = attacking >= (this.config.pack.attackers[alive - 1] ?? 1);
+    return !isFull && (attacking > 0 || pack.attackGap <= 0);
   }
 
   private follow(wolf: Wolf, lead: Wolf, delta: number): void {
@@ -1673,8 +1732,12 @@ export default class WolfBrain {
     if (Math.random() < 0.35) wolf.circleDirection *= -1;
   }
 
-  private static tricks(wolf: Wolf, chance: number): boolean {
-    return !wolf.pack.isSentry && Math.random() < chance;
+  private static canCounter(state: WolfState): boolean {
+    return (
+      state === WOLF_STATE.rush ||
+      state === WOLF_STATE.windup ||
+      state === WOLF_STATE.lunge
+    );
   }
 
   private rangeOf(
@@ -1689,7 +1752,7 @@ export default class WolfBrain {
     this.set(wolf, WOLF_STATE.rush);
     wolf.isRunBite = false;
     const { feintChance, slyFeint } = this.config;
-    wolf.isFeint = WolfBrain.tricks(wolf, feintChance + slyFeint * wolf.sly);
+    wolf.isFeint = Math.random() < feintChance + slyFeint * wolf.sly;
   }
 
   private windup(wolf: Wolf, isRun = false, isQuick = false): void {
@@ -1702,9 +1765,7 @@ export default class WolfBrain {
     wolf.isFake = false;
     wolf.lockTime = isQuick ? 0.2 : 0.35;
     if (isRun) {
-      wolf.timer = wolf.pack.isSentry
-        ? config.sentry.runTell
-        : config.runBite.tell;
+      wolf.timer = config.runBite.tell;
       return;
     }
     wolf.speed = 0;
@@ -1712,17 +1773,14 @@ export default class WolfBrain {
       const duration =
         rig.play('AttackStart', { loop: false, fade: 0.1, restart: true }) ||
         1.2;
-      const scale = Math.max(config.windupSpeed, duration / config.quickTell);
+      const scale = duration / config.quickTell;
       rig.setTimeScale(scale);
       wolf.timer = duration / scale;
       return;
     }
-    wolf.isFake = WolfBrain.tricks(
-      wolf,
-      config.fakeWindup + config.slyFeint * 0.5 * wolf.sly,
-    );
-    const { windupSpeed } = wolf.pack.isSentry ? config.sentry : config;
-    const scale = windupSpeed * rollRange(config.windupJitter);
+    wolf.isFake =
+      Math.random() < config.fakeWindup + config.slyFeint * 0.5 * wolf.sly;
+    const scale = config.windupSpeed * rollRange(config.windupJitter);
     wolf.timer =
       (rig.play('AttackStart', { loop: false, fade: 0.15, timeScale: scale }) ||
         1.2) / scale;
@@ -1752,6 +1810,27 @@ export default class WolfBrain {
     wolf.timer = duration;
     wolf.lungeSpeed = travel / duration;
     wolf.speed = wolf.lungeSpeed;
+  }
+
+  private breakFree(wolf: Wolf, toTarget: number): void {
+    const { time, speed, rise } = this.config.breakFree;
+    this.set(wolf, WOLF_STATE.backstep);
+    wolf.staggers = 0;
+    wolf.isCountering = true;
+    wolf.speed = 0;
+    wolf.timer = time;
+    wolf.airTime = time;
+    wolf.airSpan = time;
+    wolf.airRise = rise;
+    wolf.shoveX = -Math.sin(toTarget) * speed;
+    wolf.shoveZ = -Math.cos(toTarget) * speed;
+    const duration = this.play(
+      wolf,
+      'BackStep',
+      { loop: false, fade: 0.06 },
+      time,
+    );
+    wolf.rig?.setTimeScale(duration / time);
   }
 
   private backStep(wolf: Wolf): void {

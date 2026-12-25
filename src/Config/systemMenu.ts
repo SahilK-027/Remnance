@@ -118,6 +118,7 @@ export const SYSTEM_MENU = {
         { label: 'Take out the stick or sword', action: 'sword' },
         { label: 'Attack, with it out', action: 'sword' },
         { label: 'Spin, with the sword', keys: 'Hold Y, let go' },
+        { label: 'Switch between stick and sword', action: 'switchWeapon' },
         { label: 'Put it away', action: 'menu' },
       ],
     },

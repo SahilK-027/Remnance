@@ -269,6 +269,7 @@ function importInventory(): Partial<SaveData['inventory']> {
     food,
     dishes,
     known: strings(inventory.known),
+    found: [],
     traits: [],
     pinned: null,
   };
@@ -347,7 +348,9 @@ export function importLegacySave(): Partial<SaveData> | null {
       pinnedKey: Number.isInteger(tracked) ? (tracked as number) : null,
     },
     lessons: {
-      seen: Object.keys(LESSONS.lessons) as LessonId[],
+      seen: (Object.keys(LESSONS.lessons) as LessonId[]).filter(
+        (id) => !LEGACY_SAVE.newLessons.includes(id),
+      ),
       isWolfWarned: wolves?.flags?.firstWolf === true,
       isKumaTipped: false,
       lastPlayed: null,

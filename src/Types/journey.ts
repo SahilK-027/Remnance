@@ -19,6 +19,10 @@ export type CompletionId =
   | 'keys'
   | 'chests'
   | 'companions'
+  | 'weapons'
+  | 'arrows'
+  | 'outfits'
+  | 'recipes'
   | 'explored';
 
 export type CompletionCounts = Readonly<
@@ -28,5 +32,18 @@ export type CompletionCounts = Readonly<
 export interface CompletionPart {
   readonly id: CompletionId;
   readonly label: string;
-  readonly weight: number;
+  readonly xp: number; // for each one done
+}
+
+export interface LevelsConfig {
+  readonly count: number;
+  readonly curve: number; // above 1 makes later levels need more XP
+}
+
+export interface GameProgress {
+  readonly percent: number;
+  readonly xp: number;
+  readonly maxXp: number;
+  readonly level: number;
+  readonly nextXp: number | null; // total XP for the next level, null at the top level
 }

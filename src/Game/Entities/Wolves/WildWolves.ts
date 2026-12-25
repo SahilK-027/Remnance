@@ -658,6 +658,13 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     return wolf.isShown && this.brain.kiroBite(wolf);
   }
 
+  public dodgeSwing(): void {
+    const { x, z } = this.senses;
+    for (const wolf of this.wolves)
+      if (wolf.isShown)
+        this.brain.dodgeSwing(wolf, Math.hypot(wolf.x - x, wolf.z - z));
+  }
+
   public strike(blow: WolfBlow): void {
     for (const wolf of this.wolves) {
       const { rig } = wolf;
@@ -1028,6 +1035,9 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       isFake: false,
       isDoubled: false,
       isReRush: false,
+      isCountering: false,
+      staggers: 0,
+      staggerTime: 0,
       lockTime: 0.35,
       shoreHold: 0,
       shoreTime: 0,
@@ -1069,6 +1079,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       shoveZ: 0,
       air: 0,
       airTime: 0,
+      airSpan: 0,
+      airRise: 0,
       isTossed: false,
     };
   }
@@ -1432,6 +1444,11 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     const now = this.gameHours();
     for (const wolf of this.wolves) {
       if (wolf.clock.state !== WOLF_STATE.downed || wolf.isRising) continue;
+      if (wolf.pack.isSentry) {
+        if (this.isKiroTamed && !wolf.isShown)
+          enterState(wolf.clock, WOLF_STATE.gone);
+        continue;
+      }
       if (!Number.isFinite(wolf.downedAt)) wolf.downedAt = now;
       if (now - wolf.downedAt >= this.config.waitHours) this.getUp(wolf);
     }
@@ -1457,8 +1474,10 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   }
 
   private wound(wolf: Wolf, damage: number): void {
-    const isLeaping = wolf.clock.state === WOLF_STATE.lunge;
-    wolf.hp -= isLeaping ? damage * this.config.leapBonus : damage;
+    const { leapBonus, breakFree } = this.config;
+    const isCaught =
+      wolf.clock.state === WOLF_STATE.lunge && damage >= breakFree.heavyHits;
+    wolf.hp -= isCaught ? damage * leapBonus : damage;
   }
 
   private down(wolf: Wolf, blow: WolfBlow | null = null): void {
@@ -1474,9 +1493,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     wolf.chips = 0;
     wolf.isTossed = false;
     const fallTime = blow?.isToss ? this.brain.toss(wolf, blow) : 0;
-    const { isSentry } = wolf.pack;
-    if (isSentry) this.events.emit('sentryBeaten');
-    if (!this.isKiroTamed && !isSentry) {
+    if (wolf.pack.isSentry) this.events.emit('sentryBeaten');
+    if (!this.isKiroTamed) {
       const isFirst = this.tameable === null;
       enterState(wolf.clock, WOLF_STATE.downed);
       wolf.downedAt = this.gameHours();

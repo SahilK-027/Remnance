@@ -34,3 +34,32 @@ export interface PickupDissolveUniforms {
   readonly uDissolveEdge: THREE.IUniform<THREE.Color>;
   readonly uDissolveShape: THREE.IUniform<THREE.Vector4>;
 }
+
+export interface ItemTagConfig {
+  readonly within: number;
+  readonly heightGap: number;
+  readonly lift: number;
+  readonly height: number;
+  readonly fadeRate: number;
+  readonly pixels: readonly [width: number, height: number]; // of the drawing
+  readonly font: string;
+  readonly padding: number; // px, beside the text
+  readonly pointer: number; // px
+  readonly radius: number; // px, of the corners
+  readonly colors: {
+    readonly plate: string;
+    readonly known: string;
+    readonly unknown: string;
+  };
+  readonly renderOrder: number;
+  readonly unknown: string;
+  readonly stick: string;
+}
+
+export interface ItemSpot {
+  readonly kind: 'food' | 'stick';
+  readonly id: string; // inventory food id, or the stick's ground spot
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}

@@ -329,6 +329,9 @@ export default class Save {
       ? inventory.known
       : [];
     const recipes = RECIPES.map((recipe) => recipe.id);
+    const found: readonly unknown[] = Array.isArray(inventory?.found)
+      ? inventory.found
+      : [];
     const traits: readonly unknown[] = Array.isArray(inventory?.traits)
       ? inventory.traits
       : [];
@@ -360,6 +363,9 @@ export default class Save {
         })),
       known: known.filter(
         (id): id is string => typeof id === 'string' && recipes.includes(id),
+      ),
+      found: found.filter(
+        (id): id is string => typeof id === 'string' && ids.includes(id),
       ),
       traits: traits.filter(
         (id): id is FoodTrait =>

@@ -166,7 +166,7 @@ export default class ToolWheel {
     this.slices.forEach((slice, index) => {
       slice.classList.toggle('selected', index === this.selected);
     });
-    this.name.textContent = item.label;
+    this.name.textContent = this.views[item.id].label ?? item.label;
     this.key.textContent = keyLabel(KEY_BINDINGS[item.action][0]);
     this.key.hidden = !this.views[item.id].isUnlocked;
     this.pointer.style.rotate = `${String(this.selected * ToolWheel.SLICE)}rad`;
@@ -239,7 +239,7 @@ export default class ToolWheel {
   }
 
   private static noteOf(item: WheelItem, view: WheelItemView): string {
-    if (!view.isUnlocked) return TOOL_WHEEL.lockedNote;
+    if (!view.isUnlocked) return item.lockedNote ?? TOOL_WHEEL.lockedNote;
     if (view.isUsable) return view.isActive ? item.stop : item.use;
     return view.isWaiting ? TOOL_WHEEL.waitNote : TOOL_WHEEL.busyNote;
   }

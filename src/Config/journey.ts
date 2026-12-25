@@ -1,4 +1,4 @@
-import type { CompletionPart, SideQuest } from '../Types/journey';
+import type { CompletionPart, LevelsConfig, SideQuest } from '../Types/journey';
 import { YUTA_TALK } from './yuta';
 
 export const SIDE_QUESTS: readonly SideQuest[] = [
@@ -76,10 +76,19 @@ export const SIDE_QUESTS: readonly SideQuest[] = [
 ];
 
 export const COMPLETION: readonly CompletionPart[] = [
-  { id: 'shrines', label: 'Shrines', weight: 30 },
-  { id: 'quests', label: 'Side quests', weight: 20 },
-  { id: 'keys', label: 'Shrine keys', weight: 15 },
-  { id: 'chests', label: 'Chests', weight: 15 },
-  { id: 'companions', label: 'Companions', weight: 10 },
-  { id: 'explored', label: 'Map explored', weight: 10 },
-]; // weights are percent and add up to 100
+  { id: 'shrines', label: 'Shrines', xp: 400 },
+  { id: 'quests', label: 'Side quests', xp: 150 },
+  { id: 'keys', label: 'Shrine keys', xp: 80 },
+  { id: 'chests', label: 'Chests', xp: 50 },
+  { id: 'companions', label: 'Companions', xp: 80 },
+  { id: 'weapons', label: 'Weapons and sticks', xp: 40 },
+  { id: 'arrows', label: 'Special arrows', xp: 100 },
+  { id: 'outfits', label: 'Outfits', xp: 40 },
+  { id: 'recipes', label: 'Recipes cooked', xp: 15 },
+  { id: 'explored', label: 'Map explored', xp: 5 },
+];
+
+export const LEVELS: LevelsConfig = {
+  count: 10, // the last one needs everything done
+  curve: 1.4,
+};

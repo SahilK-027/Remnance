@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BEES, HIVE_MOOD, HIVE_STATE } from '../../../Config/bees';
 import { DAY_NIGHT } from '../../../Config/dayNight';
+import { SMALL_HEALTH_BAR } from '../../../Config/healthBar';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
   BeesEvents,
@@ -8,9 +9,12 @@ import type {
   BeesSetup,
   Hive,
 } from '../../../Types/bees';
+import type { ItemSpot } from '../../../Types/pickups';
 import type { Season } from '../../../Types/seasons';
 import type { SwordBlow } from '../../../Types/sword';
+import type { FoeSpot } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
+import HealthBars from '../Animals/HealthBars';
 import type Player from '../Player/Player';
 import Beehives from './Beehives';
 import BeeSwarm from './BeeSwarm';
@@ -20,12 +24,14 @@ export default class Bees {
   private readonly chest: THREE.Vector3;
   private stingWait: number;
   private isOutside: boolean;
+  private readonly healthBars: HealthBars;
 
   public readonly events: EventEmitter<BeesEvents>;
   public readonly params: BeesParams;
   public readonly group: THREE.Group;
   public readonly hives: Beehives;
   public readonly swarm: BeeSwarm;
+  public locked: FoeSpot | null; // where the bee is that the next cut should hit
 
   public constructor(setup: BeesSetup) {
     this.player = setup.player;
@@ -50,6 +56,8 @@ export default class Bees {
     this.group = new THREE.Group();
     this.group.add(this.hives.hiveMesh, this.swarm.mesh);
     setup.scene.add(this.group);
+    this.locked = null;
+    this.healthBars = new HealthBars(setup.scene, SMALL_HEALTH_BAR);
   }
 
   public get hiveCount(): number {
@@ -73,6 +81,10 @@ export default class Bees {
     return this.hives.canPickUp(this.player.position);
   }
 
+  public nearestItem(within: number): ItemSpot | null {
+    return this.hives.nearestItem(this.player.position, within);
+  }
+
   public tryPickUp(): boolean {
     if (!this.hives.tryPickUp(this.player.position)) return false;
     this.events.emit(
@@ -82,9 +94,27 @@ export default class Bees {
     return true;
   }
 
-  public slash(blow: SwordBlow): void {
-    for (const hive of this.hives.hives)
-      if (this.swarm.slash(hive.index, blow)) this.anger(hive);
+  public slash(blow: SwordBlow): boolean {
+    let isCut = false;
+    for (const hive of this.hives.hives) {
+      if (!this.swarm.slash(hive.index, blow)) continue;
+      this.anger(hive);
+      isCut = true;
+    }
+    return isCut;
+  }
+
+  public foeFor(
+    from: THREE.Vector3,
+    within: number,
+    keep: number,
+    last: FoeSpot | null,
+  ): THREE.Vector3 | null {
+    return this.swarm.foeFor(from, within, keep, last);
+  }
+
+  public hideHealthBars(): void {
+    this.healthBars.hide();
   }
 
   public angerNearest(): void {
@@ -144,12 +174,15 @@ export default class Bees {
       this.events.emit('sting', this.params.stingDamage);
     }
     this.hives.update(delta);
+    this.swarm.showBars(this.healthBars, this.locked);
+    this.healthBars.update(delta);
   }
 
   public destroy(): void {
     this.group.removeFromParent();
     this.hives.destroy();
     this.swarm.destroy();
+    this.healthBars.destroy();
     this.events.destroy();
   }
 

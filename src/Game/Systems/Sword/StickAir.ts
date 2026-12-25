@@ -4,6 +4,7 @@ import fragmentShader from '../../../Shaders/Sword/air.frag';
 import vertexShader from '../../../Shaders/Sword/air.vert';
 import type { DayPreset } from '../../../Types/dayNight';
 import type { StickAirSample } from '../../../Types/stick';
+import { splinePoint } from '../../Utils/splinePoint';
 import AirTint from '../../World/WindLines/AirTint';
 
 export default class StickAir {
@@ -113,7 +114,7 @@ export default class StickAir {
       if (!start || !end) continue;
       const before = samples[index - 1] ?? start;
       const after = samples[index + 2] ?? end;
-      StickAir.curve(
+      splinePoint(
         inner,
         before.inner,
         start.inner,
@@ -121,7 +122,7 @@ export default class StickAir {
         after.inner,
         share,
       );
-      StickAir.curve(
+      splinePoint(
         outer,
         before.outer,
         start.outer,
@@ -183,23 +184,5 @@ export default class StickAir {
 
   private static buffer(count: number, size: number): THREE.BufferAttribute {
     return new THREE.BufferAttribute(new Float32Array(count * size), size);
-  }
-
-  private static curve(
-    out: THREE.Vector3,
-    before: THREE.Vector3,
-    start: THREE.Vector3,
-    end: THREE.Vector3,
-    after: THREE.Vector3,
-    share: number,
-  ): void {
-    const square = share * share;
-    const cube = square * share;
-    out
-      .copy(before)
-      .multiplyScalar((-cube + 2 * square - share) / 2)
-      .addScaledVector(start, (3 * cube - 5 * square + 2) / 2)
-      .addScaledVector(end, (-3 * cube + 4 * square + share) / 2)
-      .addScaledVector(after, (cube - square) / 2);
   }
 }

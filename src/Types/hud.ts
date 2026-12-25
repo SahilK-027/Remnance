@@ -15,6 +15,7 @@ export type HudRegionName =
 export interface ToolSlotView {
   readonly isShown: boolean;
   readonly icon: string; // hud_icons.svg symbol
+  readonly art: string | null; // a painted picture shown instead of the icon
   readonly isActive: boolean;
   readonly cooldown: number; // share of the repack left, 0 when ready
 }

@@ -52,7 +52,8 @@ $disc: 3.9em;
 .lesson-tab[data-icon="map"] .lesson-icon[data-icon="map"],
 .lesson-tab[data-icon="scope"] .lesson-icon[data-icon="scope"],
 .lesson-tab[data-icon="camera"] .lesson-icon[data-icon="camera"],
-.lesson-tab[data-icon="wheel"] .lesson-icon[data-icon="wheel"] {
+.lesson-tab[data-icon="wheel"] .lesson-icon[data-icon="wheel"],
+.lesson-tab[data-icon="sword"] .lesson-icon[data-icon="sword"] {
   display: block;
 }
 
@@ -121,6 +122,10 @@ $disc: 3.9em;
   margin-left: -1em;
   font-size: unit(1.3);
   color: $muted;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 @keyframes lesson-pulse {

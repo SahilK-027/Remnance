@@ -104,13 +104,64 @@ export const PLAYER = {
     shown: 0.01, // below this the pose is left alone
     inRate: 3,
     outRate: 2.5,
-    breath: 1.3, // s per breath
+    breath: 1.5, // s per breath
+    inhale: 0.4, // share of a breath spent breathing in
+    settle: 5, // how fast she goes between the standing pose and the lighter moving one
     bones: [
-      { name: 'mixamorigSpine', bend: 0.24, heave: 0.03 },
-      { name: 'mixamorigSpine1', bend: 0.2, heave: 0.05 },
-      { name: 'mixamorigSpine2', bend: 0.14, heave: 0.06 },
-      { name: 'mixamorigNeck', bend: 0.08, heave: -0.04 },
-      { name: 'mixamorigHead', bend: 0.14, heave: -0.07 },
+      {
+        name: 'mixamorigSpine',
+        stand: [0.08, 0],
+        move: [0.07, 0],
+        heave: [-0.02, 0],
+      },
+      {
+        name: 'mixamorigSpine1',
+        stand: [0.14, 0],
+        move: [0.12, 0],
+        heave: [-0.06, 0],
+      },
+      {
+        name: 'mixamorigSpine2',
+        stand: [0.15, 0],
+        move: [0.13, 0],
+        heave: [-0.07, 0],
+      },
+      {
+        name: 'mixamorigNeck',
+        stand: [0.04, 0],
+        move: [0.05, 0],
+        heave: [0.04, 0],
+      },
+      {
+        name: 'mixamorigHead',
+        stand: [0, 0],
+        move: [0.03, 0],
+        heave: [0.05, 0],
+      },
+      {
+        name: 'mixamorigLeftShoulder',
+        stand: [0.28, 0],
+        move: [0.12, 0],
+        heave: [-0.26, 0],
+      },
+      {
+        name: 'mixamorigLeftArm',
+        stand: [-0.24, 0.32],
+        move: [0, 0],
+        heave: [0.2, -0.1],
+      },
+      {
+        name: 'mixamorigRightShoulder',
+        stand: [0.28, 0],
+        move: [0.12, 0],
+        heave: [-0.26, 0],
+      },
+      {
+        name: 'mixamorigRightArm',
+        stand: [-0.24, -0.32],
+        move: [0, 0],
+        heave: [0.2, 0.1],
+      },
     ],
   },
 } as const satisfies PlayerConfig;

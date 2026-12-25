@@ -1,6 +1,7 @@
 import { COMPLETION } from '../../../Config/journey';
 import type { InventoryWorld } from '../../../Types/inventory';
 import type { CompletionCounts, CompletionId } from '../../../Types/journey';
+import { gameProgress, xpText } from '../../Utils/gameProgress';
 import type MenuParts from './MenuParts';
 
 export default class JourneyCompletion {
@@ -17,7 +18,7 @@ export default class JourneyCompletion {
   ): HTMLElement {
     const { parts } = this;
     const card = parts.clone('completion-card');
-    const percent = JourneyCompletion.percent(world.completion);
+    const { percent } = gameProgress(world.completion);
     card.dataset.index = String(index);
     card.classList.toggle('selected', isSelected);
     card.style.setProperty('--progress', `${String(percent)}%`);
@@ -28,11 +29,27 @@ export default class JourneyCompletion {
 
   public detail(world: InventoryWorld): void {
     const { parts } = this;
-    const percent = `${String(JourneyCompletion.percent(world.completion))}%`;
+    const { percent, xp, maxXp, level, nextXp } = gameProgress(
+      world.completion,
+    );
     const value = document.createElement('b');
-    value.textContent = percent;
+    value.textContent = `${String(percent)}%`;
     parts.total.replaceChildren('Completion', value);
-    parts.setHead('Game completion', [`${percent} complete`]);
+    parts.setHead('Game completion', [`${String(percent)}% complete`]);
+    const card = parts.clone('level-card');
+    card.style.setProperty(
+      '--progress',
+      `${((xp / Math.max(1, maxXp)) * 100).toFixed(1)}%`,
+    );
+    parts.text(card, 'b', `Level ${String(level)}`);
+    parts.text(card, 'em', `${xpText(xp)} / ${xpText(maxXp)} XP`);
+    parts.text(
+      card,
+      'small',
+      nextXp === null
+        ? 'Highest level reached.'
+        : `${xpText(nextXp - xp)} XP to level ${String(level + 1)}`,
+    );
     const list = parts.clone('completion-list');
     for (const { id, label } of COMPLETION) {
       const { done, total } = world.completion[id];
@@ -50,17 +67,7 @@ export default class JourneyCompletion {
       );
       list.append(row);
     }
-    parts.detail.replaceChildren(list);
-  }
-
-  private static percent(counts: CompletionCounts): number {
-    return Math.floor(
-      COMPLETION.reduce(
-        (sum, { id, weight }) =>
-          sum + weight * JourneyCompletion.share(counts, id),
-        0,
-      ),
-    );
+    parts.detail.replaceChildren(card, list);
   }
 
   private static share(counts: CompletionCounts, id: CompletionId): number {

@@ -1,3 +1,5 @@
+import { BATS } from '../../../Config/bats';
+import { BEES } from '../../../Config/bees';
 import { CHESTS } from '../../../Config/chests';
 import { KEY_BINDINGS } from '../../../Config/input';
 import {
@@ -8,11 +10,13 @@ import {
   INVENTORY_WEAPONS,
 } from '../../../Config/inventoryMenu';
 import { OUTFITS } from '../../../Config/outfits';
+import { PRONGHORNS } from '../../../Config/pronghorns';
 import { REGIONS } from '../../../Config/regions';
 import { STICK } from '../../../Config/stick';
 import { SWORD } from '../../../Config/sword';
 import { TRAVEL } from '../../../Config/travel';
 import { WOLVES } from '../../../Config/wolves';
+import type { ArrowKind } from '../../../Types/archery';
 import type {
   ArrowInfo,
   BakeEntry,
@@ -46,6 +50,8 @@ interface CardView {
   readonly earn: readonly (Node | string)[];
   readonly actions: readonly HTMLElement[];
 }
+
+type PreyHits = readonly [string, readonly (Node | string)[]];
 
 export default class LoadoutTabs {
   private readonly parts: MenuParts;
@@ -497,14 +503,15 @@ export default class LoadoutTabs {
       body: [
         this.lines(
           row,
-          this.line('weapon-hit', 'Damage', LoadoutTabs.hitText(SWORD.wield)),
+          this.cutLine(SWORD.wield),
           this.line('weapon-push', 'Knockback', INVENTORY_MENU.swordPush),
           this.line(
             'weapon-spin',
             'Spin attack',
             'Hold ',
             parts.gem(keyLabel(KEY_BINDINGS.sword[0])),
-            ' and let go to hit everything around you.',
+            ' and let go to hit everything around you. ',
+            INVENTORY_MENU.spinPrey,
           ),
         ),
       ],
@@ -548,22 +555,13 @@ export default class LoadoutTabs {
       body: [
         this.lines(
           row,
-          this.line(
-            'weapon-hit',
-            'Damage',
-            'Beats a wolf in ',
-            ...this.change(
-              String(LoadoutTabs.hits(now.wield)),
-              String(LoadoutTabs.hits(level.wield)),
-              isAhead && owned >= 0,
-            ),
-            ' hits',
-          ),
+          this.cutLine(level.wield, isAhead && owned >= 0 ? now.wield : null),
           this.line(
             'weapon-push',
             'Knockback',
             ...this.change(now.push, level.push, isAhead && owned >= 0),
           ),
+          this.line('weapon-spin', 'Spin attack', INVENTORY_MENU.stickNoSpin),
           this.line(
             'steps',
             `${String(found)} of ${String(STICK.ground.spots.length)} sticks found`,
@@ -635,7 +633,7 @@ export default class LoadoutTabs {
         this.lines(
           row,
           ...(arrow ? [this.line('bow', 'Effect', arrow.blurb)] : []),
-          this.line('weapon-hit', 'Damage', INVENTORY_MENU.bowDamage),
+          this.arrowLine(arrow?.id ?? 'basic'),
           this.line(
             'swap',
             'Change arrows',
@@ -734,6 +732,46 @@ export default class LoadoutTabs {
     this.parts.find(line, '.ability-key').remove();
     this.parts.find(line, '.ability-line').append(...content);
     return line;
+  }
+
+  private cutLine(
+    wield: SwordWield,
+    before: SwordWield | null = null,
+  ): HTMLElement {
+    const wolf = this.change(
+      String(LoadoutTabs.wolfCuts(before ?? wield)),
+      String(LoadoutTabs.wolfCuts(wield)),
+      before !== null,
+    );
+    return this.hitLine([
+      ['Wolf', wolf],
+      ['Pronghorn', [LoadoutTabs.cuts(PRONGHORNS.hitsToKill, wield)]],
+      ['Bat', [LoadoutTabs.cuts(BATS.hitsToKill, wield)]],
+      ['Bee', [LoadoutTabs.cuts(BEES.hitsToKill, wield)]],
+      ...LoadoutTabs.oneHit(['Heron']),
+    ]);
+  }
+
+  private arrowLine(kind: ArrowKind): HTMLElement {
+    const pronghorn = kind === 'poison' ? 1 : PRONGHORNS.hitsToKill;
+    const line = this.hitLine([
+      ['Wolf', [String(WOLVES.wild.hp)]],
+      ['Pronghorn', [String(pronghorn)]],
+      ...LoadoutTabs.oneHit(INVENTORY_MENU.oneArrowPrey),
+    ]);
+    this.parts.find(line, '.ability-line').append(INVENTORY_MENU.headshot);
+    return line;
+  }
+
+  private hitLine(prey: readonly PreyHits[]): HTMLElement {
+    const list = this.parts.clone('weapon-hits');
+    for (const [name, count] of prey) {
+      const item = this.parts.clone('weapon-prey');
+      this.parts.text(item, 'b', name);
+      this.parts.find(item, 'em').append(...count);
+      list.append(item);
+    }
+    return this.line('weapon-hit', 'Hits to defeat', list);
   }
 
   private change(
@@ -927,11 +965,16 @@ export default class LoadoutTabs {
     );
   }
 
-  private static hitText(wield: SwordWield): string {
-    return `Beats a wolf in ${String(LoadoutTabs.hits(wield))} hits`;
+  private static oneHit(names: readonly string[]): PreyHits[] {
+    return names.map((name) => [name, ['1']]);
   }
 
-  private static hits({ power }: SwordWield): number {
+  private static cuts(hitsToKill: number, { power }: SwordWield): string {
+    const perCut = Math.ceil(SWORD.cuts[0].hit.hits * power);
+    return String(Math.ceil(hitsToKill / perCut));
+  }
+
+  private static wolfCuts({ power }: SwordWield): number {
     return Math.ceil(WOLVES.wild.hp / (SWORD.cuts[0].hit.hits * power));
   }
 

@@ -7,6 +7,7 @@ import type {
   EndingStats,
 } from '../../../Types/ending';
 import EventEmitter from '../../Core/EventEmitter';
+import { xpText } from '../../Utils/gameProgress';
 import {
   clonePart,
   elementFromTemplate,
@@ -162,6 +163,14 @@ export default class Ending {
     this.part('.ending-keys').textContent = String(stats.keys);
     this.part('.ending-season').textContent = stats.season;
     this.part('.ending-day').textContent = `Day ${String(stats.day)}`;
+    const { percent, xp, maxXp, level } = stats.progress;
+    this.part('.ending-percent').textContent = `${String(percent)}%`;
+    this.part('.ending-level').textContent = `Level ${String(level)}`;
+    this.part('.ending-xp').textContent = `${xpText(xp)} / ${xpText(maxXp)} XP`;
+    this.part('.ending-xp-bar').style.setProperty(
+      '--progress',
+      `${((xp / Math.max(1, maxXp)) * 100).toFixed(1)}%`,
+    );
   }
 
   private enter(phase: EndingPhase): void {

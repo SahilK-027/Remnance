@@ -74,6 +74,9 @@ export interface BatsConfig {
   readonly groundClearance: number;
   readonly hitRadius: number;
   readonly bladeRadius: number;
+  readonly hitsToKill: number;
+  readonly knock: { readonly speed: number; readonly lift: number };
+  readonly cutBurstScale: number;
   readonly chainSpeed: number;
   readonly chainBurstScale: number;
   readonly lightning: {
@@ -165,6 +168,8 @@ export interface Bat extends BatBody {
   isAfloat: boolean;
   timer: number;
   glintIn: number;
+  cuts: number; // taken since it came back
+  lastBlow: number;
 }
 
 export interface Swarm {

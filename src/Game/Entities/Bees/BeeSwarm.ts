@@ -9,6 +9,7 @@ import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type { Bee, BeeState, BeesParams, Hive } from '../../../Types/bees';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { SwordBlow } from '../../../Types/sword';
+import type { FoeSpot } from '../../../Types/wolves';
 import {
   createStateClock,
   enterState,
@@ -17,9 +18,11 @@ import {
 import { capTurn } from '../../Sim/Movement/turning';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import { bladeTouches } from '../../Systems/Sword/bladeTouches';
+import { nearestFlier } from '../../Systems/Sword/nearestFlier';
 import InsectSwarm from '../../World/Insects/InsectSwarm';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 import type HeightField from '../../World/Terrain/HeightField';
+import type HealthBars from '../Animals/HealthBars';
 
 export default class BeeSwarm implements Burnable {
   private static readonly SEED = 2026;
@@ -163,18 +166,45 @@ export default class BeeSwarm implements Burnable {
     let isCut = false;
     for (let k = 0; k < BEES.perHive; k++) {
       const bee = this.bees[hive * BEES.perHive + k];
-      if (!bee || !BeeSwarm.isAlive(bee)) continue;
+      if (!bee || !BeeSwarm.isAlive(bee) || bee.lastBlow === blow.id) continue;
       if (!bladeTouches(blow, bee.position, BEES.bodyRadius)) continue;
-      this.killBee(bee);
+      this.cut(bee, blow);
       isCut = true;
     }
     return isCut;
   }
 
+  public foeFor(
+    from: THREE.Vector3,
+    within: number,
+    keep: number,
+    last: FoeSpot | null,
+  ): THREE.Vector3 | null {
+    const chasing = this.bees.filter(
+      (bee) => this.shown[bee.hive] && bee.clock.state === BEE_STATE.chase,
+    );
+    return nearestFlier(chasing, from, within, keep, last)?.position ?? null;
+  }
+
+  public showBars(bars: HealthBars, locked: FoeSpot | null): void {
+    this.bees.forEach((bee, index) => {
+      const isLocked = bee.position === locked;
+      if (!this.shown[bee.hive] || (bee.cuts === 0 && !isLocked)) return;
+      bars.show(
+        index,
+        bee.position,
+        BeeSwarm.isAlive(bee) ? 1 - bee.cuts / BEES.hitsToKill : 0,
+        isLocked ? 'locked' : 'none',
+      );
+    });
+  }
+
   public respawn(hive: number): void {
     for (let k = 0; k < BEES.perHive; k++) {
       const bee = this.bees[hive * BEES.perHive + k];
-      if (bee) enterState(bee.clock, BEE_STATE.home);
+      if (!bee) continue;
+      enterState(bee.clock, BEE_STATE.home);
+      bee.cuts = 0;
     }
     this.shown[hive] = false;
   }
@@ -477,6 +507,21 @@ export default class BeeSwarm implements Burnable {
     enterState(bee.clock, BEE_STATE.retreat);
   }
 
+  private cut(bee: Bee, blow: SwordBlow): void {
+    bee.lastBlow = blow.id;
+    bee.cuts += Math.ceil(blow.hits);
+    if (bee.cuts >= BEES.hitsToKill) {
+      this.killBee(bee);
+      return;
+    }
+    const { speed, lift } = BEES.knock;
+    bee.velocity.set(
+      Math.sin(blow.yaw) * speed,
+      lift,
+      Math.cos(blow.yaw) * speed,
+    );
+  }
+
   private killBee(bee: Bee): void {
     if (!BeeSwarm.isAlive(bee)) return;
     bee.velocity.multiplyScalar(0.3);
@@ -569,6 +614,8 @@ export default class BeeSwarm implements Burnable {
             (random() < 0.5 ? -1 : 1),
           phase: random() * Math.PI * 2,
           yaw: random() * Math.PI * 2,
+          cuts: 0,
+          lastBlow: 0,
         });
       }
     }

@@ -436,10 +436,6 @@ export default class Player {
     this.stamina.spend(amount, restTime);
   }
 
-  public holdStaminaRefill(isHeld: boolean): void {
-    this.stamina.isResting = !isHeld;
-  }
-
   public setArcheryMode(params: Readonly<ArcheryParams> | null): void {
     this.archeryParams = params;
     if (!params) this.isAiming = false;
@@ -670,6 +666,8 @@ export default class Player {
     );
 
     this.animation.setPace(this.tiredMultiplier(this.swim.isSwimming));
+    this.animation.tired.isStanding =
+      next === 'idle' && !this.animation.sword.isAttacking;
     this.animation.tired.isTired =
       this.stamina.isExhausted &&
       !this.animation.sword.isAttacking &&

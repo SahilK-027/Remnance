@@ -22,3 +22,12 @@ export const HEALTH_BAR = {
   most: 32, // bars at once, as many as there can be wolves
   renderOrder: 10,
 } as const satisfies HealthBarConfig;
+
+export const SMALL_HEALTH_BAR = {
+  ...HEALTH_BAR,
+  size: [0.22, 0.026],
+  border: 0.007,
+  lift: 0.24,
+  gap: 0.02,
+  markSize: { hunting: 0.05, target: 0.07, locked: 0.085 },
+} as const satisfies HealthBarConfig; // bats and bees

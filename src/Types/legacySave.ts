@@ -1,3 +1,4 @@
+import type { LessonId } from './lessons';
 import type { WolfCoat } from './wolves';
 
 export interface LegacySaveKeys {
@@ -35,6 +36,7 @@ export interface LegacySaveConfig {
   readonly gear: readonly ('bow' | 'glider')[];
   readonly seenMark: string;
   readonly torchOff: string;
+  readonly newLessons: readonly LessonId[];
 }
 
 export interface LegacySettings {

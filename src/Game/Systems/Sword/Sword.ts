@@ -3,6 +3,8 @@ import { SWORD } from '../../../Config/sword';
 import type { SoundName } from '../../../Types/audio';
 import type { PlayerGait } from '../../../Types/player';
 import type {
+  SlashLook,
+  SwordClip,
   SwordCoil,
   SwordCut,
   SwordEvents,
@@ -10,6 +12,7 @@ import type {
   SwordForm,
   SwordHit,
   SwordSetup,
+  SwordSwing,
 } from '../../../Types/sword';
 import type { FoeSpot } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
@@ -52,13 +55,11 @@ export default class Sword {
 
   private readonly player: Player;
   private readonly input: Input;
-  private readonly isThreatened: () => boolean;
   private readonly findFoe: SwordSetup['findFoe'];
   private readonly forms: readonly SwordForm[];
   private current: SwordForm;
   private state: SwordState;
   private time: number; // time in the state, in clip time for cuts and spins
-  private idleTime: number;
   private lastCut: SwordCut | null; // the blade still rests where this cut left it
   private pressTime: number | null; // how long an undecided press has been held
   private isWindingUp: boolean; // the press started a cut from rest that may still turn into a spin
@@ -76,24 +77,15 @@ export default class Sword {
 
   public readonly events: EventEmitter<SwordEvents>;
 
-  public constructor({
-    player,
-    input,
-    forms,
-    clips,
-    isThreatened,
-    findFoe,
-  }: SwordSetup) {
+  public constructor({ player, input, forms, clips, findFoe }: SwordSetup) {
     this.player = player;
     this.input = input;
-    this.isThreatened = isThreatened;
     this.findFoe = findFoe;
     this.forms = forms;
     [this.current] = forms;
     this.events = new EventEmitter();
     this.state = 'away';
     this.time = 0;
-    this.idleTime = 0;
     this.lastCut = null;
     this.pressTime = null;
     this.isWindingUp = false;
@@ -122,6 +114,12 @@ export default class Sword {
 
   public get held(): THREE.Object3D {
     return this.current.model.scene;
+  }
+
+  public get swing(): SwordSwing | null {
+    const look = this.isWindingUp ? null : this.slashLook;
+    if (!look) return null;
+    return { look, time: this.time, blow: this.blow };
   }
 
   public get canTakeOut(): boolean {
@@ -181,7 +179,6 @@ export default class Sword {
     player.setDrive(null);
     this.foe = null;
     this.isLocked = false;
-    player.holdStaminaRefill(false);
     swordPose.isHeld = false;
     swordPose.isAttacking = false;
     swordPose.lean = 0;
@@ -207,6 +204,7 @@ export default class Sword {
     if (!this.isOut) return;
     if (!this.canTakeOut) {
       this.putAway();
+      this.events.emit('interrupted');
       return;
     }
     if (!this.player.isAirborne) this.hasAirAttacked = false;
@@ -216,7 +214,6 @@ export default class Sword {
     this.updateState();
     this.updateAim();
     this.updateBody(delta);
-    this.updateIdle(delta);
   }
 
   public destroy(): void {
@@ -230,6 +227,11 @@ export default class Sword {
 
   private get isTravelling(): boolean {
     return this.player.isMoving || this.player.isAirborne;
+  }
+
+  private get slashLook(): SlashLook | null {
+    if (this.state === 'spin') return SWORD.spin.slash;
+    return this.state === 'cut' ? (this.lastCut?.slash ?? null) : null;
   }
 
   private get isChained(): boolean {
@@ -302,7 +304,7 @@ export default class Sword {
     if (!cut) return;
     if (!this.isWindingUp) {
       const { swing, heavy } = this.current.wield.sounds;
-      this.sound(cut.hit, cut === SWORD.cuts[2] ? heavy : swing);
+      this.swingOut(cut.hit, cut.clip, cut === SWORD.cuts[2] ? heavy : swing);
       this.strike(cut.hit);
     }
     if (this.time >= cut.next && this.followOrder()) return;
@@ -330,7 +332,7 @@ export default class Sword {
 
   private updateSpin(): void {
     const { spin } = SWORD;
-    this.sound(spin.hit, this.current.wield.sounds.spin);
+    this.swingOut(spin.hit, 'spin', this.current.wield.sounds.spin);
     this.strike(spin.hit);
     if (this.time >= spin.next && this.followOrder()) return;
     const length = this.isTravelling ? spin.travelLength : spin.length;
@@ -425,16 +427,25 @@ export default class Sword {
 
   private updateLock(): void {
     const { foe, player } = this;
-    const { within, keep } = SWORD.lock;
-    if (!foe?.isChased) {
+    const { flier, keep } = SWORD.lock;
+    if (!foe || (foe.isFlier && !this.isAtBladeHeight(foe.spot.y))) {
       this.isLocked = false;
       return;
     }
+    const within = foe.isFlier ? flier.within : SWORD.lock.within;
     const distance = Math.hypot(
       foe.spot.x - player.position.x,
       foe.spot.z - player.position.z,
     );
     this.isLocked = distance <= within + (this.isLocked ? keep : 0);
+  }
+
+  private isAtBladeHeight(y: number): boolean {
+    const { margin } = SWORD.lock.flier;
+    const height = y - this.player.position.y;
+    return (
+      height > SWORD.blade.low - margin && height < SWORD.blade.high + margin
+    );
   }
 
   private aimedHit(): SwordHit | null {
@@ -457,11 +468,15 @@ export default class Sword {
     return wanted < leastSpeed ? 0 : wanted;
   }
 
-  private sound({ from }: SwordHit, name: SoundName): void {
+  private swingOut(
+    { from }: SwordHit,
+    clip: SwordClip,
+    sound: SoundName,
+  ): void {
     if (this.heardBlow === this.blow || this.time < from - SWORD.swingLead)
       return;
     this.heardBlow = this.blow;
-    this.events.emit('swung', name);
+    this.events.emit('swung', { clip, sound });
   }
 
   private strike({ from, to, ahead, radius, hits, shove }: SwordHit): void {
@@ -484,23 +499,10 @@ export default class Sword {
     });
   }
 
-  private updateIdle(delta: number): void {
-    const isIdle = this.state === 'ready' && this.pressTime === null;
-    if (!isIdle || this.isThreatened()) {
-      this.idleTime = 0;
-      return;
-    }
-    this.idleTime += delta;
-    if (this.idleTime < SWORD.stowAfter) return;
-    this.idleTime = 0;
-    this.putAway();
-  }
-
   private updateBody(delta: number): void {
     const { player, state, isTravelling } = this;
     const { swordPose } = player;
     player.setGait(this.gait());
-    player.holdStaminaRefill(state === 'coil' || state === 'spin');
     swordPose.isAttacking = state !== 'ready' || this.pressTime !== null;
     swordPose.isTravelling = isTravelling;
     swordPose.rate = this.rate;

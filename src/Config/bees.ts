@@ -53,6 +53,8 @@ export const BEES = {
   jitterRate: 7,
   basicKills: 5, // bees one basic arrow kills, the hit one included
   bodyRadius: 0.15,
+  hitsToKill: 2, // cuts, a spin counts as two
+  knock: { speed: 6, lift: 1 }, // how a cut that does not kill throws it back
   scale: 0.12, // model units to m
   wingHinge: 0.16, // model units
   flapAngle: 0.9,

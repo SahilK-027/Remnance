@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export default class ParticlePool {
   private static readonly UNBORN = -1e9; // s, slots born here read as dead in the shader
 
-  private static readonly SIZE = 0.26; // what one unit of particle size measures
+  public static readonly SIZE = 0.26; // what one unit of particle size measures
 
   private readonly parent: THREE.Object3D;
   private readonly geometry: THREE.BufferGeometry;

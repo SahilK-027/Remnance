@@ -6,14 +6,12 @@ export default class PlayerStamina {
 
   public value: number;
   public bonus: number;
-  public isResting: boolean; // false holds the refill back
   public isExhausted: boolean; // emptied, locked until full again
 
   public constructor() {
     this.restTime = 0;
     this.bonus = 0;
     this.value = PLAYER.stamina.max;
-    this.isResting = true;
     this.isExhausted = false;
   }
 
@@ -62,6 +60,12 @@ export default class PlayerStamina {
     this.restTime = 0;
   }
 
+  public reset(): void {
+    this.value = PLAYER.stamina.max;
+    this.isExhausted = false;
+    this.restTime = 0;
+  }
+
   public update(fixedDelta: number, use: StaminaUse, drainScale = 1): void {
     const { stamina } = PLAYER;
     let drain = 0;
@@ -74,7 +78,7 @@ export default class PlayerStamina {
     if (drain > 0) {
       this.restTime = 0;
       this.take(drain * drainScale * fixedDelta);
-    } else if (this.isResting) {
+    } else {
       this.restTime += fixedDelta;
       if (this.restTime >= stamina.regenDelay) {
         let rate = this.isExhausted
@@ -85,12 +89,6 @@ export default class PlayerStamina {
       }
     }
     if (this.isExhausted && this.value >= stamina.max) this.isExhausted = false;
-  }
-
-  public reset(): void {
-    this.value = PLAYER.stamina.max;
-    this.isExhausted = false;
-    this.restTime = 0;
   }
 
   private take(amount: number): void {

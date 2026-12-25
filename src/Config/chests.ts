@@ -21,12 +21,12 @@ export const CHESTS: ChestsConfig = {
     }, // on the river spire's crown, reached over the floating rocks
     {
       id: 'blueBow',
-      x: -18,
-      z: 280,
-      yaw: 2.6,
+      x: -9.6,
+      z: 256.7,
+      yaw: -2.44,
       reward: 'bow',
       sealed: true,
-    }, // 17 m from the Blue Shrine; opens once the wolf beside it is beaten
+    }, // in the open in front of the Blue Shrine, seen from the path; opens once the wolf beside it is beaten
     { id: 'redFood', x: -243, z: -8, yaw: 2.68, reward: 'fire' }, // in the woods north of the Red Shrine, two wolves guard it; keeps the id of its first reward for older saves
     {
       id: 'redTrailriderOutfit',

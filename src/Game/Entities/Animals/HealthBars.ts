@@ -4,7 +4,7 @@ import vertexShader from '../../../Shaders/HealthBar/bar.vert';
 import type { HealthBarConfig, HealthMark } from '../../../Types/animals';
 
 interface Bar {
-  head: THREE.Object3D;
+  head: THREE.Object3D | THREE.Vector3;
   mark: HealthMark;
   share: number;
   trail: number; // follows the share down after a hit
@@ -52,7 +52,7 @@ export default class HealthBars {
 
   public show(
     id: number,
-    head: THREE.Object3D,
+    head: THREE.Object3D | THREE.Vector3,
     share: number,
     mark: HealthMark = 'none',
   ): void {
@@ -131,7 +131,11 @@ export default class HealthBars {
   }
 
   private write(slot: number, bar: Bar): void {
-    const { x, y, z } = bar.head.getWorldPosition(this.position);
+    const { head } = bar;
+    const { x, y, z } =
+      head instanceof THREE.Vector3
+        ? head
+        : head.getWorldPosition(this.position);
     this.anchors.setXYZ(slot, x, y + this.config.lift, z);
     this.states.setXYZW(slot, bar.share, bar.trail, bar.flash, bar.opacity);
     this.marks.setX(slot, HealthBars.MARKS[bar.mark]);

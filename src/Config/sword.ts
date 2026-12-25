@@ -65,6 +65,16 @@ export const SWORD = {
         hits: 0.667,
         shove: 2.5,
       },
+      slash: {
+        on: [0.227, 0.26],
+        off: [0.34, 0.413],
+        flareOn: [0.22, 0.267],
+        flareOff: [0.347, 0.433],
+        life: 0.667,
+        reach: { from: 0.1, to: 0.1 },
+        reachBy: [0, 1],
+        full: 0,
+      },
     },
     {
       clip: 'cut2',
@@ -78,6 +88,16 @@ export const SWORD = {
         radius: 0.75,
         hits: 0.667,
         shove: 2.5,
+      },
+      slash: {
+        on: [0.16, 0.193],
+        off: [0.277, 0.327],
+        flareOn: [0.153, 0.2],
+        flareOff: [0.283, 0.35],
+        life: 0.7,
+        reach: { from: 0.12, to: 0.12 },
+        reachBy: [0, 1],
+        full: 0.35,
       },
     },
     {
@@ -93,17 +113,31 @@ export const SWORD = {
         hits: 0.667,
         shove: 5,
       },
+      slash: {
+        on: [0.267, 0.3],
+        off: [0.567, 0.7],
+        flareOn: [0.233, 0.333],
+        flareOff: [0.617, 0.817],
+        life: 0.833,
+        reach: { from: 0.12, to: 0.24 },
+        reachBy: [0.267, 0.367],
+        full: 1,
+      },
     },
   ],
   blade: { low: 0.46, high: 1.24 }, // heights over her feet the blade passes in every cut, so it misses rabbits, crabs and turtles
-  lock: { within: 3.3, keep: 0.2 }, // the red arrow, measured: the first cut lands from here on a wolf that does not jump away
+  lock: {
+    within: 3.3, // measured: the first cut lands from here on a wolf that does not jump away
+    keep: 0.2,
+    flier: { within: 1.6, margin: 0.15 }, // for bats and bees, margin is how far over or under the blade still counts
+  }, // the red arrow
   aim: {
     within: 8, // the nearest wolf this close is turned to and stepped at
     arc: 1.9, // either side of where she runs, so running away from a wolf still works
     close: 2.2, // closer than this the arc does not count
     keep: 1.5, // how much nearer the wolf under attack counts, so a combo stays on it
     heightGap: 2.5,
-    batWithin: 4,
+    flierWithin: 4, // for bats and bees
     stop: 1.15, // from the wolf's middle she steps up to
     speed: 9,
     leastSpeed: 1, // slower than this she only turns
@@ -120,7 +154,7 @@ export const SWORD = {
     next: 0.55,
     fade: 0.12,
     cost: 50,
-    restTime: 1.5,
+    restTime: 1.2, // from the start of the spin until stamina refills again, just after the spin ends
     airCoil: 0.3, // wind-up before the spin in a jump
     airTime: 0.3, // least time left in a jump for the spin to fit in it
     hit: {
@@ -130,6 +164,16 @@ export const SWORD = {
       radius: 1.35,
       hits: 1.334,
       shove: 6,
+    },
+    slash: {
+      on: [0, 0.033],
+      off: [0.467, 0.633],
+      flareOn: [0, 0.067],
+      flareOff: [0.467, 0.733],
+      life: 0.733,
+      reach: { from: 0.08, to: 0.24 },
+      reachBy: [0.033, 0.2],
+      full: 1,
     },
   },
   pace: {
@@ -160,5 +204,25 @@ export const SWORD = {
     turnTime: 0.1,
     tuck: 0.35, // share of the clip's own legs in a spin on the move
   },
-  stowAfter: 10,
+  slash: {
+    blade: { from: 0.235, to: 0.91 }, // heights on the model
+    speed: [0.9, 6.6], // of the blade's tip, from no slash to a full one
+    flare: {
+      height: 0.46, // its middle on the model
+      width: 0.24,
+      length: 0.5,
+      least: 0.4, // brightness in the first cut, 1 in the third
+      fade: 7.5,
+    },
+    embers: {
+      max: 420,
+      speed: [1.5, 13.5], // of the blade's tip, from no embers to all of them
+      rate: { slim: 150, full: 510 },
+      life: [0.3, 0.93],
+      size: [0.0035, 0.012],
+      drag: [0.02, 0.2], // share of the blade's speed they leave with
+      spread: 0.48,
+      rise: [-0.18, 0.9],
+    },
+  },
 } as const satisfies SwordConfig;

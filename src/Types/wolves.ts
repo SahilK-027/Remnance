@@ -37,7 +37,8 @@ export interface WolfPawConfig {
 export interface WolfPackConfig {
   readonly offset: number;
   readonly join: TimeRange;
-  readonly attackGap: number;
+  readonly attackers: readonly number[];
+  readonly attackGap: { readonly onFoot: number; readonly onKuma: number };
   readonly spread: number;
   readonly matesGap: number; // m packmates never stand inside
   readonly flee: number;
@@ -131,8 +132,6 @@ export interface WildWolvesConfig {
     readonly homeRadius: number;
     readonly leashRadius: number;
     readonly senseRadius: number;
-    readonly windupSpeed: number;
-    readonly runTell: number;
   };
   readonly rushSpeed: number;
   readonly lungeFrom: number;
@@ -149,6 +148,21 @@ export interface WildWolvesConfig {
     readonly least: number;
   };
   readonly shoveEase: number;
+  readonly breakFree: {
+    readonly evade: {
+      readonly onFoot: readonly number[];
+      readonly onKuma: number;
+      readonly within: number;
+    };
+    readonly cuts: number;
+    readonly within: number;
+    readonly stagger: number;
+    readonly time: number;
+    readonly speed: number;
+    readonly rise: number;
+    readonly afterBite: readonly number[];
+    readonly heavyHits: number;
+  };
   readonly toss: {
     readonly time: number;
     readonly rise: number;
@@ -180,6 +194,7 @@ export interface WildWolvesConfig {
   readonly regroupTime: TimeRange;
   readonly hp: number;
   readonly leapBonus: number;
+  readonly sureNotice: { readonly within: number; readonly gain: number };
   readonly cleanKillRange: number;
   readonly grazeAngry: number;
   readonly grazeFlinchGap: number;
@@ -321,7 +336,7 @@ export interface WolfPack {
   homeX: number;
   homeZ: number;
   readonly isGuard: boolean;
-  readonly isSentry: boolean; // the lone wolf at the bow chest: near its spot, no tricks, dies for good
+  readonly isSentry: boolean; // the lone wolf at the bow chest: stays near its spot, never comes back once beaten
   readonly members: Wolf[];
   isHunting: boolean;
   startCount: number;
@@ -400,6 +415,9 @@ export interface Wolf {
   isFake: boolean; // this windup never lunges
   isDoubled: boolean;
   isReRush: boolean;
+  isCountering: boolean; // from breaking free of her cuts until its bite is over
+  staggers: number; // cuts in a row that staggered it
+  staggerTime: number; // left for the next cut to count as in a row
   lockTime: number;
   shoreHold: number;
   shoreTime: number;
@@ -439,8 +457,10 @@ export interface Wolf {
   lastBlow: number; // id of the last attack that hit it
   shoveX: number;
   shoveZ: number;
-  air: number; // height above the ground while thrown
+  air: number; // height above the ground while thrown or jumping
   airTime: number; // until it lands
+  airSpan: number;
+  airRise: number;
   isTossed: boolean; // from the throw until it is back on its feet
 }
 

@@ -10,6 +10,7 @@ import type {
   ForageSetup,
   ForageSpot,
 } from '../../../Types/forage';
+import type { ItemSpot } from '../../../Types/pickups';
 import EventEmitter from '../../Core/EventEmitter';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
@@ -168,6 +169,16 @@ export default class Forage implements Huntable {
       const spot = this.spots[index];
       if (spot?.state === FORAGE_STATE.ready) visit(spot);
     }
+  }
+
+  public nearestItem(feet: THREE.Vector3, within: number): ItemSpot | null {
+    const spot = this.findBest(
+      feet,
+      within,
+      ({ x, z }) => (x - feet.x) ** 2 + (z - feet.z) ** 2,
+    );
+    if (!spot) return null;
+    return { kind: 'food', id: spot.food, x: spot.x, y: spot.y, z: spot.z };
   }
 
   public canCollect(feet: THREE.Vector3): boolean {

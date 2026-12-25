@@ -1,4 +1,8 @@
-import type { PickupDissolveConfig, PickupGlintConfig } from '../Types/pickups';
+import type {
+  ItemTagConfig,
+  PickupDissolveConfig,
+  PickupGlintConfig,
+} from '../Types/pickups';
 
 export const PICKUP_DISSOLVE = {
   duration: 0.8,
@@ -16,3 +20,24 @@ export const PICKUP_GLINT = {
   lift: 0.3,
   count: 3,
 } as const satisfies PickupGlintConfig;
+
+export const ITEM_TAG = {
+  within: 5,
+  heightGap: 3,
+  lift: 0.32, // above the item
+  height: 0.2, // of the tag with its pointer
+  fadeRate: 6,
+  pixels: [512, 104],
+  font: '700 54px "Fira Sans", "Segoe UI", sans-serif',
+  padding: 26,
+  pointer: 16,
+  radius: 12,
+  colors: {
+    plate: 'rgba(20, 22, 28, 0.78)',
+    known: '#efe7d6',
+    unknown: '#f4dca0',
+  },
+  renderOrder: 20,
+  unknown: '???', // instead of the name until the first one is picked up
+  stick: 'Stick',
+} as const satisfies ItemTagConfig;

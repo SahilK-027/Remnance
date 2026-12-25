@@ -63,6 +63,8 @@ export interface BeesConfig {
   readonly jitterRate: number;
   readonly basicKills: number;
   readonly bodyRadius: number;
+  readonly hitsToKill: number;
+  readonly knock: { readonly speed: number; readonly lift: number };
   readonly scale: number;
   readonly wingHinge: number;
   readonly flapAngle: number;
@@ -115,6 +117,8 @@ export interface Bee {
   readonly orbitSpeed: number;
   readonly phase: number;
   yaw: number;
+  cuts: number; // taken since it came back
+  lastBlow: number;
 }
 
 export interface BeesEvents {

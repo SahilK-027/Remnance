@@ -1,4 +1,4 @@
-import { COOKING, FOOD, INGREDIENTS } from '../../../Config/inventory';
+import { COOKING, FOOD, INGREDIENTS, RECIPES } from '../../../Config/inventory';
 import type { BuffId, FoodTrait } from '../../../Types/buffs';
 import type {
   Dish,
@@ -12,6 +12,7 @@ import EventEmitter from '../../Core/EventEmitter';
 export default class Inventory {
   private readonly counts: Map<string, number>; // food id → count, every food id present
   private readonly known: Set<string>;
+  private readonly found: Set<string>; // food ids picked up at least once
   private readonly traits: Set<FoodTrait>;
   private pinned: string | null;
 
@@ -23,6 +24,7 @@ export default class Inventory {
       FOOD.map((food) => [food.id, save.food[food.id] ?? 0]),
     );
     this.known = new Set(save.known);
+    this.found = Inventory.foundIn(save);
     this.traits = new Set(save.traits);
     this.pinned = save.pinned;
     this.dishes = save.dishes.map((dish) => ({
@@ -42,6 +44,7 @@ export default class Inventory {
         buffs: [...dish.buffs],
       })),
       known: [...this.known],
+      found: [...this.found],
       traits: [...this.traits],
       pinned: this.pinned,
     };
@@ -84,6 +87,10 @@ export default class Inventory {
     return this.known.has(recipeId);
   }
 
+  public hasFound(foodId: string): boolean {
+    return this.found.has(foodId);
+  }
+
   public knowsTrait(trait: FoodTrait): boolean {
     return this.traits.has(trait);
   }
@@ -112,6 +119,7 @@ export default class Inventory {
     const before = this.counts.get(id);
     if (before === undefined) return { count: 0, isNew: false };
     this.counts.set(id, before + amount);
+    this.found.add(id);
     this.events.emit('change');
     return { count: before + amount, isNew: before === 0 };
   }
@@ -169,9 +177,20 @@ export default class Inventory {
     for (const id of this.counts.keys()) this.counts.set(id, 0);
     this.dishes.length = 0;
     this.known.clear();
+    this.found.clear();
     this.traits.clear();
     this.pinned = null;
     this.events.emit('change');
+  }
+
+  private static foundIn(save: InventorySave): Set<string> {
+    const cooked = RECIPES.filter(({ id }) => save.known.includes(id));
+    return new Set([
+      ...save.found,
+      ...Object.keys(save.food).filter((id) => (save.food[id] ?? 0) > 0),
+      ...save.dishes.flatMap(({ keys }) => keys),
+      ...cooked.flatMap(({ ingredient }) => ingredient ?? []),
+    ]);
   }
 
   private static dishKey(stack: DishStack): string {

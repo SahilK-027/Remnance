@@ -33,6 +33,11 @@ export const LESSONS: LessonsConfig = {
           keys: ['jump'],
           doneOn: 'shot',
         },
+        {
+          text: 'Press {key} to put the bow away',
+          keys: ['menu'],
+          doneOn: 'putAway',
+        },
       ],
       isLive: false,
     },
@@ -206,6 +211,50 @@ export const LESSONS: LessonsConfig = {
           text: 'Press {key} to choose a tool or menu',
           keys: ['toolWheel'],
           doneOn: 'wheelOpened',
+        },
+      ],
+      isLive: false,
+    },
+    weapon: {
+      title: 'Stick and sword',
+      icon: 'sword',
+      steps: [
+        {
+          text: 'Take out your weapon',
+          keys: ['sword'],
+          doneOn: 'weaponDrawn',
+        },
+        {
+          text: 'Press {key} again to attack',
+          keys: ['sword'],
+          doneOn: 'weaponSwung',
+        },
+        {
+          text: 'Press {key} 3 times quickly for a combo',
+          keys: ['sword'],
+          doneOn: 'comboDone',
+        },
+        {
+          text: 'Press {key} to put the weapon away',
+          keys: ['menu'],
+          doneOn: 'putAway',
+        },
+      ],
+      isLive: false,
+    },
+    spin: {
+      title: 'Spin attack',
+      icon: 'sword',
+      steps: [
+        {
+          text: 'Take out the sword',
+          keys: ['sword'],
+          doneOn: 'weaponDrawn',
+        },
+        {
+          text: 'Hold {key}, then let go to spin. It uses stamina',
+          keys: ['sword'],
+          doneOn: 'spun',
         },
       ],
       isLive: false,

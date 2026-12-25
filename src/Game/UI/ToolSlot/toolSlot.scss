@@ -27,6 +27,10 @@
     transition: opacity 0.25s ease;
   }
 
+  &.has-art svg {
+    display: none;
+  }
+
   &:hover {
     border-color: $gold;
   }
@@ -89,6 +93,14 @@
     box-shadow: 0 0 unit(1.6) unit(0.3) rgba(244, 200, 120, 0.5);
     animation: tool-slot-lit 0.35s $ease;
   }
+}
+
+.tool-slot-art {
+  width: unit(4.3);
+  height: unit(4.3);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 unit(0.15) unit(0.25) rgba(0, 0, 0, 0.6));
 }
 
 .tool-slot-key {

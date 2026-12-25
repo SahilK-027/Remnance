@@ -15,7 +15,9 @@ export type LessonId =
   | 'map'
   | 'scope'
   | 'photo'
-  | 'toolWheel';
+  | 'toolWheel'
+  | 'weapon'
+  | 'spin';
 
 export type LessonSignal =
   | 'moved'
@@ -42,7 +44,12 @@ export type LessonSignal =
   | 'mapOpened'
   | 'scopeOpened'
   | 'photoOpened'
-  | 'wheelOpened';
+  | 'wheelOpened'
+  | 'weaponDrawn'
+  | 'weaponSwung'
+  | 'comboDone'
+  | 'putAway'
+  | 'spun';
 
 export type LessonIcon =
   | 'walk'
@@ -55,7 +62,8 @@ export type LessonIcon =
   | 'map'
   | 'scope'
   | 'camera'
-  | 'wheel';
+  | 'wheel'
+  | 'sword';
 
 export type LessonKey = Action | 'mouse';
 
@@ -91,6 +99,7 @@ export interface LessonView {
   readonly text: string;
   readonly keys: readonly string[]; // labels, `W`, `Space`, `Mouse`
   readonly isOk: boolean;
+  readonly canSkip: boolean; // false while Esc is the key being taught
 }
 
 export interface LessonGate {

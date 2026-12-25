@@ -66,6 +66,9 @@ export const BATS = {
   groundClearance: 0.5,
   hitRadius: 0.5,
   bladeRadius: 0.35, // the sword has to come closer than an arrow
+  hitsToKill: 2, // cuts, a spin counts as two
+  knock: { speed: 7, lift: 1.5 }, // how a cut that does not kill throws it back
+  cutBurstScale: 0.4,
   chainSpeed: 22,
   chainBurstScale: 0.55,
   lightning: { hopTime: 0.11, burstScale: 0.85, trailTime: 0.5 },

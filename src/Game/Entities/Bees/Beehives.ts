@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BEES, HIVE_MOOD, HIVE_STATE } from '../../../Config/bees';
 import type { ArrowKind, Huntable, HuntHit } from '../../../Types/archery';
 import type { Hive } from '../../../Types/bees';
+import type { ItemSpot } from '../../../Types/pickups';
 import type { PlacementSet } from '../../../Types/placement';
 import {
   createStateClock,
@@ -77,6 +78,13 @@ export default class Beehives implements Huntable {
     hive.nearTime = 0;
     hive.angerTime = 0;
     Beehives.placeCentre(hive);
+  }
+
+  public nearestItem(feet: THREE.Vector3, within: number): ItemSpot | null {
+    const hive = this.nearestLanded(feet, within);
+    if (!hive) return null;
+    const { x, y, z } = hive.position;
+    return { kind: 'food', id: 'honey', x, y, z };
   }
 
   public canPickUp(feet: THREE.Vector3): boolean {
@@ -155,10 +163,13 @@ export default class Beehives implements Huntable {
     }
   }
 
-  private nearestLanded(feet: THREE.Vector3): Hive | null {
-    const { pickupRadius, pickupHeight } = BEES.honey;
+  private nearestLanded(
+    feet: THREE.Vector3,
+    within: number = BEES.honey.pickupRadius,
+  ): Hive | null {
+    const { pickupHeight } = BEES.honey;
     let nearest: Hive | null = null;
-    let nearestDistance = pickupRadius * pickupRadius;
+    let nearestDistance = within * within;
     for (const hive of this.hives) {
       if (hive.clock.state !== HIVE_STATE.landed || hive === this.collecting)
         continue;

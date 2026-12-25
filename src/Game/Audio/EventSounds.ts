@@ -106,7 +106,9 @@ export default class EventSounds {
       this.sound.play(name);
     };
     events.on('drawn', play);
-    events.on('swung', play);
+    events.on('swung', ({ sound }) => {
+      play(sound);
+    });
   }
 
   public animals(sources: {

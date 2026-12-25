@@ -283,6 +283,7 @@ export type SoundName =
   | 'pebbles_tumble'
   | 'pluck'
   | 'pot_boil'
+  | 'stick_pickup'
   | 'stone_grind'
   | 'thud'
   | 'torch';

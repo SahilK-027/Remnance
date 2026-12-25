@@ -5,6 +5,7 @@ import haloVertex from '../../../Shaders/Forage/halo.vert';
 import motesFragment from '../../../Shaders/Forage/motes.frag';
 import motesVertex from '../../../Shaders/Forage/motes.vert';
 import type { ForageSave, GoldcapLand } from '../../../Types/forage';
+import type { ItemSpot } from '../../../Types/pickups';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 import { extendShader } from '../../Utils/shaderPatch';
 import { useVertexRoughness } from './vertexRoughness';
@@ -85,6 +86,15 @@ export default class Goldcap {
   public isReady(land: number): boolean {
     const entry = this.lands[land];
     return !!entry && this.day() >= entry.readyDay;
+  }
+
+  public nearestItem(feet: THREE.Vector3, within: number): ItemSpot | null {
+    const land = this.shownLand;
+    const spot = this.spotOf(land);
+    if (!spot || !this.isReady(land)) return null;
+    const [x, y, z] = spot;
+    if (Math.hypot(x - feet.x, z - feet.z) > within) return null;
+    return { kind: 'food', id: 'mushroom_goldcap', x, y, z };
   }
 
   public canCollect(feet: THREE.Vector3): boolean {

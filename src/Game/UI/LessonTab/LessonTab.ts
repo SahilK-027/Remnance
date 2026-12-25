@@ -14,6 +14,7 @@ export default class LessonTab {
   private readonly steps: HTMLElement;
   private readonly words: HTMLElement;
   private readonly keys: HTMLElement;
+  private readonly skip: HTMLElement;
   private readonly stack: HudStack;
 
   public constructor(stack: HudStack) {
@@ -22,6 +23,7 @@ export default class LessonTab {
     this.steps = this.part('.lesson-steps');
     this.words = this.part('.lesson-words');
     this.keys = this.part('.lesson-keys');
+    this.skip = this.part('.lesson-skip');
     this.part('.lesson-skip .key-cap').textContent = keyLabel(
       KEY_BINDINGS.menu[0],
     );
@@ -32,6 +34,7 @@ export default class LessonTab {
   public show(view: LessonView | null): void {
     this.stack.setVisible(this.element, view !== null);
     if (!view) return;
+    this.skip.hidden = !view.canSkip;
     this.element.dataset.icon = view.icon;
     this.element.style.setProperty(
       '--done',

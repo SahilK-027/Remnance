@@ -4,7 +4,7 @@ import type { SwordSounds } from '../Types/sword';
 const ART = '/assets/textures/rewards';
 
 const STICK_SOUNDS: SwordSounds = {
-  draw: 'cloth',
+  draw: 'stick_pickup',
   swing: 'stick_swing',
   heavy: 'stick_heavy',
   spin: 'stick_heavy',

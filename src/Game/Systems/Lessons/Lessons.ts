@@ -70,6 +70,13 @@ export default class Lessons {
     return this.showing?.id ?? null;
   }
 
+  public get isTeachingPutAway(): boolean {
+    const showing = this.showing;
+    if (!showing || !this.isShown || showing.okTime >= 0) return false;
+    const step = LESSONS.lessons[showing.id].steps[showing.step];
+    return !!step && Lessons.isPutAway(step);
+  }
+
   public get isWolfWarned(): boolean {
     return this.wolfWarned;
   }
@@ -228,7 +235,10 @@ export default class Lessons {
   private learn(signal: LessonSignal): void {
     for (const id of Object.keys(LESSONS.lessons) as LessonId[]) {
       if (this.seen.has(id)) continue;
-      if (LESSONS.lessons[id].steps.at(-1)?.doneOn !== signal) continue;
+      const skills = LESSONS.lessons[id].steps.filter(
+        (step) => !Lessons.isPutAway(step),
+      );
+      if (skills.at(-1)?.doneOn !== signal) continue;
       if (this.showing?.id === id) {
         if (!this.isShown) this.end(true);
         continue;
@@ -277,7 +287,12 @@ export default class Lessons {
       text: step.text,
       keys: step.keys.map((key) => Lessons.label(key)),
       isOk,
+      canSkip: !Lessons.isPutAway(step),
     };
+  }
+
+  private static isPutAway(step: LessonStep): boolean {
+    return step.doneOn === 'putAway';
   }
 
   private static label(key: LessonKey): string {

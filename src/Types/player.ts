@@ -53,15 +53,20 @@ export interface StaminaConfig {
   readonly bonusRings: number;
 }
 
+export type TiredBend = readonly [x: number, z: number]; // about the bone's own axes, x folds a spine bone forward and drops a shoulder, z swings an arm
+
 export interface TiredConfig {
   readonly shown: number;
   readonly inRate: number;
   readonly outRate: number;
   readonly breath: number;
+  readonly inhale: number;
+  readonly settle: number;
   readonly bones: readonly {
     readonly name: string;
-    readonly bend: number;
-    readonly heave: number;
+    readonly stand: TiredBend; // held while she stands
+    readonly move: TiredBend; // held while she moves
+    readonly heave: TiredBend; // added at the top of each breath
   }[];
 }
 

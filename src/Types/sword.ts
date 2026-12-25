@@ -35,12 +35,43 @@ export interface SwordHit {
   readonly shove: number;
 }
 
+type Range = readonly [number, number];
+
+export interface SlashLook {
+  readonly on: Range; // clip times the slash builds up over
+  readonly off: Range; // clip times it eases out over, while the blade still moves
+  readonly flareOn: Range;
+  readonly flareOff: Range;
+  readonly life: number;
+  readonly reach: { readonly from: number; readonly to: number }; // how far it drifts out past the blade
+  readonly reachBy: Range; // clip times the reach grows over
+  readonly full: number; // 0 only a thin glowing line, 1 also the torn sheet, vapour and most embers
+}
+
+export interface SwordSwing {
+  readonly look: SlashLook;
+  readonly time: number; // clip time
+  readonly blow: number;
+}
+
+export interface SlashSample {
+  readonly base: THREE.Vector3;
+  readonly tip: THREE.Vector3;
+  time: number;
+  age: number;
+  strength: number;
+  distance: number; // the tip's way when the blade passed here
+  run: number; // the part of it on which the slash showed
+  reach: number;
+}
+
 export interface SwordCut {
   readonly clip: SwordClip;
   readonly next: number; // clip time when the following cut may start
   readonly length: number;
   readonly coil: SwordCoil; // the wind-up that starts where this cut leaves the blade
   readonly hit: SwordHit;
+  readonly slash: SlashLook;
 }
 
 export interface SwordSounds {
@@ -76,9 +107,11 @@ export interface SwordConfig {
   readonly wield: SwordWield;
   readonly cuts: readonly [SwordCut, SwordCut, SwordCut];
   readonly blade: { readonly low: number; readonly high: number };
-  readonly lock: FoeLock;
+  readonly lock: FoeLock & {
+    readonly flier: { readonly within: number; readonly margin: number };
+  };
   readonly aim: FoeAim & {
-    readonly batWithin: number;
+    readonly flierWithin: number;
     readonly stop: number;
     readonly speed: number;
     readonly leastSpeed: number;
@@ -99,6 +132,7 @@ export interface SwordConfig {
     readonly airCoil: number;
     readonly airTime: number;
     readonly hit: SwordHit;
+    readonly slash: SlashLook;
   };
   readonly pace: {
     readonly cut: number;
@@ -128,25 +162,57 @@ export interface SwordConfig {
     readonly turnTime: number;
     readonly tuck: number;
   };
-  readonly stowAfter: number;
+  readonly slash: {
+    readonly blade: { readonly from: number; readonly to: number };
+    readonly speed: Range;
+    readonly flare: {
+      readonly height: number;
+      readonly width: number;
+      readonly length: number;
+      readonly least: number;
+      readonly fade: number;
+    };
+    readonly embers: {
+      readonly max: number;
+      readonly speed: Range;
+      readonly rate: { readonly slim: number; readonly full: number };
+      readonly life: Range;
+      readonly size: Range;
+      readonly drag: Range;
+      readonly spread: number;
+      readonly rise: Range;
+    };
+  };
 }
 
-export interface SwordFoe {
-  readonly spot: FoeSpot; // live, moves with the animal
-  readonly isChased: boolean; // false for one that comes to her, she only turns to it
-}
+export type SwordFoe =
+  | {
+      readonly isFlier: false;
+      readonly isChased: boolean; // false while it jumps clear, she only turns to it
+      readonly spot: FoeSpot; // live, moves with the animal
+    }
+  | {
+      readonly isFlier: true; // it flies at her, she only turns to it
+      readonly isChased: false;
+      readonly spot: THREE.Vector3;
+    };
 
 export interface SwordSetup {
   readonly player: Player;
   readonly input: Input;
   readonly forms: readonly [SwordForm, ...SwordForm[]]; // the looks it can take, one shown at a time
   readonly clips: readonly THREE.AnimationClip[];
-  readonly isThreatened: () => boolean;
   readonly findFoe: (look: FoeLook) => SwordFoe | null;
+}
+
+export interface SwordSwung {
+  readonly clip: SwordClip;
+  readonly sound: SoundName;
 }
 
 export interface SwordEvents {
   struck: SwordBlow;
   drawn: SoundName;
-  swung: SoundName;
+  interrupted: undefined; // put away because both hands are needed
+  swung: SwordSwung;
 }
