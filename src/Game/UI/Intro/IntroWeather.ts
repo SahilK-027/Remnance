@@ -5,16 +5,16 @@ export default class IntroWeather {
     snow: 220,
     leaves: 30,
     petals: 45,
-    rain: 260,
     fireflies: 60,
     motes: 70,
   };
   private static readonly LEAF_COLORS = [
-    '#c8582a',
-    '#e08a3a',
-    '#a83a24',
-    '#d9a441',
+    '#9e583d',
+    '#b57e51',
+    '#844032',
+    '#b59059',
   ];
+  private static readonly MAX_RATIO = 2;
   private static readonly FADE_OUT = 0.9;
   private static readonly FADE_IN = 1.2;
 
@@ -24,6 +24,8 @@ export default class IntroWeather {
   private kind: WeatherKind | null;
   private nextKind: WeatherKind | null;
   private alpha: number;
+  private width: number; // px on the page, not in the canvas
+  private height: number;
 
   public constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -34,6 +36,8 @@ export default class IntroWeather {
     this.kind = null;
     this.nextKind = null;
     this.alpha = 0;
+    this.width = 0;
+    this.height = 0;
   }
 
   public set(kind: WeatherKind | null): void {
@@ -42,8 +46,17 @@ export default class IntroWeather {
 
   public update(delta: number, time: number, glow: string): void {
     const { canvas } = this;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
+    const ratio = Math.min(window.devicePixelRatio, IntroWeather.MAX_RATIO);
+    this.width = canvas.clientWidth;
+    this.height = canvas.clientHeight;
+    const width = Math.floor(this.width * ratio);
+    const height = Math.floor(this.height * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.context.clearRect(0, 0, this.width, this.height);
     this.fade(delta);
     canvas.style.opacity = String(this.alpha);
     this.fill();
@@ -68,14 +81,14 @@ export default class IntroWeather {
     const wanted = this.kind ? IntroWeather.COUNTS[this.kind] : 0;
     while (this.particles.length < wanted) {
       const particle = this.spawn();
-      particle.y = Math.random() * this.canvas.height;
+      particle.y = Math.random() * this.height;
       this.particles.push(particle);
     }
     if (this.particles.length > wanted) this.particles.length = wanted;
   }
 
   private spawn(): WeatherParticle {
-    const { width, height } = this.canvas;
+    const { width, height } = this;
     const random = Math.random;
     const particle: WeatherParticle = {
       x: random() * width,
@@ -99,22 +112,14 @@ export default class IntroWeather {
       case 'petals':
         particle.speedX = 18 + random() * 30;
         particle.speedY = 18 + random() * 24;
-        particle.size = 2 + random() * 2.5;
+        particle.size = 3 + random() ** 2 * 5;
         particle.alpha = 0.75;
         particle.spinSpeed = (random() - 0.5) * 3;
-        return particle;
-      case 'rain':
-        particle.x = random() * width * 1.2;
-        particle.y = -20;
-        particle.speedX = -120;
-        particle.speedY = 900 + random() * 400;
-        particle.size = 10 + random() * 14;
-        particle.alpha = 0.18 + random() * 0.22;
         return particle;
       case 'leaves':
         particle.speedX = 20 + random() * 40;
         particle.speedY = 30 + random() * 30;
-        particle.size = 3 + random() * 4;
+        particle.size = 5 + random() ** 2 * 9;
         particle.alpha = 0.7;
         particle.spinSpeed = (random() - 0.5) * 4;
         particle.color =
@@ -144,7 +149,7 @@ export default class IntroWeather {
     time: number,
     glow: string,
   ): void {
-    const { width, height } = this.canvas;
+    const { width, height } = this;
     particle.x += particle.speedX * delta;
     particle.y += particle.speedY * delta;
     switch (this.kind) {
@@ -152,10 +157,6 @@ export default class IntroWeather {
         particle.x += Math.sin(time + particle.y * 0.01) * 0.3;
         if (particle.y > height + 10) Object.assign(particle, this.spawn());
         this.dot(particle, '#f4f6fb');
-        return;
-      case 'rain':
-        if (particle.y > height + 20) Object.assign(particle, this.spawn());
-        this.streak(particle);
         return;
       case 'petals':
         particle.spin += particle.spinSpeed * delta;
@@ -165,7 +166,7 @@ export default class IntroWeather {
             x: Math.random() * width * 0.7,
           });
         }
-        this.leaf(particle, '#f4b8cf', 1.3, 0.8);
+        this.leaf(particle, '#c7a1af', 1.3, 0.8);
         return;
       case 'leaves':
         particle.spin += particle.spinSpeed * delta;
@@ -194,20 +195,6 @@ export default class IntroWeather {
     context.fill();
   }
 
-  private streak(particle: WeatherParticle): void {
-    const { context } = this;
-    context.globalAlpha = particle.alpha;
-    context.strokeStyle = '#b9cde0';
-    context.lineWidth = 1.1;
-    context.beginPath();
-    context.moveTo(particle.x, particle.y);
-    context.lineTo(
-      particle.x + particle.speedX * 0.012,
-      particle.y - particle.size,
-    );
-    context.stroke();
-  }
-
   private leaf(
     particle: WeatherParticle,
     color: string,
@@ -221,15 +208,12 @@ export default class IntroWeather {
     context.translate(particle.x, particle.y);
     context.rotate(particle.spin);
     context.beginPath();
-    context.ellipse(
-      0,
-      0,
-      particle.size * long,
-      particle.size * wide,
-      0,
-      0,
-      Math.PI * 2,
-    );
+    const reach = particle.size * long;
+    const tumble = Math.cos(particle.spin * 1.7 + particle.phase);
+    const belly = particle.size * wide * 1.6 * (0.2 + 0.8 * Math.abs(tumble));
+    context.moveTo(-reach, 0);
+    context.quadraticCurveTo(-reach * 0.1, -belly, reach, 0);
+    context.quadraticCurveTo(-reach * 0.1, belly, -reach, 0);
     context.fill();
     context.restore();
   }
@@ -241,7 +225,7 @@ export default class IntroWeather {
     glow: string,
   ): void {
     const { context } = this;
-    const { width, height } = this.canvas;
+    const { width, height } = this;
     const isFirefly = this.kind === 'fireflies';
     const twinkle = 0.5 + 0.5 * Math.sin(time * 2 + particle.phase);
     particle.alpha = Math.min(1, particle.alpha + delta * 0.5);

@@ -50,10 +50,6 @@ export default class IntroPalette {
     current.fog.lerpColors(from.fog, target.fog, blend);
     current.glow.lerpColors(from.glow, target.glow, blend);
     current.ink.lerpColors(from.ink, target.ink, blend);
-    current.glowAt.lerpVectors(from.glowAt, target.glowAt, blend);
-    current.glowStrength = mix(from.glowStrength, target.glowStrength, blend);
-    current.shafts = mix(from.shafts, target.shafts, blend);
-    current.sun = mix(from.sun, target.sun, blend);
     current.fogAmount = mix(from.fogAmount, target.fogAmount, blend);
     current.veil = mix(from.veil, target.veil, blend);
   }
@@ -65,10 +61,6 @@ export default class IntroPalette {
       fog: new THREE.Color(),
       glow: new THREE.Color(),
       ink: new THREE.Color(),
-      glowAt: new THREE.Vector2(),
-      glowStrength: 0,
-      shafts: 0,
-      sun: 0,
       fogAmount: 0,
       veil: 0,
       creep: 0,
@@ -82,10 +74,6 @@ export default class IntroPalette {
     state.fog.copy(IntroArt.color(palette.fog));
     state.glow.copy(IntroArt.color(palette.glow));
     state.ink.copy(IntroArt.color(palette.ink));
-    state.glowAt.set(palette.glowAt[0], palette.glowAt[1]);
-    state.glowStrength = palette.glowStrength;
-    state.shafts = palette.shafts;
-    state.sun = palette.sun;
     state.fogAmount = palette.fogAmount;
     state.veil = palette.veil;
   }
@@ -96,10 +84,6 @@ export default class IntroPalette {
     state.fog.copy(source.fog);
     state.glow.copy(source.glow);
     state.ink.copy(source.ink);
-    state.glowAt.copy(source.glowAt);
-    state.glowStrength = source.glowStrength;
-    state.shafts = source.shafts;
-    state.sun = source.sun;
     state.fogAmount = source.fogAmount;
     state.veil = source.veil;
   }

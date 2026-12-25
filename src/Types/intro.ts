@@ -1,22 +1,12 @@
 import type * as THREE from 'three';
 
-export type WeatherKind =
-  | 'petals'
-  | 'leaves'
-  | 'snow'
-  | 'rain'
-  | 'motes'
-  | 'fireflies';
+export type WeatherKind = 'petals' | 'leaves' | 'snow' | 'motes' | 'fireflies';
 
 export interface IntroPalette {
   readonly top: string;
   readonly bottom: string;
   readonly fog: string;
   readonly glow: string;
-  readonly glowAt: readonly [number, number]; // sun position, 0 to 1 across and up the screen
-  readonly glowStrength: number;
-  readonly shafts: number;
-  readonly sun: number;
   readonly fogAmount: number;
   readonly veil: number; // dark mist over the picture, 0 to 1
   readonly veilTo: number | null; // veil the scene ramps to, null keeps it
@@ -27,7 +17,7 @@ export interface IntroScene {
   readonly art: string;
   readonly duration: number;
   readonly minDuration: number;
-  readonly pan: number; // px the nearest layer travels
+  readonly pan: number; // px the nearest layer travels, 0 keeps the whole picture still
   readonly weather: WeatherKind | null;
   readonly tint: string | null;
   readonly isCreeping: boolean; // the curse flows in from the edges
@@ -49,7 +39,6 @@ export interface IntroConfig {
   readonly clips: readonly (readonly [number, number])[]; // s in the soundtrack, one per line in order
   readonly timing: IntroTimingConfig;
   readonly paletteFade: number;
-  readonly sceneFade: number;
   readonly endFade: number;
   readonly startTimeout: number; // s before the picture runs without sound
 }
@@ -61,6 +50,8 @@ export interface TimedLine {
 }
 
 export interface IntroEvents {
+  started: undefined;
+  fading: undefined;
   finished: undefined;
 }
 
@@ -70,10 +61,6 @@ export interface SkyState {
   readonly fog: THREE.Color;
   readonly glow: THREE.Color;
   readonly ink: THREE.Color;
-  readonly glowAt: THREE.Vector2;
-  glowStrength: number;
-  shafts: number;
-  sun: number;
   fogAmount: number;
   veil: number;
   creep: number;

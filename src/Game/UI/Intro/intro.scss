@@ -1,6 +1,6 @@
 @use "../tokens" as *;
 
-$bar: #16130e;
+$bar: #000;
 $bar-height: 12vh;
 $gold-soft: #d3bc8e;
 $gold-bright: #f2d899;
@@ -46,6 +46,10 @@ $gold-bright: #f2d899;
     transition: opacity 1.8s ease;
   }
 
+  .backdrop {
+    transition: opacity 1.2s ease 2.4s; // leaves only after the old scene is removed
+  }
+
   .cutl {
     fill: none;
     stroke-width: 3;
@@ -57,6 +61,13 @@ $gold-bright: #f2d899;
     stroke: currentColor;
     stroke-linecap: round;
   }
+}
+
+.intro-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(transparent 62%, rgba(0, 0, 0, 0.32));
 }
 
 .intro-bar {
@@ -84,13 +95,13 @@ $gold-bright: #f2d899;
   z-index: 4;
   height: 22vh;
   pointer-events: none;
-  background: linear-gradient(transparent, rgba(10, 8, 6, 0.38));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.5));
 }
 
 .intro-line {
   position: absolute;
   right: 0;
-  bottom: calc(#{$bar-height} + 5.5vh);
+  bottom: calc(#{$bar-height} + 2.4vh);
   left: 0;
   z-index: 6;
   padding: 0 px(12.8);
@@ -100,8 +111,8 @@ $gold-bright: #f2d899;
   letter-spacing: 0.02em;
   text-align: center;
   text-shadow:
-    0 px(0.8) px(2.4) rgba(0, 0, 0, 0.55),
-    0 0 px(14.4) rgba(0, 0, 0, 0.35);
+    0 px(0.8) px(2.4) rgba(0, 0, 0, 0.9),
+    0 0 px(14.4) rgba(0, 0, 0, 0.75);
   opacity: 0;
   transition: opacity 0.3s ease;
 

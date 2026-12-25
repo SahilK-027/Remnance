@@ -271,7 +271,7 @@ export default class Game {
   private readonly pause: Pause;
   private readonly assets: Assets;
   private mainLoader: MainLoader | null;
-  private isIntroPlaying: boolean;
+  private intro: Intro | null;
   private ending: Ending | null;
   private readonly tabTitle: TabTitle;
   private readonly analytics: Analytics;
@@ -451,7 +451,7 @@ export default class Game {
     this.audioTime = -1;
     this.assets = new Assets(this.renderer.instance);
     this.hadSave = this.save.get('player') !== null;
-    this.isIntroPlaying = false;
+    this.intro = null;
     this.ending = null;
     this.tabTitle = new TabTitle();
     this.hazardSound = new THREE.Vector3();
@@ -2866,6 +2866,7 @@ export default class Game {
     });
     this.titleScreen.events.on('continue', () => {
       this.hasPlayBegun = true;
+      this.world.isClockHeld = false;
       this.hud.hidden = false;
     });
     this.titleScreen.events.on('newGame', () => {
@@ -3125,11 +3126,12 @@ export default class Game {
       pause.has('wheel') ||
       pause.has('photo');
     this.music.setAway(isAway);
+    this.intro?.setAway(isAway);
   };
 
   private musicStage(): MusicStage {
     if (this.mainLoader) return 'loading';
-    if (this.isIntroPlaying) return 'intro';
+    if (this.intro) return 'intro';
     if (this.ending) return 'credits';
     if (this.titleScreen.isOpen || !this.hasPlayBegun) return 'title';
     return 'play';
@@ -3154,9 +3156,15 @@ export default class Game {
 
   private playIntro(): void {
     const intro = new Intro(this.mixer.context, this.mixer.masterInput);
-    this.isIntroPlaying = true;
+    this.intro = intro;
+    intro.events.on('started', () => {
+      this.pause.add('intro');
+    });
+    intro.events.on('fading', () => {
+      this.pause.remove('intro');
+    });
     intro.events.on('finished', () => {
-      this.isIntroPlaying = false;
+      this.intro = null;
       this.save.set('settings', { introSeen: true });
       this.input.clear();
       this.pickQuality();

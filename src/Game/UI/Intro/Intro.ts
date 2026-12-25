@@ -37,6 +37,7 @@ export default class Intro {
   private sceneRoot: SVGGElement | null;
   private lineIndex: number;
   private startedAt: number;
+  private time: number; // never steps back, even when an audio tick is late
   private lastFrame: number;
   private lastTrackTime: number;
   private trackTickAt: number;
@@ -44,6 +45,8 @@ export default class Intro {
   private isStarted: boolean;
   private isFinished: boolean;
   private isMuted: boolean;
+  private isAway: boolean;
+  private awayAt: number;
   private frame: number;
 
   public readonly events: EventEmitter<IntroEvents>;
@@ -67,12 +70,11 @@ export default class Intro {
     this.track.preload = 'auto';
     this.gain = context.createGain();
     this.gain.gain.value = INTRO.volume;
-    context.createMediaElementSource(this.track).connect(this.gain);
-    this.gain.connect(output);
     this.sceneIndex = -1;
     this.sceneRoot = null;
     this.lineIndex = -1;
     this.startedAt = 0;
+    this.time = 0;
     this.lastFrame = 0;
     this.lastTrackTime = -1;
     this.trackTickAt = 0;
@@ -80,38 +82,22 @@ export default class Intro {
     this.isStarted = false;
     this.isFinished = false;
     this.isMuted = false;
+    this.isAway = false;
+    this.awayAt = 0;
     this.frame = 0;
     this.events = new EventEmitter();
+    this.setSound(context, output);
+    this.setControls();
     this.art.preload(INTRO.scenes).catch(console.error);
-    this.part('.intro-skip', HTMLElement).addEventListener(
-      'click',
-      this.finish,
-    );
-    this.volume.addEventListener('click', this.toggleMute);
-    this.part('.intro-fullscreen', HTMLElement).addEventListener(
-      'click',
-      () => {
-        Intro.toggleFullscreen();
-      },
-    );
-    this.element.addEventListener('mousedown', (event) => {
-      event.stopPropagation();
-    });
   }
 
   public play(): void {
     document.body.appendChild(this.element);
     document.body.classList.add('title-open', 'intro-open');
     window.addEventListener('keydown', this.onKey, true);
-    this.track.addEventListener(
-      'playing',
-      () => {
-        this.begin(true);
-      },
-      {
-        once: true,
-      },
-    );
+    this.track.addEventListener('playing', () => {
+      this.begin(true);
+    });
     this.track.addEventListener(
       'error',
       () => {
@@ -121,17 +107,27 @@ export default class Intro {
         once: true,
       },
     );
-    this.track
-      .play()
-      .catch(() => {
-        this.begin(false);
-      })
-      .finally(this.showVolume);
+    this.playTrack();
     window.setTimeout(() => {
       this.begin(false);
     }, INTRO.startTimeout * 1000);
     this.lastFrame = performance.now() / 1000;
     this.frame = requestAnimationFrame(this.update);
+  }
+
+  public setAway(away: boolean): void {
+    if (away === this.isAway || this.isFinished) return;
+    this.isAway = away;
+    const now = performance.now() / 1000;
+    if (away) {
+      this.awayAt = now;
+      this.track.pause();
+      return;
+    }
+    this.startedAt += now - this.awayAt;
+    this.trackTickAt = now;
+    if (this.isStarted && !this.isAudioClock) return;
+    this.playTrack();
   }
 
   private static missing(): never {
@@ -151,15 +147,48 @@ export default class Intro {
     return templatePart(this.element, selector, kind, 'Intro');
   }
 
+  private setSound(context: AudioContext, output: AudioNode): void {
+    context.createMediaElementSource(this.track).connect(this.gain);
+    this.gain.connect(output);
+  }
+
+  private setControls(): void {
+    this.part('.intro-skip', HTMLElement).addEventListener(
+      'click',
+      this.finish,
+    );
+    this.volume.addEventListener('click', this.toggleMute);
+    this.part('.intro-fullscreen', HTMLElement).addEventListener(
+      'click',
+      () => {
+        Intro.toggleFullscreen();
+      },
+    );
+    this.element.addEventListener('mousedown', (event) => {
+      event.stopPropagation();
+    });
+  }
+
+  private playTrack(): void {
+    this.track
+      .play()
+      .catch(() => {
+        this.begin(false);
+      })
+      .finally(this.showVolume);
+  }
+
   private begin(withAudio: boolean): void {
-    if (this.isStarted || this.isFinished) return;
+    if (this.isStarted || this.isFinished || this.isAway) return;
     this.isAudioClock = withAudio;
     this.isStarted = true;
     this.startedAt = performance.now() / 1000;
+    this.events.emit('started');
   }
 
   private clock(now: number): number {
-    if (!this.isAudioClock) return now - this.startedAt;
+    if (!this.isAudioClock)
+      return (this.isAway ? this.awayAt : now) - this.startedAt;
     const trackTime = this.track.currentTime;
     if (trackTime !== this.lastTrackTime) {
       this.lastTrackTime = trackTime;
@@ -175,7 +204,8 @@ export default class Intro {
     const now = milliseconds / 1000;
     const delta = Math.min(Intro.MAX_DELTA, now - this.lastFrame);
     this.lastFrame = now;
-    const time = this.isStarted ? this.clock(now) : 0;
+    this.time = this.isStarted ? Math.max(this.time, this.clock(now)) : 0;
+    const time = this.time;
     if (this.isStarted && !this.isFinished) this.playScene(time, now);
     this.blend(time, now, delta);
     const sky = this.palette.current;
@@ -270,6 +300,7 @@ export default class Intro {
   private readonly finish = (): void => {
     if (this.isFinished) return;
     this.isFinished = true;
+    this.events.emit('fading');
     this.showLine('');
     this.controls.style.opacity = '0';
     this.progress.style.opacity = '0';

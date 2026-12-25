@@ -129,6 +129,7 @@ export default class World {
   public shrines: Shrines | null;
   public weather: Weather | null;
   public isFrozen: boolean; // photo mode holds time still, so ripples must not age
+  public isClockHeld: boolean; // the hour stands still until play begins
 
   public constructor() {
     this.events = new EventEmitter();
@@ -184,6 +185,7 @@ export default class World {
     this.yutaCamp = null;
     this.savedRainbows = null;
     this.isFrozen = false;
+    this.isClockHeld = true;
     this.viewHeight = 1;
     this.viewDpr = 1;
     this.weatherFrame = {
@@ -847,7 +849,7 @@ export default class World {
   ): void {
     const { sky, forestCover, heightField, dayNight } = this;
     if (!sky || !forestCover || !heightField) return;
-    dayNight.update(delta);
+    dayNight.update(this.isClockHeld ? 0 : delta);
     this.updateSeasons(delta);
     this.wind.update(delta, dayNight.hour, dayNight.dayCount);
     this.celestial.moonNight = this.calendar.moonNight(dayNight.hour);

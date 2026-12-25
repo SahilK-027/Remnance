@@ -2,14 +2,10 @@
   <canvas class="intro-sky"></canvas>
   <svg class="intro-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
     <defs>
-      <filter id="in-b1"><feGaussianBlur stdDeviation="1.2" /></filter>
-      <filter id="in-b3"><feGaussianBlur stdDeviation="3.2" /></filter>
-      <filter id="in-b8"><feGaussianBlur stdDeviation="8" /></filter>
-      <filter id="in-b18"><feGaussianBlur stdDeviation="18" /></filter>
+      <filter id="in-b8" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8" /></filter>
       <filter id="in-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="g" /><feMerge><feMergeNode in="g" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
       <symbol id="in-bat" viewBox="-20 -10 40 18" overflow="visible"><path d="M0 -3L-2 -8L-3 -3C-8 -9 -15 -9 -20 -5C-16 -5 -14 -2 -14 2C-11 -1 -8 -1 -6 3C-4 0 -2 1 0 6C2 1 4 0 6 3C8 -1 11 -1 14 2C14 -2 16 -5 20 -5C15 -9 8 -9 3 -3L2 -8Z"/></symbol>
       <symbol id="in-bat2" viewBox="-20 -18 40 26" overflow="visible"><path d="M0 5L-1.6 -2L-3 2C-6 -3 -11 -11 -19 -17C-17 -11 -16.5 -7 -17 -3C-14 -5 -12 -4 -10.5 -1C-8.5 -3 -6.5 -2 -5 2Q-3 8 0 8Q3 8 5 2C6.5 -2 8.5 -3 10.5 -1C12 -4 14 -5 17 -3C16.5 -7 17 -11 19 -17C11 -11 6 -3 3 2L1.6 -2Z"/></symbol>
-      <symbol id="in-bird" viewBox="-16 -8 32 14" overflow="visible"><path d="M-15 0q7-7 15 1q8-8 15-1q-8-2-15 4q-7-6-15-4z"/></symbol>
       <symbol id="in-koi-art" viewBox="-14 -46 252 210">
         <g transform="rotate(32 110 55)">
                 <path class="ink" d="M166 47C180 35 196 24 214 17C207 33 204 47 209 55C204 63 207 78 214 94C196 87 180 76 166 62ZM66 21C84 2 118 1 150 24C128 22 100 21 66 22ZM140 74C142 86 149 94 158 97C157 87 155 78 151 70ZM100 84C98 96 103 104 112 109C114 99 114 91 112 83ZM14 46C20 26 50 15 86 17C120 19 150 31 168 47L176 54C150 70 120 84 86 86C52 88 22 78 14 62C11 56 11 51 14 46ZM50 70C42 84 46 96 56 104C61 94 66 83 68 72Z"/>
@@ -32,6 +28,7 @@
   </svg>
   <canvas class="intro-mist"></canvas>
   <canvas class="intro-weather"></canvas>
+  <div class="intro-vignette"></div>
   <div class="intro-bar top"></div>
   <div class="intro-bar bottom"></div>
   <div class="intro-shade"></div>

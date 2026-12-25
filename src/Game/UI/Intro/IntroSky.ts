@@ -10,13 +10,8 @@ type SkyUniform =
   | 'uTop'
   | 'uBottom'
   | 'uFog'
-  | 'uGlow'
-  | 'uGlowAt'
-  | 'uGlowStrength'
-  | 'uShafts'
   | 'uFogAmount'
   | 'uVeil'
-  | 'uSun'
   | 'uCreep';
 
 export default class IntroSky {
@@ -28,13 +23,8 @@ export default class IntroSky {
     'uTop',
     'uBottom',
     'uFog',
-    'uGlow',
-    'uGlowAt',
-    'uGlowStrength',
-    'uShafts',
     'uFogAmount',
     'uVeil',
-    'uSun',
     'uCreep',
   ];
 
@@ -76,13 +66,8 @@ export default class IntroSky {
     this.setColor('uTop', state.top);
     this.setColor('uBottom', state.bottom);
     this.setColor('uFog', state.fog);
-    this.setColor('uGlow', state.glow);
-    this.setVector('uGlowAt', state.glowAt.x, state.glowAt.y);
-    this.setNumber('uGlowStrength', state.glowStrength);
-    this.setNumber('uShafts', state.shafts);
     this.setNumber('uFogAmount', state.fogAmount);
     this.setNumber('uVeil', state.veil);
-    this.setNumber('uSun', state.sun);
     this.setNumber('uCreep', state.creep);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
