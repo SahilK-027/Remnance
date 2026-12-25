@@ -9,6 +9,7 @@ export type TorchBearer = Pick<
   | 'holdTorch'
   | 'clipName'
   | 'isBowOut'
+  | 'isSwordOut'
   | 'isCollapsed'
   | 'isGliding'
   | 'isSwimming'
@@ -60,6 +61,14 @@ export interface TorchConfig {
     readonly stretch: readonly (readonly [number, number, number])[];
     readonly stretchLight: number;
   };
+  readonly rain: {
+    readonly torch: readonly [number, number]; // flame width, height
+    readonly torchLift: number; // so the small flame burns from the top of the cloth
+    readonly cloth: number;
+    readonly campFire: readonly [number, number];
+    readonly light: number;
+    readonly sound: number;
+  }; // shares left in full rain, snowfall takes a little less
   readonly cloth: {
     readonly ember: number;
     readonly strength: number;

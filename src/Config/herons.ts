@@ -85,6 +85,7 @@ export const HERONS = {
   landing: { touchdown: 1.23 }, // s into fly_to_land the feet are down
   fade: 0.3,
   hitRadius: 0.3,
+  bladeRadius: 0.2, // the sword has to come closer than an arrow
   arrowSeatDepth: 0.02,
   gravity: 9.8,
   floatDepth: 0.05,

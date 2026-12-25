@@ -1,7 +1,10 @@
 import './arrowSwitch.scss';
 import { ARCHERY } from '../../../Config/archery';
 import { KEY_BINDINGS } from '../../../Config/input';
-import { INVENTORY_ARROWS } from '../../../Config/inventoryMenu';
+import {
+  INVENTORY_ARROWS,
+  INVENTORY_MENU,
+} from '../../../Config/inventoryMenu';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
   ArrowSwitchEvents,
@@ -217,7 +220,7 @@ export default class ArrowSwitch {
       '.arrow-switch-icon',
       HTMLImageElement,
       'ArrowSwitch',
-    ).src = `/assets/icons/arrow_${kind}.svg`;
+    ).src = INVENTORY_MENU.arrowArt.replace('{kind}', kind);
     return slot;
   }
 }

@@ -40,6 +40,7 @@ export default class HandTorch {
     const { bearer } = this;
     return (
       bearer.isBowOut ||
+      bearer.isSwordOut ||
       bearer.isSwimming ||
       bearer.isInBoat ||
       bearer.isGliding ||
@@ -47,7 +48,7 @@ export default class HandTorch {
     );
   }
 
-  public update(delta: number, isOut: boolean): void {
+  public update(delta: number, isOut: boolean, wetness: number): void {
     const { bearer, flame } = this;
     const isHeld = isOut && !this.isHandBusy;
     this.raise = THREE.MathUtils.damp(
@@ -74,9 +75,17 @@ export default class HandTorch {
         ),
     );
     this.flameSpot.getWorldPosition(this.spot);
-    flame.update(delta, this.spot, isHeld && this.raise > TORCH.lightAt);
+    flame.update(
+      delta,
+      this.spot,
+      isHeld && this.raise > TORCH.lightAt,
+      wetness,
+    );
     this.cloth.emissiveIntensity =
-      TORCH.cloth.strength * flame.glow * flame.flicker;
+      TORCH.cloth.strength *
+      flame.glow *
+      flame.flicker *
+      THREE.MathUtils.lerp(1, TORCH.rain.cloth, wetness);
     this.cloth.color.lerpColors(HandTorch.WHITE, this.charred, flame.glow);
   }
 

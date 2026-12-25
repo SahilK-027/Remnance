@@ -116,6 +116,13 @@ export default class Weather {
     return this.snowfall.falling;
   }
 
+  public get fireDamp(): number {
+    const { rainFull, snowFull, snowShare } = WEATHER.fireDamp;
+    const rain = Math.min(this.rain.intensity / rainFull, 1);
+    const snow = Math.min(this.snowfall.intensity / snowFull, 1) * snowShare;
+    return Math.max(rain, snow);
+  }
+
   public get rainbowSave(): RainbowSave {
     return { year: this.rainbowYear, count: this.rainbow.count };
   }

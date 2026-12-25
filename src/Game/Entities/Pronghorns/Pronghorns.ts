@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
+import { FIRE } from '../../../Config/fire';
 import { HEALTH_BAR } from '../../../Config/healthBar';
 import {
   PRONGHORN_ROLE,
   PRONGHORN_STATE,
   PRONGHORNS,
 } from '../../../Config/pronghorns';
+import { SCARE } from '../../../Config/scare';
 import type { AnimalBody } from '../../../Types/animals';
-import type { ArrowKind, Huntable, HuntHit } from '../../../Types/archery';
+import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
+import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
 import type {
   Pronghorn,
@@ -21,10 +24,12 @@ import type {
   PronghornState,
   PronghornsSetup,
 } from '../../../Types/pronghorns';
+import type { SwordBlow } from '../../../Types/sword';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
+import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import { rollRange } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
 import AnimalRig from '../Animals/AnimalRig';
@@ -34,12 +39,13 @@ import CorpseDissolve from '../Animals/CorpseDissolve';
 import HealthBars from '../Animals/HealthBars';
 import { liesLeftUp, mirrorClip } from '../Animals/mirrorClip';
 import PlayerFear from '../Animals/PlayerFear';
+import Scare from '../Animals/Scare';
 import { standOff } from '../Animals/standOff';
 import TurnBend from '../Animals/TurnBend';
 import PronghornBehaviour from './PronghornBehaviour';
 
 export default class Pronghorns
-  implements Huntable, WarmUpTarget, KiroPreySource
+  implements Burnable, WarmUpTarget, KiroPreySource
 {
   private static readonly HERD_FIELDS = { x: 0, z: 1, region: 2 };
   private static readonly ANIMAL_FIELDS = {
@@ -107,9 +113,11 @@ export default class Pronghorns
   private readonly pelvises: THREE.Object3D[]; // pelvis bone per animal, the arrows in it ride this so they fall with the body
   private readonly centre: THREE.Vector3;
   private readonly feet: THREE.Vector3; // Inyo's last position, the threat an arrow alarms a herd about
+  private readonly scareSpot: Scare;
   private readonly predator: { x: number; z: number; radius: number }; // Kiro on a hunt, radius 0 when none
   private frame: number;
 
+  public readonly burnLook = FIRE.animals.looks.pronghorn;
   public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = PRONGHORNS.arrowSeatDepth;
@@ -185,6 +193,7 @@ export default class Pronghorns
     this.bodyHits = [];
     this.centre = new THREE.Vector3();
     this.feet = new THREE.Vector3();
+    this.scareSpot = new Scare();
     this.predator = { x: 0, z: 0, radius: 0 };
     this.frame = 0;
     this.createHerds(setup);
@@ -283,12 +292,193 @@ export default class Pronghorns
     this.drips.setWarmUp(stage !== 'off');
   }
 
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    hit: HuntHit,
+  ): boolean {
+    let found = false;
+    for (const herd of this.herds) {
+      if (!herd.isActive) continue;
+      for (const animal of herd.members) {
+        if (animal.clock.state > PRONGHORN_STATE.flee) continue;
+        const radius = PRONGHORNS.hitRadius * animal.scale;
+        let near = Infinity;
+        for (const point of this.hitPoints) {
+          this.worldPoint(animal, point, this.centre);
+          const distance = raySphere(
+            origin,
+            direction,
+            length,
+            this.centre,
+            radius,
+          );
+          if (distance >= 0) near = Math.min(near, distance);
+        }
+        if (near === Infinity || (found && near >= hit.distance)) continue;
+        const body = this.bodyDistance(
+          animal,
+          origin,
+          direction,
+          near + radius * 2,
+        );
+        if (body < 0 || (found && body >= hit.distance)) continue;
+        found = true;
+        hit.index = animal.index;
+        hit.distance = body;
+      }
+    }
+    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
+    return found;
+  }
+
+  public kill(index: number, kind: ArrowKind): void {
+    const animal = this.animals[index];
+    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
+    this.wound(animal, kind === 'poison' ? PRONGHORNS.hitsToKill : 1);
+  }
+
+  public slash(blow: SwordBlow, out: THREE.Vector3): boolean {
+    for (const herd of this.herds) {
+      if (!herd.isActive) continue;
+      for (const animal of herd.members) {
+        if (
+          animal.clock.state > PRONGHORN_STATE.flee ||
+          animal.lastBlow === blow.id
+        )
+          continue;
+        const radius = PRONGHORNS.bladeRadius * animal.scale;
+        const isCut = this.hitPoints.some((point) =>
+          bladeTouches(blow, this.worldPoint(animal, point, out), radius),
+        );
+        if (!isCut) continue;
+        animal.lastBlow = blow.id;
+        this.wound(animal, Math.ceil(blow.hits));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public liveNear(x: number, z: number, radius: number, out: KiroPrey[]): void {
+    const squared = radius * radius;
+    for (const herd of this.herds) {
+      if (!herd.isActive) continue;
+      for (const animal of herd.members) {
+        if (animal.clock.state > PRONGHORN_STATE.flee) continue;
+        if ((animal.x - x) ** 2 + (animal.z - z) ** 2 < squared)
+          out.push(animal);
+      }
+    }
+  }
+
+  public isLive(prey: KiroPrey): boolean {
+    const animal = this.animals[prey.index];
+    return (
+      !!animal &&
+      animal.herd.isActive &&
+      animal.clock.state <= PRONGHORN_STATE.flee
+    );
+  }
+
+  public killBy(prey: KiroPrey): void {
+    const animal = this.animals[prey.index];
+    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
+    animal.woundTime = 0;
+    animal.hits = PRONGHORNS.hitsToKill;
+    this.die(animal);
+  }
+
+  public isCorpse(prey: KiroPrey): boolean {
+    const state = this.animals[prey.index]?.clock.state;
+    return state === PRONGHORN_STATE.dying || state === PRONGHORN_STATE.dead;
+  }
+
+  public scare(x: number, z: number, radius: number): void {
+    this.scareSpot.start(x, z, radius);
+    for (const herd of this.herds) {
+      if (!herd.isActive || herd.isFleeing) continue;
+      const isNear = herd.members.some(
+        (animal) =>
+          animal.clock.state <= PRONGHORN_STATE.flee &&
+          Math.hypot(animal.x - x, animal.z - z) < radius,
+      );
+      if (isNear) this.behaviour.startAlarm(herd, x, z, true);
+    }
+  }
+
+  public forEachLive(
+    visit: (index: number, feet: THREE.Vector3Like) => void,
+  ): void {
+    for (const herd of this.herds) {
+      if (!herd.isActive) continue;
+      for (const animal of herd.members)
+        if (animal.clock.state <= PRONGHORN_STATE.flee)
+          visit(animal.index, animal);
+    }
+  }
+
+  public burnSpot(index: number, out: BurnSpot): boolean {
+    const animal = this.animals[index];
+    if (
+      !animal ||
+      animal.clock.state === PRONGHORN_STATE.gone ||
+      !animal.herd.isActive
+    )
+      return false;
+    const pelvis = this.pelvises[index] ?? animal.holder;
+    pelvis.getWorldPosition(out.centre);
+    out.centre.x = animal.x;
+    out.centre.z = animal.z;
+    out.yaw = animal.yaw;
+    out.scale = animal.scale;
+    out.isAlive = animal.clock.state <= PRONGHORN_STATE.flee;
+    return true;
+  }
+
+  public panic(index: number): void {
+    const animal = this.animals[index];
+    if (animal) this.scare(animal.x, animal.z, SCARE.radius.pronghorns);
+  }
+
+  public scorch(index: number): void {
+    const animal = this.animals[index];
+    if (animal && animal.clock.state <= PRONGHORN_STATE.flee)
+      this.wound(animal, 1);
+  }
+
+  public setPredator(x: number, z: number, radius: number): void {
+    this.predator.x = x;
+    this.predator.z = z;
+    this.predator.radius = radius;
+  }
+
+  public clearPredator(): void {
+    this.predator.radius = 0;
+  }
+
+  public getPose(
+    index: number,
+    position: THREE.Vector3,
+    quaternion: THREE.Quaternion,
+  ): number {
+    const animal = this.animals[index];
+    if (!animal || animal.clock.state === PRONGHORN_STATE.gone) return -1;
+    if (!animal.holder.parent) return -1;
+    const pelvis = this.pelvises[index] ?? animal.holder;
+    pelvis.getWorldPosition(position);
+    pelvis.getWorldQuaternion(quaternion);
+    return animal.scale;
+  }
+
   public update(delta: number, feet: THREE.Vector3): void {
     const step = Math.min(delta, Pronghorns.MAX_DELTA);
     this.frame++;
     if (this.dissolve.update(step)) this.finishCollect();
     this.fear.update(step, feet);
     this.feet.copy(feet);
+    this.scareSpot.update(step);
     const fearRadius = this.fear.radius(PRONGHORNS.fearRadius);
     const { streaming, night } = PRONGHORNS;
     const hour = this.hour();
@@ -300,8 +490,11 @@ export default class Pronghorns
       if (active !== herd.isActive) this.setHerdActive(herd, active);
       if (!herd.isActive) continue;
       const isKiro = this.isKiroNearer(herd, feet);
-      const threatX = isKiro ? this.predator.x : feet.x;
-      const threatZ = isKiro ? this.predator.z : feet.z;
+      const isScared =
+        !isKiro && herd.isFleeing && this.scareSpot.reaches(herd.x, herd.z);
+      const other = isScared ? this.scareSpot : feet;
+      const threatX = isKiro ? this.predator.x : other.x;
+      const threatZ = isKiro ? this.predator.z : other.z;
       this.behaviour.updateHerd(
         herd,
         step,
@@ -348,119 +541,6 @@ export default class Pronghorns
     if (this.dead.size > 0) this.updateDead(step, feet);
   }
 
-  public raycast(
-    origin: THREE.Vector3,
-    direction: THREE.Vector3,
-    length: number,
-    hit: HuntHit,
-  ): boolean {
-    let found = false;
-    for (const herd of this.herds) {
-      if (!herd.isActive) continue;
-      for (const animal of herd.members) {
-        if (animal.clock.state > PRONGHORN_STATE.flee) continue;
-        const radius = PRONGHORNS.hitRadius * animal.scale;
-        let near = Infinity;
-        for (const point of this.hitPoints) {
-          this.worldPoint(animal, point, this.centre);
-          const distance = raySphere(
-            origin,
-            direction,
-            length,
-            this.centre,
-            radius,
-          );
-          if (distance >= 0) near = Math.min(near, distance);
-        }
-        if (near === Infinity || (found && near >= hit.distance)) continue;
-        const body = this.bodyDistance(
-          animal,
-          origin,
-          direction,
-          near + radius * 2,
-        );
-        if (body < 0 || (found && body >= hit.distance)) continue;
-        found = true;
-        hit.index = animal.index;
-        hit.distance = body;
-      }
-    }
-    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
-    return found;
-  }
-
-  public kill(index: number, kind: ArrowKind): void {
-    const animal = this.animals[index];
-    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
-    animal.woundTime = 0;
-    animal.hits = kind === 'poison' ? PRONGHORNS.hitsToKill : animal.hits + 1;
-    const { herd } = animal;
-    if (animal.hits < PRONGHORNS.hitsToKill) {
-      this.behaviour.startAlarm(herd, this.feet.x, this.feet.z, true);
-      this.bleed(animal, 0.5);
-      return;
-    }
-    this.die(animal);
-  }
-
-  public liveNear(x: number, z: number, radius: number, out: KiroPrey[]): void {
-    const squared = radius * radius;
-    for (const herd of this.herds) {
-      if (!herd.isActive) continue;
-      for (const animal of herd.members) {
-        if (animal.clock.state > PRONGHORN_STATE.flee) continue;
-        if ((animal.x - x) ** 2 + (animal.z - z) ** 2 < squared)
-          out.push(animal);
-      }
-    }
-  }
-
-  public isLive(prey: KiroPrey): boolean {
-    const animal = this.animals[prey.index];
-    return (
-      !!animal &&
-      animal.herd.isActive &&
-      animal.clock.state <= PRONGHORN_STATE.flee
-    );
-  }
-
-  public killBy(prey: KiroPrey): void {
-    const animal = this.animals[prey.index];
-    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
-    animal.woundTime = 0;
-    animal.hits = PRONGHORNS.hitsToKill;
-    this.die(animal);
-  }
-
-  public isCorpse(prey: KiroPrey): boolean {
-    const state = this.animals[prey.index]?.clock.state;
-    return state === PRONGHORN_STATE.dying || state === PRONGHORN_STATE.dead;
-  }
-
-  public setPredator(x: number, z: number, radius: number): void {
-    this.predator.x = x;
-    this.predator.z = z;
-    this.predator.radius = radius;
-  }
-
-  public clearPredator(): void {
-    this.predator.radius = 0;
-  }
-
-  public getPose(
-    index: number,
-    position: THREE.Vector3,
-    quaternion: THREE.Quaternion,
-  ): number {
-    const animal = this.animals[index];
-    if (!animal || animal.clock.state === PRONGHORN_STATE.gone) return -1;
-    if (!animal.holder.parent) return -1;
-    const pelvis = this.pelvises[index] ?? animal.holder;
-    pelvis.getWorldPosition(position);
-    pelvis.getWorldQuaternion(quaternion);
-    return animal.scale;
-  }
-
   public destroy(): void {
     this.dissolve.destroy();
     this.healthBars.destroy();
@@ -482,6 +562,17 @@ export default class Pronghorns
       (predator.x - herd.x) ** 2 + (predator.z - herd.z) ** 2 <
         (feet.x - herd.x) ** 2 + (feet.z - herd.z) ** 2
     );
+  }
+
+  private wound(animal: Pronghorn, hits: number): void {
+    animal.woundTime = 0;
+    animal.hits = Math.min(PRONGHORNS.hitsToKill, animal.hits + hits);
+    if (animal.hits < PRONGHORNS.hitsToKill) {
+      this.behaviour.startAlarm(animal.herd, this.feet.x, this.feet.z, true);
+      this.bleed(animal, 0.5);
+      return;
+    }
+    this.die(animal);
   }
 
   private die(animal: Pronghorn): void {
@@ -894,6 +985,7 @@ export default class Pronghorns
       slotDistance: 0,
       slotTimer: 0,
       hits: 0,
+      lastBlow: 0,
       react: 0,
       wantsRest: false,
       animationTime: 0,

@@ -54,7 +54,7 @@ export const SIDE_QUESTS: readonly SideQuest[] = [
     text: 'Defeat a wild wolf, then help it.',
     steps: [
       'Find the bow in the chest near the Blue Shrine.',
-      'Defeat a wild wolf with arrows.',
+      'Defeat a wild wolf with arrows or the sword.',
       'While it lies hurt, press E next to it.',
     ],
   },

@@ -43,6 +43,7 @@ export default class RabbitBehaviour {
   private static readonly CORNERED_WAIT = 0.4;
   private static readonly FLEE_BASE_SPEED = 0.55;
   private static readonly FLEE_TURN = 2;
+  private static readonly BOLT_AFTER = 0.05; // a rabbit on fire does not freeze first
   private static readonly CROSSFADE = 0.2;
 
   private readonly events: EventEmitter<RabbitEvents>;
@@ -65,6 +66,44 @@ export default class RabbitBehaviour {
     this.config = RABBITS;
     this.landRadius =
       TERRAIN.islandRadius - TERRAIN.beachWidth - RABBITS.coastMargin;
+  }
+
+  public bolt(rabbit: Rabbit): void {
+    enterState(rabbit.clock, RABBIT_STATE.flee);
+    rabbit.timer = 0;
+    rabbit.startle = RabbitBehaviour.BOLT_AFTER;
+    rabbit.fleeTimer = 0;
+    rabbit.cornered = 0;
+  }
+
+  public walkable(x: number, z: number, region: number): boolean {
+    const { config, heightField } = this;
+    if (x * x + z * z > this.landRadius * this.landRadius) return false;
+    if (heightField.getHeight(x, z) < WATER.level + config.minAboveWater) {
+      return false;
+    }
+    if (this.slope(x, z) > config.maxSlope) return false;
+    if (this.navGrid.regionAt(x, z) !== region) return false;
+    return this.regions.borderDistance(x, z) > config.borderMargin;
+  }
+
+  public startGrazing(rabbit: Rabbit, time: number): void {
+    enterState(rabbit.clock, RABBIT_STATE.graze);
+    rabbit.timer = time;
+    this.play(rabbit, rabbit.idle, 1);
+  }
+
+  public play(
+    rabbit: Rabbit,
+    action: THREE.AnimationAction,
+    rate: number,
+  ): void {
+    action.timeScale = rate;
+    if (rabbit.current === action) return;
+    action.reset();
+    action.play();
+    rabbit.current?.crossFadeTo(action, RabbitBehaviour.CROSSFADE, false);
+    rabbit.current = action;
   }
 
   public update(
@@ -194,36 +233,6 @@ export default class RabbitBehaviour {
     }
 
     this.move(rabbit, delta, wantedYaw, targetSpeed, turnRate);
-  }
-
-  public walkable(x: number, z: number, region: number): boolean {
-    const { config, heightField } = this;
-    if (x * x + z * z > this.landRadius * this.landRadius) return false;
-    if (heightField.getHeight(x, z) < WATER.level + config.minAboveWater) {
-      return false;
-    }
-    if (this.slope(x, z) > config.maxSlope) return false;
-    if (this.navGrid.regionAt(x, z) !== region) return false;
-    return this.regions.borderDistance(x, z) > config.borderMargin;
-  }
-
-  public startGrazing(rabbit: Rabbit, time: number): void {
-    enterState(rabbit.clock, RABBIT_STATE.graze);
-    rabbit.timer = time;
-    this.play(rabbit, rabbit.idle, 1);
-  }
-
-  public play(
-    rabbit: Rabbit,
-    action: THREE.AnimationAction,
-    rate: number,
-  ): void {
-    action.timeScale = rate;
-    if (rabbit.current === action) return;
-    action.reset();
-    action.play();
-    rabbit.current?.crossFadeTo(action, RabbitBehaviour.CROSSFADE, false);
-    rabbit.current = action;
   }
 
   private graze(

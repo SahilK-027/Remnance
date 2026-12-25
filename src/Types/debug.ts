@@ -39,6 +39,8 @@ import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
 import type RingTrial from '../Game/Systems/RingTrial/RingTrial';
 import type ShrineKeys from '../Game/Systems/ShrineKeys/ShrineKeys';
 import type SpringPads from '../Game/Systems/SpringPads/SpringPads';
+import type GroundSticks from '../Game/Systems/Sword/GroundSticks';
+import type Sword from '../Game/Systems/Sword/Sword';
 import type TravelTracker from '../Game/Systems/Travel/TravelTracker';
 import type Chests from '../Game/World/Chests/Chests';
 import type RegionBorders from '../Game/World/Regions/RegionBorders';
@@ -69,6 +71,9 @@ export type Traveller = Pick<Player, 'position' | 'teleport'>;
 export interface PlayerDebugTargets {
   player: Player;
   archery: Archery;
+  sword: Sword | null;
+  stick: Sword | null;
+  groundSticks: GroundSticks | null;
   boat: Boat;
   horse: Mount;
   bear: Mount;

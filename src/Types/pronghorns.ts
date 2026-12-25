@@ -113,6 +113,7 @@ export interface PronghornsConfig {
   readonly separation: number;
   readonly bend: TurnBendConfig;
   readonly hitRadius: number;
+  readonly bladeRadius: number;
   readonly arrowSeatDepth: number;
   readonly hitsToKill: number;
   readonly heal: { readonly bleed: number; readonly recover: number };
@@ -177,6 +178,7 @@ export interface Pronghorn extends AnimalBody, TurnState {
   slotAngle: number;
   slotDistance: number;
   slotTimer: number;
+  lastBlow: number; // id of the last sword cut that hit it
   hits: number;
   react: number;
   wantsRest: boolean;

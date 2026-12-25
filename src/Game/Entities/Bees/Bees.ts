@@ -9,6 +9,7 @@ import type {
   Hive,
 } from '../../../Types/bees';
 import type { Season } from '../../../Types/seasons';
+import type { SwordBlow } from '../../../Types/sword';
 import EventEmitter from '../../Core/EventEmitter';
 import type Player from '../Player/Player';
 import Beehives from './Beehives';
@@ -81,6 +82,38 @@ export default class Bees {
     return true;
   }
 
+  public slash(blow: SwordBlow): void {
+    for (const hive of this.hives.hives)
+      if (this.swarm.slash(hive.index, blow)) this.anger(hive);
+  }
+
+  public angerNearest(): void {
+    const feet = this.player.position;
+    let nearest: Hive | null = null;
+    for (const hive of this.hives.hives) {
+      if (
+        !nearest ||
+        hive.anchor.distanceToSquared(feet) <
+          nearest.anchor.distanceToSquared(feet)
+      ) {
+        nearest = hive;
+      }
+    }
+    if (nearest) this.anger(nearest);
+  }
+
+  public regrowAll(): void {
+    for (const hive of this.hives.hives) {
+      this.hives.regrow(hive.index);
+      this.swarm.respawn(hive.index);
+      hive.emptyTime = -1;
+    }
+  }
+
+  public resetParams(): void {
+    Object.assign(this.params, Bees.defaultParams());
+  }
+
   public update(delta: number, hour: number, season: Season): void {
     const feet = this.player.position;
     this.isOutside = Bees.outsideAt(hour, season);
@@ -111,33 +144,6 @@ export default class Bees {
       this.events.emit('sting', this.params.stingDamage);
     }
     this.hives.update(delta);
-  }
-
-  public angerNearest(): void {
-    const feet = this.player.position;
-    let nearest: Hive | null = null;
-    for (const hive of this.hives.hives) {
-      if (
-        !nearest ||
-        hive.anchor.distanceToSquared(feet) <
-          nearest.anchor.distanceToSquared(feet)
-      ) {
-        nearest = hive;
-      }
-    }
-    if (nearest) this.anger(nearest);
-  }
-
-  public regrowAll(): void {
-    for (const hive of this.hives.hives) {
-      this.hives.regrow(hive.index);
-      this.swarm.respawn(hive.index);
-      hive.emptyTime = -1;
-    }
-  }
-
-  public resetParams(): void {
-    Object.assign(this.params, Bees.defaultParams());
   }
 
   public destroy(): void {
@@ -202,11 +208,17 @@ export default class Bees {
     hive.nearTime = 0;
   }
 
+  private burnHive(hive: number): void {
+    const bees = this.swarm.liveIn(hive);
+    this.swarm.killHive(hive);
+    for (const bee of bees) this.events.emit('burnt', bee);
+  }
+
   private readonly onHiveShot = (index: number, kind: ArrowKind): void => {
     const hive = this.hives.hives[index];
     if (!hive) return;
     this.hives.drop(index);
-    if (kind === 'fire') this.swarm.killHive(index);
+    if (kind === 'fire') this.burnHive(index);
     else this.anger(hive);
   };
 
@@ -218,6 +230,7 @@ export default class Bees {
     const hive = this.hives.hives[this.swarm.hiveOf(bee)];
     if (!hive) return;
     if (kind === 'basic') this.swarm.killNearest(bee, BEES.basicKills);
+    else if (kind === 'fire') this.burnHive(hive.index);
     else this.swarm.killHive(hive.index);
     this.anger(hive);
   };

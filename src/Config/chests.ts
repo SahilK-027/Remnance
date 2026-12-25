@@ -19,8 +19,15 @@ export const CHESTS: ChestsConfig = {
       reward: 'glider',
       perched: true,
     }, // on the river spire's crown, reached over the floating rocks
-    { id: 'blueBow', x: -18, z: 280, yaw: 2.6, reward: 'bow' }, // 17 m from the Blue Shrine
-    { id: 'redFood', x: -182, z: -125, yaw: 1.05, reward: 'embercap' }, // beside the Red Shrine
+    {
+      id: 'blueBow',
+      x: -18,
+      z: 280,
+      yaw: 2.6,
+      reward: 'bow',
+      sealed: true,
+    }, // 17 m from the Blue Shrine; opens once the wolf beside it is beaten
+    { id: 'redFood', x: -243, z: -8, yaw: 2.68, reward: 'fire' }, // in the woods north of the Red Shrine, two wolves guard it; keeps the id of its first reward for older saves
     {
       id: 'redTrailriderOutfit',
       x: -70,
@@ -35,7 +42,7 @@ export const CHESTS: ChestsConfig = {
       yaw: -2.45,
       reward: 'goldcap',
     }, // in front of the Sea King remnant, facing the Green Shrine
-    { id: 'greenFood', x: 277, z: -189, yaw: -1.02, reward: 'frostcap' }, // beside the Green Shrine
+    { id: 'greenFood', x: 119, z: -308, yaw: 0.89, reward: 'frostcap' }, // in the south of the Green region, three wolves guard it
     {
       id: 'redHoro',
       x: -254.4,
@@ -59,7 +66,7 @@ export const CHESTS: ChestsConfig = {
   clip: 'Open',
   cardDelay: 0.45,
   lockTime: 0.6,
-  collider: { halfWidth: 0.5, halfHeight: 0.46, halfDepth: 0.44 },
+  collider: { halfWidth: 0.53, halfHeight: 0.46, halfDepth: 0.46 },
   glow: {
     color: 0xffd98a,
     shafts: 7,
@@ -70,7 +77,7 @@ export const CHESTS: ChestsConfig = {
     topWidth: 0.55,
     tilt: 0.4,
     coreRadius: 0.28,
-    mouthHeight: 0.36,
+    mouthHeight: 0.44,
     rise: { start: 0.08, end: 0.5 },
     fade: 1,
   },
@@ -79,10 +86,12 @@ export const CHESTS: ChestsConfig = {
     glider: { kind: 'gear', gear: 'glider' },
     scope: { kind: 'gear', gear: 'scope' },
     goldcap: { kind: 'food', food: 'mushroom_goldcap', count: 1 },
-    embercap: { kind: 'food', food: 'mushroom_embercap', count: 3 },
+    fire: { kind: 'arrow', arrow: 'fire' },
     frostcap: { kind: 'food', food: 'mushroom_frostcap', count: 3 },
     trailrider: { kind: 'outfit', outfit: 'trailrider' },
     venom: { kind: 'arrow', arrow: 'poison' },
+    lightning: { kind: 'arrow', arrow: 'lightning' }, // the Blue Shrine's reward
+    sword: { kind: 'gear', gear: 'sword' }, // the Red Shrine's reward
     horo: {
       kind: 'horo',
       at: { x: -266, z: -192, yaw: Math.PI / 2 }, // the dry bank west of the spire, facing it
@@ -93,7 +102,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'Found in a chest',
       name: 'Bow',
       stat: 'Hunt and defend',
-      text: 'Press B to take it out, Q to aim and click to shoot.',
+      text: 'Press B to take it out, B again to aim and click to shoot.',
       art: `${ART}/reward_bow.webp`,
     },
     glider: {
@@ -117,12 +126,12 @@ export const CHESTS: ChestsConfig = {
       text: 'A rare mushroom. Cook it to fill an extra golden heart.',
       art: `${ART}/reward_goldcap.webp`,
     },
-    embercap: {
-      kicker: 'Ingredient',
-      name: 'Embercap ×3',
+    fire: {
+      kicker: 'New arrow',
+      name: 'Fire Arrow',
       stat: null,
-      text: 'Cook them for Guard: you take 25% less damage.',
-      art: `${ART}/reward_embercap.webp`,
+      text: 'Explodes and hurts everything close by. Hold V with the bow out to change arrows.',
+      art: '/assets/textures/icons/arrows/fire.webp',
     },
     frostcap: {
       kicker: 'Ingredient',
@@ -133,7 +142,7 @@ export const CHESTS: ChestsConfig = {
     },
     trailrider: {
       kicker: 'Outfit',
-      name: 'Trail Rider',
+      name: 'Trail Rider Inyo',
       stat: null,
       text: 'A new outfit. Wear it from Outfits in the Inventory.',
       art: '', // drawn from the outfit model when the card shows
@@ -150,7 +159,21 @@ export const CHESTS: ChestsConfig = {
       name: 'Poison Arrow',
       stat: null,
       text: 'Leaves a poison cloud. Hold V with the bow out to change arrows.',
-      art: '/assets/icons/arrow_poison.svg',
+      art: '/assets/textures/icons/arrows/poison.webp',
+    },
+    lightning: {
+      kicker: 'New arrow',
+      name: 'Lightning Arrow',
+      stat: null,
+      text: 'Jumps from one bat to the next. Hold V with the bow out to change arrows.',
+      art: '/assets/textures/icons/arrows/lightning.webp',
+    },
+    sword: {
+      kicker: 'New weapon',
+      name: 'Scarlet Saber',
+      stat: 'Attack up close',
+      text: 'Press Y to take it out, then Y to attack. Hold Y and let go to spin.',
+      art: `${ART}/reward_sword.webp`,
     },
   },
 };

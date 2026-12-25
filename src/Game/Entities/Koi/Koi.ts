@@ -28,6 +28,7 @@ import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 import { pickWeighted, seededRandom } from '../../Utils/random';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
+import Scare from '../Animals/Scare';
 import { standOff } from '../Animals/standOff';
 import KoiSwim from './KoiSwim';
 
@@ -61,6 +62,7 @@ export default class Koi implements Huntable {
   private readonly patches: THREE.InstancedBufferAttribute;
   private readonly waterLevel: number;
   private readonly heightField: KoiSetup['heightField'];
+  private readonly scareSpot: Scare;
   private readonly predator: { x: number; z: number }; // Shio swimming, NaN when he is not
   private collecting: Fish | null;
   private frame: number;
@@ -89,6 +91,7 @@ export default class Koi implements Huntable {
     this.roll = new THREE.Quaternion();
     this.size = new THREE.Vector3();
     this.swish = { value: Koi.defaultSwish() };
+    this.scareSpot = new Scare();
     this.predator = { x: Number.NaN, z: Number.NaN };
     this.collecting = null;
     this.frame = 0;
@@ -190,27 +193,6 @@ export default class Koi implements Huntable {
     this.swish.value.copy(Koi.defaultSwish());
   }
 
-  public update(delta: number, feet: THREE.Vector3): void {
-    this.elapsed += delta;
-    this.frame = (this.frame + 1) % KOI.probeEvery;
-    if (this.dissolve.update(delta)) this.finishCollect();
-    for (const fish of this.fish) this.updateDeath(fish, delta);
-
-    const radius = this.params.activeRadius;
-    for (const school of this.schools) {
-      const dx = school.centreX - feet.x;
-      const dz = school.centreZ - feet.z;
-      school.isActive = dx * dx + dz * dz <= radius * radius;
-      if (!school.isActive) continue;
-      for (const index of school.fish) {
-        const fish = this.fish[index];
-        if (fish?.clock.state !== KOI_STATE.alive) continue;
-        this.swimFrom(fish, delta, feet);
-      }
-    }
-    this.writeFish();
-  }
-
   public nearestLive(
     x: number,
     z: number,
@@ -247,6 +229,10 @@ export default class Koi implements Huntable {
 
   public isCollectable(index: number): boolean {
     return this.fish[index]?.clock.state === KOI_STATE.floating;
+  }
+
+  public scare(x: number, z: number, radius: number): void {
+    this.scareSpot.start(x, z, radius);
   }
 
   public setPredator(x: number, z: number): void {
@@ -344,6 +330,27 @@ export default class Koi implements Huntable {
     return fish.scale * fish.fade;
   }
 
+  public update(delta: number, feet: THREE.Vector3): void {
+    this.elapsed += delta;
+    this.frame = (this.frame + 1) % KOI.probeEvery;
+    if (this.dissolve.update(delta)) this.finishCollect();
+    for (const fish of this.fish) this.updateDeath(fish, delta);
+
+    const radius = this.params.activeRadius;
+    for (const school of this.schools) {
+      const dx = school.centreX - feet.x;
+      const dz = school.centreZ - feet.z;
+      school.isActive = dx * dx + dz * dz <= radius * radius;
+      if (!school.isActive) continue;
+      for (const index of school.fish) {
+        const fish = this.fish[index];
+        if (fish?.clock.state !== KOI_STATE.alive) continue;
+        this.swimFrom(fish, delta, feet);
+      }
+    }
+    this.writeFish();
+  }
+
   public destroy(): void {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
@@ -403,10 +410,23 @@ export default class Koi implements Huntable {
   }
 
   private swimFrom(fish: Fish, delta: number, feet: THREE.Vector3): void {
-    const { params, predator } = this;
+    const { params, predator, scareSpot } = this;
     const position = fish.position;
     const isInyoNear =
       Math.hypot(position.x - feet.x, position.z - feet.z) < params.fleeRadius;
+    if (!isInyoNear && scareSpot.reaches(position.x, position.z)) {
+      this.swim.update(
+        fish,
+        delta,
+        this.elapsed,
+        this.frame,
+        scareSpot.x,
+        scareSpot.z,
+        scareSpot.radius,
+        1,
+      );
+      return;
+    }
     if (isInyoNear || Number.isNaN(predator.x)) {
       this.swim.update(
         fish,

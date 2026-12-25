@@ -114,7 +114,7 @@ export const SHRINE_HALLS = {
         decay: 1.7,
       },
     ],
-    arrow: { kind: 'lightning' },
+    reward: 'lightning',
     parts: [],
     drawbridge: null,
   },
@@ -126,7 +126,7 @@ export const SHRINE_HALLS = {
     fluid: 'lava',
     needsBow: true,
     shafts: null,
-    arrow: { kind: 'fire' },
+    reward: 'sword',
     parts: [
       'fan_prop_left_blades',
       'fan_prop_left_gear_1',
@@ -178,7 +178,7 @@ export const SHRINE_HALLS = {
     fluid: 'poison',
     needsBow: false,
     shafts: null,
-    arrow: null, // the Venom Arrow comes from the hurdle trial
+    reward: null, // the Venom Arrow comes from the hurdle trial
     parts: [],
     drawbridge: {
       node: 'bridge_leaf',

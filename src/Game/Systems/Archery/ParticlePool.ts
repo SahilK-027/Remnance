@@ -3,10 +3,13 @@ import * as THREE from 'three';
 export default class ParticlePool {
   private static readonly UNBORN = -1e9; // s, slots born here read as dead in the shader
 
+  private static readonly SIZE = 0.26; // what one unit of particle size measures
+
   private readonly parent: THREE.Object3D;
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.ShaderMaterial;
   private readonly points: THREE.Points;
+  private readonly viewport: THREE.Vector4;
   private readonly arrays: Map<string, Float32Array>;
   private readonly max: number;
   private cursor: number;
@@ -25,6 +28,7 @@ export default class ParticlePool {
     this.expiry = ParticlePool.UNBORN;
     this.material = material;
     this.geometry = new THREE.BufferGeometry();
+    this.viewport = new THREE.Vector4();
     this.arrays = new Map();
 
     const sizes = {
@@ -50,6 +54,7 @@ export default class ParticlePool {
     this.points.frustumCulled = false;
     this.points.renderOrder = renderOrder;
     this.points.visible = false;
+    this.points.onBeforeRender = this.fitScreen;
     parent.add(this.points);
   }
 
@@ -93,4 +98,15 @@ export default class ParticlePool {
     this.geometry.dispose();
     this.material.dispose();
   }
+
+  private readonly fitScreen = (
+    ...[renderer, , camera]: Parameters<THREE.Object3D['onBeforeRender']>
+  ): void => {
+    const uniform = this.material.uniforms.uPointScale;
+    if (!uniform) return;
+    const height = renderer.getCurrentViewport(this.viewport).w;
+    const zoom = camera.projectionMatrix.elements[5];
+    uniform.value = height * 0.5 * zoom * ParticlePool.SIZE;
+    this.material.uniformsNeedUpdate = true;
+  };
 }

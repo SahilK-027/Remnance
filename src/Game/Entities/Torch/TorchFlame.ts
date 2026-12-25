@@ -18,6 +18,7 @@ export default class TorchFlame {
     readonly uStretch: THREE.IUniform<number>;
     readonly uGlow: THREE.IUniform<number>;
     readonly uLean: THREE.IUniform<THREE.Vector3>;
+    readonly uShare: THREE.IUniform<THREE.Vector2>;
   };
   private readonly previous: THREE.Vector3;
   private readonly speed: THREE.Vector3;
@@ -36,6 +37,7 @@ export default class TorchFlame {
       uStretch: { value: 1 },
       uGlow: { value: 0 },
       uLean: { value: new THREE.Vector3() },
+      uShare: { value: new THREE.Vector2(1, 1) },
     };
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -76,8 +78,13 @@ export default class TorchFlame {
     scene.add(this.mesh, this.light);
   }
 
-  public update(delta: number, spot: THREE.Vector3, isBurning: boolean): void {
-    const { glowRate, shown, light } = TORCH;
+  public update(
+    delta: number,
+    spot: THREE.Vector3,
+    isBurning: boolean,
+    wetness: number,
+  ): void {
+    const { glowRate, shown, light, rain } = TORCH;
     this.glow = THREE.MathUtils.damp(
       this.glow,
       isBurning ? 1 : 0,
@@ -94,7 +101,13 @@ export default class TorchFlame {
     this.flicker = TorchFlame.FLICKER_BASE;
     this.flicker +=
       (this.uniforms.uStretch.value - 1) * TORCH.flame.stretchLight;
+    this.flicker *= THREE.MathUtils.lerp(1, rain.light, wetness);
+    this.uniforms.uShare.value.set(
+      THREE.MathUtils.lerp(1, rain.torch[0], wetness),
+      THREE.MathUtils.lerp(1, rain.torch[1], wetness),
+    );
     this.mesh.position.copy(spot);
+    this.mesh.position.y += rain.torchLift * wetness;
     this.light.position.copy(spot);
     this.light.position.y += light.lift;
     this.light.intensity = light.intensity * this.glow * this.flicker;

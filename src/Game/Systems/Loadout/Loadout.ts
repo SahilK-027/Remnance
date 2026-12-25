@@ -1,5 +1,6 @@
 import { ARCHERY } from '../../../Config/archery';
 import { LOADOUT } from '../../../Config/loadout';
+import { STICK } from '../../../Config/stick';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
   CompanionChoice,
@@ -10,6 +11,7 @@ import type {
   LoadoutEvents,
   LoadoutSave,
   OutfitId,
+  WeaponId,
 } from '../../../Types/loadout';
 import EventEmitter from '../../Core/EventEmitter';
 import { isDebugMode } from '../../Utils/debugMode';
@@ -24,9 +26,12 @@ export default class Loadout {
   private lockDay: number | null;
   private resting: CompanionId | null; // unequipped, so she plays alone until she picks one
 
+  private chosen: WeaponId | null;
+
   public readonly arrows: Set<ArrowKind>;
   public readonly gear: Set<GearId>;
   public readonly outfits: Set<OutfitId>;
+  public readonly sticks: Set<string>; // ground spots picked up
   public readonly events: EventEmitter<LoadoutEvents>;
   public readonly isTesting: boolean; // ?mode=debug with testingUnlocked
   public companion: CompanionId | null;
@@ -56,6 +61,8 @@ export default class Loadout {
     this.arrows = new Set([...arrows, ...this.testArrows]);
     this.gear = new Set(save?.gear ?? LOADOUT.startGear);
     this.outfits = new Set(save?.outfits ?? []);
+    this.sticks = new Set(save?.sticks ?? []);
+    this.chosen = save?.weapon ?? null;
     const saved = save?.companion ?? null;
     const resting = save?.resting ?? null;
     this.resting = resting && this.companions.has(resting) ? resting : null;
@@ -80,6 +87,18 @@ export default class Loadout {
     return this.companion ?? this.resting;
   }
 
+  public get weapon(): WeaponId | null {
+    if (this.chosen && this.hasWeapon(this.chosen)) return this.chosen;
+    if (this.hasWeapon('sword')) return 'sword';
+    return this.hasWeapon('stick') ? 'stick' : null;
+  }
+
+  public get stickLevel(): number {
+    return (
+      STICK.levels.filter(({ need }) => need <= this.sticks.size).length - 1
+    );
+  }
+
   public get saveState(): LoadoutSave {
     return {
       companion: this.companion,
@@ -90,6 +109,8 @@ export default class Loadout {
       arrows: [...this.arrows].filter((kind) => !this.testArrows.has(kind)),
       gear: [...this.gear],
       outfits: [...this.outfits],
+      sticks: [...this.sticks],
+      weapon: this.chosen,
       outfit: this.outfit,
       fresh: [...this.fresh],
       untried: [...this.untried],
@@ -152,12 +173,39 @@ export default class Loadout {
   public earnGear(id: GearId): boolean {
     if (this.gear.has(id)) return false;
     this.gear.add(id);
+    if (id === 'sword') {
+      this.chosen = 'sword';
+      this.fresh.add('weapons:sword');
+    }
     this.events.emit('changed');
     return true;
   }
 
   public loseGear(id: GearId): void {
     if (this.gear.delete(id)) this.events.emit('changed');
+  }
+
+  public hasWeapon(id: WeaponId): boolean {
+    return id === 'stick' ? this.sticks.size > 0 : this.gear.has('sword');
+  }
+
+  public equip(id: WeaponId): void {
+    if (!this.hasWeapon(id) || this.weapon === id) return;
+    this.chosen = id;
+    this.events.emit('changed');
+  }
+
+  public earnStick(spot: string): void {
+    const { stickLevel } = this;
+    this.sticks.add(spot);
+    this.chosen ??= 'stick';
+    if (this.stickLevel > stickLevel) this.fresh.add('weapons:stick');
+    this.events.emit('changed');
+  }
+
+  public loseSticks(): void {
+    this.sticks.clear();
+    this.events.emit('changed');
   }
 
   public hasOutfit(id: OutfitId): boolean {

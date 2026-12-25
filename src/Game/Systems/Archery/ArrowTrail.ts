@@ -2,10 +2,16 @@ import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
 
 export default class ArrowTrail {
+  private static readonly VIEW_WIDTH = 0.1; // widest half trail, share of the distance to the camera
+  private static readonly LEAST_FLOW = 0.1; // pattern speed kept when seen straight along the trail
+  private static readonly NEAR_FADE = { from: 0.2, to: 1.1 } as const; // from the camera
+
   private readonly samples: Float32Array; // xyz ring buffer, oldest at start
   private readonly positions: Float32Array;
   private readonly alphas: Float32Array;
   private readonly distances: Float32Array; // 0 tail, 1 head
+  private readonly behinds: Float32Array; // trail widths behind the front
+  private readonly flows: Float32Array; // the same, but as long as it looks from the camera
   private readonly geometry: THREE.BufferGeometry;
   private readonly direction: THREE.Vector3;
   private readonly right: THREE.Vector3;
@@ -22,11 +28,15 @@ export default class ArrowTrail {
     this.positions = new Float32Array(length * 2 * 3);
     this.alphas = new Float32Array(length * 2);
     this.distances = new Float32Array(length * 2);
+    this.behinds = new Float32Array(length * 2);
+    this.flows = new Float32Array(length * 2);
     this.geometry = ArrowTrail.createGeometry(
       length,
       this.positions,
       this.alphas,
       this.distances,
+      this.behinds,
+      this.flows,
     );
     this.direction = new THREE.Vector3();
     this.right = new THREE.Vector3();
@@ -49,20 +59,30 @@ export default class ArrowTrail {
   }
 
   public record(head: THREE.Vector3): void {
-    const length = ARCHERY.trailLength;
-    if (this.count >= 2) {
-      const previous = this.readSample(this.count - 2, this.point);
-      if (previous.distanceTo(head) < ARCHERY.trailSpacing) {
-        this.writeSample(this.count - 1, head);
-        return;
-      }
+    if (this.count < 2) {
+      this.push(head);
+      return;
     }
-    if (this.count < length) {
-      this.count++;
-    } else {
-      this.start = (this.start + 1) % length;
+    const last = this.readSample(this.count - 2, this.point);
+    let left = last.distanceTo(head);
+    while (left >= ARCHERY.trailSpacing) {
+      last.lerp(head, ARCHERY.trailSpacing / left);
+      this.writeSample(this.count - 1, last);
+      this.push(head);
+      left -= ARCHERY.trailSpacing;
     }
     this.writeSample(this.count - 1, head);
+  }
+
+  public lay(tail: THREE.Vector3, head: THREE.Vector3): void {
+    this.start = 0;
+    this.count = ARCHERY.trailLength;
+    for (let i = 0; i < this.count; i++) {
+      this.writeSample(
+        i,
+        this.point.lerpVectors(tail, head, i / (this.count - 1)),
+      );
+    }
   }
 
   public update(cameraPosition: THREE.Vector3, width: number): void {
@@ -74,11 +94,15 @@ export default class ArrowTrail {
 
     const { smoothstep } = THREE.MathUtils;
     const halfWidth = width * 0.5;
-    for (let i = 0; i < count; i++) {
+    const { from, to } = ArrowTrail.NEAR_FADE;
+    let behind = 0;
+    let flow = 0;
+    for (let i = count - 1; i >= 0; i--) {
       const share = i / (count - 1);
       const widthShape = smoothstep(share, 0, 0.55) * (0.7 + 0.3 * (1 - share));
-      const fade = smoothstep(share, 0, 0.45);
       const point = this.readSample(i, this.point);
+      const distance = point.distanceTo(cameraPosition);
+      const fade = smoothstep(share, 0, 0.45) * smoothstep(distance, from, to);
 
       this.direction
         .copy(this.readSample(Math.min(i + 1, count - 1), this.after))
@@ -87,10 +111,13 @@ export default class ArrowTrail {
       else this.direction.normalize();
 
       this.right.copy(cameraPosition).sub(point).cross(this.direction);
+      const facing = this.right.length() / Math.max(distance, 1e-5);
       if (this.right.lengthSq() < 1e-10) this.right.set(1, 0, 0);
       else this.right.normalize();
 
-      const offset = halfWidth * widthShape;
+      const crowding = halfWidth / (distance * ArrowTrail.VIEW_WIDTH + 1e-5);
+      const seenWidth = width / Math.sqrt(Math.sqrt(1 + crowding ** 4));
+      const offset = seenWidth * 0.5 * widthShape;
       const vertex = i * 6;
       this.positions[vertex] = point.x + this.right.x * offset;
       this.positions[vertex + 1] = point.y + this.right.y * offset;
@@ -102,6 +129,13 @@ export default class ArrowTrail {
       const pair = i * 2;
       this.alphas[pair] = this.alphas[pair + 1] = fade;
       this.distances[pair] = this.distances[pair + 1] = share;
+      this.behinds[pair] = this.behinds[pair + 1] = behind / width;
+      this.flows[pair] = this.flows[pair + 1] = flow;
+      if (i > 0) {
+        const step = point.distanceTo(this.readSample(i - 1, this.after));
+        behind += step;
+        flow += (step * Math.max(facing, ArrowTrail.LEAST_FLOW)) / seenWidth;
+      }
     }
 
     const { attributes } = this.geometry;
@@ -109,12 +143,20 @@ export default class ArrowTrail {
     if (attributes.position) attributes.position.needsUpdate = true;
     if (attributes.aAlpha) attributes.aAlpha.needsUpdate = true;
     if (attributes.aDistance) attributes.aDistance.needsUpdate = true;
+    if (attributes.aBehind) attributes.aBehind.needsUpdate = true;
+    if (attributes.aFlow) attributes.aFlow.needsUpdate = true;
     this.mesh.visible = true;
   }
 
   public destroy(): void {
     this.mesh.removeFromParent();
     this.geometry.dispose();
+  }
+
+  private push(point: THREE.Vector3): void {
+    if (this.count < ARCHERY.trailLength) this.count++;
+    else this.start = (this.start + 1) % ARCHERY.trailLength;
+    this.writeSample(this.count - 1, point);
   }
 
   private readSample(index: number, out: THREE.Vector3): THREE.Vector3 {
@@ -136,6 +178,8 @@ export default class ArrowTrail {
     positions: Float32Array,
     alphas: Float32Array,
     distances: Float32Array,
+    behinds: Float32Array,
+    flows: Float32Array,
   ): THREE.BufferGeometry {
     const geometry = new THREE.BufferGeometry();
     const sides = new Float32Array(length * 2);
@@ -158,6 +202,8 @@ export default class ArrowTrail {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
     geometry.setAttribute('aDistance', new THREE.BufferAttribute(distances, 1));
+    geometry.setAttribute('aBehind', new THREE.BufferAttribute(behinds, 1));
+    geometry.setAttribute('aFlow', new THREE.BufferAttribute(flows, 1));
     geometry.setAttribute('aSide', new THREE.BufferAttribute(sides, 1));
     geometry.setIndex(indices);
     geometry.setDrawRange(0, 0);

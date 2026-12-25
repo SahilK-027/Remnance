@@ -11,3 +11,5 @@ float arcY = (cos(swayAngle) - 1.0) * distanceFromBase;
 transformed.x += uWindDirection.x * arcX;
 transformed.z += uWindDirection.y * arcX;
 transformed.y += arcY;
+float flowerBurnt = smoothstep(0.15, 0.7, burnAt(instanceMatrix[3].xz).g);
+transformed = mix(transformed, vec3(0.0, -uFlowerHalfHeight, 0.0), flowerBurnt);

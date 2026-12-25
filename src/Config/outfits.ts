@@ -5,56 +5,56 @@ import type { WolfCoat } from '../Types/wolves';
 const ART = '/assets/textures/rewards';
 
 export const OUTFITS = {
-  sunny: { name: 'Sunny Fields', accent: [244, 220, 160], art: null },
+  sunny: { name: "Sunny Field's Inyo", accent: [244, 220, 160], art: null },
   blackmagic: {
-    name: 'Black Magic',
+    name: 'Black Magic Inyo',
     accent: [180, 140, 255],
     art: `${ART}/reward_outfit_blackmagic.webp`,
   },
-  mavi: { name: 'Mavi', accent: [60, 140, 230], art: null },
-  reva: { name: 'Reva', accent: [214, 190, 140], art: null },
+  mavi: { name: "Mavi's Inyo", accent: [60, 140, 230], art: null },
+  reva: { name: "Reva's Inyo", accent: [214, 190, 140], art: null },
   jungle: {
-    name: 'Jungle',
+    name: 'Jungle Inyo',
     accent: [120, 200, 90],
     art: `${ART}/reward_outfit_jungle.webp`,
   },
   kiro: {
-    name: 'Kiro',
+    name: "Kiro's Inyo",
     accent: [170, 160, 150],
     art: `${ART}/reward_outfit_kiro.webp`,
   },
   spring: {
-    name: 'Spring',
+    name: 'Spring Inyo',
     accent: [242, 169, 196],
     art: `${ART}/reward_outfit_spring.webp`,
   },
   monsoon: {
-    name: 'Monsoon',
+    name: 'Monsoon Inyo',
     accent: [90, 160, 210],
     art: `${ART}/reward_outfit_monsoon.webp`,
   },
   autumn: {
-    name: 'Autumn',
+    name: 'Autumn Inyo',
     accent: [230, 150, 60],
     art: `${ART}/reward_outfit_autumn.webp`,
   },
   winter: {
-    name: 'Winter',
+    name: 'Winter Inyo',
     accent: [170, 210, 240],
     art: `${ART}/reward_outfit_winter.webp`,
   },
   bloodmoon: {
-    name: 'Blood Moon',
+    name: 'Blood Moon Inyo',
     accent: [214, 72, 64],
     art: `${ART}/reward_outfit_bloodmoon.webp`,
   },
   aurora: {
-    name: 'Aurora',
+    name: 'Aurora Inyo',
     accent: [94, 214, 190],
     art: `${ART}/reward_outfit_aurora.webp`,
   },
   trailrider: {
-    name: 'Trail Rider',
+    name: 'Trail Rider Inyo',
     accent: [214, 160, 84],
     art: null,
   },

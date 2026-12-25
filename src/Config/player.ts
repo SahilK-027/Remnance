@@ -100,4 +100,17 @@ export const PLAYER = {
     flashTime: 0.35,
     flashColor: '#ff3d1f',
   },
+  tired: {
+    shown: 0.01, // below this the pose is left alone
+    inRate: 3,
+    outRate: 2.5,
+    breath: 1.3, // s per breath
+    bones: [
+      { name: 'mixamorigSpine', bend: 0.24, heave: 0.03 },
+      { name: 'mixamorigSpine1', bend: 0.2, heave: 0.05 },
+      { name: 'mixamorigSpine2', bend: 0.14, heave: 0.06 },
+      { name: 'mixamorigNeck', bend: 0.08, heave: -0.04 },
+      { name: 'mixamorigHead', bend: 0.14, heave: -0.07 },
+    ],
+  },
 } as const satisfies PlayerConfig;

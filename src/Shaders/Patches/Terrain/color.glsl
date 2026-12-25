@@ -130,6 +130,17 @@
     }
   }
 
+  if (uBurn.w > 0.5 && aboveWater > 0.0) {
+    float ashNoise = texture2D(uDisplacementMap, position.xz * 0.4).r;
+    float burnt = burnAt(position.xz).g;
+    burnt = smoothstep(0.12, 0.55, burnt + (ashNoise - 0.5) * 0.6 * step(0.004, burnt));
+    vec3 ash = mix(vec3(0.014, 0.012, 0.011), vec3(0.06, 0.053, 0.047), ashNoise);
+    ground = mix(ground, ash, burnt * 0.35);
+    float warmth = 0.5 * (burnSample(position.xz, 1.0).r + burnSample(position.xz, 2.4).r);
+    ground = mix(ground, vec3(0.9, 0.2, 0.012), min(0.6, warmth * 0.75) * (1.0 - burnt * 0.6));
+    totalEmissiveRadiance += vec3(0.2, 0.035, 0.001) * warmth;
+  }
+
   diffuseColor.rgb *= ground;
   if (uAlbedoProbe > 0.5) {
     gl_FragColor = vec4(diffuseColor.rgb, 1.0 + grass);

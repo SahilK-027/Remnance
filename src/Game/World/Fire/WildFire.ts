@@ -1,0 +1,201 @@
+import * as THREE from 'three';
+import { FIRE } from '../../../Config/fire';
+import type { FireAir, PlantSpot, WildFireSetup } from '../../../Types/fire';
+import BurningPlants from './BurningPlants';
+import type BurnMap from './BurnMap';
+import FlameCards from './FlameCards';
+
+export default class WildFire {
+  private static readonly WIDEST_CROWN = 8; // past any leaves an arrow could fly through
+
+  private readonly setup: WildFireSetup;
+  private readonly map: BurnMap;
+  private readonly trees: BurningPlants;
+  private readonly bushes: BurningPlants;
+  private readonly nearTrees: PlantSpot[]; // trees and bushes the present fire could reach
+  private readonly nearBushes: PlantSpot[];
+  private readonly closest: THREE.Vector3;
+  private isDamp: boolean; // rain, falling snow or snow on the ground
+
+  public readonly flames: FlameCards;
+
+  public constructor(map: BurnMap, setup: WildFireSetup) {
+    this.setup = setup;
+    this.map = map;
+    this.trees = new BurningPlants(FIRE.trees);
+    this.bushes = new BurningPlants(FIRE.bushes);
+    this.nearTrees = [];
+    this.nearBushes = [];
+    this.closest = new THREE.Vector3();
+    this.isDamp = false;
+    this.flames = new FlameCards(setup.noise);
+  }
+
+  public get isBurning(): boolean {
+    return this.map.isBurning || this.trees.isBurning || this.bushes.isBurning;
+  }
+
+  public get center(): THREE.Vector3 {
+    const plant = this.trees.first ?? this.bushes.first;
+    if (!this.map.isBurning && plant)
+      this.map.center.set(plant.x, plant.ground, plant.z);
+    return this.map.center;
+  }
+
+  public ignite(point: THREE.Vector3): void {
+    const { ground } = this.setup;
+    const { reach, wetReach, heightReach } = FIRE.ground;
+    const { x, y, z } = point;
+    if (!this.isBurning) this.flames.setOrigin(point);
+    this.findNearby(x, z, reach);
+    const trunk = this.nearTrees.find(
+      (tree) =>
+        Math.hypot(tree.x - x, tree.z - z) < FIRE.trees.catchReach &&
+        WildFire.isLevelWith(tree, y),
+    );
+    if (trunk) this.trees.ignite(trunk);
+    for (const bush of this.nearBushes)
+      if (WildFire.isLevelWith(bush, y)) this.catchBush(bush, x, z);
+    if (Math.abs(y - ground.height(x, z)) > heightReach) return;
+    this.map.ignite(x, z, this.isDamp ? wetReach : reach, ground, 1);
+  }
+
+  public igniteCrown(point: THREE.Vector3): void {
+    const inReach: PlantSpot[] = [];
+    this.setup.forEachTree(point.x, point.z, 6, (tree) => {
+      const distance = Math.hypot(tree.x - point.x, tree.z - point.z);
+      if (distance > tree.radius) return;
+      if (point.y > tree.ground + tree.height + 1) return;
+      inReach.push(tree);
+    });
+    const nearest = WildFire.nearest(point, inReach);
+    if (nearest) this.lightTree(nearest);
+  }
+
+  public sweep(from: THREE.Vector3, to: THREE.Vector3): void {
+    const x = (from.x + to.x) / 2;
+    const z = (from.z + to.z) / 2;
+    const reach = from.distanceTo(to) / 2 + WildFire.WIDEST_CROWN;
+    this.setup.forEachTree(x, z, reach, (tree) => {
+      if (this.isCrossed(tree, from, to)) this.lightTree(tree);
+    });
+    this.setup.forEachBush(x, z, reach, (bush) => {
+      if (!this.isCrossed(bush, from, to)) return;
+      if (!this.isBurning) this.flames.setOrigin(from);
+      this.findNearby(bush.x, bush.z, FIRE.ground.reach);
+      this.catchBush(bush, bush.x, bush.z);
+    });
+  }
+
+  public isInFire(feet: THREE.Vector3Like): boolean {
+    if (!this.map.isBurning && !this.bushes.isBurning) return false;
+    const { x, y, z } = feet;
+    const heat = Math.max(this.map.heatAt(x, z), this.bushes.heatAt(x, z));
+    if (heat < FIRE.player.heat) return false;
+    return Math.abs(y - this.setup.ground.height(x, z)) < FIRE.player.lift;
+  }
+
+  public draw(delta: number, air: FireAir): void {
+    this.flames.update(delta, air);
+  }
+
+  public update(delta: number, focus: THREE.Vector3, air: FireAir): void {
+    const isRaining = air.wetness > FIRE.ground.wetFrom;
+    this.isDamp = isRaining || air.isSnowy;
+    this.map.update(delta, focus, air, this.setup.ground, this.catchPlants);
+    const wetRate = isRaining ? FIRE.ground.wetRate : 1;
+    this.trees.update(delta, wetRate);
+    this.bushes.update(delta, wetRate);
+    if (!this.map.isBurning) {
+      this.nearTrees.length = 0;
+      this.nearBushes.length = 0;
+    }
+    this.map.upload(delta, this.trees.stamps, this.bushes.stamps);
+    this.map.addFlames(this.flames);
+    this.trees.addFlames(this.flames);
+    this.bushes.addFlames(this.flames);
+  }
+
+  public destroy(): void {
+    this.flames.destroy();
+  }
+
+  private readonly catchPlants = (x: number, z: number): void => {
+    for (const tree of this.nearTrees)
+      if (Math.hypot(tree.x - x, tree.z - z) < FIRE.trees.catchReach)
+        this.trees.ignite(tree);
+    for (const bush of this.nearBushes) this.catchBush(bush, x, z);
+  };
+
+  private lightTree(tree: PlantSpot): void {
+    if (!this.isBurning)
+      this.flames.setOrigin(this.closest.set(tree.x, tree.ground, tree.z));
+    this.trees.ignite(tree);
+  }
+
+  private catchBush(bush: PlantSpot, x: number, z: number): void {
+    const reach = bush.radius + FIRE.bushes.catchReach;
+    if (Math.hypot(bush.x - x, bush.z - z) > reach) return;
+    if (!this.bushes.ignite(bush)) return;
+    const { ground } = this.setup;
+    this.map.ignite(bush.x, bush.z, FIRE.ground.wetReach, ground, 1);
+  }
+
+  private findNearby(x: number, z: number, reach: number): void {
+    const { forEachTree, forEachBush } = this.setup;
+    forEachTree(x, z, reach + FIRE.trees.catchReach, (tree) => {
+      WildFire.addOnce(this.nearTrees, tree);
+    });
+    forEachBush(x, z, reach + 2, (bush) => {
+      WildFire.addOnce(this.nearBushes, bush);
+    });
+  }
+
+  private isCrossed(
+    { crown, x, z, ground, height, radius }: PlantSpot,
+    from: THREE.Vector3,
+    to: THREE.Vector3,
+  ): boolean {
+    const stepX = to.x - from.x;
+    const stepZ = to.z - from.z;
+    const flat = stepX * stepX + stepZ * stepZ;
+    const along = ((x - from.x) * stepX + (z - from.z) * stepZ) / flat;
+    const share = flat < 1e-6 ? 1 : THREE.MathUtils.clamp(along, 0, 1);
+    const { closest } = this;
+    closest.lerpVectors(from, to, share);
+    const aside = Math.hypot(closest.x - x, closest.z - z);
+    const lift = (closest.y - ground) / height;
+    if (lift < 0 || lift > 1) return false;
+    switch (crown) {
+      case 'round':
+        return false;
+      case 'cone':
+        return lift > 0.18 && aside < radius * (1.1 - lift);
+      case 'tuft':
+        return lift > 0.7 && aside < radius * 0.8;
+      case 'bush':
+        return aside < radius;
+    }
+  }
+
+  private static isLevelWith(plant: PlantSpot, y: number): boolean {
+    return y > plant.ground - 1 && y < plant.ground + plant.height + 0.3;
+  }
+
+  private static addOnce(list: PlantSpot[], plant: PlantSpot): void {
+    if (list.some(({ x, z }) => x === plant.x && z === plant.z)) return;
+    list.push(plant);
+  }
+
+  private static nearest(
+    { x, z }: THREE.Vector3,
+    trees: readonly PlantSpot[],
+  ): PlantSpot | null {
+    const distance = (tree: PlantSpot): number =>
+      Math.hypot(tree.x - x, tree.z - z);
+    return trees.reduce<PlantSpot | null>(
+      (best, tree) => (best && distance(best) <= distance(tree) ? best : tree),
+      null,
+    );
+  }
+}

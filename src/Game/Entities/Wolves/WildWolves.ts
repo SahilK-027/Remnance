@@ -1,12 +1,18 @@
 import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
+import { FIRE } from '../../../Config/fire';
 import { HEALTH_BAR } from '../../../Config/healthBar';
 import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
-import type { Huntable, HuntHit } from '../../../Types/archery';
+import type { HealthMark } from '../../../Types/animals';
+import type { HuntHit } from '../../../Types/archery';
 import type { SoundPlayer } from '../../../Types/audio';
 import type { BloodPoolSpawner } from '../../../Types/blood';
+import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
+  FoeAim,
+  FoeLook,
+  FoeSpot,
   Wolf,
   WolfBlow,
   WolfCoat,
@@ -39,8 +45,9 @@ import WolfBrain from './WolfBrain';
 import WolfRig from './WolfRig';
 import WolfTemplate from './WolfTemplate';
 
-export default class WildWolves implements Huntable, WarmUpTarget {
+export default class WildWolves implements Burnable, WarmUpTarget {
   private static readonly MAX_WOLVES = 32; // hit codes pack the wolf index in this many slots
+  private static readonly LYING_LIFT = 0.4; // share of the standing height
   private static readonly BONE_SLOTS = 256;
   private static readonly SAVE_PREFIX = 'wolf:';
   private static readonly PACK_FIELDS = { region: 0, x: 1, z: 2, guard: 3 };
@@ -111,15 +118,17 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private companion: WolfCompanion | null;
   private readonly isGuarded: (region: number) => boolean;
   private readonly isArmed: () => boolean;
+  private readonly isSentryOut: () => boolean;
   private readonly isPlaying: () => boolean;
 
+  public readonly burnLook = FIRE.animals.looks.wolf;
   public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = WildWolves.ARROW_SEAT_DEPTH;
   public readonly root: THREE.Group;
   public readonly events: EventEmitter<WolvesEvents>;
   public readonly brain: WolfBrain;
-  public tameable: Wolf | null;
+  public locked: FoeSpot | null; // the wolf the next attack should hit
   public isKiroTamed: boolean;
   public kiroCoat: WolfCoat | null;
   public arePacksOut: boolean; // every hidden wolf is out, whatever its condition
@@ -218,17 +227,18 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.glow = -1;
     this.waitCheck = 0;
     this.companion = null;
-    this.tameable = null;
+    this.locked = null;
     this.isKiroTamed = setup.isKiroTamed;
     this.isGuarded = setup.isGuarded;
     this.isArmed = setup.isArmed;
+    this.isSentryOut = setup.isSentryOut;
     this.isPlaying = setup.isPlaying;
     this.kiroCoat = setup.kiroCoat;
     this.arePacksOut = false;
     this.frame = 0;
     this.createPacks(setup);
     this.restoreCooldowns(setup.cooldowns);
-    if (setup.downed && !this.isKiroTamed) this.restoreDowned(setup.downed);
+    for (const saved of setup.downed) this.restoreDowned(saved);
     this.restoreFights(setup.fights);
     this.warm =
       this.wolves.find(
@@ -292,19 +302,43 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     return this.onPack?.members ?? [];
   }
 
-  public get downedSave(): WolfDownedSave | null {
-    const wolf = this.tameable;
-    const rig = wolf?.rig;
-    if (!wolf || !rig || this.isKiroTamed) return null;
-    return { ...this.spotSave(wolf, rig), at: wolf.downedAt };
+  public get tameable(): Wolf | null {
+    if (this.isKiroTamed) return null;
+    const { x, z } = this.senses;
+    let nearest: Wolf | null = null;
+    let least = Infinity;
+    for (const wolf of this.wolves) {
+      if (wolf.clock.state !== WOLF_STATE.downed || wolf.isRising) continue;
+      const distance = Math.hypot(wolf.x - x, wolf.z - z);
+      if (distance >= least) continue;
+      least = distance;
+      nearest = wolf;
+    }
+    return nearest;
+  }
+
+  public get downed(): readonly WolfDownedSave[] {
+    const saved: WolfDownedSave[] = [];
+    for (const wolf of this.wolves) {
+      const { rig } = wolf;
+      if (!rig || wolf.clock.state !== WOLF_STATE.downed || wolf.isRising)
+        continue;
+      saved.push({ ...this.spotSave(wolf, rig), at: wolf.downedAt });
+    }
+    return saved;
   }
 
   public get fights(): readonly WolfFightSave[] {
     const saved: WolfFightSave[] = [];
     for (const wolf of this.wolves) {
-      const { rig, mountHits, chips, kiroHits } = wolf;
+      const { rig, hp, chips, kiroHits } = wolf;
       if (!rig || !WolfBrain.isHunting(wolf.clock.state)) continue;
-      saved.push({ ...this.spotSave(wolf, rig), mountHits, chips, kiroHits });
+      saved.push({
+        ...this.spotSave(wolf, rig),
+        mountHits: this.config.hp - hp,
+        chips,
+        kiroHits,
+      });
     }
     return saved;
   }
@@ -324,6 +358,48 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.senses.impactZ = point.z;
   }
 
+  public burnIndex(huntIndex: number): number {
+    return this.decode(huntIndex)?.index ?? -1;
+  }
+
+  public forEachLive(
+    visit: (index: number, feet: THREE.Vector3Like) => void,
+  ): void {
+    for (const wolf of this.wolves)
+      if (wolf.isShown && WolfBrain.isAlive(wolf.clock.state))
+        visit(wolf.index, wolf);
+  }
+
+  public burnSpot(index: number, out: BurnSpot): boolean {
+    const wolf = this.wolves[index];
+    if (!wolf?.rig || !wolf.isShown) return false;
+    const { state } = wolf.clock;
+    if (state === WOLF_STATE.fade || state === WOLF_STATE.gone) return false;
+    out.isAlive = WolfBrain.isAlive(state);
+    const lift = out.isAlive ? 1 : WildWolves.LYING_LIFT;
+    out.centre.set(
+      wolf.x,
+      wolf.y + wolf.air + wolf.rig.bodyHeight * lift,
+      wolf.z,
+    );
+    out.yaw = wolf.agent.yaw;
+    out.scale = wolf.rig.sizeScale;
+    return true;
+  }
+
+  public panic(index: number): void {
+    const wolf = this.wolves[index];
+    if (wolf) this.brain.panic(wolf);
+  }
+
+  public scorch(index: number): void {
+    const wolf = this.wolves[index];
+    if (!wolf || !WolfBrain.isAlive(wolf.clock.state)) return;
+    wolf.hp -= FIRE.animals.wolfDamage;
+    if (wolf.hp <= 0) this.down(wolf);
+    else this.brain.panic(wolf);
+  }
+
   public hideHealthBars(): void {
     this.healthBars.hide();
   }
@@ -336,74 +412,6 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     else if (!on && !wolf.isShown) wolf.rig.holder.removeFromParent();
     wolf.rig.uniforms.uCutOn.value = stage === 'dissolve' ? 1 : 0;
     this.healthBars.setWarmUp(on);
-  }
-
-  public update(delta: number): void {
-    if (this.wolves.length === 0) return;
-    const step = Math.min(delta, this.config.maxDelta);
-    this.frame++;
-    this.brain.frame = this.frame;
-    if (this.warm) {
-      if (!this.warm.isShown) this.show(this.warm, false);
-      this.warm = null;
-    }
-    this.sense(step);
-    this.senseKiro();
-    this.updateGlow();
-    const inyo = this.senses;
-    if (!this.isSpawnCleared && inyo.isPresent) this.clearSpawn();
-    this.pickPack();
-    if (this.onPack) this.brain.syncPack(this.onPack, step);
-
-    const isPlaying = this.isPlaying();
-    for (const wolf of this.wolves) {
-      const { state } = wolf.clock;
-      if (state === WOLF_STATE.gone) {
-        this.tickGone(wolf, step);
-        continue;
-      }
-      if (!wolf.isShown) {
-        if (state === WOLF_STATE.dead || state === WOLF_STATE.fade)
-          this.tickDead(wolf, step);
-        else if (
-          wolf.isExtra &&
-          WolfBrain.isAlive(state) &&
-          !this.isExtraOut(wolf)
-        ) {
-          enterState(wolf.clock, WOLF_STATE.gone);
-          wolf.timer = 0;
-        }
-        continue;
-      }
-      if (!isPlaying && WolfBrain.isHunting(state)) {
-        this.applyTransform(wolf);
-        wolf.rig?.update(step);
-        continue;
-      }
-      if (inyo.isDowned) this.brain.breakOff(wolf);
-      const distance = Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z);
-      if (WolfBrain.isAlive(wolf.clock.state)) {
-        this.brain.think(wolf, step, distance);
-        const kiro = this.companion;
-        this.brain.body(wolf, step, kiro?.isOut ? kiro.body : null);
-      } else {
-        this.tickDead(wolf, step);
-      }
-      if (!wolf.rig) continue;
-      this.applyTransform(wolf);
-      wolf.animationTime += step;
-      const { animationRadius } = this.config.streaming;
-      if (distance < animationRadius || (this.frame + wolf.index) % 2 === 0) {
-        wolf.rig.update(wolf.animationTime);
-        wolf.animationTime = 0;
-      }
-    }
-
-    if (isPlaying) this.updateHealthBars(step);
-    this.updatePredator();
-    this.updateWait(step);
-    inyo.shot = false;
-    inyo.impact = false;
   }
 
   public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
@@ -434,15 +442,6 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     return true;
   }
 
-  public finish(wolf: Wolf): void {
-    if (wolf.clock.state !== WOLF_STATE.downed || !wolf.rig) return;
-    if (this.tameable === wolf) this.tameable = null;
-    wolf.lieTime = 0;
-    wolf.isLying = false;
-    wolf.rig.play('Death', { loop: false, fade: 0.35 });
-    this.die(wolf);
-  }
-
   public raycast(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
@@ -452,7 +451,14 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     let found = false;
     for (const wolf of this.wolves) {
       const rig = wolf.rig;
-      if (!rig || !wolf.isShown || wolf.clock.state > WOLF_STATE.dead) continue;
+      const { state } = wolf.clock;
+      if (
+        !rig ||
+        !wolf.isShown ||
+        state === WOLF_STATE.downed ||
+        state > WOLF_STATE.dead
+      )
+        continue;
       const radius = rig.length * 0.8;
       const offsetX = wolf.x - origin.x;
       const offsetY = wolf.y + rig.bodyHeight - origin.y;
@@ -477,14 +483,34 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     return found;
   }
 
+  public leadDistance(origin: THREE.Vector3, direction: THREE.Vector3): number {
+    const { within, radius, time } = this.config.lead;
+    let nearest = -1;
+    let least = Infinity;
+    for (const wolf of this.wolves) {
+      const { rig } = wolf;
+      if (!rig || !wolf.isShown || !WolfBrain.isAlive(wolf.clock.state))
+        continue;
+      const x = wolf.x - origin.x;
+      const y = wolf.y + rig.bodyHeight - origin.y;
+      const z = wolf.z - origin.z;
+      const along = x * direction.x + y * direction.y + z * direction.z;
+      if (along <= 0 || along > within) continue;
+      const aside = Math.sqrt(
+        Math.max(0, x * x + y * y + z * z - along * along),
+      );
+      if (aside > radius + wolf.speed * along * time || aside >= least)
+        continue;
+      least = aside;
+      nearest = along;
+    }
+    return nearest;
+  }
+
   public kill(index: number): void {
     const wolf = this.decode(index);
     if (!wolf?.rig) return;
     const bone = index % WildWolves.BONE_SLOTS;
-    if (wolf.clock.state === WOLF_STATE.downed && this.tameable === wolf) {
-      this.finish(wolf);
-      return;
-    }
     if (!WolfBrain.isAlive(wolf.clock.state)) return;
     const config = this.config;
     const inyo = this.senses;
@@ -493,7 +519,8 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       (WolfBrain.isHunting(wolf.clock.state) &&
         Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z) <= config.cleanKillRange);
     if (isFight) {
-      wolf.hp -= wolf.rig.headBones.has(bone) ? wolf.hp : 1;
+      const isClean = wolf.rig.headBones.has(bone) || wolf.pinTime > 0;
+      this.wound(wolf, isClean ? wolf.hp : 1);
       if (wolf.hp <= 0) {
         this.down(wolf);
         return;
@@ -509,7 +536,9 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     wolf.calm = 0;
     wolf.baitTime = 0;
     const { state } = wolf.clock;
-    if (state === WOLF_STATE.lunge || state === WOLF_STATE.windup) return;
+    const isStriking =
+      state === WOLF_STATE.lunge || state === WOLF_STATE.windup;
+    if (!isFight && isStriking) return;
     if (isFight || wolf.grazeTime <= 0) this.brain.flinch(wolf);
     else if (!WolfBrain.isHunting(state)) this.brain.stalk(wolf);
     if (!isFight) wolf.grazeTime = config.grazeFlinchGap;
@@ -594,6 +623,31 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     return best;
   }
 
+  public foeFor(
+    { x, y, z, heading, last }: FoeLook,
+    { within, arc, close, keep, heightGap }: FoeAim,
+  ): Wolf | null {
+    let best: Wolf | null = null;
+    let bestDistance = Infinity;
+    for (const wolf of this.wolves) {
+      if (!wolf.rig || !wolf.isShown || !WolfBrain.isAlive(wolf.clock.state))
+        continue;
+      if (Math.abs(wolf.y - y) > heightGap) continue;
+      const distance = Math.hypot(wolf.x - x, wolf.z - z);
+      if (distance > within) continue;
+      const side =
+        heading === null
+          ? 0
+          : shortestAngle(heading, Math.atan2(wolf.x - x, wolf.z - z));
+      if (distance > close && Math.abs(side) > arc) continue;
+      const rank = distance - (last === wolf ? keep : 0);
+      if (rank >= bestDistance) continue;
+      bestDistance = rank;
+      best = wolf;
+    }
+    return best;
+  }
+
   public liveCount(pack: WolfPack): number {
     return pack.members.filter(
       (member) => member.isShown && WolfBrain.isAlive(member.clock.state),
@@ -626,14 +680,14 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       const z = wolf.z + Math.cos(yaw) * along;
       if (Math.hypot(blow.x - x, blow.z - z) > blow.radius) continue;
       wolf.lastBlow = blow.id;
-      wolf.mountHits++;
-      const isFinal =
-        wolf.mountHits >= this.config.mountHits || wolf.pinTime > 0;
+      this.wound(wolf, blow.hits);
+      const isFinal = wolf.hp <= 0 || wolf.pinTime > 0;
       this.events.emit('mauled', {
         x,
         y: wolf.y + rig.bodyHeight,
         z,
         yaw: blow.yaw,
+        sound: blow.sound,
       });
       if (isFinal) this.down(wolf, blow);
       else this.brain.maul(wolf, blow);
@@ -659,6 +713,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       homeX: x,
       homeZ: z,
       isGuard: false,
+      isSentry: false,
       members: [],
       isHunting: false,
       startCount: 1,
@@ -692,8 +747,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   public adoptTamed(): WolfPose | null {
     const wolf = this.tameable;
     const rig = wolf?.rig;
-    if (!wolf || !rig || wolf.clock.state !== WOLF_STATE.downed) return null;
-    this.tameable = null;
+    if (!wolf || !rig) return null;
     wolf.generation++;
     wolf.pool = null;
     const pose: WolfPose = {
@@ -735,6 +789,74 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     }
   }
 
+  public update(delta: number): void {
+    if (this.wolves.length === 0) return;
+    const step = Math.min(delta, this.config.maxDelta);
+    this.frame++;
+    this.brain.frame = this.frame;
+    if (this.warm) {
+      if (!this.warm.isShown) this.show(this.warm, false);
+      this.warm = null;
+    }
+    this.sense(step);
+    this.senseKiro();
+    this.updateGlow();
+    const inyo = this.senses;
+    if (!this.isSpawnCleared && inyo.isPresent) this.clearSpawn();
+    this.pickPack();
+    if (this.onPack) this.brain.syncPack(this.onPack, step);
+
+    const isPlaying = this.isPlaying();
+    for (const wolf of this.wolves) {
+      const { state } = wolf.clock;
+      if (state === WOLF_STATE.gone) {
+        this.tickGone(wolf, step);
+        continue;
+      }
+      if (!wolf.isShown) {
+        if (state === WOLF_STATE.dead || state === WOLF_STATE.fade)
+          this.tickDead(wolf, step);
+        else if (
+          wolf.isExtra &&
+          WolfBrain.isAlive(state) &&
+          !this.isExtraOut(wolf)
+        ) {
+          enterState(wolf.clock, WOLF_STATE.gone);
+          wolf.timer = 0;
+        }
+        continue;
+      }
+      if (!isPlaying && WolfBrain.isHunting(state)) {
+        this.applyTransform(wolf);
+        wolf.rig?.update(step);
+        continue;
+      }
+      if (inyo.isDowned) this.brain.breakOff(wolf);
+      const distance = Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z);
+      if (WolfBrain.isAlive(wolf.clock.state)) {
+        this.brain.think(wolf, step, distance);
+        const kiro = this.companion;
+        this.brain.body(wolf, step, kiro?.isOut ? kiro.body : null);
+      } else {
+        this.tickDead(wolf, step);
+      }
+      if (!wolf.rig) continue;
+      this.applyTransform(wolf);
+      wolf.animationTime += step;
+      const { animationRadius } = this.config.streaming;
+      if (distance < animationRadius || (this.frame + wolf.index) % 2 === 0) {
+        wolf.rig.update(wolf.animationTime);
+        wolf.animationTime = 0;
+      }
+    }
+
+    if (isPlaying) this.updateHealthBars(step);
+    this.updatePredator();
+    this.updateWait(step);
+    inyo.shot = false;
+    inyo.impact = false;
+  }
+
   public destroy(): void {
     for (const wolf of this.wolves) wolf.rig?.destroy();
     this.healthBars.destroy();
@@ -757,12 +879,15 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     const packFields = WildWolves.PACK_FIELDS;
     for (let row = 0; row * fields < packRows.length; row++) {
       const at = row * fields;
+      const region = packRows[at + packFields.region] ?? 0;
+      const isGuard = (packRows[at + packFields.guard] ?? 0) > 0;
       this.packs.push({
         index: this.packs.length,
-        region: packRows[at + packFields.region] ?? 0,
+        region,
         homeX: packRows[at + packFields.x] ?? 0,
         homeZ: packRows[at + packFields.z] ?? 0,
-        isGuard: (packRows[at + packFields.guard] ?? 0) > 0,
+        isGuard,
+        isSentry: isGuard && region === WOLVES.wild.pack.sentryRegion,
         members: [],
         isHunting: false,
         startCount: 0,
@@ -890,6 +1015,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       lungeYaw: 0,
       lungeSpeed: 0,
       dodgeTime: 0,
+      dodgeRest: 0,
       dodgeCooldown: 0,
       dodgeYaw: 0,
       aimTime: 0,
@@ -928,6 +1054,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       fadeDuration: this.config.fadeTime,
       lieTime: 0,
       isLying: false,
+      isRising: false,
       isSpawnHeld: false,
       pool: null,
       downedAt: Number.NaN,
@@ -936,7 +1063,6 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       kiroHits: 0,
       pinTime: 0,
       kiroBitTime: 0,
-      mountHits: 0,
       chips: 0,
       lastBlow: 0,
       shoveX: 0,
@@ -969,14 +1095,12 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   }
 
   private isExtraOut(wolf: Wolf): boolean {
+    const { region, isGuard, isSentry } = wolf.pack;
+    if (isSentry) return this.isSentryOut();
     if (this.arePacksOut) return true;
-    if (wolf.pack.isGuard) {
-      const count = WOLVES.wild.pack.guardCounts[wolf.pack.region] ?? 0;
-      return wolf.mate < count && this.isGuarded(wolf.pack.region);
-    }
-    return (
-      this.isKiroTamed || (this.isArmed() && !this.isGuarded(wolf.pack.region))
-    );
+    if (!isGuard) return this.isKiroTamed || this.isArmed();
+    const { guardCounts } = WOLVES.wild.pack;
+    return wolf.mate < (guardCounts[region] ?? 0) && this.isGuarded(region);
   }
 
   private senseKiro(): void {
@@ -1011,7 +1135,6 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     wolf.timer = 0;
     wolf.downedAt = Number.isFinite(saved.at) ? saved.at : this.gameHours();
     enterState(wolf.clock, WOLF_STATE.downed);
-    this.tameable = wolf;
     wolf.isLying = true;
     wolf.lieTime = 0;
     rig.play('LieLoop', { fade: 0 });
@@ -1020,9 +1143,9 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   private restoreFights(fights: readonly WolfFightSave[]): void {
     for (const saved of fights) {
       const wolf = this.wolves[saved.index];
-      if (!wolf || wolf === this.tameable) continue;
+      if (!wolf || wolf.clock.state === WOLF_STATE.downed) continue;
       this.restoreSpot(wolf, saved);
-      wolf.mountHits = saved.mountHits;
+      wolf.hp = this.config.hp - saved.mountHits;
       wolf.chips = saved.chips;
       wolf.kiroHits = saved.kiroHits;
       wolf.isGrazed = saved.chips > 0;
@@ -1160,6 +1283,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     for (const wolf of this.wolves) {
       const { state } = wolf.clock;
       if (!WolfBrain.isAlive(state) || WolfBrain.isHunting(state)) continue;
+      if (wolf.pack.isSentry) continue;
       if (
         (wolf.homeX - inyo.x) ** 2 + (wolf.homeZ - inyo.z) ** 2 >=
         clear * clear
@@ -1252,7 +1376,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
   }
 
   private updateHealthBars(delta: number): void {
-    const { mountHits, chips } = this.config;
+    const { hp, chips } = this.config;
     this.pickMarked();
     for (const wolf of this.wolves) {
       const head = wolf.rig?.head;
@@ -1260,18 +1384,23 @@ export default class WildWolves implements Huntable, WarmUpTarget {
       const isUp = WolfBrain.isAlive(wolf.clock.state);
       const isThreat = this.isThreat(wolf);
       const lost =
-        wolf.mountHits / mountHits +
-        Math.min(wolf.chips, chips.most) * chips.share;
-      if (isUp && !isThreat && lost === 0) continue;
-      const mark = wolf === this.marked ? 'target' : 'hunting';
+        1 - wolf.hp / hp + Math.min(wolf.chips, chips.most) * chips.share;
+      const mark = this.markOf(wolf, isThreat);
+      if (isUp && mark === 'none' && lost === 0) continue;
       this.healthBars.show(
         wolf.index,
         head,
-        isUp ? 1 - lost : 0,
-        isThreat ? mark : 'none',
+        isUp ? Math.max(chips.least, 1 - lost) : 0,
+        mark,
       );
     }
     this.healthBars.update(delta);
+  }
+
+  private markOf(wolf: Wolf, isThreat: boolean): HealthMark {
+    if (wolf === this.locked) return 'locked';
+    if (!isThreat) return 'none';
+    return wolf === this.marked && !this.locked ? 'target' : 'hunting';
   }
 
   private pickMarked(): void {
@@ -1300,11 +1429,36 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.waitCheck -= delta;
     if (this.waitCheck > 0) return;
     this.waitCheck = WildWolves.WAIT_CHECK;
-    const wolf = this.tameable;
-    if (!wolf || this.isKiroTamed) return;
-    if (!Number.isFinite(wolf.downedAt)) wolf.downedAt = this.gameHours();
-    if (this.gameHours() - wolf.downedAt >= this.config.waitHours)
-      this.finish(wolf);
+    const now = this.gameHours();
+    for (const wolf of this.wolves) {
+      if (wolf.clock.state !== WOLF_STATE.downed || wolf.isRising) continue;
+      if (!Number.isFinite(wolf.downedAt)) wolf.downedAt = now;
+      if (now - wolf.downedAt >= this.config.waitHours) this.getUp(wolf);
+    }
+  }
+
+  private getUp(wolf: Wolf): void {
+    if (!wolf.isShown || !wolf.rig) {
+      this.respawn(wolf);
+      return;
+    }
+    const speed = this.config.getUpSpeed;
+    wolf.isRising = true;
+    wolf.lieTime =
+      wolf.rig.play('GetUp', { loop: false, fade: 0.25, timeScale: speed }) /
+      speed;
+  }
+
+  private walkOff(wolf: Wolf): void {
+    wolf.isRising = false;
+    wolf.isLying = false;
+    this.brain.heal(wolf);
+    this.brain.goHome(wolf);
+  }
+
+  private wound(wolf: Wolf, damage: number): void {
+    const isLeaping = wolf.clock.state === WOLF_STATE.lunge;
+    wolf.hp -= isLeaping ? damage * this.config.leapBonus : damage;
   }
 
   private down(wolf: Wolf, blow: WolfBlow | null = null): void {
@@ -1317,16 +1471,18 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     wolf.velocityZ = 0;
     wolf.holdTime = 0;
     wolf.pinTime = 0;
-    wolf.mountHits = 0;
     wolf.chips = 0;
     wolf.isTossed = false;
     const fallTime = blow?.isToss ? this.brain.toss(wolf, blow) : 0;
-    if (!this.tameable && !this.isKiroTamed) {
+    const { isSentry } = wolf.pack;
+    if (isSentry) this.events.emit('sentryBeaten');
+    if (!this.isKiroTamed && !isSentry) {
+      const isFirst = this.tameable === null;
       enterState(wolf.clock, WOLF_STATE.downed);
-      this.tameable = wolf;
       wolf.downedAt = this.gameHours();
       this.lieWounded(wolf, fallTime);
       this.events.emit('downed');
+      if (!isFirst) this.brain.packLoss(wolf);
       return;
     }
     if (fallTime <= 0) rig.play('Death', { loop: false, fade: 0.12 });
@@ -1397,7 +1553,10 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     if (state === WOLF_STATE.downed) {
       if (wolf.lieTime > 0) {
         wolf.lieTime -= delta;
-        if (wolf.lieTime <= 0) rig.play('LieLoop', { fade: 0.35 });
+        if (wolf.lieTime <= 0) {
+          if (wolf.isRising) this.walkOff(wolf);
+          else rig.play('LieLoop', { fade: 0.35 });
+        }
       }
     } else if (state === WOLF_STATE.dead) {
       wolf.timer -= delta;
@@ -1434,8 +1593,9 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     const hold = wolf.isSpawnHeld
       ? this.config.streaming.spawnClear
       : this.config.respawnMinDistance;
-    if ((wolf.homeX - inyo.x) ** 2 + (wolf.homeZ - inyo.z) ** 2 < hold * hold)
-      return;
+    const isNear =
+      (wolf.homeX - inyo.x) ** 2 + (wolf.homeZ - inyo.z) ** 2 < hold * hold;
+    if (isNear && !wolf.pack.isSentry) return;
     wolf.isSpawnHeld = false;
     const pack = wolf.pack;
     if (pack.members.length > 1) {
@@ -1455,7 +1615,6 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     this.cooldownUntil.delete(wolf.index);
     wolf.generation++;
     wolf.hp = this.config.hp;
-    wolf.mountHits = 0;
     wolf.chips = 0;
     wolf.shoveX = 0;
     wolf.shoveZ = 0;
@@ -1475,6 +1634,7 @@ export default class WildWolves implements Huntable, WarmUpTarget {
     wolf.timer = 0;
     wolf.isLooted = false;
     wolf.isLying = false;
+    wolf.isRising = false;
     wolf.lift = 0;
     wolf.pitch = 0;
     wolf.roll = 0;

@@ -34,6 +34,8 @@ export default class TerrainMaterial {
     'uBeachSandHeight',
     'uBeachGrassCut',
     'uWaterLevel',
+    'uBurnMap',
+    'uBurn',
   ] as const;
 
   private readonly shoreDistance: THREE.DataTexture;

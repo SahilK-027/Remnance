@@ -85,6 +85,11 @@ export interface FieldNoticesConfig {
   readonly mountUnreachable: string;
   readonly mountDowned: string; // {name}: the pet
   readonly noBow: string;
+  readonly noWeapon: string;
+  readonly stickPicked: string;
+  readonly stickCount: string;
+  readonly stickNext: string;
+  readonly stickEquip: string;
   readonly noGlider: string;
   readonly noScope: string;
   readonly padNoGlider: string;
@@ -92,6 +97,8 @@ export interface FieldNoticesConfig {
   readonly horseAway: string;
   readonly missingRepeat: number;
   readonly chestLocked: {
+    readonly wolf: string;
+    readonly wolfNoStick: string;
     readonly rings: string;
     readonly hurdles: string;
     readonly hurdlesNoHorse: string;
@@ -117,6 +124,8 @@ export interface FieldNoticesConfig {
   readonly finishSub: string;
   readonly wolfScent: string; // {bow} and {aim}: key labels
   readonly kumaFights: string; // {ride} and {attack}: key labels
+  readonly sentryTip: string; // {sword}: key label
+  readonly sentryBeaten: string;
   readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast
 }
 
@@ -185,6 +194,12 @@ export interface StaminaWheelConfig {
   readonly chest: number;
   readonly sliceLife: readonly [number, number];
   readonly cutFade: number;
+  readonly burst: {
+    readonly least: number;
+    readonly hold: number;
+    readonly ease: number;
+    readonly slowest: number;
+  };
   readonly critical: number;
   readonly follow: number;
   readonly reach: number;

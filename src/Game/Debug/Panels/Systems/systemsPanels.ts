@@ -13,12 +13,16 @@ import { addRingTrialPanel } from './ringTrialPanel';
 import { addScopePanel } from './scopePanel';
 import { addShrineTrialPanel } from './shrineTrialPanel';
 import { addSpringPadsPanel } from './springPadsPanel';
+import { addSwordPanel } from './swordPanel';
 
 export function addSystemsPanels(
   pane: FolderApi,
   {
     player,
     archery,
+    sword,
+    stick,
+    groundSticks,
     boat,
     horse,
     bear,
@@ -43,6 +47,12 @@ export function addSystemsPanels(
 
   addScopePanel(folder, loadout, toggleScope);
   addArcheryPanel(folder, archery, loadout);
+  if (sword) addSwordPanel(folder, 'Sword', sword, sword.models);
+  if (stick && groundSticks)
+    addSwordPanel(folder, 'Stick', stick, [
+      ...stick.models,
+      groundSticks.group,
+    ]);
   addBoatPanel(folder, boat, player);
   addMountPanel(folder, horse);
   addMountPanel(folder, bear);

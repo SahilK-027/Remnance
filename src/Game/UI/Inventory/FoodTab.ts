@@ -29,7 +29,7 @@ import type ItemPreview from './ItemPreview';
 import type PreviewModels from './PreviewModels';
 
 export default class FoodTab {
-  private static readonly COLUMNS = 5;
+  private static readonly COLUMNS = 4;
   private static readonly MESSAGE_TIME = 1400;
   private static readonly RING_NAMES: Readonly<Record<string, string>> = {
     '0.25': '¼',
@@ -91,7 +91,7 @@ export default class FoodTab {
     this.potUi = this.part('.food-pot-ui');
     this.slots = this.part('.food-slots');
     this.dishName = this.part('.food-dish-name');
-    this.why = this.part('.food-preview .food-why');
+    this.why = this.part('.food-pot-ui .food-why');
     this.cookButton = templatePart(
       this.root,
       '[data-act="cook"]',
@@ -437,6 +437,7 @@ export default class FoodTab {
       'InventoryMenu',
     );
     if (hasChips) {
+      element.classList.add('with-chips');
       const filters: (FoodCategory | 'all')[] = [
         'all',
         'meat',
@@ -593,6 +594,7 @@ export default class FoodTab {
   private renderPot(): void {
     const isViewing = this.viewed !== null || this.isResultUp;
     this.potUi.classList.toggle('hidden', isViewing);
+    this.slots.classList.toggle('hidden', isViewing);
     if (this.viewed && !this.isResultUp) {
       const card = this.clone('dish-view');
       const eat = templatePart(

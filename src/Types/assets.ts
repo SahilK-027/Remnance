@@ -24,6 +24,18 @@ export interface AssetSource {
 
 export type AssetId = keyof typeof ASSETS;
 
+export type LateGroup =
+  | 'stick'
+  | 'food'
+  | 'camp'
+  | 'sword'
+  | 'mavi'
+  | 'shio'
+  | 'reva'
+  | 'rings'
+  | 'horo'
+  | 'kuma';
+
 export type AssetOf<Id extends AssetId> =
   AssetTypes[(typeof ASSETS)[Id]['kind']];
 

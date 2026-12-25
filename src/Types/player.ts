@@ -53,6 +53,29 @@ export interface StaminaConfig {
   readonly bonusRings: number;
 }
 
+export interface TiredConfig {
+  readonly shown: number;
+  readonly inRate: number;
+  readonly outRate: number;
+  readonly breath: number;
+  readonly bones: readonly {
+    readonly name: string;
+    readonly bend: number;
+    readonly heave: number;
+  }[];
+}
+
+export interface PlayerGait {
+  readonly pace: number; // of her ground speed
+  readonly stride: number; // of her leg speed
+  readonly canSprint: boolean;
+}
+
+export interface PlayerDrive {
+  readonly yaw: number;
+  readonly speed: number; // 0 only turns her
+}
+
 export interface StaminaUse {
   sprinting: boolean;
   climbing: boolean;
@@ -131,6 +154,7 @@ export interface PlayerConfig {
     readonly up: number;
   };
   readonly health: HealthConfig;
+  readonly tired: TiredConfig;
 }
 
 export interface PlayerSetup {
@@ -139,7 +163,6 @@ export interface PlayerSetup {
   readonly heightField: HeightField;
   readonly input: Input;
   readonly model: GLTF;
-  readonly rideClips: readonly THREE.AnimationClip[];
   readonly spawn: THREE.Vector3;
   readonly spawnYaw: number; // rad, 0 faces +z
   readonly spawnSwimming: boolean;

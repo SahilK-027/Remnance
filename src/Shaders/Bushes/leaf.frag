@@ -24,6 +24,9 @@ uniform vec3 uLightDirection;
 varying vec2 vUv;
 varying vec3 vLeafNormal;
 varying float vBrightness;
+varying vec2 vBurnt; // how burnt, and how dark its brown is
+
+#include ../Chunks/scorch.glsl;
 
 vec3 colorRamp(float light) {
   return light < 0.5
@@ -35,7 +38,8 @@ void main() {
   if (smoothstep(0.4, 0.6, texture2D(uLeafMask, vUv).a) < 0.01) discard;
 
   float light = abs(dot(normalize(vLeafNormal), normalize(uLightDirection)));
-  vec3 color = colorRamp(light) * vBrightness;
+  vec3 color = colorRamp(light);
+  color = mix(color, scorchColor(light, vBurnt.y), vBurnt.x) * vBrightness;
 
   vec3 irradiance = ambientLightColor;
   #if NUM_DIR_LIGHTS > 0

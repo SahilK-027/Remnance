@@ -14,7 +14,6 @@ export type ScopeViewer = Pick<
   | 'goldHearts'
   | 'isControlLocked'
   | 'isGrounded'
-  | 'isBowOut'
   | 'isCarried'
   | 'isSwimming'
   | 'isGliding'

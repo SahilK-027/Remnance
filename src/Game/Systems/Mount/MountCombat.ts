@@ -6,7 +6,7 @@ import type {
   MountGait,
   MountWoundsSave,
 } from '../../../Types/mount';
-import type { WolfShield } from '../../../Types/wolves';
+import type { FoeAim, WolfShield } from '../../../Types/wolves';
 import HurtFlash from '../../Entities/HurtFlash';
 
 export default class MountCombat implements WolfShield {
@@ -61,19 +61,29 @@ export default class MountCombat implements WolfShield {
     return HurtFlash.strength(PLAYER.health.flashTime - this.sinceBite);
   }
 
+  public get aim(): FoeAim {
+    return this.config.aim;
+  }
+
   public get move(): MountAttackConfig | null {
     return this.attack && this.config.attacks[this.attack];
   }
 
-  public start(gait: MountGait): MountAttack {
+  public start(gait: MountGait, distance: number | null): MountAttack {
     this.blow++;
-    this.attack =
-      gait === 'gallop'
-        ? 'attackGallop'
-        : gait === 'trot'
-          ? 'attackTrot'
-          : 'attackStand';
+    this.attack = this.pick(gait, distance);
     return this.attack;
+  }
+
+  public canLand(
+    gait: MountGait,
+    distance: number,
+    side: number,
+    isLocked: boolean,
+  ): boolean {
+    const { within, keep, arc } =
+      this.config.attacks[this.pick(gait, distance)].lock;
+    return distance <= within + (isLocked ? keep : 0) && Math.abs(side) <= arc;
   }
 
   public isStriking(phase: number): boolean {
@@ -127,6 +137,12 @@ export default class MountCombat implements WolfShield {
     if (this.healIn > 0) return;
     this.healIn = this.config.heal.every;
     this.bites--;
+  }
+
+  private pick(gait: MountGait, distance: number | null): MountAttack {
+    if (gait === 'gallop') return 'attackGallop';
+    const isShort = distance !== null && distance > this.config.aim.reach;
+    return gait === 'trot' || isShort ? 'attackTrot' : 'attackStand';
   }
 
   private wake(): void {

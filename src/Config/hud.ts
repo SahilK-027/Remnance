@@ -54,6 +54,11 @@ export const FIELD_NOTICES = {
   mountDowned:
     '{name} is worn out and cannot move. Wolves can hurt you until {name} recovers.',
   noBow: 'No bow yet. Find one in a chest.',
+  noWeapon: 'No weapon yet. Look for a stick on the ground in the Blue region.',
+  stickPicked: 'Press [{sword}] to swing the stick.',
+  stickCount: 'Stick {found} of {all}.',
+  stickNext: 'Find {left} more to improve it.',
+  stickEquip: 'Equip it from Weapons in the Inventory.',
   noGlider: 'No paraglider yet. Find one in a chest.',
   noScope: 'No binoculars yet. Find them in a chest.',
   padNoGlider:
@@ -62,6 +67,8 @@ export const FIELD_NOTICES = {
   horseAway: 'Horo is not with you. Equip him in the Inventory.',
   missingRepeat: 8,
   chestLocked: {
+    wolf: 'Defeat the wolf to open this chest.',
+    wolfNoStick: 'Find a stick to fight the wolf.',
     rings: 'Complete the ring trial to open it.',
     hurdles: 'Complete the hurdle trial to open it.',
     hurdlesNoHorse:
@@ -97,9 +104,13 @@ export const FIELD_NOTICES = {
   revealedTitle: '{region} Shrine complete',
   finishKicker: 'All shrines complete',
   finishSub: 'The whole island is unlocked',
-  wolfScent: 'Wolf nearby. Press [{bow}] for the bow, then [{aim}] to aim.',
+  wolfScent:
+    'Wolf nearby. Press [{bow}] for the bow, then [{bow}] again to aim.',
   kumaFights:
     'Wolf nearby. Kuma can fight it. Press [{ride}] to ride him, then [{attack}] to attack.',
+  sentryTip:
+    'Wolf nearby. Step aside when it leaps, then press [{sword}] to hit it.',
+  sentryBeaten: 'You beat the wolf. You can open the chest now.',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 
@@ -146,6 +157,12 @@ export const STAMINA_WHEEL = {
   chest: 0.75,
   sliceLife: [0.35, 0.7], // s a spending slice gathers before it cuts
   cutFade: 0.18, // s a cut slice keeps its red glow
+  burst: {
+    least: 0.1, // share lost in one frame that counts as a big cost, like a sword spin
+    hold: 0.4, // how long the lost part stays lit before it shrinks
+    ease: 7, // 1/s
+    slowest: 0.25, // share per s, so the end of a drain does not crawl
+  },
   critical: 0.25,
   follow: 18, // 1/s screen position easing
   reach: 0.7, // of the way from the screen middle to its edges, the furthest Inyo's wheel goes

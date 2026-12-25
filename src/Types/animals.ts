@@ -45,14 +45,18 @@ export interface TurnBendConfig {
   readonly bones: readonly TurnBendBone[];
 }
 
-export type HealthMark = 'none' | 'hunting' | 'target';
+export type HealthMark = 'none' | 'hunting' | 'target' | 'locked';
 
 export interface HealthBarConfig {
   readonly size: readonly [number, number];
   readonly border: number;
   readonly lift: number;
   readonly gap: number;
-  readonly markSize: { readonly hunting: number; readonly target: number };
+  readonly markSize: {
+    readonly hunting: number;
+    readonly target: number;
+    readonly locked: number;
+  };
   readonly grow: { readonly from: number; readonly most: number };
   readonly within: number;
   readonly shake: number;
@@ -68,4 +72,16 @@ export interface HealthBarConfig {
   readonly trackOpacity: number;
   readonly most: number;
   readonly renderOrder: number;
+}
+
+export interface ScareConfig {
+  readonly time: number; // how long an animal keeps away from an arrow or a fire
+  readonly fireShare: number; // how much farther a fire scares than an arrow
+  readonly radius: {
+    readonly rabbits: number;
+    readonly pronghorns: number;
+    readonly herons: number;
+    readonly critters: number;
+    readonly koi: number;
+  };
 }

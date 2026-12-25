@@ -5,7 +5,7 @@ import { isDebugMode } from '../../Utils/debugMode';
 
 export default class ItemPreview {
   private static readonly DRAG_TURN = 0.012;
-  private static readonly TALL_SCALE = 1.25;
+  private static readonly FILL = { width: 0.86, height: 0.84 }; // share of the view a model takes up
   private static readonly MAX_DPR = 1.5;
 
   private readonly icons: Map<string, string>; // key → baked data URL or static asset
@@ -23,7 +23,6 @@ export default class ItemPreview {
   private pixels: Uint8Array;
   private readonly output: HTMLCanvasElement;
   private host: HTMLElement | null;
-  private card: HTMLElement | null;
   private observer: ResizeObserver | null;
   private shown: PreviewItem | null;
   private isShownCached: boolean;
@@ -51,7 +50,6 @@ export default class ItemPreview {
     this.pixels = new Uint8Array(0);
     this.output = document.createElement('canvas');
     this.host = null;
-    this.card = null;
     this.observer = null;
     this.shown = null;
     this.isShownCached = true;
@@ -111,10 +109,9 @@ export default class ItemPreview {
     await ready;
   }
 
-  public mount(host: HTMLElement, card: HTMLElement): void {
+  public mount(host: HTMLElement): void {
     if (this.host === host || !this.ensure()) return;
     this.host = host;
-    this.card = card;
     host.prepend(this.canvas);
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(host);
@@ -140,15 +137,9 @@ export default class ItemPreview {
     }
     const { holder, pose } = item;
     holder.userData.baseScale ??= holder.scale.x;
-    const baseScale = holder.userData.baseScale as number;
-    holder.scale.setScalar(
-      baseScale * (item.isTall ? ItemPreview.TALL_SCALE : 1) * pose.viewScale,
-    );
     this.spin = pose.viewYaw;
     holder.position.y = pose.lift;
     holder.rotation.set(pose.tilt, this.spin, 0);
-    holder.updateMatrixWorld(true);
-    new THREE.Box3().setFromObject(holder).getCenter(this.centre);
     this.resize();
     requestAnimationFrame(this.resize);
   }
@@ -311,31 +302,34 @@ export default class ItemPreview {
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
-    const centre = this.centre.clone().project(camera);
-    const isTall = this.shown?.isTall ?? false;
-    const shiftX = this.shown?.pose.viewShiftX ?? 0;
-    const offsetY =
-      ((isTall ? 0 : this.freeCentre(height)) - centre.y) * (height / 2);
+    if (this.shown) this.fit(this.shown, camera);
+    this.centre.set(0, this.shown?.pose.lift ?? 0, 0).project(camera);
     camera.setViewOffset(
       width,
       height,
-      (centre.x - shiftX) * (width / 2),
-      offsetY,
+      this.centre.x * (width / 2),
+      -this.centre.y * (height / 2),
       width,
       height,
     );
     camera.updateProjectionMatrix();
   };
 
-  private freeCentre(height: number): number {
-    const card = this.card?.getBoundingClientRect();
-    const host = this.host?.getBoundingClientRect();
-    if (!card?.height || !host?.height) return 0.36;
-    const top = host.top + height * 0.1;
-    const bottom = Math.min(host.bottom, card.top) - height * 0.04;
-    if (bottom <= top) return 0.36;
-    const middle = (top + bottom) / 2 - host.top;
-    return 1 - (2 * middle) / height;
+  private fit(
+    { holder, size }: PreviewItem,
+    camera: THREE.PerspectiveCamera,
+  ): void {
+    const { FILL } = ItemPreview;
+    const high =
+      Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+      camera.position.length();
+    const turned = Math.hypot(size.x, size.z) / 2;
+    holder.scale.setScalar(
+      Math.min(
+        (high * FILL.height) / Math.max(size.y / 2, 1e-6),
+        (high * camera.aspect * FILL.width) / Math.max(turned, 1e-6),
+      ),
+    );
   }
 
   private readonly loop = (now: number): void => {

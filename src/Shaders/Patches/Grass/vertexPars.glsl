@@ -1,3 +1,5 @@
+#include "../../Chunks/burnMap.glsl"
+
 attribute vec2 center;
 attribute float bladeHeight;
 attribute vec2 tuft; // blade offset from its tuft root, m

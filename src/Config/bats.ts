@@ -65,6 +65,7 @@ export const BATS = {
   roostPull: 1.5, // speed per metre to the loop point
   groundClearance: 0.5,
   hitRadius: 0.5,
+  bladeRadius: 0.35, // the sword has to come closer than an arrow
   chainSpeed: 22,
   chainBurstScale: 0.55,
   lightning: { hopTime: 0.11, burstScale: 0.85, trailTime: 0.5 },

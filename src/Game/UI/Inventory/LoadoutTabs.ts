@@ -1,26 +1,32 @@
+import { CHESTS } from '../../../Config/chests';
+import { KEY_BINDINGS } from '../../../Config/input';
 import {
   INVENTORY_ARROWS,
   INVENTORY_COMPANIONS,
   INVENTORY_MENU,
   INVENTORY_OUTFITS,
+  INVENTORY_WEAPONS,
 } from '../../../Config/inventoryMenu';
 import { OUTFITS } from '../../../Config/outfits';
+import { REGIONS } from '../../../Config/regions';
+import { STICK } from '../../../Config/stick';
+import { SWORD } from '../../../Config/sword';
 import { TRAVEL } from '../../../Config/travel';
+import { WOLVES } from '../../../Config/wolves';
 import type {
+  ArrowInfo,
   BakeEntry,
-  InventoryCategory,
   InventoryWorld,
+  PickCategory,
   PreviewItem,
 } from '../../../Types/inventory';
 import type { OutfitId } from '../../../Types/loadout';
+import type { StickLevel } from '../../../Types/stick';
+import type { SwordWield } from '../../../Types/sword';
+import { keyLabel } from '../../Utils/keyLabel';
 import type ItemPreview from './ItemPreview';
 import type MenuParts from './MenuParts';
 import type PreviewModels from './PreviewModels';
-
-type PickCategory = Extract<
-  InventoryCategory,
-  'arrows' | 'companions' | 'outfits'
->;
 
 interface PickRow {
   readonly key: string;
@@ -29,14 +35,13 @@ interface PickRow {
   readonly isActive: boolean;
   readonly isNew: boolean;
   readonly make: (() => PreviewItem) | null;
+  readonly note?: string; // small line on a weapon
 }
 
 interface CardView {
   readonly row: PickRow;
   readonly name: string;
-  readonly tags: readonly string[];
-  readonly state: string;
-  readonly stateIcon: string | null;
+  readonly kind: string;
   readonly body: readonly Node[];
   readonly earn: readonly (Node | string)[];
   readonly actions: readonly HTMLElement[];
@@ -48,6 +53,8 @@ export default class LoadoutTabs {
   private readonly models: PreviewModels;
   private tileKeys: string;
   private isFetching: boolean;
+  private wanted: OutfitId | null; // selected outfit, its texture may still be loading
+  private variant: number | null; // stick shape or arrow picked under the weapon, null shows the weapon as it is
 
   public constructor(
     parts: MenuParts,
@@ -59,25 +66,55 @@ export default class LoadoutTabs {
     this.models = models;
     this.tileKeys = '';
     this.isFetching = false;
+    this.wanted = null;
+    this.variant = null;
     this.setIcons();
   }
 
   public count(category: PickCategory): number {
-    if (category === 'arrows') return INVENTORY_ARROWS.length;
+    if (category === 'weapons') return INVENTORY_WEAPONS.length;
     if (category === 'companions') return INVENTORY_COMPANIONS.length;
     return INVENTORY_OUTFITS.length;
   }
 
   public forget(): void {
     this.tileKeys = '';
+    this.variant = null;
+  }
+
+  public resetVariant(): void {
+    this.variant = null;
+  }
+
+  public showVariant(index: number): void {
+    this.variant = index;
+  }
+
+  public turnVariant(
+    { loadout, archery }: InventoryWorld,
+    selected: number,
+    step: number,
+  ): void {
+    const { variant } = this;
+    const id = INVENTORY_WEAPONS[selected]?.id;
+    if (!id || id === 'sword') return;
+    const isStick = id === 'stick';
+    const last = (isStick ? STICK.levels : INVENTORY_ARROWS).length - 1;
+    const now = isStick
+      ? Math.max(0, loadout?.stickLevel ?? 0)
+      : INVENTORY_ARROWS.findIndex((arrow) => arrow.id === archery?.kind);
+    const isFirstArrow = !isStick && variant === null;
+    const next = isFirstArrow ? now : (variant ?? now) + step;
+    this.variant = Math.max(0, Math.min(last, next));
   }
 
   public close(world: InventoryWorld): void {
+    this.wanted = null;
+    this.variant = null;
     this.releaseOutfits(world, null);
   }
 
   public prebake(world: InventoryWorld): void {
-    this.preview.enqueue(this.bakeEntries('arrows', world));
     this.preview.enqueue(this.bakeEntries('outfits', world));
     void this.bakeOutfits(world);
   }
@@ -123,24 +160,22 @@ export default class LoadoutTabs {
     const row = rows[selected];
     this.preview.enqueue(this.bakeEntries(category, world), row?.key ?? null);
     if (category === 'outfits') void this.bakeOutfits(world);
-    this.tiles(rows, selected);
-    const labels = {
-      arrows: 'Arrows',
-      companions: 'Companions',
-      outfits: 'Outfits',
-    } as const;
+    this.tiles(rows, selected, category === 'weapons');
     this.parts.setTotal(
-      labels[category],
+      '',
       rows.filter((entry) => entry.isOwned).length,
       rows.length,
     );
     if (!row) return;
-    if (category === 'arrows') this.card(this.arrowCard(row, world));
+    if (category !== 'weapons') this.parts.strip.replaceChildren();
+    this.wanted = null;
+    if (category === 'weapons') this.renderWeapon(row, world);
     else if (category === 'companions')
       this.card(this.companionCard(row, world));
     else {
       this.card(this.outfitCard(row, world));
       const id = row.id as OutfitId;
+      this.wanted = id;
       if (!row.make) void this.showWhenLoaded(id, world);
       this.releaseOutfits(world, id);
     }
@@ -153,10 +188,8 @@ export default class LoadoutTabs {
   ): 'map' | null {
     const { loadout } = world;
     if (!loadout) return null;
-    if (category === 'arrows') {
-      const arrow = INVENTORY_ARROWS[selected];
-      if (arrow && loadout.arrows.has(arrow.id))
-        world.archery?.setKind(arrow.id);
+    if (category === 'weapons') {
+      this.useWeapon(world, selected);
     } else if (category === 'companions') {
       const companion = INVENTORY_COMPANIONS[selected];
       if (!companion) return null;
@@ -177,26 +210,19 @@ export default class LoadoutTabs {
   }
 
   private setIcons(): void {
+    this.preview.setIcon('weapons-sword', CHESTS.cards.sword.art);
+    this.preview.setIcon('weapons-bow', CHESTS.cards.bow.art);
+    STICK.levels.forEach(({ card }, level) => {
+      this.preview.setIcon(LoadoutTabs.stickKey(level), card.art);
+    });
     for (const companion of INVENTORY_COMPANIONS)
       this.preview.setIcon(`companions-${companion.id}`, companion.icon);
     this.preview.onBaked(this.refreshIcons);
   }
 
   private rows(category: PickCategory, world: InventoryWorld): PickRow[] {
-    const { loadout, preview } = world;
-    if (category === 'arrows') {
-      return INVENTORY_ARROWS.map((arrow) => ({
-        key: `arrows-${arrow.id}`,
-        id: arrow.id,
-        isOwned: loadout?.arrows.has(arrow.id) ?? false,
-        isActive: world.archery?.kind === arrow.id,
-        isNew: loadout?.isFresh('arrows', arrow.id) ?? false,
-        make: preview.arrowKit
-          ? () =>
-              this.models.arrow(LoadoutTabs.need(preview.arrowKit), arrow.id)
-          : null,
-      }));
-    }
+    const { loadout } = world;
+    if (category === 'weapons') return this.weaponRows(world);
     if (category === 'companions') {
       return INVENTORY_COMPANIONS.map(({ id }) => ({
         key: `companions-${id}`,
@@ -217,6 +243,42 @@ export default class LoadoutTabs {
         isActive,
         isNew: loadout?.isFresh('outfits', outfit.id) ?? false,
         make: this.outfitMaker(outfit.id, world),
+      };
+    });
+  }
+
+  private weaponRows({ loadout, archery, preview }: InventoryWorld): PickRow[] {
+    const inUse = INVENTORY_ARROWS.find(({ id }) => id === archery?.kind);
+    return INVENTORY_WEAPONS.map(({ id }) => {
+      if (id === 'bow') {
+        const { bow } = preview;
+        const isOwned = loadout?.gear.has('bow') ?? false;
+        return {
+          key: 'weapons-bow',
+          id,
+          isOwned,
+          isActive: isOwned,
+          isNew: loadout?.hasFresh('arrows') ?? false,
+          make: bow ? () => this.models.bow(bow) : null,
+          note: isOwned && inUse ? `${inUse.name} in use` : 'Not found yet',
+        };
+      }
+      const level = Math.max(0, loadout?.stickLevel ?? 0);
+      const model = preview.weapon(id, level);
+      const isOwned = loadout?.hasWeapon(id) ?? false;
+      return {
+        key: id === 'stick' ? LoadoutTabs.stickKey(level) : 'weapons-sword',
+        id,
+        isOwned,
+        isActive: loadout?.weapon === id,
+        isNew: loadout?.isFresh('weapons', id) ?? false,
+        make: model ? () => this.models.weapon(model) : null,
+        note:
+          id === 'stick'
+            ? `${String(loadout?.sticks.size ?? 0)} of ${String(STICK.ground.spots.length)} sticks found`
+            : isOwned
+              ? 'Has a spin attack'
+              : 'Not found yet',
       };
     });
   }
@@ -256,7 +318,7 @@ export default class LoadoutTabs {
     category: PickCategory,
     world: InventoryWorld,
   ): BakeEntry[] {
-    if (category === 'companions') return [];
+    if (category === 'companions' || category === 'weapons') return [];
     const entries: BakeEntry[] = [];
     for (const row of this.rows(category, world))
       if (row.make) entries.push({ key: row.key, make: row.make });
@@ -268,8 +330,10 @@ export default class LoadoutTabs {
     world: InventoryWorld,
   ): Promise<void> {
     await world.preview.loadOutfit(id);
+    if (this.wanted !== id) return;
     const make = this.outfitMaker(id, world);
     if (make) this.preview.show(`outfits-${id}`, make);
+    this.parts.view.classList.remove('loading');
   }
 
   private releaseOutfits(world: InventoryWorld, keep: OutfitId | null): void {
@@ -281,12 +345,16 @@ export default class LoadoutTabs {
     }
   }
 
-  private tiles(rows: readonly PickRow[], selected: number): void {
+  private tiles(
+    rows: readonly PickRow[],
+    selected: number,
+    isWeapons: boolean,
+  ): void {
     const { parts } = this;
     const keys = rows
       .map(
         (row) =>
-          `${row.key}:${String(row.isActive)}${String(row.isNew)}${String(row.isOwned)}`,
+          `${row.key}:${row.note ?? ''}${String(row.isActive)}${String(row.isNew)}${String(row.isOwned)}`,
       )
       .join(',');
     if (keys === this.tileKeys && parts.list.firstElementChild) {
@@ -296,26 +364,56 @@ export default class LoadoutTabs {
     this.tileKeys = keys;
     parts.list.className = 'inventory-list';
     const grid = parts.clone('grid');
+    grid.classList.toggle('weapon-list', isWeapons);
     rows.forEach((row, index) => {
-      const tile = parts.clone('tile');
-      tile.dataset.index = String(index);
-      tile.dataset.key = row.key;
-      tile.classList.toggle('selected', index === selected);
-      tile.classList.toggle('locked', !row.isOwned);
-      this.setIcon(tile);
-      if (row.isActive) tile.append(parts.clone('equipped'));
-      if (row.isNew) tile.append(parts.clone('new'));
-      if (!row.isOwned) tile.append(parts.svg('lock'));
-      grid.append(tile);
+      const range = INVENTORY_WEAPONS[index]?.range;
+      if (isWeapons && range !== INVENTORY_WEAPONS[index - 1]?.range)
+        grid.append(this.rangeTitle(range === 'long'));
+      grid.append(this.pick(row, index, isWeapons));
     });
-    for (let i = rows.length; i < INVENTORY_MENU.gridSlots; i++)
-      grid.append(parts.clone('empty-tile'));
     parts.list.replaceChildren(grid);
+    this.select(selected);
+    this.refreshIcons();
+  }
+
+  private pick(row: PickRow, index: number, isWeapon: boolean): HTMLElement {
+    const { parts } = this;
+    const tile = parts.clone(isWeapon ? 'weapon-row' : 'tile');
+    tile.dataset.index = String(index);
+    tile.dataset.key = row.key;
+    tile.classList.toggle('locked', !row.isOwned);
+    if (isWeapon) {
+      parts.text(tile, 'b', LoadoutTabs.weaponName(row));
+      parts.text(tile, 'small', row.note ?? '');
+    }
+    if (row.isActive) {
+      const mark = parts.clone('equipped');
+      mark.textContent = row.key.startsWith('outfits-')
+        ? 'Wearing'
+        : row.key.startsWith('companions-')
+          ? 'With you'
+          : 'Equipped';
+      tile.append(mark);
+    }
+    if (row.isNew) tile.append(parts.clone('new'));
+    if (!row.isOwned) tile.append(parts.svg('lock'));
+    return tile;
+  }
+
+  private rangeTitle(isLong: boolean): HTMLElement {
+    const title = this.parts.clone('weapon-range');
+    this.parts.text(title, 'span', isLong ? 'Long range' : 'Close range');
+    title.append(
+      this.parts.gem(
+        keyLabel(isLong ? KEY_BINDINGS.archery[0] : KEY_BINDINGS.sword[0]),
+      ),
+    );
+    return title;
   }
 
   private select(selected: number): void {
     for (const tile of this.parts.list.querySelectorAll<HTMLElement>(
-      '.inventory-tile[data-index]',
+      '[data-index]',
     )) {
       tile.classList.toggle(
         'selected',
@@ -326,41 +424,29 @@ export default class LoadoutTabs {
 
   private readonly refreshIcons = (): void => {
     for (const tile of this.parts.list.querySelectorAll<HTMLElement>(
-      '.inventory-tile[data-key]',
-    ))
-      this.setIcon(tile);
+      '[data-key]',
+    )) {
+      const image = tile.querySelector('img');
+      const source = this.preview.icon(tile.dataset.key ?? '');
+      if (!source) tile.classList.add('loading');
+      else if (image && image.getAttribute('src') !== source)
+        this.parts.load(tile, image, source);
+    }
   };
-
-  private setIcon(tile: HTMLElement): void {
-    const placeholder = tile.querySelector('.inventory-placeholder');
-    const source = this.preview.icon(tile.dataset.key ?? '');
-    if (!placeholder || !source) return;
-    const image = this.parts.clone('tile-image');
-    if (image instanceof HTMLImageElement) image.src = source;
-    placeholder.replaceWith(image);
-  }
 
   private card(view: CardView): void {
     const { parts, preview } = this;
     const { row } = view;
     const card = parts.fragment('detail');
     parts.text(card, 'h3', view.name);
-    parts.fillState(
-      parts.find(card, '.inventory-state'),
-      view.state,
-      view.stateIcon,
-      !row.isOwned,
-    );
-    parts
-      .find(card, '.inventory-tags')
-      .replaceChildren(...parts.tagsOf(view.tags));
+    parts.text(card, '.inventory-kind', view.kind);
     const text = parts.find(card, '.inventory-text');
     text.replaceWith(...view.body);
     parts.find(card, '.inventory-earn').replaceChildren(...view.earn);
     parts.find(card, '.inventory-actions').replaceChildren(...view.actions);
-    parts.setHead('', []);
-    preview.mount(parts.view, parts.detail);
+    preview.mount(parts.view);
     parts.detail.replaceChildren(card);
+    parts.view.classList.toggle('loading', !row.make);
     if (row.make) preview.show(row.key, row.make);
     else preview.clear();
     preview.start();
@@ -378,43 +464,304 @@ export default class LoadoutTabs {
   ): (Node | string)[] {
     const bold = this.parts.clone('earn-title');
     bold.textContent = title;
-    return [bold, ' · ', ...rest];
+    return [bold, ...rest];
   }
 
-  private arrowCard(row: PickRow, world: InventoryWorld): CardView {
-    const arrow = LoadoutTabs.need(
-      INVENTORY_ARROWS.find((entry) => entry.id === row.id),
-    );
-    const hasBow = world.loadout?.gear.has('bow') ?? false;
-    const note =
-      row.isOwned && hasBow
-        ? [' Hold ', this.parts.gem('V'), ' with the bow out to change arrows.']
-        : [];
-    const { needsBow } = INVENTORY_MENU;
-    return {
+  private useWeapon(world: InventoryWorld, selected: number): void {
+    const { loadout, archery } = world;
+    const { variant } = this;
+    const id = INVENTORY_WEAPONS[selected]?.id;
+    if (!id || !loadout) return;
+    if (id === 'bow') {
+      const arrow = variant === null ? null : INVENTORY_ARROWS[variant];
+      if (arrow && loadout.arrows.has(arrow.id)) archery?.setKind(arrow.id);
+    } else if (id === 'sword' || (variant ?? 0) <= loadout.stickLevel)
+      loadout.equip(id);
+  }
+
+  private renderWeapon(row: PickRow, world: InventoryWorld): void {
+    const { parts } = this;
+    if (row.id === 'stick') {
+      this.renderStick(row, world);
+      return;
+    }
+    if (row.id === 'bow') {
+      this.renderBow(row, world);
+      return;
+    }
+    parts.strip.replaceChildren();
+    this.card({
       row,
-      name: arrow.name,
-      tags: ['Arrow', arrow.id === 'basic' ? 'Starting' : 'Special'],
-      state: row.isOwned ? '' : 'Locked',
-      stateIcon: row.isOwned ? null : 'lock',
-      body: [this.paragraph(arrow.blurb, ...note)],
+      name: CHESTS.cards.sword.name,
+      kind: 'Close range weapon',
+      body: [
+        this.lines(
+          row,
+          this.line('weapon-hit', 'Damage', LoadoutTabs.hitText(SWORD.wield)),
+          this.line('weapon-push', 'Knockback', INVENTORY_MENU.swordPush),
+          this.line(
+            'weapon-spin',
+            'Spin attack',
+            'Hold ',
+            parts.gem(keyLabel(KEY_BINDINGS.sword[0])),
+            ' and let go to hit everything around you.',
+          ),
+        ),
+      ],
+      earn: row.isOwned ? [] : this.weaponEarn(row),
+      actions: [this.equipButton(row)],
+    });
+  }
+
+  private renderStick(row: PickRow, world: InventoryWorld): void {
+    const { parts } = this;
+    const { loadout, preview } = world;
+    const found = loadout?.sticks.size ?? 0;
+    const owned = loadout?.stickLevel ?? -1;
+    const now = LoadoutTabs.need(STICK.levels[Math.max(0, owned)]);
+    const shown = this.variant ?? Math.max(0, owned);
+    const level = LoadoutTabs.need(STICK.levels[shown]);
+    const isAhead = shown > owned;
+    const model = preview.weapon('stick', shown);
+    const next = STICK.levels[owned + 1];
+    parts.strip.replaceChildren(
+      ...STICK.levels.map(({ card, need }, index) =>
+        this.variantChip({
+          index,
+          art: card.art,
+          name: card.name,
+          note: need === 1 ? '1 stick' : `${String(need)} sticks`,
+          mark: index === owned ? 'Now' : null,
+          isShown: index === shown,
+          isLocked: index > owned,
+        }),
+      ),
+    );
+    this.card({
+      row: {
+        ...row,
+        key: LoadoutTabs.stickKey(shown),
+        make: model ? () => this.models.weapon(model) : null,
+      },
+      name: level.card.name,
+      kind: 'Close range weapon',
+      body: [
+        this.lines(
+          row,
+          this.line(
+            'weapon-hit',
+            'Damage',
+            'Beats a wolf in ',
+            ...this.change(
+              String(LoadoutTabs.hits(now.wield)),
+              String(LoadoutTabs.hits(level.wield)),
+              isAhead && owned >= 0,
+            ),
+            ' hits',
+          ),
+          this.line(
+            'weapon-push',
+            'Knockback',
+            ...this.change(now.push, level.push, isAhead && owned >= 0),
+          ),
+          this.line(
+            'steps',
+            `${String(found)} of ${String(STICK.ground.spots.length)} sticks found`,
+            this.stickRegions(world),
+          ),
+        ),
+      ],
       earn: !row.isOwned
-        ? this.earnLine('How to unlock', arrow.earn)
-        : hasBow
-          ? []
-          : this.earnLine(needsBow.title, needsBow.text),
-      actions:
-        row.isOwned && world.loadout
-          ? [
-              this.parts.button(
-                row.isActive ? '✓ Equipped' : 'Equip',
-                'wear',
-                row.isActive ? null : 'Enter',
-                row.isActive,
+        ? this.weaponEarn(row)
+        : isAhead
+          ? this.earnLine(
+              'How to improve',
+              LoadoutTabs.stickNeed(
+                level,
+                found,
+                `to get the ${level.card.name}`,
               ),
-            ]
-          : [],
-    };
+            )
+          : next
+            ? this.earnLine(
+                `Next: ${next.card.name}`,
+                LoadoutTabs.stickNeed(next, found, 'in the woods'),
+              )
+            : this.earnLine('Fully improved', 'You found every stick.'),
+      actions: [
+        row.isOwned && isAhead
+          ? parts.button(
+              `Needs ${String(level.need)} sticks`,
+              'wear',
+              null,
+              true,
+            )
+          : this.equipButton(row),
+      ],
+    });
+  }
+
+  private renderBow(row: PickRow, world: InventoryWorld): void {
+    const { parts, variant } = this;
+    const { loadout, archery } = world;
+    const { arrowKit } = world.preview;
+    const arrow = variant === null ? null : INVENTORY_ARROWS[variant];
+    const isUnlocked = arrow ? (loadout?.arrows.has(arrow.id) ?? false) : false;
+    parts.strip.replaceChildren(
+      ...INVENTORY_ARROWS.map(({ id, name }, index) => {
+        const isOwned = loadout?.arrows.has(id) ?? false;
+        return this.variantChip({
+          index,
+          art: INVENTORY_MENU.arrowArt.replace('{kind}', id),
+          name,
+          note: isOwned ? 'Unlocked' : 'Locked',
+          mark: archery?.kind === id ? 'In use' : null,
+          isShown: index === variant,
+          isLocked: !isOwned,
+        });
+      }),
+    );
+    this.card({
+      row: arrow
+        ? {
+            ...row,
+            key: `arrows-${arrow.id}`,
+            make: arrowKit ? () => this.models.arrow(arrowKit, arrow.id) : null,
+          }
+        : row,
+      name: arrow?.name ?? CHESTS.cards.bow.name,
+      kind: arrow ? 'Arrow for the bow' : 'Long range weapon',
+      body: [
+        this.lines(
+          row,
+          ...(arrow ? [this.line('bow', 'Effect', arrow.blurb)] : []),
+          this.line('weapon-hit', 'Damage', INVENTORY_MENU.bowDamage),
+          this.line(
+            'swap',
+            'Change arrows',
+            'Hold ',
+            parts.gem(keyLabel(KEY_BINDINGS.switchArrow[0])),
+            ' with the bow out.',
+          ),
+        ),
+      ],
+      earn:
+        arrow && !isUnlocked
+          ? this.earnLine('How to unlock', arrow.earn)
+          : row.isOwned
+            ? []
+            : this.weaponEarn(row),
+      actions: [
+        arrow
+          ? this.arrowButton(arrow, isUnlocked, archery?.kind === arrow.id)
+          : this.equipButton(row),
+      ],
+    });
+  }
+
+  private arrowButton(
+    arrow: ArrowInfo,
+    isUnlocked: boolean,
+    isInUse: boolean,
+  ): HTMLElement {
+    const { parts } = this;
+    if (!isUnlocked) return parts.button('Locked', 'wear', null, true);
+    return isInUse
+      ? parts.button('✓ In use', 'wear', null, true)
+      : parts.button(`Use ${arrow.name}`, 'wear', 'Enter');
+  }
+
+  private equipButton(row: PickRow): HTMLElement {
+    const { parts } = this;
+    if (!row.isOwned) return parts.button('Locked', 'wear', null, true);
+    return parts.button(
+      row.isActive ? '✓ Equipped' : 'Equip',
+      'wear',
+      row.isActive ? null : 'Enter',
+      row.isActive,
+    );
+  }
+
+  private weaponEarn(row: PickRow): (Node | string)[] {
+    const { earn } = LoadoutTabs.need(
+      INVENTORY_WEAPONS.find((entry) => entry.id === row.id),
+    );
+    return this.earnLine(...earn);
+  }
+
+  private variantChip(view: {
+    readonly index: number;
+    readonly art: string;
+    readonly name: string;
+    readonly note: string;
+    readonly mark: string | null;
+    readonly isShown: boolean;
+    readonly isLocked: boolean;
+  }): HTMLElement {
+    const { parts } = this;
+    const chip = parts.clone('variant');
+    chip.dataset.variant = String(view.index);
+    chip.classList.toggle('selected', view.isShown);
+    chip.classList.toggle('locked', view.isLocked);
+    const image = chip.querySelector('img');
+    if (image) parts.load(chip, image, view.art);
+    parts.text(chip, 'b', view.name);
+    parts.text(chip, 'small', view.note);
+    if (view.mark) {
+      const mark = parts.clone('variant-mark');
+      mark.textContent = view.mark;
+      chip.append(mark);
+    }
+    if (view.isLocked) chip.append(parts.svg('lock'));
+    return chip;
+  }
+
+  private lines(row: PickRow, ...lines: readonly HTMLElement[]): HTMLElement {
+    const list = this.parts.clone('abilities');
+    list.classList.toggle('locked', !row.isOwned);
+    list.append(...lines);
+    return list;
+  }
+
+  private line(
+    icon: string,
+    name: string,
+    ...content: readonly (Node | string)[]
+  ): HTMLElement {
+    const line = this.parts.clone('ability');
+    this.parts.setUse(line, icon);
+    this.parts.text(line, 'b', name);
+    this.parts.find(line, '.ability-key').remove();
+    this.parts.find(line, '.ability-line').append(...content);
+    return line;
+  }
+
+  private change(
+    before: string,
+    after: string,
+    isBetter: boolean,
+  ): (Node | string)[] {
+    if (!isBetter || before === after) return [after];
+    const better = this.parts.clone('better');
+    better.textContent = after;
+    return [`${before} → `, better];
+  }
+
+  private stickRegions({ loadout }: InventoryWorld): HTMLElement {
+    const list = this.parts.clone('weapon-regions');
+    REGIONS.names.forEach((name, region) => {
+      const spots = STICK.ground.spots.filter((spot) => spot.region === region);
+      const found = spots.filter(({ id }) => loadout?.sticks.has(id)).length;
+      const item = this.parts.clone('weapon-region');
+      item.style.setProperty(
+        '--region',
+        INVENTORY_MENU.shrineColors[region] ?? '',
+      );
+      this.parts.text(item, 'b', name);
+      this.parts.text(item, 'em', `${String(found)} / ${String(spots.length)}`);
+      list.append(item);
+    });
+    return list;
   }
 
   private companionCard(row: PickRow, world: InventoryWorld): CardView {
@@ -439,25 +786,11 @@ export default class LoadoutTabs {
       parts.text(line, '.ability-line', ability.line);
       abilities.append(line);
     }
-    const tags = ['Companion', companion.kind];
-    if (!row.isOwned && companion.id === 'kiro') tags.push('Not tamed');
-    let state = '';
-    let stateIcon: string | null = null;
-    if (!row.isOwned) {
-      state = 'Locked';
-      stateIcon = 'lock';
-    } else if (isBlocked) {
-      state = 'Choose tomorrow';
-      stateIcon = 'lock';
-    } else if (!row.isActive) {
-      state = 'Available today';
-      stateIcon = 'eye-open';
-    }
     const activeName =
       INVENTORY_COMPANIONS.find((entry) => entry.id === world.loadout?.today)
         ?.name ?? 'Your companion';
     let earn: (Node | string)[];
-    let actions: HTMLElement[] = [];
+    let actions: HTMLElement[];
     if (row.isOwned) {
       let rule: string;
       if (row.isActive) {
@@ -484,6 +817,7 @@ export default class LoadoutTabs {
     } else {
       const isKiro = companion.id === 'kiro';
       const wolfNote: Node[] = [];
+      actions = [parts.button('Locked', 'wear', null, true)];
       if (isKiro && world.tameableWolf) {
         const hot = parts.clone('earn-note');
         hot.classList.add('hot');
@@ -501,9 +835,7 @@ export default class LoadoutTabs {
     return {
       row,
       name: companion.name,
-      tags,
-      state,
-      stateIcon,
+      kind: companion.kind,
       body: [this.paragraph(companion.personality), abilities],
       earn,
       actions,
@@ -517,7 +849,7 @@ export default class LoadoutTabs {
     );
     const isWearing = row.isActive;
     const text = outfit.text;
-    let actions: HTMLElement[] = [];
+    let actions = [this.parts.button('Locked', 'wear', null, true)];
     if (row.isOwned)
       actions = [
         this.parts.button(
@@ -532,9 +864,7 @@ export default class LoadoutTabs {
     return {
       row,
       name: OUTFITS[id].name,
-      tags: ['Outfit', outfit.tag],
-      state: row.isOwned ? '' : 'Locked',
-      stateIcon: row.isOwned ? null : 'lock',
+      kind: `${outfit.tag} outfit`,
       body: [this.paragraph(text)],
       earn: row.isOwned
         ? []
@@ -584,6 +914,38 @@ export default class LoadoutTabs {
           : `in ${String(days)} days`;
     note.textContent = `${id === 'bloodmoon' ? 'Blood moon' : 'Aurora'} ${when}`;
     return [note];
+  }
+
+  private static weaponName(row: PickRow): string {
+    if (row.id === 'bow') return CHESTS.cards.bow.name;
+    if (row.id === 'sword') return CHESTS.cards.sword.name;
+    return (
+      STICK.levels.find(
+        (stick) =>
+          LoadoutTabs.stickKey(STICK.levels.indexOf(stick)) === row.key,
+      )?.card.name ?? ''
+    );
+  }
+
+  private static hitText(wield: SwordWield): string {
+    return `Beats a wolf in ${String(LoadoutTabs.hits(wield))} hits`;
+  }
+
+  private static hits({ power }: SwordWield): number {
+    return Math.ceil(WOLVES.wild.hp / (SWORD.cuts[0].hit.hits * power));
+  }
+
+  private static stickNeed(
+    level: StickLevel,
+    found: number,
+    where: string,
+  ): string {
+    const left = level.need - found;
+    return `Find ${String(left)} more ${left === 1 ? 'stick' : 'sticks'} ${where}.`;
+  }
+
+  private static stickKey(level: number): string {
+    return `weapons-stick-${String(Math.max(0, level))}`;
   }
 
   private static need<Value>(value: Value | undefined | null): Value {

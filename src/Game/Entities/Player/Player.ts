@@ -10,7 +10,9 @@ import type { FoodEffect } from '../../../Types/inventory';
 import type { RiderPoseConfig } from '../../../Types/mount';
 import type {
   PlayerClip,
+  PlayerDrive,
   PlayerEvents,
+  PlayerGait,
   PlayerSetup,
   StaminaUse,
 } from '../../../Types/player';
@@ -31,9 +33,15 @@ import PlayerKnockback from './PlayerKnockback';
 import PlayerSlide from './PlayerSlide';
 import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
+import type PlayerSword from './PlayerSword';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
+  private static readonly FREE_GAIT: PlayerGait = {
+    pace: 1,
+    stride: 1,
+    canSprint: true,
+  };
 
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
@@ -69,6 +77,8 @@ export default class Player {
   private inputX: number;
   private inputZ: number;
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
+  private gait: PlayerGait; // the sword slows, drives and steadies her through it
+  private drive: PlayerDrive | null; // an attack turns and steps her, her own steering waits
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
   private riding: boolean; // passenger: the horse places the body and picks the clip
@@ -84,7 +94,10 @@ export default class Player {
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
   public readonly events: EventEmitter<PlayerEvents>;
   public readonly buffs: PlayerBuffs;
+  public isSwordOut: boolean;
   public isControlLocked: boolean;
+  public isCollapsing: boolean; // plays the fall of a death without being one
+  public steering: number | null; // where the player steers her, null with no key held
   public isMoving: boolean;
   public isSprinting: boolean;
   public isJumping: boolean;
@@ -96,7 +109,6 @@ export default class Player {
     heightField,
     input,
     model,
-    rideClips,
     spawn,
     spawnYaw,
     spawnSwimming,
@@ -107,10 +119,7 @@ export default class Player {
     this.heightField = heightField;
     this.input = input;
     this.root = model.scene;
-    this.animation = new PlayerAnimation(this.root, [
-      ...model.animations,
-      ...rideClips,
-    ]);
+    this.animation = new PlayerAnimation(this.root, model.animations);
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
     this.swim = new PlayerSwim();
@@ -122,7 +131,9 @@ export default class Player {
     this.knockback = new PlayerKnockback();
     this.hurtFlash = new HurtFlash(this.root);
     this.dissolve = new PlayerDissolve(this.root);
+    this.isSwordOut = false;
     this.isControlLocked = false;
+    this.isCollapsing = false;
     this.colliderView = new PlayerColliderView(scene);
     this.staminaUse = {
       sprinting: false,
@@ -150,6 +161,9 @@ export default class Player {
     this.inputX = 0;
     this.inputZ = 0;
     this.archeryParams = null;
+    this.gait = Player.FREE_GAIT;
+    this.drive = null;
+    this.steering = null;
     this.aimFacingLock = true;
     this.inBoat = false;
     this.riding = false;
@@ -263,6 +277,14 @@ export default class Player {
     return this.archeryParams !== null;
   }
 
+  public get swordPose(): PlayerSword {
+    return this.animation.sword;
+  }
+
+  public get timeToLand(): number {
+    return this.timeToGround();
+  }
+
   public get feetClearance(): number {
     return Math.min(this.ground.clearance, this.terrainClearance);
   }
@@ -344,6 +366,10 @@ export default class Player {
     }
   }
 
+  public setFireLight(strength: number): void {
+    this.hurtFlash.setFireLight(strength);
+  }
+
   public teleport(feet: THREE.Vector3, yaw?: number): void {
     if (yaw !== undefined) {
       this.yaw = yaw;
@@ -387,6 +413,31 @@ export default class Player {
 
   public setHallSpawn(feet: THREE.Vector3 | null, yaw = 0): void {
     this.hallSpawn = feet ? { feet: feet.clone(), yaw } : null;
+  }
+
+  public learnRiding(clips: readonly THREE.AnimationClip[]): void {
+    this.animation.learnRiding(clips);
+  }
+
+  public setDrive(drive: PlayerDrive | null): void {
+    this.drive = drive;
+  }
+
+  public setGait(gait: PlayerGait | null): void {
+    this.gait = gait ?? Player.FREE_GAIT;
+    this.animation.stride = this.gait.stride;
+  }
+
+  public canSpend(stamina: number): boolean {
+    return this.stamina.canSpend(stamina);
+  }
+
+  public spendStamina(amount: number, restTime: number): void {
+    this.stamina.spend(amount, restTime);
+  }
+
+  public holdStaminaRefill(isHeld: boolean): void {
+    this.stamina.isResting = !isHeld;
   }
 
   public setArcheryMode(params: Readonly<ArcheryParams> | null): void {
@@ -592,6 +643,7 @@ export default class Player {
     this.updateBuffUse();
     this.hurtFlash.set(this.health.flash);
     if (this.isCarried) {
+      this.animation.tired.isTired = false;
       this.animation.update(delta);
       return;
     }
@@ -618,6 +670,12 @@ export default class Player {
     );
 
     this.animation.setPace(this.tiredMultiplier(this.swim.isSwimming));
+    this.animation.tired.isTired =
+      this.stamina.isExhausted &&
+      !this.animation.sword.isAttacking &&
+      !this.swim.isSwimming &&
+      !this.gliding &&
+      !this.health.isDowned;
     this.animation.update(delta);
   }
 
@@ -683,7 +741,8 @@ export default class Player {
     this.velocity.y = current.y;
     this.velocity.z = 0;
 
-    if (this.animation.current === 'jumpInPlace' && !this.isMoving) {
+    const { drive } = this;
+    if (this.animation.current === 'jumpInPlace' && !this.isMoving && !drive) {
       this.animation.fitToFlight(this.timeToGround());
       this.body.body.setLinvel(this.velocity, true);
       return;
@@ -700,10 +759,17 @@ export default class Player {
       Number(this.isHeld('forward')) - Number(this.isHeld('backward'));
     this.inputX = inputX;
     this.inputZ = inputZ;
-    this.isMoving = inputX !== 0 || inputZ !== 0;
+    const isSteered = inputX !== 0 || inputZ !== 0;
+    this.steering = isSteered ? Math.atan2(inputX, inputZ) + cameraYaw : null;
+    this.isMoving = drive ? drive.speed > 0 : isSteered;
     this.isSprinting =
-      this.isMoving && this.isHeld('sprint') && this.stamina.canSprint;
-    const moveAngle = Math.atan2(inputX, inputZ) + cameraYaw;
+      !drive &&
+      this.isMoving &&
+      this.isHeld('sprint') &&
+      this.stamina.canSprint &&
+      this.gait.canSprint;
+    const moveAngle = drive?.yaw ?? this.steering ?? this.yaw;
+    if (drive && !this.isMoving) this.turnToward(drive.yaw, fixedDelta);
     const facingAim = this.isFacingAim();
     if (facingAim && this.archeryParams) {
       this.turnToward(cameraYaw + this.archeryParams.aimYawOffset, fixedDelta);
@@ -748,9 +814,13 @@ export default class Player {
           this.velocity,
         )
       ) {
-        const speed =
+        const pace =
+          drive?.speed ??
           PLAYER.walkSpeed *
-          this.gaitMultiplier() *
+            this.gaitMultiplier() *
+            (isSwimming ? 1 : this.gait.pace);
+        const speed =
+          pace *
           this.tiredMultiplier(isSwimming) *
           (isSwimming
             ? PLAYER.swim.speedMultiplier * this.buffs.scale('swim')
@@ -845,7 +915,8 @@ export default class Player {
   private clip(): PlayerClip {
     const current = this.animation.current;
     if (this.gliding) return 'hanging';
-    if (this.health.isCollapsed && !this.swim.isSwimming) {
+    const isFalling = this.health.isCollapsed || this.isCollapsing;
+    if (isFalling && !this.swim.isSwimming) {
       if (current === 'death' || current === 'arrowDeath') return current;
       return this.archeryParams ? 'arrowDeath' : 'death';
     }

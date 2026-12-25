@@ -14,6 +14,7 @@ import type { TreeModelSetup, TreeShaderSetup } from '../../../Types/trees';
 import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 
 export default class TreeModel {
+  private static readonly WHOLE_TREE_LEAVES_FROM = 0.62; // height share above which a tree with one material has leaves
   private static readonly LEAF_EMITTER_NAME = /^Leaves/i;
 
   private readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
@@ -51,7 +52,7 @@ export default class TreeModel {
     this.radius = Math.max(size.x, size.z) / 2;
 
     this.materials = sources.map((source) =>
-      this.createMaterial(source, shader),
+      this.createMaterial(source, sources.length === 1, shader),
     );
   }
 
@@ -96,6 +97,7 @@ export default class TreeModel {
 
   private createMaterial(
     source: THREE.MeshStandardMaterial,
+    isWholeTree: boolean,
     shader: TreeShaderSetup,
   ): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({
@@ -108,15 +110,16 @@ export default class TreeModel {
       material.alphaTest =
         source.alphaTest > 0 ? source.alphaTest : TREES.leafAlphaTest;
       material.side = THREE.DoubleSide;
-      material.defines = { FOG_PER_VERTEX: '' };
+      material.defines = { FOG_PER_VERTEX: '', TREE_LEAVES: '' };
     }
-    this.patch(material, leafCard, shader);
+    this.patch(material, leafCard, isWholeTree, shader);
     return material;
   }
 
   private patch(
     material: THREE.Material,
     leafCard: boolean,
+    isWholeTree: boolean,
     { uniforms, windStrengthMult }: TreeShaderSetup,
   ): void {
     const wind = windStrengthMult !== null;
@@ -125,6 +128,9 @@ export default class TreeModel {
       Object.assign(shader.uniforms, uniforms, this.seasonUniforms, {
         uTreeHalfHeight: { value: this.halfHeight },
         uWindStrengthMult: { value: windStrengthMult ?? 0 },
+        uLeavesFrom: {
+          value: isWholeTree ? TreeModel.WHOLE_TREE_LEAVES_FROM : 0,
+        },
       });
       shader.vertexShader = shader.vertexShader
         .replace(

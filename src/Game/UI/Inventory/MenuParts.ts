@@ -17,14 +17,18 @@ export default class MenuParts {
   public readonly list: HTMLElement;
   public readonly detail: HTMLElement;
   public readonly view: HTMLElement;
+  public readonly strip: HTMLElement;
   public readonly total: HTMLElement;
+  public readonly heading: HTMLElement;
 
   public constructor(root: HTMLElement) {
     this.root = root;
     this.list = this.find(root, '.inventory-list');
     this.detail = this.find(root, '.inventory-detail');
     this.view = this.find(root, '.inventory-view');
+    this.strip = this.find(root, '.inventory-strip');
     this.total = this.find(root, '.inventory-total');
+    this.heading = this.find(root, '.inventory-heading b');
     this.name = this.find(root, '.inventory-name');
     this.tags = this.find(root, '.inventory-head-tags');
     this.state = this.find(root, '.inventory-head-state');
@@ -55,6 +59,24 @@ export default class MenuParts {
   public setUse(scope: ParentNode, id: string): void {
     const use = scope.querySelector('use');
     if (use instanceof SVGUseElement) setIcon(use, id);
+  }
+
+  public load(
+    host: HTMLElement,
+    image: HTMLImageElement,
+    source: string,
+  ): void {
+    image.src = source;
+    if (image.complete) {
+      host.classList.remove('loading');
+      return;
+    }
+    const finish = (): void => {
+      host.classList.remove('loading');
+    };
+    host.classList.add('loading');
+    image.addEventListener('load', finish, { once: true });
+    image.addEventListener('error', finish, { once: true });
   }
 
   public markDone(card: HTMLElement): void {

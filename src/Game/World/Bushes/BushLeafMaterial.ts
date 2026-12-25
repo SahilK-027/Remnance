@@ -166,8 +166,10 @@ export default class BushLeafMaterial {
     leafMask,
     variationMask,
     lightDirection,
+    burn,
   }: BushLeafMaterialSetup): BushLeafUniforms {
     return {
+      ...burn,
       uLeaves: { value: leafTexture },
       uGrowTime: { value: 0 },
       uLeafMask: { value: leafMask },

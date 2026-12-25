@@ -6,21 +6,33 @@ uniform float uTime;
 varying float vAlpha;
 varying float vSide;
 varying float vDistance; // 0 tail, 1 head
+varying float vFlow; // trail widths behind the front, as long as they look from the camera
 
 #include ./noise.glsl;
+#include ./nose.glsl;
+
+// Height of a flowing stripe across the trail, -1 to 1 times its reach.
+float stripe(float along, float reach, float speed, float seed) {
+  float swell = 0.35 + 0.65 * trailNoise(vec2(along * 0.23 + seed * 1.7 - uTime * speed * 0.3, seed));
+  float spread = reach * swell * smoothstep(0.0, 1.4, vFlow);
+  return (trailNoise(vec2(along + seed - uTime * speed, uTime * speed * 0.43 + seed)) - 0.5) * 2.0 * spread;
+}
 
 void main() {
-  float across = abs(vSide);
-  float amplitude = 0.25 + 0.65 * (1.0 - vDistance);
-  float wobble = (trailNoise(vec2(vDistance * 14.0 - uTime * 7.0, uTime * 3.0)) - 0.5) * 2.0 * amplitude;
-  float bolt = pow(max(0.0, 1.0 - abs(vSide - wobble) * 3.5), 1.6);
-  float branchWobble = (trailNoise(vec2(vDistance * 23.0 + 11.0 - uTime * 10.0, uTime * 4.5)) - 0.5) * 2.0 * amplitude * 1.3;
-  float branch = pow(max(0.0, 1.0 - abs(vSide - branchWobble) * 6.0), 2.0) * 0.55;
-  float flicker = 0.55 + 0.45 * step(0.35, trailNoise(vec2(uTime * 22.0, vDistance * 5.0)));
-  float haze = (1.0 - smoothstep(0.1, 1.0, across)) * 0.3;
-  float energy = clamp(bolt + branch, 0.0, 1.3);
-  vec3 color = mix(uColor, uCoreColor, clamp(energy, 0.0, 1.0));
-  float alpha = (haze + energy * flicker) * vAlpha * uOpacity;
+  float edge = 1.0 - smoothstep(0.6, 1.0, abs(vSide));
+  float behind = vFlow * 4.4;
+  float nose = max(trailNose(vFlow), 0.05);
+  float mainGap = abs(vSide - stripe(-behind, 0.7, 7.0, 0.0)) / nose;
+  float arcGap = abs(vSide - stripe(-behind * 1.65, 1.0, 10.0, 11.0));
+  float hairGap = abs(vSide - stripe(-behind * 2.1, 1.05, 12.0, 29.0));
+  float bolt = pow(max(0.0, 1.0 - mainGap * 5.5), 1.8);
+  float arc = pow(max(0.0, 1.0 - arcGap / max(0.1, fwidth(arcGap) * 1.6)), 2.0) * 0.65;
+  float hair = pow(max(0.0, 1.0 - hairGap / max(0.077, fwidth(hairGap) * 1.6)), 2.0) * 0.45;
+  float flicker = 0.7 + 0.3 * step(0.35, trailNoise(vec2(uTime * 22.0, vFlow * 1.3)));
+  float energy = clamp(bolt + arc + hair, 0.0, 1.0) * flicker;
+  float light = pow(max(0.0, 1.0 - mainGap * 2.2), 2.0) * 0.42;
+  vec3 color = mix(uColor, uCoreColor, energy);
+  float alpha = (energy + light) * edge * vAlpha * uOpacity;
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(color, alpha);
 }

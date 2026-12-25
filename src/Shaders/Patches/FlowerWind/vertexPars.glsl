@@ -1,3 +1,5 @@
+#include "../../Chunks/burnMap.glsl"
+
 uniform float uWindTime;
 uniform float uWindStrength;
 uniform float uWindStrengthMult;

@@ -15,7 +15,7 @@ import type Calendar from '../Game/World/Seasons/Calendar';
 import type { ArrowKind, ArrowPreviewKit } from './archery';
 import type { BuffFit, BuffId, BuffTimes, FoodTrait } from './buffs';
 import type { CompletionCounts, QuestId } from './journey';
-import type { CompanionId, OutfitId } from './loadout';
+import type { CompanionId, OutfitId, WeaponId } from './loadout';
 import type { TravelField } from './travel';
 import type { WolfCoat } from './wolves';
 
@@ -136,11 +136,13 @@ export interface InventoryMenuEvents {
 export type InventoryCategory =
   | 'journey'
   | 'food'
-  | 'arrows'
+  | 'weapons'
   | 'companions'
   | 'outfits'
   | 'album'
   | 'guide';
+
+export type PickCategory = 'weapons' | 'companions' | 'outfits';
 
 export interface CategoryInfo {
   readonly id: InventoryCategory;
@@ -192,6 +194,12 @@ export interface ArrowInfo {
   readonly earn: string;
 }
 
+export interface WeaponInfo {
+  readonly id: WeaponId | 'bow';
+  readonly range: 'close' | 'long';
+  readonly earn: readonly [string, string]; // title, how
+}
+
 export interface OutfitInfo {
   readonly id: OutfitId;
   readonly text: string;
@@ -221,6 +229,8 @@ export interface PreviewSources {
   readonly kuma: GLTF | null;
   readonly coat: THREE.Texture | null;
   readonly arrowKit: ArrowPreviewKit | null;
+  readonly bow: GLTF | null;
+  readonly weapon: (id: WeaponId, level: number) => THREE.Object3D | null; // null while loading
   readonly outfitTexture: (id: OutfitId) => THREE.Texture | null; // null for the model's own look or while loading
   readonly hasOutfitTexture: (id: OutfitId) => boolean;
   readonly loadOutfit: (id: OutfitId) => Promise<void>;
@@ -259,15 +269,13 @@ export interface PreviewPose {
   readonly tilt: number;
   readonly viewYaw: number;
   readonly lift: number;
-  readonly fitScale: number;
-  readonly viewScale: number;
-  readonly viewShiftX: number;
+  readonly fitScale: number; // baked icons only, the large view fits every model by its size
 }
 
 export interface PreviewItem {
   readonly holder: THREE.Group;
   readonly pose: PreviewPose;
-  readonly isTall: boolean;
+  readonly size: THREE.Vector3; // of the whole animation, before the holder's scale
   readonly update: (delta: number, time: number, camera: THREE.Camera) => void;
   readonly dispose: () => void;
 }

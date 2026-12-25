@@ -41,4 +41,14 @@ export default class Huntables {
     }
     return this.target !== null;
   }
+
+  public leadDistance(origin: THREE.Vector3, direction: THREE.Vector3): number {
+    let nearest = -1;
+    for (const huntable of this.list) {
+      const distance = huntable.leadDistance?.(origin, direction) ?? -1;
+      if (distance >= 0 && (nearest < 0 || distance < nearest))
+        nearest = distance;
+    }
+    return nearest;
+  }
 }

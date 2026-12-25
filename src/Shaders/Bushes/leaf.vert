@@ -35,6 +35,7 @@ uniform float uPlayerBendStrength;
 varying vec2 vUv;
 varying vec3 vLeafNormal;
 varying float vBrightness;
+varying vec2 vBurnt; // how burnt, and how dark its brown is
 
 float hash(vec2 point) {
   return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
@@ -81,7 +82,8 @@ vec3 crownShake(vec3 center) {
 
 void main() {
   BushLeaf leaf = readLeaf(leafIndex);
-  float size = leaf.size * leafGrowth(leafSpawnT);
+  float burnt = leafBurnt(leaf.center);
+  float size = leaf.size * leafGrowth(leafSpawnT) * leafLeft(leaf.center, burnt);
   #ifdef CROWN_LEAVES
     size *= leafFade(leafFadeOutT);
   #endif
@@ -116,6 +118,7 @@ void main() {
   vec2 variationUv = (leaf.center.xz / uTerrainSize + 0.5) * uVariationTiling;
   float variation = smoothstep(0.4, 0.7, texture2D(uVariationMask, variationUv).r);
   vBrightness = 1.0 - uColorVariation + variation * uColorVariation * 2.0;
+  vBurnt = vec2(smoothstep(0.05, 0.75, burnt), fract(leafRandom(leaf.center) * 7.0));
   vLeafNormal = leaf.normal;
   #ifdef CROWN_LEAVES
     int palette = int(leaf.palette);

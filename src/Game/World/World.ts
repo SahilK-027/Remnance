@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BONES } from '../../Config/bones';
 import { CHESTS } from '../../Config/chests';
+import { FIRE } from '../../Config/fire';
 import { FLOWERS } from '../../Config/flowers';
 import { FOG } from '../../Config/fog';
 import { GRASS } from '../../Config/grass';
@@ -31,6 +32,8 @@ import Regions from '../Sim/Regions/Regions';
 import Bones from './Bones/Bones';
 import Bushes from './Bushes/Bushes';
 import { parsePackedLeaves } from './Bushes/packedLeaves';
+import BurnMap from './Fire/BurnMap';
+import WildFire from './Fire/WildFire';
 import FloatingRocks from './FloatingRocks/FloatingRocks';
 import Flowers from './Flowers/Flowers';
 import Fog from './Fog/Fog';
@@ -79,6 +82,7 @@ export default class World {
   private readonly weatherFrame: {
     -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
   };
+  private readonly burnMap: BurnMap;
   private savedRainbows: RainbowSave | null;
   private viewHeight: number;
   private viewDpr: number;
@@ -120,6 +124,7 @@ export default class World {
   public sandPrints: SandPrints | null;
   public snowCover: SnowCover | null;
   public trees: Trees | null;
+  public wildFire: WildFire | null;
   public forestCover: ForestCover | null;
   public heightField: HeightField | null;
   public navGrid: NavGrid | null;
@@ -134,6 +139,7 @@ export default class World {
   public constructor() {
     this.events = new EventEmitter();
     this.outside = [];
+    this.burnMap = new BurnMap();
     this.scene = new THREE.Scene();
     this.lighting = new Lighting(this.scene);
     this.dayNight = new DayNight();
@@ -174,6 +180,7 @@ export default class World {
     this.sandPrints = null;
     this.snowCover = null;
     this.trees = null;
+    this.wildFire = null;
     this.forestCover = null;
     this.heightField = null;
     this.navGrid = null;
@@ -226,6 +233,7 @@ export default class World {
       noiseNormal: assets.get('grassNoiseNormal'),
       forestCover: this.forestCover.texture,
       snowNoise: assets.get('perlinNoise'),
+      burn: this.burnMap.uniforms,
     });
 
     this.terrainMaterial = new TerrainMaterial({
@@ -328,8 +336,6 @@ export default class World {
 
     this.yutaCamp = new YutaCamp({
       scene: this.scene,
-      house: assets.get('yutaHouseModel'),
-      props: assets.get('campPropsModel'),
       noise: assets.get('perlinNoise'),
       heightField: this.heightField,
       physics,
@@ -359,6 +365,7 @@ export default class World {
         parsePackedLeaves(assets.get('bushLeaves')),
         spirePlants,
       ),
+      burn: this.burnMap.uniforms,
       leafMask: assets.get('bushLeafMask'),
       variationMask: assets.get('terrainVariationMask'),
       lightDirection: this.lighting.keyDirection,
@@ -366,6 +373,7 @@ export default class World {
     this.addOutside(this.bushes.mesh);
 
     this.flowers = new Flowers({
+      burn: this.burnMap.uniforms,
       types: FLOWERS.types.map((type) => ({
         model: assets.get(type.model),
         windStrengthMult: type.windStrengthMult,
@@ -471,9 +479,11 @@ export default class World {
       placement: parsePlacement(assets.get('treePlacement')),
       clusters: treeClusters,
       crowns,
+      burn: this.burnMap.uniforms,
       physics,
     });
     this.addOutside(this.trees.group);
+    this.setWildFire(assets, this.grass, this.trees, heightField);
     this.water.reflection.tag(this.trees.group);
     this.addOutside(this.grass.group);
 
@@ -713,7 +723,13 @@ export default class World {
     }
     this.rocks?.update(focus);
     this.bones?.update(focus);
-    this.yutaCamp?.update(focus, camera, delta, this.wind);
+    this.yutaCamp?.update(
+      focus,
+      camera,
+      delta,
+      this.wind,
+      this.weather?.fireDamp ?? 0,
+    );
     this.spires?.update();
     this.floatingRocks?.update(delta);
     const wind = this.wind;
@@ -770,6 +786,8 @@ export default class World {
     this.windLines?.destroy();
     this.sandPrints?.destroy();
     this.snowCover?.destroy();
+    this.wildFire?.destroy();
+    this.burnMap.destroy();
     this.trees?.destroy();
     this.grass?.destroy();
     this.groundCover?.destroy();
@@ -780,6 +798,32 @@ export default class World {
     this.seasons.destroy();
     this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private setWildFire(
+    assets: Assets,
+    grass: Grass,
+    trees: Trees,
+    heightField: HeightField,
+  ): void {
+    const lowest = WATER.level + FIRE.ground.aboveWater;
+    this.wildFire = new WildFire(this.burnMap, {
+      noise: assets.get('perlinNoise'),
+      ground: {
+        height: (x, z) => heightField.getHeight(x, z),
+        canBurn: (x, z) =>
+          heightField.getHeight(x, z) > lowest &&
+          !heightField.isRockSlope(x, z) &&
+          grass.growsAt(x, z),
+      },
+      forEachTree: (x, z, reach, visit) => {
+        trees.forEachTree(x, z, reach, visit);
+      },
+      forEachBush: (x, z, reach, visit) => {
+        this.bushes?.forEachBush(x, z, reach, visit);
+      },
+    });
+    this.scene.add(this.wildFire.flames.mesh);
   }
 
   private setSeasons(): void {

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { BurnUniforms } from './fire';
 
 type Pair = readonly [number, number];
 
@@ -114,6 +115,7 @@ export interface GrassSetup {
   readonly noiseNormal: THREE.Texture;
   readonly forestCover: THREE.Texture;
   readonly snowNoise: THREE.Texture;
+  readonly burn: BurnUniforms;
 }
 
 export interface GrassColors {

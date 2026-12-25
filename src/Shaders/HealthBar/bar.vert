@@ -1,6 +1,6 @@
 attribute vec3 aAnchor;
 attribute vec4 aBar; // share, trail, flash, opacity
-attribute float aMark; // 0 none, 1 hunting, 2 next target
+attribute float aMark; // 0 none, 1 hunting, 2 nearest, 3 locked
 uniform vec2 uQuad;
 uniform float uPad;
 uniform vec2 uGrow; // distance it starts to grow at, most

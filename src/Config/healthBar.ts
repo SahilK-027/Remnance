@@ -5,7 +5,7 @@ export const HEALTH_BAR = {
   border: 0.009,
   lift: 0.42,
   gap: 0.03, // between the bar and the tip of its marker
-  markSize: { hunting: 0.075, target: 0.1 },
+  markSize: { hunting: 0.075, target: 0.1, locked: 0.115 },
   grow: { from: 9, most: 1.8 }, // past this distance it grows, so it stays readable
   within: 45,
   shake: 0.02,

@@ -8,6 +8,19 @@ export async function warmShaders(setup: ShaderWarmUpSetup): Promise<void> {
   drawOnce(setup);
 }
 
+export async function warmObjects(
+  { renderer, scene, camera, target }: Omit<ShaderWarmUpSetup, 'targets'>,
+  roots: readonly THREE.Object3D[],
+): Promise<void> {
+  const previous = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
+  const compiled = roots.map((root) =>
+    renderer.compileAsync(root, camera, scene),
+  );
+  renderer.setRenderTarget(previous);
+  await Promise.all(compiled);
+}
+
 function drawOnce(setup: ShaderWarmUpSetup): void {
   const { renderer, scene, camera, target } = setup;
   const hidden = showHidden(scene);

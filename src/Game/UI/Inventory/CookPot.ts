@@ -39,6 +39,7 @@ export default class CookPot {
   private static readonly PUFFS_PER_BURST = 3;
   private static readonly MAX_BURSTS = 5;
   private static readonly SCENE_ZOOM = 0.9; // under 1 shrinks the whole scene in its panel
+  private static readonly FULL_ASPECT = 1.25; // a narrower panel shrinks the scene so the pot keeps its sides
   private static readonly DISH_ORDER = 3.5; // drawn after the steam and puffs, so they never cut through it
   private static readonly DISH_SCALE = 0.66;
   private static readonly DISH_Y = 2.05;
@@ -649,6 +650,8 @@ export default class CookPot {
       false,
     );
     camera.aspect = width / height;
+    camera.zoom =
+      CookPot.SCENE_ZOOM * Math.min(1, camera.aspect / CookPot.FULL_ASPECT);
     camera.updateProjectionMatrix();
   }
 

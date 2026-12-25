@@ -26,6 +26,9 @@ export default class StaminaWheel {
   private sliceLife: number;
   private cutTop: number;
   private cutLeft: number;
+  private shown: number; // the green arc, eases down after a big cost
+  private burstTop: number | null; // end of the lost part while a big cost drains away
+  private burstAge: number;
 
   public constructor(
     attach: (element: HTMLElement) => void,
@@ -57,6 +60,9 @@ export default class StaminaWheel {
     this.sliceLife = 0;
     this.cutTop = 0;
     this.cutLeft = 0;
+    this.shown = 1;
+    this.burstTop = null;
+    this.burstAge = 0;
     attach(this.element);
   }
 
@@ -73,13 +79,19 @@ export default class StaminaWheel {
     this.wasLocked = isLocked;
     const isWanted = fraction < StaminaWheel.FULL || isLocked;
     this.setShown(isWanted && this.follow(feet, camera, delta));
+    this.stepBurst(fraction, delta);
     this.stepSlices(fraction, isLocked, delta);
-    StaminaWheel.fill(this.left, fraction);
-    StaminaWheel.fill(this.slice, this.sliceTop ?? 0);
+    StaminaWheel.fill(this.left, this.shown);
+    StaminaWheel.fill(this.slice, this.burstTop ?? this.sliceTop ?? 0);
     StaminaWheel.fill(this.cut, this.cutLeft > 0 ? this.cutTop : 0);
     this.cut.style.opacity = String(this.cutLeft / STAMINA_WHEEL.cutFade);
+    const isDraining = this.shown > fraction;
     this.setState(
-      isLocked ? 'locked' : fraction < STAMINA_WHEEL.critical ? 'low' : '',
+      isLocked && !isDraining
+        ? 'locked'
+        : this.shown < STAMINA_WHEEL.critical
+          ? 'low'
+          : '',
     );
   }
 
@@ -87,12 +99,35 @@ export default class StaminaWheel {
     this.element.remove();
   }
 
+  private stepBurst(fraction: number, delta: number): void {
+    const { burst } = STAMINA_WHEEL;
+    if (!this.isShown) {
+      this.shown = fraction;
+      this.burstTop = null;
+      return;
+    }
+    if (this.previous - fraction >= burst.least) {
+      this.burstTop = Math.max(this.burstTop ?? 0, this.previous, this.shown);
+      this.burstAge = 0;
+    }
+    if (this.burstTop === null) {
+      this.shown = fraction;
+      return;
+    }
+    this.burstAge += delta;
+    this.shown = StaminaWheel.drain(this.shown, fraction, delta);
+    if (this.burstAge >= burst.hold)
+      this.burstTop = StaminaWheel.drain(this.burstTop, this.shown, delta);
+    this.setHeat(Math.min(1, this.burstAge / burst.hold));
+    if (this.burstTop <= this.shown) this.burstTop = null;
+  }
+
   private stepSlices(fraction: number, isLocked: boolean, delta: number): void {
     const isSpending = fraction < this.previous - 1e-6;
     const before = this.previous;
     this.previous = fraction;
     this.cutLeft = Math.max(0, this.cutLeft - delta);
-    if (isLocked) {
+    if (isLocked || this.burstTop !== null) {
       this.sliceTop = null;
       return;
     }
@@ -113,7 +148,10 @@ export default class StaminaWheel {
       this.sliceTop = null;
       return;
     }
-    const heat = this.sliceAge / this.sliceLife;
+    this.setHeat(this.sliceAge / this.sliceLife);
+  }
+
+  private setHeat(heat: number): void {
     const hue = THREE.MathUtils.lerp(
       StaminaWheel.HUE_FRESH,
       StaminaWheel.HUE_SPENT,
@@ -188,6 +226,13 @@ export default class StaminaWheel {
     requestAnimationFrame(() => {
       this.element.classList.add('refilled');
     });
+  }
+
+  private static drain(from: number, to: number, delta: number): number {
+    if (from <= to) return to;
+    const { ease, slowest } = STAMINA_WHEEL.burst;
+    const speed = Math.max(slowest, (from - to) * ease);
+    return Math.max(to, from - speed * delta);
   }
 
   private static fill(arc: SVGElement, fraction: number): void {

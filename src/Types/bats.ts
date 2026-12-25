@@ -73,6 +73,7 @@ export interface BatsConfig {
   readonly roostPull: number;
   readonly groundClearance: number;
   readonly hitRadius: number;
+  readonly bladeRadius: number;
   readonly chainSpeed: number;
   readonly chainBurstScale: number;
   readonly lightning: {
@@ -189,6 +190,7 @@ export interface Swarm {
 export interface BatsEvents {
   engaged: undefined;
   wingPicked: undefined;
+  burnt: number;
 }
 
 export interface BatsSetup {

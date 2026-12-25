@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { FolderApi } from 'tweakpane';
 import { CHESTS } from '../../../../Config/chests';
 import { LESSONS } from '../../../../Config/lessons';
+import { STICK } from '../../../../Config/stick';
 import type { RewardId } from '../../../../Types/chests';
 import type { LessonId } from '../../../../Types/lessons';
 import type { GearId } from '../../../../Types/loadout';
@@ -131,7 +132,7 @@ function addKeysFolder(
 
 function addGearFolder(parent: FolderApi, loadout: Loadout): void {
   const folder = parent.addFolder({ title: 'Gear', expanded: false });
-  const gear: GearId[] = ['bow', 'glider'];
+  const gear: GearId[] = ['bow', 'glider', 'sword'];
   const state = Object.fromEntries(
     gear.map((id) => [id, loadout.gear.has(id)]),
   ) as Record<GearId, boolean>;
@@ -141,6 +142,14 @@ function addGearFolder(parent: FolderApi, loadout: Loadout): void {
       else loadout.loseGear(id);
     });
   }
+  const { spots } = STICK.ground;
+  const found = { sticks: loadout.sticks.size };
+  folder
+    .addBinding(found, 'sticks', { min: 0, max: spots.length, step: 1 })
+    .on('change', ({ value }) => {
+      loadout.loseSticks();
+      for (const { id } of spots.slice(0, value)) loadout.earnStick(id);
+    });
 }
 
 const TRAVEL_STEPS: readonly number[] = [100, 1000];

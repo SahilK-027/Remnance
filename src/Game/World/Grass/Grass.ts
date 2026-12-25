@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
 import { FOLIAGE_REACHES } from '../../../Config/quality';
+import { TERRAIN } from '../../../Config/terrain';
 import type {
   GrassChunk,
   GrassParams,
@@ -38,6 +39,8 @@ export default class Grass {
   private chunkAtStart: Map<number, GrassChunk>;
   private readonly springSlotDistances: Float32Array;
   private readonly springSlotIndices: Int32Array;
+  private readonly distribution: Float32Array; // r, g presence noise, b meadow, a drift per texel
+  private shrines: Float32Array; // x, z per shrine
   private springs: Float32Array; // x, z per spring pad and camp clearing
   private camp: Float32Array; // x, z per clearing at Yuta's home
   private springPickTimer: number;
@@ -69,6 +72,8 @@ export default class Grass {
     this.visibleChunks = [];
     this.springSlotDistances = new Float32Array(Grass.SPRING_SLOTS);
     this.springSlotIndices = new Int32Array(Grass.SPRING_SLOTS);
+    this.distribution = setup.distribution;
+    this.shrines = new Float32Array();
     this.springs = new Float32Array();
     this.camp = new Float32Array();
     this.springPickTimer = 0;
@@ -96,7 +101,25 @@ export default class Grass {
     this.aiming = aiming;
   }
 
+  public growsAt(x: number, z: number): boolean {
+    const { distribution } = this;
+    const size = Math.round(Math.sqrt(distribution.length / 4));
+    const column = Math.floor((x / TERRAIN.width + 0.5) * size);
+    const row = Math.floor((z / TERRAIN.depth + 0.5) * size);
+    if (column < 0 || row < 0 || column >= size || row >= size) return false;
+    const texel = (row * size + column) * 4;
+    const presence =
+      (distribution[texel] ?? 0) * 0.7 + (distribution[texel + 1] ?? 0) * 0.3;
+    if (presence < this.params.presenceThreshold) return false;
+    const { shrineRadius, springRadius } = GRASS.clearings;
+    return !(
+      this.isCleared(this.shrines, shrineRadius, x, z) ||
+      this.isCleared(this.springs, springRadius * 0.6, x, z)
+    );
+  }
+
   public setShrines(positions: Float32Array): void {
+    this.shrines = positions;
     const radius = GRASS.clearings.shrineRadius;
     this.grassMaterial.shrines.forEach((slot, i) => {
       const x = positions[i * 2];
@@ -197,6 +220,20 @@ export default class Grass {
     this.blades.destroy();
     this.bladePass.destroy();
     this.grassMaterial.destroy();
+  }
+
+  private isCleared(
+    spots: Float32Array,
+    radius: number,
+    x: number,
+    z: number,
+  ): boolean {
+    for (let index = 0; index < spots.length; index += 2) {
+      const awayX = (spots[index] ?? 0) - x;
+      const awayZ = (spots[index + 1] ?? 0) - z;
+      if (awayX * awayX + awayZ * awayZ < radius * radius) return true;
+    }
+    return false;
   }
 
   private createBlades(): GrassBlades {

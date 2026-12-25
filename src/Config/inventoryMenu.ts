@@ -4,6 +4,7 @@ import type {
   CompanionInfo,
   GuideSection,
   OutfitInfo,
+  WeaponInfo,
 } from '../Types/inventory';
 import { BEAR } from './bear';
 import { CALENDAR } from './calendar';
@@ -11,9 +12,8 @@ import { CALENDAR } from './calendar';
 const COMPANION_ICONS = '/assets/textures/icons/companions';
 
 export const INVENTORY_MENU = {
-  gridColumns: 5,
+  gridColumns: 4,
   albumColumns: 3,
-  gridSlots: 20, // 5 × 4 tile grid
   iconSize: 192, // px, baked tile icons
   bakeTimeout: 250,
   shrineColors: ['#7fb6ff', '#ff7a6a', '#8fdc8a'],
@@ -27,10 +27,9 @@ export const INVENTORY_MENU = {
     title: 'No photos yet',
     text: 'Press P in the game to take a photo.',
   },
-  needsBow: {
-    title: 'You need the bow',
-    text: 'Find it in a chest.',
-  },
+  swordPush: 'Medium',
+  bowDamage: 'Beats a wolf in 2 hits, or 1 hit to the head.',
+  arrowArt: '/assets/textures/icons/arrows/{kind}.webp',
   steps: [
     'Find 3 keys',
     'Complete the trial',
@@ -42,7 +41,7 @@ export const INVENTORY_MENU = {
 export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
   { id: 'journey', label: 'Journey', icon: 'category-journey', verb: null },
   { id: 'food', label: 'Food', icon: 'category-food', verb: 'Add to pot' },
-  { id: 'arrows', label: 'Arrows', icon: 'category-arrows', verb: 'Equip' },
+  { id: 'weapons', label: 'Weapons', icon: 'category-weapons', verb: 'Equip' },
   {
     id: 'companions',
     label: 'Companions',
@@ -52,6 +51,30 @@ export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
   { id: 'outfits', label: 'Outfits', icon: 'category-outfits', verb: 'Equip' },
   { id: 'guide', label: 'Guide', icon: 'category-guide', verb: null },
   { id: 'album', label: 'Album', icon: 'category-album', verb: 'View large' },
+];
+
+export const INVENTORY_WEAPONS: readonly WeaponInfo[] = [
+  {
+    id: 'stick',
+    range: 'close',
+    earn: [
+      'How to find',
+      'Look on the ground in the woods of the Blue region.',
+    ],
+  },
+  {
+    id: 'sword',
+    range: 'close',
+    earn: ['How to unlock', 'Complete the Red Shrine.'],
+  },
+  {
+    id: 'bow',
+    range: 'long',
+    earn: [
+      'How to unlock',
+      'Beat the wolf near the Blue Shrine, then open the chest.',
+    ],
+  },
 ];
 
 export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
@@ -71,7 +94,7 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
     id: 'fire',
     name: 'Fire Arrow',
     blurb: 'Explodes and hurts everything close by.',
-    earn: 'Complete the Red Shrine.',
+    earn: 'Open the chest in the woods north of the Red Shrine.',
   },
   {
     id: 'poison',
@@ -141,7 +164,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     name: 'Kiro',
     kind: 'Wolf',
     personality: 'Fearless in a fight, but very scared of water.',
-    earn: 'Defeat a wild wolf with arrows. While it lies hurt, press E next to it.',
+    earn: 'Defeat a wild wolf with arrows or the sword. While it lies hurt, press E next to it.',
     icon: `${COMPANION_ICONS}/kiro.webp`,
     abilities: [
       {
@@ -320,6 +343,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           'Find the 3 keys in your region.',
           'Go to the shrine and complete its trial.',
           'Activate the shrine. The next region opens.',
+          'The Blue Shrine gives you the Lightning Arrow. The Red Shrine gives you a sword.',
         ],
       },
       {
@@ -495,7 +519,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Find them in the chest near where you start.',
           'Heat view makes animals easy to see.',
-          'Put the bow away before you use them.',
+          'Opening them puts your bow or sword away. Stop aiming first.',
         ],
       },
     ],
@@ -511,14 +535,34 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'Use the bow to hunt and to defend yourself. Find it in a chest.',
         keys: [
           ['B', 'Bow'],
-          ['Q', 'Aim, or hold right-click'],
+          ['B', 'Aim, or hold right-click'],
+          ['Esc', 'Put the bow away'],
           ['Click', 'Shoot, or press Space'],
           ['V', 'Change arrows'],
         ],
         steps: [
           'Press B to take out the bow.',
-          'Press Q to aim, then click or press Space to shoot.',
+          'Press B again to aim, then click or press Space to shoot.',
           'Hold V and scroll to change arrows.',
+        ],
+      },
+      {
+        name: 'Sword',
+        learn: 'always',
+        hint: '',
+        rule: 'The Scarlet Saber is for fighting up close. Complete the Red Shrine to get it.',
+        keys: [
+          ['Y', 'Take out the sword'],
+          ['Y', 'Attack'],
+          ['Hold Y', 'Spin when you let go'],
+          ['Esc', 'Put the sword away'],
+        ],
+        steps: [
+          'Press Y up to three times in a row to attack.',
+          'Hold Y, then let go to spin. A spin uses half your stamina.',
+          'Three normal attacks defeat a wolf. A spin counts as two.',
+          'Attack bats when they dive at you, and bees when they come close.',
+          'It cannot reach small animals on the ground. Use the bow for those.',
         ],
       },
       {
@@ -539,9 +583,13 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'Wolves attack in the woods. Three bites take all your hearts.',
         keys: [['E', 'Tame']],
         steps: [
-          'Take out the bow and shoot them.',
-          'To tame one, press E next to it while it lies hurt.',
-          'The first wolf you tame becomes your companion, Kiro.',
+          'An arrow in the head defeats a wolf. In the body it takes two.',
+          'Wolves move while you aim. Aim a little ahead of them.',
+          'Any hit does double damage while a wolf jumps at you.',
+          'Arrows from far away only hurt it a little.',
+          'Until you have Kiro, a wolf you defeat lies hurt. Press E next to it to tame it.',
+          'The wolf you tame becomes your companion, Kiro.',
+          'If you leave it, it gets up again after half a game day.',
         ],
       },
       {
@@ -671,6 +719,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         keys: [],
         steps: [
           'Use the terminal to start, then stand on the mark.',
+          'Use any arrows you have.',
           'Wind pushes arrows sideways. Aim against it.',
           'The wind changes after every arrow.',
         ],

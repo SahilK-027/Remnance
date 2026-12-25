@@ -103,8 +103,6 @@ export interface CampWalk {
 
 export interface YutaCampSetup {
   readonly scene: THREE.Scene;
-  readonly house: GLTF;
-  readonly props: GLTF;
   readonly noise: THREE.Texture;
   readonly heightField: HeightField;
   readonly physics: Physics;

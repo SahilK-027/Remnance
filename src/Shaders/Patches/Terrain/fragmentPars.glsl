@@ -77,6 +77,7 @@ vec3 gSandNormal = vec3(0.0, 1.0, 0.0);
 float gSandAmount = 0.0;
 float gSandPaint = 0.0;
 
+#include "../../Chunks/burnMap.glsl"
 #include "../../Chunks/groundTint.glsl"
 #include "../../Chunks/groundSlope.glsl"
 #include "../../Chunks/beachSand.glsl"

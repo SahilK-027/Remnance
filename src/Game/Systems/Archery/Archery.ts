@@ -5,8 +5,12 @@ import type {
   ArcheryEvents,
   ArcheryParams,
   ArcherySetup,
+  ArrowBrush,
   ArrowKind,
+  ArrowLanding,
+  ArrowPath,
   ArrowPreviewKit,
+  ArrowStrike,
   BloodHit,
   ElementBurst,
   Huntable,
@@ -25,6 +29,7 @@ import ArcheryProps from './ArcheryProps';
 import Arrows from './Arrows';
 import ArrowVfx from './ArrowVfx';
 import Huntables from './Huntables';
+import NockEffect from './NockEffect';
 import RangeRing from './RangeRing';
 
 export default class Archery {
@@ -38,6 +43,7 @@ export default class Archery {
   private readonly vfx: ArrowVfx;
   private readonly huntables: Huntables;
   private readonly arrows: Arrows;
+  private readonly nockEffect: NockEffect;
   private readonly airTint: AirTint;
   private readonly rayHit: RayHit;
   private readonly terrainHit: RayHit;
@@ -82,6 +88,10 @@ export default class Archery {
         bow: setup.player.bone(ARCHERY.bones.bow),
         quiver: setup.player.bone(ARCHERY.bones.quiver),
         drawHand: setup.player.bone(ARCHERY.bones.drawHand),
+        pinch: [
+          setup.player.bone(ARCHERY.bones.pinch[0]),
+          setup.player.bone(ARCHERY.bones.pinch[1]),
+        ],
       },
       setup.bow,
       setup.quiver,
@@ -101,6 +111,10 @@ export default class Archery {
       vfx: this.vfx,
       huntables: this.huntables,
     });
+    this.nockEffect = new NockEffect(
+      this.props.nockArrow,
+      this.arrows.previewKit,
+    );
     this.airTint = new AirTint();
     this.rayHit = Physics.createRayHit();
     this.terrainHit = Physics.createRayHit();
@@ -138,6 +152,8 @@ export default class Archery {
     this.arrows.events.on('deflected', this.forwardDeflected);
     this.arrows.events.on('bled', this.forwardBled);
     this.arrows.events.on('brushed', this.forwardBrushed);
+    this.arrows.events.on('flown', this.forwardFlown);
+    this.arrows.events.on('struck', this.forwardStruck);
   }
 
   public get effects(): BatEffects {
@@ -327,6 +343,11 @@ export default class Archery {
     }
   }
 
+  public viewFrom(cameraPosition: THREE.Vector3): void {
+    this.arrows.viewFrom(cameraPosition);
+    this.nockEffect.viewFrom(this.kind, cameraPosition);
+  }
+
   public update(
     delta: number,
     cameraPosition: THREE.Vector3,
@@ -348,6 +369,7 @@ export default class Archery {
     this.airTint.update(preset, wetness);
     this.arrows.setAirTint(this.airTint.color, this.airTint.opacity);
     this.arrows.update(delta, this.params, cameraPosition, this.drift);
+    this.nockEffect.update(delta, this.kind, cameraPosition);
     this.vfx.update(delta);
     this.rangeRing?.update(this.player.position, this.range, this.heightField);
   }
@@ -359,6 +381,9 @@ export default class Archery {
     this.arrows.events.off('deflected', this.forwardDeflected);
     this.arrows.events.off('bled', this.forwardBled);
     this.arrows.events.off('brushed', this.forwardBrushed);
+    this.arrows.events.off('flown', this.forwardFlown);
+    this.arrows.events.off('struck', this.forwardStruck);
+    this.nockEffect.destroy();
     this.arrows.destroy();
     this.vfx.destroy();
     this.props.destroy();
@@ -420,7 +445,7 @@ export default class Archery {
     this.player.playRecoil();
     this.nockTimer = Archery.IDLE;
     this.isAimReady = false;
-    this.releaseTimer = ARCHERY.releaseDelay;
+    this.releaseTimer = 0;
     this.pendingRedraw = redraw;
     return true;
   }
@@ -527,6 +552,12 @@ export default class Archery {
     ) {
       hitDistance = hunt.distance;
       this.aimPoint.copy(hunt.point);
+    } else {
+      const lead = this.huntables.leadDistance(origin, direction);
+      if (lead > minDistance && lead < hitDistance) {
+        hitDistance = lead;
+        this.aimPoint.copy(origin).addScaledVector(direction, lead);
+      }
     }
     const plane = this.aimPlane?.(origin, direction) ?? -1;
     if (plane > minDistance && plane < hitDistance) {
@@ -570,8 +601,8 @@ export default class Archery {
     }
   }
 
-  private readonly forwardImpact = (point: THREE.Vector3): void => {
-    this.events.emit('impact', point);
+  private readonly forwardImpact = (landing: ArrowLanding): void => {
+    this.events.emit('impact', landing);
   };
 
   private readonly forwardBurst = (burst: ElementBurst): void => {
@@ -588,7 +619,15 @@ export default class Archery {
     this.events.emit('bled', hit);
   };
 
-  private readonly forwardBrushed = (point: THREE.Vector3): void => {
-    this.events.emit('brushed', point);
+  private readonly forwardBrushed = (brush: ArrowBrush): void => {
+    this.events.emit('brushed', brush);
+  };
+
+  private readonly forwardFlown = (path: ArrowPath): void => {
+    this.events.emit('flown', path);
+  };
+
+  private readonly forwardStruck = (strike: ArrowStrike): void => {
+    this.events.emit('struck', strike);
   };
 }

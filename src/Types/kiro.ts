@@ -211,7 +211,7 @@ export interface KiroSave {
   readonly z: number;
   readonly yaw: number;
   readonly hasWaitedOnShore: boolean;
-  readonly downed: WolfDownedSave | null;
+  readonly downed?: WolfDownedSave | null; // only in older saves, the wolves section holds them now
 }
 
 export interface KiroSetup {

@@ -54,7 +54,7 @@ export const TRAVEL: TravelConfig = {
       outfit: 'jungle',
       card: {
         kicker: 'Outfit',
-        name: 'Jungle',
+        name: 'Jungle Inyo',
         stat: null,
         text: 'Earned by walking 20 km. Wear it from Outfits.',
         art: `${ART}/reward_outfit_jungle.webp`,

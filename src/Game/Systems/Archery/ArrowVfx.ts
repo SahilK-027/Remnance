@@ -17,9 +17,10 @@ import type { ArrowKind, ArrowVfxEvents } from '../../../Types/archery';
 import EventEmitter from '../../Core/EventEmitter';
 import { randomConeDirection } from '../../Utils/random';
 import ChainBolts from './ChainBolts';
-import FireBlasts from './FireBlasts';
+import ElementBlasts from './ElementBlasts';
 import GustSwirls from './GustSwirls';
 import ImpactCracks from './ImpactCracks';
+import ImpactFlashes from './ImpactFlashes';
 import ParticlePool from './ParticlePool';
 
 interface Burst {
@@ -31,6 +32,9 @@ interface Burst {
   readonly size: number;
   readonly gravity: number; // m/s², negative rises
   readonly colorJitter?: number;
+  readonly scatter?: number; // how far apart the particles start, along the surface
+  readonly delay?: number; // time over which they appear
+  readonly wait?: number; // time before the first one shows
 }
 
 interface Spray {
@@ -39,6 +43,8 @@ interface Spray {
   readonly spread: number;
   readonly life: number;
   readonly size: number;
+  readonly scatter?: number;
+  readonly delay?: number;
 }
 
 interface SprayPool {
@@ -88,7 +94,6 @@ export default class ArrowVfx {
   private static readonly CROWN_SIZE = 0.7;
   private static readonly WATER_GRAVITY = 9.8;
   private static readonly SMOKE_COLOR = 0x5a5450;
-  private static readonly BLAST_SMOKE_COLOR = 0x4c4642;
   private static readonly FIRE_RING_COLOR = 0xff5a12;
   private static readonly LIGHTNING_RING_COLOR = 0x3fc8ff;
   private static readonly POISON_FADE_IN = 0.15;
@@ -99,14 +104,25 @@ export default class ArrowVfx {
   private static readonly GUST_INNER_COLOR = 0xcfeaf3;
   private static readonly GUST_RING_COLOR = 0xf2f7fa;
   private static readonly GUST_SIDE_RING_COLOR = 0xbfe6f2;
-  private static readonly AIR_SMOKE_COLOR = 0x3e3936;
   private static readonly AIR_FIRE_RING_COLOR = 0xff6a1a;
-  private static readonly SPARK_COLOR = 0xd8f6ff;
   private static readonly SKULL_MIN_SCALE = 0.8; // smaller bursts in the air show no skulls
   private static readonly BOLT_DURATION = 0.24;
   private static readonly BOLT_WIDTH = 0.08;
   private static readonly CLOUD_PUFFS = 7;
+  private static readonly FLASH_SIZE = 0.9;
+  private static readonly FLAME_PUFF_COLOR = 0xff6a0c; // smoke of a fire blast, orange first and dark after
+  private static readonly HOT_SMOKE_COLOR = 0xb0401a;
+  private static readonly BLAST_SMOKE_COLOR = 0x3d3632;
+  private static readonly PUFF_LIFT = 0.5; // off the surface, so the ground does not cut the smoke
+  private static readonly SPLAT_SIZE = 0.75;
+  private static readonly SPLAT_DURATION = 0.9;
+  private static readonly ARC_COUNT = 5; // bolts that leap out of a lightning hit
+  private static readonly AIR_ARC_COUNT = 2; // up and down each, off a body hit in the air
+  private static readonly ARC_REACH = 0.85;
+  private static readonly ARC_DURATION = 0.32;
+  private static readonly ARC_WIDTH = 0.045;
   private static readonly UP = new THREE.Vector3(0, 1, 0);
+  private static readonly DOWN = new THREE.Vector3(0, -1, 0);
   private static readonly PLANE_NORMAL = new THREE.Vector3(0, 0, 1);
 
   private readonly root: THREE.Group;
@@ -120,11 +136,15 @@ export default class ArrowVfx {
   private readonly gravities: Float32Array;
   private readonly ringGeometry: THREE.PlaneGeometry;
   private readonly rings: Ring[];
+  private readonly sprays: readonly SprayPool[];
   private readonly embers: SprayPool;
+  private readonly jets: SprayPool; // poison liquid
   private readonly sparkles: SprayPool;
-  private readonly zaps: SprayPool;
+  private readonly zaps: SprayPool; // off bats that fall to a lightning arrow
   private readonly skulls: SprayPool;
-  private readonly blasts: FireBlasts;
+  private readonly blasts: ElementBlasts;
+  private readonly splats: ElementBlasts;
+  private readonly flashes: ImpactFlashes;
   private readonly bolts: ChainBolts;
   private readonly gusts: GustSwirls;
   private readonly cracks: ImpactCracks;
@@ -136,6 +156,8 @@ export default class ArrowVfx {
   private readonly quaternion: THREE.Quaternion;
   private readonly side: THREE.Vector3;
   private readonly cloudPoint: THREE.Vector3;
+  private readonly arcEnd: THREE.Vector3;
+  private readonly scattered: THREE.Vector3;
   private time: number;
 
   public readonly events: EventEmitter<ArrowVfxEvents>;
@@ -149,7 +171,7 @@ export default class ArrowVfx {
       this.root,
       ARCHERY.vfx.maxParticles,
       new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 } },
+        uniforms: { uTime: { value: 0 }, uPointScale: { value: 300 } },
         vertexShader: particleVertexShader,
         fragmentShader: particleFragmentShader,
         transparent: true,
@@ -172,20 +194,15 @@ export default class ArrowVfx {
     this.quaternion = new THREE.Quaternion();
     this.side = new THREE.Vector3();
     this.cloudPoint = new THREE.Vector3();
+    this.arcEnd = new THREE.Vector3();
+    this.scattered = new THREE.Vector3();
     this.time = 0;
     this.wakePoint = new THREE.Vector3();
 
     this.setRings();
     const config = ARCHERY.vfx;
-    this.embers = this.createSprayPool(
-      config.maxEmbers,
-      ArrowVfx.additiveMaterial(emberVertexShader, emberFragmentShader, {
-        uGravity: { value: config.emberGravity },
-      }),
-      false,
-      0.35,
-      0.9,
-    );
+    this.embers = this.createStreaks(0xfff3a8, 0xffa040, 0xff5a12);
+    this.jets = this.createStreaks(0xeaffc4, 0x7dff5a, 0x1fae45);
     this.sparkles = this.createSprayPool(
       config.maxSparkles,
       ArrowVfx.additiveMaterial(sparkleVertexShader, sparkleFragmentShader, {
@@ -198,7 +215,7 @@ export default class ArrowVfx {
     this.zaps = this.createSprayPool(
       config.maxZaps,
       ArrowVfx.additiveMaterial(zapVertexShader, zapFragmentShader, {
-        uColor: { value: new THREE.Color(config.zapColor) },
+        uColor: { value: new THREE.Color(config.boltColor) },
       }),
       true,
       0.4,
@@ -216,11 +233,32 @@ export default class ArrowVfx {
       0,
       999,
     );
-    this.blasts = new FireBlasts(this.root, config.blastPoolSize);
+    this.sprays = [
+      this.embers,
+      this.jets,
+      this.sparkles,
+      this.zaps,
+      this.skulls,
+    ];
+    this.blasts = new ElementBlasts(
+      this.root,
+      config.blastPoolSize,
+      ARCHERY.blasts.fire,
+    );
+    this.flashes = new ImpactFlashes(
+      this.root,
+      config.flashPoolSize,
+      config.boltColor,
+    );
+    this.splats = new ElementBlasts(
+      this.root,
+      config.blastPoolSize,
+      ARCHERY.blasts.poison,
+    );
     this.bolts = new ChainBolts(
       this.root,
       config.boltPoolSize,
-      config.zapColor,
+      config.boltColor,
     );
     this.gusts = new GustSwirls(this.root, config.gustPoolSize);
     this.cracks = new ImpactCracks(this.root, config.crackPoolSize);
@@ -247,12 +285,7 @@ export default class ArrowVfx {
   ): number {
     const rates = ARCHERY.wakes[kind];
     const total =
-      rates.sparkles +
-      rates.zaps +
-      rates.embers +
-      rates.smoke +
-      rates.drips +
-      rates.fumes;
+      rates.sparkles + rates.embers + rates.smoke + rates.drips + rates.fumes;
     if (total <= 0) return 0;
     let owed = carry + length * total;
     while (owed >= 1) {
@@ -262,7 +295,6 @@ export default class ArrowVfx {
         .addScaledVector(direction, Math.random() * length);
       let roll = Math.random() * total;
       if ((roll -= rates.sparkles) < 0) this.emitSparkle(point, direction);
-      else if ((roll -= rates.zaps) < 0) this.emitZap(point, direction);
       else if ((roll -= rates.embers) < 0) this.emitEmber(point, direction);
       else if ((roll -= rates.smoke) < 0) this.emitSmoke(point);
       else if (roll < rates.drips) this.emitDrip(point, direction);
@@ -430,7 +462,7 @@ export default class ArrowVfx {
         this.fireBurstInAir(point, size, count);
         return;
       case 'lightning':
-        this.lightningBurstInAir(point, side, size, count);
+        this.lightningBurstInAir(point, side, size);
         return;
       case 'poison':
         this.poisonBurstInAir(point, size, count);
@@ -471,20 +503,6 @@ export default class ArrowVfx {
 
   public spawnChainBolt(start: THREE.Vector3, end: THREE.Vector3): void {
     this.bolts.spawn(start, end, ArrowVfx.BOLT_DURATION, ArrowVfx.BOLT_WIDTH);
-    this.spray(this.zaps, start, ArrowVfx.UP, {
-      count: 2,
-      speed: 1.2,
-      spread: 1,
-      life: 0.25,
-      size: 0.5,
-    });
-    this.spray(this.zaps, end, ArrowVfx.UP, {
-      count: 3,
-      speed: 1.6,
-      spread: 1,
-      life: 0.3,
-      size: 0.6,
-    });
   }
 
   public spawnPoisonCloud(center: THREE.Vector3, radius: number): void {
@@ -550,10 +568,12 @@ export default class ArrowVfx {
 
   public clear(): void {
     this.particles.clear();
-    for (const spray of [this.embers, this.sparkles, this.zaps, this.skulls]) {
+    for (const spray of this.sprays) {
       spray.pool.clear();
     }
     this.blasts.clear();
+    this.splats.clear();
+    this.flashes.clear();
     this.bolts.clear();
     this.gusts.clear();
     this.cracks.clear();
@@ -567,11 +587,10 @@ export default class ArrowVfx {
   public update(delta: number): void {
     this.time += delta;
     this.particles.setTime(this.time);
-    this.embers.pool.setTime(this.time);
-    this.sparkles.pool.setTime(this.time);
-    this.zaps.pool.setTime(this.time);
-    this.skulls.pool.setTime(this.time);
+    for (const spray of this.sprays) spray.pool.setTime(this.time);
     this.blasts.update(delta);
+    this.splats.update(delta);
+    this.flashes.update(delta);
     this.bolts.update(delta);
     this.gusts.update(delta);
     this.cracks.update(delta);
@@ -603,10 +622,12 @@ export default class ArrowVfx {
   public destroy(): void {
     this.events.destroy();
     this.particles.destroy();
-    for (const spray of [this.embers, this.sparkles, this.zaps, this.skulls]) {
+    for (const spray of this.sprays) {
       spray.pool.destroy();
     }
     this.blasts.destroy();
+    this.splats.destroy();
+    this.flashes.destroy();
     this.bolts.destroy();
     this.gusts.destroy();
     this.cracks.destroy();
@@ -623,7 +644,7 @@ export default class ArrowVfx {
     this.events.emit('burst', { point, kind });
     if (kind === 'fire') this.fireImpact(point, direction);
     else if (kind === 'lightning') this.lightningImpact(point, direction);
-    else this.poisonImpact(point);
+    else this.poisonImpact(point, direction);
   }
 
   private fireImpact(point: THREE.Vector3, normal: THREE.Vector3): void {
@@ -631,48 +652,74 @@ export default class ArrowVfx {
     this.blasts.spawn(point, normal);
     this.spray(this.embers, point, normal, {
       count: config.emberCount * 2,
-      speed: config.emberSpeed * 3,
+      speed: config.emberSpeed * 1.5,
       spread: 0.95,
-      life: config.emberLife * 0.7,
+      life: config.emberLife,
       size: config.emberSize,
     });
     this.spray(this.embers, point, normal, {
       count: config.emberCount * 2,
-      speed: config.emberSpeed * 1.2,
+      speed: config.emberSpeed * 0.8,
       spread: 0.7,
-      life: config.emberLife * 1.6,
-      size: config.emberSize * 1.3,
+      life: config.emberLife * 1.5,
+      size: config.emberSize * 1.2,
+      scatter: 0.4,
+      delay: 0.2,
     });
-    this.burst(point, ArrowVfx.UP, {
-      count: 16,
+    const puff = this.puffPoint(point, normal);
+    this.burst(puff, ArrowVfx.UP, {
+      count: 14,
+      color: ArrowVfx.FLAME_PUFF_COLOR,
+      speed: 2.2,
+      spread: 1,
+      life: 0.5,
+      size: 2.4,
+      gravity: -1,
+      colorJitter: 0.2,
+      scatter: 0.5,
+      delay: 0.1,
+    });
+    this.burst(puff, ArrowVfx.UP, {
+      count: 12,
+      color: ArrowVfx.HOT_SMOKE_COLOR,
+      speed: 1.5,
+      spread: 0.9,
+      life: 0.9,
+      size: 2.4,
+      gravity: -0.8,
+      colorJitter: 0.25,
+      scatter: 0.4,
+      wait: 0.3,
+      delay: 0.2,
+    });
+    this.burst(puff, ArrowVfx.UP, {
+      count: 18,
       color: ArrowVfx.BLAST_SMOKE_COLOR,
-      speed: 1.1,
-      spread: 0.8,
-      life: 1.8,
-      size: 0.7,
-      gravity: -0.9,
-      colorJitter: 0.3,
+      speed: 1.2,
+      spread: 0.85,
+      life: 2,
+      size: 3.4,
+      gravity: -0.7,
+      colorJitter: 0.25,
+      scatter: 0.5,
+      wait: 0.45,
+      delay: 0.4,
     });
     this.ring(
       point,
       normal,
       ArrowVfx.FIRE_RING_COLOR,
-      config.impactRingDuration * 1.2,
-      config.impactRingSize * 1.8,
-      0.75,
+      config.impactRingDuration * 1.4,
+      config.impactRingSize * 6,
+      0.55,
     );
   }
 
   private lightningImpact(point: THREE.Vector3, normal: THREE.Vector3): void {
     const config = ARCHERY.vfx;
     this.cracks.spawn(point, normal);
-    this.spray(this.zaps, point, normal, {
-      count: config.emberCount,
-      speed: config.emberSpeed * 0.8,
-      spread: 0.85,
-      life: 0.5,
-      size: 0.6,
-    });
+    this.leapArcs(point, normal, ArrowVfx.ARC_COUNT, 1);
+    this.flashes.spawn(point, normal, ArrowVfx.FLASH_SIZE);
     this.ring(
       point,
       normal,
@@ -691,29 +738,43 @@ export default class ArrowVfx {
     );
   }
 
+  private leapArcs(
+    point: THREE.Vector3,
+    normal: THREE.Vector3,
+    count: number,
+    size: number,
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const reach = ArrowVfx.ARC_REACH * size * (0.6 + Math.random() * 0.6);
+      const end = randomConeDirection(normal, 1, this.arcEnd);
+      const height = end.dot(normal);
+      end
+        .addScaledVector(normal, Math.abs(height) * 0.6 - height)
+        .multiplyScalar(reach)
+        .add(point);
+      this.bolts.spawn(
+        point,
+        end,
+        ArrowVfx.ARC_DURATION * (0.7 + Math.random() * 0.6),
+        ArrowVfx.ARC_WIDTH,
+        true,
+      );
+    }
+  }
+
   private fireBurstInAir(
     point: THREE.Vector3,
     size: number,
     count: (base: number) => number,
   ): void {
     const config = ARCHERY.vfx;
-    this.blasts.spawnInAir(point, 0.75 * size, 0.45 + 0.1 * size);
+    this.blasts.spawnInAir(point, 0.75 * size, 0.9 + 0.1 * size);
     this.spray(this.embers, point, ArrowVfx.UP, {
       count: count(config.emberCount * 2.5),
       speed: config.emberSpeed * 2.4 * size,
       spread: 1,
       life: config.emberLife * 0.8,
       size: config.emberSize,
-    });
-    this.burst(point, ArrowVfx.UP, {
-      count: count(8),
-      color: ArrowVfx.AIR_SMOKE_COLOR,
-      speed: 0.8,
-      spread: 0.9,
-      life: 1.3,
-      size: 0.55 * size,
-      gravity: -0.8,
-      colorJitter: 0.3,
     });
     this.ring(
       point,
@@ -729,25 +790,11 @@ export default class ArrowVfx {
     point: THREE.Vector3,
     side: THREE.Vector3,
     size: number,
-    count: (base: number) => number,
   ): void {
     const config = ARCHERY.vfx;
-    this.spray(this.zaps, point, ArrowVfx.UP, {
-      count: count(config.emberCount * 1.5),
-      speed: config.emberSpeed * 1.4 * size,
-      spread: 1,
-      life: 0.45,
-      size: 0.7 * size,
-    });
-    this.burst(point, ArrowVfx.UP, {
-      count: count(10),
-      color: ArrowVfx.SPARK_COLOR,
-      speed: 5 * size,
-      spread: 1,
-      life: 0.3,
-      size: 0.18,
-      gravity: 0,
-    });
+    this.flashes.spawn(point, side, ArrowVfx.FLASH_SIZE * size);
+    this.leapArcs(point, ArrowVfx.UP, ArrowVfx.AIR_ARC_COUNT, size);
+    this.leapArcs(point, ArrowVfx.DOWN, ArrowVfx.AIR_ARC_COUNT, size);
     this.ring(
       point,
       ArrowVfx.UP,
@@ -782,16 +829,11 @@ export default class ArrowVfx {
       gravity: 7,
       colorJitter: 0.2,
     });
-    this.burst(point, ArrowVfx.UP, {
-      count: count(config.poisonFumeCount * 0.6),
-      color: config.poisonFumeColor,
-      speed: 0.9,
-      spread: 1,
-      life: 1.5,
-      size: 0.7 * size,
-      gravity: -0.5,
-      colorJitter: 0.3,
-    });
+    this.splats.spawnInAir(
+      point,
+      ArrowVfx.SPLAT_SIZE * size,
+      ArrowVfx.SPLAT_DURATION,
+    );
     this.ring(
       point,
       ArrowVfx.UP,
@@ -803,8 +845,67 @@ export default class ArrowVfx {
     if (size >= ArrowVfx.SKULL_MIN_SCALE) this.skullBurst(point, 2, 0.4);
   }
 
-  private poisonImpact(point: THREE.Vector3): void {
+  private poisonImpact(point: THREE.Vector3, normal: THREE.Vector3): void {
     const config = ARCHERY.vfx;
+    const puff = this.puffPoint(point, normal);
+    this.splats.spawn(
+      point,
+      normal,
+      ArrowVfx.SPLAT_SIZE,
+      ArrowVfx.SPLAT_DURATION,
+    );
+    this.spray(this.jets, point, normal, {
+      count: 30,
+      speed: 3.6,
+      spread: 0.75,
+      life: 0.55,
+      size: 0.6,
+    });
+    this.burst(point, normal, {
+      count: config.poisonSplatCount * 1.5,
+      color: config.poisonColor,
+      speed: 2.6,
+      spread: 0.7,
+      life: 0.5,
+      size: 0.36,
+      gravity: 9,
+      colorJitter: 0.25,
+    });
+    this.burst(puff, normal, {
+      count: config.poisonFumeCount,
+      color: config.poisonFumeColor,
+      speed: 0.9,
+      spread: 1,
+      life: 2,
+      size: 2.9,
+      gravity: -0.15,
+      colorJitter: 0.35,
+      scatter: 0.8,
+      delay: 0.5,
+    });
+    this.burst(puff, normal, {
+      count: config.poisonFumeCount,
+      color: config.poisonColor,
+      speed: 1.2,
+      spread: 1,
+      life: 1.4,
+      size: 2,
+      gravity: -0.3,
+      colorJitter: 0.3,
+      scatter: 0.5,
+      delay: 0.3,
+    });
+    this.burst(point, normal, {
+      count: config.poisonSplatCount,
+      color: config.poisonCoreColor,
+      speed: 0.5,
+      spread: 0.4,
+      life: 0.9,
+      size: 0.24,
+      gravity: -0.8,
+      scatter: 1,
+      delay: 1.8,
+    });
     this.tintZone(
       point,
       config.poisonTintRadius,
@@ -839,6 +940,33 @@ export default class ArrowVfx {
     zone.fadeIn = fadeIn;
     zone.fadeOut = fadeOut;
     zone.active = true;
+  }
+
+  private startPoint(
+    point: THREE.Vector3,
+    normal: THREE.Vector3,
+    scatter = 0,
+  ): THREE.Vector3 {
+    const start = this.scattered;
+    if (scatter === 0) return start.copy(point);
+    start.set(
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+    );
+    return start
+      .addScaledVector(normal, -start.dot(normal))
+      .multiplyScalar(scatter)
+      .add(point);
+  }
+
+  private puffPoint(
+    point: THREE.Vector3,
+    normal: THREE.Vector3,
+  ): THREE.Vector3 {
+    return this.cloudPoint
+      .copy(point)
+      .addScaledVector(normal, ArrowVfx.PUFF_LIFT);
   }
 
   private skullBurst(
@@ -975,21 +1103,38 @@ export default class ArrowVfx {
     for (let i = 0; i < spray.count; i++) {
       const index = pool.next();
       const offset = index * 3;
-      positions[offset] = point.x;
-      positions[offset + 1] = point.y;
-      positions[offset + 2] = point.z;
+      this.startPoint(point, direction, spray.scatter).toArray(
+        positions,
+        offset,
+      );
       const cone = randomConeDirection(direction, spray.spread, this.cone);
       const speed =
         spray.speed * (target.speedMin + Math.random() * target.speedRange);
       velocities[offset] = cone.x * speed;
       velocities[offset + 1] = cone.y * speed;
       velocities[offset + 2] = cone.z * speed;
-      births[index] = this.time;
+      births[index] = this.time + Math.random() * (spray.delay ?? 0);
       lives[index] = spray.life * (0.6 + Math.random() * 0.8);
       sizes[index] = spray.size * (0.6 + Math.random() * 0.8);
       if (seeds) seeds[index] = Math.random();
     }
     pool.flush();
+  }
+
+  private createStreaks(hot: number, mid: number, cool: number): SprayPool {
+    const { maxEmbers, emberGravity } = ARCHERY.vfx;
+    return this.createSprayPool(
+      maxEmbers,
+      ArrowVfx.additiveMaterial(emberVertexShader, emberFragmentShader, {
+        uGravity: { value: emberGravity },
+        uHot: { value: new THREE.Color(hot) },
+        uMid: { value: new THREE.Color(mid) },
+        uCool: { value: new THREE.Color(cool) },
+      }),
+      false,
+      0.35,
+      0.9,
+    );
   }
 
   private createSprayPool(
@@ -1026,7 +1171,11 @@ export default class ArrowVfx {
     uniforms: Record<string, THREE.IUniform>,
   ): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, ...uniforms },
+      uniforms: {
+        uTime: { value: 0 },
+        uPointScale: { value: 300 },
+        ...uniforms,
+      },
       vertexShader,
       fragmentShader,
       transparent: true,
@@ -1074,9 +1223,10 @@ export default class ArrowVfx {
     for (let i = 0; i < burst.count; i++) {
       const index = this.particles.next();
       const offset = index * 3;
-      this.positions[offset] = point.x;
-      this.positions[offset + 1] = point.y;
-      this.positions[offset + 2] = point.z;
+      this.startPoint(point, direction, burst.scatter).toArray(
+        this.positions,
+        offset,
+      );
 
       const cone = randomConeDirection(direction, burst.spread, this.cone);
       const speed = burst.speed * (0.5 + Math.random() * 0.7);
@@ -1091,7 +1241,8 @@ export default class ArrowVfx {
       this.colors[offset + 1] = Math.min(1, color.g * jitter);
       this.colors[offset + 2] = Math.min(1, color.b * jitter);
 
-      this.births[index] = this.time;
+      this.births[index] =
+        this.time + (burst.wait ?? 0) + Math.random() * (burst.delay ?? 0);
       this.lives[index] = burst.life * (0.7 + Math.random() * 0.6);
       this.sizes[index] = burst.size * (0.7 + Math.random() * 0.6);
       this.gravities[index] = burst.gravity;

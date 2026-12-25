@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { BAT_STATE, BATS, PACK_PHASE, SWARM_STATE } from '../../../Config/bats';
+import { FIRE } from '../../../Config/fire';
 import { WATER } from '../../../Config/water';
-import type { ArrowKind, Huntable, HuntHit } from '../../../Types/archery';
+import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type {
   Bat,
   BatEffects,
@@ -11,15 +12,18 @@ import type {
   Swarm,
   SwarmState,
 } from '../../../Types/bats';
+import type { Burnable, BurnSpot } from '../../../Types/fire';
+import type { SwordBlow } from '../../../Types/sword';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
+import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import type HeightField from '../../World/Terrain/HeightField';
 import { showBody } from '../Animals/animalStreaming';
 import CorpseDissolve from '../Animals/CorpseDissolve';
 import BatModel from './BatModel';
 
-export default class Bats implements Huntable, WarmUpTarget {
+export default class Bats implements Burnable, WarmUpTarget {
   private static readonly ROOST_FIELDS = { x: 0, z: 1 };
   private static readonly BAT_FIELDS = {
     roost: 0,
@@ -94,6 +98,7 @@ export default class Bats implements Huntable, WarmUpTarget {
   private readonly glintPoint: THREE.Vector3;
   private night: number;
 
+  public readonly burnLook = FIRE.animals.looks.bat;
   public readonly hitEffect = 'burst';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = 0.02;
@@ -213,64 +218,6 @@ export default class Bats implements Huntable, WarmUpTarget {
     else this.dissolve.stop();
   }
 
-  public update(delta: number, feet: THREE.Vector3): void {
-    const step = Math.min(delta, BATS.maxDelta);
-    if (this.dissolve.update(step)) this.finishCollect();
-    this.setNight();
-    const aggro =
-      BATS.aggroRadius.day +
-      (BATS.aggroRadius.night - BATS.aggroRadius.day) * this.night;
-    const isDown = !this.canBite();
-    const { activeRadius, activeMargin } = BATS.streaming;
-    const on = activeRadius * activeRadius;
-    const off = (activeRadius + activeMargin) ** 2;
-    const away = BATS.respawnMinDistance * BATS.respawnMinDistance;
-
-    for (const swarm of this.swarms) {
-      const distance = (swarm.x - feet.x) ** 2 + (swarm.z - feet.z) ** 2;
-      const wanted =
-        swarm.clock.state === SWARM_STATE.attack ||
-        (swarm.isActive ? distance < off : distance < on);
-      if (wanted !== swarm.isActive) this.setSwarmActive(swarm, wanted);
-
-      if (swarm.clock.state === SWARM_STATE.wiped) {
-        swarm.timer -= step;
-        this.updateDead(swarm, step, feet);
-        if (swarm.timer <= 0 && distance > away) this.respawn(swarm);
-        continue;
-      }
-      if (swarm.refill > 0) {
-        swarm.refill -= step;
-        if (swarm.refill <= 0) {
-          if (swarm.clock.state === SWARM_STATE.roost && distance > away) {
-            this.refill(swarm);
-          } else {
-            swarm.refill = BATS.refillRetry;
-          }
-        }
-      }
-      if (!swarm.isActive) continue;
-
-      this.updateAggro(swarm, step, feet, distance, aggro, isDown);
-      for (const bat of swarm.members) {
-        if (bat.clock.state === BAT_STATE.fly) {
-          this.steer(bat, swarm, step);
-          if (bat.dieIn >= 0) {
-            if (bat.dieKind === 'poison') this.sicken(bat, step);
-            bat.dieIn -= step;
-            if (bat.dieIn < 0) this.chainDie(bat);
-          }
-        }
-        this.place(bat);
-        const { state } = bat.clock;
-        if (state === BAT_STATE.fly || state === BAT_STATE.fall) {
-          bat.mixer.update(step);
-        }
-      }
-      this.updateDead(swarm, step, feet);
-    }
-  }
-
   public raycast(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
@@ -331,6 +278,48 @@ export default class Bats implements Huntable, WarmUpTarget {
     if (spreads && swarm.clock.state === SWARM_STATE.attack) {
       swarm.phase = PACK_PHASE.hold;
       swarm.phaseTime = Bats.SPREAD_HOLD;
+    }
+  }
+
+  public forEachLive(
+    visit: (index: number, feet: THREE.Vector3Like) => void,
+  ): void {
+    for (const bat of this.bats)
+      if (bat.swarm.isActive && bat.clock.state === BAT_STATE.fly)
+        visit(bat.index, bat.position);
+  }
+
+  public burnSpot(index: number, out: BurnSpot): boolean {
+    const bat = this.bats[index];
+    if (!bat?.swarm.isActive || bat.clock.state === BAT_STATE.gone)
+      return false;
+    out.centre.copy(bat.position);
+    out.yaw = 0;
+    out.scale = 1;
+    out.isAlive = bat.clock.state === BAT_STATE.fly;
+    return true;
+  }
+
+  public panic(index: number): void {
+    this.scorch(index);
+  }
+
+  public scorch(index: number): void {
+    const bat = this.bats[index];
+    if (!bat) return;
+    this.die(bat, 'fire', 0);
+    if (!Bats.isWiped(bat.swarm)) bat.swarm.refill = BATS.respawnTime;
+  }
+
+  public slash(blow: SwordBlow): void {
+    for (const swarm of this.swarms) {
+      if (!swarm.isActive || Bats.isWiped(swarm)) continue;
+      for (const bat of swarm.members) {
+        if (bat.clock.state !== BAT_STATE.fly) continue;
+        if (!bladeTouches(blow, bat.position, BATS.bladeRadius)) continue;
+        this.die(bat, 'basic', 1);
+        if (!Bats.isWiped(swarm)) swarm.refill = BATS.respawnTime;
+      }
     }
   }
 
@@ -406,6 +395,64 @@ export default class Bats implements Huntable, WarmUpTarget {
     this.die(bat, 'basic', 1);
     if (!Bats.isWiped(swarm)) swarm.refill = BATS.respawnTime;
     return true;
+  }
+
+  public update(delta: number, feet: THREE.Vector3): void {
+    const step = Math.min(delta, BATS.maxDelta);
+    if (this.dissolve.update(step)) this.finishCollect();
+    this.setNight();
+    const aggro =
+      BATS.aggroRadius.day +
+      (BATS.aggroRadius.night - BATS.aggroRadius.day) * this.night;
+    const isDown = !this.canBite();
+    const { activeRadius, activeMargin } = BATS.streaming;
+    const on = activeRadius * activeRadius;
+    const off = (activeRadius + activeMargin) ** 2;
+    const away = BATS.respawnMinDistance * BATS.respawnMinDistance;
+
+    for (const swarm of this.swarms) {
+      const distance = (swarm.x - feet.x) ** 2 + (swarm.z - feet.z) ** 2;
+      const wanted =
+        swarm.clock.state === SWARM_STATE.attack ||
+        (swarm.isActive ? distance < off : distance < on);
+      if (wanted !== swarm.isActive) this.setSwarmActive(swarm, wanted);
+
+      if (swarm.clock.state === SWARM_STATE.wiped) {
+        swarm.timer -= step;
+        this.updateDead(swarm, step, feet);
+        if (swarm.timer <= 0 && distance > away) this.respawn(swarm);
+        continue;
+      }
+      if (swarm.refill > 0) {
+        swarm.refill -= step;
+        if (swarm.refill <= 0) {
+          if (swarm.clock.state === SWARM_STATE.roost && distance > away) {
+            this.refill(swarm);
+          } else {
+            swarm.refill = BATS.refillRetry;
+          }
+        }
+      }
+      if (!swarm.isActive) continue;
+
+      this.updateAggro(swarm, step, feet, distance, aggro, isDown);
+      for (const bat of swarm.members) {
+        if (bat.clock.state === BAT_STATE.fly) {
+          this.steer(bat, swarm, step);
+          if (bat.dieIn >= 0) {
+            if (bat.dieKind === 'poison') this.sicken(bat, step);
+            bat.dieIn -= step;
+            if (bat.dieIn < 0) this.chainDie(bat);
+          }
+        }
+        this.place(bat);
+        const { state } = bat.clock;
+        if (state === BAT_STATE.fly || state === BAT_STATE.fall) {
+          bat.mixer.update(step);
+        }
+      }
+      this.updateDead(swarm, step, feet);
+    }
   }
 
   public destroy(): void {
@@ -856,6 +903,7 @@ export default class Bats implements Huntable, WarmUpTarget {
     bat.spin = (Math.random() < 0.5 ? -1 : 1) * Bats.pick(Bats.DEATH_SPIN);
     bat.action.timeScale = Bats.DEATH_FLAP;
     if (scale > 0) this.effects?.spawnBurstInAir(bat.position, kind, scale);
+    if (kind === 'fire') this.events.emit('burnt', bat.index);
     const { swarm } = bat;
     if (swarm.members.every((member) => member.clock.state !== BAT_STATE.fly)) {
       this.wiped(swarm);

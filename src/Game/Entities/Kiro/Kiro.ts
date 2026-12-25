@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { NAVIGATION } from '../../../Config/navigation';
 import { WATER } from '../../../Config/water';
-import { WOLF_STATE } from '../../../Config/wolves';
 import type {
   KiroEvents,
   KiroOrder,
@@ -208,7 +207,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       z: this.body.z,
       yaw: this.body.agent.yaw,
       hasWaitedOnShore: this.hasWaitedOnShore,
-      downed: this.wolves.downedSave,
     };
   }
 
@@ -417,7 +415,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   private nearDowned(feet: THREE.Vector3): Wolf | null {
     const wolf = this.wolves.tameable;
-    if (wolf?.clock.state !== WOLF_STATE.downed) return null;
+    if (!wolf) return null;
     const far =
       (wolf.x - feet.x) ** 2 + (wolf.z - feet.z) ** 2 > KIRO.tameRadius ** 2 ||
       Math.abs(wolf.y - feet.y) > KIRO.tameHeight;

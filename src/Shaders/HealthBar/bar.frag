@@ -1,7 +1,7 @@
 uniform vec2 uSize;
 uniform float uBorder;
 uniform float uGap;
-uniform vec2 uMarkSize; // hunting, next target
+uniform vec3 uMarkSize; // hunting, nearest, locked
 uniform float uTime;
 uniform vec3 uFill;
 uniform vec3 uTrail;
@@ -24,6 +24,20 @@ float triangle(vec2 point, vec2 base) {
   float inside = min(point.y * base.x - point.x * base.y, base.y - point.y);
   float away = sqrt(min(dot(toSide, toSide), dot(toTop, toTop)));
   return inside > 0.0 ? -away : away;
+}
+
+float box(vec2 point, vec2 center, vec2 reach) {
+  vec2 away = abs(point - center) - reach;
+  return length(max(away, 0.0)) + min(max(away.x, away.y), 0.0);
+}
+
+// an arrow with its shaft broken into two pieces at the top
+float lockArrow(vec2 point) {
+  float head = triangle(point, vec2(0.42, 0.58)) - 0.05;
+  float shaft = box(point, vec2(0.0, 0.7), vec2(0.15, 0.32)) - 0.035;
+  float piece = box(point, vec2(0.0, 1.25), vec2(0.15, 0.09)) - 0.035;
+  float tip = box(point, vec2(0.0, 1.52), vec2(0.15, 0.05)) - 0.035;
+  return min(min(head, shaft), min(piece, tip));
 }
 
 vec4 over(vec4 below, vec3 tone, float alpha) {
@@ -49,15 +63,20 @@ void main() {
 
   if (vMark > 0.5) {
     bool isTarget = vMark > 1.5;
-    float size = isTarget ? uMarkSize.y : uMarkSize.x;
+    bool isLocked = vMark > 2.5;
+    float size = isLocked ? uMarkSize.z : isTarget ? uMarkSize.y : uMarkSize.x;
     float bob = isTarget ? 0.14 * (0.5 + 0.5 * sin(uTime * 4.4)) : 0.0;
     vec2 point = vec2(vPoint.x, vPoint.y - uSize.y * 0.5 - uGap) / size;
-    float shape = triangle(point - vec2(0.0, 0.12 + bob), vec2(0.46, 0.62)) - 0.07;
+    point.y -= 0.12 + bob;
+    float shape = isLocked ? lockArrow(point) : triangle(point, vec2(0.46, 0.62)) - 0.07;
     float unit = pixel / size;
     float body = clamp(0.5 - shape / unit, 0.0, 1.0);
     float glow = 0.4 * exp(-max(shape, 0.0) * 14.0) * (1.0 - smoothstep(0.15, 0.24, shape));
     color = over(color, uTrack, glow);
-    if (isTarget) color = over(color, uGold, body);
+    if (isLocked) {
+      float core = clamp(0.5 - (shape + 0.055) / unit, 0.0, 1.0);
+      color = over(color, mix(uGold, uFill, core), body);
+    } else if (isTarget) color = over(color, uGold, body);
     else {
       float core = clamp(0.5 - (shape + 0.13) / unit, 0.0, 1.0);
       color = over(color, mix(uGold, uTrack, core), body * mix(1.0, 0.75, core));

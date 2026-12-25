@@ -1,3 +1,4 @@
+#include "./burnMap.glsl"
 uniform sampler2D uLeaves;
 uniform float uGrowTime;
 
@@ -33,3 +34,23 @@ float leafFade(float fadeOutT) {
   return 1.0 - fade * fade * (3.0 - 2.0 * fade);
 }
 #endif
+
+float leafBurnt(vec3 center) {
+  #ifdef CROWN_LEAVES
+    return burnAt(center.xz).a;
+  #else
+    return burnAt(center.xz).g;
+  #endif
+}
+
+const float LEAVES_LOST = 0.25; // share of its leaves a burnt plant drops
+
+float leafRandom(vec3 center) {
+  return fract(sin(dot(center, vec3(12.9898, 39.346, 78.233))) * 43758.5453);
+}
+
+float leafLeft(vec3 center, float burnt) {
+  float random = leafRandom(center);
+  if (random > LEAVES_LOST) return 1.0 - 0.14 * burnt;
+  return 1.0 - smoothstep(random * 2.0 + 0.1, random * 2.0 + 0.4, burnt);
+}

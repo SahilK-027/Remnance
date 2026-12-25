@@ -1,4 +1,4 @@
-import type { AssetId, AssetSource } from '../Types/assets';
+import type { AssetId, AssetSource, LateGroup } from '../Types/assets';
 
 export const ASSETS = {
   loaderPlate: {
@@ -121,11 +121,6 @@ export const ASSETS = {
   arrowGlowLightning: {
     kind: 'texture',
     path: '/assets/textures/archery/arrow_glow_lightning.webp',
-    colorSpace: 'srgb',
-  },
-  arrowGlowFire: {
-    kind: 'texture',
-    path: '/assets/textures/archery/arrow_glow_fire.webp',
     colorSpace: 'srgb',
   },
   poisonSkull: {
@@ -421,6 +416,30 @@ export const ASSETS = {
   },
   horoModel: { kind: 'model', path: '/assets/models/pets/horo/horo.glb' },
   kumaModel: { kind: 'model', path: '/assets/models/pets/kuma/kuma.glb' },
+  stickModel: {
+    kind: 'model',
+    path: '/assets/models/sword/wooden_stick.glb',
+  },
+  stickBandedModel: {
+    kind: 'model',
+    path: '/assets/models/sword/stick_banded.glb',
+  },
+  stickClubModel: {
+    kind: 'model',
+    path: '/assets/models/sword/stick_club.glb',
+  },
+  stickBigClubModel: {
+    kind: 'model',
+    path: '/assets/models/sword/stick_big_club.glb',
+  },
+  swordModel: {
+    kind: 'model',
+    path: '/assets/models/sword/scarlet_saber.glb',
+  },
+  swordClips: {
+    kind: 'model',
+    path: '/assets/models/sword/inyo_sword_clips.glb',
+  },
   yutaModel: { kind: 'model', path: '/assets/models/yuta/yuta.glb' },
   yutaHouseModel: { kind: 'model', path: '/assets/models/yuta/yuta_house.glb' },
   campPropsModel: { kind: 'model', path: '/assets/models/yuta/camp_props.glb' },
@@ -1010,12 +1029,6 @@ export const START_ASSETS: readonly AssetId[] = [
   'greenShrineModel',
   'shrinePlacement',
   'inyoModel',
-  'inyoRideClips',
-  'horoModel',
-  'kumaModel',
-  'yutaModel',
-  'yutaHouseModel',
-  'campPropsModel',
   'bowModel',
   'arrowModel',
   'quiverModel',
@@ -1023,10 +1036,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'oarModel',
   'gliderModel',
   'chestModel',
-  'trialRingModel',
-  'trialHurdleModel',
   'arrowGlowLightning',
-  'arrowGlowFire',
   'arrowGlowPoison',
   'poisonSkull',
   'terrainHeights',
@@ -1108,9 +1118,6 @@ export const START_ASSETS: readonly AssetId[] = [
   'heronModel',
   'forageModel',
   'foragePlacement',
-  'foodModel',
-  'heronMeatModel',
-  'cookPotModel',
   'steamPuffTexture',
   'rabbitModel',
   'rabbitBrownTexture',
@@ -1132,9 +1139,6 @@ export const START_ASSETS: readonly AssetId[] = [
   'batModel',
   'batEyeTexture',
   'batPlacement',
-  'maviModel',
-  'revaModel',
-  'shioModel',
   'torchModel',
   'crabModel',
   'turtleModel',
@@ -1173,6 +1177,27 @@ export const START_ASSETS: readonly AssetId[] = [
   'snowNormal',
   'snowAo',
 ];
+
+export const LATE_ASSETS = {
+  stick: [
+    'stickModel',
+    'stickBandedModel',
+    'stickClubModel',
+    'stickBigClubModel',
+    'swordClips',
+  ],
+  food: ['foodModel', 'heronMeatModel', 'cookPotModel'],
+  camp: ['yutaModel', 'yutaHouseModel', 'campPropsModel', 'kumaModel'],
+  sword: ['swordModel', 'swordClips'],
+  mavi: ['maviModel'],
+  shio: ['shioModel'],
+  reva: ['revaModel'],
+  rings: ['trialRingModel'],
+  horo: ['horoModel', 'inyoRideClips', 'trialHurdleModel'],
+  kuma: ['kumaModel', 'inyoRideClips'],
+} as const satisfies Record<LateGroup, readonly AssetId[]>; // loaded one group at a time, in this order, once the game is ready
+
+export const LATE_RETRY = 8000; // ms before the groups that failed are asked for again
 
 export const SHRINE_HALL_ASSETS: readonly AssetId[] = [
   'shrineTerminalModel',

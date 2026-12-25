@@ -6,28 +6,29 @@
       <div class="system-menu-title"><i></i>Inventory<i></i></div>
       <button class="system-menu-tab" type="button" data-jump="system"><span class="system-menu-gem">E</span>System</button>
     </div>
-    <div class="inventory-total"></div>
+    <div class="inventory-vitals"></div>
   </div>
   <div class="system-menu-body">
     <div class="inventory-left">
       <div class="inventory-categories"></div>
+      <div class="inventory-heading"><b></b><div class="inventory-total"></div></div>
       <div class="inventory-list"></div>
     </div>
     <div class="inventory-right">
       <div class="inventory-head"><div><h3 class="inventory-name"></h3><div class="inventory-tags inventory-head-tags"></div></div><div class="inventory-state inventory-head-state"></div></div>
       <div class="inventory-panel">
-        <div class="inventory-view"></div>
+        <div class="inventory-stage"><div class="inventory-view"></div><div class="inventory-strip"></div></div>
         <div class="inventory-detail"></div>
       </div>
       <div class="food-right">
-        <div class="food-head"><h3></h3><div class="food-meta"></div><p class="food-desc"></p><div class="food-stat"></div></div>
         <div class="food-panel">
           <div class="food-rays"></div>
           <div class="food-flash"></div>
-          <div class="food-pot-ui">
-            <div class="food-slots"></div>
-            <div class="food-preview"><div class="food-dish-name"></div><div class="food-why"></div><button class="inventory-button" type="button" data-act="cook">Cook<span class="system-menu-gem small">C</span></button></div>
-          </div>
+          <div class="food-slots"></div>
+        </div>
+        <div class="food-info">
+          <div class="food-head"><h3></h3><div class="food-meta"></div><p class="food-desc"></p><div class="food-stat"></div></div>
+          <div class="food-pot-ui"><small>In the pot</small><div class="food-dish-name"></div><div class="food-why"></div><button class="inventory-button" type="button" data-act="cook">Cook<span class="system-menu-gem small">C</span></button></div>
           <div class="food-result"></div>
         </div>
       </div>
@@ -44,7 +45,7 @@
     <span class="system-menu-action inventory-select"><span class="inventory-select-label">Select</span> <svg class="system-menu-mouse" aria-hidden="true"><use data-icon="mouse-left"/></svg></span>
   </div>
 
-  <template data-part="category"><button class="inventory-category" type="button"><em></em><svg aria-hidden="true"><use/></svg><i></i></button></template>
+  <template data-part="category"><button class="inventory-category" type="button"><svg aria-hidden="true"><use/></svg><i></i></button></template>
   <template data-part="tag"><span></span></template>
   <template data-part="state"><svg aria-hidden="true"><use/></svg></template>
 
@@ -85,16 +86,22 @@
   <template data-part="album-empty"><div class="album-empty"><svg aria-hidden="true"><use data-icon="category-album"/></svg><p></p></div></template>
 
   <template data-part="grid"><div class="inventory-grid"></div></template>
-  <template data-part="tile"><div class="inventory-tile"><i class="inventory-placeholder"></i></div></template>
-  <template data-part="tile-image"><img alt="" draggable="false"></template>
-  <template data-part="equipped"><i class="inventory-equipped">E</i></template>
+  <template data-part="tile"><div class="inventory-tile"><img alt="" draggable="false"></div></template>
+  <template data-part="equipped"><i class="inventory-equipped"></i></template>
   <template data-part="new"><i class="inventory-new">NEW</i></template>
   <template data-part="lock"><svg class="inventory-lock" aria-hidden="true"><use data-icon="lock"/></svg></template>
   <template data-part="empty-tile"><div class="inventory-tile empty"></div></template>
 
-  <template data-part="detail"><div class="inventory-title-row"><h3></h3><span class="inventory-state"></span></div><div class="inventory-tags"></div><p class="inventory-text"></p><div class="inventory-extra"><div class="inventory-earn"></div><div class="inventory-actions"></div></div></template>
+  <template data-part="detail"><h3></h3><div class="inventory-kind"></div><p class="inventory-text"></p><div class="inventory-extra"><div class="inventory-earn"></div><div class="inventory-actions"></div></div></template>
   <template data-part="abilities"><div class="inventory-abilities"></div></template>
-  <template data-part="ability"><div class="ability"><span class="ability-icon"><svg aria-hidden="true"><use/></svg></span><p><b></b> <span class="ability-key"></span><span class="ability-line"></span></p></div></template>
+  <template data-part="ability"><div class="ability"><span class="ability-icon"><svg aria-hidden="true"><use/></svg></span><p><b></b><span class="ability-key"></span><span class="ability-line"></span></p></div></template>
+  <template data-part="weapon-range"><div class="weapon-range"><span></span></div></template>
+  <template data-part="weapon-row"><div class="inventory-card weapon-row"><span class="weapon-picture"><img alt="" draggable="false"></span><div><b></b><small></small></div></div></template>
+  <template data-part="variant"><button class="inventory-variant" type="button"><img alt="" draggable="false"><b></b><small></small></button></template>
+  <template data-part="variant-mark"><i class="inventory-variant-mark"></i></template>
+  <template data-part="better"><i class="weapon-better"></i></template>
+  <template data-part="weapon-regions"><div class="weapon-regions"></div></template>
+  <template data-part="weapon-region"><span><i></i><b></b> <em></em></span></template>
   <template data-part="gem"><span class="system-menu-gem small"></span></template>
   <template data-part="button"><button class="inventory-button" type="button"><span class="inventory-button-label"></span></button></template>
   <template data-part="earn-title"><b></b></template>

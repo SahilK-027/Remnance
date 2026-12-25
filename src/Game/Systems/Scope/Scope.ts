@@ -83,7 +83,7 @@ export default class Scope {
 
   public get canUse(): boolean {
     const { player } = this;
-    return this.isUndisturbed && !player.isBowOut && !player.isControlLocked;
+    return this.isUndisturbed && !player.isControlLocked;
   }
 
   public open(): void {

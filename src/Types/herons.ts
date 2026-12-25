@@ -153,6 +153,7 @@ export interface HeronsConfig {
   readonly landing: { readonly touchdown: number };
   readonly fade: number;
   readonly hitRadius: number;
+  readonly bladeRadius: number;
   readonly arrowSeatDepth: number;
   readonly gravity: number;
   readonly floatDepth: number;

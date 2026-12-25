@@ -101,6 +101,8 @@ export const MAIN_LOADER = {
     'Press X to call Horo, your horse.',
     'With the bow out, hold V to change arrows.',
     'Lightning arrows jump from one bat to the next.',
+    'Complete the Red Shrine to get a sword, the Scarlet Saber.',
+    'With the sword out, hold Y and let go to spin.',
   ],
   parallax: {
     follow: 0.04,

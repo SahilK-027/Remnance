@@ -1,5 +1,5 @@
 BushLeaf leaf = readLeaf(leafIndex);
-float size = leaf.size * leafGrowth(leafSpawnT);
+float size = leaf.size * leafGrowth(leafSpawnT) * leafLeft(leaf.center, leafBurnt(leaf.center));
 #ifdef CROWN_LEAVES
   size *= leafFade(leafFadeOutT);
 #endif

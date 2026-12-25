@@ -1,4 +1,7 @@
-import { INVENTORY_ARROWS } from '../../../Config/inventoryMenu';
+import {
+  INVENTORY_ARROWS,
+  INVENTORY_MENU,
+} from '../../../Config/inventoryMenu';
 import type { ArrowKind } from '../../../Types/archery';
 import { elementFromTemplate, templatePart } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
@@ -40,7 +43,7 @@ export default class ArrowChip {
     }
     if (kind === this.shownKind) return;
     this.shownKind = kind;
-    this.icon.src = `/assets/icons/arrow_${kind}.svg`;
+    this.icon.src = INVENTORY_MENU.arrowArt.replace('{kind}', kind);
     this.name.textContent =
       INVENTORY_ARROWS.find((arrow) => arrow.id === kind)?.name ?? '';
   }

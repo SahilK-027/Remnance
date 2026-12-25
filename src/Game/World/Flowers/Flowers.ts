@@ -4,6 +4,7 @@ import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { WIND } from '../../../Config/wind';
 import windVertex from '../../../Shaders/Patches/FlowerWind/vertex.glsl';
 import windVertexPars from '../../../Shaders/Patches/FlowerWind/vertexPars.glsl';
+import type { BurnUniforms } from '../../../Types/fire';
 import type {
   FlowersParams,
   FlowersSetup,
@@ -29,10 +30,10 @@ export default class Flowers {
   public readonly params: FlowersParams;
   public readonly group: THREE.Group;
 
-  public constructor({ types, placement, clusters }: FlowersSetup) {
+  public constructor({ types, placement, clusters, burn }: FlowersSetup) {
     const centers = clusters.types[0] ?? new Float32Array();
     this.params = Flowers.defaultParams();
-    this.uniforms = Flowers.createUniforms();
+    this.uniforms = Flowers.createUniforms(burn);
     this.strengthUniforms = types.map(() => ({ value: 0 }));
     this.materials = [];
     this.batches = types.map((type, index) =>
@@ -178,8 +179,9 @@ export default class Flowers {
     return material.map;
   }
 
-  private static createUniforms(): FlowerWindUniforms {
+  private static createUniforms(burn: BurnUniforms): FlowerWindUniforms {
     return {
+      ...burn,
       uWindTime: { value: 0 },
       uWindStrength: { value: 0 },
       uWindDirection: { value: new THREE.Vector2(1, 0) },

@@ -70,7 +70,7 @@ if (instanceSeed.x < keep) {
 
     if (grows) {
       float scale = 0.85 + 0.3 * instanceSeed.z;
-      vec3 shape = position * scale;
+      vec3 shape = position * scale * (1.0 - smoothstep(0.15, 0.7, burnAt(world).g));
       if (uFit.z > 0.0) {
         float grassHeight = uGrassBaseHeight * uGrassHeight * uSeasonHeight * mix(uMeadowHeight.x, uMeadowHeight.y, meadowEffect);
         float target = grassHeight * uFit.x + uFit.y;

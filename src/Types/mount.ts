@@ -13,7 +13,7 @@ import type WaterSpray from '../Game/World/Water/WaterSpray';
 import type { TimeRange, TurnBendConfig } from './animals';
 import type { FootSurface } from './audio';
 import type { MountSave } from './save';
-import type { WolfBlow } from './wolves';
+import type { FoeAim, FoeLock, FoeLook, FoeSpot, WolfBlow } from './wolves';
 
 export type MountClip =
   | 'idle'
@@ -66,13 +66,17 @@ export interface MountAttackConfig extends MountTrickConfig {
   readonly strides: number; // strides of the rider's clip in one attack
   readonly strike: readonly [number, number];
   readonly speed: number;
-  readonly aim: { readonly within: number; readonly arc: number };
+  readonly stop: number; // from the wolf's middle he slows down at
+  readonly lock: FoeLock & { readonly arc: number }; // arc in rad either side of where he faces
   readonly shove: number;
   readonly isToss: boolean;
 }
 
 export interface MountCombatConfig {
   readonly attacks: Readonly<Record<MountAttack, MountAttackConfig>>;
+  readonly aim: FoeAim & {
+    readonly reach: number; // a wolf farther than this is walked up to, even from a standstill
+  };
   readonly blow: { readonly ahead: number; readonly radius: number };
   readonly body: { readonly half: number; readonly gap: number };
   readonly immune: number;
@@ -381,11 +385,6 @@ export interface MountPathSetup {
   readonly shrines: readonly MountKeepOut[];
 }
 
-export interface MountFoe {
-  readonly x: number;
-  readonly z: number;
-}
-
 export interface MountWarpSetup {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
@@ -410,5 +409,5 @@ export interface MountSetup {
   readonly save: MountSave | null;
   readonly isOut: boolean;
   readonly isOpen: (x: number, z: number) => boolean;
-  readonly findFoe: (x: number, z: number) => MountFoe | null;
+  readonly findFoe: (look: FoeLook, aim: FoeAim) => FoeSpot | null;
 }

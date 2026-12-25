@@ -17,6 +17,31 @@ $empty-line: rgba(255, 250, 240, 0.08);
   @include brackets(fit(1.5), fit(0.25));
 }
 
+@mixin info {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: fit(3);
+  overflow: hidden auto;
+  border-left: fit(0.6) solid $gold;
+  background: $panel;
+  scrollbar-width: none;
+
+  h3 {
+    flex: none;
+    margin: 0;
+    color: $gold;
+    font: 700 fit(3.3) / 1.15 $text;
+  }
+}
+
+@mixin wide {
+  justify-content: center;
+  width: 100%;
+  height: fit(5.4);
+  font-size: fit(1.9);
+}
+
 .inventory-menu {
   .system-menu-top {
     display: grid;
@@ -44,22 +69,35 @@ $empty-line: rgba(255, 250, 240, 0.08);
   font-size: fit(2);
 }
 
-.inventory-total {
+.inventory-vitals {
   justify-self: end;
+}
+
+.inventory-heading {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: fit(4.4);
+  color: $gold;
+  font-size: fit(2.3);
+
+  > b {
+    font-weight: 700;
+  }
+}
+
+.inventory-total {
   display: flex;
   align-items: baseline;
   gap: fit(0.6);
   color: $dim;
-  font-size: fit(2);
+  font-size: fit(1.8);
 
   b {
     color: $gold;
-    font-size: fit(2.6);
+    font-size: fit(2.3);
     font-weight: 800;
-  }
-
-  .food-hearts {
-    align-self: center;
   }
 }
 
@@ -67,7 +105,7 @@ $empty-line: rgba(255, 250, 240, 0.08);
   flex: none;
   display: flex;
   flex-direction: column;
-  width: fit(71.6);
+  width: fit(50);
   height: fit(69);
 }
 
@@ -75,7 +113,7 @@ $empty-line: rgba(255, 250, 240, 0.08);
   flex: none;
   display: flex;
   flex-direction: column;
-  width: fit(88);
+  width: fit(109.6);
   height: fit(69);
 }
 
@@ -106,7 +144,7 @@ $empty-line: rgba(255, 250, 240, 0.08);
   flex: none;
   height: fit(57);
   overflow: hidden;
-  border: fit(0.15) solid $line;
+  border-left: fit(0.6) solid $gold;
   background: $panel;
   cursor: default;
 }
@@ -130,16 +168,16 @@ $empty-line: rgba(255, 250, 240, 0.08);
   display: flex;
   justify-content: flex-start;
   align-items: flex-end;
-  gap: fit(3.4);
-  height: fit(12);
-  padding-bottom: fit(3);
+  gap: fit(2.96);
+  height: fit(7.6);
+  padding-bottom: fit(2.4);
 
   &::after {
     content: "";
     position: absolute;
     left: 0;
     right: 0;
-    bottom: fit(1.2);
+    bottom: fit(0.8);
     height: fit(0.15);
     background: linear-gradient(90deg, $line, transparent);
   }
@@ -163,18 +201,6 @@ $empty-line: rgba(255, 250, 240, 0.08);
   width: fit(4.6);
   height: fit(4.6);
   color: $cream;
-
-  em {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + #{fit(1)});
-    visibility: hidden;
-    color: $gold;
-    font: 700 fit(2) $text;
-    font-style: normal;
-    white-space: nowrap;
-    transform: translateX(-50%);
-  }
 
   svg {
     position: absolute;
@@ -210,10 +236,6 @@ $empty-line: rgba(255, 250, 240, 0.08);
       transform: scale(1.2);
     }
 
-    em {
-      visibility: visible;
-    }
-
     i {
       background: linear-gradient(
         90deg,
@@ -236,9 +258,9 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
 .inventory-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-auto-rows: fit(13.2);
-  gap: fit(1.4);
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: fit(11.6);
+  gap: fit(1.2);
   align-content: start;
 }
 
@@ -304,11 +326,51 @@ $empty-line: rgba(255, 250, 240, 0.08);
   font-weight: 800;
 }
 
-.inventory-placeholder {
-  width: fit(2.2);
-  height: fit(2.2);
-  border: fit(0.2) solid $faint-line;
+.loading::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: fit(3.6);
+  height: fit(3.6);
+  margin: fit(-1.8) 0 0 fit(-1.8);
+  border: fit(0.24) solid $faint-line;
+  border-top-color: $gold;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    inventory-spin 1s linear infinite,
+    inventory-appear 0.2s 0.15s forwards;
+}
+
+.loading::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: fit(1);
+  height: fit(1);
+  margin: fit(-0.5) 0 0 fit(-0.5);
+  background: $gold;
+  opacity: 0;
   transform: rotate(45deg);
+  pointer-events: none;
+  animation: inventory-appear 0.2s 0.15s forwards;
+}
+
+@keyframes inventory-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes inventory-appear {
+  to {
+    opacity: 1;
+  }
 }
 
 .inventory-lock {
@@ -322,16 +384,12 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
 .inventory-equipped {
   position: absolute;
-  right: fit(0.6);
-  top: fit(0.6);
-  display: grid;
-  place-items: center;
-  width: fit(2.6);
-  height: fit(2.6);
-  border: fit(0.14) solid $gold;
-  background: $badge;
-  color: $gold;
-  font-size: fit(1.5);
+  right: fit(0.5);
+  bottom: fit(0.5);
+  padding: fit(0.2) fit(0.7);
+  background: $gold;
+  color: #2a2111;
+  font-size: fit(1.3);
   font-style: normal;
   font-weight: 800;
   text-shadow: none;
@@ -574,15 +632,15 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
-.inventory-view {
-  position: absolute;
-  inset: fit(-12) 0 0;
+.inventory-stage,
+.inventory-strip:empty {
   display: none;
-  background: radial-gradient(
-    ellipse 38% 46% at 66% 46%,
-    rgba(255, 255, 255, 0.1),
-    transparent 72%
-  );
+}
+
+.inventory-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   cursor: grab;
 
   &:active {
@@ -598,6 +656,83 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
+.inventory-strip {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, fit(13.4));
+  justify-content: center;
+  gap: fit(1.2);
+}
+
+.inventory-variant {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: fit(15);
+  border: fit(0.12) solid $faint-line;
+  background: $tile;
+  color: $cream;
+  transition: background 0.15s;
+
+  img {
+    width: fit(8);
+    height: fit(8);
+    object-fit: contain;
+    filter: drop-shadow(0 fit(0.4) fit(0.5) rgba(0, 0, 0, 0.6));
+  }
+
+  b {
+    font-size: fit(1.5);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  small {
+    color: $dim;
+    font-size: fit(1.4);
+  }
+
+  &:hover {
+    background: $tile-lit;
+  }
+
+  &.selected {
+    @include corners;
+
+    background: $tile-lit;
+  }
+
+  &.locked img {
+    filter: brightness(0.6);
+  }
+
+  .inventory-lock {
+    top: fit(0.7);
+    right: fit(0.7);
+    bottom: auto;
+    width: fit(1.8);
+    height: fit(1.8);
+  }
+}
+
+.inventory-variant-mark {
+  position: absolute;
+  left: 50%;
+  top: fit(-1.1);
+  z-index: 1;
+  padding: fit(0.15) fit(0.9);
+  background: $gold;
+  color: #2a2111;
+  font-size: fit(1.3);
+  font-style: normal;
+  font-weight: 800;
+  text-shadow: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 .inventory-detail {
   position: absolute;
   inset: 0;
@@ -609,117 +744,228 @@ $empty-line: rgba(255, 250, 240, 0.08);
   scrollbar-width: none;
 }
 
+.inventory-menu[data-category="guide"] {
+  .inventory-cards {
+    gap: fit(0.8);
+  }
+
+  .inventory-card {
+    height: fit(7.2);
+  }
+
+  .inventory-medal {
+    width: fit(4.2);
+    height: fit(4.2);
+  }
+}
+
 .inventory-menu.has-view {
-  .inventory-view {
-    display: block;
+  .inventory-right > .inventory-head {
+    display: none;
   }
 
   .inventory-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit(48);
+    gap: fit(2);
+    height: 100%;
     overflow: visible;
-    border-color: transparent;
+    border: 0;
     background: none;
   }
 
-  .inventory-right > .inventory-head {
-    visibility: hidden;
+  .inventory-stage {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .inventory-detail {
-    inset: auto fit(-6) 0 0;
-    justify-content: flex-start;
-    min-height: fit(19.5);
-    padding: fit(2.2) fit(7) fit(2.2) fit(3.2);
-    overflow: hidden;
-    border: 0;
-    border-left: fit(0.9) solid $gold;
-    background: $tile;
+    @include info;
+
+    position: relative;
 
     > p {
       flex: none;
-      margin: fit(1.2) 0 0;
-      font-size: fit(1.7);
-      line-height: 1.5;
+      margin: 0 0 fit(1.4);
+      color: $cream;
+      font-size: fit(1.8);
+      line-height: 1.45;
     }
+  }
 
-    .inventory-tags {
-      margin-top: fit(0.8);
-    }
+  .inventory-extra {
+    display: block;
+    min-height: 0;
+    margin-top: auto;
+    padding-top: fit(1.6);
+    border-top: 0;
+  }
 
-    .inventory-extra {
-      min-height: 0;
-      margin-top: fit(1.2);
-      padding-top: 0;
-      border-top: 0;
-      font-size: fit(1.7);
+  .inventory-earn b {
+    display: block;
+    margin-bottom: fit(0.4);
+    font-size: fit(1.8);
+  }
+
+  .inventory-actions {
+    margin-top: fit(1.6);
+
+    .inventory-button {
+      @include wide;
     }
   }
 }
 
-.inventory-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: fit(2);
-
-  h3 {
-    margin: 0;
-    color: $gold;
-    font: 700 fit(3.2) / 1.1 $text;
-    letter-spacing: 0.04em;
-  }
+.inventory-kind {
+  flex: none;
+  margin: fit(0.6) 0 fit(1.6);
+  color: $dim;
+  font-size: fit(1.8);
 }
 
 .inventory-abilities {
-  margin-top: fit(1);
+  flex: none;
 
   .ability {
     display: grid;
-    grid-template-columns: fit(2.6) 1fr;
-    gap: fit(1);
+    grid-template-columns: fit(3) 1fr;
+    gap: fit(1.4);
     align-items: start;
-    padding: fit(0.4) 0;
+    padding: fit(1.2) 0;
+    border-top: fit(0.12) solid $faint-line;
   }
 
   .ability-icon {
-    display: grid;
-    place-items: center;
-    width: fit(2.6);
-    height: fit(2.6);
-    margin-top: calc((1.45 * #{fit(1.65)} - #{fit(2.6)}) / 2);
-    border: fit(0.15) solid $brass-dim;
-    border-radius: 50%;
     color: $gold;
 
     svg {
-      width: fit(1.45);
-      height: fit(1.45);
+      display: block;
+      width: fit(2.8);
+      height: fit(2.8);
       fill: none;
       stroke: currentColor;
-      stroke-width: 2;
+      stroke-width: 1.8;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
   }
 
   p {
-    display: -webkit-box;
     margin: 0;
-    overflow: hidden;
     color: $dim;
-    font-size: fit(1.7);
+    font-size: fit(1.75);
     line-height: 1.45;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
 
     b {
+      display: block;
       color: $cream;
       font-weight: 700;
     }
   }
 
+  .ability-key:not(:empty) {
+    margin-right: fit(0.6);
+  }
+
   &.locked .ability-icon {
-    border-color: $faint-line;
     color: $dim;
+  }
+}
+
+.weapon-list {
+  grid-template-columns: 1fr;
+  grid-auto-rows: auto;
+  gap: fit(1);
+}
+
+.weapon-range {
+  display: flex;
+  align-items: center;
+  gap: fit(0.9);
+  height: fit(3.2);
+  color: $dim;
+  font-size: fit(1.6);
+
+  &:not(:first-child) {
+    margin-top: fit(1.4);
+  }
+}
+
+.inventory-menu .weapon-row {
+  gap: fit(1.6);
+  height: fit(11.6);
+  padding: 0 fit(1.6) 0 fit(0.8);
+
+  .weapon-picture {
+    flex: none;
+    width: fit(10);
+    height: fit(10);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 fit(0.4) fit(0.5) rgba(0, 0, 0, 0.6));
+  }
+
+  b {
+    font-size: fit(2.1);
+  }
+
+  &.locked img {
+    filter: grayscale(0.85) brightness(0.62);
+  }
+
+  .inventory-equipped,
+  .inventory-lock {
+    position: static;
+    flex: none;
+    margin-left: auto;
+  }
+
+  > .inventory-lock {
+    width: fit(2.2);
+    height: fit(2.2);
+  }
+
+  &.loading::before,
+  &.loading::after {
+    left: fit(5.8);
+  }
+}
+
+.weapon-better {
+  color: $stamina;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.weapon-regions {
+  flex: none;
+  display: flex;
+  gap: fit(1.8);
+  margin-top: fit(0.4);
+  color: $dim;
+  font-size: fit(1.6);
+
+  i {
+    display: inline-block;
+    width: fit(0.9);
+    height: fit(0.9);
+    margin-right: fit(0.7);
+    border-radius: 50%;
+    background: var(--region);
+  }
+
+  .inventory-abilities & b {
+    display: inline;
+  }
+
+  em {
+    font-style: normal;
+    white-space: nowrap;
   }
 }
 
@@ -1368,6 +1614,17 @@ $empty-line: rgba(255, 250, 240, 0.08);
   .food-note {
     order: 2;
   }
+
+  &.with-chips {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: fit(0.6);
+    margin-bottom: fit(1);
+
+    .food-chips {
+      flex: 1 0 100%;
+    }
+  }
 }
 
 .food-chips {
@@ -1541,8 +1798,9 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 
   .food-right {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit(48);
+    gap: fit(2);
     height: 100%;
     min-height: 0;
   }
@@ -1552,38 +1810,35 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
+.food-info {
+  @include info;
+
+  position: relative;
+}
+
 .food-head {
   flex: none;
-  display: flex;
-  position: relative;
-  z-index: 3;
-  flex-direction: column;
-  height: fit(14);
+}
 
-  h3 {
-    margin: 0;
-    color: $gold;
-    font: 700 fit(3.2) / 1.1 $text;
-    letter-spacing: 0.04em;
+.food-info:has(> .food-result.on:not(.bare)) > {
+  .food-head,
+  .food-pot-ui {
+    display: none;
   }
 }
 
 .food-desc {
-  margin: fit(0.5) 0 0;
+  margin: fit(1.4) 0 0;
   color: $cream;
-  font-size: fit(1.5);
-  line-height: 1.4;
-  opacity: 0.85;
+  font-size: fit(1.8);
+  line-height: 1.45;
 }
 
 .food-meta {
-  margin-top: fit(0.5);
-  overflow: hidden;
-  color: $brass;
-  font-size: fit(1.5);
-  letter-spacing: 0.08em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: fit(0.6);
+  color: $dim;
+  font-size: fit(1.7);
+  line-height: 1.4;
 }
 
 .food-tile-actions {
@@ -1638,9 +1893,9 @@ $empty-line: rgba(255, 250, 240, 0.08);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: fit(1.4);
+  gap: fit(1);
   min-height: fit(2.8);
-  margin-top: fit(0.8);
+  margin-top: fit(1.4);
   font-size: fit(1.7);
 }
 
@@ -1709,12 +1964,12 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
 .food-panel {
   position: relative;
-  flex: none;
-  height: fit(55);
+  min-height: 0;
   overflow: hidden;
 }
 
 .food-pot {
+  mask-image: linear-gradient(transparent, #000 16%);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -1760,36 +2015,51 @@ $empty-line: rgba(255, 250, 240, 0.08);
 }
 
 .food-pot-ui {
+  flex: none;
+  margin-top: auto;
+  padding-top: fit(1.8);
+  border-top: fit(0.12) solid $faint-line;
+
+  > small {
+    display: block;
+    margin-bottom: fit(0.4);
+    color: $dim;
+    font-size: fit(1.6);
+  }
+
+  .food-why {
+    margin: fit(0.8) 0 fit(1.8);
+  }
+
+  .inventory-button {
+    @include wide;
+  }
+
+  &.hidden {
+    display: none;
+  }
+}
+
+.food-slots {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: fit(0.2) fit(2);
-  align-items: end;
-  padding: fit(4) fit(2.4) fit(2);
-  background: linear-gradient(0deg, rgba($glass, 0.72) 30%, rgba($glass, 0))
-    bottom / 100% fit(12.4) no-repeat;
+  display: flex;
+  justify-content: center;
+  gap: fit(1.2);
+  padding: fit(1);
 
   &.hidden {
-    visibility: hidden;
+    display: none;
   }
-}
-
-.food-slots {
-  display: flex;
-  grid-row: 1 / 3;
-  grid-column: 2;
-  justify-content: center;
-  gap: fit(1);
 }
 
 .food-slot {
   position: relative;
-  width: fit(6.4);
-  height: fit(6.4);
+  width: fit(8);
+  height: fit(8);
   border: fit(0.14) dashed $brass-dim;
   border-radius: 50%;
   background: $tile;
@@ -1834,29 +2104,6 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
-.food-preview {
-  display: contents;
-
-  .inventory-button {
-    grid-row: 1 / 3;
-    grid-column: 3;
-    justify-self: end;
-    margin-bottom: fit(0.9);
-  }
-
-  .food-dish-name {
-    grid-row: 1;
-    grid-column: 1;
-  }
-
-  .food-why {
-    grid-row: 2;
-    grid-column: 1;
-    row-gap: fit(0.7);
-    margin-top: 0;
-  }
-}
-
 .food-dish-name {
   color: $gold;
   font: 700 fit(2.6) $text;
@@ -1868,49 +2115,32 @@ $empty-line: rgba(255, 250, 240, 0.08);
 }
 
 .food-result {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
   display: none;
-  place-items: end center;
-  padding-bottom: fit(2);
-  background: linear-gradient(
-    0deg,
-    rgba(8, 10, 14, 0.94) 0%,
-    rgba(8, 10, 14, 0.82) 30%,
-    rgba(8, 10, 14, 0.45) 55%,
-    rgba(8, 10, 14, 0) 78%
-  );
 
   &.on {
-    display: grid;
+    display: flex;
   }
 
-  &.choosing {
-    place-items: center;
-    padding-bottom: 0;
-    background: rgba(8, 10, 14, 0.9);
+  &.on:not(.bare) {
+    flex: 1;
+    min-height: 0;
   }
 
   &.bare {
-    background: linear-gradient(
-      0deg,
-      rgba($glass, 0.72) 16%,
-      rgba($glass, 0) 34%
-    );
-    pointer-events: none;
-
-    .food-card {
-      pointer-events: auto;
-      animation: none;
-    }
+    margin-top: auto;
   }
 }
 
 .food-card {
-  width: min(86%, #{fit(52)});
-  text-align: center;
-  animation: food-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+
+  .food-result:not(.bare) & {
+    min-height: 100%;
+    animation: food-pop 0.3s $ease;
+  }
 
   h4 {
     margin: 0;
@@ -1929,15 +2159,14 @@ $empty-line: rgba(255, 250, 240, 0.08);
     line-height: 1.45;
   }
 
-  .food-why {
-    justify-content: center;
+  .food-result:not(.bare) & .food-card-actions {
+    margin-top: auto;
+    padding-top: fit(1.6);
   }
 }
 
 .food-choice {
-  width: min(92%, #{fit(60)});
-
-  &.still {
+  .food-result:not(.bare) &.still {
     animation: none;
   }
 
@@ -1948,9 +2177,8 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
 .food-choice-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
   gap: fit(0.8);
-  text-align: left;
 }
 
 .food-choice-option {
@@ -2058,13 +2286,17 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
 .food-card-actions {
   display: flex;
-  justify-content: center;
-  gap: fit(1.4);
-  margin-top: fit(1.6);
+  flex-direction: column;
+  align-self: stretch;
+  gap: fit(1);
+
+  .inventory-button {
+    @include wide;
+  }
 }
 
 .food-card-actions,
-.food-preview {
+.food-pot-ui {
   .inventory-button.ghost {
     background: $badge;
   }
@@ -2086,7 +2318,7 @@ $empty-line: rgba(255, 250, 240, 0.08);
 @keyframes food-pop {
   from {
     opacity: 0;
-    transform: scale(0.85);
+    transform: translateX(fit(2));
   }
 }
 
@@ -2100,8 +2332,8 @@ $empty-line: rgba(255, 250, 240, 0.08);
 .album-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: fit(13.2);
-  gap: fit(1.4);
+  grid-auto-rows: fit(10.6);
+  gap: fit(1.2);
   align-content: start;
 }
 
@@ -2167,10 +2399,10 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
-.album-keys {
+.system-menu-action.album-keys {
   display: none;
 
-  .inventory-menu[data-category="album"] & {
+  .inventory-menu[data-category="album"]:has(.album-tile) & {
     display: flex;
   }
 }

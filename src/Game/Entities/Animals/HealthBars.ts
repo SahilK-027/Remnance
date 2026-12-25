@@ -19,6 +19,7 @@ export default class HealthBars {
     none: 0,
     hunting: 1,
     target: 2,
+    locked: 3,
   };
 
   private readonly config: HealthBarConfig;
@@ -153,7 +154,7 @@ export default class HealthBars {
     const { size, border, gap, markSize, grow, colors } = this.config;
     const [width, height] = size;
     const pad = height * 0.5 + border * 2;
-    const above = height * 0.5 + gap + markSize.target * 1.25;
+    const above = height * 0.5 + gap + markSize.locked * 2.15;
     return new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -170,7 +171,11 @@ export default class HealthBars {
         uBorder: { value: border },
         uGap: { value: gap },
         uMarkSize: {
-          value: new THREE.Vector2(markSize.hunting, markSize.target),
+          value: new THREE.Vector3(
+            markSize.hunting,
+            markSize.target,
+            markSize.locked,
+          ),
         },
         uTime: this.time,
         uFill: { value: new THREE.Color(colors.fill) },

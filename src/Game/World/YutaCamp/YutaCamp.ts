@@ -21,7 +21,7 @@ export default class YutaCamp {
   private readonly physics: Physics;
   private readonly fire: CampFire;
   private readonly smoke: ChimneySmoke;
-  private readonly combs: THREE.InstancedMesh; // Kuma's food, gone once he follows Inyo
+  private combs: THREE.InstancedMesh | null; // Kuma's food, gone once he follows Inyo
   private readonly houseBlockers: number[]; // collider handles
   private houseBody: RAPIER.RigidBody | null;
   private yutaBody: RAPIER.RigidBody | null; // gone once he leaves
@@ -43,19 +43,13 @@ export default class YutaCamp {
     this.fireSpot = this.spot(YUTA_CAMP.fire.x, YUTA_CAMP.fire.z);
     this.fire = new CampFire(setup.scene);
     this.smoke = new ChimneySmoke(setup.noise);
-    this.combs = this.createCombs(setup.props);
-    this.group.add(this.combs);
+    this.fire.place(this.fireSpot);
+    this.combs = null;
     this.houseBlockers = [];
     this.houseBody = null;
     this.yutaBody = null;
     this.kumaBody = null;
     this.isLit = true;
-
-    this.setHouse(setup.house);
-    this.setFire(setup.props);
-    const { bodies } = YUTA_CAMP;
-    this.yutaBody = this.createPost(this.yuta, bodies.yuta);
-    this.kumaBody = this.createPost(this.kuma, bodies.kuma);
   }
 
   public get isBurning(): boolean {
@@ -91,10 +85,20 @@ export default class YutaCamp {
     return { path: spots, end: { x, y, z, yaw } };
   }
 
+  public furnish(house: GLTF, props: GLTF): void {
+    this.setHouse(house);
+    this.setFire(props);
+    this.combs = this.createCombs(props);
+    this.group.add(this.combs);
+    const { bodies } = YUTA_CAMP;
+    this.yutaBody = this.createPost(this.yuta, bodies.yuta);
+    this.kumaBody = this.createPost(this.kuma, bodies.kuma);
+  }
+
   public releaseKuma(): void {
     if (this.kumaBody) this.physics.world?.removeRigidBody(this.kumaBody);
     this.kumaBody = null;
-    this.combs.visible = false;
+    if (this.combs) this.combs.visible = false;
   }
 
   public abandon(): void {
@@ -111,6 +115,7 @@ export default class YutaCamp {
     camera: THREE.Camera,
     delta: number,
     wind: Wind,
+    wetness: number,
   ): void {
     const { x, z } = this.fireSpot;
     const distance = Math.hypot(focus.x - x, focus.z - z);
@@ -118,7 +123,7 @@ export default class YutaCamp {
     if (!this.group.visible || !this.isLit) return;
     this.smoke.update(delta, camera, wind);
     this.fire.mesh.visible = distance < YUTA_CAMP.fire.shownWithin;
-    if (this.fire.mesh.visible) this.fire.update(delta);
+    if (this.fire.mesh.visible) this.fire.update(delta, wetness);
   }
 
   public destroy(): void {
@@ -132,7 +137,7 @@ export default class YutaCamp {
     this.kumaBody = null;
     this.fire.destroy();
     this.smoke.destroy();
-    this.combs.dispose();
+    this.combs?.dispose();
     disposeModel(this.group);
     this.group.removeFromParent();
   }
@@ -228,7 +233,6 @@ export default class YutaCamp {
   private setFire(props: GLTF): void {
     const logs = YutaCamp.part(props, 'campfire');
     logs.position.copy(this.fireSpot);
-    this.fire.place(this.fireSpot);
     this.group.add(logs, this.fire.mesh);
   }
 

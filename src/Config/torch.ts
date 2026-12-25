@@ -103,6 +103,14 @@ export const TORCH = {
     ],
     stretchLight: 0.9,
   },
+  rain: {
+    torch: [0.5, 0.46],
+    torchLift: 0.06,
+    cloth: 0.35,
+    campFire: [0.62, 0.55],
+    light: 0.55,
+    sound: 0.55,
+  },
   cloth: { ember: 0xff4a10, strength: 1.3, char: 0x8a6a58 },
   light: {
     color: 0xff9a40,

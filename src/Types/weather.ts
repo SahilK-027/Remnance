@@ -209,6 +209,11 @@ export interface WeatherConfig {
   readonly iceSpeed: number;
   readonly rain: RainConfig;
   readonly snowfall: SnowfallConfig;
+  readonly fireDamp: {
+    readonly rainFull: number; // rain intensity that damps a fire fully
+    readonly snowFull: number;
+    readonly snowShare: number;
+  };
   readonly splashes: SplashesConfig;
   readonly rainbow: RainbowConfig;
   readonly lightning: LightningConfig;

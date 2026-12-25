@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BEE_STATE, BEES, HIVE_MOOD } from '../../../Config/bees';
+import { FIRE } from '../../../Config/fire';
 import flightBegin from '../../../Shaders/Patches/BeeFlight/begin.glsl';
 import flightBeginNormal from '../../../Shaders/Patches/BeeFlight/beginNormal.glsl';
 import flightVertexPars from '../../../Shaders/Patches/BeeFlight/vertexPars.glsl';
-import type { ArrowKind, Huntable, HuntHit } from '../../../Types/archery';
+import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type { Bee, BeeState, BeesParams, Hive } from '../../../Types/bees';
+import type { Burnable, BurnSpot } from '../../../Types/fire';
+import type { SwordBlow } from '../../../Types/sword';
 import {
   createStateClock,
   enterState,
@@ -13,11 +16,12 @@ import {
 } from '../../Sim/Behaviour/stateMachine';
 import { capTurn } from '../../Sim/Movement/turning';
 import { raySphere } from '../../Systems/Archery/raySphere';
+import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import InsectSwarm from '../../World/Insects/InsectSwarm';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 import type HeightField from '../../World/Terrain/HeightField';
 
-export default class BeeSwarm implements Huntable {
+export default class BeeSwarm implements Burnable {
   private static readonly SEED = 2026;
   private static readonly ARRIVE_GAIN = 3;
   private static readonly RETREAT_SPEED = 0.6;
@@ -48,6 +52,7 @@ export default class BeeSwarm implements Huntable {
   private readonly size: THREE.Vector3;
   private time: number;
 
+  public readonly burnLook = FIRE.animals.looks.bee;
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
   public readonly arrowSeatDepth = null;
@@ -121,6 +126,16 @@ export default class BeeSwarm implements Huntable {
     return count;
   }
 
+  public liveIn(hive: number): number[] {
+    const live: number[] = [];
+    for (let k = 0; k < BEES.perHive; k++) {
+      const index = hive * BEES.perHive + k;
+      const bee = this.bees[index];
+      if (bee && BeeSwarm.isAlive(bee)) live.push(index);
+    }
+    return live;
+  }
+
   public killHive(hive: number): void {
     for (let k = 0; k < BEES.perHive; k++) {
       const bee = this.bees[hive * BEES.perHive + k];
@@ -143,12 +158,99 @@ export default class BeeSwarm implements Huntable {
     for (const bee of near.slice(0, count - 1)) this.killBee(bee);
   }
 
+  public slash(hive: number, blow: SwordBlow): boolean {
+    if (!this.shown[hive]) return false;
+    let isCut = false;
+    for (let k = 0; k < BEES.perHive; k++) {
+      const bee = this.bees[hive * BEES.perHive + k];
+      if (!bee || !BeeSwarm.isAlive(bee)) continue;
+      if (!bladeTouches(blow, bee.position, BEES.bodyRadius)) continue;
+      this.killBee(bee);
+      isCut = true;
+    }
+    return isCut;
+  }
+
   public respawn(hive: number): void {
     for (let k = 0; k < BEES.perHive; k++) {
       const bee = this.bees[hive * BEES.perHive + k];
       if (bee) enterState(bee.clock, BEE_STATE.home);
     }
     this.shown[hive] = false;
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    hit: HuntHit,
+  ): boolean {
+    let found = false;
+    for (let index = 0; index < this.bees.length; index++) {
+      const bee = this.bees[index];
+      if (!bee || !this.shown[bee.hive] || !BeeSwarm.isAlive(bee)) continue;
+      const distance = raySphere(
+        origin,
+        direction,
+        length,
+        bee.position,
+        BEES.bodyRadius,
+      );
+      if (distance < 0 || (found && distance >= hit.distance)) continue;
+      found = true;
+      hit.index = index;
+      hit.distance = distance;
+    }
+    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
+    return found;
+  }
+
+  public forEachLive(
+    visit: (index: number, feet: THREE.Vector3Like) => void,
+  ): void {
+    this.bees.forEach((bee, index) => {
+      if (this.shown[bee.hive] && BeeSwarm.isAlive(bee))
+        visit(index, bee.position);
+    });
+  }
+
+  public burnSpot(index: number, out: BurnSpot): boolean {
+    const bee = this.bees[index];
+    if (!bee || !this.shown[bee.hive] || bee.clock.state === BEE_STATE.gone)
+      return false;
+    out.centre.copy(bee.position);
+    out.yaw = 0;
+    out.scale = 1;
+    out.isAlive = BeeSwarm.isAlive(bee);
+    return true;
+  }
+
+  public panic(index: number): void {
+    this.scorch(index);
+  }
+
+  public scorch(index: number): void {
+    const bee = this.bees[index];
+    if (bee) this.killBee(bee);
+  }
+
+  public kill(index: number, kind: ArrowKind): void {
+    const bee = this.bees[index];
+    if (bee && BeeSwarm.isAlive(bee)) this.onShot(index, kind);
+  }
+
+  public getPose(
+    index: number,
+    position: THREE.Vector3,
+    quaternion: THREE.Quaternion,
+  ): number {
+    const bee = this.bees[index];
+    if (!bee || bee.clock.state === BEE_STATE.gone || !this.shown[bee.hive]) {
+      return -1;
+    }
+    position.copy(bee.position);
+    quaternion.copy(this.orientation(bee));
+    return 1;
   }
 
   public update(
@@ -193,51 +295,6 @@ export default class BeeSwarm implements Huntable {
     this.mesh.count = count;
     this.mesh.instanceMatrix.needsUpdate = true;
     return stung;
-  }
-
-  public raycast(
-    origin: THREE.Vector3,
-    direction: THREE.Vector3,
-    length: number,
-    hit: HuntHit,
-  ): boolean {
-    let found = false;
-    for (let index = 0; index < this.bees.length; index++) {
-      const bee = this.bees[index];
-      if (!bee || !this.shown[bee.hive] || !BeeSwarm.isAlive(bee)) continue;
-      const distance = raySphere(
-        origin,
-        direction,
-        length,
-        bee.position,
-        BEES.bodyRadius,
-      );
-      if (distance < 0 || (found && distance >= hit.distance)) continue;
-      found = true;
-      hit.index = index;
-      hit.distance = distance;
-    }
-    if (found) hit.point.copy(origin).addScaledVector(direction, hit.distance);
-    return found;
-  }
-
-  public kill(index: number, kind: ArrowKind): void {
-    const bee = this.bees[index];
-    if (bee && BeeSwarm.isAlive(bee)) this.onShot(index, kind);
-  }
-
-  public getPose(
-    index: number,
-    position: THREE.Vector3,
-    quaternion: THREE.Quaternion,
-  ): number {
-    const bee = this.bees[index];
-    if (!bee || bee.clock.state === BEE_STATE.gone || !this.shown[bee.hive]) {
-      return -1;
-    }
-    position.copy(bee.position);
-    quaternion.copy(this.orientation(bee));
-    return 1;
   }
 
   public destroy(): void {

@@ -4,6 +4,7 @@ import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { TREES } from '../../../Config/trees';
 import { WIND } from '../../../Config/wind';
 import type { CrownHit } from '../../../Types/archery';
+import type { BurnUniforms, PlantSpot } from '../../../Types/fire';
 import type { RayHit } from '../../../Types/physics';
 import type { PlacementSet } from '../../../Types/placement';
 import type { Season } from '../../../Types/seasons';
@@ -76,6 +77,7 @@ export default class Trees {
     placement,
     clusters,
     crowns,
+    burn,
     physics,
   }: TreesSetup) {
     if (placement.types.length !== types.length) {
@@ -83,7 +85,7 @@ export default class Trees {
     }
 
     this.params = Trees.defaultParams();
-    this.uniforms = Trees.createUniforms();
+    this.uniforms = Trees.createUniforms(burn);
     this.models = Trees.createModels(types, this.uniforms);
     this.batches = Trees.createBatches(this.models, placement);
     this.clusters = new TreeClusters(
@@ -295,6 +297,35 @@ export default class Trees {
     search.count = 0;
     this.grid.forEachNear(x, z, reach, this.visitEmitterCluster);
     return search.count;
+  }
+
+  public forEachTree(
+    x: number,
+    z: number,
+    reach: number,
+    visit: (tree: PlantSpot) => void,
+  ): void {
+    const { fieldCount } = this.placement;
+    this.grid.forEachNear(x, z, reach + TREES.crownReach, (cluster) => {
+      this.clusters.forEachMember(cluster, (type, instance) => {
+        const rows = this.placement.types[type];
+        const model = this.models[type]?.[0];
+        if (!rows || !model) return;
+        const row = instance * fieldCount;
+        const treeX = rows[row + PLACEMENT_FIELD.x] ?? 0;
+        const treeZ = rows[row + PLACEMENT_FIELD.z] ?? 0;
+        if (Math.hypot(treeX - x, treeZ - z) > reach) return;
+        const scale = rows[row + PLACEMENT_FIELD.scale] ?? 1;
+        visit({
+          crown: TREES.types[type]?.crown ?? 'round',
+          x: treeX,
+          z: treeZ,
+          ground: rows[row + PLACEMENT_FIELD.groundY] ?? 0,
+          height: model.halfHeight * scale * 2,
+          radius: model.radius * scale,
+        });
+      });
+    });
   }
 
   public prepareRender(camera: THREE.Camera): void {
@@ -641,8 +672,9 @@ export default class Trees {
     return first;
   }
 
-  private static createUniforms(): TreeSharedUniforms {
+  private static createUniforms(burn: BurnUniforms): TreeSharedUniforms {
     return {
+      ...burn,
       uGrowTime: { value: 0 },
       uWindTime: { value: 0 },
       uWindStrength: { value: 0 },

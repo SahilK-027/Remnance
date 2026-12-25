@@ -48,6 +48,7 @@ export const WEATHER = {
     referenceKeyIntensity: 3.5,
     keyMix: 0.25,
   },
+  fireDamp: { rainFull: 0.45, snowFull: 0.2, snowShare: 0.7 },
   splashes: {
     maxParticles: 150,
     lifetime: 0.4,

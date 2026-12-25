@@ -5,6 +5,7 @@ attribute float aSize;
 attribute float aSeed;
 
 uniform float uTime;
+uniform float uPointScale; // screen pixels one unit of size covers 1 m away
 
 varying float vAge;
 varying float vSeed;
@@ -25,5 +26,5 @@ void main() {
 
   float envelope = smoothstep(0.0, 0.25, vAge) * (1.0 - vAge * vAge * 0.6);
   float size = dead ? 0.0 : aSize * (0.4 + 0.6 * envelope);
-  gl_PointSize = size * (300.0 / max(0.1, -viewPosition.z));
+  gl_PointSize = size * (uPointScale / max(0.1, -viewPosition.z));
 }

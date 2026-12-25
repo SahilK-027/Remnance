@@ -320,6 +320,10 @@ export default class ShrineHall implements ShrineTrialHost {
     setup.scene.add(this.group);
   }
 
+  public get isMolten(): boolean {
+    return this.lavaSplash !== null;
+  }
+
   public get castsPropShadows(): boolean {
     return this.casters.some((object) => object.castShadow);
   }

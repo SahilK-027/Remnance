@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
+import { FIRE } from '../../../Config/fire';
 import { RABBIT_STATE, RABBITS } from '../../../Config/rabbits';
-import type { Huntable, HuntHit } from '../../../Types/archery';
+import { SCARE } from '../../../Config/scare';
+import type { HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
+import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
 import type {
   Rabbit,
@@ -21,11 +24,12 @@ import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
 import CorpseDissolve from '../Animals/CorpseDissolve';
 import PlayerFear from '../Animals/PlayerFear';
+import Scare from '../Animals/Scare';
 import { standOff } from '../Animals/standOff';
 import RabbitBehaviour from './RabbitBehaviour';
 
 export default class Rabbits
-  implements Huntable, WarmUpTarget, WolfPreySource, KiroPreySource
+  implements Burnable, WarmUpTarget, WolfPreySource, KiroPreySource
 {
   private static readonly GROUP_FIELDS = { x: 0, z: 1, region: 2 };
   private static readonly RABBIT_FIELDS = {
@@ -58,6 +62,7 @@ export default class Rabbits
   private readonly unbled: Set<Rabbit>; // carried off by Kiro, the pool comes where he puts it down
   private readonly cooldownUntil: Map<number, number>; // rabbit → epoch ms it respawns
   private readonly fear: PlayerFear;
+  private readonly scareSpot: Scare;
   private readonly predator: { x: number; z: number; radius: number }; // a hunting wolf, radius 0 when none
   private readonly dissolve: CorpseDissolve<Rabbit>;
   private readonly isWinter: () => boolean;
@@ -65,6 +70,7 @@ export default class Rabbits
   private readonly bloodPools: BloodPoolSpawner;
   private frame: number;
 
+  public readonly burnLook = FIRE.animals.looks.rabbit;
   public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth = RABBITS.arrowSeatDepth;
@@ -104,6 +110,7 @@ export default class Rabbits
     this.unbled = new Set();
     this.cooldownUntil = new Map();
     this.fear = new PlayerFear();
+    this.scareSpot = new Scare();
     this.predator = { x: 0, z: 0, radius: 0 };
     this.dissolve = new CorpseDissolve();
     this.frame = 0;
@@ -204,67 +211,6 @@ export default class Rabbits
     );
     if (stage === 'dissolve') this.dissolve.prime(rabbit.meshes);
     else this.dissolve.stop();
-  }
-
-  public update(delta: number, feet: THREE.Vector3): void {
-    const step = Math.min(delta, Rabbits.MAX_DELTA);
-    this.frame++;
-    if (this.dissolve.update(step)) this.finishCollect();
-    this.fear.update(step, feet);
-    const fearRadius = this.fear.radius(RABBITS.fearRadius);
-    const { streaming } = RABBITS;
-
-    for (const group of this.groups) {
-      const groupDistance = (group.x - feet.x) ** 2 + (group.z - feet.z) ** 2;
-      const active = wantsActive(group.isActive, groupDistance, streaming);
-      if (active !== group.isActive) this.setGroupActive(group, active);
-      if (group.alarm > 0) group.alarm -= step;
-      if (!group.isActive) continue;
-
-      for (const rabbit of group.members) {
-        const { state } = rabbit.clock;
-        if (state === RABBIT_STATE.gone) continue;
-        if (state <= RABBIT_STATE.flee) {
-          const predator = this.predator;
-          const predatorDistance =
-            (rabbit.x - predator.x) ** 2 + (rabbit.z - predator.z) ** 2;
-          const inyoDistance =
-            (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
-          if (
-            predator.radius > 0 &&
-            predatorDistance <
-              Math.min(predator.radius * predator.radius, inyoDistance)
-          ) {
-            this.behaviour.update(
-              rabbit,
-              step,
-              predator.x,
-              predator.z,
-              predator.radius,
-            );
-          } else {
-            this.behaviour.update(rabbit, step, feet.x, feet.z, fearRadius);
-          }
-        }
-        this.place(rabbit);
-        if (
-          rabbit.clock.state === RABBIT_STATE.dying ||
-          rabbit.clock.state === RABBIT_STATE.dead
-        ) {
-          continue;
-        }
-        const distance = (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
-        rabbit.animationTime = tickMixer(
-          rabbit.mixer,
-          rabbit.animationTime + step,
-          distance,
-          this.frame + rabbit.index,
-          streaming,
-        );
-      }
-    }
-
-    if (this.dead.size > 0) this.updateDead(step, feet);
   }
 
   public raycast(
@@ -413,6 +359,51 @@ export default class Rabbits
     this.setCooldown(rabbit, RABBITS.respawnTime);
   }
 
+  public scare(x: number, z: number, radius: number): void {
+    this.scareSpot.start(x, z, radius);
+  }
+
+  public forEachLive(
+    visit: (index: number, feet: THREE.Vector3Like) => void,
+  ): void {
+    for (const group of this.groups) {
+      if (!group.isActive) continue;
+      for (const rabbit of group.members)
+        if (rabbit.clock.state <= RABBIT_STATE.flee)
+          visit(rabbit.index, rabbit);
+    }
+  }
+
+  public burnSpot(index: number, out: BurnSpot): boolean {
+    const rabbit = this.rabbits[index];
+    if (
+      !rabbit ||
+      rabbit.clock.state === RABBIT_STATE.gone ||
+      !rabbit.group.isActive
+    )
+      return false;
+    this.centreOf(rabbit, out.centre);
+    out.yaw = rabbit.yaw;
+    out.scale = 1;
+    out.isAlive = rabbit.clock.state <= RABBIT_STATE.flee;
+    return true;
+  }
+
+  public panic(index: number): void {
+    const rabbit = this.rabbits[index];
+    if (!rabbit) return;
+    this.scare(
+      rabbit.x - Math.sin(rabbit.yaw),
+      rabbit.z - Math.cos(rabbit.yaw),
+      SCARE.radius.rabbits,
+    );
+    this.behaviour.bolt(rabbit);
+  }
+
+  public scorch(index: number): void {
+    this.kill(index);
+  }
+
   public setPredator(x: number, z: number, radius: number): void {
     this.predator.x = x;
     this.predator.z = z;
@@ -438,6 +429,79 @@ export default class Rabbits
       .applyQuaternion(quaternion)
       .add(rabbit.holder.position);
     return 1;
+  }
+
+  public update(delta: number, feet: THREE.Vector3): void {
+    const step = Math.min(delta, Rabbits.MAX_DELTA);
+    this.frame++;
+    if (this.dissolve.update(step)) this.finishCollect();
+    this.fear.update(step, feet);
+    const fearRadius = this.fear.radius(RABBITS.fearRadius);
+    const { scareSpot } = this;
+    scareSpot.update(step);
+    const { streaming } = RABBITS;
+
+    for (const group of this.groups) {
+      const groupDistance = (group.x - feet.x) ** 2 + (group.z - feet.z) ** 2;
+      const active = wantsActive(group.isActive, groupDistance, streaming);
+      if (active !== group.isActive) this.setGroupActive(group, active);
+      if (group.alarm > 0) group.alarm -= step;
+      if (!group.isActive) continue;
+
+      for (const rabbit of group.members) {
+        const { state } = rabbit.clock;
+        if (state === RABBIT_STATE.gone) continue;
+        if (state <= RABBIT_STATE.flee) {
+          const predator = this.predator;
+          const predatorDistance =
+            (rabbit.x - predator.x) ** 2 + (rabbit.z - predator.z) ** 2;
+          const inyoDistance =
+            (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
+          if (
+            predator.radius > 0 &&
+            predatorDistance <
+              Math.min(predator.radius * predator.radius, inyoDistance)
+          ) {
+            this.behaviour.update(
+              rabbit,
+              step,
+              predator.x,
+              predator.z,
+              predator.radius,
+            );
+          } else {
+            const isScared =
+              inyoDistance > fearRadius * fearRadius &&
+              scareSpot.reaches(rabbit.x, rabbit.z);
+            const threat = isScared ? scareSpot : feet;
+            this.behaviour.update(
+              rabbit,
+              step,
+              threat.x,
+              threat.z,
+              isScared ? scareSpot.radius : fearRadius,
+            );
+          }
+        }
+        this.place(rabbit);
+        if (
+          rabbit.clock.state === RABBIT_STATE.dying ||
+          rabbit.clock.state === RABBIT_STATE.dead
+        ) {
+          continue;
+        }
+        const distance = (rabbit.x - feet.x) ** 2 + (rabbit.z - feet.z) ** 2;
+        rabbit.animationTime = tickMixer(
+          rabbit.mixer,
+          rabbit.animationTime + step,
+          distance,
+          this.frame + rabbit.index,
+          streaming,
+        );
+      }
+    }
+
+    if (this.dead.size > 0) this.updateDead(step, feet);
   }
 
   public destroy(): void {

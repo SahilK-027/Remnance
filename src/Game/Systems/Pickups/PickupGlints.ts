@@ -29,6 +29,10 @@ export default class PickupGlints {
     };
   }
 
+  public add(entry: GlintEntry): void {
+    this.entries.push(entry);
+  }
+
   public update(delta: number, feet: THREE.Vector3): void {
     this.wait -= delta;
     if (this.wait > 0) return;

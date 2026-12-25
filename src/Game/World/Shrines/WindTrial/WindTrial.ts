@@ -52,7 +52,6 @@ export default class WindTrial implements ShrineTrial {
   public readonly target: WindTarget;
   public readonly drift: THREE.Vector3;
   public wind: number;
-  public attempt: number; // runs started, each one a fresh loan of the shrine's arrow
 
   public constructor(host: ShrineTrialHost) {
     const origin = host.group.position;
@@ -87,7 +86,6 @@ export default class WindTrial implements ShrineTrial {
     this.shiftTo = 0;
     this.drift = new THREE.Vector3();
     this.wind = 0;
-    this.attempt = 0;
     this.windTo = 0;
     this.isLastShotClose = false;
     this.hasFeet = false;
@@ -170,7 +168,6 @@ export default class WindTrial implements ShrineTrial {
   public start(): void {
     if (this.state === 'passed') return;
     this.roll = rollWind(this.mark, this.depths);
-    this.attempt += 1;
     this.score = 0;
     this.arrowsLeft = WIND_TRIAL.arrows.reduce((sum, count) => sum + count, 0);
     this.pending.length = 0;

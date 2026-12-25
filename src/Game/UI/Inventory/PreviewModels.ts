@@ -6,6 +6,8 @@ import { SHIO } from '../../../Config/shio';
 import type { ArrowKind, ArrowPreviewKit } from '../../../Types/archery';
 import type { PreviewItem, PreviewPose } from '../../../Types/inventory';
 import type { CompanionId } from '../../../Types/loadout';
+import ArrowTrail from '../../Systems/Archery/ArrowTrail';
+import WindWisps from '../../Systems/Archery/WindWisps';
 import FoodModels from './FoodModels';
 
 interface BoneTurn {
@@ -27,13 +29,14 @@ export default class PreviewModels {
   private static readonly BIRD_YAW = 0.5;
   private static readonly BIRD_TILT = -0.3;
   private static readonly BOUNDS_SAMPLES = 12;
-  private static readonly TALL = 1.8; // fitted height above which a model fills the column
-  private static readonly TRAIL_POINTS = 40;
-  private static readonly ARROW_FLIGHT = new THREE.Vector3(
+  private static readonly TRAIL_LEAD = 0.07; // share of the arrow's length the trail reaches past its tip
+  private static readonly ARROW_FLIGHT = new THREE.Vector3(1, 1, 0).normalize(); // tip at the top right, the same as on the icons
+  private static readonly WEAPON_LEAN = new THREE.Vector3(
+    0.7,
     1,
-    0.55,
     0,
-  ).normalize(); // up-right across the view
+  ).normalize();
+  private static readonly BOW_LEAN = -0.6; // top to the left
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   private static readonly SIDE = new THREE.Vector3(1, 0, 0);
   private static readonly TAIL_BONES = [
@@ -79,8 +82,6 @@ export default class PreviewModels {
       viewYaw: PreviewModels.BIRD_YAW,
       lift: 0.3,
       fitScale,
-      viewScale: 1,
-      viewShiftX: 0,
     });
   }
 
@@ -93,8 +94,6 @@ export default class PreviewModels {
       viewYaw: 0.6,
       lift: -1,
       fitScale: 1,
-      viewScale: 1.4,
-      viewShiftX: 0,
     });
   }
 
@@ -156,8 +155,6 @@ export default class PreviewModels {
       viewYaw: PreviewModels.ICON_YAW,
       lift: 0,
       fitScale: 1,
-      viewScale: 1.5,
-      viewShiftX: -0.08,
     });
   }
 
@@ -202,8 +199,6 @@ export default class PreviewModels {
       viewYaw: PreviewModels.ICON_YAW,
       lift: 0,
       fitScale: 1,
-      viewScale: 1.2,
-      viewShiftX: 0,
     });
   }
 
@@ -249,8 +244,6 @@ export default class PreviewModels {
       viewYaw: -0.45,
       lift: 0,
       fitScale: 1,
-      viewScale: 1,
-      viewShiftX: 0,
     });
   }
 
@@ -258,7 +251,8 @@ export default class PreviewModels {
     const holder = new THREE.Group();
     holder.add(model);
     const box = new THREE.Box3().setFromObject(holder);
-    const radius = box.getSize(new THREE.Vector3()).length() / 2;
+    const size = box.getSize(new THREE.Vector3());
+    const radius = size.length() / 2;
     model.position.sub(box.getCenter(new THREE.Vector3()));
     holder.scale.setScalar(
       radius > 1e-6 ? PreviewModels.FIT_RADIUS / radius : 1,
@@ -271,15 +265,66 @@ export default class PreviewModels {
         viewYaw: 0,
         lift: 0,
         fitScale: 1,
-        viewScale: 1,
-        viewShiftX: 0,
       },
-      isTall: false,
+      size,
       update: () => undefined,
       dispose: () => {
         FoodModels.disposeOwn(holder);
       },
     };
+  }
+
+  public weapon(model: THREE.Object3D): PreviewItem {
+    const weapon = PreviewModels.prepare(model);
+    weapon.visible = true;
+    weapon.quaternion.setFromUnitVectors(
+      PreviewModels.UP,
+      PreviewModels.WEAPON_LEAN,
+    );
+    return this.finish(
+      { root: weapon, bounds: null, update: () => undefined },
+      {
+        pose: 0,
+        tilt: 0,
+        viewYaw: 0,
+        lift: 0,
+        fitScale: 1,
+      },
+    );
+  }
+
+  public bow(model: GLTF): PreviewItem {
+    const bow = PreviewModels.prepare(model.scene);
+    bow.visible = true;
+    bow.updateMatrixWorld(true);
+    PreviewModels.refreshSkin(bow);
+    const size = new THREE.Box3()
+      .setFromObject(bow, true)
+      .getSize(new THREE.Vector3());
+    const axes = [
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(0, 0, 1),
+    ].sort((a, b) => size.dot(b) - size.dot(a));
+    const [length, depth] = axes;
+    if (length && depth) {
+      const across = new THREE.Vector3().crossVectors(depth, length);
+      const upright = new THREE.Matrix4()
+        .makeBasis(depth, length, across)
+        .invert();
+      bow.quaternion
+        .setFromRotationMatrix(upright)
+        .premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 0, 1),
+            -PreviewModels.BOW_LEAN,
+          ),
+        );
+    }
+    return this.finish(
+      { root: bow, bounds: null, update: () => undefined },
+      { pose: 0, tilt: 0, viewYaw: 0, lift: 0, fitScale: 1 },
+    );
   }
 
   public arrow(kit: ArrowPreviewKit, kind: ArrowKind): PreviewItem {
@@ -290,7 +335,7 @@ export default class PreviewModels {
       .setFromObject(arrow)
       .getSize(new THREE.Vector3())
       .length();
-    arrow.quaternion.setFromUnitVectors(kit.axis, flight);
+    arrow.quaternion.setFromRotationMatrix(PreviewModels.arrowTurn(flight));
     group.add(arrow);
     const tip = flight
       .clone()
@@ -299,93 +344,57 @@ export default class PreviewModels {
       const glow = new THREE.Sprite(kit.glows[kind]);
       glow.scale.setScalar(ARCHERY.glows[kind].size * length);
       glow.position.copy(tip);
+      glow.quaternion.copy(arrow.quaternion);
       group.add(glow);
     }
-    const material = kit.trails[kind];
-    const count = PreviewModels.TRAIL_POINTS;
-    const positions = new Float32Array(count * 6);
-    const alphas = new Float32Array(count * 2);
-    const distances = new Float32Array(count * 2);
-    const sides = new Float32Array(count * 2);
-    const index: number[] = [];
-    for (let i = 0; i < count; i++) {
-      const share = i / (count - 1);
-      const alpha = THREE.MathUtils.smoothstep(share, 0, 0.45);
-      alphas[i * 2] = alpha;
-      alphas[i * 2 + 1] = alpha;
-      distances[i * 2] = share;
-      distances[i * 2 + 1] = share;
-      sides[i * 2] = 1;
-      sides[i * 2 + 1] = -1;
-      if (i < count - 1)
-        index.push(
-          i * 2,
-          i * 2 + 1,
-          i * 2 + 2,
-          i * 2 + 2,
-          i * 2 + 1,
-          i * 2 + 3,
-        );
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
-    geometry.setAttribute('aDistance', new THREE.BufferAttribute(distances, 1));
-    geometry.setAttribute('aSide', new THREE.BufferAttribute(sides, 1));
-    geometry.setIndex(index);
-    const ribbon = new THREE.Mesh(geometry, material);
-    ribbon.frustumCulled = false;
-    ribbon.renderOrder = ARCHERY.trailRenderOrder;
-    group.add(ribbon);
-    const eye = new THREE.Vector3();
-    const right = new THREE.Vector3();
-    const point = new THREE.Vector3();
-    const halfWidth = ARCHERY.trails[kind].width * length * 0.5;
-    const rebuild = (camera: THREE.Camera | null): void => {
-      if (camera) group.worldToLocal(camera.getWorldPosition(eye));
-      else eye.set(0, 0, 10);
-      for (let i = 0; i < count; i++) {
-        const share = i / (count - 1);
-        point.copy(tip).addScaledVector(flight, -(1 - share) * length);
-        right.copy(eye).sub(point).cross(flight);
-        if (right.lengthSq() < 1e-10) right.set(0, 0, 1);
-        else right.normalize();
-        const width =
-          halfWidth *
-          THREE.MathUtils.smoothstep(share, 0, 0.55) *
-          (0.7 + 0.3 * (1 - share));
-        const offset = i * 6;
-        positions[offset] = point.x + right.x * width;
-        positions[offset + 1] = point.y + right.y * width;
-        positions[offset + 2] = point.z + right.z * width;
-        positions[offset + 3] = point.x - right.x * width;
-        positions[offset + 4] = point.y - right.y * width;
-        positions[offset + 5] = point.z - right.z * width;
-      }
-      const position = geometry.getAttribute('position');
-      position.needsUpdate = true;
+    const isWind = kind === 'basic';
+    const material = isWind
+      ? PreviewModels.airMaterial(kit.trails.basic)
+      : kit.trails[kind];
+    const air = isWind ? PreviewModels.airMaterial(kit.wisps) : null;
+    const wisps = air ? new WindWisps(air, flight, kit.tipDistance) : null;
+    if (wisps) group.add(wisps.mesh);
+    const trail = new ArrowTrail(material);
+    const trailWidth = ARCHERY.trails[kind].width * length;
+    const front = tip
+      .clone()
+      .addScaledVector(flight, PreviewModels.TRAIL_LEAD * length);
+    trail.lay(
+      front
+        .clone()
+        .addScaledVector(flight, -(1 + PreviewModels.TRAIL_LEAD) * length),
+      front,
+    );
+    const eye = new THREE.Vector3(0, 0, 10);
+    trail.update(eye, trailWidth);
+    group.add(trail.mesh);
+    const posed: Posed = {
+      root: group,
+      bounds: new THREE.Box3().setFromObject(arrow, true),
+      update: () => undefined,
     };
-    rebuild(null);
-    const posed: Posed = { root: group, bounds: null, update: () => undefined };
     const item = this.finish(posed, {
       pose: 0,
       tilt: 0,
       viewYaw: 0,
       lift: 0,
       fitScale: 1,
-      viewScale: 1,
-      viewShiftX: 0,
     });
     return {
       ...item,
       update: (delta, time, camera) => {
         const clock = material.uniforms.uTime;
         if (clock) clock.value = time;
-        rebuild(camera);
+        if (air?.uniforms.uTime) air.uniforms.uTime.value = time;
+        group.worldToLocal(camera.getWorldPosition(eye));
+        trail.update(eye, trailWidth);
         item.update(delta, time, camera);
       },
       dispose: () => {
-        geometry.dispose();
+        trail.destroy();
+        wisps?.destroy();
+        air?.dispose();
+        if (isWind) material.dispose();
         item.dispose();
       },
     };
@@ -491,18 +500,18 @@ export default class PreviewModels {
     const box =
       posed.bounds?.clone() ?? new THREE.Box3().setFromObject(root, true);
     const centre = box.getCenter(new THREE.Vector3());
-    const radius = box.getSize(new THREE.Vector3()).length() / 2;
+    const size = box.getSize(new THREE.Vector3());
+    const radius = size.length() / 2;
     const holder = new THREE.Group();
     root.position.sub(centre);
     holder.add(root);
     holder.scale.setScalar(
       radius > 1e-6 ? (PreviewModels.FIT_RADIUS * pose.fitScale) / radius : 1,
     );
-    const height = box.getSize(new THREE.Vector3()).y * holder.scale.x;
     return {
       holder,
       pose,
-      isTall: height > PreviewModels.TALL,
+      size,
       update: (delta) => {
         posed.update(delta);
       },
@@ -551,6 +560,26 @@ export default class PreviewModels {
           envelope *
           Math.sin(2 * Math.PI * wiggle.swings * progress - bone * 0.6),
       );
+  }
+
+  private static arrowTurn(flight: THREE.Vector3): THREE.Matrix4 {
+    const headBack = new THREE.Vector3(0, 0, -1);
+    return new THREE.Matrix4().makeBasis(
+      new THREE.Vector3().crossVectors(headBack, flight),
+      headBack,
+      flight,
+    );
+  }
+
+  private static airMaterial(
+    source: THREE.ShaderMaterial,
+  ): THREE.ShaderMaterial {
+    const { color, opacity } = ARCHERY.trails.basic;
+    const material = source.clone();
+    const { uColor, uOpacity } = material.uniforms;
+    if (uColor) uColor.value = new THREE.Color(color);
+    if (uOpacity) uOpacity.value = opacity;
+    return material;
   }
 
   private static prepare(

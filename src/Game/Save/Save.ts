@@ -37,7 +37,11 @@ import type {
 } from '../../Types/save';
 import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
-import type { WolfFightSave, WolvesSave } from '../../Types/wolves';
+import type {
+  WolfDownedSave,
+  WolfFightSave,
+  WolvesSave,
+} from '../../Types/wolves';
 import Exploration from '../Systems/Exploration/Exploration';
 import { importLegacySave } from './legacySave';
 
@@ -143,7 +147,7 @@ export default class Save {
       kiro: Save.validKiro(data.kiro) ? data.kiro : null,
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
-      wolves: Save.validWolves(data.wolves),
+      wolves: Save.validWolves(data.wolves, data.kiro?.downed),
       yuta: {
         hasMet: data.yuta?.hasMet === true,
         hasAgreed: data.yuta?.hasAgreed === true,
@@ -416,11 +420,24 @@ export default class Save {
     return valid;
   }
 
-  private static validWolves(wolves: WolvesSave | undefined): WolvesSave {
+  private static validWolves(
+    wolves: Partial<WolvesSave> | undefined,
+    oldDowned: WolfDownedSave | null | undefined,
+  ): WolvesSave {
+    const older = oldDowned ? [oldDowned] : [];
+    const downed: readonly WolfDownedSave[] = Array.isArray(wolves?.downed)
+      ? wolves.downed
+      : older;
     const saved: readonly WolfFightSave[] = Array.isArray(wolves?.fights)
       ? wolves.fights
       : [];
     return {
+      downed: downed.filter(
+        ({ index, x, z, yaw, coat, size }) =>
+          Number.isInteger(index) &&
+          Save.COATS.includes(coat) &&
+          [x, z, yaw, size].every((value) => Number.isFinite(value)),
+      ),
       fights: saved.filter(
         ({ index, x, z, yaw, coat, size, mountHits, chips, kiroHits }) =>
           Number.isInteger(index) &&
@@ -499,6 +516,7 @@ export default class Save {
       Array.isArray(loadout.arrows) &&
       (loadout.gear === undefined || Array.isArray(loadout.gear)) &&
       (loadout.outfits === undefined || Array.isArray(loadout.outfits)) &&
+      (loadout.sticks === undefined || Array.isArray(loadout.sticks)) &&
       (loadout.fresh === undefined || Array.isArray(loadout.fresh)) &&
       (loadout.untried === undefined || Array.isArray(loadout.untried)) &&
       (loadout.lockDay === null || Number.isInteger(loadout.lockDay))
@@ -525,21 +543,13 @@ export default class Save {
   ): kiro is KiroSave {
     if (!kiro) return false;
     const coatOk = kiro.coat === null || Save.COATS.includes(kiro.coat);
-    const downed = kiro.downed;
-    const downedOk =
-      downed === null ||
-      (Number.isInteger(downed.index) &&
-        Number.isFinite(downed.x) &&
-        Number.isFinite(downed.z) &&
-        Save.COATS.includes(downed.coat));
     return (
       typeof kiro.isTamed === 'boolean' &&
       coatOk &&
       Number.isFinite(kiro.x) &&
       Number.isFinite(kiro.z) &&
       Number.isFinite(kiro.yaw) &&
-      typeof kiro.hasWaitedOnShore === 'boolean' &&
-      downedOk
+      typeof kiro.hasWaitedOnShore === 'boolean'
     );
   }
 

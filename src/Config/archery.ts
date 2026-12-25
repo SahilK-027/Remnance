@@ -5,7 +5,15 @@ export const ARCHERY = {
     bow: 'mixamorigLeftHand',
     quiver: 'mixamorigSpine2',
     drawHand: 'mixamorigRightHand', // the nocked arrow rides this hand from quiver to string
+    pinch: ['mixamorigRightHandThumb3', 'mixamorigRightHandIndex3'], // the string sits between these fingers
     spine: ['mixamorigSpine1', 'mixamorigSpine2', 'mixamorigNeck'],
+  },
+  string: {
+    bone: 'StringBone_52',
+    fullPull: 0.5, // pull at the last frame of the bow's stretch clip, in bow units (the bow is 2 tall)
+    reach: 0.08, // how near the resting string her fingers must be to take it, along the pull
+    side: 0.3, // and across it
+    gripTime: 0.06, // the string settles between her fingers in this
   },
   bow: {
     position: [-0.001, -0.085, 0.02],
@@ -46,7 +54,6 @@ export const ARCHERY = {
   drawFadeTime: 0.1,
   recoilFadeTime: 0.05,
   nockShowDelay: 0.3,
-  releaseDelay: 0.1, // s the bow holds drawn so the string snaps with the hand
   shotFollow: 0.8, // s the aim camera stays over the shoulder after a shot, so the flight shows
   aimConvergeMaxRange: 250,
   playerClearance: 0.25,
@@ -58,24 +65,52 @@ export const ARCHERY = {
   deflectLift: 0.06,
   deflectDamping: 0.25,
   trailLength: 40,
-  trailSpacing: 0.63,
+  trailSpacing: 1.2, // between points, so a full trail is about 48 m
   trailRenderOrder: 997,
   defaultKind: 'basic',
   kinds: ['basic', 'lightning', 'fire', 'poison'],
   glowTipShare: 0.9,
+  blasts: {
+    fire: {
+      crust: 0xe23c06,
+      deep: 0xf8680a,
+      body: 0xff8a0c,
+      hot: 0xffd01c,
+      core: 0xfff27a,
+      glow: 0xff3206,
+      endGrowth: 0.3,
+      cooling: 0.12,
+    },
+    poison: {
+      crust: 0x07301f,
+      deep: 0x0d6638,
+      body: 0x24c455,
+      hot: 0x9dff5a,
+      core: 0xeaffc4,
+      glow: 0x24c455,
+      endGrowth: -0.3,
+      cooling: 0.5,
+    },
+  },
+  nockEffect: {
+    width: 0.36, // share of the flying trail's width, so it does not hide the target
+    glow: 0.6, // share of the flying glow's size
+    growTime: 0.35, // the effect builds up on a nocked arrow in this
+    startSize: 0.3,
+  },
   trails: {
     basic: {
       color: 0xf2f7fa,
       coreColor: 0xffffff,
-      opacity: 0.7,
-      width: 0.07,
+      opacity: 0.9,
+      width: 0.2,
       additive: false,
     },
     lightning: {
       color: 0x2f8fe0,
-      coreColor: 0xbdfdff,
-      opacity: 0.85,
-      width: 0.28,
+      coreColor: 0x9df6ff,
+      opacity: 1,
+      width: 0.32,
       additive: true,
     },
     fire: {
@@ -94,19 +129,17 @@ export const ARCHERY = {
     },
   },
   wakes: {
-    basic: { sparkles: 0, zaps: 0, embers: 0, smoke: 0, drips: 0, fumes: 0 },
+    basic: { sparkles: 0, embers: 0, smoke: 0, drips: 0, fumes: 0 },
     lightning: {
-      sparkles: 1.6,
-      zaps: 1,
+      sparkles: 0,
       embers: 0,
       smoke: 0,
       drips: 0,
       fumes: 0,
     },
-    fire: { sparkles: 0, zaps: 0, embers: 3, smoke: 1.2, drips: 0, fumes: 0 },
+    fire: { sparkles: 0, embers: 3, smoke: 1.2, drips: 0, fumes: 0 },
     poison: {
       sparkles: 0,
-      zaps: 0,
       embers: 0,
       smoke: 0,
       drips: 2.2,
@@ -114,31 +147,32 @@ export const ARCHERY = {
     },
   },
   glows: {
-    lightning: { color: 0xf2fbff, size: 0.42, opacity: 0.85 },
-    fire: { color: 0xffe9b0, size: 0.5, opacity: 0.95 },
-    poison: { color: 0xd9ffc2, size: 0.44, opacity: 0.85 },
+    lightning: { color: 0xffffff, size: 0.32, opacity: 0.95 },
+    fire: { color: 0xffffff, size: 0.34, opacity: 1 },
+    poison: { color: 0xffffff, size: 0.22, opacity: 0.65 },
   },
   vfx: {
     maxParticles: 512,
     maxEmbers: 256,
     maxSparkles: 256,
-    maxZaps: 128,
+    maxZaps: 64,
     maxSkulls: 24,
     ringPoolSize: 8,
     blastPoolSize: 4,
     crackPoolSize: 4,
-    boltPoolSize: 8,
+    boltPoolSize: 20,
+    flashPoolSize: 6,
     gustPoolSize: 4,
     sparkleColor: 0x7fd8ff,
     sparkleLife: 0.55,
     sparkleSize: 0.45,
     sparkleScatter: 0.14,
     sparkleDrift: 0.5,
-    zapColor: 0x9fe8ff,
+    boltColor: 0x55bdff,
     emberCount: 14,
     emberSpeed: 2.8,
     emberLife: 0.5,
-    emberSize: 0.28,
+    emberSize: 0.5,
     emberGravity: 7.5,
     poisonColor: 0x3fbe46,
     poisonCoreColor: 0xc9ff8a,
@@ -148,7 +182,7 @@ export const ARCHERY = {
     poisonFumeCount: 12,
     poisonSkullCount: 6,
     poisonSkullLife: 1.5,
-    poisonSkullSize: 1.4,
+    poisonSkullSize: 2,
     poisonSkullRise: 0.8,
     poisonTintRadius: 2.2,
     poisonTintStrength: 0.55,

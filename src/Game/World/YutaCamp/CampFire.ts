@@ -11,6 +11,7 @@ export default class CampFire {
   private readonly uniforms: {
     readonly uFlow: THREE.IUniform<number>;
     readonly uStretch: THREE.IUniform<number>;
+    readonly uShare: THREE.IUniform<THREE.Vector2>;
   };
   private readonly light: THREE.PointLight; // stays in the scene unlit, since a change in the light count recompiles every shader
   private time: number;
@@ -21,7 +22,11 @@ export default class CampFire {
     const { size, foot, clear } = YUTA_CAMP.fire;
     const { core, body, rim } = TORCH.flame;
     this.time = 0;
-    this.uniforms = { uFlow: { value: 0 }, uStretch: { value: 1 } };
+    this.uniforms = {
+      uFlow: { value: 0 },
+      uStretch: { value: 1 },
+      uShare: { value: new THREE.Vector2(1, 1) },
+    };
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.ShaderMaterial({
@@ -67,7 +72,8 @@ export default class CampFire {
     this.light.intensity = 0;
   }
 
-  public update(delta: number): void {
+  public update(delta: number, wetness: number): void {
+    const { rain } = TORCH;
     const { flow, stretch, stretchLight } = TORCH.flame;
     this.time += delta;
     this.uniforms.uFlow.value += delta * flow.still;
@@ -75,8 +81,14 @@ export default class CampFire {
     for (const [amplitude, rate, phase] of stretch)
       height += Math.sin(this.time * rate + phase) * amplitude;
     this.uniforms.uStretch.value = height;
+    this.uniforms.uShare.value.set(
+      THREE.MathUtils.lerp(1, rain.campFire[0], wetness),
+      THREE.MathUtils.lerp(1, rain.campFire[1], wetness),
+    );
     this.light.intensity =
-      TORCH.light.intensity * (1 + (height - 1) * stretchLight);
+      TORCH.light.intensity *
+      (1 + (height - 1) * stretchLight) *
+      THREE.MathUtils.lerp(1, rain.light, wetness);
   }
 
   public destroy(): void {

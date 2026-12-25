@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
+import { FIRE } from '../../../Config/fire';
 import { HERON_STATE, HERONS } from '../../../Config/herons';
+import { SCARE } from '../../../Config/scare';
 import { WATER } from '../../../Config/water';
-import type { Huntable, HuntHit } from '../../../Types/archery';
+import type { HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
+import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type {
   Heron,
   HeronClipName,
@@ -15,6 +18,7 @@ import type {
   HeronsSetup,
 } from '../../../Types/herons';
 import type { GlintSource } from '../../../Types/pickups';
+import type { SwordBlow } from '../../../Types/sword';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
 import {
@@ -24,6 +28,7 @@ import {
 } from '../../Sim/Behaviour/stateMachine';
 import type Regions from '../../Sim/Regions/Regions';
 import { raySphere } from '../../Systems/Archery/raySphere';
+import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import { pickWeighted, rollRange, seededRandom } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
 import AnimalRig from '../Animals/AnimalRig';
@@ -44,7 +49,7 @@ const CLIPS: Record<HeronClipName, RegExp> = {
 };
 const ONCE: readonly HeronClipName[] = ['drink', 'takeoff', 'land', 'death'];
 
-export default class Herons implements Huntable, GlintSource, WarmUpTarget {
+export default class Herons implements Burnable, GlintSource, WarmUpTarget {
   private static readonly SAVE_PREFIX = 'heron:';
   private static readonly MAX_DELTA = 0.1;
   private static readonly SPOT_TRIES = 10;
@@ -76,6 +81,7 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
   private readonly bloodPools: BloodPoolSpawner;
   private frame: number;
 
+  public readonly burnLook = FIRE.animals.looks.heron;
   public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = false;
   public readonly arrowSeatDepth = HERONS.arrowSeatDepth;
@@ -256,6 +262,71 @@ export default class Herons implements Huntable, GlintSource, WarmUpTarget {
       this.clips.death.duration + HERONS.corpseTime + HERONS.respawnTime,
     );
     this.leave(heron.flock, this.threat.set(heron.x, heron.y, heron.z));
+  }
+
+  public scare(point: THREE.Vector3, radius: number): void {
+    for (const flock of this.flocks) {
+      if (!flock.isActive) continue;
+      const isNear = flock.members.some(
+        (heron) =>
+          Herons.isAlive(heron) &&
+          heron.clock.state < HERON_STATE.takeoff &&
+          Math.hypot(heron.x - point.x, heron.z - point.z) < radius,
+      );
+      if (isNear) this.leave(flock, point);
+    }
+  }
+
+  public forEachLive(
+    visit: (index: number, feet: THREE.Vector3Like) => void,
+  ): void {
+    for (const flock of this.flocks) {
+      if (!flock.isActive) continue;
+      for (const heron of flock.members)
+        if (Herons.isAlive(heron)) visit(heron.index, heron);
+    }
+  }
+
+  public burnSpot(index: number, out: BurnSpot): boolean {
+    const heron = this.herons[index];
+    if (
+      !heron ||
+      heron.clock.state === HERON_STATE.gone ||
+      !heron.flock.isActive
+    )
+      return false;
+    this.centreOf(heron, out.centre);
+    out.yaw = heron.yaw;
+    out.scale = 1;
+    out.isAlive = Herons.isAlive(heron);
+    return true;
+  }
+
+  public panic(index: number): void {
+    const heron = this.herons[index];
+    if (heron)
+      this.scare(
+        this.threat.set(heron.x, heron.y, heron.z),
+        SCARE.radius.herons,
+      );
+  }
+
+  public scorch(index: number): void {
+    this.kill(index);
+  }
+
+  public slash(blow: SwordBlow, out: THREE.Vector3): boolean {
+    for (const flock of this.flocks) {
+      if (!flock.isActive) continue;
+      for (const heron of flock.members) {
+        if (!Herons.isAlive(heron)) continue;
+        this.centreOf(heron, out);
+        if (!bladeTouches(blow, out, HERONS.bladeRadius)) continue;
+        this.kill(heron.index);
+        return true;
+      }
+    }
+    return false;
   }
 
   public getPose(

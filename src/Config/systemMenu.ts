@@ -104,12 +104,21 @@ export const SYSTEM_MENU = {
       title: 'Bow',
       binds: [
         { label: 'Take out the bow', action: 'archery' },
-        { label: 'Aim, or stop aiming', action: 'aim' },
+        { label: 'Aim, or stop aiming, with the bow out', action: 'archery' },
         { label: 'Hold to aim', keys: 'Right-click' },
         { label: 'Shoot while aiming', keys: 'Left-click' },
-        { label: 'Shoot after pressing Q', action: 'jump' },
-        { label: 'Cancel a shot', action: 'menu' },
+        { label: 'Shoot after aiming with B', action: 'jump' },
+        { label: 'Cancel a shot, or put the bow away', action: 'menu' },
         { label: 'Hold to change arrows', action: 'switchArrow' },
+      ],
+    },
+    {
+      title: 'Stick and sword',
+      binds: [
+        { label: 'Take out the stick or sword', action: 'sword' },
+        { label: 'Attack, with it out', action: 'sword' },
+        { label: 'Spin, with the sword', keys: 'Hold Y, let go' },
+        { label: 'Put it away', action: 'menu' },
       ],
     },
     {

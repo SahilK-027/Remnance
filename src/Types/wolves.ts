@@ -5,7 +5,7 @@ import type WolfRig from '../Game/Entities/Wolves/WolfRig';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange, TurnBendConfig } from './animals';
-import type { SoundPlayer } from './audio';
+import type { SoundName, SoundPlayer } from './audio';
 import type { BloodPool, BloodPoolSpawner } from './blood';
 import type { NavPath, SteerAgent } from './navigation';
 import type { PlacementSet } from './placement';
@@ -43,7 +43,7 @@ export interface WolfPackConfig {
   readonly flee: number;
   readonly guardFlee: number;
   readonly guardCounts: readonly number[];
-  readonly bowRegion: number;
+  readonly sentryRegion: number;
   readonly kiroShare: number;
 }
 
@@ -78,12 +78,16 @@ export interface WildWolvesConfig {
   readonly slyDodge: number;
   readonly repath: number;
   readonly stalkSpeed: number;
+  readonly creepSpeed: number;
+  readonly howlFrom: number;
   readonly chaseSpeed: number;
   readonly stalkFlank: TimeRange;
   readonly circleRadius: TimeRange;
   readonly circleSpeed: number;
   readonly circleTime: TimeRange;
   readonly pauseChance: number;
+  readonly watchChance: number;
+  readonly counterChance: { readonly dodge: number; readonly flinch: number };
   readonly feintChance: number;
   readonly reRushChance: number;
   readonly windupSpeed: number;
@@ -94,7 +98,6 @@ export interface WildWolvesConfig {
     readonly lungeScale: number;
   };
   readonly shotPunish: number;
-  readonly evadeSpeed: number;
   readonly weave: number;
   readonly pressure: { readonly perAttack: number; readonly max: number }; // circle time lost per attack made
   readonly fakeWindup: number; // chance a standing windup never lunges
@@ -123,6 +126,14 @@ export interface WildWolvesConfig {
     readonly senseEat: number;
   };
   readonly pack: WolfPackConfig;
+  readonly sentry: {
+    readonly chest: string;
+    readonly homeRadius: number;
+    readonly leashRadius: number;
+    readonly senseRadius: number;
+    readonly windupSpeed: number;
+    readonly runTell: number;
+  };
   readonly rushSpeed: number;
   readonly lungeFrom: number;
   readonly lungeMax: number;
@@ -132,8 +143,11 @@ export interface WildWolvesConfig {
   readonly kiroReach: number; // m added to the bite reach on Kiro, a wolf is a longer mark
   readonly kiroGap: number;
   readonly kiroBites: number;
-  readonly mountHits: number;
-  readonly chips: { readonly share: number; readonly most: number };
+  readonly chips: {
+    readonly share: number;
+    readonly most: number;
+    readonly least: number;
+  };
   readonly shoveEase: number;
   readonly toss: {
     readonly time: number;
@@ -165,6 +179,7 @@ export interface WildWolvesConfig {
   readonly retreatDistance: TimeRange;
   readonly regroupTime: TimeRange;
   readonly hp: number;
+  readonly leapBonus: number;
   readonly cleanKillRange: number;
   readonly grazeAngry: number;
   readonly grazeFlinchGap: number;
@@ -173,7 +188,13 @@ export interface WildWolvesConfig {
   readonly dodgeTime: number;
   readonly dodgeCooldown: TimeRange;
   readonly dodgeChance: number;
+  readonly dodgeRest: { readonly time: number; readonly keep: number };
   readonly aimRadius: number;
+  readonly lead: {
+    readonly within: number;
+    readonly radius: number;
+    readonly time: number;
+  };
   readonly corpseTime: number;
   readonly fadeTime: number;
   readonly lootFadeTime: number;
@@ -181,6 +202,7 @@ export interface WildWolvesConfig {
   readonly respawnTime: number;
   readonly respawnMinDistance: number;
   readonly waitHours: number;
+  readonly getUpSpeed: number;
   readonly collectRadius: number;
   readonly limbLift: number;
   readonly lieFastScale: number;
@@ -283,12 +305,13 @@ export interface WolfDownedSave extends WolfSpotSave {
 }
 
 export interface WolfFightSave extends WolfSpotSave {
-  readonly mountHits: number;
+  readonly mountHits: number; // health lost
   readonly chips: number;
   readonly kiroHits: number;
 }
 
 export interface WolvesSave {
+  readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[]; // wolves hunting when saved
 }
 
@@ -298,6 +321,7 @@ export interface WolfPack {
   homeX: number;
   homeZ: number;
   readonly isGuard: boolean;
+  readonly isSentry: boolean; // the lone wolf at the bow chest: near its spot, no tricks, dies for good
   readonly members: Wolf[];
   isHunting: boolean;
   startCount: number;
@@ -363,6 +387,7 @@ export interface Wolf {
   lungeYaw: number;
   lungeSpeed: number;
   dodgeTime: number;
+  dodgeRest: number; // time left standing after a dodge
   dodgeCooldown: number;
   dodgeYaw: number;
   aimTime: number;
@@ -401,6 +426,7 @@ export interface Wolf {
   fadeDuration: number;
   lieTime: number;
   isLying: boolean;
+  isRising: boolean; // getting up again after nobody tamed it
   isSpawnHeld: boolean; // empty until Inyo walks off her start
   pool: BloodPool | null;
   downedAt: number;
@@ -409,7 +435,6 @@ export interface Wolf {
   kiroHits: number;
   pinTime: number;
   kiroBitTime: number;
-  mountHits: number;
   chips: number;
   lastBlow: number; // id of the last attack that hit it
   shoveX: number;
@@ -503,6 +528,30 @@ export interface WolfShield {
   takeBite(): boolean; // false once he is knocked down, so the bite reaches Inyo
 }
 
+export interface FoeSpot {
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface FoeAim {
+  readonly within: number;
+  readonly arc: number; // either side of the heading
+  readonly close: number; // nearer than this the arc does not count
+  readonly keep: number; // how much nearer the last foe counts, so attacks stay on it
+  readonly heightGap: number;
+}
+
+export interface FoeLock {
+  readonly within: number; // up to here the next attack lands
+  readonly keep: number; // how much farther before the lock lets go, so it does not flicker
+}
+
+export interface FoeLook extends FoeSpot {
+  readonly y: number;
+  readonly heading: number | null; // where the player steers, null when standing
+  readonly last: FoeSpot | null;
+}
+
 export interface WolfBlow {
   readonly id: number;
   readonly x: number;
@@ -512,6 +561,8 @@ export interface WolfBlow {
   readonly yaw: number;
   readonly shove: number;
   readonly isToss: boolean;
+  readonly hits: number; // health it takes from a wolf, Kuma's blow is 1
+  readonly sound: SoundName; // heard when it lands
 }
 
 export interface WolfWound {
@@ -519,6 +570,7 @@ export interface WolfWound {
   readonly y: number;
   readonly z: number;
   readonly yaw: number;
+  readonly sound: SoundName;
 }
 
 export interface WolvesSetup {
@@ -548,8 +600,9 @@ export interface WolvesSetup {
   readonly isKiroTamed: boolean;
   readonly isGuarded: (region: number) => boolean;
   readonly isArmed: () => boolean; // Inyo owns the bow
+  readonly isSentryOut: () => boolean; // until it is beaten
   readonly kiroCoat: WolfCoat | null;
-  readonly downed: WolfDownedSave | null;
+  readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[];
   readonly isPlaying: () => boolean; // false behind the title screen, where a saved fight waits
 }
@@ -566,5 +619,6 @@ export interface WolvesEvents {
   bit: undefined;
   meatPicked: undefined;
   downed: undefined;
+  sentryBeaten: undefined;
   mauled: WolfWound;
 }

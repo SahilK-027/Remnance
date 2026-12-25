@@ -93,6 +93,7 @@ export const PRONGHORNS = {
     ],
   },
   hitRadius: 0.42,
+  bladeRadius: 0.2, // the sword has to come closer than an arrow
   arrowSeatDepth: 0.14,
   hitsToKill: 2, // a poison arrow kills with one
   heal: { bleed: 40, recover: 300 }, // s after the last arrow the bleeding stops, s until it is whole again

@@ -96,12 +96,16 @@ export const WOLVES = {
     slyDodge: 0.3,
     repath: 0.45,
     stalkSpeed: 4,
+    creepSpeed: 2.6, // while she looks away
+    howlFrom: 20, // the first wolf of a pack to hunt her howls from farther than this
     chaseSpeed: 8.2, // past Inyo's sprint of 7, or 8 with a speed meal, under Horo's gallop of 9
     stalkFlank: { min: 1.6, range: 0.9 },
     circleRadius: { min: 5.5, range: 3 },
     circleSpeed: 3.6,
     circleTime: { min: 1.1, range: 1.3 },
     pauseChance: 0.18,
+    watchChance: 0.5, // of standing to watch her instead, once spread out from the pack
+    counterChance: { dodge: 0.75, flinch: 0.7 }, // of charging right after a dodge's rest or a stagger
     feintChance: 0.15,
     reRushChance: 0.45,
     windupSpeed: 1.35, // about a 0.9 s tell
@@ -112,7 +116,6 @@ export const WOLVES = {
       lungeScale: 1.5,
     },
     shotPunish: 0.6,
-    evadeSpeed: 1.3,
     weave: 2.4,
     pressure: { perAttack: 0.12, max: 0.4 },
     fakeWindup: 0.16,
@@ -136,13 +139,21 @@ export const WOLVES = {
       offset: 3.2,
       join: { min: 0.3, range: 0.9 },
       attackGap: 1.2,
-      spread: 4,
+      spread: 2.1, // angle round her that two wolves keep apart, less in a bigger pack
       matesGap: 1.4,
       flee: 0.6,
       guardFlee: 0.25,
       guardCounts: [1, 3, 4], // by region: Blue, Red, Green
-      bowRegion: 0, // its guard leaves once Inyo has the bow, the others once their shrine is woken
+      sentryRegion: 0, // its guard keeps the bow chest shut until it is beaten; every other guard leaves once its shrine is woken
       kiroShare: 0.5,
+    },
+    sentry: {
+      chest: 'blueBow',
+      homeRadius: 7,
+      leashRadius: 26,
+      senseRadius: 18,
+      windupSpeed: 1, // about a 1.2 s tell, the first wolf she meets
+      runTell: 0.7,
     },
     rushSpeed: 10, // charge at a target that is not running away
     lungeFrom: 3.4,
@@ -153,8 +164,7 @@ export const WOLVES = {
     kiroReach: 0.5,
     kiroGap: 1.3,
     kiroBites: 2, // the first staggers it, the second pins it for Inyo's arrow
-    mountHits: 2,
-    chips: { share: 0.1, most: 4 }, // health bar lost to a far arrow or a bite from Kiro, never enough to kill
+    chips: { share: 0.1, most: 4, least: 0.06 }, // health bar lost to a far arrow or a bite from Kiro, never enough to kill; least is what a living wolf still shows
     shoveEase: 5,
     toss: {
       time: 0.8, // in the air
@@ -178,10 +188,11 @@ export const WOLVES = {
       dodgeScale: 1.5,
     },
     retreatHp: 1,
-    retreatChance: 0.35,
+    retreatChance: 0.2,
     retreatDistance: { min: 20, range: 8 },
     regroupTime: { min: 2, range: 1.5 },
-    hp: 1, // one clean arrow downs a wolf
+    hp: 2, // an arrow in the body or a blow from Kuma takes 1, one in the head all, a cut 0.667
+    leapBonus: 2, // × damage of a hit during its leap
     cleanKillRange: 18,
     grazeAngry: 20,
     grazeFlinchGap: 4,
@@ -189,15 +200,18 @@ export const WOLVES = {
     dodgeSpeed: 8,
     dodgeTime: 0.4,
     dodgeCooldown: { min: 1.2, range: 1 },
-    dodgeChance: 0.7,
+    dodgeChance: 0.5,
+    dodgeRest: { time: 0.5, keep: 0.3 }, // after a dodge it stands and faces her, the opening for a shot; keep is the share of speed it lands with
     aimRadius: 1.3,
+    lead: { within: 30, radius: 0.8, time: 0.045 }, // an arrow aimed this near a wolf flies to the wolf's distance, not to the ground behind it; radius in m, wider by its speed × distance × time (s per m), a bit over an arrow's flight
     corpseTime: 25,
     fadeTime: 1.8,
     lootFadeTime: 0.8,
     resumeHold: 1.5, // a wolf stands still when a saved fight resumes
     respawnTime: 300,
     respawnMinDistance: 50,
-    waitHours: 7.2, // 3 real minutes
+    waitHours: 12, // half a game day, 5 real minutes, then a hurt wolf nobody tamed gets up
+    getUpSpeed: 1.6, // × playback, the clip is 4.3 s
     collectRadius: 3.2,
     limbLift: 0.06,
     lieFastScale: 1.5,

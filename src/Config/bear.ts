@@ -75,7 +75,8 @@ export const BEAR = {
         strides: 1,
         strike: [0.4, 0.5],
         speed: 0,
-        aim: { within: 6, arc: Math.PI }, // turns to face the nearest wolf
+        stop: 0,
+        lock: { within: 2.2, keep: 0, arc: 1.2 }, // measured, like the two below: his first hit lands from here
         shove: 7,
         isToss: false,
       },
@@ -87,7 +88,8 @@ export const BEAR = {
         strides: 2,
         strike: [0.28, 0.41],
         speed: 4,
-        aim: { within: 6, arc: 0.7 },
+        stop: 1.7,
+        lock: { within: 2.8, keep: 0.2, arc: 0.7 },
         shove: 7,
         isToss: false,
       },
@@ -101,10 +103,19 @@ export const BEAR = {
         strides: 3,
         strike: [0.14, 0.36],
         speed: 7,
-        aim: { within: 8, arc: 0.5 },
+        stop: 0, // runs right through
+        lock: { within: 4.3, keep: 0.2, arc: 0.4 },
         shove: 6,
         isToss: true, // throws the wolf into the air
       },
+    },
+    aim: {
+      within: 8,
+      arc: 1.2,
+      close: 2.5,
+      keep: 1.5,
+      heightGap: 2.5,
+      reach: 2.2,
     },
     blow: { ahead: 1, radius: 1.5 },
     body: { half: 0.75, gap: 0.35 }, // wolves stay this far outside him

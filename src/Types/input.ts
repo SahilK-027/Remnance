@@ -6,7 +6,7 @@ export type Action =
   | 'sprint'
   | 'jump'
   | 'archery'
-  | 'aim'
+  | 'sword'
   | 'interact'
   | 'ride'
   | 'whistle'

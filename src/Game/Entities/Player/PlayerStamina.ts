@@ -6,12 +6,14 @@ export default class PlayerStamina {
 
   public value: number;
   public bonus: number;
+  public isResting: boolean; // false holds the refill back
   public isExhausted: boolean; // emptied, locked until full again
 
   public constructor() {
     this.restTime = 0;
     this.bonus = 0;
     this.value = PLAYER.stamina.max;
+    this.isResting = true;
     this.isExhausted = false;
   }
 
@@ -35,6 +37,15 @@ export default class PlayerStamina {
 
   public get isFull(): boolean {
     return this.value >= PLAYER.stamina.max - 1e-3 && !this.isExhausted;
+  }
+
+  public canSpend(amount: number): boolean {
+    return !this.isExhausted && this.value + this.bonus >= amount - 1e-3;
+  }
+
+  public spend(amount: number, restTime: number): void {
+    this.take(amount);
+    this.restTime = PLAYER.stamina.regenDelay - restTime;
   }
 
   public addBonus(rings: number): void {
@@ -62,12 +73,8 @@ export default class PlayerStamina {
 
     if (drain > 0) {
       this.restTime = 0;
-      const amount = drain * drainScale * fixedDelta;
-      const fromBonus = Math.min(this.bonus, amount);
-      this.bonus -= fromBonus;
-      this.value = Math.max(0, this.value - (amount - fromBonus));
-      if (this.value <= 0) this.isExhausted = true;
-    } else {
+      this.take(drain * drainScale * fixedDelta);
+    } else if (this.isResting) {
       this.restTime += fixedDelta;
       if (this.restTime >= stamina.regenDelay) {
         let rate = this.isExhausted
@@ -84,6 +91,13 @@ export default class PlayerStamina {
     this.value = PLAYER.stamina.max;
     this.isExhausted = false;
     this.restTime = 0;
+  }
+
+  private take(amount: number): void {
+    const fromBonus = Math.min(this.bonus, amount);
+    this.bonus -= fromBonus;
+    this.value = Math.max(0, this.value - (amount - fromBonus));
+    if (this.value <= 1e-3) this.isExhausted = true;
   }
 
   private static ring(): number {

@@ -6,6 +6,7 @@ import type {
   BushesSetup,
   LeafParents,
 } from '../../../Types/bushes';
+import type { PlantSpot } from '../../../Types/fire';
 import type { PlacementSet } from '../../../Types/placement';
 import type { SeasonBushConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
@@ -21,6 +22,7 @@ export default class Bushes {
   private readonly centers: Float32Array; // x, z per cluster
   private readonly leafStart: Uint32Array; // first leaf of each cluster, plus one end
   private readonly bushPositions: Float32Array; // x, z per bush
+  private readonly placement: PlacementSet;
   private readonly leavesPerBush: number;
   private readonly shadowFocus: THREE.Vector2;
   private shadowSlots: number; // leading slots that cast shadows
@@ -47,6 +49,7 @@ export default class Bushes {
       this.centers.length / 2,
       leafCount,
     );
+    this.placement = placement;
     this.bushPositions = Bushes.positions(placement);
     this.leavesPerBush = leafCount / (this.bushPositions.length / 2);
     this.shadowFocus = new THREE.Vector2(Infinity, Infinity);
@@ -100,6 +103,39 @@ export default class Bushes {
 
   public get drawnLeafCount(): number {
     return this.geometry.instanceCount;
+  }
+
+  public forEachBush(
+    x: number,
+    z: number,
+    reach: number,
+    visit: (bush: PlantSpot) => void,
+  ): void {
+    const { fieldCount, types } = this.placement;
+    const rows = types[0] ?? new Float32Array();
+    for (const cluster of this.streaming.loadedClusters) {
+      const first = (this.leafStart[cluster] ?? 0) / this.leavesPerBush;
+      const end = (this.leafStart[cluster + 1] ?? 0) / this.leavesPerBush;
+      for (let bush = first; bush < end; bush++) {
+        const bushX = this.bushPositions[bush * 2] ?? 0;
+        const bushZ = this.bushPositions[bush * 2 + 1] ?? 0;
+        if (Math.abs(bushX - x) > reach || Math.abs(bushZ - z) > reach)
+          continue;
+        const row = bush * fieldCount;
+        const scaleX = rows[row + BUSH_FIELD.scaleX] ?? 0;
+        const scaleY = rows[row + BUSH_FIELD.scaleY] ?? 0;
+        const scaleZ = rows[row + BUSH_FIELD.scaleZ] ?? 0;
+        const leaf = Math.min(scaleX, scaleY, scaleZ) * 0.5;
+        visit({
+          crown: 'bush',
+          x: bushX,
+          z: bushZ,
+          ground: rows[row + BUSH_FIELD.groundY] ?? 0,
+          height: BUSHES.lift + scaleY + leaf,
+          radius: Math.max(scaleX, scaleZ) + leaf,
+        });
+      }
+    }
   }
 
   public applyParams(): void {

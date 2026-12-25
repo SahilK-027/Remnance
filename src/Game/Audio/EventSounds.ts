@@ -1,9 +1,10 @@
 import { PLAYER_SOUNDS } from '../../Config/audio';
 import { WATER } from '../../Config/water';
 import type { AchievementsEvents } from '../../Types/achievements';
-import type { ArcheryEvents } from '../../Types/archery';
+import type { ArcheryEvents, LandingSurface } from '../../Types/archery';
 import type {
   SoundHandle,
+  SoundName,
   SoundPlayer,
   SoundPosition,
 } from '../../Types/audio';
@@ -36,6 +37,7 @@ import type { ScopeEvents } from '../../Types/scope';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
+import type { SwordEvents } from '../../Types/sword';
 import type { ToolWheelEvents } from '../../Types/toolWheel';
 import type { TravelEvents } from '../../Types/travel';
 import type { LightningEvents } from '../../Types/weather';
@@ -48,6 +50,10 @@ export default class EventSounds {
   private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
   private static readonly FAIL_NOTE = -17; // semitones, a low note when the hurdle run fails
   private static readonly THUNDER_DELAY_MAX = 6;
+
+  private static readonly LANDINGS: Readonly<
+    Record<LandingSurface, SoundName>
+  > = { ground: 'hit_dirt', wood: 'hit_wood', stone: 'hit_rock' };
 
   private readonly sound: SoundPlayer;
   private shots: number;
@@ -67,7 +73,7 @@ export default class EventSounds {
   public archery(events: EventEmitter<ArcheryEvents>): void {
     const { sound } = this;
     events.on('fired', () => {
-      sound.play(Math.random() < 0.5 ? 'bow_release' : 'bow_release_alt');
+      sound.play('bow_release');
       this.shots++;
       if (this.shots % PLAYER_SOUNDS.attackVoiceEvery === 1) {
         sound.play('inyo_attack', { position: this.inyo(), volume: 0.8 });
@@ -76,11 +82,10 @@ export default class EventSounds {
     events.on('kindChanged', () => {
       sound.play('quiver', { volume: 0.7 });
     });
-    events.on('impact', (point) => {
-      sound.play(point.y < WATER.level ? 'hit_water' : 'hit_wood', {
-        position: point,
-        volume: point.y < WATER.level ? 0.5 : 1,
-      });
+    events.on('impact', ({ point, surface }) => {
+      if (point.y < WATER.level)
+        sound.play('hit_water', { position: point, volume: 0.5 });
+      else sound.play(EventSounds.LANDINGS[surface], { position: point });
     });
     events.on('deflected', ({ point }) => {
       sound.play('hit_rock', { position: point, pitch: 1.4 });
@@ -88,12 +93,20 @@ export default class EventSounds {
     events.on('bled', ({ point }) => {
       sound.play('hit_flesh', { position: point });
     });
-    events.on('brushed', (point) => {
+    events.on('brushed', ({ point }) => {
       sound.play('bush_rustle', { position: point });
     });
     events.on('burst', ({ point, kind }) => {
       sound.play(`${kind}_hit`, { position: point });
     });
+  }
+
+  public handWeapon(events: EventEmitter<SwordEvents>): void {
+    const play = (name: SoundName): void => {
+      this.sound.play(name);
+    };
+    events.on('drawn', play);
+    events.on('swung', play);
   }
 
   public animals(sources: {
@@ -150,8 +163,6 @@ export default class EventSounds {
 
   public pets(sources: {
     readonly kiro: EventEmitter<KiroEvents> | null;
-    readonly reva: EventEmitter<RevaEvents> | null;
-    readonly mavi: EventEmitter<MaviEvents> | null;
     readonly loadout: EventEmitter<LoadoutEvents> | null;
   }): void {
     const { sound } = this;
@@ -164,22 +175,30 @@ export default class EventSounds {
     sources.kiro?.on('asked', () => {
       sound.play('inyo_whistle_sharp', { position: this.inyo() });
     });
-    sources.reva?.on('asked', () => {
+    sources.loadout?.on('joined', () => {
+      sound.play('sting_discovery', { volume: 0.7 });
+    });
+  }
+
+  public mavi(events: EventEmitter<MaviEvents>): void {
+    const { sound } = this;
+    events.on('foodSpotted', () => {
+      sound.play('macaw', { position: this.inyo(), volume: 0.8 });
+    });
+  }
+
+  public reva(events: EventEmitter<RevaEvents>): void {
+    const { sound } = this;
+    events.on('asked', () => {
       sound.play('owl_hoot', { position: this.inyo() });
       sound.play('inyo_whistle_call', { position: this.inyo(), delay: 0.9 });
     });
-    sources.reva?.on('dove', () => {
+    events.on('dove', () => {
       sound.play('wing_flaps', { position: this.inyo() });
       sound.play('whoosh', { position: this.inyo(), pitch: 0.8, volume: 0.6 });
     });
-    sources.reva?.on('struck', () => {
+    events.on('struck', () => {
       sound.play('bat_screech', { position: this.inyo() });
-    });
-    sources.mavi?.on('foodSpotted', () => {
-      sound.play('macaw', { position: this.inyo(), volume: 0.8 });
-    });
-    sources.loadout?.on('joined', () => {
-      sound.play('sting_discovery', { volume: 0.7 });
     });
   }
 

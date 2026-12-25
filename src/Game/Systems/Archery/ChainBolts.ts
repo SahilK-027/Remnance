@@ -51,6 +51,7 @@ export default class ChainBolts {
     end: THREE.Vector3,
     duration: number,
     width: number,
+    isFlickering = false,
   ): void {
     let bolt = this.bolts.find((candidate) => !candidate.active);
     bolt ??= this.bolts.reduce((most, candidate) =>
@@ -66,6 +67,7 @@ export default class ChainBolts {
     bolt.end.copy(end);
     ChainBolts.set(bolt, 'uProgress', 0);
     ChainBolts.set(bolt, 'uWidth', width);
+    ChainBolts.set(bolt, 'uFlicker', isFlickering ? 1 : 0);
     this.jag(bolt);
     bolt.mesh.visible = true;
   }
@@ -133,6 +135,7 @@ export default class ChainBolts {
         uniforms: {
           uProgress: { value: 1 },
           uWidth: { value: 0.08 },
+          uFlicker: { value: 0 },
           uColor: { value: new THREE.Color(color) },
         },
         vertexShader: boltVertexShader,

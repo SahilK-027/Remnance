@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+import { STICK } from '../../../Config/stick';
+import type { GlintSource } from '../../../Types/pickups';
+import type { GroundSticksSetup, StickSpot } from '../../../Types/stick';
+import type HeightField from '../../World/Terrain/HeightField';
+
+export default class GroundSticks implements GlintSource {
+  private static readonly SLOPE_STEP = 0.4;
+
+  private readonly snowLift: () => number;
+  private readonly glint: THREE.Vector3;
+
+  public readonly group: THREE.Group;
+
+  public constructor({
+    scene,
+    heightField,
+    model,
+    snowLift,
+  }: GroundSticksSetup) {
+    this.snowLift = snowLift;
+    this.glint = new THREE.Vector3();
+    this.group = new THREE.Group();
+    for (const spot of STICK.ground.spots)
+      this.group.add(GroundSticks.lay(model, spot, heightField));
+    scene.add(this.group);
+  }
+
+  public hide(taken: ReadonlySet<string>): void {
+    for (const stick of this.group.children)
+      stick.visible = !taken.has(stick.name);
+  }
+
+  public inReach(feet: THREE.Vector3): string | null {
+    const { reach } = STICK.ground;
+    const stick = this.group.children.find(
+      ({ visible, position }) => visible && position.distanceTo(feet) < reach,
+    );
+    return stick?.name ?? null;
+  }
+
+  public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
+    const { length, glintsAlong } = STICK.ground;
+    for (const stick of this.group.children) {
+      if (!stick.visible) continue;
+      for (const share of glintsAlong) {
+        const { x, y, z } = stick.localToWorld(
+          this.glint.set(0, length * share, 0),
+        );
+        visit(x, y, z);
+      }
+    }
+  }
+
+  public update(): void {
+    this.group.position.y = this.snowLift();
+  }
+
+  public destroy(): void {
+    this.group.removeFromParent();
+    this.group.clear();
+  }
+
+  private static lay(
+    model: THREE.Object3D,
+    { id, x, z, yaw }: StickSpot,
+    heightField: HeightField,
+  ): THREE.Object3D {
+    const { scale, length, lift } = STICK.ground;
+    const step = GroundSticks.SLOPE_STEP;
+    const slope = { x: 0, z: 0 };
+    heightField.getGradient(x, z, step, slope);
+    const up = new THREE.Vector3(-slope.x, step * 2, -slope.z).normalize();
+    const along = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
+      .projectOnPlane(up)
+      .normalize();
+    const side = new THREE.Vector3().crossVectors(along, up);
+    const stick = model.clone(true);
+    stick.name = id;
+    stick.visible = true;
+    stick.scale.setScalar(scale);
+    stick.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(side, along, up),
+    );
+    stick.position
+      .set(x, heightField.getHeight(x, z), z)
+      .addScaledVector(up, lift)
+      .addScaledVector(along, (-length * scale) / 2);
+    stick.traverse((child) => {
+      child.frustumCulled = true;
+    });
+    return stick;
+  }
+}

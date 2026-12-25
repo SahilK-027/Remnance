@@ -8,7 +8,7 @@ export const KEY_BINDINGS = {
   sprint: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
   archery: ['KeyB'],
-  aim: ['KeyQ'],
+  sword: ['KeyY'],
   interact: ['KeyE'],
   ride: ['KeyF'],
   whistle: ['KeyX'],

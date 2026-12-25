@@ -1,3 +1,5 @@
+#include "../../Chunks/burnMap.glsl"
+
 attribute vec2 instanceOffset;
 attribute vec4 instanceSeed;
 attribute vec3 plant; // part (0 stem, 1 petal, 2 centre), bend 0 root to 1 top, per-plant shade

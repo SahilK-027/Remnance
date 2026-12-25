@@ -9,10 +9,12 @@ export default class HurtFlash {
   private static readonly PEAK = 0.85;
 
   private readonly amount: THREE.IUniform<number>;
+  private readonly fireLight: THREE.IUniform<number>;
   private readonly color: THREE.IUniform<THREE.Color>;
 
   public constructor(root: THREE.Object3D) {
     this.amount = { value: 0 };
+    this.fireLight = { value: 0 };
     this.color = { value: new THREE.Color(PLAYER.health.flashColor) };
     const materials = new Set<THREE.Material>();
     root.traverse((child) => {
@@ -33,8 +35,13 @@ export default class HurtFlash {
     this.amount.value = flash;
   }
 
+  public setFireLight(strength: number): void {
+    this.fireLight.value = strength;
+  }
+
   private readonly patch = (shader: ShaderSource): void => {
     shader.uniforms.uHurt = this.amount;
+    shader.uniforms.uFireLight = this.fireLight;
     shader.uniforms.uHurtColor = this.color;
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${fragmentPars}\nvoid main() {`)

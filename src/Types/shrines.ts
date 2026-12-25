@@ -4,8 +4,8 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type EventEmitter from '../Game/Core/EventEmitter';
 import type Physics from '../Game/Core/Physics/Physics';
 import type HeightField from '../Game/World/Terrain/HeightField';
-import type { ArrowKind } from './archery';
 import type { AssetId } from './assets';
+import type { RewardId } from './chests';
 import type { ToastRequest } from './hud';
 import type { TrialHit, TrialHudView } from './shrineHud';
 
@@ -131,13 +131,9 @@ export interface ShrineHallLayout {
   readonly needsBow: boolean; // trial is shot, so the hall stays sealed until the bow is found
   readonly shafts: ShrineShafts | null;
   readonly lights: readonly ShrineLight[];
-  readonly arrow: ShrineArrow | null; // earned by waking this shrine, lent for each trial run until then
+  readonly reward: RewardId | null; // earned by waking this shrine
   readonly parts: readonly string[];
   readonly drawbridge: ShrineDrawbridge | null;
-}
-
-export interface ShrineArrow {
-  readonly kind: ArrowKind;
 }
 
 export interface ShrineDrawbridge {

@@ -10,11 +10,13 @@ export type RewardId =
   | 'glider'
   | 'scope'
   | 'goldcap'
-  | 'embercap'
+  | 'fire'
   | 'frostcap'
   | 'trailrider'
   | 'horo'
-  | 'venom';
+  | 'venom'
+  | 'lightning'
+  | 'sword';
 
 export type Reward =
   | { readonly kind: 'gear'; readonly gear: GearId }

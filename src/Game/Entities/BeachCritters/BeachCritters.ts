@@ -101,6 +101,10 @@ export default class BeachCritters {
     return true;
   }
 
+  public scare(x: number, z: number, radius: number): void {
+    for (const one of this.kinds) one.scare(x, z, radius);
+  }
+
   public respawnAll(): void {
     for (const one of this.kinds) one.respawnAll();
   }

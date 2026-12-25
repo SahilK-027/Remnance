@@ -4,6 +4,8 @@ import type { PlayerAnimationEvents, PlayerClip } from '../../../Types/player';
 import EventEmitter from '../../Core/EventEmitter';
 import PlayerHold from './PlayerHold';
 import PlayerSeat from './PlayerSeat';
+import PlayerSword from './PlayerSword';
+import PlayerTired from './PlayerTired';
 
 export default class PlayerAnimation {
   private static readonly CLIP_NAMES = {
@@ -18,13 +20,6 @@ export default class PlayerAnimation {
     paddle: 'paddle',
     sittingIdle: 'sitting_idle',
     hanging: 'hanging',
-    rideIdle: 'ride_idle',
-    rideWalk: 'ride_walk',
-    rideTrot: 'ride_trot',
-    rideGallop: 'ride_gallop',
-    rideSwim: 'ride_swim',
-    rideRear: 'ride_rear',
-    rideJump: 'ride_jump',
     arrowIdle: 'arrow_idle',
     arrowWalk: 'arrow_walk',
     arrowRun: 'arrow_run',
@@ -37,7 +32,16 @@ export default class PlayerAnimation {
     arrowAimRight: 'arrow_aim_walk_right',
     death: 'death',
     arrowDeath: 'arrow_death',
-  } as const satisfies Record<PlayerClip, string>;
+  } as const satisfies Partial<Record<PlayerClip, string>>;
+  private static readonly RIDE_CLIP_NAMES = {
+    rideIdle: 'ride_idle',
+    rideWalk: 'ride_walk',
+    rideTrot: 'ride_trot',
+    rideGallop: 'ride_gallop',
+    rideSwim: 'ride_swim',
+    rideRear: 'ride_rear',
+    rideJump: 'ride_jump',
+  } as const satisfies Partial<Record<PlayerClip, string>>; // in a file of their own, loaded with the first mount
   private static readonly ONE_SHOTS: ReadonlySet<PlayerClip> = new Set([
     'jumpInPlace',
     'jumpMoving',
@@ -53,7 +57,11 @@ export default class PlayerAnimation {
   private static readonly HIPS_TRACK = 'mixamorigHips.position';
   private static readonly UP_AXIS = 2; // hips track component that points up once the rig's root turns it
   private static readonly TAKEOFF_RISE = 0.005; // track units the hips must rise past rest to count as leaving the ground
-  private static readonly PACED: readonly PlayerClip[] = ['run', 'swim']; // clips that slow with ground speed while exhausted
+  private static readonly PACED: readonly PlayerClip[] = [
+    'run',
+    'sprint',
+    'swim',
+  ]; // clips that slow with ground speed while exhausted
   private static readonly MIN_FLIGHT_PACE = 0.15; // slowest a jump clip stretches to fill a long fall
   private static readonly PACE_EASE = 3;
 
@@ -67,6 +75,9 @@ export default class PlayerAnimation {
   public readonly events: EventEmitter<PlayerAnimationEvents>;
   public readonly hold: PlayerHold;
   public readonly seat: PlayerSeat;
+  public readonly sword: PlayerSword;
+  public readonly tired: PlayerTired;
+  public stride: number; // leg speed on top of the pace, the sword sets it
   public current: PlayerClip | null;
   public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
 
@@ -79,12 +90,20 @@ export default class PlayerAnimation {
     this.events = new EventEmitter();
     this.hold = new PlayerHold(model);
     this.seat = new PlayerSeat(model);
+    this.sword = new PlayerSword(model);
+    this.tired = new PlayerTired(model);
+    this.stride = 1;
     this.current = null;
     this.isFrozen = false;
     this.pace = 1;
     this.targetPace = 1;
-    this.setActions(clips);
+    this.setActions(PlayerAnimation.CLIP_NAMES, clips);
     this.setStart();
+  }
+
+  public learnRiding(clips: readonly THREE.AnimationClip[]): void {
+    if (this.actions.has('rideIdle')) return;
+    this.setActions(PlayerAnimation.RIDE_CLIP_NAMES, clips);
   }
 
   public setPace(pace: number): void {
@@ -145,20 +164,16 @@ export default class PlayerAnimation {
     if (!action) return;
     action.time =
       THREE.MathUtils.clamp(phase, 0, 1) * action.getClip().duration;
-    this.hold.restore();
-    this.seat.restore();
+    this.restorePose();
     this.mixer.update(0);
-    this.seat.apply(0);
-    this.hold.apply();
+    this.applyPose(0);
   }
 
   public update(delta: number): void {
     this.updatePace(delta);
-    this.hold.restore();
-    this.seat.restore();
+    this.restorePose();
     if (!this.isFrozen) this.mixer.update(delta);
-    this.seat.apply(delta);
-    this.hold.apply();
+    this.applyPose(delta);
   }
 
   public destroy(): void {
@@ -168,9 +183,26 @@ export default class PlayerAnimation {
     this.events.destroy();
   }
 
-  private setActions(clips: THREE.AnimationClip[]): void {
-    for (const [name, clipName] of Object.entries(PlayerAnimation.CLIP_NAMES)) {
-      const clip = THREE.AnimationClip.findByName(clips, clipName);
+  private restorePose(): void {
+    this.hold.restore();
+    this.tired.restore();
+    this.sword.restore();
+    this.seat.restore();
+  }
+
+  private applyPose(delta: number): void {
+    this.seat.apply(delta);
+    this.sword.apply(delta);
+    this.tired.apply(delta);
+    this.hold.apply();
+  }
+
+  private setActions(
+    names: Readonly<Partial<Record<PlayerClip, string>>>,
+    clips: readonly THREE.AnimationClip[],
+  ): void {
+    for (const [name, clipName] of Object.entries(names)) {
+      const clip = clips.find((candidate) => candidate.name === clipName);
       if (!clip) throw new Error(`Inyo clip "${clipName}" is missing`);
       if (PlayerAnimation.GROUNDED.includes(name as PlayerClip)) {
         const [takeoff, touchdown] = PlayerAnimation.flattenLift(clip);
@@ -192,7 +224,7 @@ export default class PlayerAnimation {
     this.pace += (this.targetPace - this.pace) * ease;
     for (const clip of PlayerAnimation.PACED) {
       const action = this.actions.get(clip);
-      if (action) action.timeScale = this.pace;
+      if (action) action.timeScale = this.pace * this.stride;
     }
   }
 

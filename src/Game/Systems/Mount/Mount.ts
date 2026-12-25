@@ -15,7 +15,7 @@ import type {
 } from '../../../Types/mount';
 import type { PlayerClip } from '../../../Types/player';
 import type { MountSave } from '../../../Types/save';
-import type { WolfShield } from '../../../Types/wolves';
+import type { FoeSpot, WolfShield } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
 import type Input from '../../Core/Input';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
@@ -70,6 +70,8 @@ export default class Mount {
   private readonly stamina: MountStamina;
   private readonly combat: MountCombat | null;
   private readonly findFoe: MountSetup['findFoe'];
+  private foe: FoeSpot | null; // the wolf the next attack goes for
+  private isLocked: boolean; // near enough for that attack to land
   private readonly bend: TurnBend;
   private readonly call: MountCall;
   private readonly follow: MountFollow | null; // null for one who waits to be called
@@ -136,6 +138,8 @@ export default class Mount {
     this.combat = config.combat && new MountCombat(config.combat);
     if (setup.save?.wounds) this.combat?.restore(setup.save.wounds);
     this.findFoe = setup.findFoe;
+    this.foe = null;
+    this.isLocked = false;
     this.bend = new TurnBend(this.model, config.bend);
     this.legs = new MountLegs(config, this.model);
     this.prints = new MountPrints(config, this.group, this.model);
@@ -301,6 +305,11 @@ export default class Mount {
     if (!this.isOut || !this.combat) return null;
     const { health, most } = this.combat;
     return { health, most };
+  }
+
+  public get target(): FoeSpot | null {
+    const canAttack = this.isRiding && !this.isDowned && !this.isSwimming;
+    return canAttack && this.isLocked ? this.foe : null;
   }
 
   public get shield(): WolfShield | null {
@@ -662,7 +671,9 @@ export default class Mount {
   private startAttack(combat: MountCombat): void {
     if (!this.isOnFooting) return;
     this.lastPhase = 0;
-    this.animation.perform(combat.start(this.gait));
+    const { foe } = this;
+    const distance = foe && this.distanceTo(foe);
+    this.animation.perform(combat.start(this.gait, distance));
     this.events.emit('attacked');
   }
 
@@ -673,14 +684,41 @@ export default class Mount {
   ): void {
     const { move } = combat;
     if (!move) return;
+    const { foe } = this;
+    const top = Math.min(move.speed, this.topSpeed(true, false));
     const { x, z } = this.group.position;
-    const foe = this.findFoe(x, z);
-    let yaw = this.steeringYaw(cameraYaw) ?? this.yaw;
-    if (foe && Math.hypot(foe.x - x, foe.z - z) <= move.aim.within) {
-      const toFoe = Math.atan2(foe.x - x, foe.z - z);
-      if (Math.abs(shortestAngle(this.yaw, toFoe)) <= move.aim.arc) yaw = toFoe;
+    const toFoe = foe ? Math.atan2(foe.x - x, foe.z - z) : this.yaw;
+    const isPast =
+      move.isToss && Math.abs(shortestAngle(this.yaw, toFoe)) > combat.aim.arc;
+    if (!foe || isPast) {
+      this.steer(this.steeringYaw(cameraYaw) ?? this.yaw, top, delta);
+      return;
     }
-    this.steer(yaw, Math.min(move.speed, this.topSpeed(true, false)), delta);
+    const gap = this.distanceTo(foe) - move.stop;
+    const speed = move.stop > 0 ? THREE.MathUtils.clamp(gap * 4, 0, top) : top;
+    this.steer(toFoe, speed, delta);
+  }
+
+  private lookForFoe(combat: MountCombat, cameraYaw: number): void {
+    const { x, y, z } = this.group.position;
+    this.foe = this.findFoe(
+      { x, y, z, heading: this.steeringYaw(cameraYaw), last: this.foe },
+      combat.aim,
+    );
+    const { foe } = this;
+    this.isLocked =
+      foe !== null &&
+      combat.canLand(
+        this.gait,
+        this.distanceTo(foe),
+        shortestAngle(this.yaw, Math.atan2(foe.x - x, foe.z - z)),
+        this.isLocked,
+      );
+  }
+
+  private distanceTo({ x, z }: FoeSpot): number {
+    const { position } = this.group;
+    return Math.hypot(x - position.x, z - position.z);
   }
 
   private strike(combat: MountCombat): void {
@@ -698,6 +736,8 @@ export default class Mount {
       yaw: this.yaw,
       shove: move.shove,
       isToss: move.isToss,
+      hits: 1,
+      sound: 'hit_flesh',
     });
   }
 
@@ -744,6 +784,7 @@ export default class Mount {
   private drive(delta: number, cameraYaw: number): void {
     const { combat, input } = this;
     const isBusy = !!this.trick || !!combat?.attack;
+    if (combat) this.lookForFoe(combat, cameraYaw);
     if (!isBusy && !this.player.isControlLocked && input.wasPressed('jump')) {
       if (combat) this.startAttack(combat);
       else this.startTrick();

@@ -118,6 +118,7 @@ export default class GrassMaterial {
       texture.wrapT = THREE.RepeatWrapping;
     }
     return {
+      ...setup.burn,
       uPlayerPosition: { value: new THREE.Vector3() },
       uGrassCenter: { value: new THREE.Vector2() },
       uGrassDistance: { value: 0 },

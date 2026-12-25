@@ -1,5 +1,8 @@
 uniform float uProgress;
 uniform float uSeed;
+uniform vec3 uBody;
+uniform vec3 uHot;
+uniform vec3 uCore;
 
 varying vec2 vUv;
 
@@ -19,10 +22,10 @@ void main() {
 
   float inner = radius / max(edge, 0.001);
   float burn = smoothstep(progress * 1.3 - 0.25, progress * 1.3, inner);
-  vec3 color = mix(vec3(1.0, 0.9, 0.68), vec3(1.0, 0.56, 0.3), smoothstep(0.1, 0.55, inner));
-  color = mix(color, vec3(1.0, 0.35, 0.07), smoothstep(0.55, 1.0, inner));
+  vec3 color = mix(uCore, uHot, smoothstep(0.1, 0.55, inner));
+  color = mix(color, uBody, smoothstep(0.55, 1.0, inner));
 
   float alpha = burn * (1.0 - progress * progress) * smoothstep(1.0, 0.75, inner);
   if (alpha <= 0.004) discard;
-  gl_FragColor = vec4(pow(color, vec3(2.2)) * 0.6, alpha);
+  gl_FragColor = vec4(color * 0.7, alpha);
 }

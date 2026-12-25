@@ -23,13 +23,41 @@ export interface ArcheryBones {
   readonly bow: string;
   readonly quiver: string;
   readonly drawHand: string;
+  readonly pinch: readonly [string, string];
   readonly spine: readonly string[];
+}
+
+export interface BlastStyle {
+  readonly crust: number; // cooled outer side
+  readonly deep: number;
+  readonly body: number;
+  readonly hot: number;
+  readonly core: number; // brightest, in the cracks and the middle
+  readonly glow: number; // light around the burst
+  readonly endGrowth: number; // share the lumps grow and spread at the end, below 0 they shrink
+  readonly cooling: number; // heat lost in the second half, higher ends darker
+}
+
+export interface NockEffectConfig {
+  readonly width: number;
+  readonly glow: number;
+  readonly growTime: number;
+  readonly startSize: number;
 }
 
 export interface ArcheryPropBones {
   readonly bow: THREE.Object3D;
   readonly quiver: THREE.Object3D;
   readonly drawHand: THREE.Object3D;
+  readonly pinch: readonly [THREE.Object3D, THREE.Object3D];
+}
+
+export interface BowString {
+  readonly bone: string;
+  readonly fullPull: number;
+  readonly reach: number;
+  readonly side: number;
+  readonly gripTime: number;
 }
 
 export interface ArcheryParams {
@@ -60,6 +88,10 @@ export interface ArrowTrailStyle {
   readonly additive: boolean;
 }
 
+export type ArrowGlowTextures = Readonly<
+  Record<Exclude<GlowingArrowKind, 'fire'>, THREE.Texture>
+>; // the fire arrow draws its flame in a shader
+
 export interface ArrowGlowStyle {
   readonly color: number;
   readonly size: number;
@@ -68,7 +100,6 @@ export interface ArrowGlowStyle {
 
 export interface ArrowWakeRates {
   readonly sparkles: number;
-  readonly zaps: number;
   readonly embers: number;
   readonly smoke: number;
   readonly drips: number;
@@ -85,13 +116,14 @@ export interface ArrowVfxConfig {
   readonly blastPoolSize: number;
   readonly crackPoolSize: number;
   readonly boltPoolSize: number;
+  readonly flashPoolSize: number;
   readonly gustPoolSize: number;
   readonly sparkleColor: number;
   readonly sparkleLife: number;
   readonly sparkleSize: number;
   readonly sparkleScatter: number;
   readonly sparkleDrift: number;
-  readonly zapColor: number;
+  readonly boltColor: number;
   readonly emberCount: number;
   readonly emberSpeed: number;
   readonly emberLife: number;
@@ -137,6 +169,7 @@ export interface ArrowVfxConfig {
 
 export interface ArcheryConfig {
   readonly bones: ArcheryBones;
+  readonly string: BowString;
   readonly bow: AttachTransform;
   readonly bowAim: AttachTransform;
   readonly quiver: AttachTransform;
@@ -148,7 +181,6 @@ export interface ArcheryConfig {
   readonly drawFadeTime: number;
   readonly recoilFadeTime: number;
   readonly nockShowDelay: number;
-  readonly releaseDelay: number;
   readonly shotFollow: number;
   readonly aimConvergeMaxRange: number;
   readonly playerClearance: number;
@@ -165,6 +197,8 @@ export interface ArcheryConfig {
   readonly defaultKind: ArrowKind;
   readonly kinds: readonly ArrowKind[]; // switch order
   readonly glowTipShare: number;
+  readonly nockEffect: NockEffectConfig;
+  readonly blasts: Readonly<Record<'fire' | 'poison', BlastStyle>>;
   readonly trails: Readonly<Record<ArrowKind, ArrowTrailStyle>>;
   readonly glows: Readonly<Record<GlowingArrowKind, ArrowGlowStyle>>;
   readonly wakes: Readonly<Record<ArrowKind, ArrowWakeRates>>;
@@ -187,6 +221,7 @@ export interface Huntable {
     length: number,
     hit: HuntHit,
   ): boolean;
+  leadDistance?(origin: THREE.Vector3, direction: THREE.Vector3): number; // how far along the aim ray a moving animal beside it is, below 0 for none
   kill(index: number, kind: ArrowKind): void;
   getPose(
     index: number,
@@ -198,11 +233,35 @@ export interface Huntable {
 export interface ArcheryEvents {
   fired: ArrowKind;
   kindChanged: ArrowKind;
-  impact: THREE.Vector3;
+  impact: ArrowLanding;
   deflected: { readonly point: THREE.Vector3; readonly collider: number };
   bled: BloodHit;
-  brushed: THREE.Vector3;
+  brushed: ArrowBrush;
+  struck: ArrowStrike; // a fire arrow's hit on an animal
+  flown: ArrowPath; // a fire arrow's way this frame
   burst: ElementBurst;
+}
+
+export type LandingSurface = 'ground' | 'wood' | 'stone';
+
+export interface ArrowLanding {
+  readonly point: THREE.Vector3;
+  readonly surface: LandingSurface;
+}
+
+export interface ArrowStrike {
+  readonly huntable: Huntable;
+  readonly index: number;
+}
+
+export interface ArrowPath {
+  readonly from: THREE.Vector3;
+  readonly to: THREE.Vector3;
+}
+
+export interface ArrowBrush {
+  readonly point: THREE.Vector3;
+  readonly kind: ArrowKind;
 }
 
 export interface ElementBurst {
@@ -250,7 +309,7 @@ export interface ArcherySetup {
   readonly bow: GLTF;
   readonly quiver: GLTF;
   readonly arrow: GLTF;
-  readonly glowTextures: Readonly<Record<GlowingArrowKind, THREE.Texture>>;
+  readonly glowTextures: ArrowGlowTextures;
   readonly skullTexture: THREE.Texture;
 }
 
@@ -259,6 +318,7 @@ export interface ArrowPreviewKit {
   readonly axis: THREE.Vector3;
   readonly tipDistance: number;
   readonly trails: Readonly<Record<ArrowKind, THREE.ShaderMaterial>>;
+  readonly wisps: THREE.ShaderMaterial; // air winding around the wind arrow
   readonly glows: Readonly<Record<GlowingArrowKind, THREE.SpriteMaterial>>;
 }
 
@@ -270,7 +330,7 @@ export interface ArrowsSetup {
   readonly playerBody: InterpolatedBody;
   readonly trunks: TrunkRaycaster | null;
   readonly model: THREE.Object3D;
-  readonly glowTextures: Readonly<Record<GlowingArrowKind, THREE.Texture>>;
+  readonly glowTextures: ArrowGlowTextures;
   readonly vfx: ArrowVfx;
   readonly huntables: Huntables;
 }

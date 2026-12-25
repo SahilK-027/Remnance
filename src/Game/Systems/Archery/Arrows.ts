@@ -3,11 +3,15 @@ import { ARCHERY } from '../../../Config/archery';
 import { BLOOD } from '../../../Config/blood';
 import { PHYSICS } from '../../../Config/physics';
 import { WATER } from '../../../Config/water';
+import tipFlameFragmentShader from '../../../Shaders/Archery/tipFlame.frag';
+import tipFlameVertexShader from '../../../Shaders/Archery/tipFlame.vert';
 import trailVertexShader from '../../../Shaders/Archery/trail.vert';
 import trailBasicFragmentShader from '../../../Shaders/Archery/trailBasic.frag';
 import trailFireFragmentShader from '../../../Shaders/Archery/trailFire.frag';
 import trailLightningFragmentShader from '../../../Shaders/Archery/trailLightning.frag';
 import trailPoisonFragmentShader from '../../../Shaders/Archery/trailPoison.frag';
+import windWispsFragmentShader from '../../../Shaders/Archery/windWisps.frag';
+import windWispsVertexShader from '../../../Shaders/Archery/windWisps.vert';
 import type {
   ArcheryEvents,
   ArcheryParams,
@@ -18,6 +22,7 @@ import type {
   CrownHit,
   GlowingArrowKind,
   Huntable,
+  LandingSurface,
   TrunkRaycaster,
 } from '../../../Types/archery';
 import type { SoundHandle, SoundPlayer } from '../../../Types/audio';
@@ -50,6 +55,9 @@ interface Arrow {
 }
 
 export default class Arrows {
+  private static readonly CRACKLE_RATE = 14; // new spark poses per second on the lightning tip
+  private static readonly CRACKLE_TURN = 2.4; // turn between two spark poses
+
   private readonly sound: SoundPlayer;
   private readonly scene: THREE.Scene;
   private readonly physics: Physics;
@@ -61,6 +69,7 @@ export default class Arrows {
   private readonly vfx: ArrowVfx;
   private readonly huntables: Huntables;
   private readonly materials: Record<ArrowKind, THREE.ShaderMaterial>;
+  private readonly wispMaterial: THREE.ShaderMaterial;
   private readonly glowMaterials: Record<
     GlowingArrowKind,
     THREE.SpriteMaterial
@@ -80,7 +89,9 @@ export default class Arrows {
   private readonly bloodHit: BloodHit; // hit point and flight direction, read by listeners during emit
   private readonly hitNormal: THREE.Vector3;
   private readonly splashPoint: THREE.Vector3;
+  private readonly pathEnd: THREE.Vector3;
   private readonly heading: THREE.Vector3;
+  private readonly tip: THREE.Vector3;
   private readonly bodyPosition: THREE.Vector3;
   private readonly bodyQuaternion: THREE.Quaternion;
   private readonly inverseQuaternion: THREE.Quaternion;
@@ -90,7 +101,10 @@ export default class Arrows {
   public waterLevel: number; // y where arrows splash, the sea outside or a shrine pool
 
   public readonly events: EventEmitter<
-    Pick<ArcheryEvents, 'impact' | 'deflected' | 'bled' | 'brushed'>
+    Pick<
+      ArcheryEvents,
+      'impact' | 'deflected' | 'bled' | 'brushed' | 'flown' | 'struck'
+    >
   >;
 
   public constructor(setup: ArrowsSetup) {
@@ -110,7 +124,11 @@ export default class Arrows {
     this.tipDistance =
       Arrows.measureTip(setup.model, this.axis) * ARCHERY.arrowScale;
     this.materials = Arrows.createMaterials();
-    this.glowMaterials = Arrows.createGlowMaterials(setup.glowTextures);
+    this.wispMaterial = Arrows.createWispMaterial(this.materials.basic);
+    this.glowMaterials = Arrows.createGlowMaterials(
+      setup.glowTextures,
+      this.materials,
+    );
     this.arrows = [];
     this.partMatrix = new THREE.Matrix4();
     this.instanceMatrix = new THREE.Matrix4();
@@ -123,7 +141,9 @@ export default class Arrows {
     this.bloodHit = { point: this.hitPoint, direction: this.segment };
     this.hitNormal = new THREE.Vector3();
     this.splashPoint = new THREE.Vector3();
+    this.pathEnd = new THREE.Vector3();
     this.heading = new THREE.Vector3();
+    this.tip = new THREE.Vector3();
     this.bodyPosition = new THREE.Vector3();
     this.bodyQuaternion = new THREE.Quaternion();
     this.inverseQuaternion = new THREE.Quaternion();
@@ -140,6 +160,7 @@ export default class Arrows {
       axis: this.axis,
       tipDistance: this.tipDistance,
       trails: this.materials,
+      wisps: this.wispMaterial,
       glows: this.glowMaterials,
     };
   }
@@ -195,6 +216,12 @@ export default class Arrows {
     this.writeInstances();
   }
 
+  public viewFrom(cameraPosition: THREE.Vector3): void {
+    for (const { alive, stuck, trail, kind } of this.arrows)
+      if (alive && !stuck)
+        trail.update(cameraPosition, ARCHERY.trails[kind].width);
+  }
+
   public update(
     delta: number,
     params: Readonly<ArcheryParams>,
@@ -205,6 +232,8 @@ export default class Arrows {
     for (const material of Object.values(this.materials)) {
       if (material.uniforms.uTime) material.uniforms.uTime.value = this.time;
     }
+    this.glowMaterials.lightning.rotation =
+      Math.floor(this.time * Arrows.CRACKLE_RATE) * Arrows.CRACKLE_TURN;
     for (const arrow of this.arrows) {
       if (!arrow.alive) continue;
       if (arrow.stuck) this.ride(arrow);
@@ -224,6 +253,7 @@ export default class Arrows {
     this.drawn.removeFromParent();
     this.drawn.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
+    this.wispMaterial.dispose();
     for (const material of Object.values(this.glowMaterials))
       material.dispose();
     this.events.destroy();
@@ -382,7 +412,13 @@ export default class Arrows {
       arrow.mesh.position.addScaledVector(drift, delta);
       this.orient(arrow.mesh, this.heading.copy(arrow.velocity).add(drift));
     } else this.orient(arrow.mesh, arrow.velocity);
-    arrow.trail.record(arrow.mesh.position);
+    arrow.trail.record(
+      this.tip
+        .copy(arrow.velocity)
+        .normalize()
+        .multiplyScalar(this.tipDistance)
+        .add(arrow.mesh.position),
+    );
     arrow.trail.update(cameraPosition, ARCHERY.trails[arrow.kind].width);
 
     const segment = this.segment.copy(arrow.mesh.position).sub(previous);
@@ -399,6 +435,7 @@ export default class Arrows {
 
     let hitDistance = Infinity;
     let collider: number | null = null;
+    let surface: LandingSurface = 'stone';
     const ray = this.physics.castRay(
       previous,
       segment,
@@ -423,6 +460,7 @@ export default class Arrows {
       hitDistance = terrain.distance;
       this.hitPoint.copy(terrain.point);
       this.hitNormal.copy(terrain.normal);
+      surface = 'ground';
       collider = null;
     }
     const trunk = this.trunks?.raycastTrunks(
@@ -435,6 +473,7 @@ export default class Arrows {
       hitDistance = trunk.distance;
       this.hitPoint.copy(trunk.point);
       this.hitNormal.copy(trunk.normal);
+      surface = 'wood';
       collider = null;
     }
     let huntable: Huntable | null = null;
@@ -457,7 +496,12 @@ export default class Arrows {
       length,
       hitDistance,
     );
-    this.brushCrown(arrow, previous, segment, Math.min(length, hitDistance));
+    const flown = Math.min(length, hitDistance);
+    this.brushCrown(arrow, previous, segment, flown);
+    if (arrow.kind === 'fire') {
+      this.pathEnd.copy(previous).addScaledVector(segment, flown);
+      this.events.emit('flown', { from: previous, to: this.pathEnd });
+    }
     if (hitDistance === Infinity) return;
 
     const deflected =
@@ -491,7 +535,9 @@ export default class Arrows {
     if (huntable) {
       this.wound(huntable, arrow.kind);
       this.seat(arrow, huntable, huntIndex, segment);
-    } else this.events.emit('impact', this.hitPoint);
+      if (arrow.kind === 'fire')
+        this.events.emit('struck', { huntable, index: huntIndex });
+    } else this.events.emit('impact', { point: this.hitPoint, surface });
   }
 
   private brushCrown(
@@ -505,7 +551,7 @@ export default class Arrows {
     if (hit.crownX === arrow.crownX && hit.crownZ === arrow.crownZ) return;
     arrow.crownX = hit.crownX;
     arrow.crownZ = hit.crownZ;
-    this.events.emit('brushed', hit.point);
+    this.events.emit('brushed', { point: hit.point, kind: arrow.kind });
   }
 
   private wound(huntable: Huntable, kind: ArrowKind): void {
@@ -618,13 +664,31 @@ export default class Arrows {
     return materials;
   }
 
+  private static createWispMaterial(
+    trail: THREE.ShaderMaterial,
+  ): THREE.ShaderMaterial {
+    const material = new THREE.ShaderMaterial({
+      vertexShader: windWispsVertexShader,
+      fragmentShader: windWispsFragmentShader,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    material.uniforms = trail.uniforms;
+    return material;
+  }
+
   private static createGlowMaterials(
-    textures: Readonly<Record<GlowingArrowKind, THREE.Texture>>,
+    textures: ArrowsSetup['glowTextures'],
+    trails: Readonly<Record<ArrowKind, THREE.ShaderMaterial>>,
   ): Record<GlowingArrowKind, THREE.SpriteMaterial> {
-    const create = (kind: GlowingArrowKind): THREE.SpriteMaterial => {
+    const create = (
+      kind: GlowingArrowKind,
+      map: THREE.Texture | null,
+    ): THREE.SpriteMaterial => {
       const style = ARCHERY.glows[kind];
       return new THREE.SpriteMaterial({
-        map: textures[kind],
+        map,
         color: style.color,
         opacity: style.opacity,
         blending: THREE.AdditiveBlending,
@@ -632,10 +696,20 @@ export default class Arrows {
         depthWrite: false,
       });
     };
+    const fire = create('fire', null);
+    const uniforms = {
+      ...trails.fire.uniforms,
+      uAxis: { value: new THREE.Vector3(...ARCHERY.arrowForwardAxis) },
+    };
+    fire.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = tipFlameVertexShader;
+      shader.fragmentShader = tipFlameFragmentShader;
+    };
     return {
-      lightning: create('lightning'),
-      fire: create('fire'),
-      poison: create('poison'),
+      lightning: create('lightning', textures.lightning),
+      fire,
+      poison: create('poison', textures.poison),
     };
   }
 

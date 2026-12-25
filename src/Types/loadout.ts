@@ -3,7 +3,8 @@ import type { ArrowKind } from './archery';
 
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro' | 'horo' | 'kuma';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
-export type GearId = 'bow' | 'glider' | 'scope';
+export type GearId = 'bow' | 'glider' | 'scope' | 'sword';
+export type WeaponId = 'stick' | 'sword';
 export type OutfitId =
   | 'sunny'
   | 'blackmagic'
@@ -33,12 +34,14 @@ export interface LoadoutSave {
   readonly gear?: readonly GearId[]; // missing in saves from before chests
   readonly outfits?: readonly OutfitId[]; // missing in saves from before chests
   readonly outfit?: OutfitId; // worn, missing in saves from before outfits could be worn
+  readonly sticks?: readonly string[]; // spots picked up, missing in saves from before sticks
+  readonly weapon?: WeaponId | null; // equipped, missing in saves from before weapons could be chosen
   readonly fresh?: readonly FreshKey[];
   readonly resting?: CompanionId | null; // the companion she unequipped, null while one is with her
   readonly untried?: readonly CompanionId[]; // missing in saves from before new companions skipped the wait
 }
 
-export type FreshCategory = 'arrows' | 'companions' | 'outfits';
+export type FreshCategory = 'weapons' | 'arrows' | 'companions' | 'outfits';
 
 export type FreshKey = `${FreshCategory}:${string}`;
 

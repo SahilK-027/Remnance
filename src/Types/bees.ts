@@ -120,6 +120,7 @@ export interface Bee {
 export interface BeesEvents {
   sting: number; // hearts
   honeyPicked: number;
+  burnt: number;
   hiveLanded: THREE.Vector3;
 }
 

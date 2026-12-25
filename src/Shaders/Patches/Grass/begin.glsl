@@ -1,5 +1,10 @@
 #include <begin_vertex>
 
+vec4 burn = burnAt(centerXZ);
+float burnRandom = fract(sin(bladeHeight * 61.7) * 43758.5453);
+float burnt = smoothstep(burnRandom * 0.35, 0.6 + burnRandom * 0.35, burn.g);
+heightMul *= mix(1.0, 0.68 + 0.2 * burnRandom, burnt);
+
 float cameraAngle = atan(centerWorld.z - cameraPosition.z, centerWorld.x - cameraPosition.x) - 1.5707963267948966;
 transformed.x *= mix(uMeadowWidth.x, uMeadowWidth.y, meadowEffect);
 transformed.xz = rotateUV(transformed.xz, cameraAngle, vec2(0.0));
@@ -38,6 +43,17 @@ if (bladeVisible) {
   bladeColor *= 0.92 + sheen * 0.2;
   vBladeColor = bladeColor;
   vBladeTint = groundTint;
+  if (uBurn.w > 0.5) {
+    vec3 ash = vec3(0.016, 0.014, 0.013) * (0.6 + burnRandom);
+    float warmth = burnSample(centerXZ, 2.4).r;
+    float top = smoothstep(0.1, 0.55 + 0.2 * burnRandom, vTip);
+    vBladeColor = mix(vBladeColor, ash, burnt * top);
+    vPaintColor = mix(vPaintColor, ash, burnt * top);
+    vBladeColor += vec3(0.3, 0.06, 0.002) * warmth;
+    vec3 singed = vec3(0.12, 0.022, 0.004);
+    vBladeColor = mix(vBladeColor, singed, burn.r * top * 0.85);
+    vPaintColor = mix(vPaintColor, singed, burn.r * top * 0.85);
+  }
 }
 
 if (!bladeVisible) {
