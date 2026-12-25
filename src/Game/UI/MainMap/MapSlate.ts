@@ -94,7 +94,7 @@ export default class MapSlate {
   }
 
   private showClock(hour: number): void {
-    this.share.textContent = `${String(this.exploration.percent)}% explored`;
+    this.share.textContent = `Island ${String(this.exploration.percent)}% explored`;
     const hours = Math.floor(hour);
     const minutes = Math.floor((hour - hours) * 60);
     const { season, dayInSeason } = this.calendar;

@@ -60,6 +60,12 @@ $race-fade: 0.6s;
   max-height: 46vh;
 }
 
+.hud-status {
+  top: unit($status-edge);
+  left: unit($status-edge);
+  gap: unit(1.2);
+}
+
 .hud-gear,
 .hud-tools {
   bottom: unit($edge);

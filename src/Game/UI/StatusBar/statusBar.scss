@@ -1,0 +1,9 @@
+@use "../tokens" as *;
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: unit(0.6);
+  width: unit($status-width);
+  height: unit($status-height);
+}

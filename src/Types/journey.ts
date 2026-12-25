@@ -33,17 +33,66 @@ export interface CompletionPart {
   readonly id: CompletionId;
   readonly label: string;
   readonly xp: number; // for each one done
+  readonly news: string; // shown when it raises the level
+}
+
+export interface CompletionShare {
+  readonly earned: number; // percent of the whole game
+  readonly worth: number; // percent of the whole game
+}
+
+export type BadgeId =
+  | 'stone'
+  | 'bronze'
+  | 'silver'
+  | 'gold'
+  | 'crystal'
+  | 'legendary';
+
+export interface BadgeTier {
+  readonly id: BadgeId;
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+  readonly art: string;
+}
+
+export type LevelUpKind = 'level' | 'badge' | 'legendary';
+
+export interface LevelUpLook {
+  readonly leave: number;
+  readonly shards: number;
+  readonly stars: number;
+  readonly dust: number;
 }
 
 export interface LevelsConfig {
-  readonly count: number;
-  readonly curve: number; // above 1 makes later levels need more XP
+  readonly checkEvery: number;
+  readonly allDone: string;
+  readonly up: {
+    readonly flight: number;
+    readonly land: number;
+    readonly looks: Readonly<Record<LevelUpKind, LevelUpLook>>;
+  };
 }
 
-export interface GameProgress {
-  readonly percent: number;
-  readonly xp: number;
-  readonly maxXp: number;
-  readonly level: number;
-  readonly nextXp: number | null; // total XP for the next level, null at the top level
+export interface LevelGain {
+  readonly from: number;
+  readonly to: number;
+  readonly news: string;
+}
+
+export interface LevelTrackerEvents {
+  set: number;
+  changed: CompletionCounts;
+  gained: LevelGain;
+}
+
+export interface LevelUpEvents {
+  landed: number;
+}
+
+export interface ProgressPanelEvents {
+  opened: undefined;
+  closed: undefined;
 }

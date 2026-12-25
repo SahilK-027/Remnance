@@ -192,6 +192,7 @@ import HurdleTrial from './Systems/HurdleTrial/HurdleTrial';
 import Cooking from './Systems/Inventory/Cooking';
 import Inventory from './Systems/Inventory/Inventory';
 import Lessons from './Systems/Lessons/Lessons';
+import LevelTracker from './Systems/Levels/LevelTracker';
 import Loadout from './Systems/Loadout/Loadout';
 import Markers from './Systems/Markers/Markers';
 import Mount from './Systems/Mount/Mount';
@@ -232,6 +233,8 @@ import Intro from './UI/Intro/Intro';
 import FoodModels from './UI/Inventory/FoodModels';
 import InventoryMenu from './UI/Inventory/InventoryMenu';
 import LessonTab from './UI/LessonTab/LessonTab';
+import LevelBadge from './UI/LevelBadge/LevelBadge';
+import LevelUp from './UI/LevelUp/LevelUp';
 import MainLoader from './UI/MainLoader/MainLoader';
 import MainMap from './UI/MainMap/MainMap';
 import MenuButton from './UI/MenuButton/MenuButton';
@@ -243,6 +246,7 @@ import PetCall from './UI/PetCall/PetCall';
 import PetHealth from './UI/PetHealth/PetHealth';
 import PetRest from './UI/PetRest/PetRest';
 import PhotoView from './UI/PhotoView/PhotoView';
+import ProgressPanel from './UI/ProgressPanel/ProgressPanel';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
 import RaceTimer from './UI/RaceTimer/RaceTimer';
@@ -252,6 +256,7 @@ import ShrineHud from './UI/ShrineHud/ShrineHud';
 import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import StaminaWheel from './UI/StaminaWheel/StaminaWheel';
+import StatusBar from './UI/StatusBar/StatusBar';
 import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TabTitle from './UI/TabTitle/TabTitle';
 import TalkBox from './UI/TalkBox/TalkBox';
@@ -263,7 +268,7 @@ import TrialCountdown from './UI/TrialCountdown/TrialCountdown';
 import TrialResult from './UI/TrialResult/TrialResult';
 import { isDebugMode } from './Utils/debugMode';
 import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
-import { gameProgress } from './Utils/gameProgress';
+import { gameLevel } from './Utils/gameProgress';
 import { firstGeometry } from './Utils/gltf';
 import { gpuTier } from './Utils/gpuTier';
 import { keyLabel } from './Utils/keyLabel';
@@ -406,6 +411,11 @@ export default class Game {
   private foodModelsValue: FoodModels | null;
   private readonly lessonTab: LessonTab;
   private readonly notices: Notices;
+  private readonly statusBar: StatusBar;
+  private readonly levelBadge: LevelBadge;
+  private readonly levelTracker: LevelTracker;
+  private readonly levelUp: LevelUp;
+  private readonly progressPanel: ProgressPanel;
   private readonly hearts: Hearts;
   private readonly buffBar: BuffBar;
   private readonly objective: Objective;
@@ -628,7 +638,18 @@ export default class Game {
       this.save.get('settings').lessons,
     );
     this.lessonTab = new LessonTab(this.hud.stack('actions'));
-    this.hearts = new Hearts(this.hud.stack('status'));
+    this.statusBar = new StatusBar(this.hud.stack('status'));
+    this.levelBadge = new LevelBadge(this.statusBar.element, () => {
+      this.toggleProgress();
+    });
+    this.levelTracker = new LevelTracker(() => this.completion);
+    this.levelUp = new LevelUp((element) => {
+      this.hud.attach(element);
+    });
+    this.progressPanel = new ProgressPanel((element) => {
+      this.hud.attach(element);
+    });
+    this.hearts = new Hearts(this.statusBar.element);
     this.buffBar = new BuffBar(this.hud.stack('status'));
     this.objective = new Objective(this.hud.stack('status'));
     this.petRest = new PetRest(this.hud.stack('status'));
@@ -846,7 +867,12 @@ export default class Game {
     this.lessonTab.destroy();
     this.notices.destroy();
     this.shrineKeys?.destroy();
+    this.progressPanel.destroy();
+    this.levelUp.destroy();
+    this.levelTracker.destroy();
+    this.levelBadge.destroy();
     this.hearts.destroy();
+    this.statusBar.destroy();
     this.buffBar.destroy();
     this.objective.destroy();
     this.petRest.destroy();
@@ -1062,6 +1088,19 @@ export default class Game {
     this.notices.events.on('regionSeen', (seen) => {
       this.save.set('regionCards', { seen });
     });
+    this.levelTracker.events.on('set', (level) => {
+      this.levelBadge.show(level);
+    });
+    this.levelTracker.events.on('changed', (counts) => {
+      this.progressPanel.refresh(counts);
+    });
+    this.levelTracker.events.on('gained', (gain) => {
+      this.levelUp.add(gain);
+    });
+    this.levelUp.events.on('landed', (level) => {
+      this.levelBadge.show(level);
+      this.levelBadge.bump();
+    });
     this.travel.events.on('reached', this.onMilestone);
     this.lessons.events.on('changed', (view) => {
       this.lessonTab.show(view);
@@ -1097,6 +1136,7 @@ export default class Game {
       this.input.wasPressed('menu') &&
       !this.aimControl?.tookEscape &&
       !this.calendarPopup.close() &&
+      !this.progressPanel.close() &&
       !(this.lessons.isTeachingPutAway && this.putWeaponAway()) &&
       !this.lessons.skip() &&
       !this.putWeaponAway()
@@ -1105,6 +1145,7 @@ export default class Game {
     if (this.input.wasPressed('mazeMap')) this.toggleMazeMap();
     if (this.input.wasPressed('map')) this.openMap();
     if (this.input.wasPressed('inventory')) this.openInventory();
+    if (this.input.wasPressed('progress')) this.toggleProgress();
     if (this.input.wasPressed('photo')) this.openPhotoMode();
     if (this.input.wasPressed('toolWheel')) {
       this.openWheel();
@@ -2105,6 +2146,10 @@ export default class Game {
         delta,
         player.buffs.inUse.has('steady'),
       );
+    if (this.hasPlayBegun) this.levelTracker.update(delta);
+    const isTopClear = this.hud.isClear && !this.shrineTravel?.isBusy;
+    if (!isTopClear) this.progressPanel.close();
+    this.levelUp.update(delta, isTopClear && this.notices.isClear);
     const navGrid = this.world.navGrid;
     this.notices.update(delta, {
       region:
@@ -2112,6 +2157,7 @@ export default class Game {
           ? navGrid.regionAt(player.position.x, player.position.z)
           : -1,
       isBlocked: isAway || (player?.isDowned ?? false),
+      isHeld: isTopClear && this.levelUp.isBusy,
     });
   }
 
@@ -2205,6 +2251,21 @@ export default class Game {
     };
   }
 
+  private toggleProgress(): void {
+    if (this.progressPanel.close()) return;
+    if (
+      !this.player ||
+      !this.hasPlayBegun ||
+      !this.hud.isClear ||
+      this.pause.isPaused ||
+      this.hurdleTrial?.isOver ||
+      this.shrineTravel?.isBusy
+    )
+      return;
+    this.calendarPopup.close();
+    this.progressPanel.show(this.completion);
+  }
+
   private openWheel(): void {
     if (
       !this.player ||
@@ -2216,6 +2277,7 @@ export default class Game {
     )
       return;
     this.calendarPopup.close();
+    this.progressPanel.close();
     this.toolWheel.show(this.wheelViews());
   }
 
@@ -3291,6 +3353,7 @@ export default class Game {
     this.eventSounds.menus({
       inventory: this.inventoryMenu.events,
       map: this.mainMap.events,
+      progress: this.progressPanel.events,
       reward: this.notices.itemGet.events,
       wheel: this.toolWheel.events,
     });
@@ -3617,7 +3680,7 @@ export default class Game {
       keys: summary.keys,
       season: summary.season,
       day: summary.day,
-      progress: gameProgress(this.completion),
+      level: gameLevel(this.completion),
     };
   }
 
@@ -3658,7 +3721,7 @@ export default class Game {
 
   private saveNote(): TitleNote {
     const summary = this.saveSummary();
-    const { percent } = gameProgress(this.completion);
+    const level = gameLevel(this.completion);
     const open = this.regionUnlock
       ? `${String(summary.regionsOpen)} of ${String(summary.regionTotal)} regions open`
       : '';
@@ -3666,7 +3729,7 @@ export default class Game {
       { text: TITLE_SCREEN.place, isBold: true },
       { text: ` · ${open} · ` },
       { text: `${summary.season}, day ${String(summary.day)}` },
-      { text: ` · ${String(percent)}% complete` },
+      { text: ` · ${String(level)}% complete` },
     ];
   }
 
@@ -5798,6 +5861,7 @@ export default class Game {
 
   private get completion(): CompletionCounts {
     const { regionUnlock, shrineKeys, chests, loadout } = this;
+    const earned = loadout?.saveState;
     const count = <T>(all: readonly T[], isDone: (one: T) => boolean) => ({
       done: all.filter(isDone).length,
       total: all.length,
@@ -5805,6 +5869,10 @@ export default class Game {
     const gearCount = count(
       ['bow', 'sword'] as const,
       (id) => loadout?.gear.has(id) ?? false,
+    );
+    const stickCount = count(
+      STICK.ground.spots,
+      ({ id }) => loadout?.sticks.has(id) ?? false,
     );
     return {
       shrines: count(
@@ -5819,15 +5887,15 @@ export default class Game {
       chests: count(CHESTS.spots, ({ id }) => chests?.isOpened(id) ?? false),
       companions: count(
         INVENTORY_COMPANIONS,
-        ({ id }) => loadout?.hasCompanion(id) ?? false,
+        ({ id }) => earned?.companions.includes(id) ?? false,
       ),
       weapons: {
-        done: (loadout?.sticks.size ?? 0) + gearCount.done,
-        total: STICK.ground.spots.length + gearCount.total,
+        done: stickCount.done + gearCount.done,
+        total: stickCount.total + gearCount.total,
       },
       arrows: count(
         ARCHERY.kinds.filter((kind) => !LOADOUT.startArrows.includes(kind)),
-        (kind) => loadout?.arrows.has(kind) ?? false,
+        (kind) => earned?.arrows.includes(kind) ?? false,
       ),
       outfits: count(
         INVENTORY_OUTFITS.filter(
@@ -5836,7 +5904,7 @@ export default class Game {
         ({ id }) => loadout?.hasOutfit(id) ?? false,
       ),
       recipes: count(RECIPES, ({ id }) => this.inventory.isKnown(id)),
-      explored: { done: this.exploration.percent, total: 100 },
+      explored: { done: this.exploration.count, total: Exploration.total },
     };
   }
 

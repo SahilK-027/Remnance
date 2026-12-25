@@ -178,6 +178,7 @@ export const TRAIL = {
 
 export const EXPLORATION = {
   rings: [3, 8, 14, 19, 25, 31],
+  reach: 20, // an area counts from this far outside it, so shore areas that are mostly water count from the beach
 } as const satisfies ExplorationConfig;
 
 export const MARKERS = {

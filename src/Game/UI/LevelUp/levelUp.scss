@@ -1,0 +1,628 @@
+@use "sass:math";
+@use "../tokens" as *;
+
+@property --count {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --glint {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 130%;
+}
+
+$corner-x: $status-edge + math.div($corner-badge, 2); // centre of the corner badge, where the level-up flies to
+$corner-y: $status-edge + math.div($status-height, 2);
+$small: 9.5;
+$large: 11.5;
+
+.level-up {
+  --size: #{unit($small)};
+  --top: 9vh;
+  --hit: 0.45s;
+  --count-time: 0.35s;
+  --count-delay: 0.4s;
+  --shine-delay: 0.6s;
+  --land: #{math.div($corner-badge, $small)};
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  color: $cream;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+
+  &.badge,
+  &.legendary {
+    --size: #{unit($large)};
+    --land: #{math.div($corner-badge, $large)};
+  }
+
+  &.badge {
+    --hit: 0.95s;
+    --count-delay: 0.8s;
+    --shine-delay: 1.3s;
+  }
+
+  &.legendary {
+    --hit: 1.35s;
+    --count-time: 0.2s;
+    --count-delay: 1.25s;
+    --shine-delay: 2.1s;
+  }
+
+  .level-badge-art,
+  .level-up-shine,
+  .level-up-edge {
+    animation: level-up-beat 0.5s var(--hit) $ease;
+  }
+}
+
+.level-up-stage {
+  position: relative;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  animation:
+    level-up-arrive 0.4s $ease both,
+    level-up-fly var(--flight) var(--leave) cubic-bezier(0.5, 0, 0.2, 1)
+      forwards;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.level-up-count {
+  --count: var(--to);
+  counter-reset: level var(--count);
+  animation: level-up-count var(--count-time) var(--count-delay)
+    cubic-bezier(0.3, 0.1, 0.3, 1) backwards;
+
+  &::after {
+    content: counter(level);
+  }
+}
+
+.level-up-title {
+  margin-top: unit(0.7);
+  color: var(--fx);
+  font: 400 unit(2.5) / 1.1 $display;
+  text-shadow:
+    0 0.08em 0.2em #000,
+    0 0 0.6em rgba(0, 0, 0, 0.8);
+  animation:
+    level-up-rise 0.4s var(--hit) $ease both,
+    level-up-leave 0.25s var(--leave) ease-in forwards;
+
+  .badge &,
+  .legendary & {
+    font-size: unit(3.1);
+  }
+}
+
+.level-up-text {
+  margin-top: unit(0.3);
+  font: 500 unit(1.55) / 1.4 $text;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 8px #000;
+  animation:
+    level-up-rise 0.4s calc(var(--hit) + 0.1s) $ease both,
+    level-up-leave 0.25s var(--leave) ease-in forwards;
+}
+
+.level-up-glow {
+  width: calc(var(--size) * 1.9);
+  height: calc(var(--size) * 1.9);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--fx) 42%, transparent),
+    color-mix(in srgb, var(--fx-deep) 14%, transparent) 55%,
+    transparent
+  );
+  animation: level-up-glow calc(var(--leave) - var(--hit)) var(--hit) ease-out
+    both;
+}
+
+.level-up-rays {
+  width: calc(var(--size) * 1.9);
+  height: calc(var(--size) * 1.9);
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--fx) 55%, transparent) 0 4deg,
+    transparent 9deg 18deg,
+    color-mix(in srgb, var(--fx-deep) 45%, transparent) 21deg 24deg,
+    transparent 28deg 36deg
+  );
+  mask: radial-gradient(closest-side, #000 35%, transparent 95%);
+  animation: level-up-rays calc(var(--leave) - var(--hit)) var(--hit) ease-out
+    both;
+}
+
+.level-up-flash {
+  width: calc(var(--size) * 1.2);
+  height: calc(var(--size) * 1.2);
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 255, 255, 0.9),
+    color-mix(in srgb, var(--fx) 60%, transparent) 40%,
+    transparent
+  );
+  animation: level-up-flash 0.4s var(--hit) ease-out both;
+}
+
+.level-up-ring {
+  --grow: 1.45;
+  width: var(--size);
+  height: var(--size);
+  overflow: visible;
+  fill: none;
+  stroke: var(--fx);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  animation: level-up-ring 0.8s var(--hit) cubic-bezier(0.15, 0.7, 0.3, 1) both;
+
+  &.second {
+    --grow: 1.22;
+    stroke: var(--fx-deep);
+    animation-delay: calc(var(--hit) + 0.12s);
+  }
+}
+
+.level-up-shine,
+.level-up-edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask: var(--art) center / contain no-repeat;
+}
+
+.level-up-shine::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.95) 50%,
+    transparent 58%
+  );
+  transform: translateX(-60%);
+  animation: level-up-shine 0.8s var(--shine-delay) ease-in-out both;
+}
+
+.level-up-old {
+  position: absolute;
+  inset: 0;
+  background: var(--art) center / contain no-repeat;
+  animation:
+    level-up-wipe 0.7s 0.5s ease-in-out both,
+    level-up-beat 0.5s var(--hit) $ease;
+}
+
+.level-up-edge::after {
+  content: "";
+  position: absolute;
+  top: -5%;
+  bottom: -5%;
+  left: -14%;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, #fff 60%, transparent);
+  animation: level-up-edge 0.7s 0.5s ease-in-out both;
+}
+
+.level-up.level .level-up-old,
+.level-up:not(.badge) .level-up-edge,
+.level-up:not(.legendary) .level-up-trace {
+  display: none;
+}
+
+.level-up-shard {
+  width: calc(var(--size) * 0.05 * var(--scale));
+  height: calc(var(--size) * 0.12 * var(--scale));
+  background: linear-gradient(90deg, #fff 48%, var(--fx) 50%, var(--fx-deep));
+  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+  animation: level-up-shard 0.85s calc(var(--hit) + var(--wait))
+    cubic-bezier(0.1, 0.7, 0.4, 1) both;
+}
+
+.level-up-star {
+  width: calc(var(--size) * 0.17 * var(--scale));
+  height: calc(var(--size) * 0.17 * var(--scale));
+  margin: var(--y) 0 0 var(--x);
+  background: radial-gradient(#fff 30%, var(--fx));
+  clip-path: polygon(
+    50% 0,
+    58% 42%,
+    100% 50%,
+    58% 58%,
+    50% 100%,
+    42% 58%,
+    0 50%,
+    42% 42%
+  );
+  animation: level-up-star 0.6s calc(var(--hit) + 0.1s + var(--wait))
+    ease-in-out both;
+}
+
+.level-up-dust {
+  width: calc(var(--size) * 0.035 * var(--scale));
+  height: calc(var(--size) * 0.035 * var(--scale));
+  margin-left: var(--x);
+  border-radius: 50%;
+  background: #ffe9a8;
+  box-shadow: 0 0 calc(var(--size) * 0.05) #ffc84a;
+  animation: level-up-dust 1.5s calc(var(--hit) + 0.15s + var(--wait)) ease-out
+    both;
+}
+
+.level-up-trace {
+  width: calc(var(--size) * 1.3);
+  height: calc(var(--size) * 1.3);
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: level-up-leave 0.35s calc(var(--leave) - 0.3s) ease-in forwards;
+}
+
+.level-up-line {
+  stroke: url(#level-up-jewel);
+  stroke-width: 1.3;
+  stroke-dasharray: 100;
+  animation: level-up-trace 0.75s calc(var(--hit) + 0.05s)
+    cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.level-up-spark {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 5 95;
+  filter: drop-shadow(0 0 2px #ffe2a0) drop-shadow(0 0 5px #ffc85a);
+  animation: level-up-spark 1.9s calc(var(--hit) + 0.05s)
+    cubic-bezier(0.4, 0, 0.4, 1) both;
+}
+
+// the crystal badge fills with light and comes out as the Legendary one
+.level-up.legendary {
+  .level-up-old {
+    animation:
+      level-up-charge 1s 0.35s ease-in both,
+      level-up-leave 0.35s var(--hit) ease-out forwards,
+      level-up-beat 0.5s var(--hit) $ease;
+  }
+
+  .level-badge-art {
+    animation:
+      level-up-cool 0.7s var(--hit) ease-out both,
+      level-up-beat 0.5s var(--hit) $ease;
+  }
+
+  .level-up-ring {
+    stroke: #ffd98a;
+
+    &.second {
+      stroke: #c58bff;
+    }
+  }
+
+  .level-up-rays {
+    background: repeating-conic-gradient(
+      rgba(255, 217, 124, 0.6) 0 4deg,
+      transparent 9deg 15deg,
+      rgba(255, 143, 220, 0.42) 18deg 21deg,
+      transparent 26deg 33deg,
+      rgba(111, 200, 255, 0.45) 36deg 39deg,
+      transparent 44deg 45deg
+    );
+  }
+
+  .level-up-title {
+    margin-top: unit(1.7);
+    background:
+      linear-gradient(105deg, transparent 44%, #fff 50%, transparent 56%)
+        var(--glint) 0 / 300% 100% no-repeat,
+      $jewel var(--flow) 0 / 200% 100%;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0.06em 0.06em #000)
+      drop-shadow(0 0 0.25em rgba(0, 0, 0, 0.8));
+    animation:
+      level-up-rise 0.45s var(--hit) $ease both,
+      level-up-glint 1.2s calc(var(--hit) + 0.5s) ease-in-out both,
+      legendary-flow 2.2s var(--hit) linear infinite,
+      level-up-leave 0.25s var(--leave) ease-in forwards;
+  }
+}
+
+@keyframes level-up-count {
+  from {
+    --count: var(--from);
+  }
+
+  to {
+    --count: var(--to);
+  }
+}
+
+@keyframes level-up-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12%) scale(0.9);
+  }
+}
+
+@keyframes level-up-fly {
+  85% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(
+        calc(-50vw + #{unit($corner-x)}),
+        calc(#{unit($corner-y)} - var(--top) - var(--size) / 2)
+      )
+      scale(var(--land));
+  }
+}
+
+@keyframes level-up-beat {
+  30% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes level-up-rise {
+  from {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+}
+
+@keyframes level-up-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes level-up-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes level-up-rays {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  25% {
+    opacity: 0.75;
+  }
+
+  70% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1) rotate(30deg);
+  }
+}
+
+@keyframes level-up-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  20% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes level-up-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  15% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(var(--grow));
+  }
+}
+
+@keyframes level-up-shine {
+  to {
+    transform: translateX(60%);
+  }
+}
+
+@keyframes level-up-wipe {
+  from {
+    clip-path: inset(-5% -5% -5% -5%);
+  }
+
+  to {
+    clip-path: inset(-5% -5% -5% 105%);
+  }
+}
+
+@keyframes level-up-edge {
+  0% {
+    left: -14%;
+    opacity: 0;
+  }
+
+  12%,
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 96%;
+    opacity: 0;
+  }
+}
+
+@keyframes level-up-shard {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(calc(var(--size) * -0.4))
+      scale(0.4);
+  }
+
+  15%,
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(var(--reach)) scale(0.6);
+  }
+}
+
+@keyframes level-up-star {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.1) rotate(-30deg);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(15deg);
+  }
+}
+
+@keyframes level-up-dust {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--size) * 0.55));
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), calc(var(--size) * -0.85));
+  }
+}
+
+@keyframes level-up-trace {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes level-up-spark {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 5;
+  }
+
+  6%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -195;
+  }
+}
+
+@keyframes level-up-charge {
+  from {
+    filter: none;
+  }
+
+  to {
+    filter: brightness(2.8) drop-shadow(0 0 calc(var(--size) * 0.06) #bff7ff);
+  }
+}
+
+@keyframes level-up-cool {
+  from {
+    filter: brightness(3) saturate(0.5);
+  }
+
+  to {
+    filter: brightness(1);
+  }
+}
+
+@keyframes level-up-glint {
+  from {
+    --glint: 130%;
+  }
+
+  to {
+    --glint: -30%;
+  }
+}
+
+@keyframes level-up-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-up {
+    .level-up-rays,
+    .level-up-trace,
+    .level-up-ring,
+    .level-up-flash,
+    .level-up-shine,
+    .level-up-old,
+    .level-up-edge,
+    .level-up-shard,
+    .level-up-star,
+    .level-up-dust {
+      display: none;
+    }
+
+    .level-badge-art {
+      animation: none;
+    }
+
+    .level-up-stage,
+    .level-up-title,
+    .level-up-text {
+      animation: level-up-fade 0.3s both;
+    }
+  }
+}

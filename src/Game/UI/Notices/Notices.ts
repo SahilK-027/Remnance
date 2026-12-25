@@ -68,6 +68,10 @@ export default class Notices {
     return this.showing !== null;
   }
 
+  public get isClear(): boolean {
+    return !this.showing && this.quietLeft <= 0 && this.toastLeft <= 0;
+  }
+
   public showCard(card: RewardCard): void {
     this.cards.push(card);
   }
@@ -90,7 +94,7 @@ export default class Notices {
     this.updateCentre(delta);
     this.updateToasts(delta);
     this.updateRegion(delta, state);
-    if (this.showing || this.quietLeft > 0) return;
+    if (this.showing || this.quietLeft > 0 || state.isHeld) return;
     const card = this.cards.shift();
     if (card) {
       this.takeCentre('card');
@@ -144,6 +148,7 @@ export default class Notices {
       region === this.announced ||
       this.settled < REGION_CARD.settle ||
       state.isBlocked ||
+      state.isHeld ||
       this.showing ||
       this.quietLeft > 0 ||
       this.cards.length > 0 ||

@@ -2,7 +2,6 @@ import './hearts.scss';
 import { GOLD_HEART_TIP } from '../../../Config/hud';
 import { PLAYER } from '../../../Config/player';
 import { elementFromTemplate } from '../../Utils/template';
-import type HudStack from '../Hud/HudStack';
 import template from './hearts.html?raw';
 
 export default class Hearts {
@@ -13,7 +12,7 @@ export default class Hearts {
   private shownValue: number;
   private shownGold: number;
 
-  public constructor(stack: HudStack) {
+  public constructor(host: HTMLElement) {
     this.element = elementFromTemplate(template, 'Hearts');
     const prototype = this.element.querySelector('.heart');
     const tip = this.element.querySelector<HTMLElement>('.hearts-tip');
@@ -32,8 +31,7 @@ export default class Hearts {
     this.element.append(...this.red, this.tip);
     this.shownValue = -1;
     this.shownGold = -1;
-    stack.add(this.element);
-    stack.setVisible(this.element, true);
+    host.append(this.element);
   }
 
   public guard(): void {

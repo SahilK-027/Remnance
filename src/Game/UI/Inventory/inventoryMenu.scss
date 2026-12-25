@@ -587,9 +587,7 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
 .level-card {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: fit(0.8) fit(1);
+  gap: fit(0.8);
   margin-bottom: fit(3);
   padding-bottom: fit(2.4);
   border-bottom: 1px solid $line;
@@ -599,20 +597,12 @@ $empty-line: rgba(255, 250, 240, 0.08);
     font-size: fit(3);
   }
 
-  em {
-    color: $cream;
-    font-size: fit(2);
-    font-style: normal;
-  }
-
   small {
-    grid-column: 1 / -1;
     color: $dim;
     font-size: fit(1.7);
   }
 
   .completion-bar {
-    grid-column: 1 / -1;
     height: fit(1);
     border-radius: fit(0.5);
   }

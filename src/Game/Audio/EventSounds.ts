@@ -19,6 +19,7 @@ import type { ForageEvents } from '../../Types/forage';
 import type { HeronEvents } from '../../Types/herons';
 import type { HurdleTrialEvents } from '../../Types/hurdleTrial';
 import type { InventoryMenuEvents } from '../../Types/inventory';
+import type { ProgressPanelEvents } from '../../Types/journey';
 import type { KiroEvents } from '../../Types/kiro';
 import type { KoiEvents } from '../../Types/koi';
 import type { LoadoutEvents } from '../../Types/loadout';
@@ -379,6 +380,7 @@ export default class EventSounds {
   public menus(sources: {
     readonly inventory: EventEmitter<InventoryMenuEvents>;
     readonly map: EventEmitter<MainMapEvents>;
+    readonly progress: EventEmitter<ProgressPanelEvents>;
     readonly reward: EventEmitter<{ opened: undefined }>;
     readonly wheel: EventEmitter<ToolWheelEvents>;
   }): void {
@@ -409,6 +411,12 @@ export default class EventSounds {
     });
     sources.inventory.on('denied', () => {
       sound.play('ui_denied');
+    });
+    sources.progress.on('opened', () => {
+      sound.play('ui_menu_open');
+    });
+    sources.progress.on('closed', () => {
+      sound.play('ui_click');
     });
     sources.reward.on('opened', () => {
       sound.play('ui_item_get');

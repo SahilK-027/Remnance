@@ -1,0 +1,77 @@
+@use "../tokens" as *;
+
+@property --flow {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 200%;
+}
+
+[data-badge="stone"] {
+  --fx: #d9d2c0;
+  --fx-deep: #9aa83f;
+}
+
+[data-badge="bronze"] {
+  --fx: #ffb27c;
+  --fx-deep: #c9713a;
+}
+
+[data-badge="silver"] {
+  --fx: #e9ecff;
+  --fx-deep: #a7aed0;
+}
+
+[data-badge="gold"] {
+  --fx: #ffe08a;
+  --fx-deep: #f0a92e;
+}
+
+[data-badge="crystal"] {
+  --fx: #a8f0ec;
+  --fx-deep: #b9a2ee;
+}
+
+[data-badge="legendary"] {
+  --fx: #ffdc93;
+  --fx-deep: #a98ae0;
+}
+
+.level-badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: calc(var(--size) * 0.93);
+}
+
+.level-badge-art {
+  position: absolute;
+  inset: 0;
+  background: var(--art) center / contain no-repeat;
+  filter: drop-shadow(
+    0 calc(var(--size) * 0.02) calc(var(--size) * 0.03) rgba(0, 0, 0, 0.6)
+  );
+}
+
+.level-badge-number {
+  position: relative;
+  color: #fff6e0;
+  font: 400 calc(var(--size) * 0.32) / 1 $display;
+  text-shadow: 0 0.06em 0.12em #000;
+  transform: translateY(-4%);
+
+  &.long {
+    font-size: calc(var(--size) * 0.235);
+  }
+}
+
+@keyframes legendary-flow {
+  from {
+    --flow: 200%;
+  }
+
+  to {
+    --flow: 0%;
+  }
+}

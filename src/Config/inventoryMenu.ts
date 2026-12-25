@@ -375,8 +375,19 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Pick a side quest on the Journey page to see what to do.',
           'Click Show on map to see where it starts.',
-          'Game completion shows how much of the game you have done.',
-          'Everything it counts gives you XP and raises your level.',
+        ],
+      },
+      {
+        name: 'Levels',
+        learn: 'always',
+        hint: '',
+        rule: 'Your level shows how much of the game you have done.',
+        keys: [['L', 'Show your progress']],
+        steps: [
+          'Shrines, keys, quests, exploring and more raise your level.',
+          'You get a new badge at levels 21, 41, 61, 81 and 100.',
+          'Only the island counts as explored, not the sea around it.',
+          'Do everything to reach level 100 and get the Legendary badge.',
         ],
       },
       {

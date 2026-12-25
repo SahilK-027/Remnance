@@ -17,6 +17,13 @@ export default class Hud {
     'belt',
   ];
 
+  private static readonly COVERED: readonly string[] = [
+    'hidden',
+    'racing',
+    'scoped',
+    'downed',
+  ];
+
   private readonly element: HTMLElement;
   private readonly stacks: Map<HudRegionName, HudStack>;
 
@@ -25,6 +32,10 @@ export default class Hud {
     this.stacks = new Map();
     this.setStacks();
     document.body.appendChild(this.element);
+  }
+
+  public get isClear(): boolean {
+    return !Hud.COVERED.some((name) => this.element.classList.contains(name));
   }
 
   public set hidden(hidden: boolean) {

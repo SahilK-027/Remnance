@@ -22,6 +22,7 @@ export const KEY_BINDINGS = {
   menu: ['Escape'],
   map: ['KeyM'],
   inventory: ['KeyI'],
+  progress: ['KeyL'],
   switchArrow: ['KeyV'],
   mazeMap: ['KeyZ'],
   quickEat: ['Digit1'],

@@ -20,6 +20,7 @@ export type Action =
   | 'menu'
   | 'map'
   | 'inventory'
+  | 'progress'
   | 'switchArrow'
   | 'mazeMap'
   | 'quickEat'

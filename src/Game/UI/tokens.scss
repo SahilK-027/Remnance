@@ -10,8 +10,22 @@ $line: rgba(216, 189, 138, 0.35);
 $glass: rgb(20, 22, 28);
 $ink: rgb(8, 9, 13);
 $danger: rgb(255, 138, 128);
+$jewel: linear-gradient(
+  90deg,
+  #78d6dc,
+  #8fb0f0 18%,
+  #b592ea 34%,
+  #ec9fd8 50%,
+  #b592ea 66%,
+  #8fb0f0 82%,
+  #78d6dc
+); // the Legendary badge's colours, ends where it starts so it can flow
 $ease: cubic-bezier(0.2, 0.9, 0.3, 1);
 $edge: 3.2;
+$status-edge: 1.4;
+$status-width: 36; // badge and hearts row, and the quest box under it
+$status-height: 7.6;
+$corner-badge: math.div($status-height, 0.93); // the badge art is 0.93 as tall as wide
 $brass-dim: rgba(216, 189, 138, 0.45);
 $sheikah: rgb(159, 216, 255);
 $stamina: rgb(155, 225, 93);

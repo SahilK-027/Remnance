@@ -1,27 +1,16 @@
 @use "../tokens" as *;
 
 .objective {
-  position: relative;
-  isolation: isolate;
+  box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
-  gap: unit(1.2);
-  margin: unit(0.9) unit(4.4) unit(0.9) unit(1);
+  align-items: center;
+  gap: unit(1.1);
+  width: unit($status-width);
+  min-height: unit($status-height);
+  padding: unit(0.8) unit(1.2);
+  border-left: unit(0.3) solid $gold;
+  background: linear-gradient(90deg, rgba($glass, 0.66), rgba($glass, 0.5));
   color: $cream;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: unit(-0.9) unit(-4.4) unit(-0.9) unit(-1);
-    z-index: -1;
-    background: linear-gradient(
-      90deg,
-      rgba($glass, 0.62) 0%,
-      rgba($glass, 0.42) 55%,
-      rgba($glass, 0) 96%
-    );
-    border-left: unit(0.3) solid $gold;
-  }
 
   &.free .objective-dial {
     display: none;
@@ -30,8 +19,8 @@
 
 .objective-dial {
   flex: none;
-  width: unit(5.4);
-  height: unit(5.4);
+  width: unit(4.4);
+  height: unit(4.4);
   overflow: visible;
 }
 
@@ -62,7 +51,7 @@
 }
 
 .objective-text {
-  padding-top: unit(0.3);
+  min-width: 0;
   text-shadow:
     0 0 unit(0.5) rgba(0, 0, 0, 0.55),
     0 unit(0.14) unit(0.28) rgba(0, 0, 0, 0.85);
@@ -95,6 +84,7 @@
   font-size: unit(1.5);
   font-weight: 600;
   color: #ffe7ad;
+  text-wrap: balance;
 }
 
 @keyframes objective-glow {

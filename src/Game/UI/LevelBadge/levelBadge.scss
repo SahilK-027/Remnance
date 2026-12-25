@@ -1,0 +1,119 @@
+@use "../tokens" as *;
+
+.level-corner {
+  --size: #{unit($corner-badge)};
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+
+  .level-badge-art {
+    transition: filter 0.2s;
+  }
+
+  &:hover .level-badge-art {
+    filter: drop-shadow(
+        0 calc(var(--size) * 0.02) calc(var(--size) * 0.03) rgba(0, 0, 0, 0.6)
+      )
+      brightness(1.2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold;
+    outline-offset: 3px;
+  }
+
+  .level-badge-number {
+    font-size: calc(var(--size) * 0.36);
+
+    &.long {
+      font-size: calc(var(--size) * 0.235);
+    }
+  }
+
+  &.bump .level-badge {
+    animation: level-corner-bump 0.7s $ease;
+  }
+
+  &.bump::after {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    background: radial-gradient(closest-side, var(--fx), transparent);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    animation: level-corner-flash 0.7s ease-out both;
+  }
+
+  &[data-badge="legendary"] .level-badge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    mask: var(--art) center / contain no-repeat;
+    background: linear-gradient(
+        105deg,
+        transparent 44%,
+        rgba(255, 255, 255, 0.75) 50%,
+        transparent 56%
+      )
+      130% 0 / 300% 100% no-repeat;
+    animation: level-corner-gleam 6s 1s ease-in-out infinite;
+  }
+}
+
+@keyframes level-corner-bump {
+  0% {
+    transform: scale(1);
+  }
+
+  30% {
+    transform: scale(1.24);
+  }
+
+  60% {
+    transform: scale(0.96);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes level-corner-flash {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes level-corner-gleam {
+  0%,
+  75% {
+    background-position: 130% 0;
+  }
+
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-corner.bump .level-badge,
+  .level-corner.bump::after {
+    animation: none;
+    opacity: 1;
+  }
+
+  .level-corner.bump::after,
+  .level-corner[data-badge="legendary"] .level-badge::after {
+    display: none;
+  }
+}

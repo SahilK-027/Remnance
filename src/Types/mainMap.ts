@@ -30,6 +30,7 @@ export interface TrailConfig {
 
 export interface ExplorationConfig {
   readonly rings: readonly number[]; // equal-area segments per ring, centre out, 100 in all
+  readonly reach: number;
 }
 
 export interface ExplorationSave {

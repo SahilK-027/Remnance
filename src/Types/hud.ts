@@ -158,6 +158,7 @@ export interface RegionCardSave {
 export interface NoticesState {
   readonly region: number;
   readonly isBlocked: boolean;
+  readonly isHeld: boolean; // a level-up has the top of the screen, so nothing new starts
 }
 
 export interface ObjectiveConfig {

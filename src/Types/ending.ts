@@ -1,5 +1,3 @@
-import type { GameProgress } from './journey';
-
 export type EndingPhase = 'title' | 'cards' | 'roll' | 'thanks' | 'after';
 
 export type EndingChoice = 'island' | 'title';
@@ -27,7 +25,7 @@ export interface EndingStats {
   readonly keys: number;
   readonly season: string;
   readonly day: number;
-  readonly progress: GameProgress;
+  readonly level: number;
 }
 
 export interface EndingConfig {

@@ -1,0 +1,209 @@
+@use "../tokens" as *;
+
+.progress-panel {
+  position: absolute;
+  top: calc(#{unit($status-edge)} + #{unit($status-height)} + #{unit(1)});
+  left: unit($status-edge);
+  z-index: 6;
+  box-sizing: border-box;
+  width: min(#{unit(62)}, calc(100vw - 2 * #{unit($status-edge)}));
+  max-height: calc(100vh - #{unit(12)});
+  overflow: auto;
+  padding: unit(2.4) unit(2.8);
+  border: unit(0.15) solid $line;
+  background: $glass;
+  color: $cream;
+  font: 500 unit(1.55) / 1.4 $text;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(unit(-1.2));
+  transition: 0.2s $ease;
+
+  &.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  h2 {
+    margin: 0;
+    color: $gold;
+    font: 400 unit(3.4) / 1.1 $display;
+  }
+
+  p {
+    margin: 0;
+    color: $muted;
+    text-wrap: balance;
+  }
+
+  h3 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 unit(0.7);
+    padding-top: unit(1.4);
+    border-top: 1px solid $line;
+    color: $gold;
+    font: 600 unit(1.7) / 1.4 $text;
+  }
+}
+
+.progress-panel-head {
+  display: flex;
+  align-items: center;
+  gap: unit(2);
+
+  .level-badge {
+    --size: #{unit(10)};
+  }
+}
+
+.progress-panel-close {
+  align-self: flex-start;
+  margin-left: auto;
+  padding: unit(0.4) unit(1);
+  border: 1px solid $line;
+  border-radius: unit(0.4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $gold;
+    color: $gold;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold;
+    outline-offset: 3px;
+  }
+}
+
+.progress-panel-badges {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: unit(0.6);
+  margin: unit(2) 0 unit(2.2);
+}
+
+.progress-panel-badge {
+  color: $muted;
+  font-size: unit(1.4);
+  text-align: center;
+
+  .level-badge {
+    --size: #{unit(6.2)};
+    margin: 0 auto unit(0.5);
+  }
+
+  b {
+    display: block;
+    color: $cream;
+    font-weight: 600;
+  }
+
+  small {
+    font-size: inherit;
+  }
+
+  .progress-panel-bar {
+    --fill: var(--fx);
+    margin-top: unit(0.6);
+  }
+
+  &.now b {
+    color: $gold;
+  }
+
+  &.ahead .level-badge-art {
+    filter: brightness(0.78) saturate(0.9);
+  }
+
+  &:not(.ahead) .progress-panel-lock {
+    display: none;
+  }
+
+  &[data-badge="legendary"] {
+    b {
+      background: $jewel var(--flow) 0 / 200% 100%;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .progress-panel-bar::after {
+      background: $jewel var(--flow) 0 / 200% 100%;
+    }
+  }
+}
+
+.progress-panel-lock {
+  position: relative;
+  width: 30%;
+  fill: none;
+  stroke: rgba($cream, 0.6);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform: translateY(-6%);
+
+  rect {
+    fill: rgba($cream, 0.6);
+    stroke: none;
+  }
+}
+
+.progress-panel-bar {
+  --fill: #{$gold};
+  display: block;
+  height: unit(0.6);
+  overflow: hidden;
+  border-radius: unit(0.3);
+  background: rgba($cream, 0.13);
+
+  &::after {
+    content: "";
+    display: block;
+    width: var(--progress);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--fill);
+  }
+}
+
+.progress-panel-part {
+  display: grid;
+  grid-template-columns: 15em 1fr 4.6em 7.5em;
+  align-items: center;
+  gap: 1em;
+  padding: unit(0.42) 0;
+
+  b {
+    font-weight: 500;
+  }
+
+  em,
+  small {
+    font-size: inherit;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  small {
+    color: $muted;
+  }
+
+  &.done small {
+    color: $stamina;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-panel.open .progress-panel-badge[data-badge="legendary"] {
+    b,
+    .progress-panel-bar::after {
+      animation: legendary-flow 4s linear infinite;
+    }
+  }
+}

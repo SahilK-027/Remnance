@@ -1,0 +1,13 @@
+<section class="progress-panel" aria-label="Your progress">
+  <div class="progress-panel-head">
+    <span class="level-badge"><span class="level-badge-art"></span><b class="level-badge-number"></b></span>
+    <div><h2></h2><p></p></div>
+    <button class="progress-panel-close" type="button">Close</button>
+  </div>
+  <div class="progress-panel-badges"></div>
+  <h3><span>What counts towards 100%</span><span class="progress-panel-total"></span></h3>
+  <div class="progress-panel-parts"></div>
+
+  <template data-part="badge"><div class="progress-panel-badge"><span class="level-badge"><span class="level-badge-art"></span><svg class="progress-panel-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg></span><b></b><small></small><i class="progress-panel-bar"></i></div></template>
+  <template data-part="part"><div class="progress-panel-part"><b></b><i class="progress-panel-bar"></i><em></em><small></small></div></template>
+</section>

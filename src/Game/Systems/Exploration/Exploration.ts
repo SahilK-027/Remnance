@@ -4,6 +4,8 @@ import type { ExplorationSave } from '../../../Types/mainMap';
 import type Trail from '../Trail/Trail';
 
 export default class Exploration {
+  private static readonly SIDES = 8; // directions checked around her for areas in reach
+
   private readonly visited: Set<number>;
 
   public constructor(save: ExplorationSave, trail: Trail) {
@@ -15,7 +17,11 @@ export default class Exploration {
   }
 
   public get percent(): number {
-    return Math.floor((this.visited.size / Exploration.total) * 100);
+    return Math.floor((this.visited.size * 100) / Exploration.total);
+  }
+
+  public get count(): number {
+    return this.visited.size;
   }
 
   public get saveState(): ExplorationSave {
@@ -23,14 +29,23 @@ export default class Exploration {
   }
 
   public visit(x: number, z: number): boolean {
-    const segment = Exploration.segmentAt(x, z);
-    if (segment === null || this.visited.has(segment)) return false;
-    this.visited.add(segment);
-    return true;
+    const before = this.visited.size;
+    this.add(x, z);
+    const { reach } = EXPLORATION;
+    for (let side = 0; side < Exploration.SIDES; side++) {
+      const angle = (side / Exploration.SIDES) * Math.PI * 2;
+      this.add(x + Math.cos(angle) * reach, z + Math.sin(angle) * reach);
+    }
+    return this.visited.size > before;
   }
 
   public static get total(): number {
     return EXPLORATION.rings.reduce((sum, count) => sum + count, 0);
+  }
+
+  private add(x: number, z: number): void {
+    const segment = Exploration.segmentAt(x, z);
+    if (segment !== null) this.visited.add(segment);
   }
 
   private static segmentAt(x: number, z: number): number | null {
