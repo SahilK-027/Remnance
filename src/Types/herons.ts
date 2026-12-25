@@ -57,6 +57,7 @@ export interface Heron {
   wantsDrink: boolean;
   fall: number;
   bled: boolean;
+  hits: number; // taken since it came back
   react: number; // s before it notices Inyo, below 0 when not counting
   readonly wariness: number;
   solo: boolean;
@@ -154,6 +155,7 @@ export interface HeronsConfig {
   readonly fade: number;
   readonly hitRadius: number;
   readonly bladeRadius: number;
+  readonly hitsToKill: number;
   readonly arrowSeatDepth: number;
   readonly gravity: number;
   readonly floatDepth: number;

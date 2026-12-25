@@ -74,6 +74,7 @@ export interface BatsConfig {
   readonly groundClearance: number;
   readonly hitRadius: number;
   readonly bladeRadius: number;
+  readonly groupShare: number;
   readonly hitsToKill: number;
   readonly knock: { readonly speed: number; readonly lift: number };
   readonly cutBurstScale: number;

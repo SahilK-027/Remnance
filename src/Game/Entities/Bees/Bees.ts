@@ -262,9 +262,8 @@ export default class Bees {
   private readonly onBeeShot = (bee: number, kind: ArrowKind): void => {
     const hive = this.hives.hives[this.swarm.hiveOf(bee)];
     if (!hive) return;
-    if (kind === 'basic') this.swarm.killNearest(bee, BEES.basicKills);
-    else if (kind === 'fire') this.burnHive(hive.index);
-    else this.swarm.killHive(hive.index);
+    if (kind === 'fire') this.burnHive(hive.index);
+    else this.swarm.killNearest(bee, BEES.arrowKills[kind]);
     this.anger(hive);
   };
 

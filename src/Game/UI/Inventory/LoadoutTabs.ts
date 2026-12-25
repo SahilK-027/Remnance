@@ -1,6 +1,7 @@
 import { BATS } from '../../../Config/bats';
 import { BEES } from '../../../Config/bees';
 import { CHESTS } from '../../../Config/chests';
+import { HERONS } from '../../../Config/herons';
 import { KEY_BINDINGS } from '../../../Config/input';
 import {
   INVENTORY_ARROWS,
@@ -634,6 +635,7 @@ export default class LoadoutTabs {
           row,
           ...(arrow ? [this.line('bow', 'Effect', arrow.blurb)] : []),
           this.arrowLine(arrow?.id ?? 'basic'),
+          ...this.groupLine(arrow ?? INVENTORY_ARROWS[0]),
           this.line(
             'swap',
             'Change arrows',
@@ -757,13 +759,31 @@ export default class LoadoutTabs {
     const line = this.hitLine([
       ['Wolf', [String(WOLVES.wild.hp)]],
       ['Pronghorn', [String(pronghorn)]],
+      ['Heron', [String(kind === 'basic' ? HERONS.hitsToKill : 1)]],
       ...LoadoutTabs.oneHit(INVENTORY_MENU.oneArrowPrey),
     ]);
     this.parts.find(line, '.ability-line').append(INVENTORY_MENU.headshot);
     return line;
   }
 
-  private hitLine(prey: readonly PreyHits[]): HTMLElement {
+  private groupLine(arrow: ArrowInfo | undefined): HTMLElement[] {
+    if (!arrow) return [];
+    const bees = BEES.arrowKills[arrow.id];
+    return [
+      this.hitLine(
+        [
+          ['Bats', [arrow.bats]],
+          ['Bees', [bees < BEES.perHive ? String(bees) : 'All']],
+        ],
+        'Defeated by one arrow',
+      ),
+    ];
+  }
+
+  private hitLine(
+    prey: readonly PreyHits[],
+    title = 'Hits to defeat',
+  ): HTMLElement {
     const list = this.parts.clone('weapon-hits');
     for (const [name, count] of prey) {
       const item = this.parts.clone('weapon-prey');
@@ -771,7 +791,7 @@ export default class LoadoutTabs {
       this.parts.find(item, 'em').append(...count);
       list.append(item);
     }
-    return this.line('weapon-hit', 'Hits to defeat', list);
+    return this.line('weapon-hit', title, list);
   }
 
   private change(

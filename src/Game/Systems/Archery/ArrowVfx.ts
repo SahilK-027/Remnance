@@ -115,6 +115,7 @@ export default class ArrowVfx {
   private static readonly BLAST_SMOKE_COLOR = 0x3d3632;
   private static readonly PUFF_LIFT = 0.5; // off the surface, so the ground does not cut the smoke
   private static readonly SPLAT_SIZE = 0.75;
+  private static readonly BLAST_SIZE = 0.58; // it grows by 0.3 as it ends, so its widest matches SPLAT_SIZE
   private static readonly SPLAT_DURATION = 0.9;
   private static readonly ARC_COUNT = 5; // bolts that leap out of a lightning hit
   private static readonly AIR_ARC_COUNT = 2; // up and down each, off a body hit in the air
@@ -649,17 +650,17 @@ export default class ArrowVfx {
 
   private fireImpact(point: THREE.Vector3, normal: THREE.Vector3): void {
     const config = ARCHERY.vfx;
-    this.blasts.spawn(point, normal);
+    this.blasts.spawn(point, normal, ArrowVfx.BLAST_SIZE);
     this.spray(this.embers, point, normal, {
       count: config.emberCount * 2,
-      speed: config.emberSpeed * 1.5,
+      speed: config.emberSpeed * 1.1,
       spread: 0.95,
       life: config.emberLife,
       size: config.emberSize,
     });
     this.spray(this.embers, point, normal, {
       count: config.emberCount * 2,
-      speed: config.emberSpeed * 0.8,
+      speed: config.emberSpeed * 0.6,
       spread: 0.7,
       life: config.emberLife * 1.5,
       size: config.emberSize * 1.2,
@@ -670,10 +671,10 @@ export default class ArrowVfx {
     this.burst(puff, ArrowVfx.UP, {
       count: 14,
       color: ArrowVfx.FLAME_PUFF_COLOR,
-      speed: 2.2,
+      speed: 1.6,
       spread: 1,
       life: 0.5,
-      size: 2.4,
+      size: 1.8,
       gravity: -1,
       colorJitter: 0.2,
       scatter: 0.5,
@@ -682,10 +683,10 @@ export default class ArrowVfx {
     this.burst(puff, ArrowVfx.UP, {
       count: 12,
       color: ArrowVfx.HOT_SMOKE_COLOR,
-      speed: 1.5,
+      speed: 1.2,
       spread: 0.9,
       life: 0.9,
-      size: 2.4,
+      size: 2,
       gravity: -0.8,
       colorJitter: 0.25,
       scatter: 0.4,
@@ -695,10 +696,10 @@ export default class ArrowVfx {
     this.burst(puff, ArrowVfx.UP, {
       count: 18,
       color: ArrowVfx.BLAST_SMOKE_COLOR,
-      speed: 1.2,
+      speed: 0.9,
       spread: 0.85,
       life: 2,
-      size: 3.4,
+      size: 2.8,
       gravity: -0.7,
       colorJitter: 0.25,
       scatter: 0.5,
@@ -710,7 +711,7 @@ export default class ArrowVfx {
       normal,
       ArrowVfx.FIRE_RING_COLOR,
       config.impactRingDuration * 1.4,
-      config.impactRingSize * 6,
+      config.impactRingSize * 4,
       0.55,
     );
   }
@@ -768,7 +769,7 @@ export default class ArrowVfx {
     count: (base: number) => number,
   ): void {
     const config = ARCHERY.vfx;
-    this.blasts.spawnInAir(point, 0.75 * size, 0.9 + 0.1 * size);
+    this.blasts.spawnInAir(point, ArrowVfx.BLAST_SIZE * size, 0.9 + 0.1 * size);
     this.spray(this.embers, point, ArrowVfx.UP, {
       count: count(config.emberCount * 2.5),
       speed: config.emberSpeed * 2.4 * size,

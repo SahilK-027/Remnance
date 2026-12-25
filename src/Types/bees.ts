@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { BEE_STATE, HIVE_MOOD, HIVE_STATE } from '../Config/bees';
 import type Player from '../Game/Entities/Player/Player';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { ArrowKind } from './archery';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
 
@@ -61,7 +62,7 @@ export interface BeesConfig {
   readonly chaseSpread: number;
   readonly jitter: number;
   readonly jitterRate: number;
-  readonly basicKills: number;
+  readonly arrowKills: Readonly<Record<ArrowKind, number>>;
   readonly bodyRadius: number;
   readonly hitsToKill: number;
   readonly knock: { readonly speed: number; readonly lift: number };

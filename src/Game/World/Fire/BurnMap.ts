@@ -15,6 +15,8 @@ export default class BurnMap {
   private static readonly KEEP = BurnMap.SPAN * 0.48; // distance from Inyo past which a cell is dropped
   private static readonly GROUND_TEXEL = 0; // first of the two channels ground and bushes use
   private static readonly TREE_TEXEL = 2;
+  private static readonly SECOND_REACH = 0.4; // from a spot's first flame to its second
+  private static readonly SECOND_SIZE = 0.85; // share of the first flame
   private static readonly SPARKS = 3; // embers over each burning cell
   private static readonly UNBURNT = -1;
   private static readonly LEAST_FUEL = 0.12; // less than this grows no flame
@@ -114,7 +116,7 @@ export default class BurnMap {
   }
 
   public addFlames(flames: FlameCards): void {
-    const { flameSize, smokeSize } = FIRE.ground;
+    const { flameSize, smokeSize, doubled } = FIRE.ground;
     for (const cell of this.active) {
       const age = this.ages[cell] ?? 0;
       const isOut = age > this.lifeOf(cell) + FIRE.flames.smokeTime;
@@ -131,6 +133,17 @@ export default class BurnMap {
       const size = THREE.MathUtils.lerp(flameSize[0], flameSize[1], share);
       if (heat > 0) {
         flames.addFlame(x, y, z, size, seed, heat);
+        if ((seed * 23.1) % 1 < doubled) {
+          const angle = seed * 41;
+          flames.addFlame(
+            x + Math.cos(angle) * BurnMap.SECOND_REACH,
+            y,
+            z + Math.sin(angle) * BurnMap.SECOND_REACH,
+            size * BurnMap.SECOND_SIZE,
+            (seed + 0.43) % 1,
+            heat,
+          );
+        }
         if (roll < 0.4)
           flames.add('glow', x, y + 0.4, z, size * 1.5, seed, heat);
         for (let spark = 0; spark < BurnMap.SPARKS; spark++)

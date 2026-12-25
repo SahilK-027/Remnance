@@ -192,6 +192,7 @@ export interface ArrowInfo {
   readonly id: ArrowKind;
   readonly name: string;
   readonly blurb: string;
+  readonly bats: string; // how many of a group one arrow defeats
   readonly earn: string;
 }
 

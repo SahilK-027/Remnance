@@ -31,7 +31,7 @@ export const INVENTORY_MENU = {
   stickNoSpin: 'Only the sword can spin.',
   headshot: 'An arrow to the head beats a wolf in 1 hit.',
   spinPrey: 'It defeats a pronghorn, bat or bee in 1 hit.',
-  oneArrowPrey: ['Bat', 'Bee', 'Heron', 'Rabbit', 'Koi'],
+  oneArrowPrey: ['Rabbit', 'Koi'],
   arrowArt: '/assets/textures/icons/arrows/{kind}.webp',
   steps: [
     'Find 3 keys',
@@ -84,25 +84,30 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
   {
     id: 'basic',
     name: 'Wind Arrow',
-    blurb: 'A normal arrow. Hits one target.',
+    blurb: 'A normal arrow. Best against single animals.',
+    bats: '1',
     earn: 'Your starting arrows.',
   },
   {
     id: 'lightning',
     name: 'Lightning Arrow',
-    blurb: 'Jumps from one bat to the next.',
+    blurb: 'Jumps between bats and defeats half of the group.',
+    bats: 'Half',
     earn: 'Complete the Blue Shrine.',
   },
   {
     id: 'fire',
     name: 'Fire Arrow',
-    blurb: 'Explodes and hurts everything close by.',
+    blurb: 'Explodes and defeats a whole group of bats or bees.',
+    bats: 'All',
     earn: 'Open the chest in the woods north of the Red Shrine.',
   },
   {
     id: 'poison',
     name: 'Poison Arrow',
-    blurb: 'Leaves a poison cloud where it lands.',
+    blurb:
+      'Defeats a pronghorn in 1 hit. Its cloud defeats half of a group of bats or bees.',
+    bats: 'Half',
     earn: 'Complete the hurdle trial in the Green region.',
   },
 ];
@@ -612,9 +617,10 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'Bats attack in groups in the deep woods.',
         keys: [['V', 'Change arrows']],
         steps: [
-          'A Wind arrow hits one bat.',
-          'A Lightning arrow jumps between bats.',
-          'A Fire arrow explodes. A Poison arrow leaves a cloud.',
+          'A Wind arrow defeats one bat.',
+          'A Lightning arrow jumps between bats and defeats half of the group.',
+          'A Poison arrow leaves a cloud that defeats half of the group.',
+          'A Fire arrow explodes and defeats the whole group.',
         ],
       },
     ],

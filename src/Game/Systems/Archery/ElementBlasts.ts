@@ -23,7 +23,6 @@ interface Blast {
 }
 
 export default class ElementBlasts {
-  private static readonly BLAST_SIZE = 0.85;
   private static readonly BLAST_DURATION = 0.95;
   private static readonly GLOW_OPACITY = 0.7;
   private static readonly GLOW_SIZE = 2.6;
@@ -66,7 +65,7 @@ export default class ElementBlasts {
   public spawn(
     point: THREE.Vector3,
     normal: THREE.Vector3,
-    size = ElementBlasts.BLAST_SIZE,
+    size: number,
     duration = ElementBlasts.BLAST_DURATION,
   ): void {
     const blast = this.start(point, normal, size, duration);
@@ -267,7 +266,7 @@ export default class ElementBlasts {
       burst,
       active: false,
       elapsed: 0,
-      size: ElementBlasts.BLAST_SIZE,
+      size: 1,
       duration: ElementBlasts.BLAST_DURATION,
       hasBurst: true,
     };

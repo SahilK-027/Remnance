@@ -444,8 +444,8 @@ export default class Pronghorns
 
   public scorch(index: number): void {
     const animal = this.animals[index];
-    if (animal && animal.clock.state <= PRONGHORN_STATE.flee)
-      this.wound(animal, 1);
+    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
+    if (animal.hits < PRONGHORNS.hitsToKill - 1) this.wound(animal, 1);
   }
 
   public setPredator(x: number, z: number, radius: number): void {

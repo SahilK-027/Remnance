@@ -95,7 +95,7 @@ export const PRONGHORNS = {
   hitRadius: 0.42,
   bladeRadius: 0.2, // the sword has to come closer than an arrow
   arrowSeatDepth: 0.14,
-  hitsToKill: 2, // a poison arrow kills with one
+  hitsToKill: 2, // a poison arrow kills with one, burning never takes the last
   heal: { bleed: 40, recover: 300 }, // s after the last arrow the bleeding stops, s until it is whole again
   fleeWeave: { angle: 0.28, rate: 1.6, wounded: 1.6 }, // rad swing either side, rad/s, times the swing when wounded
   limp: { stride: 1.6, depth: 0.35, roll: 0.07 }, // m per stride, share of the step lost on the bad leg, rad the hips roll

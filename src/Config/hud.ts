@@ -20,7 +20,7 @@ export const HUD_MOTION = {
 
 export const GOLD_HEART_TIP = {
   full: 'Golden heart: takes 6 hearts of damage first.',
-  empty: 'Golden heart: cook a Goldcap to fill it.',
+  empty: 'Golden heart: cook Goldcap mushroom to get it.',
 } as const;
 
 export const NOTICES = {

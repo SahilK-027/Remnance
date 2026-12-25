@@ -86,6 +86,7 @@ export const HERONS = {
   fade: 0.3,
   hitRadius: 0.3,
   bladeRadius: 0.2, // the sword has to come closer than an arrow
+  hitsToKill: 2, // Wind arrows, anything else kills with one
   arrowSeatDepth: 0.02,
   gravity: 9.8,
   floatDepth: 0.05,

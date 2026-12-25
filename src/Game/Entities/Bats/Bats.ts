@@ -261,10 +261,10 @@ export default class Bats implements Burnable, WarmUpTarget {
       (other) =>
         other !== bat && other.clock.state === BAT_STATE.fly && other.dieIn < 0,
     );
-    const spreads = kind !== 'basic';
+    const others = Math.ceil(swarm.members.length * BATS.groupShare) - 1;
     switch (kind) {
       case 'lightning':
-        this.chainLightning(bat, rest);
+        this.chainLightning(bat, rest, others);
         break;
       case 'fire':
         for (const other of rest) {
@@ -275,7 +275,7 @@ export default class Bats implements Burnable, WarmUpTarget {
         }
         break;
       case 'poison':
-        this.poisonCloud(bat, rest);
+        this.poisonCloud(bat, Bats.nearest(bat, rest, others));
         break;
       case 'basic':
         break;
@@ -283,7 +283,7 @@ export default class Bats implements Burnable, WarmUpTarget {
     this.die(bat, kind, 0);
     if (swarm.clock.state === SWARM_STATE.wiped) return;
     swarm.refill = BATS.respawnTime;
-    if (spreads && swarm.clock.state === SWARM_STATE.attack) {
+    if (kind === 'fire' && swarm.clock.state === SWARM_STATE.attack) {
       swarm.phase = PACK_PHASE.hold;
       swarm.phaseTime = Bats.SPREAD_HOLD;
     }
@@ -849,10 +849,10 @@ export default class Bats implements Burnable, WarmUpTarget {
     this.effects?.emitFumes(bat.position, 1);
   }
 
-  private chainLightning(struck: Bat, rest: Bat[]): void {
+  private chainLightning(struck: Bat, rest: Bat[], hops: number): void {
     let from = struck;
     let delay = 0;
-    while (rest.length > 0) {
+    for (let hop = 0; hop < hops && rest.length > 0; hop++) {
       let nearest = 0;
       let nearestDistance = Infinity;
       for (const [i, other] of rest.entries()) {
@@ -1306,6 +1306,20 @@ export default class Bats implements Burnable, WarmUpTarget {
 
   private static canStrike(bat: Bat): boolean {
     return bat.clock.state === BAT_STATE.fly && bat.dieIn < 0;
+  }
+
+  private static nearest(
+    { position }: Bat,
+    bats: readonly Bat[],
+    count: number,
+  ): Bat[] {
+    return [...bats]
+      .sort(
+        (a, b) =>
+          a.position.distanceToSquared(position) -
+          b.position.distanceToSquared(position),
+      )
+      .slice(0, count);
   }
 
   private static pick(range: {

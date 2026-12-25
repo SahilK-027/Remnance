@@ -109,6 +109,7 @@ export interface FireConfig {
     readonly smokeSize: number;
     readonly spreadAfter: readonly [number, number];
     readonly life: readonly [number, number];
+    readonly doubled: number;
     readonly maxBurning: number;
     readonly charTime: number;
     readonly regrowTime: number;

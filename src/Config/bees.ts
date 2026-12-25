@@ -51,7 +51,7 @@ export const BEES = {
   chaseSpread: 0.5,
   jitter: 0.2,
   jitterRate: 7,
-  basicKills: 5, // bees one basic arrow kills, the hit one included
+  arrowKills: { basic: 2, lightning: 5, fire: 10, poison: 5 }, // bees one arrow kills, the hit one included
   bodyRadius: 0.15,
   hitsToKill: 2, // cuts, a spin counts as two
   knock: { speed: 6, lift: 1 }, // how a cut that does not kill throws it back

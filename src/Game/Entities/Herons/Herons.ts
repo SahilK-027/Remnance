@@ -4,7 +4,7 @@ import { FIRE } from '../../../Config/fire';
 import { HERON_STATE, HERONS } from '../../../Config/herons';
 import { SCARE } from '../../../Config/scare';
 import { WATER } from '../../../Config/water';
-import type { HuntHit } from '../../../Types/archery';
+import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type {
@@ -245,22 +245,15 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     return found;
   }
 
-  public kill(index: number): void {
+  public kill(index: number, kind: ArrowKind): void {
     const heron = this.herons[index];
     if (!heron || !Herons.isAlive(heron)) return;
-    enterState(heron.clock, HERON_STATE.dying);
-    heron.fall = 0;
-    heron.bled = false;
-    heron.solo = false;
-    heron.react = -1;
-    heron.wantsDrink = false;
-    this.play(heron, 'death', Herons.SHORT_FADE);
+    heron.hits += kind === 'basic' ? 1 : HERONS.hitsToKill;
+    if (heron.hits >= HERONS.hitsToKill) {
+      this.die(heron);
+      return;
+    }
     this.sound(heron, 'shot');
-    this.dead.add(heron);
-    this.setCooldown(
-      heron,
-      this.clips.death.duration + HERONS.corpseTime + HERONS.respawnTime,
-    );
     this.leave(heron.flock, this.threat.set(heron.x, heron.y, heron.z));
   }
 
@@ -312,7 +305,8 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
   }
 
   public scorch(index: number): void {
-    this.kill(index);
+    const heron = this.herons[index];
+    if (heron && Herons.isAlive(heron)) this.die(heron);
   }
 
   public slash(blow: SwordBlow, out: THREE.Vector3): boolean {
@@ -322,7 +316,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
         if (!Herons.isAlive(heron)) continue;
         this.centreOf(heron, out);
         if (!bladeTouches(blow, out, HERONS.bladeRadius)) continue;
-        this.kill(heron.index);
+        this.die(heron);
         return true;
       }
     }
@@ -335,9 +329,8 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     quaternion: THREE.Quaternion,
   ): number {
     const heron = this.herons[index];
-    if (!heron) return -1;
-    const { state } = heron.clock;
-    if (state !== HERON_STATE.dying && state !== HERON_STATE.dead) return -1;
+    if (!heron?.flock.isActive || heron.clock.state === HERON_STATE.gone)
+      return -1;
     const bone = heron.bodyBone;
     if (bone) {
       bone.updateWorldMatrix(true, false);
@@ -410,6 +403,23 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       heron.material.dispose();
     }
     this.root.removeFromParent();
+  }
+
+  private die(heron: Heron): void {
+    enterState(heron.clock, HERON_STATE.dying);
+    heron.fall = 0;
+    heron.bled = false;
+    heron.solo = false;
+    heron.react = -1;
+    heron.wantsDrink = false;
+    this.play(heron, 'death', Herons.SHORT_FADE);
+    this.sound(heron, 'shot');
+    this.dead.add(heron);
+    this.setCooldown(
+      heron,
+      this.clips.death.duration + HERONS.corpseTime + HERONS.respawnTime,
+    );
+    this.leave(heron.flock, this.threat.set(heron.x, heron.y, heron.z));
   }
 
   private createFlocks(source: THREE.Object3D): void {
@@ -489,6 +499,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       wantsDrink: false,
       fall: 0,
       bled: false,
+      hits: 0,
       react: -1,
       wariness: rollRange(HERONS.wariness, this.random),
       solo: false,
@@ -1054,6 +1065,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     heron.pitch = 0;
     heron.bank = 0;
     heron.fall = 0;
+    heron.hits = 0;
     this.toIdle(heron);
     this.place(heron);
     showBody(this.root, heron.holder, heron.flock.isActive);

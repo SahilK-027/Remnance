@@ -66,6 +66,7 @@ export const BATS = {
   groundClearance: 0.5,
   hitRadius: 0.5,
   bladeRadius: 0.35, // the sword has to come closer than an arrow
+  groupShare: 0.5, // of a full swarm one Lightning or Poison arrow kills, rounded up
   hitsToKill: 2, // cuts, a spin counts as two
   knock: { speed: 7, lift: 1.5 }, // how a cut that does not kill throws it back
   cutBurstScale: 0.4,
