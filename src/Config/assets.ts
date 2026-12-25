@@ -438,7 +438,7 @@ export const ASSETS = {
   },
   swordClips: {
     kind: 'model',
-    path: '/assets/models/sword/inyo_sword_clips.glb',
+    path: '/assets/models/player/inyo_sword_clips.glb',
   },
   yutaModel: { kind: 'model', path: '/assets/models/yuta/yuta.glb' },
   yutaHouseModel: { kind: 'model', path: '/assets/models/yuta/yuta_house.glb' },
