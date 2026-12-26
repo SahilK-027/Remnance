@@ -477,7 +477,8 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         keys: [['T', 'Torch on or off']],
         steps: [
           'She also puts it away when she needs both hands.',
-          'A stick or sword in her hand stays there. Press T to switch to the torch.',
+          'With a stick or sword out, press T to switch to the torch.',
+          'With the bow out, put it away first.',
         ],
       },
     ],
@@ -512,6 +513,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Jump from a hill or ledge and press G.',
           'You can also press G on flat ground for a short flight.',
+          'You cannot open it with the bow out. Put the bow away first.',
           'After landing, wait for it to be ready again.',
         ],
       },
@@ -546,7 +548,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Find them in the chest under the dinosaur bones in the Blue region.',
           'Heat view makes animals easy to see.',
-          'Opening them puts your bow or sword away. Stop aiming first.',
+          'Opening them puts your weapon away. Stop aiming first.',
         ],
       },
     ],
@@ -569,7 +571,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['V', 'Change arrows'],
         ],
         steps: [
-          'Press U until the bow is equipped, then press Y to take it out.',
+          'Press U to switch to the bow. If it is not in your hand, press Y to take it out.',
           'Press Y again to aim, then click or press Space to shoot.',
           'Hold V and scroll to change arrows.',
         ],
