@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type { AssetId } from './assets';
-import type { PlacementSet } from './placement';
+import type { PlacementSet, ScatterConfig } from './placement';
 
 type Rgb = readonly [number, number, number];
 
@@ -13,8 +13,7 @@ export interface WeedSeasonColors {
 
 export interface ShallowsConfig {
   readonly stoneModels: readonly AssetId[];
-  readonly chunkSize: number;
-  readonly chunkReach: number;
+  readonly scatter: ScatterConfig;
   readonly fadeEnd: number;
   readonly colliderMinRadius: number;
   readonly fadeStart: number;
@@ -43,11 +42,4 @@ export interface ShallowsSetup {
   readonly weedPlacement: PlacementSet; // per weed variant: 16 matrix elements
   readonly waterTime: THREE.IUniform<number>;
   readonly physics: Physics;
-}
-
-export interface ChunkGrid {
-  readonly size: number;
-  readonly perSide: number;
-  readonly half: number;
-  readonly reach: number;
 }

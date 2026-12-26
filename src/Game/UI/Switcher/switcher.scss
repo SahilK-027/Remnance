@@ -3,6 +3,9 @@
 $slot: 11;
 $gap: 2.6;
 $frame: rgba(216, 189, 138, 0.55);
+$pulse-room: 0.6; // space above the slots, so the breathing corners are never cut off
+$equipped-shadow: drop-shadow(0 0 unit(0.08) #2a1c0c)
+  drop-shadow(0 unit(0.15) unit(0.25) rgba(42, 28, 12, 0.75));
 
 .switcher {
   position: fixed;
@@ -17,12 +20,13 @@ $frame: rgba(216, 189, 138, 0.55);
   visibility: hidden;
   backdrop-filter: blur(6px);
   transition:
-    opacity 0.16s ease,
-    visibility 0.16s;
+    opacity 0.08s linear,
+    visibility 0.08s;
 
   &.open {
     opacity: 1;
     visibility: visible;
+    transition-duration: 0.1s;
   }
 }
 
@@ -36,7 +40,7 @@ $frame: rgba(216, 189, 138, 0.55);
 .switcher-pips {
   display: flex;
   height: unit(0.4);
-  margin: unit(0.6) 0 unit(1.4);
+  margin: unit(0.6) 0 unit(0.8);
   justify-content: center;
   gap: unit(0.5);
 
@@ -56,7 +60,7 @@ $frame: rgba(216, 189, 138, 0.55);
   position: relative;
   width: unit(94);
   max-width: 100vw;
-  height: unit($slot + 1);
+  height: unit($slot + 1.6);
   margin: 0 auto;
   overflow: hidden;
   mask-image: linear-gradient(
@@ -70,12 +74,16 @@ $frame: rgba(216, 189, 138, 0.55);
 
 .switcher-track {
   position: absolute;
-  top: 0;
+  top: unit($pulse-room);
   left: 50%;
   display: flex;
   gap: unit($gap);
   transform: translateX(unit(var(--offset, #{$slot * -0.5})));
-  transition: transform 0.12s $ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.placing {
+    transition: none;
+  }
 }
 
 .switcher-slot {
@@ -109,8 +117,7 @@ $frame: rgba(216, 189, 138, 0.55);
   }
 
   &.equipped .switcher-icon {
-    filter: drop-shadow(0 0 unit(0.08) #2a1c0c)
-      drop-shadow(0 unit(0.15) unit(0.25) rgba(42, 28, 12, 0.75));
+    filter: brightness(1) $equipped-shadow;
   }
 
   &::after {
@@ -138,6 +145,24 @@ $frame: rgba(216, 189, 138, 0.55);
   height: 88%;
   object-fit: contain;
   filter: drop-shadow(0 unit(0.2) unit(0.3) rgba(0, 0, 0, 0.45));
+}
+
+.switcher-wait {
+  position: absolute;
+  inset: 0;
+  display: none;
+
+  @include loading-mark(unit(1), rgba(216, 189, 138, 0.16), "switcher");
+}
+
+.switcher-slot.waiting {
+  .switcher-icon {
+    visibility: hidden;
+  }
+
+  .switcher-wait {
+    display: block;
+  }
 }
 
 .switcher-lock {
@@ -168,11 +193,12 @@ $frame: rgba(216, 189, 138, 0.55);
 
 .switcher-cursor {
   position: absolute;
-  top: 0;
+  top: unit($pulse-room);
   left: 50%;
   width: unit($slot);
   height: unit($slot);
   transform: translateX(-50%);
+  animation: switcher-pulse 0.2s ease-in-out infinite alternate;
 
   b {
     position: absolute;
@@ -237,15 +263,19 @@ $frame: rgba(216, 189, 138, 0.55);
 .switcher.equipping {
   .switcher-cursor {
     opacity: 0;
-    transition: opacity 0.06s ease;
+    transition: opacity 0.06s 0.07s linear;
+  }
+
+  .equipped {
+    animation: switcher-glow 0.13s ease-out;
   }
 
   .equipped::after {
-    animation: switcher-flash 0.16s ease-out;
+    animation: switcher-flash 0.13s ease-out;
   }
 
   .equipped .switcher-icon {
-    animation: switcher-pop 0.16s ease-out;
+    animation: switcher-shine 0.13s ease-out;
   }
 }
 
@@ -255,8 +285,20 @@ $frame: rgba(216, 189, 138, 0.55);
   }
 }
 
-@keyframes switcher-pop {
+@keyframes switcher-glow {
   from {
-    transform: scale(1.08);
+    box-shadow: 0 0 unit(1.4) rgba($gold, 0.8);
+  }
+}
+
+@keyframes switcher-shine {
+  from {
+    filter: brightness(1.5) $equipped-shadow;
+  }
+}
+
+@keyframes switcher-pulse {
+  from {
+    transform: translateX(-50%) scale(1.06);
   }
 }

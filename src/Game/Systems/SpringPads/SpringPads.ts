@@ -55,7 +55,7 @@ export default class SpringPads {
 
   public readonly params: SpringPadsParams;
   public readonly group: THREE.Group;
-  public readonly stones: THREE.Mesh[];
+  public readonly stones: THREE.Mesh[]; // one per pad, so pads out of view are skipped
   public readonly plates: THREE.InstancedMesh[];
   public readonly coils: THREE.InstancedMesh[];
   public readonly positions: Float32Array; // x, z per pad
@@ -82,6 +82,7 @@ export default class SpringPads {
     this.standing = null;
     this.time = 0;
     this.group = new THREE.Group();
+    this.group.name = 'springPads';
     this.stones = [];
     this.plates = [];
     this.coils = [];
@@ -345,21 +346,17 @@ export default class SpringPads {
     geometries: readonly (THREE.BufferGeometry | null)[],
     material: THREE.Material,
   ): void {
-    const placed: THREE.BufferGeometry[] = [];
     this.pads.forEach((pad, index) => {
       const geometry = geometries[index];
       if (!geometry) return;
       pad.group.updateMatrix();
-      placed.push(geometry.clone().applyMatrix4(pad.group.matrix));
+      const placed = geometry.clone().applyMatrix4(pad.group.matrix);
+      this.ownedGeometries.push(placed);
+      const stones = new THREE.Mesh(placed, material);
+      stones.castShadow = true;
+      stones.receiveShadow = true;
+      this.stones.push(stones);
     });
-    if (placed.length === 0) return;
-    const merged = mergeGeometries(placed, false);
-    for (const geometry of placed) geometry.dispose();
-    this.ownedGeometries.push(merged);
-    const stones = new THREE.Mesh(merged, material);
-    stones.castShadow = true;
-    stones.receiveShadow = true;
-    this.stones.push(stones);
   }
 
   private static instanced(

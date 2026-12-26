@@ -15,6 +15,7 @@ import type {
 } from '../../../Types/trees';
 import type { WindState } from '../../../Types/wind';
 import InstanceBatch from '../Placement/InstanceBatch';
+import type InstanceView from '../Placement/InstanceView';
 import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
 import TreeClusters from './TreeClusters';
@@ -328,7 +329,11 @@ export default class Trees {
     });
   }
 
-  public prepareRender(camera: THREE.Camera): void {
+  public prepareRender(camera: THREE.Camera, view: InstanceView): void {
+    for (const [nearest] of this.batches) {
+      nearest?.arrange(view, false);
+      nearest?.flush();
+    }
     this.crowns.cull(this.params.cull ? camera : null);
   }
 

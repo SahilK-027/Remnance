@@ -7,17 +7,33 @@ import growVertex from '../../../Shaders/Patches/TreeGrow/vertex.glsl';
 import growVertexPars from '../../../Shaders/Patches/TreeGrow/vertexPars.glsl';
 import seasonFragmentPars from '../../../Shaders/Patches/TreeSeason/fragmentPars.glsl';
 import seasonMap from '../../../Shaders/Patches/TreeSeason/map.glsl';
+import toneFragmentPars from '../../../Shaders/Patches/TreeTone/fragmentPars.glsl';
+import toneMap from '../../../Shaders/Patches/TreeTone/map.glsl';
+import toneVertex from '../../../Shaders/Patches/TreeTone/vertex.glsl';
+import toneVertexPars from '../../../Shaders/Patches/TreeTone/vertexPars.glsl';
 import windVertex from '../../../Shaders/Patches/TreeWind/vertex.glsl';
 import windVertexPars from '../../../Shaders/Patches/TreeWind/vertexPars.glsl';
 import type { Season } from '../../../Types/seasons';
-import type { TreeModelSetup, TreeShaderSetup } from '../../../Types/trees';
+import type {
+  SeasonTones,
+  ToneRamp,
+  TreeModelSetup,
+  TreeShaderSetup,
+  TreeToneSetup,
+  TreeToneUniforms,
+} from '../../../Types/trees';
 import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 
 export default class TreeModel {
   private static readonly WHOLE_TREE_LEAVES_FROM = 0.62; // height share above which a tree with one material has leaves
   private static readonly LEAF_EMITTER_NAME = /^Leaves/i;
+  private static readonly TONE_SOURCE = 'uv1'; // the model carries its baked light in the second uv set
 
   private readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
+  private readonly tone: TreeToneSetup | null;
+  private readonly toneUniforms: Readonly<
+    Record<keyof SeasonTones, TreeToneUniforms>
+  >;
   private readonly seasonUniforms: {
     readonly uSeasonFrom: THREE.IUniform<THREE.Texture | null>;
     readonly uSeasonTo: THREE.IUniform<THREE.Texture | null>;
@@ -30,10 +46,15 @@ export default class TreeModel {
   public readonly shift: THREE.Vector3; // added to the source model to centre it
 
   public constructor(
-    { model, textures, leafEmitter }: TreeModelSetup,
+    { model, textures, tone, leafEmitter }: TreeModelSetup,
     shader: TreeShaderSetup,
   ) {
     this.textures = textures;
+    this.tone = tone;
+    this.toneUniforms = {
+      leaves: TreeModel.createToneUniforms('leaves'),
+      bark: TreeModel.createToneUniforms('bark'),
+    };
     this.seasonUniforms = {
       uSeasonFrom: { value: textures?.spring ?? null },
       uSeasonTo: { value: textures?.spring ?? null },
@@ -44,7 +65,13 @@ export default class TreeModel {
     );
     const { sources, indices } = TreeModel.groupMaterials(meshes);
     this.shift = new THREE.Vector3();
-    this.geometry = mergeCentered(meshes, indices, this.shift);
+    this.geometry = mergeCentered(
+      meshes,
+      indices,
+      this.shift,
+      tone ? [TreeModel.TONE_SOURCE] : [],
+    );
+    if (tone) this.setToneAttribute();
 
     const size = new THREE.Vector3();
     this.geometry.boundingBox?.getSize(size);
@@ -54,10 +81,12 @@ export default class TreeModel {
     this.materials = sources.map((source) =>
       this.createMaterial(source, sources.length === 1, shader),
     );
+    this.applySeason('spring', 'spring', 0);
   }
 
   public applySeason(from: Season, to: Season, progress: number): void {
-    const { textures } = this;
+    const { textures, tone } = this;
+    if (tone) this.applyTones(tone.seasons[from], tone.seasons[to]);
     if (!textures) return;
     this.seasonUniforms.uSeasonFrom.value = textures[from];
     this.seasonUniforms.uSeasonTo.value = textures[to];
@@ -68,6 +97,30 @@ export default class TreeModel {
   public destroy(): void {
     this.geometry.dispose();
     for (const material of this.materials) material.dispose();
+  }
+
+  private static createToneUniforms(part: keyof SeasonTones): TreeToneUniforms {
+    const { middle, strength } = TREES.toneDetail[part];
+    return {
+      uToneFrom: {
+        value: [new THREE.Color(), new THREE.Color(), new THREE.Color()],
+      },
+      uToneTo: {
+        value: [new THREE.Color(), new THREE.Color(), new THREE.Color()],
+      },
+      uToneFromStops: { value: new THREE.Vector3() },
+      uToneToStops: { value: new THREE.Vector3() },
+      uToneDetail: { value: new THREE.Vector2(middle, strength) },
+    };
+  }
+
+  private static setRamp(
+    ramp: ToneRamp,
+    colors: readonly THREE.Color[],
+    stops: THREE.Vector3,
+  ): void {
+    colors.forEach((color, i) => color.setHex(ramp.colors[i] ?? 0));
+    stops.fromArray(ramp.stops);
   }
 
   private static groupMaterials(meshes: readonly THREE.Mesh[]): {
@@ -95,13 +148,37 @@ export default class TreeModel {
     return `${texture}_${String(source.alphaTest)}_${String(transparent)}_${String(source.side)}`;
   }
 
+  private setToneAttribute(): void {
+    this.geometry.setAttribute(
+      'aTone',
+      this.geometry.getAttribute(TreeModel.TONE_SOURCE),
+    );
+    this.geometry.deleteAttribute(TreeModel.TONE_SOURCE);
+  }
+
+  private applyTones(from: SeasonTones, to: SeasonTones): void {
+    for (const part of ['leaves', 'bark'] as const) {
+      const uniforms = this.toneUniforms[part];
+      TreeModel.setRamp(
+        from[part],
+        uniforms.uToneFrom.value,
+        uniforms.uToneFromStops.value,
+      );
+      TreeModel.setRamp(
+        to[part],
+        uniforms.uToneTo.value,
+        uniforms.uToneToStops.value,
+      );
+    }
+  }
+
   private createMaterial(
     source: THREE.MeshStandardMaterial,
     isWholeTree: boolean,
     shader: TreeShaderSetup,
   ): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({
-      map: this.textures?.spring ?? source.map,
+      map: this.tone?.texture ?? this.textures?.spring ?? source.map,
       color: source.color,
       side: THREE.FrontSide,
     });
@@ -124,36 +201,44 @@ export default class TreeModel {
   ): void {
     const wind = windStrengthMult !== null;
     const seasonal = this.textures !== null;
+    const toned = this.tone !== null;
+    const toneUniforms = this.toneUniforms[leafCard ? 'leaves' : 'bark'];
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms, this.seasonUniforms, {
-        uTreeHalfHeight: { value: this.halfHeight },
-        uWindStrengthMult: { value: windStrengthMult ?? 0 },
-        uLeavesFrom: {
-          value: isWholeTree ? TreeModel.WHOLE_TREE_LEAVES_FROM : 0,
+      Object.assign(
+        shader.uniforms,
+        uniforms,
+        this.seasonUniforms,
+        toneUniforms,
+        {
+          uTreeHalfHeight: { value: this.halfHeight },
+          uWindStrengthMult: { value: windStrengthMult ?? 0 },
+          uLeavesFrom: {
+            value: isWholeTree ? TreeModel.WHOLE_TREE_LEAVES_FROM : 0,
+          },
         },
-      });
+      );
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\n${growVertexPars}\n${wind ? windVertexPars : ''}`,
+          `#include <common>\n${growVertexPars}\n${wind ? windVertexPars : ''}\n${toned ? toneVertexPars : ''}`,
         )
         .replace(
           '#include <begin_vertex>',
-          `#include <begin_vertex>\n${growVertex}\n${wind ? windVertex : ''}`,
+          `#include <begin_vertex>\n${growVertex}\n${wind ? windVertex : ''}\n${toned ? toneVertex : ''}`,
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\n${growFragmentPars}\n${seasonal ? seasonFragmentPars : ''}`,
+          `#include <common>\n${growFragmentPars}\n${seasonal ? seasonFragmentPars : ''}\n${toned ? toneFragmentPars : ''}`,
         )
         .replace(
           '#include <alphatest_fragment>',
           `#include <alphatest_fragment>\n${growFragment}`,
         );
-      if (seasonal) {
+      if (seasonal || toned) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
-          seasonMap,
+          toned ? toneMap : seasonMap,
         );
       }
       if (leafCard) {
@@ -164,6 +249,6 @@ export default class TreeModel {
       }
     };
     material.customProgramCacheKey = () =>
-      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}`;
+      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}_${String(toned)}`;
   }
 }

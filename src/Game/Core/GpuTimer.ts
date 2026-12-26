@@ -15,6 +15,8 @@ export default class GpuTimer {
   private running: boolean;
   private msValue: number;
 
+  public recording: number[] | null; // takes the ms of every measured frame while set
+
   public constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     this.extension = gl.getExtension(
@@ -29,6 +31,7 @@ export default class GpuTimer {
     this.inFlight = 0;
     this.running = false;
     this.msValue = 0;
+    this.recording = null;
   }
 
   public get isSupported(): boolean {
@@ -77,7 +80,9 @@ export default class GpuTimer {
           query,
           gl.QUERY_RESULT,
         ) as number;
-        this.msValue += (nanoseconds / 1e6 - this.msValue) * GpuTimer.SMOOTHING;
+        const ms = nanoseconds / 1e6;
+        this.msValue += (ms - this.msValue) * GpuTimer.SMOOTHING;
+        this.recording?.push(ms);
       }
       this.oldest = (this.oldest + 1) % GpuTimer.QUERY_COUNT;
       this.inFlight--;

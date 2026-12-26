@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { ROCKS } from '../../../Config/rocks';
 import type { PlacementSet, ScatterType } from '../../../Types/placement';
 import type { RocksParams, RocksSetup } from '../../../Types/rocks';
+import type InstanceView from '../Placement/InstanceView';
 import {
   placementMatrices,
   placementPositions,
@@ -71,6 +72,10 @@ export default class Rocks {
 
   public showColliders(show: boolean): void {
     this.colliders.showView(show);
+  }
+
+  public prepareRender(view: InstanceView): void {
+    this.scatter.prepareRender(view);
   }
 
   public update(position: THREE.Vector3): void {

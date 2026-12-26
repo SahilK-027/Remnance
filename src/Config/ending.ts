@@ -49,7 +49,6 @@ export const ENDING: EndingConfig = {
       kicker: 'Models',
       title: 'The island',
       rows: [
-        { work: 'Pine tree', who: 'W_illness', licence: 'CC BY 4.0' },
         { work: 'Palm tree', who: 'KrazzyElf', licence: 'CC BY 4.0' },
         { work: 'Rocks', who: 'PolyOne Studio', licence: 'CC BY 4.0' },
         {

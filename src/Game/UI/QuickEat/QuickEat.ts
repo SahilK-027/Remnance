@@ -8,6 +8,7 @@ import type {
 } from '../../../Types/quickEat';
 import EventEmitter from '../../Core/EventEmitter';
 import { keyLabel } from '../../Utils/keyLabel';
+import { loadImage } from '../../Utils/loadImage';
 import { elementFromTemplate, templatePart } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
 import template from './quickEat.html?raw';
@@ -64,6 +65,10 @@ export default class QuickEat {
     this.drawFace();
   }
 
+  public refreshIcon(): void {
+    if (this.current) this.drawFace();
+  }
+
   public destroy(): void {
     window.removeEventListener('keydown', this.onKeyDown, { capture: true });
     this.slot.removeEventListener('click', this.onClick);
@@ -117,12 +122,15 @@ export default class QuickEat {
     const food = this.current;
     if (!food) {
       this.icon.removeAttribute('src');
+      this.slot.classList.remove('waiting');
       this.count.textContent = '';
       this.slot.setAttribute('aria-label', 'Eat: no food');
       return;
     }
     const look = this.look(food);
-    this.icon.src = look.icon;
+    loadImage(this.icon, look.icon, (isWaiting) => {
+      this.slot.classList.toggle('waiting', isWaiting);
+    });
     this.count.textContent = `×${String(food.count)}`;
     this.slot.setAttribute('aria-label', `Eat ${look.name}`);
     this.slot.title = `${look.name} · press ${this.label} to eat`;

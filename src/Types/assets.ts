@@ -20,6 +20,7 @@ export interface AssetSource {
   readonly colorSpace?: THREE.ColorSpace;
   readonly flipY?: boolean; // true for textures on plain geometry, glTF ones are not flipped
   readonly repeat?: boolean; // tiles past 0 to 1 instead of clamping
+  readonly mirror?: boolean; // tiles flipped each time, so opposite edges never bleed into each other
 }
 
 export type AssetId = keyof typeof ASSETS;

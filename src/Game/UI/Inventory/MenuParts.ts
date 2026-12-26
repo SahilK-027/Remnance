@@ -1,4 +1,5 @@
 import { setIcon } from '../../Utils/icons';
+import { loadImage } from '../../Utils/loadImage';
 import {
   clonePart,
   cloneParts,
@@ -66,17 +67,9 @@ export default class MenuParts {
     image: HTMLImageElement,
     source: string,
   ): void {
-    image.src = source;
-    if (image.complete) {
-      host.classList.remove('loading');
-      return;
-    }
-    const finish = (): void => {
-      host.classList.remove('loading');
-    };
-    host.classList.add('loading');
-    image.addEventListener('load', finish, { once: true });
-    image.addEventListener('error', finish, { once: true });
+    loadImage(image, source, (isWaiting) => {
+      host.classList.toggle('loading', isWaiting);
+    });
   }
 
   public markDone(card: HTMLElement): void {

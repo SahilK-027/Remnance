@@ -158,6 +158,10 @@ export default class Assets {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
     }
+    if (source.mirror) {
+      texture.wrapS = THREE.MirroredRepeatWrapping;
+      texture.wrapT = THREE.MirroredRepeatWrapping;
+    }
     texture.colorSpace = source.colorSpace ?? THREE.NoColorSpace;
     return texture;
   }

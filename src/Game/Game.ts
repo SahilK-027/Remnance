@@ -3313,6 +3313,7 @@ export default class Game {
     );
     this.postFx.render(this.time.delta);
     this.gpuTimer?.end();
+    this.debug?.update();
   }
 
   private pickUpFood(id: string): void {
@@ -3418,6 +3419,10 @@ export default class Game {
     });
     this.inventoryMenu.events.on('closed', () => {
       this.pause.remove('menu');
+    });
+    this.inventoryMenu.events.on('dishIconReady', () => {
+      this.quickEat.refreshIcon();
+      this.switcher.refreshIcons();
     });
     this.inventoryMenu.events.on('jump', (target) => {
       if (target === 'map') this.openMap();

@@ -48,6 +48,58 @@ $slate: radial-gradient(circle at 40% 30%, #363b4a, #12141b 78%);
   text-shadow: none;
 }
 
+// The turning ring and gold diamond shown while a picture loads. $one is one unit of the menu it sits in.
+@mixin loading-mark($one, $track, $name) {
+  &::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 1;
+    width: calc(#{$one} * 3.6);
+    height: calc(#{$one} * 3.6);
+    margin: calc(#{$one} * -1.8) 0 0 calc(#{$one} * -1.8);
+    border: calc(#{$one} * 0.24) solid $track;
+    border-top-color: $gold;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation:
+      #{$name}-spin 1s linear infinite,
+      #{$name}-appear 0.2s 0.15s forwards;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 1;
+    width: $one;
+    height: $one;
+    margin: calc(#{$one} * -0.5) 0 0 calc(#{$one} * -0.5);
+    background: $gold;
+    opacity: 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+    animation: #{$name}-appear 0.2s 0.15s forwards;
+  }
+
+  @at-root {
+    @keyframes #{$name}-spin {
+      to {
+        transform: rotate(1turn);
+      }
+    }
+
+    @keyframes #{$name}-appear {
+      to {
+        opacity: 1;
+      }
+    }
+  }
+}
+
 @mixin tip {
   display: flex;
   align-items: center;

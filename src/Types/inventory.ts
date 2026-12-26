@@ -132,6 +132,7 @@ export interface InventoryMenuEvents {
   cookStarted: undefined;
   cooked: undefined;
   denied: undefined;
+  dishIconReady: undefined;
 }
 
 export type InventoryCategory =

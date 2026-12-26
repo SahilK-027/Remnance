@@ -44,6 +44,7 @@ import Fireflies from './Insects/Fireflies';
 import Lighting from './Lighting';
 import Lilies from './Lilies/Lilies';
 import Mountains from './Mountains/Mountains';
+import InstanceView from './Placement/InstanceView';
 import { parsePlacement } from './Placement/parsePlacement';
 import RegionBorders from './Regions/RegionBorders';
 import Rocks from './Rocks/Rocks';
@@ -79,6 +80,7 @@ export default class World {
   private readonly sightHit: RayHit;
   private readonly perchOrigin: THREE.Vector3;
   private readonly outside: THREE.Object3D[];
+  private readonly instanceView: InstanceView;
   private readonly weatherFrame: {
     -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
   };
@@ -139,6 +141,7 @@ export default class World {
   public constructor() {
     this.events = new EventEmitter();
     this.outside = [];
+    this.instanceView = new InstanceView();
     this.burnMap = new BurnMap();
     this.scene = new THREE.Scene();
     this.lighting = new Lighting(this.scene);
@@ -471,6 +474,12 @@ export default class World {
                 winter: assets.get(type.textures.winter),
               }
             : null,
+          tone: type.tone
+            ? {
+                texture: assets.get(type.tone.texture),
+                seasons: type.tone.seasons,
+              }
+            : null,
           leafEmitter: type.leafEmitter,
         })),
         windStrengthMult: type.windStrengthMult,
@@ -694,7 +703,12 @@ export default class World {
     renderer: THREE.WebGLRenderer,
     camera: THREE.PerspectiveCamera,
   ): void {
-    this.trees?.prepareRender(camera);
+    const { instanceView } = this;
+    instanceView.update(camera, this.lighting.aimShadow());
+    this.rocks?.prepareRender(instanceView);
+    this.flowers?.prepareRender(instanceView);
+    this.shallows?.prepareRender(instanceView);
+    this.trees?.prepareRender(camera, instanceView);
     this.grass?.prepareRender(renderer);
     this.water?.prepareRender(renderer, camera, this.isFrozen);
   }

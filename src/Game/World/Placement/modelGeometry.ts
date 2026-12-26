@@ -19,8 +19,10 @@ export function mergeCentered(
   meshes: readonly THREE.Mesh[],
   materialIndices: readonly number[],
   shift?: THREE.Vector3,
+  extraAttributes: readonly string[] = [],
 ): THREE.BufferGeometry {
-  const parts = meshes.map((mesh) => preparePart(mesh));
+  const kept = [...KEPT_ATTRIBUTES, ...extraAttributes];
+  const parts = meshes.map((mesh) => preparePart(mesh, kept));
   if (!parts.every((part) => part.hasAttribute('uv'))) {
     for (const part of parts) part.deleteAttribute('uv');
   }
@@ -39,11 +41,14 @@ export function mergeCentered(
   return merged;
 }
 
-function preparePart(mesh: THREE.Mesh): THREE.BufferGeometry {
+function preparePart(
+  mesh: THREE.Mesh,
+  kept: readonly string[],
+): THREE.BufferGeometry {
   const part = mesh.geometry.clone();
   part.applyMatrix4(mesh.matrixWorld);
   for (const name of Object.keys(part.attributes)) {
-    if (!KEPT_ATTRIBUTES.includes(name)) part.deleteAttribute(name);
+    if (!kept.includes(name)) part.deleteAttribute(name);
   }
   if (!part.index) {
     const count = part.getAttribute('position').count;

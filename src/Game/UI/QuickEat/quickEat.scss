@@ -9,6 +9,19 @@
     pointer-events: none;
   }
 
+  .quick-eat-wait {
+    position: absolute;
+    inset: 0;
+    display: none;
+
+    @include loading-mark(unit(0.7), rgba(216, 189, 138, 0.16), "quick-eat");
+  }
+
+  &.waiting .quick-eat-wait {
+    display: block;
+  }
+
+  &.waiting .quick-eat-icon,
   &.empty .quick-eat-icon {
     visibility: hidden;
   }

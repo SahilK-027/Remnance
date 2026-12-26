@@ -81,6 +81,13 @@ export default class Lighting {
     this.key.shadow.intensity = this.shadowStrength(current);
   }
 
+  public aimShadow(): THREE.Frustum {
+    const { shadow } = this.key;
+    this.key.updateMatrixWorld();
+    shadow.updateMatrices(this.key);
+    return shadow.getFrustum();
+  }
+
   public update(target: THREE.Vector3, hour: number): void {
     this.orbitKey(target, hour);
     this.moveSide(this.fill, target, LIGHTING.fill.offset);

@@ -2,8 +2,11 @@ import type { ShallowsConfig } from '../Types/shallows';
 
 export const SHALLOWS = {
   stoneModels: ['rock3Model', 'rock4Model', 'rock5Model'],
-  chunkSize: 24,
-  chunkReach: 2,
+  scatter: {
+    activeRadius: 50, // past fadeEnd, and past the farthest weed that can still shade the ground
+    unloadMargin: 10,
+    minMove: 0.5,
+  },
   fadeEnd: 44,
   colliderMinRadius: 0.3, // m; smaller stones stay walk-through unless they break the surface
   fadeStart: 0.7,

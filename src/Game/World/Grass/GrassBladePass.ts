@@ -72,6 +72,7 @@ export default class GrassBladePass {
     const quad = new THREE.Mesh(this.geometry, this.material);
     quad.frustumCulled = false;
     this.scene = new THREE.Scene();
+    this.scene.name = 'Grass';
     this.scene.add(quad);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.savedViewport = new THREE.Vector4();

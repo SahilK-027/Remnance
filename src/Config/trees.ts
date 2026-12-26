@@ -1,4 +1,48 @@
-import type { TreesConfig } from '../Types/trees';
+import type { TreesConfig, TreeTones } from '../Types/trees';
+
+// colors: dark, light, brightest; stops: the tone at which each is reached
+const PINE_TONES: TreeTones = {
+  spring: {
+    leaves: {
+      colors: [0x16320f, 0x436618, 0x6d8f2a],
+      stops: [0.32, 0.58, 0.86],
+    },
+    bark: {
+      colors: [0x4f331f, 0xa87443, 0xcf9c60],
+      stops: [0.16, 0.5, 0.8],
+    },
+  },
+  rain: {
+    leaves: {
+      colors: [0x15261a, 0x38573a, 0x66845a],
+      stops: [0.32, 0.58, 0.86],
+    },
+    bark: {
+      colors: [0x33241a, 0x74523a, 0x957052],
+      stops: [0.16, 0.5, 0.8],
+    },
+  },
+  autumn: {
+    leaves: {
+      colors: [0x8a4a12, 0xdd9326, 0xf6c64a],
+      stops: [0.32, 0.58, 0.86],
+    },
+    bark: {
+      colors: [0x4a2c1c, 0x98643a, 0xc08a54],
+      stops: [0.16, 0.5, 0.8],
+    },
+  },
+  winter: {
+    leaves: {
+      colors: [0x5a6b5c, 0x98a594, 0xfbf8f5],
+      stops: [0.16, 0.36, 0.48],
+    },
+    bark: {
+      colors: [0x43352c, 0x7c6656, 0xb39f8f],
+      stops: [0.16, 0.5, 0.8],
+    },
+  },
+};
 
 export const TREES = {
   crownReach: 10,
@@ -8,12 +52,8 @@ export const TREES = {
   types: [
     {
       models: ['pineTreeModel', 'pineTreeLod1Model', 'pineTreeLod2Model'],
-      textures: {
-        spring: 'pineTreeSpringTexture',
-        rain: 'pineTreeRainTexture',
-        autumn: 'pineTreeAutumnTexture',
-        winter: 'pineTreeWinterTexture',
-      },
+      textures: null,
+      tone: { texture: 'pineTreeToneTexture', seasons: PINE_TONES }, // one grey texture, coloured per season
       leafEmitter: false,
       crown: 'cone',
       windStrengthMult: 0.25,
@@ -27,6 +67,7 @@ export const TREES = {
         autumn: 'palmTreeAutumnTexture',
         winter: 'palmTreeWinterTexture',
       },
+      tone: null,
       leafEmitter: false,
       crown: 'tuft',
       windStrengthMult: 0.25,
@@ -35,6 +76,7 @@ export const TREES = {
     {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
       textures: null,
+      tone: null,
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
@@ -43,6 +85,7 @@ export const TREES = {
     {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
       textures: null,
+      tone: null,
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
@@ -51,6 +94,7 @@ export const TREES = {
     {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
       textures: null,
+      tone: null,
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
@@ -92,4 +136,8 @@ export const TREES = {
     opacity: 0.5,
   },
   leafAlphaTest: 0.4, // for leaf cards whose model sets none
+  toneDetail: {
+    leaves: { middle: 0.44, strength: 0.5 },
+    bark: { middle: 0.5, strength: 1.25 },
+  },
 } as const satisfies TreesConfig;

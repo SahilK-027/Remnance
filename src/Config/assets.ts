@@ -281,25 +281,10 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/trees/cherry_tree_lod_02.glb',
   },
-  pineTreeSpringTexture: {
+  pineTreeToneTexture: {
     kind: 'texture',
-    path: '/assets/textures/trees/pine_tree_spring_albedo.webp',
-    colorSpace: 'srgb',
-  },
-  pineTreeRainTexture: {
-    kind: 'texture',
-    path: '/assets/textures/trees/pine_tree_rain_albedo.webp',
-    colorSpace: 'srgb',
-  },
-  pineTreeAutumnTexture: {
-    kind: 'texture',
-    path: '/assets/textures/trees/pine_tree_autumn_albedo.webp',
-    colorSpace: 'srgb',
-  },
-  pineTreeWinterTexture: {
-    kind: 'texture',
-    path: '/assets/textures/trees/pine_tree_winter_albedo.webp',
-    colorSpace: 'srgb',
+    path: '/assets/textures/trees/pine_tree_tone.webp',
+    mirror: true,
   },
   palmTreeSpringTexture: {
     kind: 'texture',
@@ -1089,10 +1074,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'appleTreeLod2Model',
   'cherryTreeLod1Model',
   'cherryTreeLod2Model',
-  'pineTreeSpringTexture',
-  'pineTreeRainTexture',
-  'pineTreeAutumnTexture',
-  'pineTreeWinterTexture',
+  'pineTreeToneTexture',
   'palmTreeSpringTexture',
   'palmTreeRainTexture',
   'palmTreeAutumnTexture',

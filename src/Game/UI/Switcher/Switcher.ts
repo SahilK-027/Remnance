@@ -9,6 +9,7 @@ import type {
 } from '../../../Types/switcher';
 import EventEmitter from '../../Core/EventEmitter';
 import { keyLabel } from '../../Utils/keyLabel';
+import { loadImage } from '../../Utils/loadImage';
 import {
   clonePart,
   elementFromTemplate,
@@ -17,8 +18,8 @@ import {
 import template from './switcher.html?raw';
 
 export default class Switcher {
-  private static readonly LINGER = 700; // ms after the last tap
-  private static readonly EQUIP_TIME = 180; // ms the equipped flash shows before closing
+  private static readonly LINGER = 400; // ms after the last tap
+  private static readonly EQUIP_TIME = 200; // ms the equipped flash shows before closing
   private static readonly SLOT_WIDTH = 11; // units, matches $slot in switcher.scss
   private static readonly SLOT_PITCH = 13.6; // units, matches $slot plus $gap in switcher.scss
   private static readonly KEYS: Readonly<Record<SwitcherId, string>> = {
@@ -31,6 +32,7 @@ export default class Switcher {
   private readonly name: HTMLElement;
   private readonly pips: HTMLElement;
   private readonly track: HTMLElement;
+  private readonly corners: HTMLElement;
   private readonly note: HTMLElement;
   private readonly keyCap: HTMLElement;
   private readonly listOf: (id: SwitcherId) => SwitcherList;
@@ -50,6 +52,7 @@ export default class Switcher {
     this.name = this.part('.switcher-name');
     this.pips = this.part('.switcher-pips');
     this.track = this.part('.switcher-track');
+    this.corners = this.part('.switcher-cursor');
     this.note = this.part('.switcher-note');
     this.keyCap = this.part('.switcher-key');
     this.listOf = listOf;
@@ -76,6 +79,15 @@ export default class Switcher {
     this.scheduleConfirm();
   }
 
+  public refreshIcons(): void {
+    if (!this.openId) return;
+    const { items } = this.listOf(this.openId);
+    [...this.track.children].forEach((slot, index) => {
+      const item = items[index];
+      if (item) Switcher.setIcon(slot, item.icon);
+    });
+  }
+
   public destroy(): void {
     window.clearTimeout(this.confirmTimer);
     window.removeEventListener('keydown', this.onKeyDown, { capture: true });
@@ -90,6 +102,16 @@ export default class Switcher {
   private static idOf(code: string): SwitcherId | undefined {
     const ids = Object.keys(Switcher.KEYS) as SwitcherId[];
     return ids.find((id) => Switcher.KEYS[id] === code);
+  }
+
+  private static setIcon(slot: Element, icon: string): void {
+    loadImage(
+      templatePart(slot, '.switcher-icon', HTMLImageElement, 'Switcher'),
+      icon,
+      (isWaiting) => {
+        slot.classList.toggle('waiting', isWaiting);
+      },
+    );
   }
 
   private static consume(event: Event): void {
@@ -171,10 +193,17 @@ export default class Switcher {
     this.pips.replaceChildren(
       ...items.map(() => clonePart(this.element, 'pip', 'Switcher')),
     );
-    this.draw();
+    this.placeTrack();
     this.element.classList.add('open');
     this.events.emit('opened');
     return true;
+  }
+
+  private placeTrack(): void {
+    this.track.classList.add('placing');
+    this.draw();
+    this.track.getBoundingClientRect();
+    this.track.classList.remove('placing');
   }
 
   private close(): void {
@@ -238,6 +267,7 @@ export default class Switcher {
   }
 
   private draw(): void {
+    for (const pulse of this.corners.getAnimations()) pulse.currentTime = 0;
     const item = this.list.items[this.cursor];
     this.name.textContent = item?.name ?? '';
     this.note.textContent = item?.note ?? '';
@@ -254,8 +284,7 @@ export default class Switcher {
     const slot = clonePart(this.element, 'slot', 'Switcher');
     slot.classList.toggle('locked', item.isLocked);
     slot.classList.toggle('equipped', item.key === this.list.current);
-    templatePart(slot, '.switcher-icon', HTMLImageElement, 'Switcher').src =
-      item.icon;
+    Switcher.setIcon(slot, item.icon);
     templatePart(slot, '.switcher-tag', HTMLElement, 'Switcher').textContent =
       item.tag;
     return slot;

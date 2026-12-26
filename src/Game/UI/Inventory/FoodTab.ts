@@ -18,6 +18,7 @@ import Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
 import { clock } from '../../Utils/clock';
 import { iconHref } from '../../Utils/icons';
+import { loadImage } from '../../Utils/loadImage';
 import {
   clonePart,
   cloneSvgPart,
@@ -137,6 +138,7 @@ export default class FoodTab {
     const samples = food.samples();
     await Promise.all([pot.warmUp(), this.preview.warmUp(samples)]);
     for (const sample of samples) FoodModels.disposeOwn(sample);
+    this.bakeDishes();
   }
 
   public render(): void {
@@ -256,9 +258,11 @@ export default class FoodTab {
   }
 
   public dishIcon(stack: DishStack): string {
-    const baked = this.preview.icon(FoodTab.dishKey(stack));
-    const firstKey = stack.keys[0];
-    return baked || (firstKey ? this.foodIcon(firstKey) : '');
+    const icon = this.preview.icon(FoodTab.dishKey(stack));
+    if (icon) return icon;
+    const entry = this.bakeEntry(stack);
+    if (entry) this.preview.enqueue([entry]);
+    return '';
   }
 
   public close(): void {
@@ -278,7 +282,9 @@ export default class FoodTab {
   }
 
   private readonly onBaked = (key: string): void => {
-    if (this.isActive && key.startsWith('dish-')) this.renderBag();
+    if (!key.startsWith('dish-') || !this.preview.icon(key)) return;
+    if (this.isActive) this.renderBag();
+    this.events.emit('dishIconReady');
   };
 
   private prunePot(): void {
@@ -548,8 +554,11 @@ export default class FoodTab {
       HTMLElement,
       'InventoryMenu',
     );
+    const setWaiting = (isWaiting: boolean): void => {
+      tile.classList.toggle('loading', isWaiting);
+    };
     if (entry.kind === 'ingredient') {
-      image.src = this.foodIcon(entry.id);
+      loadImage(image, this.foodIcon(entry.id), setWaiting);
       count.textContent = `×${String(entry.left)}`;
       tile.classList.toggle('used', entry.left <= 0);
       if (entry.left <= 0) actions.remove();
@@ -557,7 +566,7 @@ export default class FoodTab {
         actions.querySelector('[data-tile="eat"]')?.remove();
       }
     } else {
-      image.src = this.dishIcon(entry.stack);
+      loadImage(image, this.dishIcon(entry.stack), setWaiting);
       count.textContent = `×${String(entry.stack.count)}`;
       tile.classList.toggle('viewed', entry.stack === this.viewed);
       actions.remove();

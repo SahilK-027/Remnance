@@ -15,6 +15,7 @@ import type { WindState } from '../../../Types/wind';
 import ClusterMembers from '../Placement/ClusterMembers';
 import ClusterStreaming from '../Placement/ClusterStreaming';
 import InstanceBatch from '../Placement/InstanceBatch';
+import type InstanceView from '../Placement/InstanceView';
 import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 import { placementMatrices } from '../Placement/placementMatrices';
 
@@ -90,6 +91,13 @@ export default class Flowers {
       ...defaults.windStrengthMults,
     );
     this.applyParams();
+  }
+
+  public prepareRender(view: InstanceView): void {
+    for (const batch of this.batches) {
+      batch.arrange(view, true);
+      batch.flush();
+    }
   }
 
   public update(focus: THREE.Vector3, delta: number, wind: WindState): void {

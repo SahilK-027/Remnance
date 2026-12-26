@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { ScatterConfig, ScatterType } from '../../../Types/placement';
 import InstanceBatch from './InstanceBatch';
+import type InstanceView from './InstanceView';
 import PointGrid from './PointGrid';
 
 export default class Scatter {
@@ -49,9 +50,20 @@ export default class Scatter {
     return this.batches.reduce((sum, batch) => sum + batch.activeCount, 0);
   }
 
+  public get drawnCount(): number {
+    return this.meshes.reduce((sum, mesh) => sum + mesh.count, 0);
+  }
+
   public setActiveRadius(radius: number): void {
     this.activeRadius = radius;
     this.hasUpdated = false;
+  }
+
+  public prepareRender(view: InstanceView): void {
+    for (const batch of this.batches) {
+      batch.arrange(view, true);
+      batch.flush();
+    }
   }
 
   public update(x: number, z: number): void {

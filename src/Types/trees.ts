@@ -8,9 +8,32 @@ import type { BurnUniforms, CrownShape } from './fire';
 import type { PlacementSet } from './placement';
 import type { Season } from './seasons';
 
+export interface ToneRamp {
+  readonly colors: readonly [number, number, number];
+  readonly stops: readonly [number, number, number];
+}
+
+export interface ToneDetail {
+  readonly middle: number;
+  readonly strength: number;
+}
+
+export interface SeasonTones {
+  readonly leaves: ToneRamp;
+  readonly bark: ToneRamp;
+}
+
+export type TreeTones = Readonly<Record<Season, SeasonTones>>;
+
+export interface TreeToneConfig {
+  readonly texture: AssetId;
+  readonly seasons: TreeTones;
+}
+
 export interface TreeTypeConfig {
   readonly models: readonly [AssetId, AssetId, AssetId];
   readonly textures: Readonly<Record<Season, AssetId>> | null;
+  readonly tone: TreeToneConfig | null;
   readonly leafEmitter: boolean;
   readonly crown: CrownShape; // how its leaves catch and carry fire
   readonly windStrengthMult: number;
@@ -69,6 +92,7 @@ export interface TreesConfig {
   readonly colliders: TreeCollidersConfig;
   readonly levelRings: TreeLevelRingsConfig;
   readonly leafAlphaTest: number;
+  readonly toneDetail: Readonly<Record<keyof SeasonTones, ToneDetail>>;
 }
 
 export interface TreesParams {
@@ -92,9 +116,23 @@ export interface TreeShaderSetup {
   readonly windStrengthMult: number | null; // null on levels that don't sway
 }
 
+export interface TreeToneSetup {
+  readonly texture: THREE.Texture;
+  readonly seasons: TreeTones;
+}
+
+export interface TreeToneUniforms {
+  readonly uToneFrom: THREE.IUniform<THREE.Color[]>;
+  readonly uToneTo: THREE.IUniform<THREE.Color[]>;
+  readonly uToneFromStops: THREE.IUniform<THREE.Vector3>;
+  readonly uToneToStops: THREE.IUniform<THREE.Vector3>;
+  readonly uToneDetail: THREE.IUniform<THREE.Vector2>;
+}
+
 export interface TreeModelSetup {
   readonly model: GLTF;
   readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
+  readonly tone: TreeToneSetup | null;
   readonly leafEmitter: boolean;
 }
 

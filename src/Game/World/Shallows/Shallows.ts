@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { LAYERS } from '../../../Config/layers';
 import { SHALLOWS } from '../../../Config/shallows';
-import { TERRAIN } from '../../../Config/terrain';
 import color from '../../../Shaders/Patches/Shallows/color.glsl';
 import fade from '../../../Shaders/Patches/Shallows/fade.glsl';
 import fragmentPars from '../../../Shaders/Patches/Shallows/fragmentPars.glsl';
@@ -11,12 +10,17 @@ import vertexPars from '../../../Shaders/Patches/Shallows/vertexPars.glsl';
 import weed from '../../../Shaders/Patches/Shallows/weed.glsl';
 import weedPars from '../../../Shaders/Patches/Shallows/weedPars.glsl';
 import weedTint from '../../../Shaders/Patches/Shallows/weedTint.glsl';
-import type { ColliderType, PlacementSet } from '../../../Types/placement';
+import type {
+  ColliderType,
+  PlacementSet,
+  ScatterType,
+} from '../../../Types/placement';
 import type { Season } from '../../../Types/seasons';
-import type { ChunkGrid, ShallowsSetup } from '../../../Types/shallows';
+import type { ShallowsSetup } from '../../../Types/shallows';
 import type { ShaderSource } from '../../Utils/shaderPatch';
-import ChunkWindow from '../Placement/ChunkWindow';
+import type InstanceView from '../Placement/InstanceView';
 import { collectMeshes } from '../Placement/modelGeometry';
+import Scatter from '../Placement/Scatter';
 import RockColliders from '../Rocks/RockColliders';
 
 export default class Shallows {
@@ -25,9 +29,9 @@ export default class Shallows {
   private static readonly KEPT_ATTRIBUTES = ['position', 'normal', 'uv'];
 
   private readonly center: THREE.IUniform<THREE.Vector3>;
-  private readonly stoneWindows: ChunkWindow[];
-  private readonly casterWindows: ChunkWindow[]; // white cuts for the toon ripple mask
-  private readonly weedWindows: ChunkWindow[];
+  private readonly stoneScatter: Scatter;
+  private readonly casterScatter: Scatter; // white cuts for the toon ripple mask
+  private readonly weedScatter: Scatter;
   private readonly casterMaterial: THREE.MeshBasicMaterial;
   private readonly colliders: RockColliders;
   private readonly weedDepthMaterial: THREE.MeshDepthMaterial; // sways like the weeds, so shadows follow
@@ -43,7 +47,6 @@ export default class Shallows {
   public readonly group: THREE.Group;
 
   public constructor(setup: ShallowsSetup) {
-    const grid = Shallows.createGrid();
     this.center = { value: new THREE.Vector3() };
     this.fade = { value: new THREE.Vector2() };
     this.seasonFrom = new THREE.Color();
@@ -69,8 +72,8 @@ export default class Shallows {
     this.group = new THREE.Group();
     this.group.add(this.stones, this.weeds);
 
-    this.stoneWindows = [];
-    this.casterWindows = [];
+    const stoneTypes: ScatterType[] = [];
+    const casterTypes: ScatterType[] = [];
     const colliderTypes: ColliderType[] = [];
     setup.stoneModels.forEach((model, type) => {
       const geometry = Shallows.stoneGeometry(model);
@@ -79,59 +82,49 @@ export default class Shallows {
         type,
         geometry,
       );
-      colliderTypes.push(Shallows.colliderType(geometry, solid));
-      const stones = new ChunkWindow(geometry, this.stoneMaterial, all, grid);
-      stones.mesh.castShadow = true;
-      this.stoneWindows.push(stones);
-      this.stones.add(stones.mesh);
+      colliderTypes.push(Shallows.withPositions(geometry, solid));
+      stoneTypes.push({
+        ...Shallows.withPositions(geometry, all),
+        material: this.stoneMaterial,
+      });
       if (breaking.length === 0) return;
-      const caster = new ChunkWindow(
-        geometry,
-        this.casterMaterial,
-        breaking,
-        grid,
-      );
-      caster.mesh.receiveShadow = false;
-      caster.mesh.layers.set(LAYERS.ripple);
-      this.casterWindows.push(caster);
-      this.group.add(caster.mesh);
+      casterTypes.push({
+        ...Shallows.withPositions(geometry, breaking),
+        material: this.casterMaterial,
+      });
     });
+    const weedTypes = Shallows.weedGeometries(setup.weedsModel).map(
+      (geometry, variant) => ({
+        ...Shallows.withPositions(
+          geometry,
+          setup.weedPlacement.types[variant] ?? new Float32Array(),
+        ),
+        material: this.weedMaterial,
+      }),
+    );
 
+    this.stoneScatter = new Scatter(stoneTypes, SHALLOWS.scatter);
+    this.casterScatter = new Scatter(casterTypes, SHALLOWS.scatter);
+    this.weedScatter = new Scatter(weedTypes, SHALLOWS.scatter);
     this.colliders = new RockColliders(setup.physics, colliderTypes);
     this.group.add(this.colliders.group);
-
-    this.weedWindows = Shallows.weedGeometries(setup.weedsModel).map(
-      (geometry, variant) => {
-        const matrices =
-          setup.weedPlacement.types[variant] ?? new Float32Array();
-        const weeds = new ChunkWindow(
-          geometry,
-          this.weedMaterial,
-          matrices,
-          grid,
-        );
-        weeds.mesh.castShadow = true;
-        weeds.mesh.customDepthMaterial = this.weedDepthMaterial;
-        this.weeds.add(weeds.mesh);
-        return weeds;
-      },
-    );
+    this.setMeshes();
   }
 
   public get stoneCount(): number {
-    return Shallows.sum(this.stoneWindows, (window) => window.total);
+    return this.stoneScatter.totalCount;
   }
 
   public get weedCount(): number {
-    return Shallows.sum(this.weedWindows, (window) => window.total);
+    return this.weedScatter.totalCount;
   }
 
   public get drawnStoneCount(): number {
-    return Shallows.sum(this.stoneWindows, (window) => window.mesh.count);
+    return this.stoneScatter.drawnCount;
   }
 
   public get drawnWeedCount(): number {
-    return Shallows.sum(this.weedWindows, (window) => window.mesh.count);
+    return this.weedScatter.drawnCount;
   }
 
   public get colliderCount(): number {
@@ -142,16 +135,15 @@ export default class Shallows {
     this.colliders.showView(show);
   }
 
+  public prepareRender(view: InstanceView): void {
+    this.stoneScatter.prepareRender(view);
+    this.weedScatter.prepareRender(view);
+  }
+
   public update(focus: THREE.Vector3): void {
     this.center.value.copy(focus);
     this.colliders.update(focus.x, focus.z);
-    for (const windows of [
-      this.stoneWindows,
-      this.casterWindows,
-      this.weedWindows,
-    ]) {
-      for (const window of windows) window.setCenter(focus.x, focus.z);
-    }
+    for (const scatter of this.scatters) scatter.update(focus.x, focus.z);
   }
 
   public applySeason(from: Season, to: Season, progress: number): void {
@@ -174,9 +166,7 @@ export default class Shallows {
 
   public applyDefaults(): void {
     const { weeds, fadeEnd, fadeStart } = SHALLOWS;
-    const grid = Shallows.createGrid();
-    const end = Math.min(fadeEnd, grid.size * grid.reach - 2);
-    this.fade.value.set(end * fadeStart, end);
+    this.fade.value.set(fadeEnd * fadeStart, fadeEnd);
     (this.weedUniforms.uWeedBase?.value as THREE.Color).setHex(
       weeds.season.spring.base,
     );
@@ -193,15 +183,9 @@ export default class Shallows {
 
   public destroy(): void {
     const geometries = new Set<THREE.BufferGeometry>();
-    for (const windows of [
-      this.stoneWindows,
-      this.casterWindows,
-      this.weedWindows,
-    ]) {
-      for (const window of windows) {
-        geometries.add(window.mesh.geometry);
-        window.destroy();
-      }
+    for (const scatter of this.scatters) {
+      for (const { geometry } of scatter.meshes) geometries.add(geometry);
+      scatter.destroy();
     }
     for (const geometry of geometries) geometry.dispose();
     this.stoneMaterial.dispose();
@@ -210,6 +194,28 @@ export default class Shallows {
     this.casterMaterial.dispose();
     this.colliders.destroy();
     this.group.removeFromParent();
+  }
+
+  private get scatters(): readonly Scatter[] {
+    return [this.stoneScatter, this.casterScatter, this.weedScatter];
+  }
+
+  private setMeshes(): void {
+    for (const mesh of this.stoneScatter.meshes) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.stones.add(mesh);
+    }
+    for (const mesh of this.weedScatter.meshes) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.customDepthMaterial = this.weedDepthMaterial;
+      this.weeds.add(mesh);
+    }
+    for (const mesh of this.casterScatter.meshes) {
+      mesh.layers.set(LAYERS.ripple);
+      this.group.add(mesh);
+    }
   }
 
   private createStoneMaterial(
@@ -290,17 +296,6 @@ export default class Shallows {
       );
   }
 
-  private static createGrid(): ChunkGrid {
-    const { chunkSize, chunkReach } = SHALLOWS;
-    const world = Math.max(TERRAIN.width, TERRAIN.depth);
-    return {
-      size: chunkSize,
-      perSide: Math.ceil(world / chunkSize),
-      half: world / 2,
-      reach: chunkReach,
-    };
-  }
-
   private static stoneGeometry(model: GLTF): THREE.BufferGeometry {
     const [mesh] = collectMeshes(model);
     if (!mesh) throw new Error('Stone model has no mesh');
@@ -370,7 +365,7 @@ export default class Shallows {
     };
   }
 
-  private static colliderType(
+  private static withPositions(
     geometry: THREE.BufferGeometry,
     matrices: Float32Array,
   ): ColliderType {
@@ -381,12 +376,5 @@ export default class Shallows {
       positions[i * 2 + 1] = matrices[i * Shallows.MATRIX_SIZE + 14] ?? 0;
     }
     return { geometry, matrices, positions };
-  }
-
-  private static sum(
-    windows: readonly ChunkWindow[],
-    pick: (window: ChunkWindow) => number,
-  ): number {
-    return windows.reduce((total, window) => total + pick(window), 0);
   }
 }
