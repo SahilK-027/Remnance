@@ -93,7 +93,7 @@ export const SYSTEM_MENU = {
       title: 'Actions',
       binds: [
         { label: 'Interact and pick up', action: 'interact' },
-        { label: 'Get on or off Horo or the boat', action: 'ride' },
+        { label: 'Get on or off Horo, Kuma or the boat', action: 'ride' },
         { label: 'Call Horo', action: 'whistle' },
         { label: 'Tool wheel', action: 'toolWheel' },
         { label: 'Paraglider', action: 'glide' },
@@ -138,7 +138,7 @@ export const SYSTEM_MENU = {
         { label: 'Move the camera', keys: 'WASD' },
         { label: 'Slide the picture', keys: 'Right drag' },
         { label: 'Change tab', keys: 'Q or E' },
-        { label: 'Open or close the menu', keys: 'H' },
+        { label: 'Open the album', keys: 'G' },
       ],
     },
     {

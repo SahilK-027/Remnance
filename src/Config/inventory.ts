@@ -54,7 +54,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Wolf Meat',
     source: 'Hunted · wolf',
     tags: ['Food', 'Woods'],
-    text: 'Meat from a wild wolf. It heals more than most raw meat.',
+    text: 'Meat from a wild wolf. Cook it to eat it. It heals more than rabbit meat.',
     icon: '/assets/textures/icons/food/wolf_meat.webp',
   },
   {
@@ -70,7 +70,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Sparkcap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_sparkcap.webp',
   },
   {
@@ -78,7 +78,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Starshroom',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_starshroom.webp',
   },
   {
@@ -86,7 +86,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Duskcap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_duskcap.webp',
   },
   {
@@ -94,7 +94,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Embercap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_embercap.webp',
   },
   {
@@ -102,7 +102,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Skydot',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_skydot.webp',
   },
   {
@@ -110,7 +110,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Hearthcap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_hearthcap.webp',
   },
   {
@@ -118,7 +118,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Shellcap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_shellcap.webp',
   },
   {
@@ -126,7 +126,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Frostcap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_frostcap.webp',
   },
   {
@@ -134,7 +134,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Mosscap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_greencap.webp',
   },
   {
@@ -142,7 +142,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Lacecap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_lacecap.webp',
   },
   {
@@ -150,7 +150,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Hushbell',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_hushbell.webp',
   },
   {
@@ -158,7 +158,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Goldcap',
     source: 'Found · one per region',
     tags: ['Food', 'Mushroom', 'Rare'],
-    text: 'A rare mushroom, one per region. Cook it to fill the golden heart.',
+    text: 'A rare mushroom. One grows in each region, and two chests have one. Cook it to fill the golden heart.',
     icon: '/assets/textures/icons/food/mushroom_goldcap.webp',
   },
   {
@@ -166,7 +166,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Sunfire Cap',
     source: 'Found · forest floor',
     tags: ['Food', 'Mushroom'],
-    text: 'A mushroom from the forest floor, found at the foot of old trees.',
+    text: 'A mushroom from the forest floor, found near trees.',
     icon: '/assets/textures/icons/food/mushroom_sunfire.webp',
   },
   {

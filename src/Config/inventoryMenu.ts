@@ -39,6 +39,7 @@ export const INVENTORY_MENU = {
     'Activate the shrine',
     'Next region opens',
   ],
+  lastStep: 'Story complete', // instead of the last one, for the shrine that opens no region
 } as const;
 
 export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
@@ -100,7 +101,7 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
     name: 'Fire Arrow',
     blurb: 'Explodes and defeats a whole group of bats or bees.',
     bats: 'All',
-    earn: 'Open the chest in the woods north of the Red Shrine.',
+    earn: 'Open the chest in the woods north-east of the Red Shrine.',
   },
   {
     id: 'poison',
@@ -172,7 +173,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     name: 'Kiro',
     kind: 'Wolf',
     personality: 'Fearless in a fight, but very scared of water.',
-    earn: 'Defeat a wild wolf with arrows or the sword. While it lies hurt, press E next to it.',
+    earn: 'Defeat a wild wolf with a stick, arrows or the sword. While it lies hurt, press E next to it.',
     icon: `${COMPANION_ICONS}/kiro.webp`,
     abilities: [
       {
@@ -320,7 +321,7 @@ export const INVENTORY_OUTFITS: readonly OutfitInfo[] = [
     id: 'trailrider',
     text: 'A brown leather and denim riding outfit.',
     tag: 'Explorer',
-    earn: 'Open the chest on a hill east of the Red Shrine.',
+    earn: 'Open the chest under the dinosaur bones in the Red region.',
   },
   {
     id: 'jungle',
@@ -345,7 +346,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Your goal',
         learn: 'always',
         hint: '',
-        rule: 'Complete the three shrines to unlock the whole island.',
+        rule: 'Complete the three shrines to finish the story. The first two also open a new region.',
         keys: [],
         steps: [
           'Find the 3 keys in your region.',
@@ -427,7 +428,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Eat food to get hearts back.',
           'Hearts also refill slowly when you are safe.',
-          'With no hearts left, you return to the start. You keep your items.',
+          'With no hearts left, you wake up where you last opened the game, or at the entrance if you are in a shrine. You keep your items.',
         ],
       },
       {
@@ -449,7 +450,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'An extra heart that takes damage first.',
         keys: [],
         steps: [
-          'Find a Goldcap mushroom. One grows in each region.',
+          'Find a Goldcap mushroom. One grows in each region, and two chests have one.',
           'Cook it and eat the dish to fill the golden heart.',
         ],
       },
@@ -510,7 +511,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         ],
         steps: [
           'Jump from a hill or ledge and press G.',
-          'It will not open too close to the ground.',
+          'You can also press G on flat ground for a short flight.',
           'After landing, wait for it to be ready again.',
         ],
       },
@@ -543,7 +544,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['H', 'Heat view'],
         ],
         steps: [
-          'Find them in the chest near where you start.',
+          'Find them in the chest under the dinosaur bones in the Blue region.',
           'Heat view makes animals easy to see.',
           'Opening them puts your bow or sword away. Stop aiming first.',
         ],

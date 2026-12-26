@@ -452,6 +452,9 @@ export default class Save {
             Number.isFinite(value),
           ),
       ),
+      beaten: Array.isArray(wolves?.beaten)
+        ? wolves.beaten.filter((index) => Number.isInteger(index))
+        : [],
     };
   }
 

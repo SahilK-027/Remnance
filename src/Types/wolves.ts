@@ -133,6 +133,7 @@ export interface WildWolvesConfig {
     readonly leashRadius: number;
     readonly senseRadius: number;
   };
+  readonly chestGuards: { readonly pack: number; readonly chest: string };
   readonly rushSpeed: number;
   readonly lungeFrom: number;
   readonly lungeMax: number;
@@ -328,6 +329,7 @@ export interface WolfFightSave extends WolfSpotSave {
 export interface WolvesSave {
   readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[]; // wolves hunting when saved
+  readonly beaten: readonly number[]; // chest guards beaten so far, by wolf index
 }
 
 export interface WolfPack {
@@ -624,6 +626,7 @@ export interface WolvesSetup {
   readonly kiroCoat: WolfCoat | null;
   readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[];
+  readonly beaten: readonly number[];
   readonly isPlaying: () => boolean; // false behind the title screen, where a saved fight waits
 }
 
@@ -640,5 +643,6 @@ export interface WolvesEvents {
   meatPicked: undefined;
   downed: undefined;
   sentryBeaten: undefined;
+  chestGuardsBeaten: undefined;
   mauled: WolfWound;
 }

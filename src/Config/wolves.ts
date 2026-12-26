@@ -154,6 +154,7 @@ export const WOLVES = {
       leashRadius: 26,
       senseRadius: 26,
     },
+    chestGuards: { pack: 0, chest: 'blueWolfGoldcap' }, // every wolf of this pack has to be beaten once before the chest opens
     rushSpeed: 10, // charge at a target that is not running away
     lungeFrom: 3.4,
     lungeMax: 3.6,

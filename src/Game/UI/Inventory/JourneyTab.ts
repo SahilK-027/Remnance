@@ -177,7 +177,10 @@ export default class JourneyTab {
     const done = [keysDone, solved, row.isComplete, row.isComplete];
     const now = done.indexOf(false);
     const strip = parts.clone('steps');
-    INVENTORY_MENU.steps.forEach((label, index) => {
+    const { steps, lastStep } = INVENTORY_MENU;
+    const isLast = world.regionUnlock?.sequence.at(-1) === row.region;
+    const labels = isLast ? [...steps.slice(0, -1), lastStep] : steps;
+    labels.forEach((label, index) => {
       const step = parts.clone('step');
       step.classList.toggle('done', done[index] === true);
       step.classList.toggle('now', index === now);

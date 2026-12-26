@@ -156,6 +156,16 @@ export default class GuideTab {
     return names.join(', ');
   }
 
+  private static lastsText(trait: FoodTrait): string {
+    const cooked = clock(BUFFS.cookedTime);
+    const isEverRaw = Object.values(INGREDIENTS).some(
+      (food) => food.trait === trait && food.isRaw,
+    );
+    return isEverRaw
+      ? `Lasts ${cooked} cooked, or ${clock(BUFFS.rawTime)} raw.`
+      : `Lasts ${cooked}. These foods must be cooked.`;
+  }
+
   private static effectsSection(): GuideSection {
     const traits: readonly FoodTrait[] = [
       ...(Object.keys(BUFFS.list) as FoodTrait[]),
@@ -170,7 +180,7 @@ export default class GuideTab {
         const lasts =
           trait === 'wind'
             ? 'Each cooked ingredient adds more.'
-            : `Lasts ${clock(BUFFS.cookedTime)} cooked, or ${clock(BUFFS.rawTime)} raw.`;
+            : GuideTab.lastsText(trait);
         const foods = GuideTab.foodsWith(trait);
         return {
           name,

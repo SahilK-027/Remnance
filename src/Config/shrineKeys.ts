@@ -30,9 +30,9 @@ export const SHRINE_KEYS = {
     },
     {
       name: 'Blue Sky Key',
-      hint: 'In the sky above the spring pad',
+      hint: 'In the sky above a spring pad',
       route: 'sky',
-      routeWords: 'in the sky above the spring pad',
+      routeWords: 'in the sky above a spring pad',
       pad: [-24, 6.9, 39],
       lift: 16, // m above the ground, 16 m over the pad that launches toward it
     },
@@ -46,9 +46,9 @@ export const SHRINE_KEYS = {
     },
     {
       name: 'Red Sky Key',
-      hint: 'In the sky above the spring pad',
+      hint: 'In the sky above a spring pad',
       route: 'sky',
-      routeWords: 'in the sky above the spring pad',
+      routeWords: 'in the sky above a spring pad',
       pad: [-222, 5.5, -213],
       lift: 21.4, // m above the ground, 18 m over the pad that launches toward it
     },
@@ -62,9 +62,9 @@ export const SHRINE_KEYS = {
     },
     {
       name: 'Green Sky Key',
-      hint: 'In the sky above the spring pad',
+      hint: 'In the sky above a spring pad',
       route: 'sky',
-      routeWords: 'in the sky above the spring pad',
+      routeWords: 'in the sky above a spring pad',
       pad: [399, 5, 120],
       lift: 22, // m above the ground, 20 m over the pad that launches toward it
     },

@@ -156,7 +156,7 @@ export default class ObjectiveTracker {
   private static compass(awayX: number, awayZ: number): string {
     const { compass } = OBJECTIVE;
     const step = (Math.PI * 2) / compass.length;
-    const index = Math.round(Math.atan2(awayX, -awayZ) / step);
+    const index = Math.round(Math.atan2(-awayX, awayZ) / step);
     return compass[(index + compass.length) % compass.length] ?? '';
   }
 }

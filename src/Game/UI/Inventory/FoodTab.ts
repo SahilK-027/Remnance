@@ -585,7 +585,7 @@ export default class FoodTab {
         ? 'Point at a food to see what it does.'
         : 'Hunt and forage to find food.';
       this.desc.textContent = this.inventory.total
-        ? 'Click a food to add it. Press F to eat it raw.'
+        ? 'Click a food to add it. Press F to eat fruit and pine cones raw.'
         : '';
       this.stat.replaceChildren();
     }

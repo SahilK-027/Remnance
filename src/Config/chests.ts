@@ -10,7 +10,7 @@ export const CHESTS: ChestsConfig = {
     greenOutfit: 'greenGoldcap',
   }, // id in layout 1 → id now
   spots: [
-    { id: 'blueGoldcap', x: -12, z: 138, yaw: -0.34, reward: 'scope' }, // 14 m from the fresh start; keeps the id of its first reward for older saves
+    { id: 'blueGoldcap', x: 81.61, z: 202.15, yaw: -1.94, reward: 'scope' }, // inside the rib cage of the Blue region's dinosaur bones, facing out between two ribs; keeps the id of its first reward for older saves
     {
       id: 'blueGlider',
       x: -167.4,
@@ -27,14 +27,22 @@ export const CHESTS: ChestsConfig = {
       reward: 'bow',
       sealed: true,
     }, // in the open in front of the Blue Shrine, seen from the path; opens once the wolf beside it is beaten
-    { id: 'redFood', x: -243, z: -8, yaw: 2.68, reward: 'fire' }, // in the woods north of the Red Shrine, two wolves guard it; keeps the id of its first reward for older saves
+    {
+      id: 'blueWolfGoldcap',
+      x: -281,
+      z: 239,
+      yaw: 1.46,
+      reward: 'goldcap',
+      sealed: true,
+    }, // in the far east of the Blue region, facing the shrine; opens once both wolves beside it are beaten
+    { id: 'redFood', x: -320.5, z: 26.5, yaw: 2.39, reward: 'fire' }, // in the open woods north-east of the Red Shrine, two wolves guard it; keeps the id of its first reward for older saves
     {
       id: 'redTrailriderOutfit',
-      x: -70,
-      z: -156,
-      yaw: -1.21,
+      x: -260.5,
+      z: -209.25,
+      yaw: Math.PI,
       reward: 'trailrider',
-    }, // hilltop 10 m over its foot, facing the Red Shrine
+    }, // inside the rib cage of the Red region's dinosaur bones, facing out between two ribs
     {
       id: 'greenGoldcap',
       x: 342,

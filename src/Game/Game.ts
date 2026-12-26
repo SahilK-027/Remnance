@@ -1397,10 +1397,19 @@ export default class Game {
     const spot = chests?.sealedNear(player.position);
     if (!spot) return null;
     const { loadout } = this;
-    const { wolf, wolfNoStick, rings, hurdles, hurdlesNoHorse } =
-      FIELD_NOTICES.chestLocked;
+    const {
+      wolf,
+      wolfNoStick,
+      wolves,
+      wolvesNoBow,
+      rings,
+      hurdles,
+      hurdlesNoHorse,
+    } = FIELD_NOTICES.chestLocked;
     if (spot.id === WOLVES.wild.sentry.chest)
       return loadout?.weapon ? wolf : wolfNoStick;
+    if (spot.id === WOLVES.wild.chestGuards.chest)
+      return this.hasBow || this.kiro?.isTamed ? wolves : wolvesNoBow;
     if (spot.id !== HURDLE_TRIAL.chest) return rings;
     return loadout?.hasCompanion('horo') ? hurdles : hurdlesNoHorse;
   }
@@ -3231,8 +3240,8 @@ export default class Game {
     }
     if (this.forage) this.save.set('forage', this.forage.saveState);
     if (this.wolves) {
-      const { downed, fights } = this.wolves;
-      this.save.set('wolves', { downed, fights });
+      const { downed, fights, beaten } = this.wolves;
+      this.save.set('wolves', { downed, fights, beaten });
     }
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
@@ -5580,6 +5589,7 @@ export default class Game {
       kiroCoat: kiroSave?.coat ?? null,
       downed: this.save.get('wolves').downed,
       fights: this.save.get('wolves').fights,
+      beaten: this.save.get('wolves').beaten,
       isPlaying: () => this.hasPlayBegun,
       brown: this.assets.get('wolfBrownTexture'),
       grey: this.assets.get('wolfGreyTexture'),
@@ -5637,19 +5647,29 @@ export default class Game {
       this.sprayCut(yaw, sound);
     });
     wolves.events.on('sentryBeaten', () => {
-      const { chests } = this;
-      if (!chests) return;
-      chests.unseal(WOLVES.wild.sentry.chest);
-      this.save.set('chests', chests.saveState);
-      this.notices.showToast({
-        text: FIELD_NOTICES.sentryBeaten,
-        icon: 'info',
-      });
+      this.unsealWolfChest(
+        WOLVES.wild.sentry.chest,
+        FIELD_NOTICES.sentryBeaten,
+      );
+    });
+    wolves.events.on('chestGuardsBeaten', () => {
+      this.unsealWolfChest(
+        WOLVES.wild.chestGuards.chest,
+        FIELD_NOTICES.chestGuardsBeaten,
+      );
     });
     wolves.events.on('meatPicked', () => {
       this.pickUpFood('wolfMeat');
     });
     return wolves;
+  }
+
+  private unsealWolfChest(id: string, text: string): void {
+    const { chests } = this;
+    if (!chests) return;
+    chests.unseal(id);
+    this.save.set('chests', chests.saveState);
+    this.notices.showToast({ text, icon: 'info' });
   }
 
   private createKiro(

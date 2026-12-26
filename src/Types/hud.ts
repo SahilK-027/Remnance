@@ -100,6 +100,8 @@ export interface FieldNoticesConfig {
   readonly chestLocked: {
     readonly wolf: string;
     readonly wolfNoStick: string;
+    readonly wolves: string;
+    readonly wolvesNoBow: string;
     readonly rings: string;
     readonly hurdles: string;
     readonly hurdlesNoHorse: string;
@@ -127,6 +129,7 @@ export interface FieldNoticesConfig {
   readonly kumaFights: string; // {ride} and {attack}: key labels
   readonly sentryTip: string; // {sword}: key label
   readonly sentryBeaten: string;
+  readonly chestGuardsBeaten: string;
   readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast
 }
 

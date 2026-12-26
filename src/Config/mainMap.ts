@@ -152,7 +152,7 @@ export const MAP_NAMES = {
   places: [
     { name: 'Hare Meadow', region: 0, x: -39, z: 55 },
     { name: 'Rabbit Glen', region: 2, x: 178, z: -18 },
-    { name: 'Batwing Hollow', region: 0, x: 100, z: 334 },
+    { name: 'Batwing Hollow', region: 0, x: 139, z: 357 },
     { name: 'Emberwing Roost', region: 1, x: -125, z: -351 },
     { name: 'Keening Woods', region: 2, x: 182, z: 26 },
   ], // first rabbit meadow and bat roost of a region

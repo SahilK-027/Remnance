@@ -109,6 +109,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private readonly healthBars: HealthBars;
   private marked: Wolf | null; // nearest threat, under the arrow
   private readonly cooldownUntil: Map<number, number>; // wolf → epoch ms it respawns
+  private readonly beatenGuards: Set<number>;
   private readonly scaleOut: THREE.Vector3;
   private onPack: WolfPack | null;
   private warm: Wolf | null; // shown through the loader's warm compile
@@ -220,6 +221,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.healthBars = new HealthBars(setup.scene, HEALTH_BAR);
     this.marked = null;
     this.cooldownUntil = new Map();
+    this.beatenGuards = new Set(setup.beaten);
     this.scaleOut = new THREE.Vector3();
     this.onPack = null;
     this.warm = null;
@@ -341,6 +343,10 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       });
     }
     return saved;
+  }
+
+  public get beaten(): readonly number[] {
+    return [...this.beatenGuards];
   }
 
   public setCompanion(companion: WolfCompanion | null): void {
@@ -1494,6 +1500,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     wolf.isTossed = false;
     const fallTime = blow?.isToss ? this.brain.toss(wolf, blow) : 0;
     if (wolf.pack.isSentry) this.events.emit('sentryBeaten');
+    this.noteGuardBeaten(wolf);
     if (!this.isKiroTamed) {
       const isFirst = this.tameable === null;
       enterState(wolf.clock, WOLF_STATE.downed);
@@ -1506,6 +1513,14 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     if (fallTime <= 0) rig.play('Death', { loop: false, fade: 0.12 });
     this.die(wolf);
     this.brain.packLoss(wolf);
+  }
+
+  private noteGuardBeaten({ index, pack }: Wolf): void {
+    if (pack.index !== this.config.chestGuards.pack) return;
+    if (this.beatenGuards.has(index)) return;
+    this.beatenGuards.add(index);
+    if (pack.members.every((member) => this.beatenGuards.has(member.index)))
+      this.events.emit('chestGuardsBeaten');
   }
 
   private die(wolf: Wolf): void {

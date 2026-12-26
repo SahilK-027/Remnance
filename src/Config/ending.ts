@@ -75,7 +75,7 @@ export const ENDING: EndingConfig = {
       title: 'Generated assets',
       rows: [
         {
-          work: 'Boat, glider, Mavi, Shio, Horo, koi, heron, rabbit, crab, mountains, fences',
+          work: 'Boat, glider, Mavi, Shio, Horo, Kuma, Yuta and his house, koi, heron, rabbit, crab, dinosaur bones, some trees, lily flowers, mountains, fences',
           who: 'Meshy',
         },
         {

@@ -20,7 +20,7 @@ export const HUD_MOTION = {
 
 export const GOLD_HEART_TIP = {
   full: 'Golden heart: takes 6 hearts of damage first.',
-  empty: 'Golden heart: cook Goldcap mushroom to get it.',
+  empty: 'Golden heart: cook a Goldcap mushroom to get it.',
 } as const;
 
 export const NOTICES = {
@@ -60,7 +60,8 @@ export const FIELD_NOTICES = {
   stickNext: 'Find {left} more to improve it.',
   stickEquip: 'Equip it from Weapons in the Inventory.',
   noGlider: 'No paraglider yet. Find one in a chest.',
-  noScope: 'No binoculars yet. Find them in a chest.',
+  noScope:
+    'No binoculars yet. Find them in the chest under the dinosaur bones in the Blue region.',
   padNoGlider:
     'You have no paraglider, so the fall will hurt you. Find one in a chest.',
   shrineNeedsBow: 'You need a bow. Find it in the chest near the Blue Shrine.',
@@ -69,6 +70,8 @@ export const FIELD_NOTICES = {
   chestLocked: {
     wolf: 'Defeat the wolf to open this chest.',
     wolfNoStick: 'Find a stick to fight the wolf.',
+    wolves: 'Defeat both wolves to open this chest.',
+    wolvesNoBow: 'Two wolves guard this chest. Get the bow, then come back.', // the pack stays away until she owns the bow
     rings: 'Complete the ring trial to open it.',
     hurdles: 'Complete the hurdle trial to open it.',
     hurdlesNoHorse:
@@ -111,6 +114,7 @@ export const FIELD_NOTICES = {
   sentryTip:
     'Wolf nearby. Step aside when it leaps, then press [{sword}] to hit it.',
   sentryBeaten: 'You beat the wolf. You can open the chest now.',
+  chestGuardsBeaten: 'You beat both wolves. You can open the chest now.',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 
