@@ -395,7 +395,7 @@ export default class Rabbits
     this.scare(
       rabbit.x - Math.sin(rabbit.yaw),
       rabbit.z - Math.cos(rabbit.yaw),
-      SCARE.radius.rabbits,
+      SCARE.fire,
     );
     this.behaviour.bolt(rabbit);
   }

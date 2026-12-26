@@ -1,12 +1,18 @@
 import * as THREE from 'three';
 import { FIRE } from '../../../Config/fire';
-import type { FireAir, PlantSpot, WildFireSetup } from '../../../Types/fire';
+import type {
+  FireAir,
+  FireDanger,
+  PlantSpot,
+  WildFireSetup,
+} from '../../../Types/fire';
 import BurningPlants from './BurningPlants';
 import type BurnMap from './BurnMap';
 import FlameCards from './FlameCards';
 
 export default class WildFire {
   private static readonly WIDEST_CROWN = 8; // past any leaves an arrow could fly through
+  private static readonly DANGER_HEIGHT = 4; // above or below, a fire past this frightens no one
 
   private readonly setup: WildFireSetup;
   private readonly map: BurnMap;
@@ -93,6 +99,31 @@ export default class WildFire {
     const heat = Math.max(this.map.heatAt(x, z), this.bushes.heatAt(x, z));
     if (heat < FIRE.player.heat) return false;
     return Math.abs(y - this.setup.ground.height(x, z)) < FIRE.player.lift;
+  }
+
+  public senseDanger(
+    feet: THREE.Vector3Like,
+    within: number,
+    out: FireDanger,
+  ): void {
+    out.distance = Infinity;
+    out.awayX = 0;
+    out.awayZ = 0;
+    if (!this.isBurning) return;
+    const visit = (x: number, y: number, z: number): void => {
+      const awayX = feet.x - x;
+      const awayZ = feet.z - z;
+      const distance = Math.hypot(awayX, awayZ);
+      if (distance > within) return;
+      if (Math.abs(feet.y - y) > WildFire.DANGER_HEIGHT) return;
+      out.distance = Math.min(out.distance, distance);
+      const weight = (1 - distance / within) ** 2 / Math.max(distance, 0.1);
+      out.awayX += awayX * weight;
+      out.awayZ += awayZ * weight;
+    };
+    this.map.forEachFlame(visit);
+    this.trees.forEachFlame(visit);
+    this.bushes.forEachFlame(visit);
   }
 
   public draw(delta: number, air: FireAir): void {

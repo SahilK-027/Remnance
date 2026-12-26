@@ -4,6 +4,7 @@ import type {
   BurnUniforms,
   FireAir,
   FireGround,
+  FlameVisit,
   PlantStamp,
 } from '../../../Types/fire';
 import type FlameCards from './FlameCards';
@@ -113,6 +114,14 @@ export default class BurnMap {
     if ((this.ages[cell] ?? 0) === BurnMap.UNBURNT) return 0;
     if (this.columns[cell] !== column || this.rows[cell] !== row) return 0;
     return this.heatOf(cell) * (this.fuels[cell] ?? 0);
+  }
+
+  public forEachFlame(visit: FlameVisit): void {
+    for (const cell of this.active) {
+      if ((this.fuels[cell] ?? 0) < BurnMap.LEAST_FUEL) continue;
+      if (this.heatOf(cell) <= 0) continue;
+      visit(this.xOf(cell), this.heights[cell] ?? 0, this.zOf(cell));
+    }
   }
 
   public addFlames(flames: FlameCards): void {

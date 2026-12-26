@@ -35,6 +35,7 @@ import type {
 } from '../../Types/rememberedPath';
 import type { RingTrialEvents } from '../../Types/ringTrial';
 import type { ScopeEvents } from '../../Types/scope';
+import type { ShioEvents } from '../../Types/shio';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
@@ -176,6 +177,9 @@ export default class EventSounds {
     sources.kiro?.on('fed', () => {
       sound.play('bite_crunch', { position: this.inyo(), pitch: 1.1 });
     });
+    sources.kiro?.on('spooked', (at) => {
+      sound.play('wolf_yelp', { position: at, volume: 0.8 });
+    });
     sources.kiro?.on('asked', () => {
       sound.play('inyo_whistle_sharp', { position: this.inyo() });
     });
@@ -188,6 +192,12 @@ export default class EventSounds {
     const { sound } = this;
     events.on('foodSpotted', () => {
       sound.play('macaw', { position: this.inyo(), volume: 0.8 });
+    });
+  }
+
+  public shio(events: EventEmitter<ShioEvents>): void {
+    events.on('spooked', (at) => {
+      this.sound.play('otter_chirp', { position: at, pitch: 1.2 });
     });
   }
 

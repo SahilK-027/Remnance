@@ -24,6 +24,7 @@ export const YUTA_CAMP = {
   },
   yuta: { x: -2.9, z: 8.2, yaw: 0.2 }, // the sitting stone in rocks_placement.bin is 0.55 behind him
   kuma: { x: 2.6, z: 8.5, yaw: -1 },
+  kumaCalm: 4, // time without danger before he sits down again
   kumaWalk: {
     path: [
       [2.45, 9.9],
@@ -88,6 +89,16 @@ export const YUTA = {
     rate: 3.5,
     chestShare: 0.25,
     eyes: 2.06,
+  },
+  fright: {
+    look: 2.5, // time he keeps his eyes on the danger
+    fade: 0.15,
+    riseSpeed: 2,
+    jumpSpeed: 1.5,
+    voicePitch: 1.2,
+    heardWithin: 30,
+    lines: { arrow: 'Careful with that bow!', fire: 'Watch out, fire!' },
+    names: { met: 'Yuta', stranger: 'Old man' },
   },
 } as const satisfies YutaConfig;
 

@@ -298,10 +298,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
   public panic(index: number): void {
     const heron = this.herons[index];
     if (heron)
-      this.scare(
-        this.threat.set(heron.x, heron.y, heron.z),
-        SCARE.radius.herons,
-      );
+      this.scare(this.threat.set(heron.x, heron.y, heron.z), SCARE.fire);
   }
 
   public scorch(index: number): void {

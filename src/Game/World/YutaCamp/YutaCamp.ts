@@ -1,7 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { PHYSICS } from '../../../Config/physics';
 import { YUTA_CAMP } from '../../../Config/yuta';
+import type { BodySize } from '../../../Types/animals';
 import type {
   CampPlace,
   CampSpot,
@@ -206,21 +208,23 @@ export default class YutaCamp {
 
   private createPost(
     place: CampPlace,
-    size: { radius: number; height: number },
+    size: BodySize,
   ): RAPIER.RigidBody | null {
     const { world } = this.physics;
     if (!world) return null;
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this.addPost(body, place, size);
+    this.addPost(body, place, size)?.setCollisionGroups(
+      PHYSICS.groups.noArrows,
+    );
     return body;
   }
 
   private addPost(
     body: RAPIER.RigidBody,
     { x, y, z }: { x: number; y: number; z: number },
-    { radius, height }: { radius: number; height: number },
-  ): void {
-    this.physics.world?.createCollider(
+    { radius, height }: BodySize,
+  ): RAPIER.Collider | undefined {
+    return this.physics.world?.createCollider(
       RAPIER.ColliderDesc.cylinder(height / 2, radius).setTranslation(
         x,
         y + height / 2,

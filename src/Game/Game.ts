@@ -69,6 +69,7 @@ import { WOLVES } from '../Config/wolves';
 import { YUTA, YUTA_CAMP, YUTA_TALK } from '../Config/yuta';
 import type { EarnedOutfit } from '../Types/achievements';
 import type { AnalyticsProps } from '../Types/analytics';
+import type { ArrowBrush } from '../Types/archery';
 import type { AssetId, LateGroup } from '../Types/assets';
 import type {
   MountSoundsConfig,
@@ -128,7 +129,12 @@ import type {
 } from '../Types/toolWheel';
 import type { TravelMilestone } from '../Types/travel';
 import type { FoeLook } from '../Types/wolves';
-import type { CampPlace, YutaStage, YutaTestVisit } from '../Types/yuta';
+import type {
+  CampPlace,
+  YutaFright,
+  YutaStage,
+  YutaTestVisit,
+} from '../Types/yuta';
 import type Analytics from './Analytics/Analytics';
 import { loadStats } from './Analytics/loadStats';
 import PerfSampler from './Analytics/PerfSampler';
@@ -4066,6 +4072,7 @@ export default class Game {
     if (!this.koi) throw new Error('Shio needs the koi');
     const shio = this.createShio(player, this.koi);
     this.shio = shio;
+    this.eventSounds.shio(shio.events);
     this.world.water?.waterline.attach(shio.root);
     this.sendOut(loadout);
     return [shio.root];
@@ -4319,22 +4326,29 @@ export default class Game {
     return new PlayerBurn(player, wildFire.flames);
   }
 
-  private readonly scareNear = ({
-    point,
-  }: {
-    readonly point: THREE.Vector3;
-  }): void => {
-    if (!this.shrineHall) this.scareAnimals(point, 1);
+  private readonly scareNear = ({ point, kind }: ArrowBrush): void => {
+    if (this.shrineHall) return;
+    const { x, z } = point;
+    const radius = SCARE.arrow[kind];
+    this.scareAnimals(point, radius);
+    this.koi?.scare(x, z, radius);
+    for (const one of [
+      this.horse,
+      this.bear,
+      this.kiro,
+      this.shio,
+      this.yuta,
+      this.campKuma,
+    ])
+      one?.startle(point, kind);
   };
 
-  private scareAnimals(point: THREE.Vector3, share: number): void {
+  private scareAnimals(point: THREE.Vector3, radius: number): void {
     const { x, z } = point;
-    const { rabbits, pronghorns, herons, critters, koi } = SCARE.radius;
-    this.rabbits?.scare(x, z, rabbits * share);
-    this.pronghorns?.scare(x, z, pronghorns * share);
-    this.herons?.scare(point, herons * share);
-    this.beachCritters?.scare(x, z, critters * share);
-    if (share === 1) this.koi?.scare(x, z, koi);
+    this.rabbits?.scare(x, z, radius);
+    this.pronghorns?.scare(x, z, radius);
+    this.herons?.scare(point, radius);
+    this.beachCritters?.scare(x, z, radius);
   }
 
   private updateFire(delta: number): void {
@@ -4351,7 +4365,7 @@ export default class Game {
     const isOutside = this.shrineHall === null;
     if (isOutside) wildFire.update(delta, player.position, air);
     if (isOutside && wildFire.isBurning) {
-      this.scareAnimals(wildFire.center, SCARE.fireShare);
+      this.scareAnimals(wildFire.center, SCARE.fire);
       this.animalFires?.catchFrom((feet) => wildFire.isInFire(feet));
     }
     if (isOutside)
@@ -4771,13 +4785,15 @@ export default class Game {
       this.rustleTree(point);
       if (kind === 'fire') this.world.wildFire?.igniteCrown(point);
     });
-    archery.events.on('impact', this.scareNear);
-    archery.events.on('bled', this.scareNear);
+    archery.events.on('landed', this.scareNear);
     archery.events.on('struck', ({ huntable, index }) => {
       if (!this.shrineHall) this.animalFires?.strike(huntable, index);
     });
-    archery.events.on('flown', ({ from, to }) => {
-      if (!this.shrineHall) this.world.wildFire?.sweep(from, to);
+    archery.events.on('flown', (path) => {
+      if (this.shrineHall) return;
+      if (path.kind === 'fire') this.world.wildFire?.sweep(path.from, path.to);
+      this.yuta?.feel(path);
+      this.campKuma?.feel(path);
     });
     archery.events.on('burst', ({ point, kind }) => {
       if (kind === 'fire' && !this.shrineHall)
@@ -4831,29 +4847,40 @@ export default class Game {
   }
 
   private setYuta(player: Player): void {
-    const { yutaCamp, heightField } = this.world;
-    if (!yutaCamp || !heightField)
+    const { yutaCamp, heightField, wildFire } = this.world;
+    if (!yutaCamp || !heightField || !wildFire)
       throw new Error('Yuta needs the loaded terrain');
     const { hasLeft, leaveAt } = this.save.get('yuta');
     if (hasLeft) {
       yutaCamp.abandon();
       return;
     }
-    const yuta = new Yuta(
-      yutaCamp.group,
-      this.assets.get('yutaModel'),
-      yutaCamp.yuta,
-    );
+    const yuta = new Yuta({
+      camp: yutaCamp.group,
+      model: this.assets.get('yutaModel'),
+      place: yutaCamp.yuta,
+      fire: wildFire,
+    });
     this.yuta = yuta;
+    yuta.events.on('frightened', (cause) => {
+      this.hearYuta(player, yuta, cause);
+    });
     if (leaveAt === null) {
-      this.campKuma = new CampKuma({
+      const kuma = new CampKuma({
         camp: yutaCamp.group,
         model: this.assets.get('kumaModel'),
         place: yutaCamp.kuma,
         walk: yutaCamp.kumaWalk,
         heightField,
+        fire: wildFire,
       });
-      this.bearEyes.attach(this.campKuma.root);
+      this.campKuma = kuma;
+      this.bearEyes.attach(kuma.root);
+      kuma.events.on('spooked', () => {
+        if (this.yutaTalk?.isActive) return;
+        const { x, y, z } = kuma.root.position;
+        this.soundEngine.play('bear_call', { position: { x, y, z } });
+      });
     } else yutaCamp.releaseKuma();
     this.campFireSound = new FireSound(
       this.soundEngine,
@@ -4889,6 +4916,19 @@ export default class Game {
       player.isControlLocked = false;
       this.hud.hidden = false;
     });
+  }
+
+  private hearYuta(player: Player, yuta: Yuta, cause: YutaFright): void {
+    const { heardWithin, lines, names, voicePitch } = YUTA.fright;
+    const { x, y, z } = yuta.place;
+    const { position } = player;
+    if (Math.hypot(position.x - x, position.z - z) > heardWithin) return;
+    this.soundEngine.play('yuta_hm', {
+      position: { x, y, z },
+      pitch: voicePitch,
+    });
+    const name = this.save.get('yuta').hasMet ? names.met : names.stranger;
+    this.notices.showToast({ text: `${name}: ${lines[cause]}` });
   }
 
   private get canTalkToYuta(): boolean {
@@ -5080,8 +5120,8 @@ export default class Game {
     player: Player,
     regionUnlock: RegionUnlock,
   ): Mount {
-    const { heightField, navGrid } = this.world;
-    if (!heightField || !navGrid)
+    const { heightField, navGrid, wildFire } = this.world;
+    if (!heightField || !navGrid || !wildFire)
       throw new Error(`${own.config.name} needs the loaded terrain`);
 
     const mount = new Mount({
@@ -5092,6 +5132,7 @@ export default class Game {
       player,
       heightField,
       navGrid: this.swimmerGrid(),
+      fire: wildFire,
       shrines: this.world.shrines?.obstacles ?? [],
       camera: this.camera.instance,
       pixelHeight: () => this.viewport.height * this.viewport.dpr,
@@ -5118,6 +5159,9 @@ export default class Game {
     mount.events.on('attacked', () => {
       this.wolves?.dodgeSwing();
       sounds.onAttack(spot());
+    });
+    mount.events.on('spooked', () => {
+      sounds.onSpook(spot());
     });
     mount.events.on('bitten', () => {
       sounds.onBitten(spot());
@@ -5734,8 +5778,8 @@ export default class Game {
     pronghorns: Pronghorns,
     beachCritters: BeachCritters,
   ): Kiro {
-    const { heightField, navGrid } = this.world;
-    if (!heightField || !navGrid)
+    const { heightField, navGrid, wildFire } = this.world;
+    if (!heightField || !navGrid || !wildFire)
       throw new Error('Kiro needs the loaded terrain');
 
     return new Kiro({
@@ -5744,6 +5788,7 @@ export default class Game {
       navGrid,
       wolves,
       brain: wolves.brain,
+      fire: wildFire,
       target: player,
       band: this.assets.get('kiroBandModel'),
       bandTexture: this.assets.get('kiroBandTexture'),
@@ -6086,8 +6131,9 @@ export default class Game {
   }
 
   private createShio(player: Player, koi: Koi): Shio {
-    const { heightField } = this.world;
-    if (!heightField) throw new Error('Shio needs the loaded terrain');
+    const { heightField, wildFire } = this.world;
+    if (!heightField || !wildFire)
+      throw new Error('Shio needs the loaded terrain');
     return new Shio({
       scene: this.world.scene,
       model: this.assets.get('shioModel'),
@@ -6095,6 +6141,7 @@ export default class Game {
       navGrid: this.swimmerGrid(),
       player,
       koi,
+      fire: wildFire,
       markSeenTexture: this.assets.get('kiroHuntMarkSeenTexture'),
       markChaseTexture: this.assets.get('kiroHuntMarkChaseTexture'),
       camera: this.camera.instance,

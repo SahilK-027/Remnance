@@ -103,7 +103,13 @@ export default class Arrows {
   public readonly events: EventEmitter<
     Pick<
       ArcheryEvents,
-      'impact' | 'deflected' | 'bled' | 'brushed' | 'flown' | 'struck'
+      | 'impact'
+      | 'landed'
+      | 'deflected'
+      | 'bled'
+      | 'brushed'
+      | 'flown'
+      | 'struck'
     >
   >;
 
@@ -442,7 +448,7 @@ export default class Arrows {
       length,
       this.rayHit,
       this.playerBody,
-      PHYSICS.groups.skipTrees,
+      PHYSICS.groups.arrows,
     );
     if (ray.hit) {
       hitDistance = ray.distance;
@@ -498,10 +504,12 @@ export default class Arrows {
     );
     const flown = Math.min(length, hitDistance);
     this.brushCrown(arrow, previous, segment, flown);
-    if (arrow.kind === 'fire') {
-      this.pathEnd.copy(previous).addScaledVector(segment, flown);
-      this.events.emit('flown', { from: previous, to: this.pathEnd });
-    }
+    this.pathEnd.copy(previous).addScaledVector(segment, flown);
+    this.events.emit('flown', {
+      from: previous,
+      to: this.pathEnd,
+      kind: arrow.kind,
+    });
     if (hitDistance === Infinity) return;
 
     const deflected =
@@ -516,6 +524,10 @@ export default class Arrows {
         deflected ? 'basic' : arrow.kind,
       );
     }
+    this.events.emit('landed', {
+      point: this.hitPoint,
+      kind: deflected ? 'basic' : arrow.kind,
+    });
     if (deflected) {
       if (collider !== null) {
         this.events.emit('deflected', { point: this.hitPoint, collider });

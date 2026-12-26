@@ -385,7 +385,7 @@ export default class CritterKind
     this.scare(
       critter.x - Math.sin(critter.yaw),
       critter.z - Math.cos(critter.yaw),
-      SCARE.radius.critters,
+      SCARE.fire,
     );
   }
 

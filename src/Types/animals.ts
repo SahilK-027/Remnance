@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { ArrowKind } from './archery';
 
 export interface TimeRange {
   readonly min: number;
@@ -74,14 +75,21 @@ export interface HealthBarConfig {
   readonly renderOrder: number;
 }
 
+export interface BodySize {
+  readonly radius: number;
+  readonly height: number;
+}
+
 export interface ScareConfig {
-  readonly time: number; // how long an animal keeps away from an arrow or a fire
-  readonly fireShare: number; // how much farther a fire scares than an arrow
-  readonly radius: {
-    readonly rabbits: number;
-    readonly pronghorns: number;
-    readonly herons: number;
-    readonly critters: number;
-    readonly koi: number;
+  readonly time: number;
+  readonly arrow: Readonly<Record<ArrowKind, number>>;
+  readonly fire: number;
+  readonly pets: {
+    readonly flee: number;
+    readonly safe: number;
+    readonly cryGap: number;
+    readonly wary: number;
+    readonly runPast: number;
+    readonly arrowTime: number;
   };
 }

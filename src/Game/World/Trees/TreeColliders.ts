@@ -124,7 +124,7 @@ export default class TreeColliders {
         halfWidth,
       )
         .setTranslation(x, groundY + halfHeight, z)
-        .setCollisionGroups(PHYSICS.groups.trees)
+        .setCollisionGroups(PHYSICS.groups.noArrows)
         .setFriction(friction)
         .setRestitution(restitution);
       const collider = world.createCollider(description);

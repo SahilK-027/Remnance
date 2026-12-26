@@ -148,6 +148,7 @@ export default class Archery {
 
     this.props.park(this.scene);
     this.arrows.events.on('impact', this.forwardImpact);
+    this.arrows.events.on('landed', this.forwardLanded);
     this.vfx.events.on('burst', this.forwardBurst);
     this.arrows.events.on('deflected', this.forwardDeflected);
     this.arrows.events.on('bled', this.forwardBled);
@@ -377,6 +378,7 @@ export default class Archery {
   public destroy(): void {
     this.showRangeRing(false);
     this.arrows.events.off('impact', this.forwardImpact);
+    this.arrows.events.off('landed', this.forwardLanded);
     this.vfx.events.off('burst', this.forwardBurst);
     this.arrows.events.off('deflected', this.forwardDeflected);
     this.arrows.events.off('bled', this.forwardBled);
@@ -510,7 +512,7 @@ export default class Archery {
       range,
       this.rayHit,
       this.player.rigidBody,
-      PHYSICS.groups.skipTrees,
+      PHYSICS.groups.arrows,
     );
     if (ray.hit && ray.distance > minDistance) {
       hitDistance = ray.distance;
@@ -603,6 +605,10 @@ export default class Archery {
 
   private readonly forwardImpact = (landing: ArrowLanding): void => {
     this.events.emit('impact', landing);
+  };
+
+  private readonly forwardLanded = (landing: ArrowBrush): void => {
+    this.events.emit('landed', landing);
   };
 
   private readonly forwardBurst = (burst: ElementBurst): void => {

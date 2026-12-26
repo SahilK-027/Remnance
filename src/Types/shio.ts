@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
+import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange, TurnBendConfig } from './animals';
 
@@ -125,6 +126,10 @@ export interface ShioTarget {
   readonly isBowOut: boolean;
 }
 
+export interface ShioEvents {
+  spooked: THREE.Vector3Like;
+}
+
 export interface ShioSetup {
   readonly scene: THREE.Scene;
   readonly model: GLTF;
@@ -132,6 +137,7 @@ export interface ShioSetup {
   readonly navGrid: NavGrid;
   readonly player: ShioTarget;
   readonly koi: Koi;
+  readonly fire: WildFire;
   readonly markSeenTexture: THREE.Texture;
   readonly markChaseTexture: THREE.Texture;
   readonly camera: THREE.PerspectiveCamera;

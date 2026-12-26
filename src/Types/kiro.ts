@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type WildWolves from '../Game/Entities/Wolves/WildWolves';
 import type WolfBrain from '../Game/Entities/Wolves/WolfBrain';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
+import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange } from './animals';
 import type { Wolf, WolfCoat, WolfDownedSave, WolfTarget } from './wolves';
@@ -220,6 +221,7 @@ export interface KiroSetup {
   readonly navGrid: NavGrid;
   readonly wolves: WildWolves;
   readonly brain: WolfBrain;
+  readonly fire: WildFire;
   readonly target: WolfTarget;
   readonly band: GLTF;
   readonly bandTexture: THREE.Texture;
@@ -239,6 +241,7 @@ export interface KiroEvents {
   fed: undefined;
   health: number;
   waitsOnShore: undefined;
+  spooked: THREE.Vector3Like;
   asked: boolean;
   lostTrail: undefined;
 }

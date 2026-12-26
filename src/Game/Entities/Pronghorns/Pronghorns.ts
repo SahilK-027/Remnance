@@ -439,7 +439,7 @@ export default class Pronghorns
 
   public panic(index: number): void {
     const animal = this.animals[index];
-    if (animal) this.scare(animal.x, animal.z, SCARE.radius.pronghorns);
+    if (animal) this.scare(animal.x, animal.z, SCARE.fire);
   }
 
   public scorch(index: number): void {

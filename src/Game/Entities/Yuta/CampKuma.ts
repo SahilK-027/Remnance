@@ -3,8 +3,15 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { BEAR } from '../../../Config/bear';
 import { YUTA, YUTA_CAMP } from '../../../Config/yuta';
-import type { CampKumaSetup, CampWalk } from '../../../Types/yuta';
+import type { ArrowKind, ArrowPath } from '../../../Types/archery';
+import type {
+  CampKumaEvents,
+  CampKumaSetup,
+  CampWalk,
+} from '../../../Types/yuta';
+import EventEmitter from '../../Core/EventEmitter';
 import type HeightField from '../../World/Terrain/HeightField';
+import DangerSense from '../Animals/DangerSense';
 
 export default class CampKuma {
   private static readonly HALF_LENGTH = BEAR.body.length / 2;
@@ -13,18 +20,21 @@ export default class CampKuma {
   private readonly materials: THREE.Material[];
   private readonly heightField: HeightField;
   private readonly walk: CampWalk;
+  private readonly fear: DangerSense;
   private readonly sit: THREE.AnimationAction;
   private readonly idle: THREE.AnimationAction;
   private readonly step: THREE.AnimationAction;
   private current: THREE.AnimationAction;
-  private state: 'sitting' | 'rising' | 'walking' | 'there';
+  private state: 'sitting' | 'startled' | 'rising' | 'walking' | 'there';
   private sinceRise: number;
+  private calmFor: number; // time since the last danger
   private next: number; // the point of the path he is heading for
 
   public readonly root: THREE.Group;
+  public readonly events: EventEmitter<CampKumaEvents>;
 
   public constructor(setup: CampKumaSetup) {
-    const { camp, model, place, walk, heightField } = setup;
+    const { camp, model, place, walk, heightField, fire } = setup;
     const body = cloneSkinned(model.scene);
     this.root = new THREE.Group();
     this.root.name = 'CampKuma';
@@ -33,6 +43,10 @@ export default class CampKuma {
     this.materials = [];
     this.heightField = heightField;
     this.walk = walk;
+    this.events = new EventEmitter();
+    this.fear = new DangerSense(fire, () => {
+      this.jumpUp();
+    });
     this.sit = this.action(model, BEAR.clips.sit);
     this.idle = this.action(model, BEAR.clips.idle);
     this.step = this.action(model, BEAR.clips.walk);
@@ -40,6 +54,7 @@ export default class CampKuma {
     this.current = this.sit;
     this.state = 'sitting';
     this.sinceRise = 0;
+    this.calmFor = 0;
     this.next = 0;
 
     this.setBody(body);
@@ -50,15 +65,26 @@ export default class CampKuma {
   }
 
   public comeToInyo(): void {
-    if (this.state !== 'sitting') return;
+    if (this.state === 'sitting') this.fadeTo(this.idle);
+    else if (this.state !== 'startled') return;
     this.state = 'rising';
-    this.fadeTo(this.idle);
+  }
+
+  public startle(point: THREE.Vector3, kind: ArrowKind): void {
+    this.fear.startle(point, this.root.position, kind);
+  }
+
+  public feel(path: ArrowPath): void {
+    this.fear.feel(path, this.root.position, YUTA_CAMP.bodies.kuma);
   }
 
   public update(delta: number, inyo: THREE.Vector3): void {
     this.root.visible = this.root.position.distanceTo(inyo) < YUTA.shownWithin;
     if (!this.root.visible) return;
-    if (this.state === 'rising') this.rise(delta);
+    this.fear.tick(delta);
+    this.fear.update(this.root.position);
+    if (this.state === 'startled') this.calmDown(delta);
+    else if (this.state === 'rising') this.rise(delta);
     else if (this.state === 'walking') this.walkOn(delta);
     this.mixer.update(delta);
   }
@@ -67,6 +93,7 @@ export default class CampKuma {
     this.mixer.stopAllAction();
     for (const material of this.materials) material.dispose();
     this.root.removeFromParent();
+    this.events.destroy();
   }
 
   private action(model: GLTF, name: string): THREE.AnimationAction {
@@ -79,6 +106,22 @@ export default class CampKuma {
     this.current.fadeOut(BEAR.breakFade);
     next.reset().fadeIn(BEAR.breakFade).play();
     this.current = next;
+  }
+
+  private jumpUp(): void {
+    this.calmFor = 0;
+    if (this.state === 'sitting') {
+      this.state = 'startled';
+      this.fadeTo(this.idle);
+    }
+    this.events.emit('spooked');
+  }
+
+  private calmDown(delta: number): void {
+    this.calmFor = this.fear.isFleeing ? 0 : this.calmFor + delta;
+    if (this.calmFor < YUTA_CAMP.kumaCalm) return;
+    this.state = 'sitting';
+    this.fadeTo(this.sit);
   }
 
   private rise(delta: number): void {

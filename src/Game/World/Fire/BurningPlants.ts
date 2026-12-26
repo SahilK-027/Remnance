@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {
   BurningPlant,
+  FlameVisit,
   PlantFireConfig,
   PlantSpot,
   PlantStamp,
@@ -47,6 +48,13 @@ export default class BurningPlants {
       const isInside = Math.hypot(spot.x - x, spot.z - z) < spot.radius;
       return isInside ? Math.max(most, this.heatOf(plant)) : most;
     }, 0);
+  }
+
+  public forEachFlame(visit: FlameVisit): void {
+    for (const plant of this.plants) {
+      const { x, z, ground } = plant.spot;
+      if (this.isAlight(plant)) visit(x, ground, z);
+    }
   }
 
   public ignite(spot: PlantSpot): boolean {

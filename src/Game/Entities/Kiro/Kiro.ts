@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { NAVIGATION } from '../../../Config/navigation';
 import { WATER } from '../../../Config/water';
+import type { ArrowKind } from '../../../Types/archery';
 import type {
   KiroEvents,
   KiroOrder,
@@ -22,6 +23,7 @@ import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import WarpEffect from '../../Systems/Warp/WarpEffect';
 import type HeightField from '../../World/Terrain/HeightField';
+import DangerSense from '../Animals/DangerSense';
 import HuntMark from '../Animals/HuntMark';
 import type WildWolves from '../Wolves/WildWolves';
 import type WolfRig from '../Wolves/WolfRig';
@@ -46,6 +48,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private static readonly WARP_BACK = 3; // m behind her the landing spot is sought first
   private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
   private static readonly WARP_WIDE = 20; // m round her, the last try
+  private static readonly ESCAPE_SNAP = 4; // round the point he runs to when scared
   private static readonly SEEN_LIFT = 0.5;
   private static readonly SEEN_EDGE = 1.1; // NDC past the screen edge still counted as seen
 
@@ -64,6 +67,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private readonly idle: KiroIdle;
   private readonly following: KiroFollow;
   private readonly crossing: KiroCross;
+  private readonly fear: DangerSense;
   private readonly isBowOut: () => boolean;
   private readonly isAiming: () => boolean;
   private readonly point: { x: number; z: number };
@@ -143,6 +147,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     );
     this.following = new KiroFollow(this.motion, this.idle);
     this.crossing = new KiroCross(this.motion, this.heightField);
+    this.fear = new DangerSense(setup.fire, () => {
+      const { x, y, z } = this.body;
+      this.events.emit('spooked', { x, y, z });
+    });
     this.point = { x: 0, z: 0 };
     this.seen = new THREE.Vector3();
     this.cameraPosition = new THREE.Vector3();
@@ -261,6 +269,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.hunter.end();
     this.warp.end(this.rig);
     this.mark.hide();
+  }
+
+  public startle(point: THREE.Vector3, kind: ArrowKind): void {
+    if (this.isTamed) this.fear.startle(point, this.body, kind);
   }
 
   public knockOut(): void {
@@ -522,6 +534,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.growSize(delta);
 
     const isBusy = this.warp.isActive || this.wornTime > 0;
+    this.fear.tick(delta);
     defence.sense(inyo, delta, !isBusy);
     const threat = defence.threat;
     this.idle.beginFrame(threat, delta);
@@ -604,9 +617,15 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     }
     this.wasInBoat = target.isInBoat;
     this.motion.gait = null;
-    if (!target.isInBoat && this.defence.update(inyo, delta)) {
+    if (this.fear.isStartled) this.defence.drop();
+    else if (!target.isInBoat && this.defence.update(inyo, delta)) {
       this.hunter.end();
       this.motion.fightBody(delta, this.defence.fight?.wolf ?? null);
+      return;
+    }
+    if (this.avoidDanger(inyo, delta)) {
+      this.hunter.end();
+      this.motion.moveBody(delta, threat, threat);
       return;
     }
     const isOnGround = this.isOnGround(inyo);
@@ -614,6 +633,32 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     else
       this.following.follow(inyo, isOnGround && !this.isCutOff, threat, delta);
     this.motion.moveBody(delta, threat, threat);
+  }
+
+  private avoidDanger(inyo: Readonly<WolfSenses>, delta: number): boolean {
+    const { body, fear, idle, motion } = this;
+    fear.update(body);
+    if (fear.isFleeing) {
+      if (motion.getUp()) return true;
+      motion.idleTime = 0;
+      motion.isMoving = true;
+      const away = fear.refuge(body);
+      const isOpen = motion.nearestOpen(away.x, away.z, Kiro.ESCAPE_SNAP);
+      const { x, z } = isOpen ? motion.spot : away;
+      motion.chase(x, z, KIRO.maxSpeed, delta, fear.distanceLeft);
+      motion.gaitCurrent = 'Run';
+      motion.gait = 'Run';
+      return true;
+    }
+    if (!fear.blocks(Math.atan2(inyo.x - body.x, inyo.z - body.z)))
+      return false;
+    motion.isMoving = false;
+    motion.gaitCurrent = null;
+    body.routeOk = true;
+    body.stuckTime = 0;
+    idle.errand = null;
+    idle.update(inyo, this.defence.threat, delta);
+    return true;
   }
 
   private needsWarp(

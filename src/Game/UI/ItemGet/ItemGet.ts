@@ -2,6 +2,7 @@ import './itemGet.scss';
 import { HUD_MOTION } from '../../../Config/hud';
 import type { RewardCard } from '../../../Types/chests';
 import EventEmitter from '../../Core/EventEmitter';
+import { linkIcons } from '../../Utils/icons';
 import { elementFromTemplate } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
 import template from './itemGet.html?raw';
@@ -21,6 +22,7 @@ export default class ItemGet {
   private readonly name: HTMLElement;
   private readonly stat: HTMLElement;
   private readonly about: HTMLElement;
+  private readonly close: HTMLElement;
   private readonly stack: HudStack;
   private time: number; // s since shown, -1 while hidden
   private fadeTime: number; // s since closing began, -1 while open
@@ -38,10 +40,13 @@ export default class ItemGet {
     this.name = this.part('.item-get-name');
     this.stat = this.part('.item-get-stat');
     this.about = this.part('.item-get-about');
+    this.close = this.part('.item-get-close');
     this.time = -1;
     this.fadeTime = -1;
     this.events = new EventEmitter();
     this.stack = stack;
+    linkIcons(this.element);
+    this.close.addEventListener('click', this.onClose);
     stack.add(this.element);
   }
 
@@ -86,9 +91,15 @@ export default class ItemGet {
   }
 
   public destroy(): void {
+    this.close.removeEventListener('click', this.onClose);
     this.events.destroy();
     this.element.remove();
   }
+
+  private readonly onClose = (): void => {
+    this.close.blur();
+    this.tryClose();
+  };
 
   private beginClose(): void {
     this.fadeTime = 0;

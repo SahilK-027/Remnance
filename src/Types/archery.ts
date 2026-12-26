@@ -234,11 +234,12 @@ export interface ArcheryEvents {
   fired: ArrowKind;
   kindChanged: ArrowKind;
   impact: ArrowLanding;
+  landed: ArrowBrush; // any hit, on an animal or a bounce too
   deflected: { readonly point: THREE.Vector3; readonly collider: number };
   bled: BloodHit;
   brushed: ArrowBrush;
   struck: ArrowStrike; // a fire arrow's hit on an animal
-  flown: ArrowPath; // a fire arrow's way this frame
+  flown: ArrowPath; // an arrow's way this frame
   burst: ElementBurst;
 }
 
@@ -257,6 +258,7 @@ export interface ArrowStrike {
 export interface ArrowPath {
   readonly from: THREE.Vector3;
   readonly to: THREE.Vector3;
+  readonly kind: ArrowKind;
 }
 
 export interface ArrowBrush {

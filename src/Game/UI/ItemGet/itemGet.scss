@@ -5,7 +5,7 @@
   flex: none;
   width: unit(83);
   height: unit(28.5);
-  background: rgba($glass, 0.78);
+  background: rgba($glass, 0.62);
   color: #f2efe6;
   font-size: unit(1.7);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
@@ -105,6 +105,42 @@
 
   &:empty {
     display: none;
+  }
+}
+
+.item-get-close {
+  position: absolute;
+  right: unit(1.2);
+  top: unit(1.2);
+  display: grid;
+  place-items: center;
+  width: unit(3.6);
+  height: unit(3.6);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $cream;
+  opacity: 0.75;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color 0.15s ease,
+    opacity 0.15s ease;
+
+  svg {
+    width: unit(2.6);
+    height: unit(2.6);
+    filter: drop-shadow($shadow);
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: $gold;
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold;
   }
 }
 

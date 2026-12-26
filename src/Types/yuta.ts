@@ -4,6 +4,7 @@ import type Camera from '../Game/Core/Camera';
 import type Physics from '../Game/Core/Physics/Physics';
 import type Yuta from '../Game/Entities/Yuta/Yuta';
 import type TalkBox from '../Game/UI/TalkBox/TalkBox';
+import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { SoundName } from './audio';
 
@@ -47,6 +48,7 @@ export interface YutaCampConfig {
   };
   readonly yuta: CampSpot;
   readonly kuma: CampSpot;
+  readonly kumaCalm: number;
   readonly kumaWalk: {
     readonly path: readonly (readonly [number, number])[];
     readonly faces: readonly [number, number];
@@ -88,12 +90,30 @@ export interface YutaCampConfig {
   };
 }
 
+export type YutaFright = 'arrow' | 'fire';
+
+export interface YutaEvents {
+  frightened: YutaFright;
+}
+
+export interface YutaSetup {
+  readonly camp: THREE.Object3D;
+  readonly model: GLTF;
+  readonly place: CampPlace;
+  readonly fire: WildFire;
+}
+
+export interface CampKumaEvents {
+  spooked: undefined;
+}
+
 export interface CampKumaSetup {
   readonly camp: THREE.Object3D;
   readonly model: GLTF;
   readonly place: CampPlace;
   readonly walk: CampWalk;
   readonly heightField: HeightField;
+  readonly fire: WildFire;
 }
 
 export interface CampWalk {
@@ -123,6 +143,16 @@ export interface YutaConfig {
     readonly rate: number;
     readonly chestShare: number;
     readonly eyes: number;
+  };
+  readonly fright: {
+    readonly look: number;
+    readonly fade: number;
+    readonly riseSpeed: number;
+    readonly jumpSpeed: number;
+    readonly voicePitch: number;
+    readonly heardWithin: number;
+    readonly lines: Readonly<Record<YutaFright, string>>;
+    readonly names: { readonly met: string; readonly stranger: string };
   };
 }
 

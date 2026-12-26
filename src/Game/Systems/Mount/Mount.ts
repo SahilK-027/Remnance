@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PLAYER } from '../../../Config/player';
 import { WATER } from '../../../Config/water';
+import type { ArrowKind } from '../../../Types/archery';
 import type {
   MountClip,
   MountConfig,
@@ -20,6 +21,7 @@ import EventEmitter from '../../Core/EventEmitter';
 import type Input from '../../Core/Input';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import type Physics from '../../Core/Physics/Physics';
+import DangerSense from '../../Entities/Animals/DangerSense';
 import TurnBend from '../../Entities/Animals/TurnBend';
 import HurtFlash from '../../Entities/HurtFlash';
 import type Player from '../../Entities/Player/Player';
@@ -60,6 +62,8 @@ export default class Mount {
   private static readonly ARRIVED = 0.25;
   private static readonly STOP_SPEED = 0.15;
   private static readonly SIDE = Math.PI / 2;
+  private static readonly ESCAPE_ROOM = 4; // clear dry ground wanted ahead when he runs off scared
+  private static readonly ESCAPE_TURNS = [0, 0.6, -0.6, 1.2, -1.2]; // off straight away, tried in turn
 
   private readonly config: MountConfig;
   private readonly physics: Physics;
@@ -79,6 +83,7 @@ export default class Mount {
   private readonly hurtFlash: HurtFlash | null; // null for one who cannot be bitten
   private readonly roam: MountRoam;
   private readonly shore: MountShore;
+  private readonly fear: DangerSense;
   private readonly legs: MountLegs;
   private readonly prints: MountPrints;
   private readonly feet: readonly MountFoot[];
@@ -107,6 +112,7 @@ export default class Mount {
   private takeoffY: number;
   private landingY: number;
   private isMountPending: boolean;
+  private isAvoidingDanger: boolean;
   private isPlacementDue: boolean; // brought out, not yet put near Inyo
   private answerIn: number; // s until he answers the whistle, NaN when not called
 
@@ -156,6 +162,9 @@ export default class Mount {
     });
     this.roam = new MountRoam(config, setup.player, this.path);
     this.shore = new MountShore(config, setup.player, this.path, setup.navGrid);
+    this.fear = new DangerSense(setup.fire, () => {
+      this.events.emit('spooked');
+    });
     this.feet = config.legs.map(({ front, left }) => ({
       along: config.feetSpan * front,
       side: config.feetSide * left,
@@ -185,6 +194,7 @@ export default class Mount {
     this.landingY = 0;
     this.isOut = setup.isOut;
     this.isMountPending = false;
+    this.isAvoidingDanger = false;
     this.isPlacementDue = false;
     this.answerIn = NaN;
     this.isRiding = false;
@@ -424,8 +434,13 @@ export default class Mount {
     return spot;
   }
 
+  public startle(point: THREE.Vector3, kind: ArrowKind): void {
+    if (this.isOut) this.fear.startle(point, this.group.position, kind);
+  }
+
   public update(delta: number, cameraYaw: number): void {
     if (!this.isOut) return;
+    this.fear.tick(delta);
     if (this.isPlacementDue) this.placeNear();
     if (this.isMountPending) {
       this.isMountPending = false;
@@ -445,13 +460,18 @@ export default class Mount {
       this.config.animateWithin;
     this.isAwake = this.isRiding || isNear || this.call.isActive;
     if (!this.isAwake) {
+      this.isAvoidingDanger = false;
       this.landUnseen();
       return;
     }
 
     if (this.isRiding && this.player.isDowned) this.leave();
-    if (this.isDowned || this.warp?.isGone) this.steer(this.yaw, 0, delta);
+    const isStill = this.isDowned || !!this.warp?.isGone;
+    this.isAvoidingDanger =
+      !isStill && !this.isRiding && !this.isSwimming && this.avoidDanger(delta);
+    if (isStill) this.steer(this.yaw, 0, delta);
     else if (this.isRiding) this.drive(delta, cameraYaw);
+    else if (this.isAvoidingDanger) this.roam.stop();
     else if (this.call.isActive) this.come(delta);
     else this.loiter(delta);
     if (this.isRiding || this.call.isActive) {
@@ -494,7 +514,7 @@ export default class Mount {
     const { call, follow } = this;
     if (!follow) return;
     follow.track(delta);
-    if (!this.canCall) return;
+    if (!this.canCall || this.isAvoidingDanger) return;
     const { position } = this.group;
     switch (follow.next(delta, position, this.speed, call.isActive)) {
       case 'setOff':
@@ -577,6 +597,39 @@ export default class Mount {
       Infinity,
       acceleration,
     );
+  }
+
+  private avoidDanger(delta: number): boolean {
+    const { fear } = this;
+    const { x, z } = this.group.position;
+    const { position } = this.player;
+    fear.update(this.group.position);
+    if (fear.isFleeing) {
+      const slowing = Math.sqrt(2 * this.config.braking * fear.distanceLeft);
+      const top = Math.min(this.topSpeed(true, false), slowing);
+      this.steer(this.escapeYaw(), top, delta);
+      return true;
+    }
+    if (!fear.blocks(Math.atan2(position.x - x, position.z - z))) return false;
+    this.steer(fear.awayYaw + Math.PI, 0, delta);
+    return true;
+  }
+
+  private escapeYaw(): number {
+    const { path } = this;
+    const { position } = this.group;
+    const { awayYaw } = this.fear;
+    const room = Mount.ESCAPE_ROOM;
+    const turn = Mount.ESCAPE_TURNS.find((off) => {
+      const yaw = awayYaw + off;
+      const x = position.x + Math.sin(yaw) * room;
+      const z = position.z + Math.cos(yaw) * room;
+      return (
+        path.depth(x, z) <= this.config.wadeDepth &&
+        path.clearance(position, yaw, room) >= room
+      );
+    });
+    return awayYaw + (turn ?? 0);
   }
 
   private loiter(delta: number): void {

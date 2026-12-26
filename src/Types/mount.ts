@@ -8,6 +8,7 @@ import type Mount from '../Game/Systems/Mount/Mount';
 import type MountFollow from '../Game/Systems/Mount/MountFollow';
 import type MountPath from '../Game/Systems/Mount/MountPath';
 import type LandingDust from '../Game/World/Dust/LandingDust';
+import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type WaterSpray from '../Game/World/Water/WaterSpray';
 import type { TimeRange, TurnBendConfig } from './animals';
@@ -368,6 +369,7 @@ export interface MountEvents {
   attacked: undefined;
   struck: WolfBlow;
   bitten: undefined;
+  spooked: undefined;
   knockedDown: undefined;
 }
 
@@ -404,6 +406,7 @@ export interface MountSetup {
   readonly shrines: readonly MountKeepOut[];
   readonly model: GLTF;
   readonly navGrid: NavGrid;
+  readonly fire: WildFire;
   readonly camera: THREE.PerspectiveCamera;
   readonly pixelHeight: () => number;
   readonly save: MountSave | null;

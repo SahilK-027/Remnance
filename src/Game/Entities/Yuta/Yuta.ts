@@ -1,8 +1,16 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { YUTA } from '../../../Config/yuta';
-import type { CampPlace, YutaClip, YutaState } from '../../../Types/yuta';
+import { YUTA, YUTA_CAMP } from '../../../Config/yuta';
+import type { ArrowKind, ArrowPath } from '../../../Types/archery';
+import type {
+  CampPlace,
+  YutaClip,
+  YutaEvents,
+  YutaSetup,
+  YutaState,
+} from '../../../Types/yuta';
+import EventEmitter from '../../Core/EventEmitter';
 import { disposeModel } from '../../Utils/disposeModel';
+import DangerSense from '../Animals/DangerSense';
 
 export default class Yuta {
   private static readonly ONCE: readonly YutaClip[] = [
@@ -36,6 +44,8 @@ export default class Yuta {
   private readonly parentTurn: THREE.Quaternion;
   private readonly nod: THREE.Quaternion;
   private readonly side: THREE.Vector3; // points to his left
+  private readonly fear: DangerSense;
+  private readonly frightSpot: THREE.Vector3;
   private current: YutaClip;
   private state: YutaState;
   private lookYaw: number;
@@ -43,13 +53,21 @@ export default class Yuta {
   private readonly materials: THREE.Material[];
   private opacity: number;
   private isVanishing: boolean;
+  private isShaken: boolean; // frightened, but not yet up to show it
+  private frightLook: number; // time left to watch the danger
 
   public readonly place: CampPlace;
   public readonly root: THREE.Group;
+  public readonly events: EventEmitter<YutaEvents>;
   public isTalking: boolean;
 
-  public constructor(camp: THREE.Object3D, model: GLTF, place: CampPlace) {
+  public constructor({ camp, model, place, fire }: YutaSetup) {
     this.place = place;
+    this.events = new EventEmitter();
+    this.fear = new DangerSense(fire, () => {
+      this.takeFright();
+    });
+    this.frightSpot = new THREE.Vector3();
     this.root = new THREE.Group();
     this.root.name = 'Yuta';
     this.mixer = new THREE.AnimationMixer(model.scene);
@@ -69,6 +87,8 @@ export default class Yuta {
     this.materials = [];
     this.opacity = 1;
     this.isVanishing = false;
+    this.isShaken = false;
+    this.frightLook = 0;
     this.isTalking = false;
 
     this.setModel(model.scene);
@@ -91,16 +111,27 @@ export default class Yuta {
     return this.distanceTo(feet) < YUTA.talkWithin;
   }
 
+  public startle(point: THREE.Vector3, kind: ArrowKind): void {
+    this.fear.startle(point, this.place, kind);
+  }
+
+  public feel(path: ArrowPath): void {
+    this.fear.feel(path, this.place, YUTA_CAMP.bodies.yuta);
+  }
+
   public stand(): void {
     this.state = 'standing';
+    this.isShaken = false;
+    this.frightLook = 0;
     this.play('Idle', 0);
   }
 
-  public play(clip: YutaClip, fade: number = YUTA.fade): void {
+  public play(clip: YutaClip, fade: number = YUTA.fade, speed = 1): void {
     const next = this.actions.get(clip);
     if (!next) return;
     if (clip === this.current && next.isRunning()) return;
     const last = this.actions.get(this.current);
+    next.timeScale = speed;
     this.current = clip;
     if (last === next) {
       next.reset().play();
@@ -120,13 +151,17 @@ export default class Yuta {
     this.root.visible = distance < YUTA.shownWithin;
     if (!this.root.visible) return;
     if (this.isVanishing) this.fadeAway(delta);
+    this.fear.tick(delta);
+    this.frightLook = Math.max(0, this.frightLook - delta);
+    if (!this.isTalking && !this.isVanishing) this.watchOut();
     if (!this.isTalking) this.notice(distance);
     this.head.quaternion.copy(this.headClip);
     this.chest.quaternion.copy(this.chestClip);
     this.mixer.update(delta);
     this.headClip.copy(this.head.quaternion);
     this.chestClip.copy(this.chest.quaternion);
-    this.lookAt(delta, inyo, distance);
+    if (this.frightLook > 0) this.lookAt(delta, this.frightSpot, 0);
+    else this.lookAt(delta, inyo, distance);
   }
 
   public destroy(): void {
@@ -134,6 +169,7 @@ export default class Yuta {
     this.mixer.stopAllAction();
     disposeModel(this.root);
     this.root.removeFromParent();
+    this.events.destroy();
   }
 
   private distanceTo(feet: THREE.Vector3): number {
@@ -148,11 +184,51 @@ export default class Yuta {
     } else if (
       this.state === 'standing' &&
       this.current === 'Idle' &&
-      distance > far
+      distance > far &&
+      this.frightLook === 0
     ) {
       this.state = 'lowering';
       this.play('SitDown');
     }
+  }
+
+  private watchOut(): void {
+    const { fear } = this;
+    fear.update(this.place);
+    if (fear.isFleeing && !fear.isStartled) this.frightLook = YUTA.fright.look;
+  }
+
+  private takeFright(): void {
+    const { fade, look, riseSpeed } = YUTA.fright;
+    const { x, y, z } = this.place;
+    const { awayYaw, isStartled } = this.fear;
+    this.frightSpot.set(x - Math.sin(awayYaw), y, z - Math.cos(awayYaw));
+    this.frightLook = look;
+    this.isShaken = true;
+    this.events.emit('frightened', isStartled ? 'arrow' : 'fire');
+    switch (this.state) {
+      case 'sitting':
+        this.hurryUp();
+        break;
+      case 'rising':
+        this.actions.get('Rise')?.setEffectiveTimeScale(riseSpeed);
+        break;
+      case 'standing':
+        this.jump(fade);
+        break;
+      case 'lowering':
+        break;
+    }
+  }
+
+  private hurryUp(): void {
+    this.state = 'rising';
+    this.play('Rise', YUTA.fade, YUTA.fright.riseSpeed);
+  }
+
+  private jump(fade: number = YUTA.fade): void {
+    this.isShaken = false;
+    this.play('Surprise', fade, YUTA.fright.jumpSpeed);
   }
 
   private fadeAway(delta: number): void {
@@ -244,11 +320,13 @@ export default class Yuta {
     switch (this.current) {
       case 'Rise':
         this.state = 'standing';
-        this.play('Greet');
+        if (this.isShaken) this.jump();
+        else this.play('Greet');
         break;
       case 'SitDown':
         this.state = 'sitting';
-        this.play('Sit');
+        if (this.isShaken) this.hurryUp();
+        else this.play('Sit');
         break;
       case 'Greet':
       case 'Talk':

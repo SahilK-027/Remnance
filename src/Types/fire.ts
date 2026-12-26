@@ -196,6 +196,14 @@ export interface WildFireSetup {
   readonly forEachBush: PlantSearch;
 }
 
+export interface FireDanger {
+  distance: number; // to the nearest flame, Infinity with none in reach
+  awayX: number; // sums over the flames in reach, the nearest count most
+  awayZ: number;
+}
+
+export type FlameVisit = (x: number, y: number, z: number) => void;
+
 export interface FireAir {
   readonly wind: WindState;
   readonly wetness: number;

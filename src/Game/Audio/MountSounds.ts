@@ -58,6 +58,10 @@ export default class MountSounds {
     else this.snort(at, true);
   }
 
+  public onSpook(at: SoundPosition): void {
+    this.neigh(at);
+  }
+
   public onAnswer(at: SoundPosition): void {
     this.neigh(at);
   }

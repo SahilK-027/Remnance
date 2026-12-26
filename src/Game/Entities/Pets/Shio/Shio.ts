@@ -1,9 +1,17 @@
 import * as THREE from 'three';
 import { SHIO } from '../../../../Config/shio';
 import { WATER } from '../../../../Config/water';
-import type { InyoSense, ShioSetup, ShioTarget } from '../../../../Types/shio';
+import type { ArrowKind } from '../../../../Types/archery';
+import type {
+  InyoSense,
+  ShioEvents,
+  ShioSetup,
+  ShioTarget,
+} from '../../../../Types/shio';
+import EventEmitter from '../../../Core/EventEmitter';
 import { shortestAngle } from '../../../Utils/angle';
 import { rollRange } from '../../../Utils/random';
+import DangerSense from '../../Animals/DangerSense';
 import HuntMark from '../../Animals/HuntMark';
 import type Koi from '../../Koi/Koi';
 import ShioGoal from './ShioGoal';
@@ -47,6 +55,7 @@ export default class Shio {
   private static readonly ERRAND_REACHED = 0.5;
   private static readonly ERRAND_GIVE_UP = 6;
   private static readonly ERRAND_STUCK = 0.6;
+  private static readonly ESCAPE_SNAP = 4; // round the point he runs to when scared
 
   private readonly scene: THREE.Scene;
   private readonly player: ShioTarget;
@@ -57,6 +66,7 @@ export default class Shio {
   private readonly hunt: ShioHunt;
   private readonly mark: HuntMark;
   private readonly koi: Koi;
+  private readonly fear: DangerSense;
   private readonly inyo: InyoSense;
   private readonly slotSpot: THREE.Vector2; // x, z
   private isMoving: boolean;
@@ -70,9 +80,11 @@ export default class Shio {
   private glideTime: number; // s left in which a far Shio is warped after her glide
   private paceHeading: number; // rad, Inyo's smoothed travel line, NaN when not pacing
 
+  public readonly events: EventEmitter<ShioEvents>;
   public isOut: boolean;
 
   public constructor(setup: ShioSetup) {
+    this.events = new EventEmitter();
     this.scene = setup.scene;
     this.player = setup.player;
     this.rig = new ShioRig(setup.model);
@@ -80,6 +92,10 @@ export default class Shio {
     this.motion = new ShioMotion(setup.heightField, this.nav);
     this.goal = new ShioGoal(this.nav);
     this.koi = setup.koi;
+    this.fear = new DangerSense(setup.fire, () => {
+      const { x, y, z } = this.motion.body;
+      this.events.emit('spooked', { x, y, z });
+    });
     this.mark = new HuntMark(
       setup.scene,
       setup.markSeenTexture,
@@ -201,8 +217,37 @@ export default class Shio {
     this.rig.resetBend();
   }
 
+  public startle(point: THREE.Vector3, kind: ArrowKind): void {
+    if (this.isOut) this.fear.startle(point, this.motion.body, kind);
+  }
+
+  public huntNearest(): boolean {
+    if (!this.isOut || this.hunt.phase) return false;
+    this.hunt.markNearest(this.inyo.x, this.inyo.z);
+    return this.tryHunt();
+  }
+
+  public hideMark(): void {
+    this.hunt.hideMark();
+  }
+
+  public endHunt(): void {
+    this.hunt.end();
+  }
+
+  public tryHunt(): boolean {
+    if (!this.isOut) return false;
+    const result = this.hunt.toggle();
+    if (result === 'started') {
+      if (!this.standUp()) this.lockTime = 0;
+      this.errand = null;
+    }
+    return result !== null;
+  }
+
   public update(delta: number): void {
     if (!this.isOut || delta <= 0) return;
+    this.fear.tick(delta);
     const inyo = this.sense(delta);
     const body = this.motion.body;
     const distance = Math.hypot(inyo.x - body.x, inyo.z - body.z);
@@ -235,7 +280,7 @@ export default class Shio {
       if (this.lockTime <= 0 && (current === 'excited' || current === 'sitUp'))
         this.rig.play('idle');
     } else if (this.hunt.phase) this.lockTime = this.hunt.update(delta, inyo);
-    else this.follow(delta, distance, isOnGround);
+    else if (!this.avoidDanger(delta)) this.follow(delta, distance, isOnGround);
     this.motion.update(delta, inyo);
     this.hunt.keepOff(delta);
     this.motion.ground(delta, this.rig.height, this.hunt.slope);
@@ -249,33 +294,10 @@ export default class Shio {
     this.hunt.showMark(delta);
   }
 
-  public huntNearest(): boolean {
-    if (!this.isOut || this.hunt.phase) return false;
-    this.hunt.markNearest(this.inyo.x, this.inyo.z);
-    return this.tryHunt();
-  }
-
-  public hideMark(): void {
-    this.hunt.hideMark();
-  }
-
-  public endHunt(): void {
-    this.hunt.end();
-  }
-
-  public tryHunt(): boolean {
-    if (!this.isOut) return false;
-    const result = this.hunt.toggle();
-    if (result === 'started') {
-      if (!this.standUp()) this.lockTime = 0;
-      this.errand = null;
-    }
-    return result !== null;
-  }
-
   public destroy(): void {
     this.mark.destroy();
     this.rig.destroy();
+    this.events.destroy();
   }
 
   private sense(delta: number): InyoSense {
@@ -327,6 +349,33 @@ export default class Shio {
       WATER.level - this.motion.depth(inyo.x, inyo.z),
     );
     return inyo.y - surface < SHIO.nav.onGround;
+  }
+
+  private avoidDanger(delta: number): boolean {
+    const { fear, inyo, motion, nav } = this;
+    const { body } = motion;
+    if (body.isInWater) return false;
+    fear.update(body);
+    if (fear.isFleeing) {
+      if (this.standUp()) return true;
+      this.errand = null;
+      this.idleTime = 0;
+      this.isPivoting = false;
+      this.isMoving = true;
+      this.paceHeading = Number.NaN;
+      const away = fear.refuge(body);
+      const isOpen = nav.nearestOpen(away.x, away.z, Shio.ESCAPE_SNAP);
+      const { x, z } = isOpen ? nav.point : away;
+      motion.chase(x, z, SHIO.maxSpeed, delta, fear.distanceLeft);
+      this.rig.gait('run', body.speed, delta);
+      return true;
+    }
+    if (!fear.blocks(Math.atan2(inyo.x - body.x, inyo.z - body.z)))
+      return false;
+    this.isMoving = false;
+    this.errand = null;
+    this.stand(delta);
+    return true;
   }
 
   private follow(delta: number, distance: number, isOnGround: boolean): void {

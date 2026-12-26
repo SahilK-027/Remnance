@@ -20,8 +20,8 @@ export interface ColliderStreamingConfig {
 }
 
 export interface CollisionGroupsConfig {
-  readonly trees: number;
-  readonly skipTrees: number;
+  readonly noArrows: number;
+  readonly arrows: number;
 }
 
 export interface PhysicsConfig {
