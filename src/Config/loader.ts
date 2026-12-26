@@ -99,7 +99,7 @@ export const MAIN_LOADER = {
     'When a paw marks an animal, press R to send Kiro after it.',
     'Swim 2 km in total and Shio the otter joins you.',
     'Press X to call Horo, your horse.',
-    'With the bow out, hold V to change arrows.',
+    'With the bow out, press V to change arrows.',
     'Lightning arrows jump from one bat to the next.',
     'Complete the Red Shrine to get a sword, the Scarlet Saber.',
     'With the sword out, hold Y and let go to spin.',

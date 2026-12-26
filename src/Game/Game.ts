@@ -22,7 +22,9 @@ import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD, RECIPES } from '../Config/inventory';
 import {
+  INVENTORY_ARROWS,
   INVENTORY_COMPANIONS,
+  INVENTORY_MENU,
   INVENTORY_OUTFITS,
 } from '../Config/inventoryMenu';
 import { SIDE_QUESTS } from '../Config/journey';
@@ -108,6 +110,7 @@ import type {
   ShrineTrialSource,
 } from '../Types/shrines';
 import type { StickLevel } from '../Types/stick';
+import type { SwitcherId, SwitcherList, SwitcherPick } from '../Types/switcher';
 import type {
   SwordBlow,
   SwordFoe,
@@ -217,8 +220,7 @@ import SwordSlash from './Systems/Sword/SwordSlash';
 import Trail from './Systems/Trail/Trail';
 import TravelTracker from './Systems/Travel/TravelTracker';
 import YutaTalk from './Systems/YutaTalk/YutaTalk';
-import ArrowChip from './UI/ArrowSwitch/ArrowChip';
-import ArrowSwitch from './UI/ArrowSwitch/ArrowSwitch';
+import ArrowChip from './UI/ArrowChip/ArrowChip';
 import Blackout from './UI/Blackout/Blackout';
 import BuffBar from './UI/BuffBar/BuffBar';
 import CalendarPopup from './UI/CalendarPopup/CalendarPopup';
@@ -257,6 +259,7 @@ import ShrineLoader from './UI/ShrineLoader/ShrineLoader';
 import ShrinePrompt from './UI/ShrinePrompt/ShrinePrompt';
 import StaminaWheel from './UI/StaminaWheel/StaminaWheel';
 import StatusBar from './UI/StatusBar/StatusBar';
+import Switcher from './UI/Switcher/Switcher';
 import SystemMenu from './UI/SystemMenu/SystemMenu';
 import TabTitle from './UI/TabTitle/TabTitle';
 import TalkBox from './UI/TalkBox/TalkBox';
@@ -433,7 +436,7 @@ export default class Game {
   private readonly toolWheel: ToolWheel;
   private readonly arrowChip: ArrowChip;
   private readonly controlHints: ControlHints;
-  private readonly arrowSwitch: ArrowSwitch;
+  private readonly switcher: Switcher;
   private readonly shrineHud: ShrineHud;
   private readonly menuButton: MenuButton;
   private readonly regionNag: RegionNag;
@@ -662,7 +665,7 @@ export default class Game {
       'switchWeapon',
       'Switch weapon',
       () => {
-        this.switchWeapon();
+        this.switcher.next('weapons');
       },
     );
     this.quickEat = new QuickEat(this.hud.stack('belt'), (food) =>
@@ -683,10 +686,7 @@ export default class Game {
       this.hud.stack('gear'),
       this.save.get('settings').hints,
     );
-    this.arrowSwitch = new ArrowSwitch({
-      equipped: ARCHERY.defaultKind,
-      unlocked: new Set(),
-    });
+    this.switcher = new Switcher(this.switcherList);
     this.staminaWheel = new StaminaWheel((element) => {
       this.hud.attach(element);
     }, true);
@@ -885,7 +885,7 @@ export default class Game {
     this.wheelSlot.destroy();
     this.toolWheel.destroy();
     this.handTorch?.destroy();
-    this.arrowSwitch.destroy();
+    this.switcher.destroy();
     this.tabTitle.destroy();
     this.shrineHud.destroy();
     this.hud.destroy();
@@ -1065,19 +1065,16 @@ export default class Game {
     this.quickEat.events.on('eat', (key) => {
       this.startBite(key);
     });
-    this.quickEat.events.on('picked', (key) => {
-      this.inventory.pin(key);
+    this.quickEat.events.on('switched', () => {
+      this.switcher.next('food');
     });
-    this.quickEat.events.on('opened', () => {
-      this.input.releaseHeld();
+    this.switcher.events.on('opened', () => {
+      this.pause.add('switcher');
     });
-    this.arrowSwitch.events.on('opened', () => {
-      this.input.releaseHeld();
+    this.switcher.events.on('closed', () => {
+      this.pause.remove('switcher');
     });
-    this.arrowSwitch.events.on('picked', (kind) => {
-      this.archery?.setKind(kind);
-      this.lessons.signal('arrowSwitched');
-    });
+    this.switcher.events.on('picked', this.onSwitched);
     this.inventory.events.on('change', () => {
       this.save.set('inventory', this.inventory.saveState);
     });
@@ -1569,13 +1566,63 @@ export default class Game {
     this.takeOutWeapon();
   }
 
-  private switchWeapon(): void {
-    const { loadout } = this;
-    if (!loadout?.weapon || !this.canSwitchWeapon) return;
-    const { weapon, weapons } = loadout;
-    const next = weapons[(weapons.indexOf(weapon) + 1) % weapons.length];
-    if (next) this.equipWeapon(next);
-  }
+  private readonly onSwitched = ({ id, key }: SwitcherPick): void => {
+    const { archery, loadout } = this;
+    const weapon = loadout?.weapons.find((owned) => owned === key);
+    const arrow = ARCHERY.kinds.find((kind) => kind === key);
+    switch (id) {
+      case 'arrows':
+        if (arrow) archery?.setKind(arrow);
+        this.lessons.signal('arrowSwitched');
+        break;
+      case 'weapons':
+        if (weapon) this.equipWeapon(weapon);
+        break;
+      case 'food':
+        this.inventory.pin(key);
+        break;
+    }
+  };
+
+  private readonly switcherList = (id: SwitcherId): SwitcherList => {
+    const { archery, inventory, loadout } = this;
+    switch (id) {
+      case 'arrows':
+        return {
+          items: INVENTORY_ARROWS.map(({ id: kind, name }) => ({
+            key: kind,
+            name,
+            icon: INVENTORY_MENU.arrowArt.replace('{kind}', kind),
+            note: '',
+            tag: '',
+            isLocked: !archery?.unlockedKinds.has(kind),
+          })),
+          current: archery?.kind ?? null,
+        };
+      case 'weapons':
+        return {
+          items: (loadout?.weapons ?? []).map((weapon) => ({
+            key: weapon,
+            name: TOOL_WHEEL.weaponLabels[weapon],
+            icon: this.weaponArt(weapon),
+            note: '',
+            tag: '',
+            isLocked: false,
+          })),
+          current: loadout?.weapon ?? null,
+        };
+      case 'food':
+        return {
+          items: inventory.quickFoods.map((food) => ({
+            key: food.key,
+            ...this.lookOf(food),
+            tag: String(food.count),
+            isLocked: false,
+          })),
+          current: inventory.quickFood?.key ?? null,
+        };
+    }
+  };
 
   private equipWeapon(id: WeaponId): void {
     const { loadout, isWeaponOut } = this;
@@ -2152,7 +2199,7 @@ export default class Game {
     this.petRest.update(rest);
     this.petHealth.update(isAway ? null : this.petHealthView());
     this.updateTools();
-    this.updateArrowSwitch();
+    this.updateSwitcher();
     this.updateQuickEat(delta, isAway);
     this.controlHints.show(this.hintsView());
     this.hud.isScoped = this.scope?.isViewing ?? false;
@@ -2193,7 +2240,7 @@ export default class Game {
     this.weaponSlot.update({
       isShown: isShown && this.canSwitchWeapon,
       icon: TOOL_WHEEL.weaponIcons[this.loadout?.weapon ?? 'stick'],
-      art: this.weaponArt(),
+      art: this.loadout?.weapon ? this.weaponArt(this.loadout.weapon) : null,
       isActive: false,
       cooldown: 0,
     });
@@ -2208,12 +2255,11 @@ export default class Game {
     });
   }
 
-  private weaponArt(): string | null {
-    const { loadout } = this;
-    if (!loadout?.weapon) return null;
-    return loadout.weapon !== 'stick'
-      ? CHESTS.cards[loadout.weapon].art
-      : (STICK.levels[loadout.stickLevel]?.card.art ?? null);
+  private weaponArt(weapon: WeaponId): string {
+    const level = this.loadout?.stickLevel ?? 0;
+    return weapon === 'stick'
+      ? (STICK.levels[level] ?? STICK.levels[0]).card.art
+      : CHESTS.cards[weapon].art;
   }
 
   private wheelViews(): WheelViews {
@@ -3091,23 +3137,21 @@ export default class Game {
     const archery = this.archery;
     if (!archery) return;
     if (this.input.wasPressed('weapon')) this.useWeapon();
-    if (this.input.wasPressed('switchWeapon')) this.switchWeapon();
     this.aimControl?.update();
   }
 
-  private updateArrowSwitch(): void {
+  private updateSwitcher(): void {
     const archery = this.archery;
-    this.arrowSwitch.isAvailable =
+    this.switcher.isAvailable =
       archery !== null &&
       this.hasPlayBegun &&
       !this.pause.isPaused &&
-      !this.yutaTalk?.isActive;
-    if (!archery) return;
-    this.arrowSwitch.update({
-      equipped: archery.kind,
-      unlocked: archery.unlockedKinds,
-    });
-    this.arrowChip.update(archery.kind, archery.isActive);
+      !this.yutaTalk?.isActive &&
+      !this.scope?.isActive &&
+      !this.hurdleTrial?.isOver &&
+      !this.shrineTravel?.isBusy &&
+      !this.player?.isDowned;
+    if (archery) this.arrowChip.update(archery.kind, archery.isActive);
   }
 
   private hintsView(): ControlHintsView | null {
@@ -3291,9 +3335,9 @@ export default class Game {
     this.pause.setPauseOnBlur(this.save.get('settings').pauseOnBlur);
     this.pause.events.on('changed', this.onPauseChanged);
     this.pause.events.on('paused', () => {
-      this.aimControl?.cancel();
+      if (!this.pause.has('switcher')) this.aimControl?.cancel();
       this.scope?.close();
-      this.arrowSwitch.isAvailable = false;
+      this.switcher.isAvailable = false;
       this.quickEat.isAvailable = false;
       this.time.pause();
       this.soundEngine.isPaused = true;
@@ -3367,6 +3411,7 @@ export default class Game {
       progress: this.progressPanel.events,
       reward: this.notices.itemGet.events,
       wheel: this.toolWheel.events,
+      switcher: this.switcher.events,
     });
     this.inventoryMenu.events.on('opened', () => {
       this.pause.add('menu');

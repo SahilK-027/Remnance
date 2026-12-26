@@ -424,7 +424,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'You lose hearts when you are hit or fall far.',
         keys: [],
         steps: [
-          'Eat food to get hearts back.',
+          'Press 1 to eat. Press Q to choose the food.',
           'Hearts also refill slowly when you are safe.',
           'With no hearts left, you wake up where you last opened the game.',
           'In a shrine, you wake up at its entrance.',
@@ -572,7 +572,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Press U to switch to the bow, and Y to take it out.',
           'Press Y again to aim, then click or press Space to shoot.',
-          'Hold V and scroll to change arrows.',
+          'Press V to change arrows. Press it again for the next one.',
         ],
       },
       {

@@ -98,6 +98,8 @@ export const SYSTEM_MENU = {
         { label: 'Tool wheel', action: 'toolWheel' },
         { label: 'Paraglider', action: 'glide' },
         { label: 'Torch', action: 'torch' },
+        { label: 'Eat', action: 'quickEat' },
+        { label: 'Switch food', action: 'switchFood' },
       ],
     },
     {
@@ -116,7 +118,7 @@ export const SYSTEM_MENU = {
         { label: 'Shoot while aiming', keys: 'Left-click' },
         { label: 'Shoot after aiming with Y', action: 'jump' },
         { label: 'Cancel a shot', action: 'menu' },
-        { label: 'Hold to change arrows', action: 'switchArrow' },
+        { label: 'Switch arrows', action: 'switchArrow' },
       ],
     },
     {

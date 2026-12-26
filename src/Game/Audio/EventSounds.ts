@@ -38,6 +38,7 @@ import type { ScopeEvents } from '../../Types/scope';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
 import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
+import type { SwitcherEvents } from '../../Types/switcher';
 import type { SwordEvents } from '../../Types/sword';
 import type { ToolWheelEvents } from '../../Types/toolWheel';
 import type { TravelEvents } from '../../Types/travel';
@@ -383,6 +384,7 @@ export default class EventSounds {
     readonly progress: EventEmitter<ProgressPanelEvents>;
     readonly reward: EventEmitter<{ opened: undefined }>;
     readonly wheel: EventEmitter<ToolWheelEvents>;
+    readonly switcher: EventEmitter<SwitcherEvents>;
   }): void {
     const { sound } = this;
     sources.inventory.on('opened', () => {
@@ -420,6 +422,12 @@ export default class EventSounds {
     });
     sources.reward.on('opened', () => {
       sound.play('ui_item_get');
+    });
+    sources.switcher.on('moved', () => {
+      sound.play('ui_zoom');
+    });
+    sources.switcher.on('equipped', () => {
+      sound.play('ui_click', { pitch: 1.3 });
     });
     sources.wheel.on('opened', () => {
       sound.play('ui_menu_open');

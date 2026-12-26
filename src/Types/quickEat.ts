@@ -16,6 +16,5 @@ export interface QuickEatView {
 
 export interface QuickEatEvents {
   eat: string;
-  picked: string;
-  opened: undefined;
+  switched: undefined;
 }

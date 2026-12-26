@@ -1,0 +1,262 @@
+@use "../tokens" as *;
+
+$slot: 11;
+$gap: 2.6;
+$frame: rgba(216, 189, 138, 0.55);
+
+.switcher {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  padding-top: 26vh;
+  background: rgba($ink, 0.42);
+  color: $cream;
+  font-family: $text;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  backdrop-filter: blur(6px);
+  transition:
+    opacity 0.16s ease,
+    visibility 0.16s;
+
+  &.open {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.switcher-name {
+  height: unit(3.4);
+  font: italic 500 unit(2.7) / 1.2 $text;
+  letter-spacing: 0.03em;
+  text-shadow: $shadow;
+}
+
+.switcher-pips {
+  display: flex;
+  height: unit(0.4);
+  margin: unit(0.6) 0 unit(1.4);
+  justify-content: center;
+  gap: unit(0.5);
+
+  i {
+    width: unit(0.4);
+    height: unit(0.4);
+    border-radius: 50%;
+    background: rgba(239, 231, 214, 0.35);
+  }
+
+  i.on {
+    background: $gold;
+  }
+}
+
+.switcher-rail {
+  position: relative;
+  width: unit(94);
+  max-width: 100vw;
+  height: unit($slot + 1);
+  margin: 0 auto;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 12%,
+    #000 88%,
+    transparent 100%
+  );
+}
+
+.switcher-track {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  gap: unit($gap);
+  transform: translateX(unit(var(--offset, #{$slot * -0.5})));
+  transition: transform 0.12s $ease;
+}
+
+.switcher-slot {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: unit($slot);
+  height: unit($slot);
+  padding: unit(0.35);
+  place-items: center;
+  border: unit(0.12) solid $frame;
+  border-radius: unit(0.3);
+  background: rgba(239, 231, 214, 0.12);
+
+  &::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    border: unit(0.1) solid rgba(216, 189, 138, 0.22);
+    background: rgba(12, 14, 20, 0.34);
+  }
+
+  &.equipped {
+    border-color: $gold;
+  }
+
+  &.equipped::before {
+    border-color: rgba(244, 220, 160, 0.45);
+    background: radial-gradient(circle at 50% 55%, #dabb7d, #b18b4b 80%);
+  }
+
+  &.equipped .switcher-icon {
+    filter: drop-shadow(0 0 unit(0.08) #2a1c0c)
+      drop-shadow(0 unit(0.15) unit(0.25) rgba(42, 28, 12, 0.75));
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: unit(0.35);
+    background: radial-gradient(circle, #f6e6bd, #e0bd78 80%);
+    opacity: 0;
+  }
+
+  &.locked .switcher-icon {
+    filter: grayscale(1);
+    opacity: 0.25;
+  }
+
+  &.locked .switcher-lock {
+    display: block;
+  }
+}
+
+.switcher-icon {
+  z-index: 1;
+  grid-area: 1 / 1;
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 unit(0.2) unit(0.3) rgba(0, 0, 0, 0.45));
+}
+
+.switcher-lock {
+  z-index: 1;
+  display: none;
+  grid-area: 1 / 1;
+  width: 30%;
+  height: 30%;
+  opacity: 0.9;
+}
+
+.switcher-tag {
+  position: absolute;
+  right: unit(-0.3);
+  bottom: unit(-0.5);
+  z-index: 1;
+  min-width: unit(3.8);
+  padding: unit(0.35) unit(0.6);
+  border: unit(0.1) solid rgba(239, 231, 214, 0.28);
+  border-radius: unit(0.3);
+  background: #0c0d11;
+  font: 700 unit(1.7) / 1.1 $text;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.switcher-cursor {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: unit($slot);
+  height: unit($slot);
+  transform: translateX(-50%);
+
+  b {
+    position: absolute;
+    width: unit(1.4);
+    height: unit(1.4);
+    background: $gold;
+  }
+
+  b:nth-child(1) {
+    top: 0;
+    left: 0;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+
+  b:nth-child(2) {
+    top: 0;
+    right: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  b:nth-child(3) {
+    bottom: 0;
+    left: 0;
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+  }
+
+  b:nth-child(4) {
+    right: 0;
+    bottom: 0;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+}
+
+.switcher-note {
+  margin-top: unit(1.3);
+  font: 500 unit(1.7) / 1.2 $text;
+  text-shadow: $shadow;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.switcher-hint {
+  display: flex;
+  margin-top: unit(1.3);
+  align-items: center;
+  justify-content: center;
+  gap: unit(0.8);
+  color: rgba(239, 231, 214, 0.75);
+  font: 500 unit(2) / 1 $text;
+}
+
+.switcher-key {
+  @include keycap;
+
+  min-width: unit(2.8);
+  height: unit(2.8);
+  font-size: unit(1.5);
+}
+
+.switcher.equipping {
+  .switcher-cursor {
+    opacity: 0;
+    transition: opacity 0.06s ease;
+  }
+
+  .equipped::after {
+    animation: switcher-flash 0.16s ease-out;
+  }
+
+  .equipped .switcher-icon {
+    animation: switcher-pop 0.16s ease-out;
+  }
+}
+
+@keyframes switcher-flash {
+  from {
+    opacity: 0.75;
+  }
+}
+
+@keyframes switcher-pop {
+  from {
+    transform: scale(1.08);
+  }
+}

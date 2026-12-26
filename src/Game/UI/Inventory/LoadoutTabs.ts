@@ -636,7 +636,7 @@ export default class LoadoutTabs {
           this.line(
             'swap',
             'Change arrows',
-            'Hold ',
+            'Press ',
             parts.gem(keyLabel(KEY_BINDINGS.switchArrow[0])),
             ' with the bow out.',
           ),

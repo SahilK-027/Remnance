@@ -60,12 +60,6 @@
     border-color 0.2s ease,
     transform 0.15s ease;
 
-  svg {
-    width: 62%;
-    height: 62%;
-    pointer-events: none;
-  }
-
   &:hover {
     border-color: $gold;
     transform: scale(1.12);
@@ -86,10 +80,6 @@
   &:empty {
     display: none;
   }
-}
-
-.quick-eat-picker .arrow-switch-icon {
-  object-fit: contain;
 }
 
 @keyframes quick-eat-low {

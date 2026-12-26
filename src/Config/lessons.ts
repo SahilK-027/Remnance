@@ -46,7 +46,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'arrows',
       steps: [
         {
-          text: 'Hold {key} and scroll to change arrows',
+          text: 'Press {key} to change arrows',
           keys: ['switchArrow'],
           doneOn: 'arrowSwitched',
         },

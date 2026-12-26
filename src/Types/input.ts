@@ -23,6 +23,7 @@ export type Action =
   | 'switchArrow'
   | 'mazeMap'
   | 'quickEat'
+  | 'switchFood'
   | 'toolWheel';
 
 export type KeyBindings = Readonly<Record<Action, readonly string[]>>;

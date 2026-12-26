@@ -1,3 +1,4 @@
+import './arrowChip.scss';
 import {
   INVENTORY_ARROWS,
   INVENTORY_MENU,

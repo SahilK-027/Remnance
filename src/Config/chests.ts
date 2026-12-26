@@ -138,7 +138,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'New arrow',
       name: 'Fire Arrow',
       stat: null,
-      text: 'Defeats a whole group of bats or bees. Hold V to change arrows.',
+      text: 'Defeats a whole group of bats or bees. Press V to change arrows.',
       art: '/assets/textures/icons/arrows/fire.webp',
     },
     frostcap: {
@@ -166,14 +166,14 @@ export const CHESTS: ChestsConfig = {
       kicker: 'New arrow',
       name: 'Poison Arrow',
       stat: null,
-      text: 'Defeats a pronghorn in 1 hit. Hold V to change arrows.',
+      text: 'Defeats a pronghorn in 1 hit. Press V to change arrows.',
       art: '/assets/textures/icons/arrows/poison.webp',
     },
     lightning: {
       kicker: 'New arrow',
       name: 'Lightning Arrow',
       stat: null,
-      text: 'Defeats half of a bat group. Hold V to change arrows.',
+      text: 'Defeats half of a bat group. Press V to change arrows.',
       art: '/assets/textures/icons/arrows/lightning.webp',
     },
     sword: {

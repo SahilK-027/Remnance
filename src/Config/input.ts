@@ -25,5 +25,6 @@ export const KEY_BINDINGS = {
   switchArrow: ['KeyV'],
   mazeMap: ['KeyZ'],
   quickEat: ['Digit1'],
+  switchFood: ['KeyQ'],
   toolWheel: ['Tab'],
 } as const satisfies KeyBindings;
