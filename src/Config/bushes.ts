@@ -13,6 +13,14 @@ export const BUSHES = {
     mid: 0x254207,
     highlight: 0x47660a,
   },
+  // for bushes and tree crowns: place on the shadow to highlight ramp, 0 to 1
+  light: {
+    middle: 0.48,
+    sky: 0.3, // added on leaves facing up, taken away on leaves facing down
+    sun: 0.2, // the same, toward and away from the sun
+    card: 0.24, // from the bottom to the top of one leaf card
+    variety: 0.08, // each leaf card is up to this much lighter or darker
+  },
   colorVariation: 0.15,
   variationTiling: 50,
   wind: {

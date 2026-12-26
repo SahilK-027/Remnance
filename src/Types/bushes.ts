@@ -17,6 +17,13 @@ export interface BushesConfig {
   readonly shadowRadius: number;
   readonly shadowStep: number;
   readonly colors: BushColorsConfig;
+  readonly light: {
+    readonly middle: number;
+    readonly sky: number;
+    readonly sun: number;
+    readonly card: number;
+    readonly variety: number;
+  };
   readonly colorVariation: number;
   readonly variationTiling: number;
   readonly wind: BushWindConfig;
@@ -81,6 +88,8 @@ export interface BushLeafUniforms {
   readonly uTerrainSize: THREE.IUniform<number>;
   readonly uVariationTiling: THREE.IUniform<number>;
   readonly uColorVariation: THREE.IUniform<number>;
+  readonly uLeafLight: THREE.IUniform<THREE.Vector4>; // middle, sky, sun, card
+  readonly uLeafVariety: THREE.IUniform<number>;
   readonly uLightDirection: THREE.IUniform<THREE.Vector3>;
   readonly uShadowColor: THREE.IUniform<THREE.Color>;
   readonly uMidColor: THREE.IUniform<THREE.Color>;

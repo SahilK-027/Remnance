@@ -17,6 +17,9 @@ varying vec3 vMidColor;
 varying vec3 vHighlightColor;
 #endif
 
+uniform vec3 uLightDirection;
+uniform vec4 uLeafLight; // middle, from the sky, from the sun, bottom to top of one leaf card
+uniform float uLeafVariety;
 uniform sampler2D uVariationMask;
 uniform float uTerrainSize;
 uniform float uVariationTiling;
@@ -33,7 +36,7 @@ uniform float uPlayerRadius;
 uniform float uPlayerBendStrength;
 
 varying vec2 vUv;
-varying vec3 vLeafNormal;
+varying float vLight; // place on the shadow to highlight ramp
 varying float vBrightness;
 varying vec2 vBurnt; // how burnt, and how dark its brown is
 
@@ -80,6 +83,15 @@ vec3 crownShake(vec3 center) {
 }
 #endif
 
+float leafLight(BushLeaf leaf) {
+  vec3 facing = normalize(leaf.normal);
+  float light = uLeafLight.x
+    + uLeafLight.y * facing.y
+    + uLeafLight.z * dot(facing, normalize(uLightDirection))
+    + uLeafLight.w * position.y;
+  return light + uLeafVariety * (leafRandom(leaf.center) * 2.0 - 1.0);
+}
+
 void main() {
   BushLeaf leaf = readLeaf(leafIndex);
   float burnt = leafBurnt(leaf.center);
@@ -119,7 +131,7 @@ void main() {
   float variation = smoothstep(0.4, 0.7, texture2D(uVariationMask, variationUv).r);
   vBrightness = 1.0 - uColorVariation + variation * uColorVariation * 2.0;
   vBurnt = vec2(smoothstep(0.05, 0.75, burnt), fract(leafRandom(leaf.center) * 7.0));
-  vLeafNormal = leaf.normal;
+  vLight = leafLight(leaf);
   #ifdef CROWN_LEAVES
     int palette = int(leaf.palette);
     vShadowColor = uCrownShadow[palette];

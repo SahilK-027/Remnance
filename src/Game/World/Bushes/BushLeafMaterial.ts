@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BUSHES } from '../../../Config/bushes';
 import { TERRAIN } from '../../../Config/terrain';
 import leafFragment from '../../../Shaders/Bushes/leaf.frag';
 import leafVertex from '../../../Shaders/Bushes/leaf.vert';
@@ -168,6 +169,7 @@ export default class BushLeafMaterial {
     lightDirection,
     burn,
   }: BushLeafMaterialSetup): BushLeafUniforms {
+    const { middle, sky, sun, card, variety } = BUSHES.light;
     return {
       ...burn,
       uLeaves: { value: leafTexture },
@@ -177,6 +179,8 @@ export default class BushLeafMaterial {
       uTerrainSize: { value: TERRAIN.width },
       uVariationTiling: { value: 0 },
       uColorVariation: { value: 0 },
+      uLeafLight: { value: new THREE.Vector4(middle, sky, sun, card) },
+      uLeafVariety: { value: variety },
       uLightDirection: { value: lightDirection },
       uShadowColor: { value: new THREE.Color() },
       uMidColor: { value: new THREE.Color() },

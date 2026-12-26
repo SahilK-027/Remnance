@@ -3,7 +3,6 @@
 #include <lights_pars_begin>
 
 uniform sampler2D uLeafMask;
-uniform vec3 uLightDirection;
 
 #ifdef CROWN_LEAVES
   varying vec3 vShadowColor;
@@ -22,7 +21,7 @@ uniform vec3 uLightDirection;
 #endif
 
 varying vec2 vUv;
-varying vec3 vLeafNormal;
+varying float vLight; // place on the shadow to highlight ramp
 varying float vBrightness;
 varying vec2 vBurnt; // how burnt, and how dark its brown is
 
@@ -37,7 +36,7 @@ vec3 colorRamp(float light) {
 void main() {
   if (smoothstep(0.4, 0.6, texture2D(uLeafMask, vUv).a) < 0.01) discard;
 
-  float light = abs(dot(normalize(vLeafNormal), normalize(uLightDirection)));
+  float light = clamp(vLight, 0.0, 1.0);
   vec3 color = colorRamp(light);
   color = mix(color, scorchColor(light, vBurnt.y), vBurnt.x) * vBrightness;
 
