@@ -51,21 +51,18 @@ export const FIELD_NOTICES = {
   glideRepeat: 20,
   mountUnreachable: '{name} cannot reach you here. Try open ground.',
   kiroHealHint: ' · press E next to him to heal',
-  mountDowned:
-    '{name} is worn out and cannot move. Wolves can hurt you until {name} recovers.',
-  noWeapon: 'No weapon yet. Look for a stick on the ground in the Blue region.',
+  mountDowned: '{name} needs a rest. Wolves can hurt you now.',
+  noWeapon: 'No weapon yet. Find a stick in the Blue region.',
   stickPicked:
-    'Press [{weapon}] to take out the stick, then again to swing it.',
+    'Press [{weapon}] to take out the stick, [{weapon}] again to swing it.',
   stickWaiting: 'Press [{switch}] to switch to the stick.',
   stickCount: 'Stick {found} of {all}.',
   stickNext: 'Find {left} more to improve it.',
   stickEquip: 'Equip it from Weapons in the Inventory.',
   noGlider: 'No paraglider yet. Find one in a chest.',
-  noScope:
-    'No binoculars yet. Find them in the chest under the dinosaur bones in the Blue region.',
-  padNoGlider:
-    'You have no paraglider, so the fall will hurt you. Find one in a chest.',
-  shrineNeedsBow: 'You need a bow. Find it in the chest near the Blue Shrine.',
+  noScope: 'Find binoculars at the dinosaur bones in the Blue region.',
+  padNoGlider: 'No paraglider yet. The fall will hurt you.',
+  shrineNeedsBow: 'You need the bow. Its chest is near the Blue Shrine.',
   horseAway: 'Horo is not with you. Equip him in the Inventory.',
   missingRepeat: 8,
   chestLocked: {
@@ -75,10 +72,9 @@ export const FIELD_NOTICES = {
     wolvesNoBow: 'Two wolves guard this chest. Get the bow, then come back.', // the pack stays away until she owns the bow
     rings: 'Complete the ring trial to open it.',
     hurdles: 'Complete the hurdle trial to open it.',
-    hurdlesNoHorse:
-      'Complete the hurdle trial to open it. You need a horse first.',
+    hurdlesNoHorse: 'Win a horse, then complete the hurdle trial.',
   },
-  ringsStart: 'Press [{glide}] to glide through all 8 rings to the rock tower.',
+  ringsStart: 'Press [{glide}] and glide through all 8 rings.',
   ringsDone: 'Ring trial complete. Open the chest here.',
   ringsMissed: 'Go back to the hill to retry.',
   ringsShort: 'You need all of them. Go back to the hill.',
@@ -108,12 +104,10 @@ export const FIELD_NOTICES = {
   revealedTitle: '{region} Shrine complete',
   finishKicker: 'All shrines complete',
   finishSub: 'The whole island is unlocked',
-  wolfScent:
-    'Wolf nearby. Take out the bow with [{weapon}], then press [{weapon}] to aim.',
-  kumaFights:
-    'Wolf nearby. Kuma can fight it. Press [{ride}] to ride him, then [{attack}] to attack.',
-  sentryTip:
-    'Wolf nearby. Take out your weapon with [{weapon}]. Step aside when it leaps, then press [{weapon}] to hit it.',
+  wolfScent: 'Wolf nearby. Get your bow out and press [{weapon}] to aim.',
+  kumaFights: 'Wolf nearby. Ride Kuma with [{ride}], attack with [{attack}].',
+  sentryTip: 'Wolf nearby. [{weapon}] takes out your weapon. Dodge its leap.',
+  sentryArmed: 'Wolf nearby. Dodge its leap, then hit it with [{weapon}].',
   sentryBeaten: 'You beat the wolf. You can open the chest now.',
   chestGuardsBeaten: 'You beat both wolves. You can open the chest now.',
   wolfNear: 20,

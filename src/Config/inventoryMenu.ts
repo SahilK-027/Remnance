@@ -25,7 +25,7 @@ export const INVENTORY_MENU = {
   },
   emptyAlbum: {
     title: 'No photos yet',
-    text: 'Press P in the game to take a photo.',
+    text: 'Press C in the game to take a photo.',
   },
   swordPush: 'Medium',
   stickNoSpin: 'Only the sword can spin.',
@@ -106,8 +106,7 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
   {
     id: 'poison',
     name: 'Poison Arrow',
-    blurb:
-      'Defeats a pronghorn in 1 hit. Its cloud defeats half of a group of bats or bees.',
+    blurb: 'Defeats a pronghorn, or half of a group of bats or bees.',
     bats: 'Half',
     earn: 'Complete the hurdle trial in the Green region.',
   },
@@ -173,7 +172,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     name: 'Kiro',
     kind: 'Wolf',
     personality: 'Fearless in a fight, but very scared of water.',
-    earn: 'Defeat a wild wolf with a stick, arrows or the sword. While it lies hurt, press E next to it.',
+    earn: 'Defeat a wild wolf, then press E next to it to tame it.',
     icon: `${COMPANION_ICONS}/kiro.webp`,
     abilities: [
       {
@@ -200,8 +199,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     id: 'horo',
     name: 'Horo',
     kind: 'Horse',
-    personality:
-      'Shy, so he only comes when you call. He is scared of heights and fights, but loves to run.',
+    personality: 'Shy, and scared of heights and fights. He loves to run.',
     earn: 'Complete the ring trial in the Red region.',
     icon: `${COMPANION_ICONS}/horo.webp`,
     abilities: [
@@ -231,7 +229,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     kind: 'Bear',
     personality:
       'Brave, a bit clumsy and never in a hurry, unless he smells honey.',
-    earn: 'Find Yuta in the deep woods of the Green region and bring honeycombs for Kuma.',
+    earn: 'Meet Yuta in the Green region and bring honeycombs.',
     icon: `${COMPANION_ICONS}/kuma.webp`,
     abilities: [
       {
@@ -346,13 +344,13 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Your goal',
         learn: 'always',
         hint: '',
-        rule: 'Complete the three shrines to finish the story. The first two also open a new region.',
+        rule: 'Complete the three shrines to finish the story.',
         keys: [],
         steps: [
           'Find the 3 keys in your region.',
           'Go to the shrine and complete its trial.',
           'Activate the shrine. The next region opens.',
-          'The Blue Shrine gives you the Lightning Arrow. The Red Shrine gives you a sword.',
+          'The Blue Shrine gives Lightning Arrows, the Red Shrine a sword.',
         ],
       },
       {
@@ -428,7 +426,9 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Eat food to get hearts back.',
           'Hearts also refill slowly when you are safe.',
-          'With no hearts left, you wake up where you last opened the game, or at the entrance if you are in a shrine. You keep your items.',
+          'With no hearts left, you wake up where you last opened the game.',
+          'In a shrine, you wake up at its entrance.',
+          'You always keep your items.',
         ],
       },
       {
@@ -450,7 +450,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'An extra heart that takes damage first.',
         keys: [],
         steps: [
-          'Find a Goldcap mushroom. One grows in each region, and two chests have one.',
+          'Find a Goldcap. Each region has one, and so do two chests.',
           'Cook it and eat the dish to fill the golden heart.',
         ],
       },
@@ -458,7 +458,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Tool wheel',
         learn: 'always',
         hint: '',
-        rule: 'Your tools, map and inventory in one place. The game pauses while it is open.',
+        rule: 'Tools, map and inventory in one place. The game pauses.',
         keys: [
           ['Tab', 'Open or close'],
           ['A D', 'Choose, or use the mouse'],
@@ -477,8 +477,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         keys: [['T', 'Torch on or off']],
         steps: [
           'She also puts it away when she needs both hands.',
-          'With a stick or sword out, press T to switch to the torch.',
-          'With the bow out, put it away first.',
+          'With a weapon out, T puts it away and shows the torch.',
         ],
       },
     ],
@@ -513,7 +512,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Jump from a hill or ledge and press G.',
           'You can also press G on flat ground for a short flight.',
-          'You cannot open it with the bow out. Put the bow away first.',
+          'It puts your weapon away. You get it back when you land.',
           'After landing, wait for it to be ready again.',
         ],
       },
@@ -540,7 +539,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         hint: '',
         rule: 'See far away and mark places on your map.',
         keys: [
-          ['C', 'Look or put away'],
+          ['B', 'Look or put away'],
           ['Scroll', 'Zoom'],
           ['Click', 'Add or remove a marker'],
           ['H', 'Heat view'],
@@ -561,7 +560,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Bow and arrows',
         learn: 'always',
         hint: '',
-        rule: 'Use the bow to hunt and to defend yourself. Find it in a chest.',
+        rule: 'For hunting and fighting from far. Find it in a chest.',
         keys: [
           ['U', 'Switch to the bow'],
           ['Y', 'Take out the bow'],
@@ -571,7 +570,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['V', 'Change arrows'],
         ],
         steps: [
-          'Press U to switch to the bow. If it is not in your hand, press Y to take it out.',
+          'Press U to switch to the bow, and Y to take it out.',
           'Press Y again to aim, then click or press Space to shoot.',
           'Hold V and scroll to change arrows.',
         ],
@@ -580,7 +579,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Sword',
         learn: 'always',
         hint: '',
-        rule: 'The Scarlet Saber is for fighting up close. Complete the Red Shrine to get it.',
+        rule: 'For fighting up close. Complete the Red Shrine to get it.',
         keys: [
           ['Y', 'Take out the sword'],
           ['Y', 'Attack'],
@@ -591,10 +590,10 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'Press Y up to three times in a row to attack.',
           'Hold Y, then let go to spin. A spin uses half your stamina.',
-          'Three normal attacks defeat a wolf, and two defeat a bat or bee.',
+          'Three attacks defeat a wolf. Two defeat a bat or bee.',
           'A spin counts as two attacks.',
-          'Attack bats when they dive at you, and bees when they come close.',
-          'It cannot reach small animals on the ground. Use the bow for those.',
+          'Attack bats and bees when they come close.',
+          'It cannot reach small animals. Use the bow for those.',
         ],
       },
       {
@@ -617,11 +616,11 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         steps: [
           'An arrow in the head defeats a wolf. In the body it takes two.',
           'Wolves move while you aim. Aim a little ahead of them.',
-          'After two hits in a row, a wolf jumps back and then bites. Move aside, then hit it again.',
-          'Arrows, the spin attack and Kuma do double damage while a wolf jumps at you.',
+          'After two hits, a wolf jumps back, then bites. Move aside.',
+          'Arrows, spins and Kuma do double damage while it leaps.',
           'Arrows from far away only hurt it a little.',
-          'Until you have Kiro, a wolf you defeat lies hurt. Press E next to it to tame it.',
-          'The wolf you tame becomes your companion, Kiro.',
+          'To tame a defeated wolf, press E next to it.',
+          'It becomes your companion, Kiro. You can tame only one.',
           'If you leave it, it gets up again after half a game day.',
         ],
       },
@@ -704,9 +703,9 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['E', 'Heal'],
         ],
         steps: [
-          'When wolves are near, press R. He holds one down so you can shoot it.',
+          'When wolves are near, press R. He holds one down.',
           'When a paw marks an animal, press R. He hunts it for you.',
-          'His hearts show how many more bites he can take. With none left he has to rest.',
+          'His hearts show the bites he can take. With none, he rests.',
           'While he rests, press E next to him to heal him.',
         ],
       },
@@ -724,7 +723,8 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           'He follows you. Press F next to him to ride.',
           'Press Space to attack. He only attacks while you ride him.',
           'While you ride, wolves bite Kuma and not you.',
-          `His hearts show how many more bites he can take. With none left he rests for ${String(BEAR.combat.knockDown.time)} seconds, and wolves can hurt you. He gets up with ${String(BEAR.combat.knockDown.wakeHealth)} hearts and slowly heals the rest.`,
+          'His hearts show the bites he can take.',
+          `With none, he rests for ${String(BEAR.combat.knockDown.time)} seconds. Wolves can then hurt you.`,
         ],
       },
     ],

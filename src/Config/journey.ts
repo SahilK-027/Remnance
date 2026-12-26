@@ -72,7 +72,7 @@ export const SIDE_QUESTS: readonly SideQuest[] = [
     reward: 'Kuma the bear',
     text: 'Yuta is looking for someone to care for Kuma.',
     steps: [
-      "Go to Yuta's home in the deep woods. It is marked on your map.",
+      "Go to Yuta's home. It is marked on your map.",
       'Talk to Yuta by the campfire.',
       'Agree to take care of Kuma.',
       `Collect ${String(YUTA_TALK.honey.need)} honeycombs from beehives and bring them to Kuma.`,

@@ -15,22 +15,21 @@ export const ACHIEVEMENTS = {
     autumn: 'autumn',
     winter: 'winter',
   },
-  seasonReason:
-    'Earned by playing through a full {season}. Wear it from Outfits.',
+  seasonReason: 'You played a full {season}. Wear it from Outfits.',
   witness: [
     {
       event: 'bloodMoon',
       outfit: 'bloodmoon',
-      reason: 'Earned by seeing a blood moon. Wear it from Outfits.',
+      reason: 'You saw a blood moon. Wear it from Outfits.',
     },
     {
       event: 'aurora',
       outfit: 'aurora',
-      reason: 'Earned by seeing the aurora. Wear it from Outfits.',
+      reason: 'You saw the aurora. Wear it from Outfits.',
     },
   ],
   finale: {
     outfit: 'blackmagic',
-    reason: 'Earned by completing all three shrines. Wear it from Outfits.',
+    reason: 'You completed all three shrines. Wear it from Outfits.',
   },
 } as const satisfies AchievementsConfig;

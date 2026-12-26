@@ -1499,6 +1499,7 @@ export default class Game {
     if (!this.hasGlider && !this.loadout?.gear.has('glider'))
       this.warnMissing(FIELD_NOTICES.noGlider);
     if (!this.hasGlider || !glider) return;
+    if (glider.canDeploy) this.pauseWeapon();
     glider.toggle();
   }
 
@@ -1538,6 +1539,10 @@ export default class Game {
 
   private pauseWeapon(): void {
     if (this.isWeaponOut) this.isWeaponWaiting = true;
+    this.stowWeapon();
+  }
+
+  private stowWeapon(): void {
     this.handWeapon?.putAway();
     this.archery?.putAway();
   }
@@ -1553,6 +1558,7 @@ export default class Game {
       !player ||
       player.isDowned ||
       player.isSwimming ||
+      player.isLaunched ||
       player.isControlLocked ||
       this.scope?.isActive ||
       this.yutaTalk?.isActive ||
@@ -1622,7 +1628,9 @@ export default class Game {
     const isFirst = level < 0;
     if (isFirst || loadout.stickLevel === level)
       this.notices.showToast({
-        text: this.stickToast(loadout, isFirst),
+        text: isFirst
+          ? this.firstStickText(loadout.weapon === 'stick')
+          : this.stickToast(loadout),
         icon: 'info',
         hold: 5.2,
       });
@@ -1630,17 +1638,12 @@ export default class Game {
     return true;
   }
 
-  private stickToast(
-    { sticks, stickLevel, weapon }: Loadout,
-    isFirst: boolean,
-  ): string {
+  private stickToast({ sticks, stickLevel }: Loadout): string {
     const { stickCount, stickNext } = FIELD_NOTICES;
     const found = sticks.size;
-    const lead = isFirst
-      ? this.firstStickText(weapon === 'stick')
-      : stickCount
-          .replace('{found}', String(found))
-          .replace('{all}', String(STICK.ground.spots.length));
+    const lead = stickCount
+      .replace('{found}', String(found))
+      .replace('{all}', String(STICK.ground.spots.length));
     const next = STICK.levels[stickLevel + 1];
     if (!next) return lead;
     return `${lead} ${stickNext.replace('{left}', String(next.need - found))}`;
@@ -1650,7 +1653,7 @@ export default class Game {
     const { stickPicked, stickWaiting } = FIELD_NOTICES;
     const { weapon, switchWeapon } = KEY_BINDINGS;
     return isEquipped
-      ? stickPicked.replace('{weapon}', keyLabel(weapon[0]))
+      ? stickPicked.replaceAll('{weapon}', keyLabel(weapon[0]))
       : stickWaiting.replace('{switch}', keyLabel(switchWeapon[0]));
   }
 
@@ -1695,7 +1698,8 @@ export default class Game {
   private get canTorch(): boolean {
     return (
       this.handTorch !== null &&
-      (!this.handTorch.isHandBusy || (this.handWeapon?.isOut ?? false)) &&
+      (!this.handTorch.isHandBusy || this.isWeaponOut) &&
+      !(this.player?.isSwimming ?? false) &&
       this.shrineHall === null &&
       !(this.shrineTravel?.isBusy ?? false) &&
       !(this.player?.isDowned ?? false)
@@ -1716,9 +1720,8 @@ export default class Game {
 
   private toggleTorch(): void {
     if (!this.canTorch) return;
-    const { handWeapon, torchSwitch } = this;
-    const isSwap = handWeapon?.isOut ?? false;
-    if (isSwap) handWeapon?.putAway();
+    const { isWeaponOut: isSwap, torchSwitch } = this;
+    this.stowWeapon();
     if (!isSwap || !torchSwitch.isLit) torchSwitch.toggle();
     if (torchSwitch.isLit) this.isWeaponWaiting = false;
   }
@@ -2242,8 +2245,7 @@ export default class Game {
       torch: {
         isUnlocked: true,
         isUsable: this.canTorch,
-        isActive:
-          this.canTorch && this.torchSwitch.isLit && !this.handWeapon?.isOut,
+        isActive: this.canTorch && this.torchSwitch.isLit && !this.isWeaponOut,
         isWaiting: false,
       },
     };
@@ -2812,11 +2814,10 @@ export default class Game {
   }
 
   private get wolfTip(): string {
-    const { wolfScent, sentryTip } = FIELD_NOTICES;
-    return (this.loadout?.weapon === 'bow' ? wolfScent : sentryTip).replaceAll(
-      '{weapon}',
-      keyLabel(KEY_BINDINGS.weapon[0]),
-    );
+    const { wolfScent, sentryTip, sentryArmed } = FIELD_NOTICES;
+    const closeTip = this.isWeaponOut ? sentryArmed : sentryTip;
+    const tip = this.loadout?.weapon === 'bow' ? wolfScent : closeTip;
+    return tip.replaceAll('{weapon}', keyLabel(KEY_BINDINGS.weapon[0]));
   }
 
   private isWolfInView(player: Player): boolean {
@@ -4906,7 +4907,7 @@ export default class Game {
       kicker: 'Companion',
       name: 'Kuma',
       stat: 'Ride and fight',
-      text: 'Kuma follows you now. Press F next to him to ride. While riding, press Space to attack.',
+      text: 'Press F next to him to ride. Press Space to attack.',
       art: '/assets/textures/icons/companions/kuma.webp',
     });
   }
@@ -5371,6 +5372,7 @@ export default class Game {
     });
     springPads.events.on('launched', () => {
       this.glider?.repack();
+      if (this.archery?.isActive) this.pauseWeapon();
     });
     this.world.grass?.setSprings(springPads.positions);
     return springPads;

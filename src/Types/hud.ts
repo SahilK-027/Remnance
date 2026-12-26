@@ -128,6 +128,7 @@ export interface FieldNoticesConfig {
   readonly wolfScent: string; // {weapon}: key label
   readonly kumaFights: string; // {ride} and {attack}: key labels
   readonly sentryTip: string; // {weapon}: key label
+  readonly sentryArmed: string;
   readonly sentryBeaten: string;
   readonly chestGuardsBeaten: string;
   readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast

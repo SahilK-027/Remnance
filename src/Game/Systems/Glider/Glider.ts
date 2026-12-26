@@ -89,12 +89,7 @@ export default class Glider {
 
   public get isGateOpen(): boolean {
     const player = this.player;
-    return (
-      !this.isGliding &&
-      !player.isCarried &&
-      !player.isBowOut &&
-      !player.isSwimming
-    );
+    return !this.isGliding && !player.isCarried && !player.isSwimming;
   }
 
   public get canDeploy(): boolean {

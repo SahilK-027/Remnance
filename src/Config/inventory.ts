@@ -54,7 +54,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Wolf Meat',
     source: 'Hunted · wolf',
     tags: ['Food', 'Woods'],
-    text: 'Meat from a wild wolf. Cook it to eat it. It heals more than rabbit meat.',
+    text: 'Cook it before eating. It heals more than rabbit meat.',
     icon: '/assets/textures/icons/food/wolf_meat.webp',
   },
   {
@@ -62,7 +62,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Venison',
     source: 'Hunted · pronghorn',
     tags: ['Food', 'Meadows'],
-    text: 'Meat from a pronghorn. They run away early, so shoot from far.',
+    text: 'Pronghorns run away early, so shoot from far.',
     icon: '/assets/textures/icons/food/venison.webp',
   },
   {
@@ -158,7 +158,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Goldcap',
     source: 'Found · one per region',
     tags: ['Food', 'Mushroom', 'Rare'],
-    text: 'A rare mushroom. One grows in each region, and two chests have one. Cook it to fill the golden heart.',
+    text: 'A rare mushroom. Cook it to fill the golden heart.',
     icon: '/assets/textures/icons/food/mushroom_goldcap.webp',
   },
   {
@@ -190,7 +190,7 @@ export const FOOD: readonly FoodInfo[] = [
     name: 'Honeycomb',
     source: 'Fallen beehive',
     tags: ['Food', 'Sweet'],
-    text: 'Shoot down a beehive, wait for the bees to leave, then pick it up.',
+    text: 'Shoot down a beehive and wait until the bees leave.',
     icon: '/assets/textures/icons/food/honey.webp',
   },
   {

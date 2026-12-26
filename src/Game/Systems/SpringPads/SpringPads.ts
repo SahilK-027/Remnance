@@ -195,12 +195,7 @@ export default class SpringPads {
 
   private canLaunch(): boolean {
     const player = this.player;
-    return (
-      !player.isCarried &&
-      !player.isBowOut &&
-      !player.isSwimming &&
-      !player.isGliding
-    );
+    return !player.isCarried && !player.isSwimming && !player.isGliding;
   }
 
   private isOnSlab(pad: SpringPad, focus: THREE.Vector3): boolean {

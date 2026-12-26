@@ -508,7 +508,7 @@ export default class PhotoView {
         return 'reset';
       case 'KeyG':
         return 'album';
-      case 'KeyP':
+      case 'KeyC':
       case 'Escape':
         return 'close';
       default:

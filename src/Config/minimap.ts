@@ -62,10 +62,7 @@ export const CALENDAR_POPUP = {
   bloodColor: '#e04a3a',
   auroraColor: '#7dffb0',
   moonColor: '#e9e2cf',
-  bloodNote:
-    'The moon turns red for one night. Be outside that night to earn the Blood Moon outfit.',
-  auroraNote:
-    'Green lights fill the sky for one night. Be outside that night to earn the Aurora outfit.',
-  seasonNote:
-    '{season} starts. The weather, colours and animals change. Play through the whole season to earn its outfit.',
+  bloodNote: 'Be outside on this night to earn the Blood Moon outfit.',
+  auroraNote: 'Be outside on this night to earn the Aurora outfit.',
+  seasonNote: '{season} starts. Play the whole season to earn its outfit.',
 } as const satisfies CalendarPopupConfig;

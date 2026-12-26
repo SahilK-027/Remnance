@@ -306,6 +306,10 @@ export default class Player {
     return this.ground.isAirborne;
   }
 
+  public get isLaunched(): boolean {
+    return this.ground.isLaunched;
+  }
+
   public get clipName(): PlayerClip | null {
     return this.animation.current;
   }
