@@ -2005,6 +2005,111 @@ $empty-line: rgba(255, 250, 240, 0.08);
   }
 }
 
+.food-gain-lists {
+  flex: 0 1 auto;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.food-card:has(> .food-gain-lists) {
+  max-height: 100%;
+
+  > :not(.food-gain-lists) {
+    flex: none;
+  }
+}
+
+.food-gain-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: fit(0.7);
+  width: 100%;
+  margin-top: fit(1.4);
+
+  h5 {
+    margin: 0;
+    padding-bottom: fit(0.7);
+    border-bottom: fit(0.12) solid $faint-line;
+    color: $dim;
+    font: 700 fit(1.5) $text;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .food-stat > & {
+    margin-top: fit(0.4);
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .food-dim {
+    font-size: fit(1.5);
+  }
+
+  .food-hearts {
+    flex-wrap: wrap;
+    gap: fit(0.5);
+  }
+
+  .food-hearts .food-heart {
+    width: fit(3.2);
+    height: fit(3);
+  }
+}
+
+.food-gain-row {
+  --tint: #{$stamina};
+  display: flex;
+  align-items: center;
+  gap: fit(1.2);
+
+  > svg {
+    flex: none;
+    width: fit(3);
+    height: fit(3);
+    color: var(--tint);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  b,
+  small {
+    display: block;
+    line-height: 1.3;
+  }
+
+  b {
+    color: var(--tint);
+    font-size: fit(1.9);
+  }
+
+  small {
+    color: $cream;
+    font-size: fit(1.6);
+  }
+
+  em {
+    flex: none;
+    color: $cream;
+    font: 700 fit(1.8) $text;
+  }
+
+  &.gold {
+    --tint: #ffd76a;
+  }
+
+  &.skipped {
+    opacity: 0.5;
+  }
+}
+
 .food-panel {
   position: relative;
   min-height: 0;
@@ -2335,6 +2440,31 @@ $empty-line: rgba(255, 250, 240, 0.08);
 
   .inventory-button {
     @include wide;
+  }
+
+  &.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    .food-full {
+      grid-column: 1 / -1;
+    }
+
+    .inventory-button {
+      padding-inline: fit(0.6);
+      font-size: fit(1.7);
+      white-space: nowrap;
+    }
+  }
+}
+
+.food-full {
+  color: $dim;
+  font-size: fit(1.7);
+  line-height: 1.45;
+
+  &[hidden] {
+    display: none;
   }
 }
 

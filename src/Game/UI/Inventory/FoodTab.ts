@@ -4,6 +4,7 @@ import { COOKING, FOOD } from '../../../Config/inventory';
 import type { BuffFit, BuffId, BuffTimes } from '../../../Types/buffs';
 import type {
   BagEntry,
+  BakeEntry,
   Dish,
   DishStack,
   FoodCategory,
@@ -75,7 +76,7 @@ export default class FoodTab {
   private selected: number;
   private hovered: BagEntry | null;
   private viewed: DishStack | null;
-  private isResultUp: boolean;
+  private served: DishStack | null; // the dish just cooked, null once eaten or saved
   private isCooking: boolean;
   private isActive: boolean;
   private pot: CookPot | null;
@@ -121,7 +122,7 @@ export default class FoodTab {
     this.selected = 0;
     this.hovered = null;
     this.viewed = null;
-    this.isResultUp = false;
+    this.served = null;
     this.isCooking = false;
     this.isActive = false;
     this.pot = null;
@@ -164,8 +165,8 @@ export default class FoodTab {
     this.isActive = false;
     this.choice = null;
     this.result.classList.remove('choosing');
-    if (this.isResultUp) {
-      this.isResultUp = false;
+    if (this.served) {
+      this.served = null;
       this.isCooking = false;
       this.pot?.showDish(null);
       this.pot?.endCook();
@@ -181,8 +182,9 @@ export default class FoodTab {
   public click(target: Element): boolean {
     const action = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (action === 'cook') this.cook();
-    else if (action === 'take') this.take();
+    else if (action === 'save') this.saveDish();
     else if (action === 'back') this.view(null);
+    else if (action === 'eat' && this.served) this.eatServed(this.served);
     else if (action === 'eat' && this.viewed) {
       this.eat({ kind: 'dish', stack: this.viewed });
     } else if (!this.clickChoice(target) && !this.clickBag(target))
@@ -207,9 +209,10 @@ export default class FoodTab {
         this.confirmChoice(this.cooking.resolve(this.inPot)?.options ?? []);
       return true;
     }
-    if (this.isResultUp) {
+    if (this.served) {
       if (code === 'Escape') return false;
-      if (['Enter', 'Space', 'KeyC', 'KeyF'].includes(code)) this.take();
+      if (code === 'KeyF') this.eatServed(this.served);
+      else if (['Enter', 'Space', 'KeyC'].includes(code)) this.saveDish();
       return true;
     }
     switch (code) {
@@ -260,7 +263,7 @@ export default class FoodTab {
 
   public close(): void {
     this.pause();
-    this.isResultUp = false;
+    this.served = null;
     this.hovered = null;
     this.viewed = null;
     window.clearTimeout(this.messageTimer);
@@ -335,18 +338,23 @@ export default class FoodTab {
     if (this.isCooking) return;
     const entries = [];
     for (const stack of this.inventory.dishes) {
-      const model = this.dishModel(stack);
-      if (!model) continue;
-      entries.push({
-        key: FoodTab.dishKey(stack),
-        make: () => this.models.dish(model.clone()),
-      });
+      const entry = this.bakeEntry(stack);
+      if (entry) entries.push(entry);
     }
     const current = this.entries[this.selected];
     this.preview.enqueue(
       entries,
       current?.kind === 'dish' ? FoodTab.dishKey(current.stack) : null,
     );
+  }
+
+  private bakeEntry(stack: DishStack): BakeEntry | null {
+    const model = this.dishModel(stack);
+    if (!model) return null;
+    return {
+      key: FoodTab.dishKey(stack),
+      make: () => this.models.dish(model.clone()),
+    };
   }
 
   private part(selector: string): HTMLElement {
@@ -578,7 +586,9 @@ export default class FoodTab {
       this.name.textContent = recipe.name;
       this.meta.textContent = 'Dish';
       this.desc.textContent = recipe.text;
-      this.fillEffects(this.stat, this.cooking.dishEffect(entry.stack), '');
+      const effect = this.cooking.dishEffect(entry.stack);
+      if (this.viewed) this.fillGains(this.stat, effect);
+      else this.fillEffects(this.stat, effect, '');
     } else {
       this.name.textContent = 'Cooking pot';
       this.meta.textContent = this.inventory.total
@@ -592,10 +602,10 @@ export default class FoodTab {
   }
 
   private renderPot(): void {
-    const isViewing = this.viewed !== null || this.isResultUp;
+    const isViewing = this.viewed !== null || this.served !== null;
     this.potUi.classList.toggle('hidden', isViewing);
     this.slots.classList.toggle('hidden', isViewing);
-    if (this.viewed && !this.isResultUp) {
+    if (this.viewed && !this.served) {
       const card = this.clone('dish-view');
       const eat = templatePart(
         card,
@@ -606,7 +616,7 @@ export default class FoodTab {
       eat.disabled = !this.canEat(this.cooking.dishEffect(this.viewed));
       this.result.replaceChildren(card);
       this.result.classList.add('on', 'bare');
-    } else if (!this.isResultUp && !this.choice) {
+    } else if (!this.served && !this.choice) {
       this.result.replaceChildren();
       this.result.classList.remove('on', 'bare');
     }
@@ -657,7 +667,7 @@ export default class FoodTab {
     }
     this.cookButton.disabled =
       this.inPot.length === 0 ||
-      this.isResultUp ||
+      this.served !== null ||
       this.isCooking ||
       this.choice !== null;
   }
@@ -787,14 +797,81 @@ export default class FoodTab {
     for (const id of fit.dropped)
       parts.push(this.skippedChip(id, 'slots full'));
     if (effect.stamina) {
-      const ring =
-        FoodTab.RING_NAMES[String(effect.stamina)] ?? String(effect.stamina);
+      const ring = FoodTab.ringText(effect.stamina);
       parts.push(this.effect(`Extra stamina +${ring}`, 'wind'));
     }
     if (effect.refills) parts.push(this.effect('Refills stamina', 'wind'));
     if (effect.gold) parts.push(this.effect('Golden heart', 'gold'));
     if (note) parts.push(this.effect(note, 'dim'));
     target.replaceChildren(...parts);
+  }
+
+  private fillGains(target: HTMLElement, effect: FoodEffect): void {
+    const hearts: Element[] = [];
+    if (effect.hearts > 0) hearts.push(this.heartRow('', effect.hearts));
+    if (effect.gold) hearts.push(this.goldRow());
+    const boosts: Element[] = [];
+    const fit = this.fitBuffs(effect.buffs);
+    for (const id of fit.kept)
+      boosts.push(this.buffRow(id, clock(effect.buffs[id] ?? 0)));
+    for (const id of fit.dropped) {
+      const row = this.buffRow(id, 'Not added');
+      row.classList.add('skipped');
+      boosts.push(row);
+    }
+    if (fit.dropped.length > 0) {
+      const max = String(BUFFS.maxActive);
+      boosts.push(this.effect(`You can have ${max} boosts at a time.`, 'dim'));
+    }
+    const stamina: Element[] = [];
+    if (effect.stamina) {
+      const ring = FoodTab.ringText(effect.stamina);
+      const { name, effect: text } = BUFFS.wind;
+      stamina.push(this.gainRow(name, text, `+${ring}`));
+    }
+    if (effect.refills)
+      stamina.push(this.gainRow('Full stamina', 'Refills all your stamina'));
+    target.replaceChildren(
+      ...this.gainList('Hearts', hearts),
+      ...this.gainList('Boosts', boosts),
+      ...this.gainList('Stamina', stamina),
+    );
+  }
+
+  private gainList(title: string, rows: readonly Element[]): HTMLElement[] {
+    if (rows.length === 0) return [];
+    const list = this.clone('gain-list');
+    templatePart(list, 'h5', HTMLElement, 'InventoryMenu').textContent = title;
+    list.append(...rows);
+    return [list];
+  }
+
+  private gainRow(name: string, text: string, value = ''): HTMLElement {
+    const row = this.clone('gain-row');
+    templatePart(row, 'b', HTMLElement, 'InventoryMenu').textContent = name;
+    templatePart(row, 'small', HTMLElement, 'InventoryMenu').textContent = text;
+    templatePart(row, 'em', HTMLElement, 'InventoryMenu').textContent = value;
+    return row;
+  }
+
+  private buffRow(id: BuffId, value: string): HTMLElement {
+    const buff = BUFFS.list[id];
+    const row = this.gainRow(buff.name, buff.effect, value);
+    row.style.setProperty('--tint', buff.color);
+    const icon = svgElement('svg', { 'aria-hidden': 'true' });
+    icon.append(svgElement('use', { href: iconHref(buff.icon) }));
+    row.prepend(icon);
+    return row;
+  }
+
+  private goldRow(): HTMLElement {
+    const row = this.gainRow('Golden heart', 'Fills your golden heart');
+    row.classList.add('gold');
+    const heart = cloneSvgPart(this.root, 'heart', 'InventoryMenu');
+    heart.classList.add('gold');
+    heart.style.setProperty('--fill', '1');
+    row.prepend(heart);
+    return row;
   }
 
   private fillTraits(id: string): void {
@@ -823,9 +900,11 @@ export default class FoodTab {
 
   private heartRow(label: string, count: number): HTMLElement {
     const row = this.clone('hearts');
-    const name = document.createElement('small');
-    name.textContent = label;
-    row.append(name);
+    if (label) {
+      const name = document.createElement('small');
+      name.textContent = label;
+      row.append(name);
+    }
     for (let left = count; left > 0; left--) {
       const heart = cloneSvgPart(this.root, 'heart', 'InventoryMenu');
       heart.style.setProperty('--fill', String(Math.min(1, left)));
@@ -945,8 +1024,8 @@ export default class FoodTab {
   }
 
   private activate(index: number): void {
-    if (this.isResultUp) {
-      this.take();
+    if (this.served) {
+      this.saveDish();
       return;
     }
     const entry = this.entries[index];
@@ -962,7 +1041,7 @@ export default class FoodTab {
   }
 
   private add(id: string): void {
-    if (this.isResultUp || this.isCooking || this.choice) return;
+    if (this.served || this.isCooking || this.choice) return;
     if (this.inPot.length >= COOKING.potSize) {
       this.warn('The pot is full.');
       return;
@@ -981,7 +1060,7 @@ export default class FoodTab {
   }
 
   private takeOut(index: number): void {
-    if (this.isResultUp || this.isCooking || this.choice) return;
+    if (this.served || this.isCooking || this.choice) return;
     this.inPot.splice(index, 1);
     this.spots.splice(index, 1);
     this.pot?.setItems(this.inPot, this.spots);
@@ -989,7 +1068,7 @@ export default class FoodTab {
   }
 
   private clearPot(): void {
-    if (this.isResultUp || this.isCooking || this.choice) return;
+    if (this.served || this.isCooking || this.choice) return;
     if (this.inPot.length === 0) return;
     this.inPot.length = 0;
     this.skip.length = 0;
@@ -999,7 +1078,7 @@ export default class FoodTab {
   }
 
   private cook(): void {
-    if (this.isResultUp || this.isCooking || this.inPot.length === 0) return;
+    if (this.served || this.isCooking || this.inPot.length === 0) return;
     if (this.choice) return;
     const options = this.cooking.resolve(this.inPot)?.options ?? [];
     this.skip.length = 0;
@@ -1047,7 +1126,9 @@ export default class FoodTab {
       return;
     }
     const { dish, stack, isNew } = done;
-    this.isResultUp = true;
+    this.served = stack;
+    const icon = this.bakeEntry(stack);
+    if (icon) this.preview.bakeNow(icon);
     this.pot?.showDish(this.dishModel(stack), true);
     const card = this.clone('result');
     templatePart(card, '.food-new', HTMLElement, 'InventoryMenu').hidden =
@@ -1056,20 +1137,49 @@ export default class FoodTab {
       dish.recipe.name;
     templatePart(card, 'p', HTMLElement, 'InventoryMenu').textContent =
       dish.recipe.text;
-    this.fillEffects(
-      templatePart(card, '.food-why', HTMLElement, 'InventoryMenu'),
+    this.fillGains(
+      templatePart(card, '.food-gain-lists', HTMLElement, 'InventoryMenu'),
       FoodTab.effectOf(dish),
-      '',
     );
+    this.fillActions(card, stack);
     this.result.replaceChildren(card);
     this.result.classList.remove('bare');
     this.result.classList.add('on');
     this.render();
   };
 
-  private take(): void {
-    if (!this.isResultUp) return;
-    this.isResultUp = false;
+  private fillActions(card: HTMLElement, stack: DishStack): void {
+    const effect = this.cooking.dishEffect(stack);
+    const canEat = this.canEat(effect);
+    templatePart(
+      card,
+      '[data-act="eat"]',
+      HTMLButtonElement,
+      'InventoryMenu',
+    ).disabled = !canEat;
+    templatePart(
+      card,
+      '[data-act="save"]',
+      HTMLButtonElement,
+      'InventoryMenu',
+    ).classList.toggle('ghost', canEat);
+    const full = templatePart(card, '.food-full', HTMLElement, 'InventoryMenu');
+    full.hidden = canEat;
+    full.textContent = `${FoodTab.fullText(effect)}. Save this dish and eat it later.`;
+  }
+
+  private eatServed(stack: DishStack): void {
+    if (!this.canEat(this.cooking.dishEffect(stack))) {
+      this.events.emit('denied');
+      return;
+    }
+    this.saveDish();
+    this.eat({ kind: 'dish', stack });
+  }
+
+  private saveDish(): void {
+    if (!this.served) return;
+    this.served = null;
     this.isCooking = false;
     this.pot?.showDish(null);
     this.pot?.endCook();
@@ -1077,7 +1187,7 @@ export default class FoodTab {
   }
 
   private eat(entry: BagEntry): void {
-    if (this.isResultUp || this.isCooking) return;
+    if (this.served || this.isCooking) return;
     if (entry.kind === 'ingredient') {
       if (entry.left <= 0) {
         this.warn('This food is already in the pot');
@@ -1089,11 +1199,7 @@ export default class FoodTab {
       }
       const effect = this.cooking.rawEffect(entry.id);
       if (!this.canEat(effect)) {
-        this.warn(
-          effect.refills
-            ? 'Hearts and stamina are already full'
-            : 'Hearts are already full',
-        );
+        this.warn(FoodTab.fullText(effect));
         return;
       }
       this.eatFood(effect);
@@ -1101,7 +1207,7 @@ export default class FoodTab {
     } else {
       const effect = this.cooking.dishEffect(entry.stack);
       if (!this.canEat(effect)) {
-        this.warn('Hearts are already full');
+        this.warn(FoodTab.fullText(effect));
         return;
       }
       this.eatFood(effect);
@@ -1109,6 +1215,16 @@ export default class FoodTab {
     }
     this.hovered = null;
     this.warn('Eaten.');
+  }
+
+  private static ringText(stamina: number): string {
+    return FoodTab.RING_NAMES[String(stamina)] ?? String(stamina);
+  }
+
+  private static fullText(effect: FoodEffect): string {
+    return effect.refills
+      ? 'Hearts and stamina are already full'
+      : 'Hearts are already full';
   }
 
   private static asFilter(value: string | undefined): FoodCategory | 'all' {

@@ -154,7 +154,7 @@ export const SYSTEM_MENU = {
         { label: 'Eat', keys: 'F' },
         { label: 'Cook', keys: 'C' },
         { label: 'Empty the pot', keys: 'X' },
-        { label: 'Take the dish', keys: 'Enter' },
+        { label: 'Save the dish for later', keys: 'Enter' },
       ],
     },
     {
