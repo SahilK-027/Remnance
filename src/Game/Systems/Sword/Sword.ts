@@ -262,7 +262,7 @@ export default class Sword {
   private updatePress(delta: number): void {
     if (this.pressTime === null) return;
     this.pressTime += delta;
-    const isHeld = this.current.wield.canSpin && this.input.isHeld('sword');
+    const isHeld = this.current.wield.canSpin && this.input.isHeld('weapon');
     if (isHeld && this.pressTime < SWORD.tapTime) return;
     this.pressTime = null;
     const isSpin = isHeld && this.player.canSpend(SWORD.spin.cost);
@@ -314,7 +314,7 @@ export default class Sword {
   private updateCoil(): void {
     const { player, coil } = this;
     const ready = this.isAirCoil ? SWORD.spin.airCoil : SWORD.coilReady[coil];
-    const isLet = this.isAirCoil || !this.input.isHeld('sword');
+    const isLet = this.isAirCoil || !this.input.isHeld('weapon');
     if (isLet && this.time >= ready) {
       const fits =
         !player.isAirborne || player.timeToLand >= SWORD.spin.airTime;

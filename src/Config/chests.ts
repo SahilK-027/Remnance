@@ -110,7 +110,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'Found in a chest',
       name: 'Bow',
       stat: 'Hunt and defend',
-      text: 'Press B to take it out, B again to aim and click to shoot.',
+      text: 'Press Y to take it out, Y again to aim and click to shoot. Press U to switch weapon.',
       art: `${ART}/reward_bow.webp`,
     },
     glider: {

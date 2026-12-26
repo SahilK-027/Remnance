@@ -264,7 +264,7 @@ export default class LoadoutTabs {
           key: 'weapons-bow',
           id,
           isOwned,
-          isActive: isOwned,
+          isActive: loadout?.weapon === 'bow',
           isNew: loadout?.hasFresh('arrows') ?? false,
           make: bow ? () => this.models.bow(bow) : null,
           note: isOwned && inUse ? `${inUse.name} in use` : 'Not found yet',
@@ -410,11 +410,7 @@ export default class LoadoutTabs {
   private rangeTitle(isLong: boolean): HTMLElement {
     const title = this.parts.clone('weapon-range');
     this.parts.text(title, 'span', isLong ? 'Long range' : 'Close range');
-    title.append(
-      this.parts.gem(
-        keyLabel(isLong ? KEY_BINDINGS.archery[0] : KEY_BINDINGS.sword[0]),
-      ),
-    );
+    title.append(this.parts.gem(keyLabel(KEY_BINDINGS.weapon[0])));
     return title;
   }
 
@@ -481,7 +477,8 @@ export default class LoadoutTabs {
     if (!id || !loadout) return;
     if (id === 'bow') {
       const arrow = variant === null ? null : INVENTORY_ARROWS[variant];
-      if (arrow && loadout.arrows.has(arrow.id)) archery?.setKind(arrow.id);
+      if (!arrow) loadout.equip('bow');
+      else if (loadout.arrows.has(arrow.id)) archery?.setKind(arrow.id);
     } else if (id === 'sword' || (variant ?? 0) <= loadout.stickLevel)
       loadout.equip(id);
   }
@@ -510,7 +507,7 @@ export default class LoadoutTabs {
             'weapon-spin',
             'Spin attack',
             'Hold ',
-            parts.gem(keyLabel(KEY_BINDINGS.sword[0])),
+            parts.gem(keyLabel(KEY_BINDINGS.weapon[0])),
             ' and let go to hit everything around you. ',
             INVENTORY_MENU.spinPrey,
           ),

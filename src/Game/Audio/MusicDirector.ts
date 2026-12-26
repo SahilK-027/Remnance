@@ -5,14 +5,14 @@ import type Music from './Music';
 export default class MusicDirector {
   private readonly music: Music;
   private dangerTime: number;
-  private bowTime: number;
-  private huntTime: number; // s of hunting left after the bow went away
+  private weaponTime: number;
+  private huntTime: number; // s of hunting left after the weapon went away
   private sceneTime: number;
 
   public constructor(music: Music) {
     this.music = music;
     this.dangerTime = 0;
-    this.bowTime = 0;
+    this.weaponTime = 0;
     this.huntTime = 0;
     this.sceneTime = 0;
   }
@@ -22,9 +22,9 @@ export default class MusicDirector {
     this.dangerTime = state.isThreatened
       ? MUSIC.dangerHold
       : Math.max(0, this.dangerTime - delta);
-    this.bowTime = state.isBowOut ? this.bowTime + delta : 0;
+    this.weaponTime = state.isWeaponOut ? this.weaponTime + delta : 0;
     this.huntTime =
-      this.bowTime >= MUSIC.huntEnter
+      this.weaponTime >= MUSIC.huntEnter
         ? MUSIC.huntHold
         : Math.max(0, this.huntTime - delta);
     const isNight =

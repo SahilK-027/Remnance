@@ -57,7 +57,7 @@ export interface MusicConfig {
   readonly nightFrom: number;
   readonly nightUntil: number;
   readonly dangerHold: number;
-  readonly huntEnter: number; // s the bow must stay out before the hunting score starts
+  readonly huntEnter: number; // s a weapon must stay out before the hunting score starts
   readonly huntHold: number;
   readonly minScene: number;
 }
@@ -66,7 +66,7 @@ export interface MusicState {
   readonly stage: MusicStage;
   readonly shrine: number | null;
   readonly isThreatened: boolean;
-  readonly isBowOut: boolean;
+  readonly isWeaponOut: boolean;
   readonly hour: number;
 }
 

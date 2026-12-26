@@ -92,7 +92,7 @@ import type {
   QuickFood,
 } from '../Types/inventory';
 import type { CompletionCounts, QuestId } from '../Types/journey';
-import type { OutfitAsset, OutfitId } from '../Types/loadout';
+import type { OutfitAsset, OutfitId, WeaponId } from '../Types/loadout';
 import type { MountConfig, MountSetup } from '../Types/mount';
 import type { BirdFlightConfig } from '../Types/pets';
 import type { PhotoCaption, PhotoDetail } from '../Types/photo';
@@ -323,7 +323,7 @@ export default class Game {
   private aimControl: AimControl | null;
   private sword: Sword | null;
   private stick: Sword | null;
-  private waitingWeapon: 'hand' | 'bow' | null; // back in hand once both hands are free
+  private isWeaponWaiting: boolean; // back in hand once both hands are free
   private groundSticks: GroundSticks | null;
   private stickAir: StickAir | null;
   private swordSlash: SwordSlash | null;
@@ -543,7 +543,7 @@ export default class Game {
     this.aimControl = null;
     this.sword = null;
     this.stick = null;
-    this.waitingWeapon = null;
+    this.isWeaponWaiting = false;
     this.groundSticks = null;
     this.stickAir = null;
     this.swordSlash = null;
@@ -660,9 +660,9 @@ export default class Game {
     this.weaponSlot = new ToolSlot(
       this.hud.stack('belt'),
       'switchWeapon',
-      'Switch between stick and sword',
+      'Switch weapon',
       () => {
-        this.switchHandWeapon();
+        this.switchWeapon();
       },
     );
     this.quickEat = new QuickEat(this.hud.stack('belt'), (food) =>
@@ -1131,7 +1131,7 @@ export default class Game {
       this.scope.handleInput(this.camera.instance);
       return;
     }
-    this.handleArcheryInput();
+    this.handleWeaponInput();
     if (
       this.input.wasPressed('menu') &&
       !this.aimControl?.tookEscape &&
@@ -1490,7 +1490,7 @@ export default class Game {
 
   private get handWeapon(): Sword | null {
     const weapon = this.loadout?.weapon ?? null;
-    if (!weapon) return null;
+    if (!weapon || weapon === 'bow') return null;
     return weapon === 'sword' ? this.sword : this.stick;
   }
 
@@ -1509,48 +1509,44 @@ export default class Game {
     return archery.isActive || this.hasBow;
   }
 
-  private toggleBow(): void {
-    if (this.canToggleBow) {
-      this.handWeapon?.putAway();
-      this.archery?.toggle();
-    } else if (!this.hasBow) this.warnMissing(FIELD_NOTICES.noBow);
+  private get isWeaponOut(): boolean {
+    return (this.handWeapon?.isOut ?? false) || !!this.archery?.isActive;
   }
 
-  private useHandWeapon(): void {
-    const weapon = this.handWeapon;
-    if (!this.loadout?.weapon) {
-      this.warnMissing(FIELD_NOTICES.noWeapon);
-      return;
-    }
-    if (!weapon) return;
-    if (weapon.isOut) {
-      weapon.press();
-      return;
-    }
-    if (!weapon.canTakeOut) return;
-    this.archery?.putAway();
-    weapon.takeOut();
+  private get canTakeOutWeapon(): boolean {
+    return this.loadout?.weapon === 'bow'
+      ? this.canToggleBow
+      : (this.handWeapon?.canTakeOut ?? false);
+  }
+
+  private takeOutWeapon(): void {
+    if (this.isWeaponOut || !this.canTakeOutWeapon) return;
+    if (this.loadout?.weapon === 'bow') this.archery?.toggle();
+    else this.handWeapon?.takeOut();
+  }
+
+  private useWeapon(): void {
+    if (!this.loadout?.weapon) this.warnMissing(FIELD_NOTICES.noWeapon);
+    else if (!this.isWeaponOut) this.takeOutWeapon();
+    else if (this.handWeapon) this.handWeapon.press();
+    else this.aimControl?.toggleKeyAim();
   }
 
   private get canSwitchWeapon(): boolean {
-    const { loadout } = this;
-    return !!loadout?.hasWeapon('stick') && loadout.hasWeapon('sword');
+    return (this.loadout?.weapons.length ?? 0) > 1;
   }
 
   private pauseWeapon(): void {
-    const { handWeapon, archery } = this;
-    if (handWeapon?.isOut) this.waitingWeapon = 'hand';
-    else if (archery?.isActive) this.waitingWeapon = 'bow';
-    handWeapon?.putAway();
-    archery?.putAway();
+    if (this.isWeaponOut) this.isWeaponWaiting = true;
+    this.handWeapon?.putAway();
+    this.archery?.putAway();
   }
 
   private returnWeapon(): void {
-    const { waitingWeapon, handWeapon, archery, player } = this;
-    if (!waitingWeapon) return;
-    const isGone = waitingWeapon === 'hand' && !handWeapon;
-    if (isGone || handWeapon?.isOut || archery?.isActive) {
-      this.waitingWeapon = null;
+    const { player } = this;
+    if (!this.isWeaponWaiting) return;
+    if (!this.loadout?.weapon || this.isWeaponOut) {
+      this.isWeaponWaiting = false;
       return;
     }
     if (
@@ -1564,17 +1560,23 @@ export default class Game {
       this.ending
     )
       return;
-    if (waitingWeapon === 'hand') handWeapon?.takeOut();
-    else if (this.canToggleBow) archery?.toggle();
+    this.takeOutWeapon();
   }
 
-  private switchHandWeapon(): void {
+  private switchWeapon(): void {
     const { loadout } = this;
-    if (!loadout || !this.canSwitchWeapon) return;
-    const wasOut = this.handWeapon?.isOut ?? false;
-    loadout.equip(loadout.weapon === 'sword' ? 'stick' : 'sword');
+    if (!loadout?.weapon || !this.canSwitchWeapon) return;
+    const { weapon, weapons } = loadout;
+    const next = weapons[(weapons.indexOf(weapon) + 1) % weapons.length];
+    if (next) this.equipWeapon(next);
+  }
+
+  private equipWeapon(id: WeaponId): void {
+    const { loadout, isWeaponOut } = this;
+    if (!loadout) return;
+    loadout.equip(id);
     this.save.set('loadout', loadout.saveState);
-    if (wasOut) this.useHandWeapon();
+    if (isWeaponOut) this.takeOutWeapon();
   }
 
   private updateStickAir(delta: number): void {
@@ -1594,11 +1596,12 @@ export default class Game {
     this.swordSlash?.update(delta, sword.held, sword.swing, player.position);
   }
 
-  private readonly settleHandWeapon = (): void => {
+  private readonly settleWeapons = (): void => {
     const { loadout } = this;
     if (!loadout) return;
     if (loadout.weapon !== 'sword') this.sword?.putAway();
     if (loadout.weapon !== 'stick') this.stick?.putAway();
+    if (loadout.weapon !== 'bow') this.archery?.putAway();
     this.stick?.setForm(Math.max(0, loadout.stickLevel));
     this.groundSticks?.hide(loadout.sticks);
   };
@@ -1628,19 +1631,27 @@ export default class Game {
   }
 
   private stickToast(
-    { sticks, stickLevel }: Loadout,
+    { sticks, stickLevel, weapon }: Loadout,
     isFirst: boolean,
   ): string {
-    const { stickPicked, stickCount, stickNext } = FIELD_NOTICES;
+    const { stickCount, stickNext } = FIELD_NOTICES;
     const found = sticks.size;
     const lead = isFirst
-      ? stickPicked.replace('{sword}', keyLabel(KEY_BINDINGS.sword[0]))
+      ? this.firstStickText(weapon === 'stick')
       : stickCount
           .replace('{found}', String(found))
           .replace('{all}', String(STICK.ground.spots.length));
     const next = STICK.levels[stickLevel + 1];
     if (!next) return lead;
     return `${lead} ${stickNext.replace('{left}', String(next.need - found))}`;
+  }
+
+  private firstStickText(isEquipped: boolean): string {
+    const { stickPicked, stickWaiting } = FIELD_NOTICES;
+    const { weapon, switchWeapon } = KEY_BINDINGS;
+    return isEquipped
+      ? stickPicked.replace('{weapon}', keyLabel(weapon[0]))
+      : stickWaiting.replace('{switch}', keyLabel(switchWeapon[0]));
   }
 
   private showStickCard({ stickLevel, weapon }: Loadout): void {
@@ -1709,7 +1720,7 @@ export default class Game {
     const isSwap = handWeapon?.isOut ?? false;
     if (isSwap) handWeapon?.putAway();
     if (!isSwap || !torchSwitch.isLit) torchSwitch.toggle();
-    if (torchSwitch.isLit) this.waitingWeapon = null;
+    if (torchSwitch.isLit) this.isWeaponWaiting = false;
   }
 
   private get canScope(): boolean {
@@ -2197,13 +2208,13 @@ export default class Game {
   private weaponArt(): string | null {
     const { loadout } = this;
     if (!loadout?.weapon) return null;
-    return loadout.weapon === 'sword'
-      ? CHESTS.cards.sword.art
+    return loadout.weapon !== 'stick'
+      ? CHESTS.cards[loadout.weapon].art
       : (STICK.levels[loadout.stickLevel]?.card.art ?? null);
   }
 
   private wheelViews(): WheelViews {
-    const { loadout, archery, glider } = this;
+    const { loadout, glider } = this;
     const isGliding = this.hasGlider && (glider?.isGliding ?? false);
     const menu = {
       isUnlocked: true,
@@ -2212,12 +2223,6 @@ export default class Game {
       isWaiting: false,
     };
     return {
-      bow: {
-        isUnlocked: loadout?.gear.has('bow') ?? false,
-        isUsable: this.canToggleBow,
-        isActive: archery?.isActive ?? false,
-        isWaiting: false,
-      },
       weapon: this.weaponView(),
       glider: {
         isUnlocked: loadout?.gear.has('glider') ?? false,
@@ -2245,17 +2250,17 @@ export default class Game {
   }
 
   private weaponView(): WheelItemView {
-    const { handWeapon } = this;
     const weapon = this.loadout?.weapon ?? null;
-    const isActive = handWeapon?.isOut ?? false;
+    const isActive = this.isWeaponOut;
     return {
       isUnlocked: weapon !== null,
-      isUsable: isActive || (handWeapon?.canTakeOut ?? false),
+      isUsable: isActive || this.canTakeOutWeapon,
       isActive,
       isWaiting: false,
       ...(weapon && {
         label: TOOL_WHEEL.weaponLabels[weapon],
         icon: TOOL_WHEEL.weaponIcons[weapon],
+        art: TOOL_WHEEL.weaponArts[weapon],
       }),
     };
   }
@@ -2292,12 +2297,8 @@ export default class Game {
 
   private useWheelItem(id: WheelItemId): void {
     switch (id) {
-      case 'bow':
-        this.toggleBow();
-        break;
       case 'weapon':
-        if (this.handWeapon?.isOut) this.handWeapon.putAway();
-        else this.useHandWeapon();
+        if (!this.putWeaponAway()) this.useWeapon();
         break;
       case 'glider':
         this.toggleGlide();
@@ -2351,7 +2352,6 @@ export default class Game {
       this.world.dayNight.phase === 'dusk'
     )
       this.lessons.offer('photo');
-    if (this.hasBow) this.lessons.offer('bow');
     this.teachWeapon();
     if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
@@ -2761,7 +2761,10 @@ export default class Game {
   private teachWeapon(): void {
     const { lessons, loadout } = this;
     if (this.handWeapon?.isOut) lessons.signal('weaponDrawn');
-    if (loadout?.weapon) lessons.offer('weapon');
+    if (loadout?.weapon === 'bow') lessons.offer('bow');
+    else lessons.withdraw('bow');
+    if (loadout?.weapon && loadout.weapon !== 'bow') lessons.offer('weapon');
+    else lessons.withdraw('weapon');
     if (loadout?.weapon === 'sword' && lessons.hasSeen('weapon'))
       lessons.offer('spin');
     else lessons.withdraw('spin');
@@ -2792,10 +2795,7 @@ export default class Game {
       ? FIELD_NOTICES.kumaFights
           .replace('{ride}', keyLabel(KEY_BINDINGS.ride[0]))
           .replace('{attack}', keyLabel(KEY_BINDINGS.jump[0]))
-      : FIELD_NOTICES.wolfScent.replaceAll(
-          '{bow}',
-          keyLabel(KEY_BINDINGS.archery[0]),
-        );
+      : this.wolfTip;
     this.notices.showToast({ text, kind: 'warn', icon: 'paw', hold: 5.2 });
   }
 
@@ -2806,12 +2806,17 @@ export default class Game {
       return;
     this.isSentryTipped = true;
     const text = this.loadout?.weapon
-      ? FIELD_NOTICES.sentryTip.replace(
-          '{sword}',
-          keyLabel(KEY_BINDINGS.sword[0]),
-        )
+      ? this.wolfTip
       : FIELD_NOTICES.chestLocked.wolfNoStick;
     this.notices.showToast({ text, kind: 'warn', icon: 'paw', hold: 5.2 });
+  }
+
+  private get wolfTip(): string {
+    const { wolfScent, sentryTip } = FIELD_NOTICES;
+    return (this.loadout?.weapon === 'bow' ? wolfScent : sentryTip).replaceAll(
+      '{weapon}',
+      keyLabel(KEY_BINDINGS.weapon[0]),
+    );
   }
 
   private isWolfInView(player: Player): boolean {
@@ -3081,15 +3086,11 @@ export default class Game {
     return false;
   }
 
-  private handleArcheryInput(): void {
+  private handleWeaponInput(): void {
     const archery = this.archery;
     if (!archery) return;
-    if (this.input.wasPressed('archery')) {
-      if (archery.isActive) this.aimControl?.toggleKeyAim();
-      else this.toggleBow();
-    }
-    if (this.input.wasPressed('sword')) this.useHandWeapon();
-    if (this.input.wasPressed('switchWeapon')) this.switchHandWeapon();
+    if (this.input.wasPressed('weapon')) this.useWeapon();
+    if (this.input.wasPressed('switchWeapon')) this.switchWeapon();
     this.aimControl?.update();
   }
 
@@ -3538,7 +3539,7 @@ export default class Game {
       stage,
       shrine: this.shrineHall?.region ?? null,
       isThreatened: this.isInyoThreatened(),
-      isBowOut: this.player?.isBowOut ?? false,
+      isWeaponOut: this.isWeaponOut,
       hour: this.world.dayNight.hour,
     });
   }
@@ -3910,7 +3911,7 @@ export default class Game {
       source: groundSticks,
       radius: STICK.ground.glintRadius,
     });
-    this.settleHandWeapon();
+    this.settleWeapons();
     return [...stick.models, groundSticks.group, this.stickAir.mesh];
   }
 
@@ -3933,7 +3934,7 @@ export default class Game {
     weapon.events.on('struck', this.onSwordStruck);
     weapon.events.on('swung', this.onSwordSwung);
     weapon.events.on('interrupted', () => {
-      this.waitingWeapon = 'hand';
+      this.isWeaponWaiting = true;
     });
     this.eventSounds.handWeapon(weapon.events);
     for (const model of weapon.models) this.world.water?.reflection.tag(model);
@@ -4215,6 +4216,7 @@ export default class Game {
     this.itemTag.hide();
     this.petCall.show(null);
     this.ridePrompt.show(null, 'ride');
+    if (SHRINE_HALLS[name].needsBow) this.equipWeapon('bow');
     this.pauseWeapon();
     travel
       .enter(site.color, async () => {
@@ -5999,7 +6001,7 @@ export default class Game {
     };
     loadout.events.on('changed', apply);
     loadout.events.on('changed', markNew);
-    loadout.events.on('changed', this.settleHandWeapon);
+    loadout.events.on('changed', this.settleWeapons);
     markNew();
     kiro.events.on('tamed', () => {
       loadout.earnCompanion('kiro');

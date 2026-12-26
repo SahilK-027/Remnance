@@ -53,9 +53,9 @@ export const FIELD_NOTICES = {
   kiroHealHint: ' · press E next to him to heal',
   mountDowned:
     '{name} is worn out and cannot move. Wolves can hurt you until {name} recovers.',
-  noBow: 'No bow yet. Find one in a chest.',
   noWeapon: 'No weapon yet. Look for a stick on the ground in the Blue region.',
-  stickPicked: 'Press [{sword}] to swing the stick.',
+  stickPicked: 'Press [{weapon}] to swing the stick.',
+  stickWaiting: 'Press [{switch}] to switch to the stick.',
   stickCount: 'Stick {found} of {all}.',
   stickNext: 'Find {left} more to improve it.',
   stickEquip: 'Equip it from Weapons in the Inventory.',
@@ -108,11 +108,11 @@ export const FIELD_NOTICES = {
   finishKicker: 'All shrines complete',
   finishSub: 'The whole island is unlocked',
   wolfScent:
-    'Wolf nearby. Press [{bow}] for the bow, then [{bow}] again to aim.',
+    'Wolf nearby. Press [{weapon}] for the bow, then [{weapon}] again to aim.',
   kumaFights:
     'Wolf nearby. Kuma can fight it. Press [{ride}] to ride him, then [{attack}] to attack.',
   sentryTip:
-    'Wolf nearby. Step aside when it leaps, then press [{sword}] to hit it.',
+    'Wolf nearby. Step aside when it leaps, then press [{weapon}] to hit it.',
   sentryBeaten: 'You beat the wolf. You can open the chest now.',
   chestGuardsBeaten: 'You beat both wolves. You can open the chest now.',
   wolfNear: 20,

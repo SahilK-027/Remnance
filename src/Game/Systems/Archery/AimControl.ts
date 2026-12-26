@@ -10,7 +10,7 @@ export default class AimControl {
   private wasAiming: boolean;
   private wasLocked: boolean;
   private isMouseAim: boolean;
-  private isKeyAim: boolean; // B toggled aiming on; Space shoots as well as a click until B toggles it off
+  private isKeyAim: boolean; // Y toggled aiming on; Space shoots as well as a click until Y toggles it off
 
   public tookEscape: boolean; // Esc cancelled a draw this frame, so it opens no menu
 

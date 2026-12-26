@@ -2,7 +2,6 @@ import type { Action } from './input';
 import type { WeaponId } from './loadout';
 
 export type WheelItemId =
-  | 'bow'
   | 'weapon'
   | 'glider'
   | 'scope'
@@ -30,6 +29,7 @@ export interface WheelItemView {
   readonly isWaiting: boolean;
   readonly label?: string; // replaces the item's own label
   readonly icon?: string; // replaces the item's own icon
+  readonly art?: string; // replaces the item's own art
 }
 
 export type WheelViews = Readonly<Record<WheelItemId, WheelItemView>>;
@@ -39,6 +39,7 @@ export interface ToolWheelConfig {
   readonly lockedNote: string;
   readonly weaponLabels: Readonly<Record<WeaponId, string>>;
   readonly weaponIcons: Readonly<Record<WeaponId, string>>; // hud_icons.svg symbols
+  readonly weaponArts: Readonly<Record<WeaponId, string>>; // hud_icons.svg symbols
   readonly waitNote: string;
   readonly busyNote: string;
   readonly innerRadius: number; // svg units, the dial is 200 wide

@@ -13,7 +13,7 @@ export default class WindHint {
     this.element = elementFromTemplate(template, 'WindHint');
     const aim = this.element.querySelector('.wind-hint-aim');
     if (!aim) throw new Error('WindHint template has no aim key');
-    aim.textContent = keyLabel(KEY_BINDINGS.archery[0]);
+    aim.textContent = keyLabel(KEY_BINDINGS.weapon[0]);
     this.stack = stack;
     stack.add(this.element);
   }

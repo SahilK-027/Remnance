@@ -15,7 +15,7 @@ import type Calendar from '../Game/World/Seasons/Calendar';
 import type { ArrowKind, ArrowPreviewKit } from './archery';
 import type { BuffFit, BuffId, BuffTimes, FoodTrait } from './buffs';
 import type { CompletionCounts, QuestId } from './journey';
-import type { CompanionId, OutfitId, WeaponId } from './loadout';
+import type { CompanionId, HandWeaponId, OutfitId, WeaponId } from './loadout';
 import type { TravelField } from './travel';
 import type { WolfCoat } from './wolves';
 
@@ -197,7 +197,7 @@ export interface ArrowInfo {
 }
 
 export interface WeaponInfo {
-  readonly id: WeaponId | 'bow';
+  readonly id: WeaponId;
   readonly range: 'close' | 'long';
   readonly earn: readonly [string, string]; // title, how
 }
@@ -232,7 +232,7 @@ export interface PreviewSources {
   readonly coat: THREE.Texture | null;
   readonly arrowKit: ArrowPreviewKit | null;
   readonly bow: GLTF | null;
-  readonly weapon: (id: WeaponId, level: number) => THREE.Object3D | null; // null while loading
+  readonly weapon: (id: HandWeaponId, level: number) => THREE.Object3D | null; // null while loading
   readonly outfitTexture: (id: OutfitId) => THREE.Texture | null; // null for the model's own look or while loading
   readonly hasOutfitTexture: (id: OutfitId) => boolean;
   readonly loadOutfit: (id: OutfitId) => Promise<void>;

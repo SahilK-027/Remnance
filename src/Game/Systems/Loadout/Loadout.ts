@@ -90,7 +90,12 @@ export default class Loadout {
   public get weapon(): WeaponId | null {
     if (this.chosen && this.hasWeapon(this.chosen)) return this.chosen;
     if (this.hasWeapon('sword')) return 'sword';
-    return this.hasWeapon('stick') ? 'stick' : null;
+    if (this.hasWeapon('stick')) return 'stick';
+    return this.hasWeapon('bow') ? 'bow' : null;
+  }
+
+  public get weapons(): readonly WeaponId[] {
+    return LOADOUT.weapons.filter((id) => this.hasWeapon(id));
   }
 
   public get stickLevel(): number {
@@ -177,6 +182,7 @@ export default class Loadout {
       this.chosen = 'sword';
       this.fresh.add('weapons:sword');
     }
+    if (id === 'bow') this.chosen = 'bow';
     this.events.emit('changed');
     return true;
   }
@@ -186,7 +192,7 @@ export default class Loadout {
   }
 
   public hasWeapon(id: WeaponId): boolean {
-    return id === 'stick' ? this.sticks.size > 0 : this.gear.has('sword');
+    return id === 'stick' ? this.sticks.size > 0 : this.gear.has(id);
   }
 
   public equip(id: WeaponId): void {

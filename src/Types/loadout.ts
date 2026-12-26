@@ -4,7 +4,8 @@ import type { ArrowKind } from './archery';
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro' | 'horo' | 'kuma';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
 export type GearId = 'bow' | 'glider' | 'scope' | 'sword';
-export type WeaponId = 'stick' | 'sword';
+export type WeaponId = 'stick' | 'sword' | 'bow';
+export type HandWeaponId = Exclude<WeaponId, 'bow'>;
 export type OutfitId =
   | 'sunny'
   | 'blackmagic'
@@ -53,6 +54,7 @@ export interface LoadoutEvents {
 }
 
 export interface LoadoutConfig {
+  readonly weapons: readonly WeaponId[]; // the order the switch key goes through
   readonly companions: readonly CompanionId[];
   readonly startCompanions: readonly CompanionId[];
   readonly startArrows: readonly ArrowKind[];

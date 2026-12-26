@@ -78,12 +78,15 @@ export default class ToolWheel {
   public show(views: WheelViews): void {
     if (this.views) return;
     this.views = views;
-    TOOL_WHEEL.items.forEach(({ id }, index) => {
+    TOOL_WHEEL.items.forEach(({ id, art }, index) => {
       const { isUnlocked, isUsable, isActive } = views[id];
       const slice = this.slices[index];
       slice?.classList.toggle('locked', !isUnlocked);
       slice?.classList.toggle('resting', isUnlocked && !isUsable);
       slice?.classList.toggle('active', isActive);
+      slice
+        ?.querySelector('.tool-wheel-icon')
+        ?.setAttribute('href', iconHref(views[id].art ?? art));
     });
     this.draw();
     this.element.classList.add('open');

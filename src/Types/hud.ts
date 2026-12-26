@@ -85,9 +85,9 @@ export interface FieldNoticesConfig {
   readonly glideRepeat: number;
   readonly mountUnreachable: string;
   readonly mountDowned: string; // {name}: the pet
-  readonly noBow: string;
   readonly noWeapon: string;
-  readonly stickPicked: string;
+  readonly stickPicked: string; // {weapon}: key label
+  readonly stickWaiting: string; // {switch}: key label, when another weapon is equipped
   readonly stickCount: string;
   readonly stickNext: string;
   readonly stickEquip: string;
@@ -125,9 +125,9 @@ export interface FieldNoticesConfig {
   readonly revealedTitle: string; // {region}: the shrine just woken
   readonly finishKicker: string;
   readonly finishSub: string;
-  readonly wolfScent: string; // {bow} and {aim}: key labels
+  readonly wolfScent: string; // {weapon}: key label
   readonly kumaFights: string; // {ride} and {attack}: key labels
-  readonly sentryTip: string; // {sword}: key label
+  readonly sentryTip: string; // {weapon}: key label
   readonly sentryBeaten: string;
   readonly chestGuardsBeaten: string;
   readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast

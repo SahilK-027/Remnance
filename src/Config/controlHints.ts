@@ -5,21 +5,21 @@ export const CONTROL_HINTS = {
   mouse: { rightClick: 'Right-click', click: 'Left-click' },
   views: {
     bow: [
-      { keys: ['archery'], label: 'Aim' },
+      { keys: ['weapon'], label: 'Aim' },
       { keys: ['menu'], label: 'Put bow away' },
     ],
     stick: [
-      { keys: ['sword'], label: 'Attack' },
+      { keys: ['weapon'], label: 'Attack' },
       { keys: ['menu'], label: 'Put stick away' },
     ],
     sword: [
-      { keys: ['sword'], label: 'Attack' },
-      { keys: ['sword'], label: 'Hold to spin' },
+      { keys: ['weapon'], label: 'Attack' },
+      { keys: ['weapon'], label: 'Hold to spin' },
       { keys: ['menu'], label: 'Put sword away' },
     ],
     aimKey: [
       { keys: ['click', 'jump'], label: 'Shoot' },
-      { keys: ['archery'], label: 'Lower bow' },
+      { keys: ['weapon'], label: 'Lower bow' },
     ],
     gliding: [
       { keys: ['left', 'right'], label: 'Steer' },

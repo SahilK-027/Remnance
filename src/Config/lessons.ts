@@ -22,10 +22,10 @@ export const LESSONS: LessonsConfig = {
       title: 'Using the bow',
       icon: 'bow',
       steps: [
-        { text: 'Take out the bow', keys: ['archery'], doneOn: 'bowDrawn' },
+        { text: 'Take out the bow', keys: ['weapon'], doneOn: 'bowDrawn' },
         {
           text: 'Press {key} again to aim',
-          keys: ['archery'],
+          keys: ['weapon'],
           doneOn: 'aimed',
         },
         {
@@ -221,17 +221,17 @@ export const LESSONS: LessonsConfig = {
       steps: [
         {
           text: 'Take out your weapon',
-          keys: ['sword'],
+          keys: ['weapon'],
           doneOn: 'weaponDrawn',
         },
         {
           text: 'Press {key} again to attack',
-          keys: ['sword'],
+          keys: ['weapon'],
           doneOn: 'weaponSwung',
         },
         {
           text: 'Press {key} 3 times quickly for a combo',
-          keys: ['sword'],
+          keys: ['weapon'],
           doneOn: 'comboDone',
         },
         {
@@ -248,12 +248,12 @@ export const LESSONS: LessonsConfig = {
       steps: [
         {
           text: 'Take out the sword',
-          keys: ['sword'],
+          keys: ['weapon'],
           doneOn: 'weaponDrawn',
         },
         {
           text: 'Hold {key}, then let go to spin. It uses stamina',
-          keys: ['sword'],
+          keys: ['weapon'],
           doneOn: 'spun',
         },
       ],

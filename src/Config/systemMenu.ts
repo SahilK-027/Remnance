@@ -103,11 +103,11 @@ export const SYSTEM_MENU = {
     {
       title: 'Bow',
       binds: [
-        { label: 'Take out the bow', action: 'archery' },
-        { label: 'Aim, or stop aiming, with the bow out', action: 'archery' },
+        { label: 'Take out the bow, once equipped', action: 'weapon' },
+        { label: 'Aim, or stop aiming, with the bow out', action: 'weapon' },
         { label: 'Hold to aim', keys: 'Right-click' },
         { label: 'Shoot while aiming', keys: 'Left-click' },
-        { label: 'Shoot after aiming with B', action: 'jump' },
+        { label: 'Shoot after aiming with Y', action: 'jump' },
         { label: 'Cancel a shot, or put the bow away', action: 'menu' },
         { label: 'Hold to change arrows', action: 'switchArrow' },
       ],
@@ -115,10 +115,13 @@ export const SYSTEM_MENU = {
     {
       title: 'Stick and sword',
       binds: [
-        { label: 'Take out the stick or sword', action: 'sword' },
-        { label: 'Attack, with it out', action: 'sword' },
+        { label: 'Take out the equipped weapon', action: 'weapon' },
+        { label: 'Attack, with it out', action: 'weapon' },
         { label: 'Spin, with the sword', keys: 'Hold Y, let go' },
-        { label: 'Switch between stick and sword', action: 'switchWeapon' },
+        {
+          label: 'Switch between stick, sword and bow',
+          action: 'switchWeapon',
+        },
         { label: 'Put it away', action: 'menu' },
       ],
     },
