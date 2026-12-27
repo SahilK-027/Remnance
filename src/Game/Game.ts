@@ -4228,7 +4228,7 @@ export default class Game {
       .then(() => {
         if (this.gameDestroyed) return;
         const isFreshGame = this.save.get('player') === null;
-        this.world.load(this.assets, this.physics);
+        this.world.load(this.assets, this.physics, this.quality.foliage);
         this.world.setFoliage(this.quality.foliage);
         this.world.scene.add(this.physics.group);
         this.regionUnlock = this.createRegionUnlock();

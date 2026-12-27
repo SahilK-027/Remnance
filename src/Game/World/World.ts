@@ -208,7 +208,11 @@ export default class World {
     };
   }
 
-  public load(assets: Assets, physics: Physics): void {
+  public load(
+    assets: Assets,
+    physics: Physics,
+    foliage: FoliageReachConfig,
+  ): void {
     this.heightField = new HeightField(assets.get('terrainHeights'));
     const heightField = this.heightField;
     this.navGrid = new NavGrid(assets.get('navGrid'), (x, z) =>
@@ -237,6 +241,7 @@ export default class World {
       forestCover: this.forestCover.texture,
       snowNoise: assets.get('perlinNoise'),
       burn: this.burnMap.uniforms,
+      reach: foliage,
     });
 
     this.terrainMaterial = new TerrainMaterial({

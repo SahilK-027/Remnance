@@ -11,9 +11,9 @@ export const GRASS = {
   forwardBiasSmoothing: 0.6,
   aimBiasScale: 0.6,
   aimBiasTime: 0.35,
-  cullMargin: 6,
+  cullMargin: 2.5, // round a chunk that still counts as in view; the tallest blade, bent flat, reaches 1.6
   cullHeight: 40,
-  cullRadiusMargin: 2.5,
+  cullRadiusMargin: 0.5, // past the fade radius, where every blade has already shrunk to nothing
   seed: 501,
   blade: {
     widthRatio: 0.4,

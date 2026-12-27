@@ -1,13 +1,5 @@
 import * as THREE from 'three';
-import bladePassFragment from '../../../Shaders/Grass/bladePass.frag';
-import bladePassVertex from '../../../Shaders/Grass/bladePass.vert';
-import field from '../../../Shaders/Grass/field.glsl';
-import lodZero from '../../../Shaders/Grass/lodZero.glsl';
-import type {
-  GrassBladeInputs,
-  GrassChunk,
-  GrassUniforms,
-} from '../../../Types/grass';
+import type { GrassBladeInputs, GrassChunk } from '../../../Types/grass';
 
 export default class GrassBladePass {
   private static readonly TARGET_COUNT = 4;
@@ -18,7 +10,6 @@ export default class GrassBladePass {
   private readonly centers: THREE.DataTexture;
   private readonly heights: THREE.DataTexture;
   private readonly geometry: THREE.BufferGeometry;
-  private readonly material: THREE.ShaderMaterial;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.OrthographicCamera;
   private readonly quadOf: Map<GrassChunk, number>;
@@ -31,7 +22,7 @@ export default class GrassBladePass {
     inputs: GrassBladeInputs,
     bladesPerAxis: number,
     chunks: readonly GrassChunk[],
-    uniforms: GrassUniforms,
+    material: THREE.ShaderMaterial,
   ) {
     this.target = new THREE.WebGLRenderTarget(bladesPerAxis, bladesPerAxis, {
       count: GrassBladePass.TARGET_COUNT,
@@ -55,21 +46,10 @@ export default class GrassBladePass {
     );
     this.quadOf = new Map(chunks.map((chunk, i) => [chunk, i]));
     this.geometry = GrassBladePass.createGeometry(chunks, bladesPerAxis);
-    this.material = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3,
-      uniforms: {
-        ...uniforms,
-        uBladeInA: { value: this.centers },
-        uBladeInB: { value: this.heights },
-      },
-      vertexShader: bladePassVertex,
-      fragmentShader: `${lodZero}\n${field}\n${bladePassFragment}`,
-      defines: { USE_SNOW: '' },
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    const quad = new THREE.Mesh(this.geometry, this.material);
+    const { uBladeInA, uBladeInB } = material.uniforms;
+    if (uBladeInA) uBladeInA.value = this.centers;
+    if (uBladeInB) uBladeInB.value = this.heights;
+    const quad = new THREE.Mesh(this.geometry, material);
     quad.frustumCulled = false;
     this.scene = new THREE.Scene();
     this.scene.name = 'Grass';
@@ -109,7 +89,6 @@ export default class GrassBladePass {
     this.centers.dispose();
     this.heights.dispose();
     this.geometry.dispose();
-    this.material.dispose();
   }
 
   private writeQuads(visible: readonly GrassChunk[]): void {

@@ -21,9 +21,10 @@ export const QUALITY_TIERS = {
   ultra: { maxDpr: 2.0, supersample: 1.5, foliage: 'far' },
 } as const satisfies Record<QualityTier, QualityTierConfig>;
 
+// tileScale keeps the grass tile just wide enough that reach stays under 0.48 of it
 export const FOLIAGE_REACHES = {
-  near: { reach: 11, lodDistance: 7, tileScale: 1 },
-  normal: { reach: 13.5, lodDistance: 9.5, tileScale: 1 },
+  near: { reach: 11, lodDistance: 7, tileScale: 339 / 501 },
+  normal: { reach: 13.5, lodDistance: 9.5, tileScale: 417 / 501 },
   far: { reach: 16, lodDistance: 12, tileScale: 1 },
   veryFar: { reach: 19, lodDistance: 14, tileScale: 589 / 501 },
 } as const satisfies Record<FoliageReach, FoliageReachConfig>;

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
-import { FOLIAGE_REACHES } from '../../../Config/quality';
 import { TERRAIN } from '../../../Config/terrain';
 import type {
   GrassChunk,
@@ -53,7 +52,8 @@ export default class Grass {
 
   public constructor(setup: GrassSetup) {
     this.params = Grass.defaultParams();
-    this.reach = FOLIAGE_REACHES.far;
+    this.reach = setup.reach;
+    this.applyReach();
     this.grassMaterial = new GrassMaterial(setup, this.params);
     this.group = new THREE.Group();
     this.blades = this.createBlades();
@@ -245,12 +245,12 @@ export default class Grass {
   }
 
   private createBladePass(): GrassBladePass {
-    const uniforms = this.grassMaterial.uniforms;
+    const { uniforms, bladePassMaterial } = this.grassMaterial;
     const pass = new GrassBladePass(
       this.blades.inputs,
       this.blades.bladesPerAxis,
       this.blades.chunks,
-      uniforms,
+      bladePassMaterial,
     );
     pass.outputs.forEach((texture, i) => {
       const name = `uBladeOut${String(i)}`;

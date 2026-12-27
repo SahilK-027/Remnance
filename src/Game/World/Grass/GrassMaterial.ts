@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { GRASS } from '../../../Config/grass';
 import { TERRAIN } from '../../../Config/terrain';
 import { WATER } from '../../../Config/water';
+import bladePassFragment from '../../../Shaders/Grass/bladePass.frag';
+import bladePassVertex from '../../../Shaders/Grass/bladePass.vert';
 import field from '../../../Shaders/Grass/field.glsl';
+import lodZero from '../../../Shaders/Grass/lodZero.glsl';
 import begin from '../../../Shaders/Patches/Grass/begin.glsl';
 import beginNormal from '../../../Shaders/Patches/Grass/beginNormal.glsl';
 import color from '../../../Shaders/Patches/Grass/color.glsl';
@@ -26,6 +29,7 @@ export default class GrassMaterial {
 
   public readonly uniforms: GrassUniforms;
   public readonly material: THREE.MeshLambertMaterial;
+  public readonly bladePassMaterial: THREE.ShaderMaterial; // kept across rebuilds, so a new reach compiles nothing
 
   public constructor(setup: GrassSetup, params: GrassParams) {
     this.params = params;
@@ -35,6 +39,7 @@ export default class GrassMaterial {
     this.heights = GrassMaterial.createHeights(setup.heights, setup.heightSize);
     this.uniforms = this.createUniforms(setup);
     this.material = this.createMaterial();
+    this.bladePassMaterial = this.createBladePassMaterial();
     this.applyParams();
   }
 
@@ -84,6 +89,7 @@ export default class GrassMaterial {
 
   public destroy(): void {
     this.material.dispose();
+    this.bladePassMaterial.dispose();
     this.noForest.dispose();
     this.distribution.dispose();
     this.heights.dispose();
@@ -107,6 +113,23 @@ export default class GrassMaterial {
     };
     material.customProgramCacheKey = () => 'grass';
     return material;
+  }
+
+  private createBladePassMaterial(): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      uniforms: {
+        ...this.uniforms,
+        uBladeInA: { value: null },
+        uBladeInB: { value: null },
+      },
+      vertexShader: bladePassVertex,
+      fragmentShader: `${lodZero}\n${field}\n${bladePassFragment}`,
+      defines: { USE_SNOW: '' },
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
   }
 
   private createUniforms(setup: GrassSetup): GrassUniforms {
