@@ -6,8 +6,7 @@ import type {
   BirdRoam,
   BirdState,
   BirdTarget,
-  EaseTurnConfig,
-  SpringTurnConfig,
+  BirdTurnConfig,
 } from '../../../Types/pets';
 import { shortestAngle } from '../../Utils/angle';
 import type FlightBounds from './FlightBounds';
@@ -19,8 +18,18 @@ export default class BirdFlight {
   private static readonly SWAY = 0.6;
   private static readonly WEAVE = 0.4;
   private static readonly SWOOP = 0.3;
+  private static readonly CROSSING = 0.3; // rad/s, how often the bird changes sides
+  private static readonly SIDE_HOLD = 3; // higher stays longer on a side and crosses quicker
+  private static readonly DRIFT = 0.9; // m it wanders forward and back
+  private static readonly DRIFT_RATE = 0.43;
   private static readonly SETTLED = 0.05;
-  private static readonly PITCH_FLOOR = 0.5;
+  private static readonly RESPONSE = 5; // per s, how promptly a bird matches the speed it wants beside Inyo
+  private static readonly CLOSING = 2.2; // m/s of closing speed per metre left
+  private static readonly LOST = 80; // m from Inyo, too far to fly back even in view
+  private static readonly GLIDE_BOB = 0.12; // share of the bob left while the wings are still
+  private static readonly BOB_EASE = 3;
+  private static readonly PITCH_FLOOR = 1.2;
+  private static readonly DIVE_QUICKNESS = 2.4;
 
   private readonly config: BirdFlightConfig;
   private readonly player: BirdTarget;
@@ -33,7 +42,10 @@ export default class BirdFlight {
   private readonly behind: THREE.Vector3;
   private clock: number;
   private bobPhase: number;
+  private bobShare: number;
   private heading: number;
+  private isBehind: boolean;
+  private isSinking: boolean;
 
   public readonly position: THREE.Vector3;
   public readonly velocity: THREE.Vector3;
@@ -70,10 +82,20 @@ export default class BirdFlight {
     };
     this.clock = 0;
     this.bobPhase = 0;
+    this.bobShare = 1;
     this.heading = 0;
+    this.isBehind = false;
+    this.isSinking = false;
     this.state = 'following';
     this.leash = config.leash;
     this.dive = null;
+  }
+
+  public get isGliding(): boolean {
+    return (
+      this.isWithInyo &&
+      (this.player.isGliding || this.isBehind || this.isSinking)
+    );
   }
 
   public get playerSpeed(): number {
@@ -82,6 +104,15 @@ export default class BirdFlight {
 
   public get distanceToPlayer(): number {
     return this.position.distanceTo(this.player.position);
+  }
+
+  private get isWithInyo(): boolean {
+    return this.state === 'following' || this.state === 'sprinting';
+  }
+
+  private get response(): number {
+    if (this.dive) return this.dive.response;
+    return this.isWithInyo ? BirdFlight.RESPONSE : 1;
   }
 
   public placeBeside(): void {
@@ -105,6 +136,8 @@ export default class BirdFlight {
     this.clock += delta;
     this.motion.update(this.player.position, delta);
     const distance = this.distanceToPlayer;
+    const { from, until } = this.config.glideBehind;
+    this.isBehind = distance > (this.isBehind ? until : from);
     this.updateState(distance);
     this.fly(delta, this.chooseSpeed(delta, distance));
   }
@@ -114,11 +147,7 @@ export default class BirdFlight {
       this.state = 'diving';
       return;
     }
-    if (distance > this.leash) {
-      this.followTarget();
-      this.position.copy(this.target);
-      this.bounds.clamp(this.position, this.velocity);
-    }
+    if (distance > this.leash) this.rejoin(distance);
     const isSprinting =
       this.motion.speed > this.config.sprintAbove || this.player.isSprinting;
     const isMoving =
@@ -132,12 +161,29 @@ export default class BirdFlight {
       return;
     }
     if (this.state === 'exploring') return;
+    if (this.isSinking) {
+      this.state = 'following';
+      return;
+    }
     if (distance > this.config.catchUpDistance) {
       this.state = 'sprinting';
       return;
     }
     this.state = 'exploring';
     this.roam.begin(this.player.position, this.velocity);
+  }
+
+  private rejoin(distance: number): void {
+    const player = this.player.position;
+    const isLost = distance > BirdFlight.LOST;
+    if (!isLost && this.bounds.isSeen(this.position, player)) return;
+    if (!this.bounds.eyePosition) {
+      this.placeBeside();
+      return;
+    }
+    this.bounds.enterFromSide(this.position, player);
+    this.velocity.copy(this.motion.velocity);
+    this.velocity.y = Math.max(this.velocity.y, -this.config.sink.speed);
   }
 
   private chooseSpeed(delta: number, distance: number): number {
@@ -170,6 +216,8 @@ export default class BirdFlight {
           return this.chooseSpeed(delta, distance);
         }
         this.target.copy(this.roam.target);
+        this.bounds.keepInView(this.target, this.player.position);
+        this.bounds.lift(this.target);
         return roamSpeed;
       }
       case 'diving':
@@ -202,13 +250,16 @@ export default class BirdFlight {
     const facing = this.player.facing;
     const time = this.clock;
     const weave = Math.cos(time * config.sway.weave) * BirdFlight.WEAVE;
+    const across =
+      Math.sin(time * config.sway.sway) * BirdFlight.SWAY +
+      weave +
+      Math.tanh(Math.cos(time * BirdFlight.CROSSING) * BirdFlight.SIDE_HOLD) *
+        config.side;
+    const back = config.followDistance - weave * 0.5;
     this.behind.set(
-      -Math.sin(facing) * config.followDistance +
-        Math.sin(time * config.sway.sway) * BirdFlight.SWAY +
-        weave +
-        config.side,
+      Math.cos(facing) * across - Math.sin(facing) * back,
       0,
-      -Math.cos(facing) * config.followDistance + weave * 0.5,
+      -Math.sin(facing) * across - Math.cos(facing) * back,
     );
     this.target.set(
       player.x + this.behind.x,
@@ -217,22 +268,59 @@ export default class BirdFlight {
         Math.sin(time * config.sway.swoop) * BirdFlight.SWOOP,
       player.z + this.behind.z,
     );
+    this.bounds.keepInView(this.target, player);
+    const drift =
+      (0.5 + 0.5 * Math.sin(time * BirdFlight.DRIFT_RATE)) * BirdFlight.DRIFT;
+    this.target.x += Math.sin(facing) * drift;
+    this.target.z += Math.cos(facing) * drift;
     this.bounds.lift(this.target);
+  }
+
+  private closingSpeed(speed: number, distance: number): number {
+    if (!this.isWithInyo) return speed;
+    return Math.min(speed, distance * BirdFlight.CLOSING);
+  }
+
+  private sinkGently(): void {
+    const sink = this.config.sink;
+    const height = this.position.y - this.target.y;
+    this.isSinking =
+      this.isWithInyo && height > (this.isSinking ? sink.until : sink.from);
+    if (!this.isWithInyo) return;
+    this.steer.y = Math.max(this.steer.y, -sink.speed);
+    const { x, z } = this.motion.velocity;
+    if (!this.isSinking || Math.hypot(x, z) > sink.circleSpeed / 2) return;
+    this.circleDown();
+  }
+
+  private circleDown(): void {
+    const { circleSpeed, circleRadius } = this.config.sink;
+    const player = this.player.position;
+    const outX = this.position.x - player.x;
+    const outZ = this.position.z - player.z;
+    const reach = Math.hypot(outX, outZ) || 1;
+    const side = this.velocity.x * outZ - this.velocity.z * outX >= 0 ? 1 : -1;
+    const inward = THREE.MathUtils.clamp(reach / circleRadius - 1, -1, 1);
+    const along = Math.sqrt(1 - inward * inward) * side;
+    this.steer.x = ((outZ * along - outX * inward) / reach) * circleSpeed;
+    this.steer.z = ((-outX * along - outZ * inward) / reach) * circleSpeed;
   }
 
   private fly(delta: number, speed: number): void {
     const config = this.config;
-    const lastHeading = this.heading;
-    this.steer.copy(this.target).sub(this.position);
+    this.steer.copy(this.target);
+    this.bounds.goAround(this.position, this.steer);
+    this.steer.sub(this.position);
     const distance = this.steer.length();
-    const isSteering = distance > BirdFlight.SETTLED;
-    if (isSteering) {
+    if (distance > BirdFlight.SETTLED) {
       const most = this.dive ? this.dive.acceleration : config.maxAcceleration;
-      this.steer.multiplyScalar(speed / distance);
+      this.steer.multiplyScalar(this.closingSpeed(speed, distance) / distance);
+      if (this.isWithInyo) this.steer.add(this.motion.velocity);
+      this.sinkGently();
       this.acceleration
         .copy(this.steer)
         .sub(this.velocity)
-        .multiplyScalar(this.dive ? this.dive.response : 1)
+        .multiplyScalar(this.response)
         .clampLength(0, most);
       this.velocity.addScaledVector(this.acceleration, delta);
     } else {
@@ -240,50 +328,44 @@ export default class BirdFlight {
       this.velocity.multiplyScalar(config.glideDecay ** (delta * 60));
     }
     this.position.addScaledVector(this.velocity, delta);
-    this.bounds.clamp(this.position, this.velocity);
+    this.bounds.clamp(this.position, this.velocity, delta);
 
     const speedShare = Math.min(this.velocity.length() / config.followSpeed, 2);
     this.bobPhase += delta * config.bob.frequency * (0.5 + speedShare * 0.5);
+    const bobShare = this.isGliding ? BirdFlight.GLIDE_BOB : 1;
+    this.bobShare +=
+      (bobShare - this.bobShare) * Math.min(delta * BirdFlight.BOB_EASE, 1);
     this.pose.position.copy(this.position);
     this.pose.position.y +=
-      Math.sin(this.bobPhase) * config.bob.amplitude * speedShare;
+      Math.sin(this.bobPhase) *
+      config.bob.amplitude *
+      speedShare *
+      this.bobShare;
 
     const turn = config.turn;
     const level = Math.hypot(this.velocity.x, this.velocity.z);
-    const isHeading =
-      turn.kind === 'spring'
-        ? level > turn.headingAbove
-        : this.velocity.lengthSq() > turn.headingAbove ** 2;
-    if (isHeading) this.heading = Math.atan2(this.velocity.x, this.velocity.z);
-    switch (turn.kind) {
-      case 'spring':
-        this.turnSpring(delta, turn, level);
-        break;
-      case 'ease':
-        this.turnEase(delta, turn, isSteering, lastHeading);
-        break;
-    }
+    if (level > turn.headingAbove)
+      this.heading = Math.atan2(this.velocity.x, this.velocity.z);
+    this.turn(delta, turn, level);
   }
 
-  private turnSpring(
-    delta: number,
-    turn: SpringTurnConfig,
-    level: number,
-  ): void {
+  private turn(delta: number, turn: BirdTurnConfig, level: number): void {
     const pose = this.pose;
     const offset = shortestAngle(pose.yaw, this.heading);
-    const stiffness = turn.stiffness;
+    const quickness = this.dive ? BirdFlight.DIVE_QUICKNESS : 1;
+    const stiffness = turn.stiffness * quickness;
+    const maxRate = turn.maxRate * quickness;
     const spin =
       offset * stiffness * stiffness -
       2 * turn.damping * stiffness * pose.turnRate;
     pose.turnRate = THREE.MathUtils.clamp(
       pose.turnRate + spin * delta,
-      -turn.maxRate,
-      turn.maxRate,
+      -maxRate,
+      maxRate,
     );
     pose.yaw += pose.turnRate * delta;
     const bank = THREE.MathUtils.clamp(
-      pose.turnRate * turn.bankPerRate,
+      -pose.turnRate * (turn.bankPerRate + level * turn.bankPerSpeed),
       -turn.maxBank,
       turn.maxBank,
     );
@@ -299,30 +381,5 @@ export default class BirdFlight {
       climb,
       delta * turn.pitchEase,
     );
-  }
-
-  private turnEase(
-    delta: number,
-    turn: EaseTurnConfig,
-    isSteering: boolean,
-    lastHeading: number,
-  ): void {
-    const pose = this.pose;
-    let bank = 0;
-    if (isSteering) {
-      const sideways =
-        this.acceleration.x * Math.cos(lastHeading) -
-        this.acceleration.z * Math.sin(lastHeading);
-      bank = THREE.MathUtils.clamp(
-        sideways * turn.bankPerSideways,
-        -turn.maxBank,
-        turn.maxBank,
-      );
-    }
-    pose.roll = THREE.MathUtils.lerp(pose.roll, bank, delta * turn.bankEase);
-    const before = pose.yaw;
-    pose.yaw +=
-      shortestAngle(pose.yaw, this.heading) * Math.min(turn.rate * delta, 1);
-    pose.turnRate = delta > 0 ? (pose.yaw - before) / delta : 0;
   }
 }

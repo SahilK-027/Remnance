@@ -30,7 +30,7 @@ export const INVENTORY_MENU = {
   swordPush: 'Medium',
   stickNoSpin: 'Only the sword can spin.',
   headshot: 'An arrow to the head beats a wolf in 1 hit.',
-  spinPrey: 'It defeats a pronghorn, bat or bee in 1 hit.',
+  spinPrey: 'It defeats a deer, bat or bee in 1 hit.',
   oneArrowPrey: ['Rabbit', 'Koi'],
   arrowArt: '/assets/textures/icons/arrows/{kind}.webp',
   steps: [
@@ -106,7 +106,7 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
   {
     id: 'poison',
     name: 'Poison Arrow',
-    blurb: 'Defeats a pronghorn, or half of a group of bats or bees.',
+    blurb: 'Defeats a deer, or half of a group of bats or bees.',
     bats: 'Half',
     earn: 'Complete the hurdle trial in the Green region.',
   },

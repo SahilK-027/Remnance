@@ -37,7 +37,7 @@ export interface ScopeLook {
 
 export type SeeSubject = (
   look: ScopeLook,
-  feet: THREE.Vector3,
+  feet: THREE.Vector3Like,
   body: THREE.Object3D | null, // null for one drawn as part of a batch
 ) => void;
 
@@ -55,13 +55,21 @@ export interface ScopeSubject {
 export type ScopeSubjectId =
   | 'rabbit'
   | 'heron'
-  | 'pronghorn'
+  | 'stag'
+  | 'doe'
+  | 'fawn'
   | 'koi'
   | 'bat'
   | 'wolf'
   | 'crab'
   | 'turtle'
   | 'beehive'
+  | 'bee'
+  | 'butterfly'
+  | 'firefly'
+  | 'vayu'
+  | 'sora'
+  | 'kage'
   | 'mavi'
   | 'reva'
   | 'shio'

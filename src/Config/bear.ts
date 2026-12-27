@@ -3,8 +3,8 @@ import { HORSE } from './horse';
 import { PLAYER } from './player';
 
 export const BEAR_EYES = {
-  left: [0.1, 0.67, 0.99], // in the unposed model, before its scale
-  right: [-0.061, 0.661, 0.992],
+  left: [0.082, 0.885, 1.2], // in the unposed model, before its scale
+  right: [-0.082, 0.885, 1.2],
   radius: 0.03,
   color: 0xffbf2e, // matches irisColor of the wolves
   glow: 0.7, // at full night, none by day
@@ -13,8 +13,8 @@ export const BEAR_EYES = {
 export const BEAR = {
   ...HORSE, // slopes, shores, routes and calls follow Horo's rules
   name: 'Kuma',
-  scale: 1.15,
-  ahead: 0.2, // moves the model so he turns about the middle of his feet
+  scale: 1.12,
+  ahead: 0.08, // moves the model so he turns about the middle of his feet
   clips: {
     idle: 'Idle',
     sit: 'Sit',
@@ -28,7 +28,7 @@ export const BEAR = {
     attackGallop: 'AttackRun',
     knockDown: 'KnockDown',
   },
-  seat: [0, 1.4, 0.2],
+  seat: [0, 1.39, 0.02],
   rider: {
     legSpread: 0.17, // each leg, past the riding clips made for Horo
     hands: [0.15, 0.09, 0.07], // left wrist across, over and ahead of the seat, on her lap
@@ -45,22 +45,22 @@ export const BEAR = {
   stamina: { ...HORSE.stamina, max: PLAYER.stamina.max },
   gaits: {
     walk: {
-      stride: 1.07,
+      stride: 1.02,
       minRate: 0.85,
       maxRate: 1.4,
-      beats: [0.19, 0.44, 0.69, 0.94],
+      beats: [0.26, 0.48, 0.76, 0.98],
     },
     trot: {
-      stride: 3.55,
+      stride: 3.5,
       minRate: 0.8,
       maxRate: 1.15,
-      beats: [0.07, 0.24, 0.75, 0.89],
+      beats: [0.08, 0.64, 0.75, 0.92],
     },
     gallop: {
-      stride: 4.89,
+      stride: 4.74,
       minRate: 0.95,
       maxRate: 1.2,
-      beats: [0.05, 0.15, 0.49, 0.67],
+      beats: [0.35, 0.53, 0.96, 0.99],
     },
     swim: { stride: 3, minRate: 0.7, maxRate: 1.1, beats: [] },
   },
@@ -82,29 +82,27 @@ export const BEAR = {
       },
       attackTrot: {
         fade: 0.12,
-        exitPhase: 0.42, // where the attack clip leaves the trot
-        beats: [0.17, 0.24, 0.33, 0.41, 0.67, 0.74, 0.83, 0.91],
+        exitPhase: 0,
+        beats: [0.04, 0.3, 0.56, 0.61, 0.85, 0.89, 0.96],
         rate: 1,
         strides: 2,
-        strike: [0.28, 0.41],
+        strike: [0.46, 0.56],
         speed: 4,
-        stop: 1.7,
-        lock: { within: 2.8, keep: 0.2, arc: 0.7 },
+        stop: 1.85,
+        lock: { within: 3.4, keep: 0.2, arc: 0.7 },
         shove: 7,
         isToss: false,
       },
       attackGallop: {
         fade: 0.12,
         exitPhase: 0,
-        beats: [
-          0.02, 0.05, 0.16, 0.22, 0.35, 0.38, 0.5, 0.56, 0.68, 0.72, 0.83, 0.89,
-        ],
+        beats: [0.14, 0.21, 0.52, 0.55, 0.74, 0.81, 0.98],
         rate: 1.2,
-        strides: 3,
-        strike: [0.14, 0.36],
+        strides: 2,
+        strike: [0.44, 0.53],
         speed: 7,
-        stop: 0, // runs right through
-        lock: { within: 4.3, keep: 0.2, arc: 0.4 },
+        stop: 1.2, // slows beside a close wolf, or he would run past it before his paw comes down
+        lock: { within: 5, keep: 0.2, arc: 0.4 },
         shove: 6,
         isToss: true, // throws the wolf into the air
       },
@@ -118,7 +116,7 @@ export const BEAR = {
       reach: 2.2,
     },
     blow: { ahead: 1, radius: 1.5 },
-    body: { half: 0.75, gap: 0.35 }, // wolves stay this far outside him
+    body: { half: 0.8, gap: 0.35 }, // wolves stay this far outside him
     immune: 1,
     knockDown: { bites: 6, time: 30, wakeHealth: 2, fade: 0.5 },
     heal: { after: 10, every: 6 }, // one bite at a time
@@ -175,15 +173,15 @@ export const BEAR = {
     ],
     ridden: [],
   },
-  floatDepth: 1,
-  body: { width: 0.85, height: 1, length: 2.3, centre: 0.88 },
-  feetSpan: 0.57,
-  feetSide: 0.28,
+  floatDepth: 1.03, // the water line at his shoulders
+  body: { width: 0.9, height: 1, length: 2.4, centre: 0.88 },
+  feetSpan: 0.6,
+  feetSide: 0.29,
   levelOff: { ...HORSE.levelOff, speed: 1.3 },
   path: {
     ...HORSE.path,
-    nose: 1.5,
-    sides: 0.48,
+    nose: 1.6,
+    sides: 0.5,
     rayHeights: [0.65, 1.3],
   },
   dismount: { ...HORSE.dismount, side: 1.25 },

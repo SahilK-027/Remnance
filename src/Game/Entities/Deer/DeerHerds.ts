@@ -1,29 +1,22 @@
 import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
+import { DEER, DEER_ROLE, DEER_STATE } from '../../../Config/deer';
 import { FIRE } from '../../../Config/fire';
 import { HEALTH_BAR } from '../../../Config/healthBar';
-import {
-  PRONGHORN_ROLE,
-  PRONGHORN_STATE,
-  PRONGHORNS,
-} from '../../../Config/pronghorns';
 import { SCARE } from '../../../Config/scare';
-import type { AnimalBody } from '../../../Types/animals';
 import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
+import type {
+  Deer,
+  DeerClipName,
+  DeerEvents,
+  DeerHerd,
+  DeerRole,
+  DeerSetup,
+  DeerState,
+} from '../../../Types/deer';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
-import type {
-  Pronghorn,
-  PronghornClip,
-  PronghornClipName,
-  PronghornClips,
-  PronghornEvents,
-  PronghornHerd,
-  PronghornRole,
-  PronghornState,
-  PronghornsSetup,
-} from '../../../Types/pronghorns';
 import type { SwordBlow } from '../../../Types/sword';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
@@ -32,19 +25,18 @@ import { raySphere } from '../../Systems/Archery/raySphere';
 import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import { rollRange } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
-import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
 import BloodDrips from '../Animals/BloodDrips';
 import CorpseDissolve from '../Animals/CorpseDissolve';
 import HealthBars from '../Animals/HealthBars';
-import { liesLeftUp, mirrorClip } from '../Animals/mirrorClip';
 import PlayerFear from '../Animals/PlayerFear';
 import Scare from '../Animals/Scare';
 import { standOff } from '../Animals/standOff';
 import TurnBend from '../Animals/TurnBend';
-import PronghornBehaviour from './PronghornBehaviour';
+import DeerBehaviour from './DeerBehaviour';
+import DeerBreed from './DeerBreed';
 
-export default class Pronghorns
+export default class DeerHerds
   implements Burnable, WarmUpTarget, KiroPreySource
 {
   private static readonly HERD_FIELDS = { x: 0, z: 1, region: 2 };
@@ -57,55 +49,28 @@ export default class Pronghorns
     herd: 5,
     graze: 6,
   };
-  private static readonly CLIP_NAMES: Readonly<
-    Record<Exclude<PronghornClipName, 'deathMirrored'>, string>
-  > = {
-    idle: 'Idle',
-    look: 'IdleLook',
-    graze: 'Graze',
-    walk: 'Walk',
-    trot: 'Trot',
-    sprint: 'Sprint',
-    death: 'Death',
-    lieDown: 'LieDown',
-    lie: 'Lie',
-    standUp: 'StandUp',
-    turnLeft: 'TurnLeft',
-    turnRight: 'TurnRight',
-  };
-  private static readonly ROOT_TRACK = /^RigRoot_\d+\.position$/; // root motion, the holder moves the body instead
-  private static readonly ROOT_TURN = /^RigRoot_\d+\.quaternion$/; // turn clips' body swing, the holder yaws instead
-  private static readonly MESH_NAMES: Readonly<Record<PronghornRole, string>> =
-    { 0: 'PronghornBuck', 1: 'PronghornDoe', 2: 'PronghornDoe' };
-  private static readonly LEFT_SIDE = /^RigLFLeg1/; // bones that tell the left flank from the right
-  private static readonly RIGHT_SIDE = /^RigRFLeg1/;
-  private static readonly SAVE_PREFIX = 'pronghorn:';
+  private static readonly SAVE_PREFIX = 'deer:';
   private static readonly MAX_DELTA = 0.1;
   private static readonly HOME_TRIES = 12;
   private static readonly HOME_SPREAD = 8;
-  private static readonly REST_PITCH = 0.5;
+  private static readonly SIDESTEP = 0.12; // share of its speed a crowded deer drifts aside, too little to see its hooves slip
   private static readonly FIRST_REST = { min: 20, range: 120 };
 
   private readonly heightField: HeightField;
-  private readonly behaviour: PronghornBehaviour;
-  private readonly rig: AnimalRig;
-  private readonly clips: PronghornClips;
-  private readonly hitPoints: readonly THREE.Vector3[];
-  private readonly buck: THREE.MeshStandardMaterial;
-  private readonly doe: THREE.MeshStandardMaterial;
-  private readonly animals: Pronghorn[];
-  private readonly herds: PronghornHerd[];
-  private readonly dead: Set<Pronghorn>;
+  private readonly behaviour: DeerBehaviour;
+  private readonly breeds: Readonly<Record<'stag' | 'doe', DeerBreed>>;
+  private readonly animals: Deer[];
+  private readonly herds: DeerHerd[];
+  private readonly dead: Set<Deer>;
   private readonly cooldownUntil: Map<number, number>; // animal → epoch ms it respawns
   private readonly fear: PlayerFear;
-  private readonly dissolve: CorpseDissolve<Pronghorn>;
+  private readonly dissolve: CorpseDissolve<Deer>;
   private readonly snowLift: () => number;
   private readonly hour: () => number;
   private readonly bloodPools: BloodPoolSpawner;
   private readonly healthBars: HealthBars;
   private readonly drips: BloodDrips;
   private readonly heads: THREE.Object3D[];
-  private readonly deathLeftUp: boolean; // the death clip leaves the left flank facing up
   private readonly flanks: [THREE.Object3D, THREE.Object3D][];
   private readonly side: THREE.Vector3;
   private readonly bodyRay: THREE.Raycaster; // an arrow that clips a hit sphere must still meet the hide
@@ -117,60 +82,29 @@ export default class Pronghorns
   private readonly predator: { x: number; z: number; radius: number }; // Kiro on a hunt, radius 0 when none
   private frame: number;
 
-  public readonly burnLook = FIRE.animals.looks.pronghorn;
+  public readonly burnLook = FIRE.animals.looks.deer;
   public readonly hitEffect = 'bloodSparkle';
   public readonly seatAtHitPoint = true;
-  public readonly arrowSeatDepth = PRONGHORNS.arrowSeatDepth;
+  public readonly arrowSeatDepth = DEER.arrowSeatDepth;
   public readonly root: THREE.Group;
-  public readonly events: EventEmitter<PronghornEvents>;
+  public readonly events: EventEmitter<DeerEvents>;
 
-  public constructor(setup: PronghornsSetup) {
+  public constructor(setup: DeerSetup) {
     this.heightField = setup.heightField;
     this.snowLift = setup.snowLift;
     this.hour = setup.hour;
     this.bloodPools = setup.bloodPools;
-    const { scene, animations } = setup.model;
-    const clips = Pronghorns.readClips(scene, animations);
-    this.clips = {
-      ...clips,
-      deathMirrored: {
-        clip: mirrorClip(
-          scene,
-          clips.death.clip,
-          Pronghorns.LEFT_SIDE,
-          Pronghorns.RIGHT_SIDE,
-        ),
-        speed: 0,
-      },
+    this.breeds = {
+      stag: new DeerBreed(setup.stag, DEER.breeds.stag),
+      doe: new DeerBreed(setup.doe, DEER.breeds.doe),
     };
-    this.deathLeftUp = liesLeftUp(
-      scene,
-      clips.death.clip,
-      Pronghorns.LEFT_SIDE,
-      Pronghorns.RIGHT_SIDE,
-    );
-    this.rig = new AnimalRig({
-      scene,
-      clip: this.clips.idle.clip,
-      headBones: /^RigHead/,
-      length: PRONGHORNS.length,
-    });
-    this.clips = Pronghorns.scaleClips(this.clips, this.rig.scale);
-    this.behaviour = new PronghornBehaviour(
+    this.behaviour = new DeerBehaviour(
       setup.heightField,
       setup.navGrid,
       setup.regions,
-      this.clips,
     );
-    const fallback = new THREE.Vector3(0, this.rig.height * 0.6, 0);
-    this.hitPoints = [
-      this.rig.bodyPoint([/^RigPelvis/]) ?? fallback,
-      this.rig.bodyPoint([/^RigChest/]) ?? fallback,
-    ];
-    this.buck = Pronghorns.skin(setup.buck);
-    this.doe = Pronghorns.skin(setup.doe);
     this.root = new THREE.Group();
-    this.root.name = 'Pronghorns';
+    this.root.name = 'Deer';
     this.herds = [];
     this.animals = [];
     this.dead = new Set();
@@ -219,24 +153,30 @@ export default class Pronghorns
 
   public get aliveAnimals(): number {
     return this.animals.filter(
-      (animal) => animal.clock.state <= PRONGHORN_STATE.flee,
+      (animal) => animal.clock.state <= DEER_STATE.flee,
     ).length;
   }
 
   public get fearRadius(): number {
-    return this.fear.radius(PRONGHORNS.fearRadius);
+    return this.fear.radius(DEER.fearRadius);
   }
 
   public get cooldowns(): Record<string, number> {
     const saved: Record<string, number> = {};
     for (const [index, until] of this.cooldownUntil) {
-      saved[`${Pronghorns.SAVE_PREFIX}${String(index)}`] = until;
+      saved[`${DeerHerds.SAVE_PREFIX}${String(index)}`] = until;
     }
     return saved;
   }
 
   public get bodies(): readonly THREE.Object3D[] {
     return this.animals.map((animal) => animal.holder);
+  }
+
+  public bodiesOf(role: DeerRole): readonly THREE.Object3D[] {
+    return this.animals
+      .filter((animal) => animal.role === role)
+      .map((animal) => animal.holder);
   }
 
   public canCollect(feet: THREE.Vector3): boolean {
@@ -247,7 +187,7 @@ export default class Pronghorns
     const nearest = this.findCollectable(feet);
     if (!nearest) return false;
     this.finishCollect();
-    this.setCooldown(nearest, PRONGHORNS.respawnTime);
+    this.setCooldown(nearest, DEER.respawnTime);
     this.dissolve.startOn(nearest, nearest.holder, nearest.meshes);
     this.events.emit('caught', nearest.role);
     return true;
@@ -256,7 +196,7 @@ export default class Pronghorns
   public respawnAll(): void {
     this.finishCollect();
     for (const animal of this.animals) {
-      if (animal.clock.state <= PRONGHORN_STATE.flee) continue;
+      if (animal.clock.state <= DEER_STATE.flee) continue;
       this.respawn(animal);
     }
   }
@@ -267,7 +207,7 @@ export default class Pronghorns
     out: THREE.Vector3,
   ): boolean {
     const alive = this.animals.filter(
-      (animal) => animal.clock.state <= PRONGHORN_STATE.flee,
+      (animal) => animal.clock.state <= DEER_STATE.flee,
     );
     return standOff(alive, from, distance, this.heightField, out);
   }
@@ -277,7 +217,7 @@ export default class Pronghorns
   }
 
   public setWarmUp(stage: WarmUpStage): void {
-    for (const role of [PRONGHORN_ROLE.buck, PRONGHORN_ROLE.doe]) {
+    for (const role of [DEER_ROLE.stag, DEER_ROLE.doe]) {
       const animal = this.animals.find((each) => each.role === role);
       if (!animal) continue;
       showBody(
@@ -302,10 +242,12 @@ export default class Pronghorns
     for (const herd of this.herds) {
       if (!herd.isActive) continue;
       for (const animal of herd.members) {
-        if (animal.clock.state > PRONGHORN_STATE.flee) continue;
-        const radius = PRONGHORNS.hitRadius * animal.scale;
+        if (animal.clock.state > DEER_STATE.flee) continue;
+        const { size, hitPoints } = animal.breed;
+        const lift = animal.leapTime > 0 ? DEER.leap.height : 0;
+        const radius = (size.hitRadius + lift) * animal.scale;
         let near = Infinity;
-        for (const point of this.hitPoints) {
+        for (const point of hitPoints) {
           this.worldPoint(animal, point, this.centre);
           const distance = raySphere(
             origin,
@@ -335,21 +277,18 @@ export default class Pronghorns
 
   public kill(index: number, kind: ArrowKind): void {
     const animal = this.animals[index];
-    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
-    this.wound(animal, kind === 'poison' ? PRONGHORNS.hitsToKill : 1);
+    if (!animal || animal.clock.state > DEER_STATE.flee) return;
+    this.wound(animal, kind === 'poison' ? DEER.hitsToKill : 1);
   }
 
   public slash(blow: SwordBlow, out: THREE.Vector3): boolean {
     for (const herd of this.herds) {
       if (!herd.isActive) continue;
       for (const animal of herd.members) {
-        if (
-          animal.clock.state > PRONGHORN_STATE.flee ||
-          animal.lastBlow === blow.id
-        )
+        if (animal.clock.state > DEER_STATE.flee || animal.lastBlow === blow.id)
           continue;
-        const radius = PRONGHORNS.bladeRadius * animal.scale;
-        const isCut = this.hitPoints.some((point) =>
+        const radius = DEER.bladeRadius * animal.scale;
+        const isCut = animal.breed.hitPoints.some((point) =>
           bladeTouches(blow, this.worldPoint(animal, point, out), radius),
         );
         if (!isCut) continue;
@@ -366,7 +305,7 @@ export default class Pronghorns
     for (const herd of this.herds) {
       if (!herd.isActive) continue;
       for (const animal of herd.members) {
-        if (animal.clock.state > PRONGHORN_STATE.flee) continue;
+        if (animal.clock.state > DEER_STATE.flee) continue;
         if ((animal.x - x) ** 2 + (animal.z - z) ** 2 < squared)
           out.push(animal);
       }
@@ -376,23 +315,21 @@ export default class Pronghorns
   public isLive(prey: KiroPrey): boolean {
     const animal = this.animals[prey.index];
     return (
-      !!animal &&
-      animal.herd.isActive &&
-      animal.clock.state <= PRONGHORN_STATE.flee
+      !!animal && animal.herd.isActive && animal.clock.state <= DEER_STATE.flee
     );
   }
 
   public killBy(prey: KiroPrey): void {
     const animal = this.animals[prey.index];
-    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
+    if (!animal || animal.clock.state > DEER_STATE.flee) return;
     animal.woundTime = 0;
-    animal.hits = PRONGHORNS.hitsToKill;
+    animal.hits = DEER.hitsToKill;
     this.die(animal);
   }
 
   public isCorpse(prey: KiroPrey): boolean {
     const state = this.animals[prey.index]?.clock.state;
-    return state === PRONGHORN_STATE.dying || state === PRONGHORN_STATE.dead;
+    return state === DEER_STATE.dying || state === DEER_STATE.dead;
   }
 
   public scare(x: number, z: number, radius: number): void {
@@ -401,7 +338,7 @@ export default class Pronghorns
       if (!herd.isActive || herd.isFleeing) continue;
       const isNear = herd.members.some(
         (animal) =>
-          animal.clock.state <= PRONGHORN_STATE.flee &&
+          animal.clock.state <= DEER_STATE.flee &&
           Math.hypot(animal.x - x, animal.z - z) < radius,
       );
       if (isNear) this.behaviour.startAlarm(herd, x, z, true);
@@ -414,8 +351,7 @@ export default class Pronghorns
     for (const herd of this.herds) {
       if (!herd.isActive) continue;
       for (const animal of herd.members)
-        if (animal.clock.state <= PRONGHORN_STATE.flee)
-          visit(animal.index, animal);
+        if (animal.clock.state <= DEER_STATE.flee) visit(animal.index, animal);
     }
   }
 
@@ -423,7 +359,7 @@ export default class Pronghorns
     const animal = this.animals[index];
     if (
       !animal ||
-      animal.clock.state === PRONGHORN_STATE.gone ||
+      animal.clock.state === DEER_STATE.gone ||
       !animal.herd.isActive
     )
       return false;
@@ -433,7 +369,7 @@ export default class Pronghorns
     out.centre.z = animal.z;
     out.yaw = animal.yaw;
     out.scale = animal.scale;
-    out.isAlive = animal.clock.state <= PRONGHORN_STATE.flee;
+    out.isAlive = animal.clock.state <= DEER_STATE.flee;
     return true;
   }
 
@@ -444,8 +380,8 @@ export default class Pronghorns
 
   public scorch(index: number): void {
     const animal = this.animals[index];
-    if (!animal || animal.clock.state > PRONGHORN_STATE.flee) return;
-    if (animal.hits < PRONGHORNS.hitsToKill - 1) this.wound(animal, 1);
+    if (!animal || animal.clock.state > DEER_STATE.flee) return;
+    if (animal.hits < DEER.hitsToKill - 1) this.wound(animal, 1);
   }
 
   public setPredator(x: number, z: number, radius: number): void {
@@ -464,7 +400,7 @@ export default class Pronghorns
     quaternion: THREE.Quaternion,
   ): number {
     const animal = this.animals[index];
-    if (!animal || animal.clock.state === PRONGHORN_STATE.gone) return -1;
+    if (!animal || animal.clock.state === DEER_STATE.gone) return -1;
     if (!animal.holder.parent) return -1;
     const pelvis = this.pelvises[index] ?? animal.holder;
     pelvis.getWorldPosition(position);
@@ -473,14 +409,14 @@ export default class Pronghorns
   }
 
   public update(delta: number, feet: THREE.Vector3): void {
-    const step = Math.min(delta, Pronghorns.MAX_DELTA);
+    const step = Math.min(delta, DeerHerds.MAX_DELTA);
     this.frame++;
     if (this.dissolve.update(step)) this.finishCollect();
     this.fear.update(step, feet);
     this.feet.copy(feet);
     this.scareSpot.update(step);
-    const fearRadius = this.fear.radius(PRONGHORNS.fearRadius);
-    const { streaming, night } = PRONGHORNS;
+    const fearRadius = this.fear.radius(DEER.fearRadius);
+    const { streaming, night } = DEER;
     const hour = this.hour();
     const isNight = hour >= night.start || hour < night.end;
 
@@ -501,20 +437,25 @@ export default class Pronghorns
         threatX,
         threatZ,
         isKiro ? Math.max(fearRadius, this.predator.radius) : fearRadius,
-        this.fear.level > PRONGHORNS.panicLevel,
+        this.fear.level > DEER.panicLevel,
         isNight,
       );
 
       for (const animal of herd.members) {
-        if (animal.clock.state <= PRONGHORN_STATE.flee) {
+        if (animal.clock.state <= DEER_STATE.flee) {
           this.behaviour.update(animal, step, threatX, threatZ);
+          animal.pitch = THREE.MathUtils.damp(
+            animal.pitch,
+            this.slopePitch(animal),
+            DEER.tilt.ease,
+            step,
+          );
         }
       }
-      this.separate(herd);
+      this.separate(herd, step);
       for (const animal of herd.members) {
         const { state } = animal.clock;
-        if (state === PRONGHORN_STATE.gone) continue;
-        this.place(animal);
+        if (state === DEER_STATE.gone) continue;
         const distance = (animal.x - feet.x) ** 2 + (animal.z - feet.z) ** 2;
         const pending = animal.animationTime + step;
         animal.animationTime = tickMixer(
@@ -524,8 +465,9 @@ export default class Pronghorns
           this.frame + animal.index,
           streaming,
         );
+        if (animal.animationTime === 0) this.place(animal);
         this.updateWound(animal, state, step);
-        if (animal.animationTime === 0 && state <= PRONGHORN_STATE.flee) {
+        if (animal.animationTime === 0 && state <= DEER_STATE.flee) {
           animal.bend.update(
             pending,
             animal.yaw,
@@ -550,12 +492,12 @@ export default class Pronghorns
       animal.mixer.uncacheRoot(animal.model);
     }
     this.root.removeFromParent();
-    this.buck.dispose();
-    this.doe.dispose();
+    this.breeds.stag.destroy();
+    this.breeds.doe.destroy();
     this.events.destroy();
   }
 
-  private isKiroNearer(herd: PronghornHerd, feet: THREE.Vector3): boolean {
+  private isKiroNearer(herd: DeerHerd, feet: THREE.Vector3): boolean {
     const { predator } = this;
     return (
       predator.radius > 0 &&
@@ -564,10 +506,10 @@ export default class Pronghorns
     );
   }
 
-  private wound(animal: Pronghorn, hits: number): void {
+  private wound(animal: Deer, hits: number): void {
     animal.woundTime = 0;
-    animal.hits = Math.min(PRONGHORNS.hitsToKill, animal.hits + hits);
-    if (animal.hits < PRONGHORNS.hitsToKill) {
+    animal.hits = Math.min(DEER.hitsToKill, animal.hits + hits);
+    if (animal.hits < DEER.hitsToKill) {
       this.behaviour.startAlarm(animal.herd, this.feet.x, this.feet.z, true);
       this.bleed(animal, 0.5);
       return;
@@ -575,84 +517,91 @@ export default class Pronghorns
     this.die(animal);
   }
 
-  private die(animal: Pronghorn): void {
+  private die(animal: Deer): void {
     const { herd } = animal;
-    enterState(animal.clock, PRONGHORN_STATE.dying);
-    animal.timer = this.clips.death.clip.duration;
+    enterState(animal.clock, DEER_STATE.dying);
+    animal.timer = animal.breed.clips.death.duration;
     animal.speed = 0;
-    animal.pitch = this.restPitch(animal);
+    animal.pitch = this.slopePitch(animal);
     this.behaviour.play(
       animal,
-      this.shotFromLeft(animal) === this.deathLeftUp
+      this.shotFromLeft(animal) === animal.breed.isDeathLeftUp
         ? 'death'
         : 'deathMirrored',
-      1,
-      true,
+      { isOnce: true },
     );
     this.behaviour.startAlarm(herd, this.feet.x, this.feet.z, true);
     this.dead.add(animal);
     this.bleed(animal, 1);
-    this.setCooldown(
-      animal,
-      animal.timer + PRONGHORNS.corpseTime + PRONGHORNS.respawnTime,
-    );
+    this.setCooldown(animal, animal.timer + DEER.corpseTime + DEER.respawnTime);
   }
 
-  private separate(herd: PronghornHerd): void {
+  private separate(herd: DeerHerd, delta: number): void {
     const { members } = herd;
     for (let i = 0; i < members.length; i++) {
       const first = members[i];
-      if (!first || !Pronghorns.canShove(first)) continue;
+      if (!first || !DeerHerds.canMove(first)) continue;
       for (let j = i + 1; j < members.length; j++) {
         const second = members[j];
-        if (!second || second.clock.state > PRONGHORN_STATE.flee) continue;
-        const gap = (PRONGHORNS.separation * (first.scale + second.scale)) / 2;
+        if (!second || second.clock.state > DEER_STATE.flee) continue;
+        const gap = (DEER.separation * (first.scale + second.scale)) / 2;
         const toX = second.x - first.x;
         const toZ = second.z - first.z;
-        const distanceSquared = toX * toX + toZ * toZ;
-        if (distanceSquared >= gap * gap) continue;
-        const distance = Math.sqrt(distanceSquared);
+        const distance = Math.hypot(toX, toZ);
+        if (distance >= gap) continue;
         const dirX = distance > 0 ? toX / distance : Math.sin(first.yaw);
         const dirZ = distance > 0 ? toZ / distance : Math.cos(first.yaw);
-        const secondMoves = Pronghorns.canShove(second);
-        const push = (gap - distance) * (secondMoves ? 0.5 : 1);
-        this.shove(first, -dirX * push, -dirZ * push);
-        if (secondMoves) this.shove(second, dirX * push, dirZ * push);
+        const isStill = first.speed === 0 && second.speed === 0;
+        if (isStill) {
+          const mover = DeerHerds.canMove(second) ? second : first;
+          this.behaviour.makeRoom(mover, mover === first ? second : first);
+          continue;
+        }
+        this.shove(first, -dirX, -dirZ, gap - distance, delta);
+        this.shove(second, dirX, dirZ, gap - distance, delta);
       }
     }
   }
 
-  private shove(animal: Pronghorn, byX: number, byZ: number): void {
-    const x = animal.x + byX;
-    const z = animal.z + byZ;
+  private shove(
+    animal: Deer,
+    dirX: number,
+    dirZ: number,
+    depth: number,
+    delta: number,
+  ): void {
+    const push = Math.min(depth, animal.speed * DeerHerds.SIDESTEP * delta);
+    if (push <= 0) return;
+    const x = animal.x + dirX * push;
+    const z = animal.z + dirZ * push;
     if (!this.behaviour.passable(x, z, animal.herd.region)) return;
     animal.x = x;
     animal.z = z;
     animal.y = this.heightField.getHeight(x, z);
   }
 
-  private static canShove(animal: Pronghorn): boolean {
+  private static canMove(animal: Deer): boolean {
     const { state } = animal.clock;
-    return state <= PRONGHORN_STATE.flee && state !== PRONGHORN_STATE.rest;
+    return state <= DEER_STATE.flee && state !== DEER_STATE.rest;
   }
 
   private updateDead(delta: number, feet: THREE.Vector3): void {
     for (const animal of this.dead) {
       animal.timer -= delta;
       switch (animal.clock.state) {
-        case PRONGHORN_STATE.dying:
+        case DEER_STATE.dying:
           if (animal.timer <= 0) {
-            enterState(animal.clock, PRONGHORN_STATE.dead);
-            animal.timer = PRONGHORNS.corpseTime;
+            enterState(animal.clock, DEER_STATE.dead);
+            animal.timer = DEER.corpseTime;
           }
           break;
-        case PRONGHORN_STATE.dead:
+        case DEER_STATE.dead:
           if (animal.timer <= 0) this.hide(animal);
           break;
-        case PRONGHORN_STATE.gone: {
+        case DEER_STATE.gone: {
           if (animal.timer > 0) break;
           const { herd } = animal;
-          const away = PRONGHORNS.respawnMinDistance;
+          const away = DEER.respawnMinDistance;
           if (
             (herd.homeX - feet.x) ** 2 + (herd.homeZ - feet.z) ** 2 >
             away * away
@@ -661,43 +610,41 @@ export default class Pronghorns
           }
           break;
         }
-        case PRONGHORN_STATE.graze:
-        case PRONGHORN_STATE.walk:
-        case PRONGHORN_STATE.rest:
-        case PRONGHORN_STATE.alert:
-        case PRONGHORN_STATE.flee:
+        case DEER_STATE.graze:
+        case DEER_STATE.walk:
+        case DEER_STATE.rest:
+        case DEER_STATE.alert:
+        case DEER_STATE.flee:
           break;
       }
     }
   }
 
-  private setHerdActive(herd: PronghornHerd, active: boolean): void {
+  private setHerdActive(herd: DeerHerd, active: boolean): void {
     herd.isActive = active;
     for (const animal of herd.members) {
       showBody(
         this.root,
         animal.holder,
-        active && animal.clock.state !== PRONGHORN_STATE.gone,
+        active && animal.clock.state !== DEER_STATE.gone,
       );
     }
   }
 
-  private place(animal: Pronghorn): void {
+  private place(animal: Deer): void {
     const { state } = animal.clock;
-    const lying =
-      state === PRONGHORN_STATE.dying || state === PRONGHORN_STATE.dead;
     animal.holder.position.set(animal.x, animal.y + this.snowLift(), animal.z);
     const limping =
-      animal.hits > 0 && state <= PRONGHORN_STATE.flee && animal.speed > 0.1;
+      animal.hits > 0 && state <= DEER_STATE.flee && animal.speed > 0.1;
     animal.holder.rotation.set(
-      lying ? animal.pitch : 0,
+      animal.pitch,
       animal.yaw,
-      limping ? Math.sin(animal.limpPhase) * PRONGHORNS.limp.roll : 0,
+      limping ? Math.sin(animal.limpPhase) * DEER.limp.roll : 0,
     );
   }
 
   private bodyDistance(
-    animal: Pronghorn,
+    animal: Deer,
     origin: THREE.Vector3,
     direction: THREE.Vector3,
     far: number,
@@ -716,9 +663,9 @@ export default class Pronghorns
     return nearest;
   }
 
-  private shotFromLeft(animal: Pronghorn): boolean {
+  private shotFromLeft(animal: Deer): boolean {
     const [left, right] = this.flanks[animal.index] ?? [];
-    if (!left || !right) return this.deathLeftUp;
+    if (!left || !right) return animal.breed.isDeathLeftUp;
     left.getWorldPosition(this.side);
     right.getWorldPosition(this.centre);
     this.side.sub(this.centre);
@@ -729,29 +676,25 @@ export default class Pronghorns
     );
   }
 
-  private updateWound(
-    animal: Pronghorn,
-    state: PronghornState,
-    delta: number,
-  ): void {
-    if (animal.hits > 0 && state <= PRONGHORN_STATE.flee) {
+  private updateWound(animal: Deer, state: DeerState, delta: number): void {
+    if (animal.hits > 0 && state <= DEER_STATE.flee) {
       animal.woundTime += delta;
-      if (animal.woundTime > PRONGHORNS.heal.recover) {
+      if (animal.woundTime > DEER.heal.recover) {
         animal.hits = 0;
         animal.dripDistance = 0;
       }
     }
-    const wounded = animal.hits > 0 && state <= PRONGHORN_STATE.flee;
+    const wounded = animal.hits > 0 && state <= DEER_STATE.flee;
     const head = this.heads[animal.index];
     if (head && animal.hits > 0)
       this.healthBars.show(
         animal.index,
         head,
-        wounded ? 1 - animal.hits / PRONGHORNS.hitsToKill : 0,
+        wounded ? 1 - animal.hits / DEER.hitsToKill : 0,
       );
     if (
       !wounded ||
-      animal.woundTime > PRONGHORNS.heal.bleed ||
+      animal.woundTime > DEER.heal.bleed ||
       animal.dripDistance < 0
     ) {
       return;
@@ -773,8 +716,8 @@ export default class Pronghorns
     }
   }
 
-  private restPitch(animal: Pronghorn): number {
-    const half = (PRONGHORNS.length * animal.scale) / 2;
+  private slopePitch(animal: Deer): number {
+    const half = (animal.breed.size.length * animal.scale) / 2;
     const forwardX = Math.sin(animal.yaw) * half;
     const forwardZ = Math.cos(animal.yaw) * half;
     const front = this.heightField.getHeight(
@@ -787,27 +730,27 @@ export default class Pronghorns
     );
     return THREE.MathUtils.clamp(
       -Math.atan2(front - back, half * 2),
-      -Pronghorns.REST_PITCH,
-      Pronghorns.REST_PITCH,
+      -DEER.tilt.most,
+      DEER.tilt.most,
     );
   }
 
-  private hide(animal: Pronghorn): void {
-    enterState(animal.clock, PRONGHORN_STATE.gone);
-    animal.timer = PRONGHORNS.respawnTime;
+  private hide(animal: Deer): void {
+    enterState(animal.clock, DEER_STATE.gone);
+    animal.timer = DEER.respawnTime;
     showBody(this.root, animal.holder, false);
   }
 
-  private respawn(animal: Pronghorn): void {
+  private respawn(animal: Deer): void {
     if (animal === this.dissolve.body) this.finishCollect();
     this.cooldownUntil.delete(animal.index);
     const { herd } = animal;
-    for (let i = 0; i < Pronghorns.HOME_TRIES; i++) {
+    for (let i = 0; i < DeerHerds.HOME_TRIES; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const distance = Math.sqrt(Math.random()) * Pronghorns.HOME_SPREAD;
+      const distance = Math.sqrt(Math.random()) * DeerHerds.HOME_SPREAD;
       const x = herd.homeX + Math.cos(angle) * distance;
       const z = herd.homeZ + Math.sin(angle) * distance;
-      const last = i === Pronghorns.HOME_TRIES - 1;
+      const last = i === DeerHerds.HOME_TRIES - 1;
       if (!last && !this.behaviour.walkable(x, z, herd.region)) continue;
       animal.x = x;
       animal.z = z;
@@ -824,6 +767,16 @@ export default class Pronghorns
     animal.limpPhase = 0;
     animal.dripDistance = 0;
     animal.wantsRest = false;
+    animal.hasSensed = false;
+    animal.senseTime = 0;
+    animal.senseWait = 0;
+    animal.isWary = false;
+    animal.routeStep = herd.route.length;
+    animal.drink = null;
+    animal.sips = 0;
+    animal.pitch = this.slopePitch(animal);
+    animal.travel = 0;
+    animal.leapTime = 0;
     animal.mixer.stopAllAction();
     animal.current = null;
     this.behaviour.startGrazing(animal);
@@ -836,36 +789,30 @@ export default class Pronghorns
     const animal = this.dissolve.body;
     if (!animal) return;
     this.dissolve.stop();
-    if (animal.clock.state === PRONGHORN_STATE.dead) this.hide(animal);
+    if (animal.clock.state === DEER_STATE.dead) this.hide(animal);
   }
 
-  private setCooldown(animal: Pronghorn, time: number): void {
+  private setCooldown(animal: Deer, time: number): void {
     this.cooldownUntil.set(animal.index, Date.now() + time * 1000);
   }
 
   private restoreCooldowns(saved: Readonly<Record<string, number>>): void {
     const now = Date.now();
     for (const [key, until] of Object.entries(saved)) {
-      if (!key.startsWith(Pronghorns.SAVE_PREFIX) || until <= now) continue;
+      if (!key.startsWith(DeerHerds.SAVE_PREFIX) || until <= now) continue;
       const animal =
-        this.animals[Number(key.slice(Pronghorns.SAVE_PREFIX.length))];
+        this.animals[Number(key.slice(DeerHerds.SAVE_PREFIX.length))];
       if (!animal) continue;
       this.cooldownUntil.set(animal.index, until);
-      enterState(animal.clock, PRONGHORN_STATE.gone);
+      enterState(animal.clock, DEER_STATE.gone);
       animal.timer = (until - now) / 1000;
       this.dead.add(animal);
     }
   }
 
-  private bleed(animal: Pronghorn, share: number): void {
-    const blood = BLOOD.pronghorn;
-    let x = 0;
-    let z = 0;
-    for (const point of this.hitPoints) {
-      this.worldPoint(animal, point, this.centre);
-      x += this.centre.x / this.hitPoints.length;
-      z += this.centre.z / this.hitPoints.length;
-    }
+  private bleed(animal: Deer, share: number): void {
+    const blood = BLOOD.deer;
+    const { x, z } = this.worldPoint(animal, animal.breed.torso, this.centre);
     this.bloodPools.spawn({
       x,
       z,
@@ -874,31 +821,33 @@ export default class Pronghorns
       linger: blood.linger,
       fade: blood.fade,
       holdWhile: () =>
-        animal.clock.state === PRONGHORN_STATE.dying ||
-        animal.clock.state === PRONGHORN_STATE.dead,
+        animal.clock.state === DEER_STATE.dying ||
+        animal.clock.state === DEER_STATE.dead,
     });
   }
 
   private worldPoint(
-    animal: Pronghorn,
+    animal: Deer,
     local: THREE.Vector3,
     out: THREE.Vector3,
   ): THREE.Vector3 {
     const cos = Math.cos(animal.yaw);
     const sin = Math.sin(animal.yaw);
-    const { scale } = animal;
+    const { scale, pitch } = animal;
+    const ahead = local.z * Math.cos(pitch) + local.y * Math.sin(pitch);
+    const up = local.y * Math.cos(pitch) - local.z * Math.sin(pitch);
     return out.set(
-      animal.x + (local.x * cos + local.z * sin) * scale,
-      animal.y + local.y * scale,
-      animal.z + (-local.x * sin + local.z * cos) * scale,
+      animal.x + (local.x * cos + ahead * sin) * scale,
+      animal.y + up * scale,
+      animal.z + (-local.x * sin + ahead * cos) * scale,
     );
   }
 
-  private createHerds(setup: PronghornsSetup): void {
+  private createHerds(setup: DeerSetup): void {
     const { fieldCount } = setup.placement;
     const herdRows = setup.placement.types[0] ?? new Float32Array();
     const animalRows = setup.placement.types[1] ?? new Float32Array();
-    const herdFields = Pronghorns.HERD_FIELDS;
+    const herdFields = DeerHerds.HERD_FIELDS;
     for (let i = 0; i * fieldCount < herdRows.length; i++) {
       const row = herdRows.subarray(i * fieldCount, (i + 1) * fieldCount);
       const x = row[herdFields.x] ?? 0;
@@ -916,7 +865,7 @@ export default class Pronghorns
         driftTimer: 0,
         lookout: null,
         lookoutTimer: 0,
-        restTimer: rollRange(Pronghorns.FIRST_REST),
+        restTimer: rollRange(DeerHerds.FIRST_REST),
         isResting: false,
         isFleeing: false,
         isPanicked: false,
@@ -925,49 +874,54 @@ export default class Pronghorns
         fleeZ: z,
         fleeTimer: 0,
         calmTimer: 0,
+        route: [],
+        drinkTimer: rollRange(DEER.drink.every),
       });
     }
-    const fields = Pronghorns.ANIMAL_FIELDS;
+    const fields = DeerHerds.ANIMAL_FIELDS;
     for (let i = 0; i * fieldCount < animalRows.length; i++) {
       const row = animalRows.subarray(i * fieldCount, (i + 1) * fieldCount);
       const herd = this.herds[row[fields.herd] ?? 0];
       if (!herd) continue;
-      const role = Pronghorns.toRole(row[fields.role] ?? 1);
+      const role = DeerHerds.toRole(row[fields.role] ?? 1);
       const animal = this.createAnimal(herd, role, row, fields);
       herd.members.push(animal);
       this.animals.push(animal);
     }
     for (const herd of this.herds) {
       const mother =
-        herd.members.find((each) => each.role === PRONGHORN_ROLE.doe) ?? null;
+        herd.members.find((each) => each.role === DEER_ROLE.doe) ?? null;
       for (const animal of herd.members) {
-        if (animal.role === PRONGHORN_ROLE.fawn) animal.mother = mother;
+        if (animal.role === DEER_ROLE.fawn) animal.mother = mother;
       }
     }
   }
 
   private createAnimal(
-    herd: PronghornHerd,
-    role: PronghornRole,
+    herd: DeerHerd,
+    role: DeerRole,
     row: Float32Array,
-    fields: typeof Pronghorns.ANIMAL_FIELDS,
-  ): Pronghorn {
-    const body = this.createBody(role);
-    const scale = role === PRONGHORN_ROLE.fawn ? PRONGHORNS.fawnScale : 1;
+    fields: typeof DeerHerds.ANIMAL_FIELDS,
+  ): Deer {
+    const breed = role === DEER_ROLE.stag ? this.breeds.stag : this.breeds.doe;
+    const body = breed.createBody();
+    const scale = role === DEER_ROLE.fawn ? DEER.fawnScale : 1;
     body.holder.scale.setScalar(scale);
-    const actions = {} as Record<PronghornClipName, THREE.AnimationAction>;
-    for (const name of Object.keys(this.clips) as PronghornClipName[]) {
-      actions[name] = body.mixer.clipAction(this.clips[name].clip);
+    const actions = {} as Record<DeerClipName, THREE.AnimationAction>;
+    for (const name of Object.keys(breed.clips) as DeerClipName[]) {
+      actions[name] = body.mixer.clipAction(breed.clips[name]);
     }
-    const animal: Pronghorn = {
+    const animal: Deer = {
       ...body,
       index: this.animals.length,
       herd,
       role,
+      breed,
       scale,
+      pace: rollRange(DEER.pace),
       actions,
-      clock: createStateClock<PronghornState>(PRONGHORN_STATE.graze),
-      bend: new TurnBend(body.model, PRONGHORNS.bend),
+      clock: createStateClock<DeerState>(DEER_STATE.graze),
+      bend: new TurnBend(body.model, DEER.bend),
       mother: null,
       current: null,
       x: row[fields.x] ?? 0,
@@ -984,6 +938,9 @@ export default class Pronghorns
       slotAngle: 0,
       slotDistance: 0,
       slotTimer: 0,
+      routeStep: 0,
+      drink: null,
+      sips: 0,
       hits: 0,
       lastBlow: 0,
       react: 0,
@@ -999,127 +956,57 @@ export default class Pronghorns
       pivotBy: 0,
       pivotTime: 0,
       pivotDuration: 0,
-      pivotState: PRONGHORN_STATE.graze,
+      pivotState: DEER_STATE.graze,
+      hasSensed: false,
+      isWary: false,
+      hasTurned: false,
+      travel: 0,
+      senseWait: 0,
+      senseTime: 0,
+      leapTime: 0,
+      leapWait: rollRange(DEER.leap.every),
     };
     let head: THREE.Object3D = animal.holder;
     animal.model.traverse((child) => {
-      if (head === animal.holder && child.name.startsWith('RigHead'))
+      if (head === animal.holder && DEER.bones.head.test(child.name))
         head = child;
     });
     this.heads.push(head);
     let leftLeg: THREE.Object3D = animal.holder;
     let rightLeg: THREE.Object3D = animal.holder;
     animal.model.traverse((child) => {
-      if (Pronghorns.LEFT_SIDE.test(child.name)) leftLeg = child;
-      if (Pronghorns.RIGHT_SIDE.test(child.name)) rightLeg = child;
+      if (DEER.bones.leftSide.test(child.name)) leftLeg = child;
+      if (DEER.bones.rightSide.test(child.name)) rightLeg = child;
     });
     this.flanks.push([leftLeg, rightLeg]);
     this.pelvises.push(
-      animal.model.getObjectByName('RigPelvis_02') ?? animal.holder,
+      animal.model.getObjectByName('RigPelvis') ?? animal.holder,
     );
     animal.y = this.heightField.getHeight(animal.x, animal.z);
     this.behaviour.startGrazing(animal);
     animal.timer = row[fields.graze] ?? 1;
     if (animal.current) {
-      animal.current.time =
-        (row[fields.clipFraction] ?? 0) * animal.current.getClip().duration;
+      const { duration } = animal.current.getClip();
+      animal.current.time = (row[fields.clipFraction] ?? 0) * duration;
+      if (animal.current === actions.graze)
+        animal.timer = duration - animal.current.time;
     }
     this.place(animal);
     return animal;
   }
 
-  private createBody(role: PronghornRole): AnimalBody {
-    const material = role === PRONGHORN_ROLE.buck ? this.buck : this.doe;
-    const body = this.rig.createBody(() => material);
-    const keep = Pronghorns.MESH_NAMES[role];
-    const meshes = body.meshes.filter((mesh) => {
-      if (mesh.name === keep) return true;
-      mesh.removeFromParent();
-      return false;
-    });
-    return { ...body, meshes };
+  private static toRole(value: number): DeerRole {
+    if (value === DEER_ROLE.stag) return DEER_ROLE.stag;
+    if (value === DEER_ROLE.fawn) return DEER_ROLE.fawn;
+    return DEER_ROLE.doe;
   }
 
-  private static readClips(
-    scene: THREE.Object3D,
-    animations: readonly THREE.AnimationClip[],
-  ): PronghornClips {
-    scene.updateMatrixWorld(true);
-    const rootBone = scene.getObjectByName('RigRoot_01');
-    const unit = rootBone?.parent
-      ? rootBone.parent.getWorldScale(new THREE.Vector3()).x
-      : 1;
-    const clips = {} as Record<PronghornClipName, PronghornClip>;
-    for (const [name, clipName] of Object.entries(Pronghorns.CLIP_NAMES)) {
-      const source = animations.find((clip) => clip.name === clipName);
-      if (!source) throw new Error(`Pronghorn clip ${clipName} missing`);
-      const clip = source.clone();
-      const root = clip.tracks.find((track) =>
-        Pronghorns.ROOT_TRACK.test(track.name),
-      );
-      let speed = 0;
-      if (root) {
-        const { values } = root;
-        const last = values.length - 3;
-        const travel = Math.hypot(
-          (values[last] ?? 0) - (values[0] ?? 0),
-          (values[last + 1] ?? 0) - (values[1] ?? 0),
-          (values[last + 2] ?? 0) - (values[2] ?? 0),
-        );
-        speed = name === 'death' ? 0 : (travel * unit) / clip.duration;
-        clip.tracks = clip.tracks.filter((track) => track !== root);
-      }
-      for (const track of clip.tracks) {
-        if (Pronghorns.ROOT_TURN.test(track.name))
-          Pronghorns.holdFirstKey(track);
-      }
-      clips[name as PronghornClipName] = { clip, speed };
-    }
-    return clips;
-  }
-
-  private static holdFirstKey(track: THREE.KeyframeTrack): void {
-    const size = track.getValueSize();
-    const { values } = track;
-    for (let i = size; i < values.length; i++) {
-      values[i] = values[i % size] ?? 0;
-    }
-  }
-
-  private static scaleClips(
-    clips: PronghornClips,
-    scale: number,
-  ): PronghornClips {
-    const scaled = {} as Record<PronghornClipName, PronghornClip>;
-    for (const name of Object.keys(clips) as PronghornClipName[]) {
-      scaled[name] = {
-        clip: clips[name].clip,
-        speed: clips[name].speed * scale,
-      };
-    }
-    return scaled;
-  }
-
-  private static toRole(value: number): PronghornRole {
-    if (value === PRONGHORN_ROLE.buck) return PRONGHORN_ROLE.buck;
-    if (value === PRONGHORN_ROLE.fawn) return PRONGHORN_ROLE.fawn;
-    return PRONGHORN_ROLE.doe;
-  }
-
-  private static skin(map: THREE.Texture): THREE.MeshStandardMaterial {
-    return new THREE.MeshStandardMaterial({
-      map,
-      roughness: PRONGHORNS.roughness,
-      metalness: 0,
-    });
-  }
-
-  private findCollectable(feet: THREE.Vector3): Pronghorn | null {
-    let nearest: Pronghorn | null = null;
-    let nearestDistance = PRONGHORNS.collectRadius ** 2;
+  private findCollectable(feet: THREE.Vector3): Deer | null {
+    let nearest: Deer | null = null;
+    let nearestDistance = DEER.collectRadius ** 2;
     for (const animal of this.dead) {
       if (
-        animal.clock.state !== PRONGHORN_STATE.dead ||
+        animal.clock.state !== DEER_STATE.dead ||
         animal === this.dissolve.body
       ) {
         continue;

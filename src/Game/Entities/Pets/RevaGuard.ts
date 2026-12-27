@@ -26,12 +26,14 @@ export default class RevaGuard {
   private readonly recoverSpeed: number;
   private readonly baseLeash: number;
   private readonly dive: BirdDive;
+  private readonly talons: THREE.Vector3;
   private swarm: Swarm | null;
   private prey: Bat | null;
   private phase: DivePhase | null;
   private phaseTime: number;
   private diveLimit: number;
   private closest: number;
+  private reach: number; // from her talons to the bat
   private cooldown: number;
   private askTime: number;
   private answerLeft: number;
@@ -56,12 +58,14 @@ export default class RevaGuard {
       acceleration: 0,
       response: 0,
     };
+    this.talons = new THREE.Vector3();
     this.swarm = null;
     this.prey = null;
     this.phase = null;
     this.phaseTime = 0;
     this.diveLimit = 0;
     this.closest = Infinity;
+    this.reach = Infinity;
     this.cooldown = 0;
     this.askTime = 0;
     this.answerLeft = 0;
@@ -75,8 +79,15 @@ export default class RevaGuard {
     return this.answerLeft > 0;
   }
 
-  public get isDiving(): boolean {
-    return this.phase !== null;
+  public get isStooping(): boolean {
+    return this.phase === 'stoop';
+  }
+
+  public get secondsToStrike(): number {
+    if (this.phase !== 'stoop') return Infinity;
+    const { diveSpeed, strikeAt } = this.config;
+    const speed = Math.max(this.flight.velocity.length(), diveSpeed / 2);
+    return Math.max(0, this.reach - strikeAt) / speed;
   }
 
   public answer(order: RevaOrder): void {
@@ -199,10 +210,14 @@ export default class RevaGuard {
 
   private aimAt(prey: Bat): number {
     const config = this.config;
-    const distance = this.flight.position.distanceTo(prey.position);
+    this.talons.copy(this.flight.position);
+    this.talons.y -= config.talonDrop;
+    const distance = this.talons.distanceTo(prey.position);
+    this.reach = distance;
     const lead = Math.min(config.leadMax, distance / config.diveSpeed);
     const target = this.dive.target;
     target.copy(prey.position).addScaledVector(prey.velocity, lead);
+    target.y += config.talonDrop;
     target.y = Math.min(target.y, this.player.position.y + config.diveCeiling);
     this.bounds.lift(target);
     return distance;

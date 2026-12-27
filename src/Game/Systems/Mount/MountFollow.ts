@@ -49,6 +49,10 @@ export default class MountFollow {
     return this.stillFor >= this.config.promptAfter;
   }
 
+  public get isWaiting(): boolean {
+    return this.stillFor > 0;
+  }
+
   public track(delta: number): void {
     const { isMoving, position } = this.player;
     this.stillFor = isMoving ? 0 : this.stillFor + delta;

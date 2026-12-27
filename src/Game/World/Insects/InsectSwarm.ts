@@ -4,6 +4,7 @@ import liftFragmentPars from '../../../Shaders/Patches/InsectLift/fragmentPars.g
 import type {
   SwarmAttribute,
   SwarmConfig,
+  SwarmMotion,
   SwarmParams,
   SwarmSetup,
   SwarmUniforms,
@@ -16,12 +17,16 @@ export default class InsectSwarm {
   private static readonly MATRIX_SIZE = 16;
   private static readonly ATTRIBUTE_SIZE = 4;
   private static readonly FEAR_SNAP = 0.001;
+  private static readonly FLEE_BIAS = 0.4; // matches fleeDirection in insect.glsl, as does the rate
+  private static readonly FLEE_RATE = 3.7;
 
   private readonly rows: Float32Array;
   private readonly fieldCount: number;
   private readonly attributes: readonly SwarmAttribute[];
   private readonly fearAttribute: number;
   private readonly fear: Float32Array;
+  private readonly motion: SwarmMotion;
+  private readonly spot: THREE.Vector3;
   private readonly config: SwarmConfig;
   private readonly uniforms: SwarmUniforms;
   private readonly batch: InstanceBatch;
@@ -39,6 +44,8 @@ export default class InsectSwarm {
     this.attributes = setup.attributes;
     this.fearAttribute = setup.attributes.length;
     this.fear = new Float32Array(this.rows.length / this.fieldCount);
+    this.motion = setup.motion;
+    this.spot = new THREE.Vector3();
     this.config = config;
     this.uniforms = setup.uniforms;
     this.params = InsectSwarm.defaultParams(config);
@@ -74,6 +81,14 @@ export default class InsectSwarm {
 
   public get drawnCount(): number {
     return this.batch.activeCount;
+  }
+
+  public forEachShown(visit: (position: THREE.Vector3) => void): void {
+    if (!this.mesh.visible) return;
+    for (let slot = 0; slot < this.batch.activeCount; slot++) {
+      this.locate(this.batch.instanceAt(slot), this.spot);
+      visit(this.spot);
+    }
   }
 
   public applyParams(): void {
@@ -160,6 +175,25 @@ export default class InsectSwarm {
     this.fear[instance] = 0;
     this.batch.setValue(instance, this.fearAttribute, 0);
   };
+
+  private locate(instance: number, out: THREE.Vector3): void {
+    const { rows, uniforms } = this;
+    const row = instance * this.fieldCount;
+    const [phase = 0, speed = 0, radius = 0, vertical = 0] =
+      this.attributes[0]?.fields.map((field) => rows[row + field] ?? 0) ?? [];
+    this.motion(uniforms.uTime.value, { phase, speed, radius, vertical }, out);
+    const x = rows[row] ?? 0;
+    const z = rows[row + 2] ?? 0;
+    const player = uniforms.uPlayerPosition.value;
+    const away =
+      Math.atan2(z - player.z, x - player.x) +
+      Math.sin(phase * InsectSwarm.FLEE_RATE) * InsectSwarm.FLEE_BIAS;
+    const fear = this.fear[instance] ?? 0;
+    const flee = fear * uniforms.uScareDistance.value;
+    out.x += x + Math.cos(away) * flee;
+    out.y += (rows[row + 1] ?? 0) + fear * uniforms.uScareHeight.value;
+    out.z += z + Math.sin(away) * flee;
+  }
 
   private updateFear(focus: THREE.Vector3, delta: number): void {
     const { scare } = this.config;

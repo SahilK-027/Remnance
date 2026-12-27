@@ -30,7 +30,7 @@ export interface BodyFlameConfig {
 
 export type BurningKind =
   | 'rabbit'
-  | 'pronghorn'
+  | 'deer'
   | 'heron'
   | 'crab'
   | 'turtle'

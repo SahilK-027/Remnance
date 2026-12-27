@@ -4,13 +4,14 @@ import { addBatsPanel } from './batsPanel';
 import { addBeachCrittersPanel } from './beachCrittersPanel';
 import { addBeesPanel } from './beesPanel';
 import { addBloodPanel } from './bloodPanel';
+import { addDeerPanel } from './deerPanel';
+import { addEaglesPanel } from './eaglesPanel';
 import { addForagePanel } from './foragePanel';
 import { addHeronsPanel } from './heronsPanel';
 import { addKiroPanel } from './kiroPanel';
 import { addKoiPanel } from './koiPanel';
 import { addMaviPanel } from './maviPanel';
 import { addPlayerPanel } from './playerPanel';
-import { addPronghornsPanel } from './pronghornsPanel';
 import { addRabbitsPanel } from './rabbitsPanel';
 import { addRevaPanel } from './revaPanel';
 import { addShioPanel } from './shioPanel';
@@ -27,12 +28,13 @@ export function addEntitiesPanels(
     herons,
     forage,
     rabbits,
-    pronghorns,
+    deer,
     wolves,
     kiro,
     beachCritters,
     bats,
     mavi,
+    eagles,
     reva,
     shio,
     blood,
@@ -59,13 +61,14 @@ export function addEntitiesPanels(
   if (herons) addHeronsPanel(folder, herons, traveller);
   addForagePanel(folder, forage, traveller);
   addRabbitsPanel(folder, rabbits, traveller);
-  addPronghornsPanel(folder, pronghorns, traveller);
+  addDeerPanel(folder, deer, traveller);
   addWolvesPanel(folder, wolves, traveller);
   addKiroPanel(folder, kiro);
   addYutaPanel(folder, yutaCamp, traveller, testYuta);
   addBeachCrittersPanel(folder, beachCritters, traveller);
   addBatsPanel(folder, bats, traveller);
   addMaviPanel(folder, mavi);
+  addEaglesPanel(folder, eagles);
   addRevaPanel(folder, reva);
   addShioPanel(folder, shio);
   addBloodPanel(folder, blood, player);

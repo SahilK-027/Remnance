@@ -51,7 +51,7 @@ export interface BloodConfig {
     readonly linger: number;
     readonly fade: number;
   };
-  readonly pronghorn: BloodPoolTiming & {
+  readonly deer: BloodPoolTiming & {
     readonly linger: number;
     readonly fade: number;
   };

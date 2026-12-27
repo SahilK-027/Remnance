@@ -166,7 +166,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'New arrow',
       name: 'Poison Arrow',
       stat: null,
-      text: 'Defeats a pronghorn in 1 hit. Press V to change arrows.',
+      text: 'Defeats a deer in 1 hit. Press V to change arrows.',
       art: '/assets/textures/icons/arrows/poison.webp',
     },
     lightning: {

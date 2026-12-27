@@ -14,6 +14,8 @@ import { BEAR } from '../Config/bear';
 import { BUFFS } from '../Config/buffs';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
+import { DEER_ROLE } from '../Config/deer';
+import { EAGLE } from '../Config/eagle';
 import { FIRE } from '../Config/fire';
 import { FORAGE } from '../Config/forage';
 import { HORSE } from '../Config/horse';
@@ -167,6 +169,8 @@ import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
+import DeerHerds from './Entities/Deer/DeerHerds';
+import Eagles from './Entities/Eagle/Eagles';
 import Forage from './Entities/Forage/Forage';
 import Herons from './Entities/Herons/Herons';
 import Kiro from './Entities/Kiro/Kiro';
@@ -179,7 +183,6 @@ import { findSafeSpawn } from './Entities/Player/findSafeSpawn';
 import Player from './Entities/Player/Player';
 import PlayerBurn from './Entities/Player/PlayerBurn';
 import PlayerSwim from './Entities/Player/PlayerSwim';
-import Pronghorns from './Entities/Pronghorns/Pronghorns';
 import Rabbits from './Entities/Rabbits/Rabbits';
 import HandTorch from './Entities/Torch/HandTorch';
 import TorchSwitch from './Entities/Torch/TorchSwitch';
@@ -343,11 +346,12 @@ export default class Game {
   private herons: Herons | null;
   private forage: Forage | null;
   private rabbits: Rabbits | null;
-  private pronghorns: Pronghorns | null;
+  private deer: DeerHerds | null;
   private wolves: WildWolves | null;
   private kiro: Kiro | null;
   private bats: Bats | null;
   private mavi: Mavi | null;
+  private eagles: Eagles | null;
   private shio: Shio | null;
   private reva: Reva | null;
   private readonly torchSwitch: TorchSwitch;
@@ -563,11 +567,12 @@ export default class Game {
     this.herons = null;
     this.forage = null;
     this.rabbits = null;
-    this.pronghorns = null;
+    this.deer = null;
     this.wolves = null;
     this.kiro = null;
     this.bats = null;
     this.mavi = null;
+    this.eagles = null;
     this.shio = null;
     this.reva = null;
     this.torchSwitch = new TorchSwitch(
@@ -807,12 +812,13 @@ export default class Game {
     this.herons?.destroy();
     this.forage?.destroy();
     this.rabbits?.destroy();
-    this.pronghorns?.destroy();
+    this.deer?.destroy();
     this.kiro?.destroy();
     this.loadout?.destroy();
     this.wolves?.destroy();
     this.bats?.destroy();
     this.mavi?.destroy();
+    this.eagles?.destroy();
     this.shio?.destroy();
     this.reva?.destroy();
     this.beachCritters?.destroy();
@@ -1178,7 +1184,7 @@ export default class Game {
       !(this.player && this.herons?.tryCollect(this.player.position)) &&
       !(this.player && this.forage?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
-      !(this.player && this.pronghorns?.tryCollect(this.player.position)) &&
+      !(this.player && this.deer?.tryCollect(this.player.position)) &&
       !(this.player && this.wolves?.tryCollect(this.player.position)) &&
       !(this.player && this.beachCritters?.tryCollect(this.player.position)) &&
       !(this.player && this.bats?.tryCollect(this.player.position))
@@ -1363,7 +1369,7 @@ export default class Game {
       this.herons?.update(delta, this.player.position);
       this.forage?.update(delta, this.player.position);
       this.rabbits?.update(delta, this.player.position);
-      this.pronghorns?.update(delta, this.player.position);
+      this.deer?.update(delta, this.player.position);
       this.beachCritters?.update(delta, this.player.position);
       this.bats?.update(delta, this.player.position);
       this.glints?.update(delta, this.player.position);
@@ -1461,7 +1467,7 @@ export default class Game {
       (this.koi?.canCollect(feet) ?? false) ||
       (this.herons?.canCollect(feet) ?? false) ||
       (this.rabbits?.canCollect(feet) ?? false) ||
-      (this.pronghorns?.canCollect(feet) ?? false) ||
+      (this.deer?.canCollect(feet) ?? false) ||
       (this.wolves?.canCollect(feet) ?? false) ||
       (this.beachCritters?.canCollect(feet) ?? false) ||
       (this.bats?.canCollect(feet) ?? false)
@@ -1894,7 +1900,7 @@ export default class Game {
     this.kiro?.hideMark();
     this.shio?.hideMark();
     this.wolves?.hideHealthBars();
-    this.pronghorns?.hideHealthBars();
+    this.deer?.hideHealthBars();
     this.bats?.hideHealthBars();
     this.bees?.hideHealthBars();
     this.itemTag.hide();
@@ -2610,7 +2616,7 @@ export default class Game {
     if (this.scope) eventSounds.scope(this.scope.events);
     eventSounds.animals({
       rabbits: this.rabbits?.events ?? null,
-      pronghorns: this.pronghorns?.events ?? null,
+      deer: this.deer?.events ?? null,
       critters: this.beachCritters?.events ?? null,
       koi: this.koi?.events ?? null,
       bees: this.bees?.events ?? null,
@@ -2890,11 +2896,20 @@ export default class Game {
     const { beachCritters: critters } = this;
     spotter.addBodies(subjects.rabbit, () => this.rabbits?.bodies ?? []);
     spotter.addBodies(subjects.heron, () => this.herons?.bodies ?? []);
-    spotter.addBodies(subjects.pronghorn, () => this.pronghorns?.bodies ?? []);
+    for (const kind of ['stag', 'doe', 'fawn'] as const)
+      spotter.addBodies(
+        subjects[kind],
+        () => this.deer?.bodiesOf(DEER_ROLE[kind]) ?? [],
+      );
     spotter.addBodies(subjects.bat, () => this.bats?.bodies ?? []);
     spotter.addBodies(subjects.wolf, () => this.wolves?.bodies ?? []);
     spotter.addBodies(subjects.crab, () => critters?.crabs.bodies ?? []);
     spotter.addBodies(subjects.turtle, () => critters?.turtles.bodies ?? []);
+    spotter.addBodies(subjects.wolf, () =>
+      kiro && !kiro.isTamed ? kiro.bodies : [],
+    );
+    for (const { id } of EAGLE.birds)
+      spotter.addBodies(subjects[id], () => this.eagles?.bodiesOf(id) ?? []);
     spotter.addBodies(subjects.mavi, () => this.mavi?.bodies ?? []);
     spotter.addBodies(subjects.reva, () => this.reva?.bodies ?? []);
     spotter.addBodies(subjects.shio, () =>
@@ -2931,6 +2946,15 @@ export default class Game {
         });
         bees?.hives.forEachWhole((centre) => {
           see(subjects.beehive, centre, null);
+        });
+        bees?.forEachLoose((position) => {
+          see(subjects.bee, position, null);
+        });
+        world.butterflies?.forEachShown((position) => {
+          see(subjects.butterfly, position, null);
+        });
+        world.fireflies?.forEachShown((position) => {
+          see(subjects.firefly, position, null);
         });
       },
     });
@@ -3022,7 +3046,9 @@ export default class Game {
     }
     this.kiro?.update(delta);
     const { hour, timing } = this.world.dayNight;
-    this.bearEyes.update(nightShare(hour, timing.sunrise, timing.sunset));
+    const night = nightShare(hour, timing.sunrise, timing.sunset);
+    this.bearEyes.update(night);
+    this.eagles?.update(delta, night);
     this.mavi?.update(delta);
     this.updateYuta(delta);
     this.shio?.update(delta);
@@ -3208,14 +3234,17 @@ export default class Game {
   private get warmBodies(): THREE.Object3D[] {
     return [
       this.rabbits?.root,
-      this.pronghorns?.root,
+      this.deer?.root,
       this.wolves?.root,
       this.herons?.root,
       this.bats?.root,
       this.beachCritters?.root,
       this.koi?.mesh,
       this.bees?.swarm.mesh,
+      this.world.butterflies?.mesh,
+      this.world.fireflies?.mesh,
       this.mavi?.root,
+      this.eagles?.root,
       this.shio?.root,
       this.reva?.root,
       this.horse?.group,
@@ -3300,7 +3329,7 @@ export default class Game {
       ...this.herons?.cooldowns,
       ...this.forage?.cooldowns,
       ...this.rabbits?.cooldowns,
-      ...this.pronghorns?.cooldowns,
+      ...this.deer?.cooldowns,
       ...this.wolves?.cooldowns,
       ...this.beachCritters?.cooldowns,
       ...this.bats?.cooldowns,
@@ -3925,6 +3954,8 @@ export default class Game {
         return this.addHoro(player, regionUnlock, loadout);
       case 'kuma':
         return this.addKuma(player, regionUnlock, loadout);
+      case 'eagles':
+        return this.addEagles();
       default: {
         const unknown: never = group;
         throw new Error(`Unknown late group "${String(unknown)}"`);
@@ -4041,7 +4072,7 @@ export default class Game {
       this.soundEngine.play(blow.sound, { position: { x, y, z } });
     }
     const isFleshCut =
-      (this.pronghorns?.slash(blow, this.maulPoint) ?? false) ||
+      (this.deer?.slash(blow, this.maulPoint) ?? false) ||
       (this.herons?.slash(blow, this.maulPoint) ?? false);
     if (isFleshCut) this.sprayCut(blow.yaw, blow.sound);
   };
@@ -4066,6 +4097,26 @@ export default class Game {
     this.eventSounds.mavi(mavi.events);
     this.sendOut(loadout);
     return [mavi.root];
+  }
+
+  private addEagles(): readonly THREE.Object3D[] {
+    const { heightField, scene, shrines } = this.world;
+    if (!heightField || !shrines)
+      throw new Error('The eagles need the terrain and the shrines');
+    const eagles = new Eagles({
+      scene,
+      model: this.assets.get('eagleModel'),
+      textures: {
+        vayu: null,
+        sora: this.assets.get('soraTexture'),
+        kage: this.assets.get('kageTexture'),
+      },
+      heightField,
+      shrines: shrines.positions,
+    });
+    this.eagles = eagles;
+    this.eventSounds.eagles(eagles.events);
+    return [eagles.root];
   }
 
   private addShio(player: Player, loadout: Loadout): readonly THREE.Object3D[] {
@@ -4176,7 +4227,7 @@ export default class Game {
         this.herons = this.createHerons(this.archery, this.blood);
         this.landingDust = this.createLandingDust(this.player);
         this.rabbits = this.createRabbits(this.archery, this.blood);
-        this.pronghorns = this.createPronghorns(this.archery, this.blood);
+        this.deer = this.createDeer(this.archery, this.blood);
         this.wolves = this.createWolves(
           this.player,
           this.archery,
@@ -4189,7 +4240,7 @@ export default class Game {
           this.archery,
           this.wolves,
           this.rabbits,
-          this.pronghorns,
+          this.deer,
           this.beachCritters,
         );
         this.bats = this.createBats(this.player, this.archery);
@@ -4234,7 +4285,7 @@ export default class Game {
         this.world.attachFog([
           ...roots,
           ...this.rabbits.bodies,
-          ...this.pronghorns.bodies,
+          ...this.deer.bodies,
           ...this.wolves.bodies,
           ...this.kiro.bodies,
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
@@ -4329,9 +4380,12 @@ export default class Game {
   private readonly scareNear = ({ point, kind }: ArrowBrush): void => {
     if (this.shrineHall) return;
     const { x, z } = point;
-    const radius = SCARE.arrow[kind];
-    this.scareAnimals(point, radius);
-    this.koi?.scare(x, z, radius);
+    const { deer, herons, rabbits, critters, koi } = SCARE.wild;
+    this.deer?.scare(x, z, deer[kind]);
+    this.herons?.scare(point, herons[kind]);
+    this.rabbits?.scare(x, z, rabbits[kind]);
+    this.beachCritters?.scare(x, z, critters[kind]);
+    this.koi?.scare(x, z, koi[kind]);
     for (const one of [
       this.horse,
       this.bear,
@@ -4346,7 +4400,7 @@ export default class Game {
   private scareAnimals(point: THREE.Vector3, radius: number): void {
     const { x, z } = point;
     this.rabbits?.scare(x, z, radius);
-    this.pronghorns?.scare(x, z, radius);
+    this.deer?.scare(x, z, radius);
     this.herons?.scare(point, radius);
     this.beachCritters?.scare(x, z, radius);
   }
@@ -4675,7 +4729,7 @@ export default class Game {
         targets: [
           ...(this.rabbits ? [this.rabbits] : []),
           ...(this.herons ? [this.herons] : []),
-          ...(this.pronghorns ? [this.pronghorns] : []),
+          ...(this.deer ? [this.deer] : []),
           ...(this.wolves ? [this.wolves] : []),
           ...(this.kiro ? [this.kiro] : []),
           ...(this.beachCritters?.kinds ?? []),
@@ -5626,31 +5680,30 @@ export default class Game {
     return rabbits;
   }
 
-  private createPronghorns(archery: Archery, blood: Blood): Pronghorns {
+  private createDeer(archery: Archery, blood: Blood): DeerHerds {
     const { heightField, navGrid, regions } = this.world;
     if (!heightField || !navGrid || !regions)
-      throw new Error('Pronghorns need the loaded terrain');
+      throw new Error('Deer need the loaded terrain');
 
-    const pronghorns = new Pronghorns({
+    const deer = new DeerHerds({
       scene: this.world.scene,
       heightField,
       navGrid,
       regions,
-      placement: parsePlacement(this.assets.get('pronghornPlacement')),
-      model: this.assets.get('pronghornModel'),
-      buck: this.assets.get('pronghornBuckTexture'),
-      doe: this.assets.get('pronghornDoeTexture'),
+      placement: parsePlacement(this.assets.get('deerPlacement')),
+      stag: this.assets.get('stagModel'),
+      doe: this.assets.get('doeModel'),
       cooldowns: this.save.get('hunts'),
       hour: () => this.world.dayNight.hour,
       snowLift: () => this.world.snowCover?.lyingLift ?? 0,
       bloodPools: blood.pools,
     });
-    archery.addHuntable(pronghorns);
-    this.animalFires?.add(pronghorns);
-    pronghorns.events.on('caught', () => {
+    archery.addHuntable(deer);
+    this.animalFires?.add(deer);
+    deer.events.on('caught', () => {
       this.pickUpFood('venison');
     });
-    return pronghorns;
+    return deer;
   }
 
   private createWolves(
@@ -5775,7 +5828,7 @@ export default class Game {
     archery: Archery,
     wolves: WildWolves,
     rabbits: Rabbits,
-    pronghorns: Pronghorns,
+    deer: DeerHerds,
     beachCritters: BeachCritters,
   ): Kiro {
     const { heightField, navGrid, wildFire } = this.world;
@@ -5798,7 +5851,7 @@ export default class Game {
       prey: [
         ['rabbit', rabbits],
         ...beachCritters.kinds.map((kind) => [kind.name, kind] as const),
-        ['pronghorn', pronghorns],
+        ['deer', deer],
       ],
       isBowOut: () => archery.isActive,
       isAiming: () => archery.isAiming,
@@ -6365,12 +6418,13 @@ export default class Game {
       this.koi &&
       this.forage &&
       this.rabbits &&
-      this.pronghorns &&
+      this.deer &&
       this.wolves &&
       this.kiro &&
       this.beachCritters &&
       this.bats &&
       this.mavi &&
+      this.eagles &&
       this.reva &&
       this.shio &&
       this.loadout &&
@@ -6400,12 +6454,13 @@ export default class Game {
         herons: this.herons,
         forage: this.forage,
         rabbits: this.rabbits,
-        pronghorns: this.pronghorns,
+        deer: this.deer,
         wolves: this.wolves,
         kiro: this.kiro,
         beachCritters: this.beachCritters,
         bats: this.bats,
         mavi: this.mavi,
+        eagles: this.eagles,
         reva: this.reva,
         shio: this.shio,
         loadout: this.loadout,

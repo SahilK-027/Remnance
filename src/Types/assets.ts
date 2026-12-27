@@ -35,7 +35,8 @@ export type LateGroup =
   | 'reva'
   | 'rings'
   | 'horo'
-  | 'kuma';
+  | 'kuma'
+  | 'eagles';
 
 export type AssetOf<Id extends AssetId> =
   AssetTypes[(typeof ASSETS)[Id]['kind']];

@@ -38,8 +38,7 @@ export const ENDING: EndingConfig = {
       title: 'Creatures and companions',
       rows: [
         { work: 'Wolf and Kiro', who: 'CoreMesh 3D', licence: 'CC BY 4.0' },
-        { work: 'Reva, the owl', who: 'smart1llc', licence: 'CC BY 4.0' },
-        { work: 'Pronghorn', who: 'WildMesh 3D', licence: 'CC BY 4.0' },
+        { work: 'Mavi, Reva, Kuma, deer and eagles', who: 'SahilK-027' },
         { work: 'Turtle', who: 'lucas B.', licence: 'CC BY-SA 4.0' },
         { work: 'Bat', who: 'CataRackta', licence: 'CC BY 4.0' },
         { work: 'Butterfly', who: 'SweetRushXR', licence: 'CC BY 4.0' },
@@ -74,7 +73,7 @@ export const ENDING: EndingConfig = {
       title: 'Generated assets',
       rows: [
         {
-          work: 'Boat, glider, Mavi, Shio, Horo, Kuma, Yuta and his house, koi, heron, rabbit, crab, dinosaur bones, some trees, lily flowers, mountains, fences',
+          work: 'Boat, glider, Shio, Horo, Yuta and his house, koi, heron, rabbit, crab, dinosaur bones, some trees, lily flowers, mountains, fences',
           who: 'Meshy',
         },
         {

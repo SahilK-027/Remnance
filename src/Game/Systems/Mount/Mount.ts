@@ -981,6 +981,7 @@ export default class Mount {
     const floor = WATER.level - floatDepth;
     const middle = this.path.ground(position.x, position.z, position.y);
     const isJumping = this.trick === 'jump';
+    const { isSitting } = this.animation;
     const isSwimming = !isJumping && middle < floor;
     if (isSwimming && !this.isSwimming) this.events.emit('plunged', this.speed);
     this.isSwimming = isSwimming;
@@ -1016,7 +1017,8 @@ export default class Mount {
       : lowest + Math.max(0, highest - lowest - this.config.maxLift) / 2;
     position.y += (height - position.y) * (1 - Math.exp(-heightRate * delta));
     for (const foot of feet) {
-      const lift = isJumping ? 0 : Math.max(0, foot.ground - height);
+      const isLoose = isJumping || (isSitting && foot.along < 0);
+      const lift = isLoose ? 0 : Math.max(0, foot.ground - height);
       foot.lift += (lift - foot.lift) * share;
     }
   }
@@ -1070,7 +1072,7 @@ export default class Mount {
       animation.move(this.gait, Math.max(this.speed, 1));
     } else {
       this.gait = 'walk';
-      animation.rest(delta, !this.isRiding);
+      animation.rest(delta, !this.isRiding, this.follow?.isWaiting ?? false);
     }
     this.legs.release();
     animation.update(delta);

@@ -1,6 +1,7 @@
 import { BATS } from '../../../Config/bats';
 import { BEES } from '../../../Config/bees';
 import { CHESTS } from '../../../Config/chests';
+import { DEER } from '../../../Config/deer';
 import { HERONS } from '../../../Config/herons';
 import { KEY_BINDINGS } from '../../../Config/input';
 import {
@@ -11,7 +12,6 @@ import {
   INVENTORY_WEAPONS,
 } from '../../../Config/inventoryMenu';
 import { OUTFITS } from '../../../Config/outfits';
-import { PRONGHORNS } from '../../../Config/pronghorns';
 import { REGIONS } from '../../../Config/regions';
 import { STICK } from '../../../Config/stick';
 import { SWORD } from '../../../Config/sword';
@@ -744,7 +744,7 @@ export default class LoadoutTabs {
     );
     return this.hitLine([
       ['Wolf', wolf],
-      ['Pronghorn', [LoadoutTabs.cuts(PRONGHORNS.hitsToKill, wield)]],
+      ['Deer', [LoadoutTabs.cuts(DEER.hitsToKill, wield)]],
       ['Bat', [LoadoutTabs.cuts(BATS.hitsToKill, wield)]],
       ['Bee', [LoadoutTabs.cuts(BEES.hitsToKill, wield)]],
       ...LoadoutTabs.oneHit(['Heron']),
@@ -752,10 +752,10 @@ export default class LoadoutTabs {
   }
 
   private arrowLine(kind: ArrowKind): HTMLElement {
-    const pronghorn = kind === 'poison' ? 1 : PRONGHORNS.hitsToKill;
+    const deer = kind === 'poison' ? 1 : DEER.hitsToKill;
     const line = this.hitLine([
       ['Wolf', [String(WOLVES.wild.hp)]],
-      ['Pronghorn', [String(pronghorn)]],
+      ['Deer', [String(deer)]],
       ['Heron', [String(kind === 'basic' ? HERONS.hitsToKill : 1)]],
       ...LoadoutTabs.oneHit(INVENTORY_MENU.oneArrowPrey),
     ]);

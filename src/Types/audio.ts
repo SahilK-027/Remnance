@@ -146,6 +146,7 @@ export type SoundName =
   | 'glider_flutter'
   | 'rabbit_squeal'
   | 'heron_call'
+  | 'eagle_call'
   | 'heron_takeoff'
   | 'heron_flap'
   | 'heron_death'

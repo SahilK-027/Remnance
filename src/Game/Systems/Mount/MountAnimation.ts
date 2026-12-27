@@ -71,7 +71,11 @@ export default class MountAnimation {
     return this.restTime;
   }
 
-  public rest(delta: number, isAlone: boolean): void {
+  public get isSitting(): boolean {
+    return this.current === 'sit';
+  }
+
+  public rest(delta: number, isAlone: boolean, isWaiting: boolean): void {
     const { config } = this;
     const pause = isAlone ? config.roam.idlePause : config.idlePause;
     const breaks = isAlone ? config.breaks.alone : config.breaks.ridden;
@@ -90,7 +94,8 @@ export default class MountAnimation {
     const isDone =
       !action || action.time >= action.getClip().duration - config.breakFade;
     const isAllowed = breaks.some(({ clip }) => clip === this.current);
-    if (!isDone && isAllowed) return;
+    const isStaying = isWaiting && this.isSitting;
+    if ((!isDone || isStaying) && isAllowed) return;
     this.play('idle');
     this.breakIn = rollRange(pause);
   }

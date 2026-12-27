@@ -113,6 +113,15 @@ export default class Bees {
     return this.swarm.foeFor(from, within, keep, last);
   }
 
+  public forEachLoose(visit: (position: THREE.Vector3Like) => void): void {
+    this.swarm.forEachLive((bee, position) => {
+      const hive = this.hives.hives[this.swarm.hiveOf(bee)];
+      if (!hive) return;
+      const isBroken = hive.clock.state === HIVE_STATE.broken;
+      if (isBroken || hive.mood === HIVE_MOOD.angry) visit(position);
+    });
+  }
+
   public hideHealthBars(): void {
     this.healthBars.hide();
   }

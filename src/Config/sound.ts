@@ -536,6 +536,16 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
     maxVoices: 1,
     cooldown: 2,
   },
+  eagle_call: {
+    group: 'creatures',
+    level: -14,
+    refDist: 30,
+    rolloff: 0.8,
+    maxDist: 160,
+    pitchJitter: 0.04,
+    maxVoices: 1,
+    maxDelay: 3, // the file is often not loaded yet, calls are far apart
+  },
   heron_takeoff: {
     group: 'creatures',
     takes: 2,
@@ -806,6 +816,7 @@ export const SOUND_TAKE_LEVELS: Readonly<Record<string, number>> = {
   horse_neigh_1: -16,
   horse_neigh_2: -16,
   horse_breath: -15.9,
+  eagle_call: -13.4,
   heron_call_1: -30.9,
   heron_call_2: -24.3,
   heron_call_3: -24,

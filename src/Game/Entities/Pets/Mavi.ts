@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAVI, MAVI_FLIGHT } from '../../../Config/pets';
 import type {
+  BirdClip,
   BirdState,
   FoodFind,
   MaviEvents,
@@ -8,6 +9,7 @@ import type {
 } from '../../../Types/pets';
 import EventEmitter from '../../Core/EventEmitter';
 import { disposeModel } from '../../Utils/disposeModel';
+import BirdClips from './BirdClips';
 import BirdFlight from './BirdFlight';
 import BoneSteering from './BoneSteering';
 import MaviForager from './MaviForager';
@@ -15,11 +17,9 @@ import MaviForager from './MaviForager';
 export default class Mavi {
   private readonly player: MaviSetup['player'];
   private readonly model: THREE.Object3D;
-  private readonly mixer: THREE.AnimationMixer;
-  private readonly fly: THREE.AnimationAction | null;
+  private readonly clips: BirdClips;
   private readonly steering: BoneSteering;
   private readonly forager: MaviForager;
-  private clipState: BirdState | null;
 
   public readonly root: THREE.Group;
   public isOut: boolean;
@@ -34,22 +34,21 @@ export default class Mavi {
     this.root.name = 'Mavi';
     this.model = setup.model.scene;
     this.model.scale.setScalar(MAVI.scale);
+    this.model.rotation.order = 'YXZ';
     this.model.traverse((child) => {
       if (child instanceof THREE.Mesh) child.castShadow = true;
     });
     this.root.add(this.model);
     setup.scene.add(this.root);
 
-    this.mixer = new THREE.AnimationMixer(this.model);
-    const clip =
-      THREE.AnimationClip.findByName(setup.model.animations, MAVI.clip) ??
-      setup.model.animations[0];
-    this.fly = clip ? this.mixer.clipAction(clip) : null;
-    this.fly?.play();
-    this.clipState = null;
-
     this.flight = new BirdFlight(MAVI_FLIGHT, setup.player, setup.bounds);
     this.flight.placeBeside();
+    this.clips = new BirdClips(
+      this.model,
+      setup.model.animations,
+      MAVI.clipEase,
+      MAVI.clips.following.name,
+    );
     this.steering = new BoneSteering(this.model, MAVI.steering);
     this.forager = new MaviForager({
       config: MAVI.forager,
@@ -93,11 +92,7 @@ export default class Mavi {
     if (!this.isOut) return;
     const flight = this.flight;
     flight.update(delta);
-    if (this.fly && flight.state !== this.clipState) {
-      this.clipState = flight.state;
-      this.fly.setEffectiveTimeScale(MAVI.clipSpeed[flight.state]);
-    }
-    this.mixer.update(delta);
+    this.clips.update(delta, this.chooseClip());
     const pose = flight.pose;
     this.model.position.copy(pose.position);
     this.model.rotation.set(pose.pitch, pose.yaw, pose.roll);
@@ -106,9 +101,12 @@ export default class Mavi {
   }
 
   public destroy(): void {
-    this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.model);
+    this.clips.destroy();
     this.root.removeFromParent();
     disposeModel(this.model);
+  }
+
+  private chooseClip(): BirdClip {
+    return MAVI.clips[this.flight.isGliding ? 'gliding' : this.flight.state];
   }
 }

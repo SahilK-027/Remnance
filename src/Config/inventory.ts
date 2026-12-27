@@ -60,9 +60,9 @@ export const FOOD: readonly FoodInfo[] = [
   {
     id: 'venison',
     name: 'Venison',
-    source: 'Hunted · pronghorn',
+    source: 'Hunted · deer',
     tags: ['Food', 'Meadows'],
-    text: 'Pronghorns run away early, so shoot from far.',
+    text: 'Deer run away early, so shoot from far.',
     icon: '/assets/textures/icons/food/venison.webp',
   },
   {

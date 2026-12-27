@@ -8,7 +8,7 @@ export default class AnimalRig {
   private readonly source: THREE.Object3D;
   private readonly pivotOffset: THREE.Vector3;
   private readonly probe: THREE.Object3D;
-  private readonly probeBox: THREE.Box3;
+  private readonly origin: THREE.Vector3; // the model point the holder stands on
 
   public readonly scale: number;
   public readonly forwardYaw: number;
@@ -31,10 +31,10 @@ export default class AnimalRig {
     this.scale = setup.length / Math.max(size.x, size.z);
     this.width = Math.min(size.x, size.z) * this.scale;
     this.height = size.y * this.scale;
-    this.pivotOffset = this.toHolder(
-      new THREE.Vector3(-centre.x, -box.min.y, -centre.z),
-    );
-    this.probeBox = box;
+    this.origin = setup.isPivotKept
+      ? new THREE.Vector3(0, box.min.y, 0)
+      : new THREE.Vector3(centre.x, box.min.y, centre.z);
+    this.pivotOffset = this.toHolder(this.origin.clone().negate());
   }
 
   public bodyPoint(bones: readonly RegExp[]): THREE.Vector3 | null {
@@ -43,14 +43,7 @@ export default class AnimalRig {
     const mean = new THREE.Vector3();
     for (const point of points) if (point) mean.add(point);
     mean.divideScalar(points.length);
-    const centre = this.probeBox.getCenter(new THREE.Vector3());
-    return this.toHolder(
-      new THREE.Vector3(
-        mean.x - centre.x,
-        mean.y - this.probeBox.min.y,
-        mean.z - centre.z,
-      ),
-    );
+    return this.toHolder(mean.sub(this.origin));
   }
 
   public createBody(

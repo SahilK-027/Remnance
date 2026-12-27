@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BUTTERFLIES } from '../../../Config/butterflies';
 import { DAY_NIGHT } from '../../../Config/dayNight';
+import { LAYERS } from '../../../Config/layers';
 import { BUTTERFLY_FIELD } from '../../../Config/placement';
 import flightBegin from '../../../Shaders/Patches/ButterflyFlight/begin.glsl';
 import flightBeginNormal from '../../../Shaders/Patches/ButterflyFlight/beginNormal.glsl';
@@ -11,6 +12,7 @@ import type {
   ButterfliesSetup,
   ButterflyUniforms,
   Palette,
+  SwarmMotion,
   SwarmParams,
   SwarmUniforms,
 } from '../../../Types/insects';
@@ -63,10 +65,12 @@ export default class Butterflies {
       clusters,
       clusterField: BUTTERFLY_FIELD.cluster,
       attributes: Butterflies.ATTRIBUTES,
+      motion: Butterflies.fly,
       config: BUTTERFLIES,
     });
     this.params = this.swarm.params;
     this.mesh = this.swarm.mesh;
+    this.mesh.onBeforeRender = this.solidifyForHeat;
     this.season = null;
   }
 
@@ -76,6 +80,10 @@ export default class Butterflies {
 
   public get drawnCount(): number {
     return this.swarm.drawnCount;
+  }
+
+  public forEachShown(visit: (position: THREE.Vector3) => void): void {
+    this.swarm.forEachShown(visit);
   }
 
   public applyParams(): void {
@@ -103,6 +111,12 @@ export default class Butterflies {
     this.swarm.destroy();
     this.material.dispose();
   }
+
+  private readonly solidifyForHeat: THREE.Mesh['onBeforeRender'] = (
+    ...[, , camera]
+  ): void => {
+    this.material.depthWrite = camera.layers.isEnabled(LAYERS.heat);
+  };
 
   private applySeason(season: Season): void {
     this.season = season;
@@ -152,6 +166,17 @@ export default class Butterflies {
     material.customProgramCacheKey = () => 'butterflies';
     return material;
   }
+
+  private static readonly fly: SwarmMotion = (elapsed, path, out) => {
+    const { phase, speed, radius, vertical } = path;
+    const time = elapsed * speed + phase;
+    const sideTime = elapsed * speed * 1.31 + phase * 0.7;
+    out.set(
+      Math.sin(time) * radius + Math.sin(time * 2.73) * radius * 0.25,
+      Math.sin(time * 1.3) * vertical + Math.sin(time * 0.7) * vertical * 0.4,
+      Math.cos(sideTime) * radius * 0.7 + Math.cos(time * 1.47) * radius * 0.2,
+    );
+  };
 
   private static wingGeometry(
     model: ButterfliesSetup['model'],

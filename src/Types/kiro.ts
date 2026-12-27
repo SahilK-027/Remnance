@@ -9,7 +9,7 @@ import type { TimeRange } from './animals';
 import type { Wolf, WolfCoat, WolfDownedSave, WolfTarget } from './wolves';
 
 export type KiroOrder = 'sic' | 'stay';
-export type KiroPreyKind = 'rabbit' | 'crab' | 'turtle' | 'pronghorn';
+export type KiroPreyKind = 'rabbit' | 'crab' | 'turtle' | 'deer';
 export type KiroGait = 'Walk' | 'Trot' | 'Run';
 export type KiroFightStep =
   | 'close'

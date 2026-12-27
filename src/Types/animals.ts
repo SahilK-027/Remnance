@@ -23,6 +23,7 @@ export interface AnimalRigSetup {
   readonly clip: THREE.AnimationClip;
   readonly headBones: RegExp;
   readonly length: number;
+  readonly isPivotKept?: boolean; // turns about the model's own origin, not the middle of its box
 }
 
 export interface AnimalBody {
@@ -80,9 +81,14 @@ export interface BodySize {
   readonly height: number;
 }
 
+export type ScaredWildlife = 'deer' | 'herons' | 'rabbits' | 'critters' | 'koi';
+
 export interface ScareConfig {
   readonly time: number;
   readonly arrow: Readonly<Record<ArrowKind, number>>;
+  readonly wild: Readonly<
+    Record<ScaredWildlife, Readonly<Record<ArrowKind, number>>>
+  >;
   readonly fire: number;
   readonly pets: {
     readonly flee: number;

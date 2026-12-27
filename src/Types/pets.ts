@@ -9,6 +9,18 @@ import type { TimeRange } from './animals';
 
 export type BirdState = 'following' | 'sprinting' | 'exploring' | 'diving';
 
+export interface BirdClip {
+  readonly name: string;
+  readonly speed: number;
+  readonly from?: number; // s into the clip where it starts
+}
+
+export interface BirdStrike {
+  readonly name: string;
+  readonly contact: number; // when in the clip the talons meet the bat
+  readonly ease: number;
+}
+
 export interface BirdTarget {
   readonly position: THREE.Vector3;
   readonly facing: number;
@@ -61,30 +73,19 @@ export interface HopRoamConfig {
 
 export type BirdRoamConfig = WaypointRoamConfig | HopRoamConfig;
 
-export interface SpringTurnConfig {
-  readonly kind: 'spring';
+export interface BirdTurnConfig {
   readonly headingAbove: number;
   readonly stiffness: number;
   readonly damping: number; // 1 is critical
   readonly maxRate: number;
   readonly bankPerRate: number; // rad of roll per rad/s of turn
+  readonly bankPerSpeed: number; // added to bankPerRate for every m/s
   readonly bankEase: number;
   readonly maxBank: number;
   readonly pitchShare: number;
   readonly pitchEase: number;
   readonly maxPitch: number;
 }
-
-export interface EaseTurnConfig {
-  readonly kind: 'ease';
-  readonly headingAbove: number;
-  readonly rate: number;
-  readonly bankPerSideways: number; // rad of roll per m/s² sideways
-  readonly bankEase: number;
-  readonly maxBank: number;
-}
-
-export type BirdTurnConfig = SpringTurnConfig | EaseTurnConfig;
 
 export interface BirdFlightConfig {
   readonly followSpeed: number;
@@ -94,7 +95,7 @@ export interface BirdFlightConfig {
   readonly glideDecay: number;
   readonly followDistance: number;
   readonly followHeight: number;
-  readonly side: number;
+  readonly side: number; // m to Inyo's left at first, then the bird slowly crosses from side to side
   readonly sway: {
     readonly sway: number;
     readonly weave: number;
@@ -102,6 +103,14 @@ export interface BirdFlightConfig {
   };
   readonly catchUpDistance: number;
   readonly leash: number;
+  readonly glideBehind: { readonly from: number; readonly until: number }; // m from Inyo where a glide starts and ends
+  readonly sink: {
+    readonly speed: number; // m/s, the fastest it comes down after Inyo
+    readonly from: number; // m above its place where the glide down starts and ends
+    readonly until: number;
+    readonly circleSpeed: number;
+    readonly circleRadius: number;
+  };
   readonly movingAbove: number;
   readonly sprintAbove: number;
   readonly chaseMargin: number;
@@ -138,12 +147,16 @@ export interface BirdRoam {
 
 export interface BoneSteeringConfig {
   readonly spine: readonly string[];
+  readonly head: readonly string[];
   readonly tail: readonly string[];
   readonly ease: number;
   readonly spineYawPerRate: number; // rad of spine lead per rad/s of turn
   readonly maxSpineYaw: number;
   readonly spineRollShare: number;
   readonly maxSpineRoll: number;
+  readonly headYawPerRate: number; // rad of head lead per rad/s of turn
+  readonly maxHeadYaw: number;
+  readonly headLevel: number; // share of the lean the head undoes, 1 keeps it upright
   readonly tailYawPerRate: number; // rad of tail sweep per rad/s of turn
   readonly maxTailYaw: number;
 }
@@ -211,6 +224,7 @@ export interface BatGuardConfig {
   readonly diveResponse: number;
   readonly diveCeiling: number;
   readonly leadMax: number;
+  readonly talonDrop: number; // from her middle down to her talons
   readonly strikeAt: number;
   readonly strikePass: number;
   readonly passMargin: number;

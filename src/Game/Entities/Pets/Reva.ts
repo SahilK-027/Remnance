@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { REVA, REVA_FLIGHT } from '../../../Config/pets';
 import type {
+  BirdClip,
   BirdState,
   RevaEvents,
   RevaOrder,
@@ -8,15 +9,16 @@ import type {
 } from '../../../Types/pets';
 import EventEmitter from '../../Core/EventEmitter';
 import { disposeModel } from '../../Utils/disposeModel';
+import BirdClips from './BirdClips';
 import BirdFlight from './BirdFlight';
+import BoneSteering from './BoneSteering';
 import RevaGuard from './RevaGuard';
 
 export default class Reva {
   private readonly model: THREE.Object3D;
-  private readonly mixer: THREE.AnimationMixer;
-  private readonly fly: THREE.AnimationAction | null;
+  private readonly clips: BirdClips;
+  private readonly steering: BoneSteering;
   private readonly guard: RevaGuard;
-  private clipState: BirdState | null;
 
   public readonly root: THREE.Group;
   public isOut: boolean;
@@ -30,20 +32,22 @@ export default class Reva {
     this.root.name = 'Reva';
     this.model = setup.model.scene;
     this.model.scale.setScalar(REVA.scale);
+    this.model.rotation.order = 'YXZ';
     this.model.traverse((child) => {
       if (child instanceof THREE.Mesh) child.castShadow = true;
     });
     this.root.add(this.model);
     setup.scene.add(this.root);
 
-    this.mixer = new THREE.AnimationMixer(this.model);
-    const clip = setup.model.animations[0];
-    this.fly = clip ? this.mixer.clipAction(clip) : null;
-    this.fly?.play();
-    this.clipState = null;
-
     this.flight = new BirdFlight(REVA_FLIGHT, setup.player, setup.bounds);
     this.flight.placeBeside();
+    this.clips = new BirdClips(
+      this.model,
+      setup.model.animations,
+      REVA.clipEase,
+      REVA.clips.following.name,
+    );
+    this.steering = new BoneSteering(this.model, REVA.steering);
     this.guard = new RevaGuard({
       config: REVA.guard,
       flight: this.flight,
@@ -87,20 +91,31 @@ export default class Reva {
     this.guard.update(delta);
     const flight = this.flight;
     flight.update(delta);
-    if (this.fly && flight.state !== this.clipState) {
-      this.clipState = flight.state;
-      this.fly.setEffectiveTimeScale(REVA.clipSpeed[flight.state]);
-    }
-    this.mixer.update(delta);
+    this.strikeInTime();
+    this.clips.update(delta, this.chooseClip());
     const pose = flight.pose;
     this.model.position.copy(pose.position);
-    this.model.rotation.set(0, pose.yaw, pose.roll);
+    this.model.rotation.set(pose.pitch, pose.yaw, pose.roll);
+    this.steering.update(delta, pose);
   }
 
   public destroy(): void {
-    this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.model);
+    this.clips.destroy();
     this.root.removeFromParent();
     disposeModel(this.model);
+  }
+
+  private strikeInTime(): void {
+    const { name, contact, ease } = REVA.strike;
+    const seconds = this.guard.secondsToStrike;
+    if (seconds > contact || this.clips.isPlayingOnce) return;
+    this.clips.playOnce(name, contact - seconds, ease);
+  }
+
+  private chooseClip(): BirdClip {
+    const state = this.flight.state;
+    if (this.flight.isGliding) return REVA.clips.gliding;
+    const isRecovering = state === 'diving' && !this.guard.isStooping;
+    return REVA.clips[isRecovering ? 'sprinting' : state];
   }
 }

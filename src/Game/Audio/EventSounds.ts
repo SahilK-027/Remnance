@@ -15,6 +15,8 @@ import type { BoatEvents } from '../../Types/boat';
 import type { BonesEvents } from '../../Types/bones';
 import type { CelestialEvents } from '../../Types/celestial';
 import type { ChestsEvents } from '../../Types/chests';
+import type { DeerEvents } from '../../Types/deer';
+import type { EaglesEvents } from '../../Types/eagle';
 import type { ForageEvents } from '../../Types/forage';
 import type { HeronEvents } from '../../Types/herons';
 import type { HurdleTrialEvents } from '../../Types/hurdleTrial';
@@ -26,7 +28,6 @@ import type { LoadoutEvents } from '../../Types/loadout';
 import type { MainMapEvents } from '../../Types/mainMap';
 import type { MaviEvents, RevaEvents } from '../../Types/pets';
 import type { PhotoSounds } from '../../Types/photo';
-import type { PronghornEvents } from '../../Types/pronghorns';
 import type { RabbitEvents } from '../../Types/rabbits';
 import type { RegionUnlockEvents } from '../../Types/regions';
 import type {
@@ -53,6 +54,7 @@ export default class EventSounds {
   private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
   private static readonly FAIL_NOTE = -17; // semitones, a low note when the hurdle run fails
   private static readonly THUNDER_DELAY_MAX = 6;
+  private static readonly EAGLE_BEAK = 0.38; // into its call clip, where the beak opens
 
   private static readonly LANDINGS: Readonly<
     Record<LandingSurface, SoundName>
@@ -116,7 +118,7 @@ export default class EventSounds {
 
   public animals(sources: {
     readonly rabbits: EventEmitter<RabbitEvents> | null;
-    readonly pronghorns: EventEmitter<PronghornEvents> | null;
+    readonly deer: EventEmitter<DeerEvents> | null;
     readonly critters: EventEmitter<CritterEvents> | null;
     readonly koi: EventEmitter<KoiEvents> | null;
     readonly bees: EventEmitter<BeesEvents> | null;
@@ -134,7 +136,7 @@ export default class EventSounds {
       sound.play('pluck', { position: this.inyo() });
     };
     sources.rabbits?.on('caught', pluck);
-    sources.pronghorns?.on('caught', pluck);
+    sources.deer?.on('caught', pluck);
     sources.critters?.on('caught', pluck);
     sources.critters?.on('scuttled', (at) => {
       sound.play('crab_scuttle', { position: at });
@@ -213,6 +215,15 @@ export default class EventSounds {
     });
     events.on('struck', () => {
       sound.play('bat_screech', { position: this.inyo() });
+    });
+  }
+
+  public eagles(events: EventEmitter<EaglesEvents>): void {
+    events.on('called', (at) => {
+      this.sound.play('eagle_call', {
+        position: at,
+        delay: EventSounds.EAGLE_BEAK,
+      });
     });
   }
 

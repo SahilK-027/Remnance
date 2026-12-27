@@ -385,20 +385,8 @@ export const ASSETS = {
     kind: 'binary',
     path: '/assets/data/rabbits_placement.bin',
   },
-  pronghornModel: {
-    kind: 'model',
-    path: '/assets/models/pronghorn/pronghorn.glb',
-  },
-  pronghornBuckTexture: {
-    kind: 'texture',
-    path: '/assets/textures/pronghorn/pronghorn_buck_albedo.webp',
-    colorSpace: 'srgb',
-  },
-  pronghornDoeTexture: {
-    kind: 'texture',
-    path: '/assets/textures/pronghorn/pronghorn_doe_albedo.webp',
-    colorSpace: 'srgb',
-  },
+  stagModel: { kind: 'model', path: '/assets/models/deer/stag.glb' },
+  doeModel: { kind: 'model', path: '/assets/models/deer/doe.glb' },
   horoModel: { kind: 'model', path: '/assets/models/pets/horo/horo.glb' },
   kumaModel: { kind: 'model', path: '/assets/models/pets/kuma/kuma.glb' },
   stickModel: {
@@ -467,6 +455,17 @@ export const ASSETS = {
   batModel: { kind: 'model', path: '/assets/models/bat/bat.glb' },
   maviModel: { kind: 'model', path: '/assets/models/pets/mavi/mavi.glb' },
   revaModel: { kind: 'model', path: '/assets/models/pets/reva/reva.glb' },
+  eagleModel: { kind: 'model', path: '/assets/models/eagle/eagle.glb' },
+  soraTexture: {
+    kind: 'texture',
+    path: '/assets/textures/eagle/eagle_sora_albedo.webp',
+    colorSpace: 'srgb',
+  },
+  kageTexture: {
+    kind: 'texture',
+    path: '/assets/textures/eagle/eagle_kage_albedo.webp',
+    colorSpace: 'srgb',
+  },
   shioModel: { kind: 'model', path: '/assets/models/pets/shio/shio.glb' },
   torchModel: { kind: 'model', path: '/assets/models/player/torch.glb' },
   batEyeTexture: {
@@ -475,9 +474,9 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   batPlacement: { kind: 'binary', path: '/assets/data/bats_placement.bin' },
-  pronghornPlacement: {
+  deerPlacement: {
     kind: 'binary',
-    path: '/assets/data/pronghorns_placement.bin',
+    path: '/assets/data/deer_placement.bin',
   },
   crabModel: { kind: 'model', path: '/assets/models/crab/crab.glb' },
   turtleModel: { kind: 'model', path: '/assets/models/turtle/turtle.glb' },
@@ -1105,10 +1104,9 @@ export const START_ASSETS: readonly AssetId[] = [
   'rabbitBrownTexture',
   'rabbitWhiteTexture',
   'rabbitPlacement',
-  'pronghornModel',
-  'pronghornBuckTexture',
-  'pronghornDoeTexture',
-  'pronghornPlacement',
+  'stagModel',
+  'doeModel',
+  'deerPlacement',
   'wolfModel',
   'wolfKiroClips',
   'kiroBandModel',
@@ -1177,6 +1175,7 @@ export const LATE_ASSETS = {
   rings: ['trialRingModel'],
   horo: ['horoModel', 'inyoRideClips', 'trialHurdleModel'],
   kuma: ['kumaModel', 'inyoRideClips'],
+  eagles: ['eagleModel', 'soraTexture', 'kageTexture'],
 } as const satisfies Record<LateGroup, readonly AssetId[]>; // loaded one group at a time, in this order, once the game is ready
 
 export const LATE_RETRY = 8000; // ms before the groups that failed are asked for again

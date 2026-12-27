@@ -92,7 +92,7 @@ export const FIRE = {
     wolfDamage: 0.25,
     looks: {
       rabbit: { flames: 2, size: 0.18, spread: 0.18, ahead: 0, rise: 0.02 },
-      pronghorn: { flames: 3, size: 0.46, spread: 0.6, ahead: 0.2, rise: 0.05 },
+      deer: { flames: 3, size: 0.5, spread: 0.6, ahead: 0, rise: 0.15 },
       heron: { flames: 2, size: 0.34, spread: 0.3, ahead: 0, rise: 0 },
       crab: { flames: 1, size: 0.2, spread: 0, ahead: 0, rise: 0 },
       turtle: { flames: 2, size: 0.28, spread: 0.25, ahead: 0, rise: 0.02 },

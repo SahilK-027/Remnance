@@ -1,7 +1,9 @@
 import type {
   BatGuardConfig,
+  BirdClip,
   BirdFlightConfig,
   BirdState,
+  BirdStrike,
   BoneSteeringConfig,
   ForagerConfig,
 } from '../Types/pets';
@@ -11,15 +13,17 @@ const DEGREE = Math.PI / 180;
 export const MAVI_FLIGHT: BirdFlightConfig = {
   followSpeed: 3.6,
   sprintSpeed: 13.2,
-  catchUpSpeed: 10.8,
-  maxAcceleration: 8,
+  catchUpSpeed: 12.5,
+  maxAcceleration: 20,
   glideDecay: 0.98,
   followDistance: 2,
   followHeight: 1.9,
-  side: 0,
+  side: 1.1,
   sway: { sway: 0.5, weave: 0.8, swoop: 0.3 },
   catchUpDistance: 7,
   leash: 18,
+  glideBehind: { from: 7, until: 4 },
+  sink: { speed: 6, from: 2.2, until: 0.8, circleSpeed: 7, circleRadius: 3 },
   movingAbove: 0.4,
   sprintAbove: 4.5,
   chaseMargin: 1.4,
@@ -41,14 +45,14 @@ export const MAVI_FLIGHT: BirdFlightConfig = {
     dwell: { min: 0.5, range: 1.7 },
   },
   turn: {
-    kind: 'spring',
     headingAbove: 0.15,
-    stiffness: 7,
+    stiffness: 7.5,
     damping: 1,
     maxRate: 3.2,
-    bankPerRate: 0.22,
+    bankPerRate: 0.17,
+    bankPerSpeed: 0.025,
     bankEase: 4,
-    maxBank: 32 * DEGREE,
+    maxBank: 30 * DEGREE,
     pitchShare: 0.65,
     pitchEase: 3.5,
     maxPitch: 22 * DEGREE,
@@ -57,10 +61,9 @@ export const MAVI_FLIGHT: BirdFlightConfig = {
 
 export const REVA_FLIGHT: BirdFlightConfig = {
   ...MAVI_FLIGHT,
-  maxAcceleration: 7,
   glideDecay: 0.985,
-  followDistance: 2.4,
-  side: -0.8, // world x, not Inyo's left
+  followDistance: 1.9,
+  side: -1.1,
   sway: { sway: 0.4, weave: 0.65, swoop: 0.25 },
   aimPark: { distance: 6, height: 1, side: -0.8 },
   bob: { amplitude: 0.1, frequency: 2.6 },
@@ -75,29 +78,44 @@ export const REVA_FLIGHT: BirdFlightConfig = {
     again: 0.65,
   },
   turn: {
-    kind: 'ease',
-    headingAbove: 0.01,
-    rate: 5,
-    bankPerSideways: 0.3,
-    bankEase: 2.4,
-    maxBank: 22 * DEGREE,
+    headingAbove: 0.15,
+    stiffness: 6.5,
+    damping: 1,
+    maxRate: 3,
+    bankPerRate: 0.18,
+    bankPerSpeed: 0.03,
+    bankEase: 3.5,
+    maxBank: 38 * DEGREE,
+    pitchShare: 0.75,
+    pitchEase: 4,
+    maxPitch: 38 * DEGREE,
   },
 };
 
 export const MAVI = {
-  scale: 0.015,
-  clip: 'fly_cycle',
-  clipSpeed: { sprinting: 1.8, following: 1.3, exploring: 0.9, diving: 0.9 },
+  scale: 0.088, // 1.03 m from beak to tail, wings 1.48 m across
+  clips: {
+    sprinting: { name: 'macaw_fly_cycle', speed: 1.1 },
+    following: { name: 'macaw_fly_cycle', speed: 0.95 },
+    exploring: { name: 'macaw_fly_cycle', speed: 0.85 },
+    diving: { name: 'macaw_fly_dive', speed: 1 },
+    gliding: { name: 'macaw_fly_roam', speed: 1, from: 2.3 },
+  },
+  clipEase: 9,
   steering: {
     spine: ['body_top0', 'body_top1'],
+    head: ['head'],
     tail: ['tail0', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5'],
     ease: 6,
-    spineYawPerRate: 0.08,
-    maxSpineYaw: 13 * DEGREE,
-    spineRollShare: 0.3,
-    maxSpineRoll: 10 * DEGREE,
-    tailYawPerRate: 0.1,
-    maxTailYaw: 17 * DEGREE,
+    spineYawPerRate: 0.03,
+    maxSpineYaw: 4 * DEGREE,
+    spineRollShare: 0.1,
+    maxSpineRoll: 3 * DEGREE,
+    headYawPerRate: 0.1,
+    maxHeadYaw: 13 * DEGREE,
+    headLevel: 0.35,
+    tailYawPerRate: 0.06,
+    maxTailYaw: 9 * DEGREE,
   },
   forager: {
     toast: 'Mavi found food. See your map.',
@@ -113,15 +131,38 @@ export const MAVI = {
   },
 } as const satisfies {
   readonly scale: number;
-  readonly clip: string;
-  readonly clipSpeed: Record<BirdState, number>;
+  readonly clips: Record<BirdState | 'gliding', BirdClip>;
+  readonly clipEase: number;
   readonly steering: BoneSteeringConfig;
   readonly forager: ForagerConfig;
 };
 
 export const REVA = {
-  scale: 0.0125, // the GLB is about 45 units tall
-  clipSpeed: { sprinting: 1.8, following: 1.3, exploring: 0.8, diving: 0.8 },
+  scale: 0.09, // 0.58 m from head to tail, wings 1.33 m across
+  clips: {
+    sprinting: { name: 'owl_fly_flap', speed: 2 },
+    following: { name: 'owl_fly_flap', speed: 1.6 },
+    exploring: { name: 'owl_fly_flap', speed: 1.25 },
+    diving: { name: 'owl_dive', speed: 1 },
+    gliding: { name: 'owl_fly_glide', speed: 1 },
+  },
+  clipEase: 9,
+  strike: { name: 'owl_strike', contact: 0.3, ease: 14 },
+  steering: {
+    spine: ['body'],
+    head: ['neck', 'head'],
+    tail: ['tail', 'tail_end'],
+    ease: 5,
+    spineYawPerRate: 0.06,
+    maxSpineYaw: 9 * DEGREE,
+    spineRollShare: 0.15,
+    maxSpineRoll: 5 * DEGREE,
+    headYawPerRate: 0.1,
+    maxHeadYaw: 18 * DEGREE,
+    headLevel: 0.3,
+    tailYawPerRate: 0.12,
+    maxTailYaw: 18 * DEGREE,
+  },
   guard: {
     radius: 30,
     askAt: 0.8,
@@ -136,7 +177,8 @@ export const REVA = {
     diveResponse: 8, // dive speed in about 0.3 s
     diveCeiling: 4,
     leadMax: 0.5,
-    strikeAt: 1.4,
+    talonDrop: 0.145,
+    strikeAt: 0.55,
     strikePass: 2.4,
     passMargin: 0.15,
     maxDive: 1.5,
@@ -151,6 +193,9 @@ export const REVA = {
   },
 } as const satisfies {
   readonly scale: number;
-  readonly clipSpeed: Record<BirdState, number>;
+  readonly clips: Record<BirdState | 'gliding', BirdClip>;
+  readonly clipEase: number;
+  readonly strike: BirdStrike;
+  readonly steering: BoneSteeringConfig;
   readonly guard: BatGuardConfig;
 };

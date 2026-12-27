@@ -16,6 +16,7 @@ import type {
   FirefliesSetup,
   FireflyGlowParams,
   FireflyUniforms,
+  SwarmMotion,
   SwarmParams,
   SwarmUniforms,
 } from '../../../Types/insects';
@@ -75,6 +76,7 @@ export default class Fireflies {
       clusters,
       clusterField: FIREFLY_FIELD.cluster,
       attributes: Fireflies.ATTRIBUTES,
+      motion: Fireflies.drift,
       config: FIREFLIES,
     });
     this.params = this.swarm.params;
@@ -88,6 +90,10 @@ export default class Fireflies {
 
   public get drawnCount(): number {
     return this.swarm.drawnCount;
+  }
+
+  public forEachShown(visit: (position: THREE.Vector3) => void): void {
+    this.swarm.forEachShown(visit);
   }
 
   public applyParams(): void {
@@ -177,6 +183,18 @@ export default class Fireflies {
       blending: THREE.AdditiveBlending,
     });
   }
+
+  private static readonly drift: SwarmMotion = (elapsed, path, out) => {
+    const { phase, speed, radius, vertical } = path;
+    const time = elapsed * speed + phase;
+    const wander = time + 1.9 * Math.sin(time * 0.5);
+    out.set(
+      Math.sin(wander) * radius + Math.sin(wander * 2.3) * radius * 0.3,
+      Math.sin(wander * 0.9) * vertical +
+        Math.sin(wander * 2.7) * vertical * 0.3,
+      Math.cos(wander * 0.83) * radius + Math.cos(wander * 1.9) * radius * 0.25,
+    );
+  };
 
   private static sourceMesh(model: FirefliesSetup['model']): THREE.Mesh {
     const [mesh] = collectMeshes(model);

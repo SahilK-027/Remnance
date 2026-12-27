@@ -54,6 +54,19 @@ export interface SwarmAttribute {
   readonly fields: readonly number[]; // placement columns packed into it, at most 4
 }
 
+export interface SwarmPath {
+  readonly phase: number;
+  readonly speed: number; // rad/s along the path
+  readonly radius: number;
+  readonly vertical: number;
+}
+
+export type SwarmMotion = (
+  elapsed: number,
+  path: SwarmPath,
+  out: THREE.Vector3,
+) => void;
+
 export interface SwarmSetup {
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.Material | THREE.Material[];
@@ -61,7 +74,8 @@ export interface SwarmSetup {
   readonly placement: PlacementSet; // rows start x, y, z of the flight centre
   readonly clusters: PlacementSet; // one row per cluster: centre x, z
   readonly clusterField: number;
-  readonly attributes: readonly SwarmAttribute[]; // aFear (x) is added after these
+  readonly attributes: readonly SwarmAttribute[]; // the first one holds phase, speed, radius and height of the path, aFear (x) is added after these
+  readonly motion: SwarmMotion; // matches the path in the swarm's vertex shader
   readonly config: SwarmConfig;
 }
 

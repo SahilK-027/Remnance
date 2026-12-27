@@ -14,10 +14,12 @@ export default class BoneSteering {
 
   private readonly config: BoneSteeringConfig;
   private readonly spine: readonly SteeredBone[];
+  private readonly head: readonly SteeredBone[];
   private readonly tail: readonly SteeredBone[];
   private readonly turn: THREE.Quaternion;
   private spineYaw: number;
   private spineRoll: number;
+  private headYaw: number;
   private tailYaw: number;
 
   public constructor(model: THREE.Object3D, config: BoneSteeringConfig) {
@@ -25,10 +27,12 @@ export default class BoneSteering {
     model.updateMatrixWorld(true);
     const toModel = model.matrixWorld.clone().invert();
     this.spine = BoneSteering.collect(model, toModel, config.spine);
+    this.head = BoneSteering.collect(model, toModel, config.head);
     this.tail = BoneSteering.collect(model, toModel, config.tail);
     this.turn = new THREE.Quaternion();
     this.spineYaw = 0;
     this.spineRoll = 0;
+    this.headYaw = 0;
     this.tailYaw = 0;
   }
 
@@ -38,6 +42,7 @@ export default class BoneSteering {
       Math.abs(pose.roll) < BoneSteering.LEVEL &&
       Math.abs(this.spineYaw) < BoneSteering.RESTING &&
       Math.abs(this.spineRoll) < BoneSteering.RESTING &&
+      Math.abs(this.headYaw) < BoneSteering.RESTING &&
       Math.abs(this.tailYaw) < BoneSteering.RESTING
     )
       return;
@@ -54,6 +59,11 @@ export default class BoneSteering {
       -config.maxSpineRoll,
       config.maxSpineRoll,
     );
+    const headYaw = clamp(
+      pose.turnRate * config.headYawPerRate,
+      -config.maxHeadYaw,
+      config.maxHeadYaw,
+    );
     const tailYaw = clamp(
       -pose.turnRate * config.tailYawPerRate,
       -config.maxTailYaw,
@@ -61,23 +71,23 @@ export default class BoneSteering {
     );
     this.spineYaw += (spineYaw - this.spineYaw) * ease;
     this.spineRoll += (spineRoll - this.spineRoll) * ease;
+    this.headYaw += (headYaw - this.headYaw) * ease;
     this.tailYaw += (tailYaw - this.tailYaw) * ease;
 
-    for (const { bone, yawAxis, rollAxis } of this.spine) {
-      bone.quaternion.multiply(
-        this.turn.setFromAxisAngle(yawAxis, this.spineYaw),
-      );
-      bone.quaternion.multiply(
-        this.turn.setFromAxisAngle(rollAxis, this.spineRoll),
-      );
-    }
+    for (const bone of this.spine)
+      this.bend(bone, this.spineYaw, this.spineRoll);
+    const lean = pose.roll + this.spineRoll * this.spine.length;
+    const level = (-lean * config.headLevel) / Math.max(1, this.head.length);
+    for (const bone of this.head) this.bend(bone, this.headYaw, level);
     const count = this.tail.length;
-    for (const [index, { bone, yawAxis }] of this.tail.entries()) {
-      const share = (index + 1) / count;
-      bone.quaternion.multiply(
-        this.turn.setFromAxisAngle(yawAxis, this.tailYaw * share),
-      );
-    }
+    for (const [index, bone] of this.tail.entries())
+      this.bend(bone, (this.tailYaw * (index + 1)) / count, 0);
+  }
+
+  private bend(steered: SteeredBone, yaw: number, roll: number): void {
+    const { bone, yawAxis, rollAxis } = steered;
+    bone.quaternion.multiply(this.turn.setFromAxisAngle(yawAxis, yaw));
+    bone.quaternion.multiply(this.turn.setFromAxisAngle(rollAxis, roll));
   }
 
   private static collect(
