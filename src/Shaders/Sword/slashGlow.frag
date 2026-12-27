@@ -29,12 +29,12 @@ void main() {
   if (vLayer > 1.5) {
     float cover = smoothstep(0.02, 0.55, middle) * (1.0 - smoothstep(0.45, 0.72, age)) * smoothstep(0.002, 0.009, vLine);
     if (cover < 0.004) discard;
-    gl_FragColor = vec4(paintColor(lineColor(middle - age * 0.55)) * cover, cover);
+    gl_FragColor = paintOutput(paintColor(lineColor(middle - age * 0.55)) * cover, cover, vec3(0.0));
     return;
   }
   float power = vTrace.z * vTrace.z * smoothstep(0.05, 0.9, grown(vTrace.w, age)) * smoothstep(0.0, 0.35, vAhead) * (1.0 - smoothstep(0.05, 0.72, age));
   float square = middle * middle;
   float shape = vLayer < 0.5 ? square * square * 0.13 : square * middle * 0.87; // the tight one a little over Blender, it loses that much in the tone mapping
   vec3 color = mix(mix(C_9A0C28, C_C41430, min(middle / 0.6, 1.0)), C_DC2038, clamp((middle - 0.6) / 0.4, 0.0, 1.0));
-  gl_FragColor = vec4(color * (power * shape * (0.85 - 0.3 * uFull) / PAINT_EXPOSURE), 0.0); // no cover, so it only adds light
+  gl_FragColor = paintOutput(vec3(0.0), 0.0, color * (power * shape * (0.85 - 0.3 * uFull)));
 }

@@ -55,5 +55,5 @@ void main() {
 
   float cover = max(body, rim) * smoothstep(0.02, 0.1, start) * (1.0 - smoothstep(0.8, 0.95, age)) * smoothstep(0.03, 0.24, facing());
   if (cover < 0.004) discard;
-  gl_FragColor = vec4(paintColor(heatColor(heat)) * cover, cover);
+  gl_FragColor = paintOutput(paintColor(heatColor(heat)) * cover, cover, vec3(0.0));
 }

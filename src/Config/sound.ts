@@ -285,7 +285,7 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
   footstep_mud: { group: 'footsteps', takes: 4, level: -24 },
   footstep_rock: { group: 'footsteps', takes: 4, level: -23 },
   footstep_sand: { group: 'footsteps', takes: 4, level: -26 },
-  footstep_shrine_stone: { group: 'footsteps', takes: 4, level: -15 },
+  footstep_shrine_stone: { group: 'footsteps', takes: 4, level: -19 },
   footstep_snow: { group: 'footsteps', takes: 4, level: -25 },
   footstep_water: { group: 'footsteps', takes: 4, level: -22 },
   footstep_wood: { group: 'footsteps', takes: 4, level: -22 },

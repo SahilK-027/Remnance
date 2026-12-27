@@ -11,7 +11,8 @@ export default class ShrineLoader {
   private static readonly FONTS = ['100px Remnant', '600 16px "Fira Sans"'];
 
   private readonly element: HTMLElement;
-  private readonly wash: HTMLImageElement;
+  private readonly wash: HTMLCanvasElement;
+  private readonly tint: string;
   private readonly bar: LoaderBar;
   private readonly tips: LoaderTips;
   private frameId: number;
@@ -27,13 +28,14 @@ export default class ShrineLoader {
     const wash = this.element.querySelector('.shrine-loader-wash');
     const title = this.element.querySelector('.shrine-loader-name');
     const trial = this.element.querySelector('.shrine-loader-trial');
-    if (!(wash instanceof HTMLImageElement) || !title || !trial) {
+    if (!(wash instanceof HTMLCanvasElement) || !title || !trial) {
       throw new Error('ShrineLoader template is missing parts');
     }
     this.wash = wash;
     title.textContent = entry.name;
     trial.textContent = entry.trial;
-    this.element.style.setProperty('--tint', entry.tint.join(','));
+    this.tint = entry.tint.join(',');
+    this.element.style.setProperty('--tint', this.tint);
     this.bar = new LoaderBar();
     this.tips = new LoaderTips(entry.tips, 0);
     this.element.append(this.bar.element, this.tips.element);
@@ -77,15 +79,29 @@ export default class ShrineLoader {
   }
 
   private async load(): Promise<void> {
-    this.wash.src = ASSETS.shrineLoaderWatercolor.path;
+    const image = new Image();
+    image.src = ASSETS.shrineLoaderWatercolor.path;
     await Promise.all([
-      this.wash.decode(),
+      image.decode(),
       ...ShrineLoader.FONTS.map((font) => document.fonts.load(font)),
     ]);
     if (!this.element.isConnected) return;
+    this.paintWash(image);
     this.shownFor = 0;
     this.element.classList.add('shown');
     this.frameId = requestAnimationFrame(this.frame);
+  }
+
+  private paintWash(image: HTMLImageElement): void {
+    this.wash.width = image.naturalWidth;
+    this.wash.height = image.naturalHeight;
+    const context = this.wash.getContext('2d');
+    if (!context) return;
+    context.drawImage(image, 0, 0);
+    context.globalCompositeOperation = 'color';
+    context.globalAlpha = SHRINE_LOADER.tint;
+    context.fillStyle = `rgb(${this.tint})`;
+    context.fillRect(0, 0, this.wash.width, this.wash.height);
   }
 
   private readonly frame = (timestamp: number): void => {

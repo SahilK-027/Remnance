@@ -556,6 +556,7 @@ export default class Sword {
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
     });
+    this.player.fade.cover(model);
     this.player.bone(SWORD.bones.hand).add(model);
   }
 }

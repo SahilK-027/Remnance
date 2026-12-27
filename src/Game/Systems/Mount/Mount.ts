@@ -41,6 +41,7 @@ import MountStamina from './MountStamina';
 import MountWarp from './MountWarp';
 
 export default class Mount {
+  private static readonly WEDGE_TIME = 0.6; // held between rocks this long before he may turn free through them
   private static readonly RIDER_CLIPS = {
     idle: 'rideIdle',
     lookAround: 'rideIdle',
@@ -101,6 +102,10 @@ export default class Mount {
   private yaw: number;
   private pace: number; // speed he is heading for
   private turnSpeed: number;
+  private readonly clearSpot: THREE.Vector2; // x and z where he last stood free of every rock
+  private clearYaw: number;
+  private isClear: boolean; // false after a jump or a rock loading in on him, then he may move until he is free
+  private wedgedFor: number; // time held between rocks with no way to turn
   private gait: MountGait;
   private lastPhase: number; // clip share at the last step check
   private readonly levelSpot: THREE.Vector3;
@@ -180,6 +185,10 @@ export default class Mount {
     this.centre = new THREE.Vector3();
     this.spot = new THREE.Vector3();
     this.yaw = 0;
+    this.clearSpot = new THREE.Vector2();
+    this.clearYaw = 0;
+    this.isClear = false;
+    this.wedgedFor = 0;
     this.pace = 0;
     this.turnSpeed = 0;
     this.gait = 'walk';
@@ -480,6 +489,7 @@ export default class Mount {
     }
     this.stillFor =
       this.isRiding && this.speed === 0 ? this.stillFor + delta : 0;
+    this.keepOutOfRocks(delta);
     this.settle(delta);
     this.animate(delta);
     this.syncBody();
@@ -689,6 +699,7 @@ export default class Mount {
     rotation.set(0, this.yaw, 0);
     this.speed = 0;
     this.turnSpeed = 0;
+    this.isClear = false;
     this.isLevelling = false;
     this.setCentre();
     this.body.body.setTranslation(this.centre, true);
@@ -972,6 +983,30 @@ export default class Mount {
       return;
     }
     this.speed = 0;
+  }
+
+  private keepOutOfRocks(delta: number): void {
+    const { position } = this.group;
+    const { clearSpot } = this;
+    if (this.trick === 'jump') {
+      this.isClear = false;
+      return;
+    }
+    const isClear = this.path.pushOut(position, this.yaw);
+    if (isClear || !this.isClear) {
+      this.isClear = isClear;
+      this.wedgedFor = 0;
+      clearSpot.set(position.x, position.z);
+      this.clearYaw = this.yaw;
+      return;
+    }
+    position.x = clearSpot.x;
+    position.z = clearSpot.y;
+    this.yaw = this.clearYaw;
+    this.speed = 0;
+    this.turnSpeed = 0;
+    this.wedgedFor += delta;
+    if (this.wedgedFor > Mount.WEDGE_TIME) this.isClear = false;
   }
 
   private settle(delta: number): void {
@@ -1258,6 +1293,7 @@ export default class Mount {
         out.set(x, y, z);
         const isOpen = [0, 1, 2, 3].every(
           (quarter) =>
+            this.path.fits(out, facing + quarter * Mount.SIDE) &&
             this.path.clearance(out, facing + quarter * Mount.SIDE, 1) >= 1,
         );
         if (isOpen) return true;

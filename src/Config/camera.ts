@@ -19,4 +19,9 @@ export const CAMERA = {
   groundClearance: 0.5,
   blockMargin: 0.3,
   shotReturn: 0.9, // from a talk shot back behind Inyo
+  playerFade: {
+    gone: 0.5, // from the camera to her body, no longer drawn
+    solid: 1.1, // fully drawn, nearer than the aim camera ever sits
+    ease: 14,
+  },
 } as const satisfies CameraConfig;

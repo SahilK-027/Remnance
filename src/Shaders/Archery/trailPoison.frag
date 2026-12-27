@@ -33,4 +33,6 @@ void main() {
   float alpha = (haze * 0.7 + core * 0.6 + drop * 0.55) * vAlpha * uOpacity;
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(color, alpha);
+
+  #include <colorspace_fragment>
 }

@@ -10,4 +10,6 @@ void main() {
   if (radius > 1.0) discard;
   float alpha = pow(1.0 - radius, 2.6);
   gl_FragColor = vec4(paintColor(uBody), alpha * uOpacity);
+
+  #include <colorspace_fragment>
 }

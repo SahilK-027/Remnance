@@ -11,7 +11,6 @@ export const SHRINE_HUD = {
 } as const satisfies ShrineHudConfig;
 
 export const SHRINE_COACH = {
-  kicker: 'Shrine trial',
   complete: 'Trial complete',
   claim: 'Go to the platform and activate the shrine',
   claimToast: 'Now activate the shrine on the platform.',

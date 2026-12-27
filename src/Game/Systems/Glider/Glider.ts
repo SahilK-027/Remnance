@@ -421,6 +421,7 @@ export default class Glider {
         child.receiveShadow = true;
       }
     });
+    this.player.fade.cover(this.canopy);
     this.rig.add(this.canopy);
     this.rig.position.set(...GLIDER.attach.position);
     this.rig.rotation.set(...GLIDER.attach.rotation);

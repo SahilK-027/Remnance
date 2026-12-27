@@ -43,4 +43,6 @@ void main() {
   color = mix(color, uHot, smoothstep(0.54, 0.68, heat));
   color = mix(color, uCore, smoothstep(0.82, 1.0, heat));
   gl_FragColor = vec4(paintColor(color), 1.0);
+
+  #include <colorspace_fragment>
 }

@@ -25,4 +25,6 @@ void main() {
   float alpha = (arcs + core * core) * (1.0 - vAge);
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(mix(uColor, vec3(1.0), core + arcs * 0.4), alpha);
+
+  #include <colorspace_fragment>
 }

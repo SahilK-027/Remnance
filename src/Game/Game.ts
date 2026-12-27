@@ -82,6 +82,7 @@ import type {
 import type { BuffFit, BuffId, FoodTrait } from '../Types/buffs';
 import type { ChestSpot, Reward, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
+import type { DayPreset } from '../Types/dayNight';
 import type { EndingStats } from '../Types/ending';
 import type {
   ObjectiveView,
@@ -401,6 +402,7 @@ export default class Game {
   private readonly hurdleTimer: RaceTimer;
   private readonly hurdleResult: TrialResult;
   private readonly hurdleCountdown: TrialCountdown;
+  private readonly preloadedHalls: Set<ShrineHallName>;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3;
   private readonly maulPoint: THREE.Vector3;
@@ -534,6 +536,7 @@ export default class Game {
       sound: this.soundEngine,
       world: this.world,
       isInHall: () => this.shrineHall !== null,
+      hallWaterLevel: () => this.shrineHall?.waterLevel ?? null,
       boatSpeed: () => this.boat?.speed ?? 0,
       isThreatened: () => this.isInyoThreatened(),
     });
@@ -629,6 +632,7 @@ export default class Game {
     this.hurdleCount = new TrialCount(this.hud.stack('race'), 'trial-hurdle');
     this.hurdleResult = new TrialResult();
     this.hurdleCountdown = new TrialCountdown();
+    this.preloadedHalls = new Set();
     this.isOpeningShrine = false;
     this.missingAt = -Infinity;
     this.wolfSeen = new THREE.Vector3();
@@ -984,6 +988,7 @@ export default class Game {
     for (let i = 0; i < this.time.fixedSteps; i++) {
       this.player?.fixedUpdate(this.camera.yaw, this.time.fixedDelta);
       this.physics.step(this.time.fixedDelta);
+      this.player?.afterPhysicsStep(this.time.fixedDelta);
     }
     for (const mount of [this.horse, this.bear]) {
       if (this.shrineHall) mount?.suspend();
@@ -1011,6 +1016,7 @@ export default class Game {
     this.landingDust?.update(delta);
     const focus = this.cameraFocus();
     this.camera.update(delta, focus, this.world.heightField, this.physics);
+    this.player?.viewFrom(this.camera.instance.position, delta);
     this.updateSound(delta);
     this.aim();
     this.viewWater(delta);
@@ -1238,9 +1244,10 @@ export default class Game {
       this.shrineHud.pop(hit, this.camera.instance);
     });
     trial.events.on('solved', () => {
-      this.notices.showBanner({
-        kicker: trial.title,
+      this.notices.showTitle({
         title: SHRINE_COACH.complete,
+        sub: trial.title,
+        region: SHRINE_HALLS[name].region,
         hold: 4.2,
       });
       this.notices.showToast({
@@ -1257,10 +1264,11 @@ export default class Game {
     const trial = this.shrineHall?.trial;
     if (!name || !trial) return;
     this.hallIntro = null;
-    this.notices.showBanner({
-      kicker: SHRINE_COACH.kicker,
+    const { region } = SHRINE_HALLS[name];
+    this.notices.showTitle({
       title: trial.title,
-      hold: 3.6,
+      sub: `${REGIONS.names[region] ?? ''} Shrine`,
+      region,
     });
     if (trial.progress >= 1) return;
     const intro = TRIAL_COACH[name].intro.replace(
@@ -1324,17 +1332,16 @@ export default class Game {
     const unlock = this.regionUnlock;
     if (!this.canClaim() || !unlock) return false;
     const isLast = unlock.allUnlocked;
-    const woken = REGIONS.names[this.hallLayout?.region ?? -1] ?? '';
+    const region = this.hallLayout?.region ?? -1;
+    const woken = REGIONS.names[region] ?? '';
     if (isLast) unlock.finish();
     else unlock.unlockNext();
-    this.notices.showBanner({
-      kicker: isLast
-        ? FIELD_NOTICES.finishKicker
-        : FIELD_NOTICES.revealedKicker,
+    this.notices.showTitle({
       title: FIELD_NOTICES.revealedTitle.replace('{region}', woken),
       sub: isLast
         ? FIELD_NOTICES.finishSub
         : `${REGIONS.names[unlock.frontier] ?? ''} ${SHRINE_COACH.revealed}`,
+      region,
       hold: 4.2,
     });
     this.giveShrineReward();
@@ -1472,6 +1479,10 @@ export default class Game {
       (this.beachCritters?.canCollect(feet) ?? false) ||
       (this.bats?.canCollect(feet) ?? false)
     );
+  }
+
+  private get airPreset(): DayPreset | null {
+    return this.hallLayout ? null : this.world.dayNight.current;
   }
 
   private get canRescue(): boolean {
@@ -1650,7 +1661,7 @@ export default class Game {
     this.stickAir?.update(
       delta,
       stick.isCutting(STICK.air.lead) ? stick.held : null,
-      world.dayNight.current,
+      this.airPreset,
       world.windLines?.wetness ?? 0,
     );
   }
@@ -2005,11 +2016,16 @@ export default class Game {
   private updateMinimap(delta: number): void {
     const { player } = this;
     if (!player) return;
-    const outside = this.shrineHall ? this.shrineTravel?.returnPoint : null;
+    const isOutside = this.shrineHall === null;
+    this.minimap.show(isOutside);
+    this.hud.hasMinimap = isOutside;
+    this.calendarRing.hidden = !isOutside;
+    this.calendarPopup.hidden = !isOutside;
+    if (!isOutside) return;
     const tameable = this.kiro?.isTamed ? null : this.wolves?.tameable;
     this.camera.instance.getWorldDirection(this.mapForward);
     this.minimap.update(delta, {
-      position: outside ?? player.position,
+      position: player.position,
       forward: this.mapForward,
       mode: this.minimapMode,
       boat: this.boat?.group.position ?? null,
@@ -2018,9 +2034,7 @@ export default class Game {
       unlocked: this.regionUnlock?.unlocked ?? [],
       pins: this.markers.pins,
     });
-    this.calendarRing.hidden = this.shrineHall !== null;
     this.calendarRing.update(this.world.dayNight.hour);
-    this.calendarPopup.hidden = this.shrineHall !== null;
     this.calendarPopup.update(this.world.dayNight.hour);
     this.calendarRing.isCalendarOpen = this.calendarPopup.isOpen;
   }
@@ -2212,10 +2226,11 @@ export default class Game {
     this.petHealth.update(isAway ? null : this.petHealthView());
     this.updateTools();
     this.updateSwitcher();
-    this.updateQuickEat(delta, isAway);
+    this.updateQuickEat(delta, this.shrineTravel?.isBusy ?? false);
     this.controlHints.show(this.hintsView());
     this.hud.isScoped = this.scope?.isViewing ?? false;
     this.hud.isDowned = player?.isDowned ?? false;
+    this.hud.isTitled = this.notices.isTitled;
     this.updatePetWheel(this.shrineHall ? null : rest, delta);
     const { mount } = this;
     const runner = mount?.isRiding && !mount.isDowned ? mount : player;
@@ -2238,7 +2253,11 @@ export default class Game {
         player && navGrid && !isAway
           ? navGrid.regionAt(player.position.x, player.position.z)
           : -1,
-      isBlocked: isAway || (player?.isDowned ?? false),
+      isBlocked:
+        isAway ||
+        (player?.isDowned ?? false) ||
+        (this.ringTrial?.isRunning ?? false) ||
+        (this.hurdleTrial?.isActive ?? false),
       isHeld: isTopClear && this.levelUp.isBusy,
     });
   }
@@ -3056,6 +3075,7 @@ export default class Game {
     this.world.update(focus, this.camera.instance, delta);
     this.world.shrines?.update(focus, this.camera.instance, delta, hour);
     if (this.player) {
+      this.preloadNearShrine(this.player);
       this.world.trackFeet(
         focus,
         this.camera.instance,
@@ -3208,7 +3228,7 @@ export default class Game {
     this.archery.update(
       delta,
       this.camera.instance.position,
-      this.world.dayNight.current,
+      this.airPreset,
       this.world.windLines?.wetness ?? 0,
     );
     this.camera.setAiming(this.archery.wantsAimCamera);
@@ -4524,16 +4544,66 @@ export default class Game {
     if (!this.shrineHall) return;
     const renderer = this.renderer.instance;
     const previous = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.postFx.sceneTarget);
-    const compiled = renderer.compileAsync(
-      this.world.scene,
-      this.camera.instance,
+    renderer.setRenderTarget(null);
+    const compiled = this.visibleMeshes().map((mesh) =>
+      renderer.compileAsync(mesh, this.camera.instance, this.world.scene),
     );
     renderer.setRenderTarget(previous);
-    await compiled;
-    renderer.setRenderTarget(this.postFx.sceneTarget);
+    await Promise.all(compiled);
+    if (this.gameDestroyed) return;
+    this.shrineHall.captureReflection(renderer, this.world.scene);
+    renderer.setRenderTarget(null);
     renderer.render(this.world.scene, this.camera.instance);
     renderer.setRenderTarget(previous);
+  }
+
+  private visibleMeshes(): THREE.Object3D[] {
+    const meshes: THREE.Object3D[] = [];
+    this.world.scene.traverseVisible((object) => {
+      if (
+        object instanceof THREE.Mesh ||
+        object instanceof THREE.Points ||
+        object instanceof THREE.Line ||
+        object instanceof THREE.Sprite
+      )
+        meshes.push(object);
+    });
+    return meshes;
+  }
+
+  private hallAssets(name: ShrineHallName): readonly AssetId[] {
+    const layout = SHRINE_HALLS[name];
+    return [
+      ...SHRINE_HALL_ASSETS,
+      layout.model,
+      layout.lightmap,
+      ...(layout.shafts ? [layout.shafts.model] : []),
+      ...(layout.fluid === 'water' ? (['shrinePoolModel'] as const) : []),
+      ...(layout.fluid === 'lava' ? (['shrineLavaSplashModel'] as const) : []),
+      ...(this.trialFor(name)?.assets ?? []),
+    ];
+  }
+
+  private preloadNearShrine(player: Player): void {
+    const { shrines } = this.world;
+    if (!shrines) return;
+    for (const name of Game.HALL_NAMES) {
+      if (this.preloadedHalls.has(name)) continue;
+      const { region } = SHRINE_HALLS[name];
+      if (this.regionUnlock?.isSealed(region)) continue;
+      if (this.shrineKeys && !this.shrineKeys.hasAll(region)) continue;
+      const x = shrines.positions[region * 2] ?? 0;
+      const z = shrines.positions[region * 2 + 1] ?? 0;
+      const distance = Math.hypot(player.position.x - x, player.position.z - z);
+      if (distance > SHRINES.preloadWithin) continue;
+      this.preloadedHalls.add(name);
+      this.assets.load(this.hallAssets(name)).catch(console.error);
+      this.preloadHallSounds();
+    }
+  }
+
+  private preloadHallSounds(): void {
+    this.soundEngine.preload('shrine', true).catch(console.error);
   }
 
   private async openShrine(
@@ -4545,19 +4615,12 @@ export default class Game {
     const theme = SHRINE_THEMES[name];
     this.hallColor = theme.accent;
     const trial = this.trialFor(name);
-    const ids: readonly AssetId[] = [
-      ...SHRINE_HALL_ASSETS,
-      layout.model,
-      layout.lightmap,
-      ...(layout.shafts ? [layout.shafts.model] : []),
-      ...(layout.fluid === 'water' ? (['shrinePoolModel'] as const) : []),
-      ...(layout.fluid === 'lava' ? (['shrineLavaSplashModel'] as const) : []),
-      ...(trial?.assets ?? []),
-    ];
+    const ids = this.hallAssets(name);
     const onAsset = (): void => {
       onProgress(this.assets.loadedShare(ids));
     };
     this.isOpeningShrine = true;
+    this.preloadHallSounds();
     this.assets.events.on('progress', onAsset);
     try {
       onAsset();
@@ -4618,7 +4681,7 @@ export default class Game {
     this.world.attachFog([this.shrineHall.group]);
     this.world.setIndoors({ ...SHRINE_HALL.haze, color: theme.haze });
     this.postFx.isIndoors = true;
-    this.shrineHall.captureReflection(this.renderer.instance, this.world.scene);
+    this.shrineHall.blankReflection(this.renderer.instance);
     const level = this.shrineHall.waterLevel ?? Game.DRY_LEVEL;
     const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
     if (waterline) waterline.value = level;
@@ -4668,7 +4731,7 @@ export default class Game {
   }
 
   private readonly openWindTrial = (host: ShrineTrialHost): WindTrial => {
-    const trial = new WindTrial(host);
+    const trial = new WindTrial(host, this.assets.get('arrowModel'));
     this.windTrial = trial;
     const archery = this.archery;
     if (archery) {
@@ -6226,10 +6289,10 @@ export default class Game {
       });
       if (count < perRegion || key.region !== this.regionUnlock?.frontier)
         return;
-      this.notices.showBanner({
-        kicker: 'All shrine keys found',
+      this.notices.showTitle({
         title: `${shrine} is open`,
         sub: 'Follow the arrow to the shrine',
+        region: key.region,
       });
     });
     return keys;

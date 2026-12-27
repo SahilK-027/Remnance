@@ -581,4 +581,5 @@ export const SHRINE_LOADERS = {
 export const SHRINE_LOADER = {
   minShown: 1.2, // s after the reveal before the screen may lift, so a cached hall never flashes it
   leave: 0.45,
+  tint: 0.6, // how much of the shrine's colour is painted over the watercolour
 } as const;

@@ -28,4 +28,6 @@ void main() {
   float alpha = burn * (1.0 - progress * progress) * smoothstep(1.0, 0.75, inner);
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(color * 0.7, alpha);
+
+  #include <colorspace_fragment>
 }

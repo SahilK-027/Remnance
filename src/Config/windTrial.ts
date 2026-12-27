@@ -53,6 +53,13 @@ export const WIND_TRIAL = {
       hit: 0xfff2c8,
     },
   },
+  rack: {
+    x: [-4.6, 4.6],
+    y: 1.81, // the nock ends touch the top rail and the points rest in the lower one
+    z: 18.56,
+    spacing: 0.18,
+    perRack: 7,
+  },
   chains: {
     ceiling: 24.05,
     lowerTime: 2.2,
@@ -99,6 +106,7 @@ export const WIND_TRIAL = {
   terminal: {
     marker: 'prop_terminal',
     reach: 2.2,
+    ring: { radius: 1.3, lift: 0.04, color: 0xff6a5a },
     prompts: {
       ready: 'Start the trial',
       running: 'Start over',

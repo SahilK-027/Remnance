@@ -17,4 +17,9 @@ export interface CameraConfig {
   readonly groundClearance: number;
   readonly blockMargin: number;
   readonly shotReturn: number;
+  readonly playerFade: {
+    readonly gone: number;
+    readonly solid: number;
+    readonly ease: number;
+  };
 }

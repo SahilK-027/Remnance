@@ -14,5 +14,5 @@ void main() {
   float glow = middle * middle;
   float power = (glow * glow * 0.08 + glow * glow * glow * glow * 0.14) * uPower;
   vec3 color = mix(mix(OUTER, INNER, min(glow / 0.6, 1.0)), HEART, clamp((glow - 0.6) / 0.4, 0.0, 1.0));
-  gl_FragColor = vec4(color * power / PAINT_EXPOSURE, 0.0);
+  gl_FragColor = paintOutput(vec3(0.0), 0.0, color * power);
 }

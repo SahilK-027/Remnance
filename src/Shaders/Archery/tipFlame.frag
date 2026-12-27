@@ -36,4 +36,6 @@ void main() {
   float cover = min(alpha + halo, 1.0);
   if (cover <= 0.004) discard;
   gl_FragColor = vec4(light / cover, cover);
+
+  #include <colorspace_fragment>
 }

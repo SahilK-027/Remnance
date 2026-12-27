@@ -25,4 +25,6 @@ void main() {
   float alpha = vAlpha * shape;
   if (alpha <= 0.001) discard;
   gl_FragColor = vec4(color, alpha);
+
+  #include <colorspace_fragment>
 }

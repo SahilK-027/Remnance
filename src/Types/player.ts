@@ -19,6 +19,24 @@ export interface SwimConfig {
   readonly splashEntryDamping: number;
 }
 
+export interface StairsConfig {
+  readonly height: number;
+  readonly drop: number;
+  readonly minRise: number;
+  readonly near: number;
+  readonly far: number;
+  readonly maxLiftSpeed: number;
+  readonly holdWithin: number;
+  readonly minFloorNormal: number;
+  readonly caughtShare: number;
+  readonly caughtWithin: number;
+  readonly freeSpeed: number;
+  readonly samples: number;
+  readonly reach: number;
+  readonly blendTime: number;
+  readonly followRate: number;
+}
+
 export interface HealthConfig {
   readonly max: number;
   readonly goldMax: number;
@@ -33,6 +51,13 @@ export interface HealthConfig {
   readonly wakeFade: number;
   readonly flashTime: number;
   readonly flashColor: string;
+  readonly flashLight: string;
+  readonly halo: {
+    readonly size: readonly [number, number];
+    readonly lift: number;
+    readonly color: string;
+    readonly strength: number;
+  };
 }
 
 export interface StaminaConfig {
@@ -136,6 +161,7 @@ export interface PlayerConfig {
   readonly friction: number;
   readonly density: number;
   readonly maxStepHeight: number;
+  readonly stairs: StairsConfig;
   readonly crossfadeTime: number;
   readonly jumpFadeTime: number;
   readonly jumpHeight: number;

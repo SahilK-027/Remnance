@@ -31,4 +31,6 @@ void main() {
 
   float flicker = 1.0 - 0.18 * (1.0 - sin(uTime * 34.0 + vDistance * 21.0 + vRatio * 13.0));
   gl_FragColor = vec4(color, reveal * glow * (1.0 - fade * fade) * vAlpha * flicker);
+
+  #include <colorspace_fragment>
 }

@@ -22,5 +22,5 @@ void main() {
   if (cover < 0.004) discard;
   float heat = value - age * 0.1;
   vec3 color = heat > 0.3 ? C_3D0B22 : heat > 0.2 ? WINE : BLACK;
-  gl_FragColor = vec4(paintColor(color) * cover, cover);
+  gl_FragColor = paintOutput(paintColor(color) * cover, cover, vec3(0.0));
 }

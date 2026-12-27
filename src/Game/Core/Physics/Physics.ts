@@ -13,6 +13,16 @@ export default class Physics {
     RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) as RAPIER.QueryFilterFlags;
   private static readonly GROUND_RAY_LIFT = 5; // m, ground ray starts this far above the body so it never begins inside the ground
   private static readonly DOWN = { x: 0, y: -1, z: 0 } as const;
+  private static readonly SOLID_SHAPES: ReadonlySet<RAPIER.ShapeType> = new Set(
+    [
+      RAPIER.ShapeType.Ball,
+      RAPIER.ShapeType.Cuboid,
+      RAPIER.ShapeType.Capsule,
+      RAPIER.ShapeType.Cylinder,
+      RAPIER.ShapeType.ConvexPolyhedron,
+    ],
+  ); // filled shapes, a body can be pushed out of these
+  private static readonly UPRIGHT = 0.5; // sideways share of a contact below which it is pushed away from the middle instead
   private static initPromise: Promise<void> | null = null; // one WASM init shared by every Physics, cleared on failure so it can retry
 
   private readonly bodies: Set<InterpolatedBody>;
@@ -26,6 +36,7 @@ export default class Physics {
   private readonly isShown: (collider: RAPIER.Collider) => boolean;
   private readonly isCameraBlocker: (collider: RAPIER.Collider) => boolean;
   private readonly isGround: (collider: RAPIER.Collider) => boolean; // fixed colliders plus the moving ground
+  private readonly isSolid: (collider: RAPIER.Collider) => boolean;
 
   public world: RAPIER.World | null;
   public readonly group: THREE.Group;
@@ -55,6 +66,8 @@ export default class Physics {
     this.cameraBlockers = new Set();
     this.isCameraBlocker = (collider) =>
       this.cameraBlockers.has(collider.handle);
+    this.isSolid = (collider) =>
+      !collider.isSensor() && Physics.SOLID_SHAPES.has(collider.shapeType());
     this.isGround = (collider) =>
       collider.parent()?.isFixed() === true ||
       this.movingGround.has(collider.handle);
@@ -200,6 +213,77 @@ export default class Physics {
     result.normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
     result.colliderHandle = hit.collider.handle;
     return result;
+  }
+
+  public leadsOut(hit: RayHit, direction: THREE.Vector3): boolean {
+    if (hit.colliderHandle === null) return false;
+    const middle = this.world?.getCollider(hit.colliderHandle).translation();
+    if (!middle) return false;
+    return (
+      (hit.point.x - middle.x) * direction.x +
+        (hit.point.z - middle.z) * direction.z >
+      0
+    );
+  }
+
+  public sweep(
+    shape: RAPIER.Shape,
+    position: THREE.Vector3,
+    rotation: THREE.Quaternion,
+    direction: THREE.Vector3,
+    distance: number,
+  ): number {
+    const hit = this.world?.castShape(
+      position,
+      rotation,
+      direction,
+      shape,
+      0,
+      distance,
+      false,
+      Physics.STATIC_ONLY,
+      undefined,
+      undefined,
+      undefined,
+      this.isSolid,
+    );
+    return hit ? Math.min(distance, hit.time_of_impact) : distance;
+  }
+
+  public pushOut(
+    shape: RAPIER.Shape,
+    position: THREE.Vector3,
+    rotation: THREE.Quaternion,
+    slack: number,
+    push: THREE.Vector3,
+  ): boolean {
+    push.set(0, 0, 0);
+    let deepest = slack;
+    this.world?.intersectionsWithShape(
+      position,
+      rotation,
+      shape,
+      (collider) => {
+        const contact = collider.contactShape(shape, position, rotation, 0);
+        const depth = -(contact?.distance ?? 0);
+        if (!contact || depth <= deepest) return true;
+        deepest = depth;
+        push.set(contact.normal1.x, 0, contact.normal1.z);
+        const share = push.length();
+        if (share < Physics.UPRIGHT) {
+          const middle = collider.translation();
+          push.set(position.x - middle.x, 0, position.z - middle.z);
+        }
+        push.setLength(depth / Math.max(share, Physics.UPRIGHT));
+        return true;
+      },
+      Physics.STATIC_ONLY,
+      undefined,
+      undefined,
+      undefined,
+      this.isSolid,
+    );
+    return deepest > slack;
   }
 
   public castCameraBlock(

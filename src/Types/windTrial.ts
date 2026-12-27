@@ -41,6 +41,13 @@ export interface WindFanConfig {
 
 export interface WindTrialConfig {
   readonly passScore: number;
+  readonly rack: {
+    readonly x: readonly number[];
+    readonly y: number;
+    readonly z: number;
+    readonly spacing: number;
+    readonly perRack: number;
+  };
   readonly arrows: readonly number[];
   readonly ringScores: readonly number[]; // centre ring outward
   readonly mark: {
@@ -100,6 +107,11 @@ export interface WindTrialConfig {
   readonly terminal: {
     readonly marker: string;
     readonly reach: number;
+    readonly ring: {
+      readonly radius: number;
+      readonly lift: number;
+      readonly color: number;
+    };
     readonly prompts: {
       readonly ready: string;
       readonly running: string;

@@ -48,6 +48,7 @@ export default class ShrineEffects {
   private readonly shieldColors: ShrineTheme['shield'];
   private readonly landing: THREE.Color;
   private readonly screen: THREE.Color;
+  private readonly crystal: THREE.Color;
   private readonly flameBody: THREE.Color;
   private readonly flameCore: THREE.Color;
   private readonly shieldHits: THREE.Vector4[]; // xyz world hit point, w hall time it landed
@@ -81,6 +82,7 @@ export default class ShrineEffects {
     this.shieldColors = theme.shield;
     this.landing = new THREE.Color(theme.landing);
     this.screen = new THREE.Color(theme.screen);
+    this.crystal = new THREE.Color(theme.crystal);
     this.flameBody = new THREE.Color(SHRINE_EFFECTS.flame.body);
     this.flameCore = new THREE.Color(SHRINE_EFFECTS.flame.core);
     this.owned = [];
@@ -211,59 +213,63 @@ export default class ShrineEffects {
       poolOpacity,
     } = SHRINE_EFFECTS.lantern;
     this.addFlameBillboards(flames, flameWidth, flameHeight);
-    const glow = (
-      vertex: string,
-      fragment: string,
-      color: number,
-      size: number,
-      opacity: number,
-    ): THREE.ShaderMaterial =>
-      this.own(
-        new THREE.ShaderMaterial({
-          uniforms: {
-            uTime: this.time,
-            uColor: { value: new THREE.Color(color) },
-            uSize: { value: size },
-            uOpacity: { value: opacity },
-          },
-          vertexShader: vertex,
-          fragmentShader: fragment,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-    const plane = this.keep(new THREE.PlaneGeometry(1, 1));
-    const halos = new THREE.InstancedMesh(
-      plane,
-      glow(haloVertex, haloFragment, halo, haloSize, haloOpacity),
-      cores.length,
+    const matrix = new THREE.Matrix4();
+    this.addHalos(
+      cores.map((point) => new THREE.Matrix4().makeTranslation(point)),
+      {
+        uColor: { value: new THREE.Color(halo) },
+        uSize: { value: haloSize },
+        uOpacity: { value: haloOpacity },
+        uFlicker: { value: 1 },
+        uPull: { value: 0 },
+      },
     );
     const floor = this.keep(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     );
     const pools = new THREE.InstancedMesh(
       floor,
-      glow(surfaceVertex, poolFragment, pool, poolSize, poolOpacity),
+      this.glowMaterial(surfaceVertex, poolFragment, {
+        uColor: { value: new THREE.Color(pool) },
+        uSize: { value: poolSize },
+        uOpacity: { value: poolOpacity },
+      }),
       bases.length,
     );
-    const matrix = new THREE.Matrix4();
     const scale = new THREE.Vector3(poolSize, 1, poolSize);
     const turn = new THREE.Quaternion();
-    cores.forEach((point, index) => {
-      halos.setMatrixAt(index, matrix.makeTranslation(point));
-    });
     bases.forEach((point, index) => {
       const lifted = point
         .clone()
         .setY(point.y + SHRINE_EFFECTS.flame.poolLift);
       pools.setMatrixAt(index, matrix.compose(lifted, turn, scale));
     });
-    for (const mesh of [halos, pools]) {
-      mesh.frustumCulled = false;
-      mesh.renderOrder = SHRINE_RENDER_ORDER.glow;
-      this.add(mesh);
-    }
+    pools.frustumCulled = false;
+    pools.renderOrder = SHRINE_RENDER_ORDER.glow;
+    this.add(pools);
+  }
+
+  public addBulbGlows(bulbs: readonly THREE.Box3[]): void {
+    if (bulbs.length === 0) return;
+    const { size, sizePerMetre, opacity, pull } = SHRINE_EFFECTS.bulb;
+    const centre = new THREE.Vector3();
+    const extent = new THREE.Vector3();
+    this.addHalos(
+      bulbs.map((bulb) => {
+        const { x, y, z } = bulb.getSize(extent);
+        const across = size + Math.max(x, y, z) * sizePerMetre;
+        return new THREE.Matrix4()
+          .makeScale(across, across, across)
+          .setPosition(bulb.getCenter(centre));
+      }),
+      {
+        uColor: { value: this.crystal },
+        uSize: { value: 1 },
+        uOpacity: { value: opacity },
+        uFlicker: { value: 0 },
+        uPull: { value: pull },
+      },
+    );
   }
 
   public setShieldSpan(bottom: number, height: number): void {
@@ -300,6 +306,40 @@ export default class ShrineEffects {
     for (const material of this.materials.values()) material.dispose();
     for (const mesh of this.meshes)
       if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
+  }
+
+  private addHalos(
+    matrices: readonly THREE.Matrix4[],
+    uniforms: Record<string, THREE.IUniform>,
+  ): void {
+    const halos = new THREE.InstancedMesh(
+      this.keep(new THREE.PlaneGeometry(1, 1)),
+      this.glowMaterial(haloVertex, haloFragment, uniforms),
+      matrices.length,
+    );
+    matrices.forEach((matrix, index) => {
+      halos.setMatrixAt(index, matrix);
+    });
+    halos.frustumCulled = false;
+    halos.renderOrder = SHRINE_RENDER_ORDER.glow;
+    this.add(halos);
+  }
+
+  private glowMaterial(
+    vertexShader: string,
+    fragmentShader: string,
+    uniforms: Record<string, THREE.IUniform>,
+  ): THREE.ShaderMaterial {
+    return this.own(
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: this.time, ...uniforms },
+        vertexShader,
+        fragmentShader,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
   }
 
   private addFlameBillboards(

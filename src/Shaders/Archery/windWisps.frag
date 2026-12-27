@@ -15,4 +15,6 @@ void main() {
   float alpha = streak * ends * soft * soft * uOpacity * 0.75;
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(uColor, alpha);
+
+  #include <colorspace_fragment>
 }

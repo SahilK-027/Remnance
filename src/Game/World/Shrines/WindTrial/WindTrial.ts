@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { SHRINE_COACH } from '../../../../Config/shrineHud';
 import { WIND_TRIAL } from '../../../../Config/windTrial';
 import type { ToastRequest } from '../../../../Types/hud';
@@ -14,6 +15,8 @@ import type {
   WindTrialState,
 } from '../../../../Types/windTrial';
 import EventEmitter from '../../../Core/EventEmitter';
+import FloorMarker from '../RememberedPath/FloorMarker';
+import RackArrows from './RackArrows';
 import { halfStep, rollWind } from './rollWind';
 import TargetChains from './TargetChains';
 import WindFans from './WindFans';
@@ -29,7 +32,9 @@ export default class WindTrial implements ShrineTrial {
   private readonly placement: THREE.Vector3;
   private readonly chains: TargetChains;
   private readonly fans: WindFans;
+  private readonly rackArrows: RackArrows;
   private readonly terminal: WindTerminal;
+  private readonly ring: FloorMarker;
   private readonly pending: number[];
   private roll: WindRoll | null;
   private state: WindTrialState;
@@ -53,7 +58,7 @@ export default class WindTrial implements ShrineTrial {
   public readonly drift: THREE.Vector3;
   public wind: number;
 
-  public constructor(host: ShrineTrialHost) {
+  public constructor(host: ShrineTrialHost, arrow: GLTF) {
     const origin = host.group.position;
     this.mark = new THREE.Vector3();
     host.marker(WIND_TRIAL.mark.marker, this.mark);
@@ -75,7 +80,11 @@ export default class WindTrial implements ShrineTrial {
     this.target.events.on('struck', this.handleStruck);
     this.chains = new TargetChains(host);
     this.fans = new WindFans(host);
+    this.rackArrows = new RackArrows(host.group, arrow);
     this.terminal = new WindTerminal(host.screen);
+    const { ring } = WIND_TRIAL.terminal;
+    this.ring = new FloorMarker(host.group, ring.radius, ring.color);
+    this.ring.moveTo(this.terminalFoot, ring.lift);
     this.pending = [];
     this.roll = null;
     this.state = 'ready';
@@ -255,6 +264,7 @@ export default class WindTrial implements ShrineTrial {
       !this.chains.isUp(this.round),
     );
     this.target.update(delta);
+    this.ring.update(delta);
     this.updateView(delta);
   }
 
@@ -262,7 +272,9 @@ export default class WindTrial implements ShrineTrial {
     this.target.events.off('struck', this.handleStruck);
     this.target.destroy();
     this.fans.destroy();
+    this.rackArrows.destroy();
     this.terminal.destroy();
+    this.ring.destroy();
     this.events.destroy();
   }
 
@@ -422,5 +434,7 @@ export default class WindTrial implements ShrineTrial {
 
   private showTerminal(): void {
     this.terminal.show(this.state, this.round + 1, this.score, this.arrowsLeft);
+    const isWaiting = this.state === 'ready' || this.state === 'failed';
+    this.ring.setTarget(isWaiting ? 1 : 0);
   }
 }

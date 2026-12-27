@@ -26,6 +26,11 @@ export interface MazeConfig {
   readonly heartReach: number;
   readonly terminal: {
     readonly prompt: string;
+    readonly ring: {
+      readonly radius: number;
+      readonly lift: number;
+      readonly color: number;
+    };
     readonly colors: { readonly ready: number; readonly solved: number };
   };
   readonly cells: number; // per side, as the hall's maze empty says

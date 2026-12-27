@@ -39,6 +39,7 @@ export type ShrineSurface =
   | 'lava'
   | 'poison'
   | 'bone'
+  | 'foliage'
   | 'decor';
 
 export type ShrineFluid = 'water' | 'lava' | 'poison';
@@ -102,6 +103,7 @@ export interface ShrineTrialHost {
   marker(name: string, position: THREE.Vector3): number;
   shell(surface: ShrineSurface): THREE.Mesh | null;
   part(name: string): THREE.Group | null;
+  separateMaterials(parts: readonly THREE.Group[]): readonly THREE.Material[]; // gives the parts their own copies, so patching them leaves the rest of the hall alone
   addCollider(collider: ColliderDesc, isCameraBlocker?: boolean): number;
   removeCollider(handle: number): void;
   moveCollider(handle: number, x: number, y: number, z: number): void; // world centre of a collider addCollider made
@@ -180,7 +182,7 @@ export interface ShrineHallConfig {
   };
   readonly hueBand: readonly [number, number]; // texture saturation over which a theme's hue shift fades in, grey stone below it stays
   readonly trimGlow: number;
-  readonly crystalGlow: number; // linear multiplier above 1, so bloom catches the bulbs
+  readonly crystalGlow: number; // linear multiplier above 1, so the bulbs look lit
   readonly flameColor: number;
   readonly veilOpacity: number;
   readonly haze: Omit<ShrineHaze, 'color'>;
@@ -350,6 +352,13 @@ export interface ShrineEffectsConfig {
     readonly poolSize: number;
     readonly poolOpacity: number;
   };
+  readonly bulb: {
+    readonly reach: number;
+    readonly size: number;
+    readonly sizePerMetre: number;
+    readonly opacity: number;
+    readonly pull: number;
+  };
   readonly lava: {
     readonly cell: number;
     readonly crust: number;
@@ -403,6 +412,7 @@ export interface ShrineEffectsConfig {
       readonly color: number;
       readonly strength: number;
       readonly spread: number;
+      readonly clear: number;
     };
     readonly bubbles: {
       readonly perSpot: number;
@@ -477,6 +487,7 @@ export interface ShrinesConfig {
   readonly seatPercentile: number; // share of footprint residuals the base rests under
   readonly lift: number;
   readonly activateRadius: number;
+  readonly preloadWithin: number;
   readonly keepOut: number;
   readonly routeMargin: number;
   readonly fadeSpeed: number;

@@ -18,7 +18,6 @@ export const SHRINE_HALL = {
     'relief',
     'runner',
     'landing',
-    'ramp',
     'decor',
     'lava',
     'bone',
@@ -28,7 +27,7 @@ export const SHRINE_HALL = {
   key: { intensity: 0.9, direction: [0.3, 1, 0.45] },
   hueBand: [0.35, 0.45],
   trimGlow: 1.4,
-  crystalGlow: 2.6,
+  crystalGlow: 1.9,
   flameColor: 0xff7a2e,
   veilOpacity: 0.35,
   haze: { density: 0.035, start: 2, max: 0.6 },
@@ -390,12 +389,19 @@ export const SHRINE_EFFECTS = {
     poolSize: 2.2,
     poolOpacity: 0.14,
   },
+  bulb: {
+    reach: 0.35, // crystal pieces this close share one glow
+    size: 0.5, // across, for the smallest bulb
+    sizePerMetre: 3.2, // glow added per metre of bulb
+    opacity: 0.32,
+    pull: 0.2, // share of the glow size it stands in front of the bulb
+  },
   lava: {
     cell: 3,
     crust: 0.5,
     flow: 0.18,
     boil: 0.12,
-    fall: 2.2,
+    fall: 5.5, // speed down the pours
     relief: 0.6,
     hot: 0xffb020,
     warm: 0xff5a00,
@@ -463,6 +469,7 @@ export const SHRINE_EFFECTS = {
       color: 0x8fbf5a,
       strength: 0.5,
       spread: 0.35,
+      clear: 1.5, // open space kept around a plume, its drift and puff size fit inside
     },
     bubbles: {
       perSpot: 4,
@@ -486,6 +493,7 @@ export const SHRINES = {
   seatPercentile: 0.3,
   lift: 0.12,
   activateRadius: 2,
+  preloadWithin: 60, // from a shrine, its hall starts loading
   keepOut: 4.2,
   routeMargin: 1, // m wider still for the routes of Horo and Shio, so he does not catch on the edge
   fadeSpeed: 4,
@@ -547,7 +555,7 @@ export const SHRINE_TRAVEL = {
   coverFade: 0.45,
   themeLightness: [0.45, 0.55],
   coreLift: 0.65,
-  settle: 1.1,
+  settle: 0.3,
   gather: 1.8,
   gatherHandOff: 0.7,
   burn: { hueTurn: 0.06, hotLightness: 0.55, edge: 0.14, scale: 7, glow: 1.3 },

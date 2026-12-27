@@ -1,7 +1,7 @@
-vec2 fallPoint = vec2(vLavaPour.x, (vLavaPour.y - uLavaTime * uLavaFall) / uLavaCell);
-float sheet = surfaceFbm(vec2(fallPoint.x * 2.5, fallPoint.y * 0.5));
-float strand = smoothstep(0.55, 0.8, surfaceFbm(vec2(fallPoint.x * 6.0 + 3.0, fallPoint.y * 0.9)));
-float outline = 0.78 + 0.16 * surfaceFbm(vec2(vLavaPour.x > 0.0 ? 5.0 : 11.0, fallPoint.y * 1.4));
+vec2 fallPoint = vec2(vLavaPour.x, (vLavaPour.y + uLavaTime * uLavaFall) / uLavaCell);
+float sheet = surfaceFbm(vec2(fallPoint.x * 2.5, fallPoint.y * 1.4));
+float strand = smoothstep(0.55, 0.8, surfaceFbm(vec2(fallPoint.x * 6.0 + 3.0, fallPoint.y * 2.4)));
+float outline = 0.78 + 0.16 * surfaceFbm(vec2(vLavaPour.x > 0.0 ? 5.0 : 11.0, fallPoint.y * 2.2));
 if (abs(vLavaPour.x) > outline) discard;
 float edge = smoothstep(outline - 0.3, outline, abs(vLavaPour.x + (sheet - 0.5) * 0.2));
 vec3 fall = mix(uLavaWarm, uLavaHot, smoothstep(0.4, 0.7, sheet));

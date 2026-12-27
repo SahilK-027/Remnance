@@ -16,8 +16,17 @@ export default class AirTint {
     this.day = 1;
   }
 
-  public update(preset: DayPreset, wet: number): void {
+  public update(
+    preset: DayPreset | null, // null in a shrine hall, lit the same at any hour
+    wet: number,
+  ): void {
     const config = AIR_TINT;
+    if (!preset) {
+      this.color.setScalar(config.dayBrightness);
+      this.opacity = 1;
+      this.day = 1;
+      return;
+    }
     const { clamp, smoothstep, lerp } = THREE.MathUtils;
     const keyShare = clamp(
       preset.keyLightIntensity / config.keyIntensityRef,

@@ -9,6 +9,7 @@ import type {
   ShrineTrialHost,
 } from '../../../../Types/shrines';
 import EventEmitter from '../../../Core/EventEmitter';
+import FloorMarker from '../RememberedPath/FloorMarker';
 import { generateMaze } from './generateMaze';
 import HeartColumn from './HeartColumn';
 import MazeTerminal from './MazeTerminal';
@@ -20,6 +21,7 @@ export default class MazeTrial implements ShrineTrial {
   private readonly walls: MazeWalls;
   private readonly heart: HeartColumn;
   private readonly terminal: MazeTerminal;
+  private readonly ring: FloorMarker;
   private readonly heartFoot: THREE.Vector3; // hall-local
   private readonly centre: THREE.Vector3; // hall-local, maze centre at floor level
   private readonly map: MazeMapView;
@@ -73,6 +75,10 @@ export default class MazeTrial implements ShrineTrial {
     this.heartFoot.sub(host.group.position);
     this.heart = new HeartColumn(host.group, this.heartFoot);
     this.terminal = new MazeTerminal(host.screen, look.screens);
+    const { ring } = MAZE.terminal;
+    this.ring = new FloorMarker(host.group, ring.radius, ring.color);
+    this.ring.moveTo(this.heartFoot, ring.lift);
+    this.ring.setTarget(1);
     this.isSolved = false;
     this.sinking = -1;
     this.reroll();
@@ -149,6 +155,7 @@ export default class MazeTrial implements ShrineTrial {
 
   public update(feet: THREE.Vector3 | null, delta: number): void {
     this.heart.update(delta);
+    this.ring.update(delta);
     this.walls.update(delta);
     this.sink(delta);
     this.updateMap(feet, delta);
@@ -158,6 +165,7 @@ export default class MazeTrial implements ShrineTrial {
     this.walls.destroy();
     this.heart.destroy();
     this.terminal.destroy();
+    this.ring.destroy();
     this.events.destroy();
   }
 
@@ -221,6 +229,7 @@ export default class MazeTrial implements ShrineTrial {
   private finish(): void {
     this.isSolved = true;
     this.heart.setTarget(0);
+    this.ring.setTarget(0);
     this.terminal.show(true);
     this.events.emit('solved');
   }

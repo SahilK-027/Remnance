@@ -21,4 +21,6 @@ void main() {
   float alpha = shape * fade;
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(color, alpha);
+
+  #include <colorspace_fragment>
 }

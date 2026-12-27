@@ -48,6 +48,10 @@ $race-fade: 0.6s;
   right: $minimap-left;
 }
 
+.hud.mapless .hud-tools {
+  right: unit($edge);
+}
+
 .hud-map,
 .hud-tools {
   align-items: flex-end;
@@ -100,6 +104,8 @@ $race-fade: 0.6s;
 
 .hud-status,
 .hud-map,
+.hud-race,
+.hud-actions,
 .hud-gear,
 .hud-tools,
 .hud .minimap {
@@ -135,6 +141,23 @@ $race-fade: 0.6s;
 
   .hud-notice {
     top: 20vh;
+  }
+}
+
+.hud.titled {
+  .hud-status,
+  .hud-map,
+  .hud-race,
+  .hud-actions,
+  .hud-gear,
+  .hud-tools,
+  .minimap {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .stamina-wheel {
+    opacity: 0;
   }
 }
 

@@ -54,6 +54,14 @@ export default class Hud {
     this.element.classList.toggle('downed', isDowned);
   }
 
+  public set isTitled(isTitled: boolean) {
+    this.element.classList.toggle('titled', isTitled);
+  }
+
+  public set hasMinimap(hasMinimap: boolean) {
+    this.element.classList.toggle('mapless', !hasMinimap);
+  }
+
   public stack(name: HudRegionName): HudStack {
     const stack = this.stacks.get(name);
     if (!stack) throw new Error(`Hud has no ${name} region`);

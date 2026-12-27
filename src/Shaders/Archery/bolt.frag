@@ -13,4 +13,6 @@ void main() {
   float alpha = (core + glow * 0.7) * fade;
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(mix(uColor, vec3(0.62, 0.92, 1.0), core), alpha);
+
+  #include <colorspace_fragment>
 }

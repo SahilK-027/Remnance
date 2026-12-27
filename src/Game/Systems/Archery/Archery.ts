@@ -97,6 +97,8 @@ export default class Archery {
       setup.quiver,
       setup.arrow.scene,
     );
+    setup.player.fade.cover(this.props.bow);
+    setup.player.fade.cover(this.props.quiver);
     this.vfx = new ArrowVfx(setup.scene, setup.skullTexture);
     this.huntables = new Huntables();
     this.arrows = new Arrows({
@@ -352,7 +354,7 @@ export default class Archery {
   public update(
     delta: number,
     cameraPosition: THREE.Vector3,
-    preset: DayPreset,
+    preset: DayPreset | null, // null in a shrine hall
     wetness: number,
   ): void {
     this.props.update(delta);

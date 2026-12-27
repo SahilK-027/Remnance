@@ -54,16 +54,8 @@ $u: calc(min(96vw, 106vh) / 1000);
   object-fit: cover;
 
   .shown & {
-    animation: shrine-loader-drift 48s ease-in-out infinite alternate;
+    animation: shrine-loader-drift 14s ease-in-out infinite alternate;
   }
-}
-
-.shrine-loader-tint {
-  position: absolute;
-  inset: 0;
-  background: rgb(var(--tint));
-  mix-blend-mode: color;
-  opacity: 0.6;
 }
 
 .shrine-loader-shade {
@@ -80,6 +72,60 @@ $u: calc(min(96vw, 106vh) / 1000);
       rgba($night, 0.55),
       rgba($night, 0.9)
     );
+}
+
+.shrine-loader-mist {
+  position: absolute;
+  inset: 0 -40%;
+  background:
+    radial-gradient(
+      ellipse 24% 26% at 30% 72%,
+      rgba(var(--tint), 0.3),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 28% 22% at 68% 60%,
+      rgba(var(--tint), 0.22),
+      transparent
+    );
+
+  .shown & {
+    animation: shrine-loader-mist 9s ease-in-out infinite alternate;
+  }
+
+  &.far {
+    transform: scaleY(-1);
+  }
+
+  .shown &.far {
+    animation: shrine-loader-mist-far 13s ease-in-out infinite alternate;
+  }
+}
+
+.shrine-loader-motes i {
+  position: absolute;
+  bottom: -2vh;
+  width: 0.7vh;
+  height: 0.7vh;
+  border-radius: 50%;
+  background: radial-gradient(rgb(var(--tint)), rgba(var(--tint), 0) 70%);
+  opacity: 0;
+
+  @for $i from 1 through 14 {
+    &:nth-child(#{$i}) {
+      left: (($i * 37) % 97) * 1%;
+      width: (0.8 + ($i % 4) * 0.35) * 1vh;
+      height: (0.8 + ($i % 4) * 0.35) * 1vh;
+      animation-duration: (6 + ($i * 5) % 7) * 1s;
+      animation-delay: ($i * -1.7) * 1s;
+    }
+  }
+
+  .shown & {
+    animation-name: shrine-loader-mote;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
 }
 
 .shrine-loader-box {
@@ -212,17 +258,58 @@ $u: calc(min(96vw, 106vh) / 1000);
 
 @keyframes shrine-loader-drift {
   from {
-    transform: translate(-2%, -1%) scale(1);
+    transform: translate(-4%, -2%) scale(1);
   }
 
   to {
-    transform: translate(2%, 1.5%) scale(1.06);
+    transform: translate(4%, 2.5%) scale(1.1);
+  }
+}
+
+@keyframes shrine-loader-mist {
+  from {
+    transform: translateX(-14%);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: translateX(14%);
+    opacity: 1;
+  }
+}
+
+@keyframes shrine-loader-mist-far {
+  from {
+    transform: translateX(12%) scaleY(-1);
+    opacity: 0.9;
+  }
+
+  to {
+    transform: translateX(-12%) scaleY(-1);
+    opacity: 0.5;
+  }
+}
+
+@keyframes shrine-loader-mote {
+  15% {
+    opacity: 0.9;
+  }
+
+  70% {
+    opacity: 0.6;
+  }
+
+  to {
+    transform: translate(5vw, -105vh);
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shrine-loader-rise,
-  .shrine-loader-wash {
+  .shrine-loader-wash,
+  .shrine-loader-mist,
+  .shrine-loader-motes i {
     animation: none !important;
   }
 }

@@ -28,5 +28,5 @@ void main() {
   float middle = sqrt(max(0.0, 1.0 - around * around));
   float glow = middle * middle * middle * (1.0 - vAge) * 0.55;
   if (cover + glow < 0.004) discard;
-  gl_FragColor = vec4(paintColor(emberColor(vAge)) * cover + SHINE * glow / PAINT_EXPOSURE, cover);
+  gl_FragColor = paintOutput(paintColor(emberColor(vAge)) * cover, cover, SHINE * glow);
 }

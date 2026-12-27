@@ -63,8 +63,14 @@ export default class ShrineHall implements ShrineTrialHost {
     m_flame: 'flame',
     m_ramp: 'ramp',
     m_dragon_stone: 'bone',
+    m_moss: 'foliage',
+    m_grass: 'foliage',
+    m_root: 'foliage',
+    m_leaf: 'foliage',
+    m_vine: 'foliage',
+    m_frond: 'foliage',
   };
-  private static readonly HIDDEN: ShrineSurface = 'ramp'; // invisible slopes over stair flights, collision only
+  private static readonly HIDDEN: ShrineSurface = 'ramp'; // slopes over stairs in the models, never drawn or solid
   private static readonly FLUID_MATERIAL = 'm_fluid'; // water or lava, as the layout says
   private static readonly HUED: readonly ShrineSurface[] = [
     'wall',
@@ -91,14 +97,9 @@ export default class ShrineHall implements ShrineTrialHost {
   private static readonly EXIT_MARKER = 'exit_door';
   private static readonly REWARD_MARKER = 'prop_reward_sanctum';
   private static readonly WALK_FLAGS = RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES; // merges block seams so Inyo glides over them instead of catching triangle edges
-  private static readonly SPOT_OVERSAMPLE = 4; // the moat plane runs on under the floor slabs: sample wide, keep the open ones
-  private static readonly COVER_SURFACES: readonly ShrineSurface[] = [
-    'floor',
-    'bay',
-    'runner',
-    'trim',
-  ];
+  private static readonly SPOT_OVERSAMPLE = 12; // the moat plane runs on under the floor slabs: sample wide, keep the open ones
   private static readonly COVER_REACH = 6;
+  private static readonly COVER_GAP = 0.05; // how far over the moat a cover ray stops short
   private static readonly HINGE_AXIS = new THREE.Vector3(1, 0, 0); // the drawbridge leaf swings about its local x
   private static readonly REWARD_PROP: ShrinePropName = 'terminal'; // the sanctum's terminal mount, which the reward terminal stands in for
   private static readonly MOUNT_SUFFIX = '_mount'; // an empty named <prop>_mount inside a prop places that prop on it
@@ -149,6 +150,7 @@ export default class ShrineHall implements ShrineTrialHost {
   private readonly hazardPoint: THREE.Vector3;
   private fluidBox: THREE.Box3 | null;
   private readonly poison: PoisonEffects | null;
+  private readonly bulbs: THREE.Box3[]; // hall-local crystal bulbs, each gets a soft glow
   private poisonSpots: THREE.Vector3[]; // hall-local spots on the moat the poison effects rise from
   private readonly textures: ShrineTextures;
   private readonly bakedMaterials: Map<
@@ -163,7 +165,7 @@ export default class ShrineHall implements ShrineTrialHost {
   private readonly leafTurn: THREE.Quaternion;
   private readonly leafVertices: number[]; // leaf collider, in leaf space
   private readonly leafIndices: number[];
-  private leafBody: RAPIER.RigidBody | null;
+  private leafBody: RAPIER.RigidBody | null; // fixed while the leaf is down, ground rays only see fixed bodies
   private leafLowered: number;
   private isLeafLowering: boolean;
 
@@ -227,6 +229,7 @@ export default class ShrineHall implements ShrineTrialHost {
     this.lamps = [];
     this.reflection = null;
     this.flamePoints = [];
+    this.bulbs = [];
     this.elapsed = 0;
     this.geometries = [];
     this.markers = new Map();
@@ -295,13 +298,14 @@ export default class ShrineHall implements ShrineTrialHost {
     });
     this.trial?.events.on('solved', this.handleSolved);
     this.effects.addFlames(this.flamePoints);
+    this.effects.addBulbGlows(this.bulbs);
     const bounds = this.shellBounds();
     this.effects.addMotes(bounds);
     this.setShadow(bounds);
     if (this.poison) {
       this.group.add(this.poison.group);
-      this.poisonSpots = this.openSpots(this.poisonSpots).slice(
-        0,
+      this.poisonSpots = this.openSpots(
+        this.poisonSpots,
         SHRINE_EFFECTS.poisonSurface.moatSpots,
       );
       this.placePoison();
@@ -352,11 +356,21 @@ export default class ShrineHall implements ShrineTrialHost {
     return Math.atan2(forward.x, forward.z);
   }
 
+  public blankReflection(renderer: THREE.WebGLRenderer): void {
+    const { size, near, far } = SHRINE_HALL.reflection;
+    const generator = new THREE.PMREMGenerator(renderer);
+    this.setReflection(
+      generator.fromScene(new THREE.Scene(), 0, near, far, { size }),
+      0,
+    );
+    generator.dispose();
+  }
+
   public captureReflection(
     renderer: THREE.WebGLRenderer,
     scene: THREE.Scene,
   ): void {
-    const { size, height, intensity, near, far } = SHRINE_HALL.reflection;
+    const { size, height, near, far } = SHRINE_HALL.reflection;
     const cubeTarget = new THREE.WebGLCubeRenderTarget(size, {
       type: THREE.HalfFloatType,
     });
@@ -373,37 +387,9 @@ export default class ShrineHall implements ShrineTrialHost {
     this.effects.group.visible = true;
     cubeCamera.removeFromParent();
     const generator = new THREE.PMREMGenerator(renderer);
-    this.reflection = generator.fromCubemap(cubeTarget.texture);
+    this.setReflection(generator.fromCubemap(cubeTarget.texture), 1);
     generator.dispose();
     cubeTarget.dispose();
-    for (const materials of [
-      this.materials,
-      this.propMaterials,
-      ...this.bakedMaterials.values(),
-    ]) {
-      for (const material of materials.values()) {
-        if (!(material instanceof THREE.MeshStandardMaterial)) continue;
-        material.envMap = this.reflection.texture;
-        material.envMapIntensity = intensity;
-        material.needsUpdate = true;
-      }
-      for (const surface of ['floor', 'bay'] as const) {
-        const slab = materials.get(surface);
-        if (slab instanceof THREE.MeshStandardMaterial)
-          slab.envMapIntensity = SHRINE_HALL.marble.reflection;
-      }
-    }
-    for (const material of this.decor) {
-      if (!(material instanceof THREE.MeshStandardMaterial)) continue;
-      material.envMap = this.reflection.texture;
-      material.envMapIntensity = intensity;
-      material.needsUpdate = true;
-    }
-    for (const material of this.trial?.reflective ?? []) {
-      material.envMap = this.reflection.texture;
-      material.envMapIntensity = SHRINE_HALL.marble.reflection;
-      material.needsUpdate = true;
-    }
   }
 
   public prepareRender(
@@ -537,6 +523,22 @@ export default class ShrineHall implements ShrineTrialHost {
     return this.parts.get(name) ?? null;
   }
 
+  public separateMaterials(
+    parts: readonly THREE.Group[],
+  ): readonly THREE.Material[] {
+    const copies = new Map<THREE.Material, THREE.Material>();
+    for (const mesh of this.meshes) {
+      const { material } = mesh;
+      if (Array.isArray(material)) continue;
+      if (!parts.some((part) => part === mesh.parent)) continue;
+      const copy = copies.get(material) ?? material.clone();
+      copies.set(material, copy);
+      mesh.material = copy;
+    }
+    this.decor.push(...copies.values());
+    return [...copies.values()];
+  }
+
   public shell(surface: ShrineSurface): THREE.Mesh | null {
     return this.shells.get(surface) ?? null;
   }
@@ -646,6 +648,44 @@ export default class ShrineHall implements ShrineTrialHost {
     this.isLeafLowering = this.leaf.children.length > 0;
     this.reward.setState('active');
   };
+
+  private setReflection(
+    reflection: THREE.WebGLRenderTarget,
+    strength: number,
+  ): void {
+    const intensity = SHRINE_HALL.reflection.intensity * strength;
+    const marble = SHRINE_HALL.marble.reflection * strength;
+    this.reflection?.dispose();
+    this.reflection = reflection;
+    for (const materials of [
+      this.materials,
+      this.propMaterials,
+      ...this.bakedMaterials.values(),
+    ]) {
+      for (const material of materials.values()) {
+        if (!(material instanceof THREE.MeshStandardMaterial)) continue;
+        material.envMap = this.reflection.texture;
+        material.envMapIntensity = intensity;
+        material.needsUpdate = true;
+      }
+      for (const surface of ['floor', 'bay'] as const) {
+        const slab = materials.get(surface);
+        if (slab instanceof THREE.MeshStandardMaterial)
+          slab.envMapIntensity = marble;
+      }
+    }
+    for (const material of this.decor) {
+      if (!(material instanceof THREE.MeshStandardMaterial)) continue;
+      material.envMap = this.reflection.texture;
+      material.envMapIntensity = intensity;
+      material.needsUpdate = true;
+    }
+    for (const material of this.trial?.reflective ?? []) {
+      material.envMap = this.reflection.texture;
+      material.envMapIntensity = marble;
+      material.needsUpdate = true;
+    }
+  }
 
   private setRewardTerminal(model: GLTF): THREE.ShaderMaterial {
     const source = this.effects.materials.get('screen');
@@ -982,6 +1022,25 @@ export default class ShrineHall implements ShrineTrialHost {
     return points;
   }
 
+  private static bulbsIn(geometry: THREE.BufferGeometry): THREE.Box3[] {
+    const position = geometry.getAttribute('position');
+    const { reach } = SHRINE_EFFECTS.bulb;
+    const point = new THREE.Vector3();
+    let bulbs: THREE.Box3[] = [];
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i);
+      const bulb = new THREE.Box3(point.clone(), point.clone());
+      const apart = bulbs.filter((other) => {
+        if (other.distanceToPoint(point) > reach) return true;
+        bulb.union(other);
+        return false;
+      });
+      apart.push(bulb);
+      bulbs = apart;
+    }
+    return bulbs;
+  }
+
   private static splitPours(geometry: THREE.BufferGeometry): THREE.Vector3[] {
     const position = geometry.getAttribute('position');
     const index = geometry.getIndex()?.array ?? [
@@ -1117,23 +1176,51 @@ export default class ShrineHall implements ShrineTrialHost {
     return 0.5 + (Math.random() - 0.5) * poolCore;
   }
 
-  private openSpots(spots: readonly THREE.Vector3[]): THREE.Vector3[] {
-    const covers = ShrineHall.COVER_SURFACES.flatMap((surface) => {
-      const shell = this.shells.get(surface);
-      return shell ? [shell] : [];
-    });
-    this.group.updateMatrixWorld(true);
+  private openSpots(
+    spots: readonly THREE.Vector3[],
+    count: number,
+  ): THREE.Vector3[] {
+    const shell =
+      this.shellHandle === null
+        ? null
+        : this.physics.world?.getCollider(this.shellHandle);
+    if (!shell) return spots.slice(0, count);
+    const { clear, start, rise } = SHRINE_EFFECTS.poisonSurface.fumes;
     const reach = ShrineHall.COVER_REACH;
-    const ray = new THREE.Raycaster();
-    ray.far = reach - 0.05;
-    const down = new THREE.Vector3(0, -1, 0);
-    const origin = new THREE.Vector3();
-    return spots.filter((spot) => {
-      origin.copy(spot).applyMatrix4(this.group.matrixWorld);
-      origin.y += reach;
-      ray.set(origin, down);
-      return ray.intersectObjects(covers, false).length === 0;
-    });
+    const plume = new RAPIER.Cylinder(rise / 2, clear);
+    const upright = { x: 0, y: 0, z: 0, w: 1 };
+    const leafCover = this.leafCover().expandByScalar(clear);
+    const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+    const open: THREE.Vector3[] = [];
+    const point = new THREE.Vector3();
+    for (const spot of spots) {
+      if (open.length >= count) break;
+      const { x, y, z } = this.group.position;
+      point.copy(this.group.position).add(spot);
+      ray.origin.x = x + spot.x;
+      ray.origin.y = y + spot.y + reach;
+      ray.origin.z = z + spot.z;
+      if (leafCover.containsPoint(point)) continue;
+      if (shell.castRay(ray, reach - ShrineHall.COVER_GAP, false) >= 0)
+        continue;
+      const middle = { x: x + spot.x, y: 0, z: z + spot.z };
+      middle.y = y + spot.y + start + rise / 2;
+      if (!shell.intersectsShape(plume, middle, upright)) open.push(spot);
+    }
+    return open;
+  }
+
+  private leafCover(): THREE.Box3 {
+    const cover = new THREE.Box3();
+    if (this.leaf.children.length === 0) return cover;
+    const lowered = this.leafLowered;
+    for (const amount of [1 - lowered, lowered]) {
+      this.setLeaf(amount);
+      cover.union(new THREE.Box3().setFromObject(this.leaf));
+    }
+    cover.min.y = -Infinity;
+    cover.max.y = Infinity;
+    return cover;
   }
 
   private placePoison(): void {
@@ -1179,14 +1266,13 @@ export default class ShrineHall implements ShrineTrialHost {
           ? ShrineHall.poolGeometry(pools[poolIndex++])
           : source.geometry.clone().applyMatrix4(source.matrixWorld);
       this.geometries.push(geometry);
-      if (surface === ShrineHall.HIDDEN) {
-        this.addTrimesh(geometry, this.group.matrixWorld);
-        continue;
-      }
+      if (surface === ShrineHall.HIDDEN) continue;
       if (surface === 'flame') {
         this.addFlamePoint(geometry, new THREE.Matrix4());
         continue;
       }
+      if (surface === 'crystal')
+        this.bulbs.push(...ShrineHall.bulbsIn(geometry));
       const material = this.materialFor(surface, source, this.materials);
       if (surface === 'lava' || surface === 'poison') {
         geometry.computeBoundingBox();
@@ -1216,7 +1302,8 @@ export default class ShrineHall implements ShrineTrialHost {
           ? [material, this.lavaFall]
           : material,
       );
-      this.shells.set(surface, mesh);
+      const isRearFace = source.userData.backing === true;
+      if (!isRearFace) this.shells.set(surface, mesh);
       mesh.receiveShadow = true;
       mesh.castShadow = false;
       if (surface === 'water') this.setMirrorSurface(mesh, geometry);
@@ -1225,7 +1312,7 @@ export default class ShrineHall implements ShrineTrialHost {
       this.group.add(mesh);
       this.meshes.push(mesh);
       if (surface === 'lava') this.addLavaGlow(geometry);
-      if (this.isSolid(surface))
+      if (this.isSolid(surface) && !isRearFace)
         this.addTrimesh(geometry, this.group.matrixWorld);
     }
     hall.scene.traverse((child) => {
@@ -1287,10 +1374,7 @@ export default class ShrineHall implements ShrineTrialHost {
       const surface = ShrineHall.surfaceOf(source, this.layout.fluid, name);
       const geometry = source.geometry.clone().applyMatrix4(source.matrixWorld);
       this.geometries.push(geometry);
-      if (surface === ShrineHall.HIDDEN) {
-        for (const matrix of matrices) this.addTrimesh(geometry, matrix);
-        continue;
-      }
+      if (surface === ShrineHall.HIDDEN) continue;
       if (surface === 'flame' && name === ShrineHall.LANTERN_PROP) {
         this.addLanterns(geometry, matrices);
         continue;
@@ -1311,8 +1395,12 @@ export default class ShrineHall implements ShrineTrialHost {
       );
       const local = new THREE.Matrix4();
       const inverse = this.group.matrixWorld.clone().invert();
+      const bulbs = surface === 'crystal' ? ShrineHall.bulbsIn(geometry) : [];
       matrices.forEach((matrix, index) => {
         mesh.setMatrixAt(index, local.multiplyMatrices(inverse, matrix));
+        this.bulbs.push(
+          ...bulbs.map((bulb) => bulb.clone().applyMatrix4(local)),
+        );
         if (this.isSolid(surface)) this.addTrimesh(geometry, matrix);
         if (surface === 'portal')
           this.addTrimesh(
@@ -1483,16 +1571,7 @@ export default class ShrineHall implements ShrineTrialHost {
         node.matrixWorld.clone().invert().multiply(source.matrixWorld),
       );
     this.geometries.push(geometry);
-    if (surface === ShrineHall.HIDDEN) {
-      if (part === this.leaf)
-        appendTrimesh(
-          geometry,
-          new THREE.Matrix4(),
-          this.leafVertices,
-          this.leafIndices,
-        );
-      return;
-    }
+    if (surface === ShrineHall.HIDDEN) return;
     const mesh = new THREE.Mesh(
       geometry,
       this.materialFor(surface, source, this.propMaterials),
@@ -1550,9 +1629,17 @@ export default class ShrineHall implements ShrineTrialHost {
     );
     this.leaf.quaternion.multiplyQuaternions(this.leafRaised, this.leafTurn);
     this.leaf.updateMatrixWorld(true);
-    this.leafBody?.setNextKinematicRotation(
-      this.leaf.getWorldQuaternion(this.leafTurn),
-    );
+    const rotation = this.leaf.getWorldQuaternion(this.leafTurn);
+    if (amount < 1) {
+      this.leafBody?.setBodyType(
+        RAPIER.RigidBodyType.KinematicPositionBased,
+        true,
+      );
+      this.leafBody?.setNextKinematicRotation(rotation);
+      return;
+    }
+    this.leafBody?.setBodyType(RAPIER.RigidBodyType.Fixed, true);
+    this.leafBody?.setRotation(rotation, true);
   }
 
   private addTrimesh(

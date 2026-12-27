@@ -151,10 +151,8 @@ export default class SoundEngine {
     panner.positionX.setTargetAtTime(position.x, now, ramp);
     panner.positionY.setTargetAtTime(position.y, now, ramp);
     panner.positionZ.setTargetAtTime(position.z, now, ramp);
-    const far = Math.min(1, this.distance(position) / voice.settings.maxDist);
-    const { lowpassNear, lowpassFar } = SOUND_ENGINE;
     filter.frequency.setTargetAtTime(
-      lowpassNear * (lowpassFar / lowpassNear) ** far,
+      this.lowpass(voice.settings, position),
       now,
       SOUND_ENGINE.filterRamp,
     );
@@ -311,6 +309,12 @@ export default class SoundEngine {
     );
   }
 
+  private lowpass(settings: SoundSettings, position: SoundPosition): number {
+    const far = Math.min(1, this.distance(position) / settings.maxDist);
+    const { lowpassNear, lowpassFar } = SOUND_ENGINE;
+    return lowpassNear * (lowpassFar / lowpassNear) ** far;
+  }
+
   private makeRoomFor(name: SoundName, settings: SoundSettings): boolean {
     let oldest: SoundVoice | null = null;
     let count = 0;
@@ -395,6 +399,10 @@ export default class SoundEngine {
       panner.refDistance = settings.refDist;
       panner.rolloffFactor = settings.rolloff;
       panner.maxDistance = settings.maxDist;
+      panner.positionX.value = position.x;
+      panner.positionY.value = position.y;
+      panner.positionZ.value = position.z;
+      filter.frequency.value = this.lowpass(settings, position);
       gain.connect(filter);
       filter.connect(panner);
       tail = panner;
@@ -417,7 +425,6 @@ export default class SoundEngine {
       start: at,
       isLoop,
     };
-    if (position) this.place(voice, position);
     source.start(at, isLoop ? Math.random() * buffer.duration : 0);
     source.onended = (): void => {
       this.voices.delete(voice);

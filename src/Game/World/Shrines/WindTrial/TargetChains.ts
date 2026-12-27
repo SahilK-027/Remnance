@@ -34,14 +34,8 @@ export default class TargetChains {
       const pennant = host.part(round.pennant);
       if (!chain || !pennant)
         throw new Error(`Wind trial chain "${round.chain}" is missing`);
-      for (const part of [chain, pennant]) {
-        part.matrixAutoUpdate = false;
-        part.traverse((child) => {
-          const material: unknown =
-            child instanceof THREE.Mesh ? child.material : null;
-          if (material instanceof THREE.Material) this.clip(material);
-        });
-      }
+      chain.matrixAutoUpdate = false;
+      pennant.matrixAutoUpdate = false;
       const bounds = new THREE.Box3().setFromObject(chain);
       return {
         chain,
@@ -57,6 +51,8 @@ export default class TargetChains {
         lowerTo: 0,
       };
     });
+    const parts = this.chains.flatMap(({ chain, pennant }) => [chain, pennant]);
+    for (const material of host.separateMaterials(parts)) this.clip(material);
     for (const chain of this.chains) {
       chain.length = WIND_TRIAL.chains.ceiling - chain.bottom;
       this.pose(chain);

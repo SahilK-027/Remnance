@@ -20,4 +20,6 @@ void main() {
   float alpha = arm * band * (1.0 - uProgress) * uOpacity;
   if (alpha <= 0.004) discard;
   gl_FragColor = vec4(uColor, alpha);
+
+  #include <colorspace_fragment>
 }

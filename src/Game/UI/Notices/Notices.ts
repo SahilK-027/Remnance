@@ -1,16 +1,15 @@
 import { HUD_MOTION, NOTICES, REGION_CARD } from '../../../Config/hud';
 import type { RewardCard } from '../../../Types/chests';
 import type {
-  BannerRequest,
   NoticesEvents,
   NoticesState,
+  TitleRequest,
   ToastRequest,
 } from '../../../Types/hud';
 import EventEmitter from '../../Core/EventEmitter';
-import Banner from '../Banner/Banner';
 import type HudStack from '../Hud/HudStack';
 import ItemGet from '../ItemGet/ItemGet';
-import RegionCard from '../RegionCard/RegionCard';
+import PlaceTitle from '../PlaceTitle/PlaceTitle';
 import Toast from '../Toast/Toast';
 
 interface WaitingToast {
@@ -18,15 +17,14 @@ interface WaitingToast {
   age: number;
 }
 
-type CentrePiece = 'card' | 'banner' | 'region';
+type CentrePiece = 'card' | 'title';
 
 export default class Notices {
   private readonly stack: HudStack;
-  private readonly banner: Banner;
-  private readonly regionCard: RegionCard;
+  private readonly title: PlaceTitle;
   private readonly toast: Toast;
   private readonly cards: RewardCard[];
-  private readonly banners: BannerRequest[];
+  private readonly titles: TitleRequest[];
   private readonly toasts: WaitingToast[];
   private readonly seen: Set<number>;
   private showing: CentrePiece | null;
@@ -43,14 +41,12 @@ export default class Notices {
   public constructor(stack: HudStack, seenRegions: readonly number[]) {
     this.stack = stack;
     this.itemGet = new ItemGet(stack);
-    this.banner = new Banner();
-    this.regionCard = new RegionCard();
+    this.title = new PlaceTitle();
     this.toast = new Toast();
-    stack.add(this.banner.element);
-    stack.add(this.regionCard.element);
+    stack.add(this.title.element);
     stack.add(this.toast.element);
     this.cards = [];
-    this.banners = [];
+    this.titles = [];
     this.toasts = [];
     this.seen = new Set(seenRegions);
     this.showing = null;
@@ -68,6 +64,10 @@ export default class Notices {
     return this.showing !== null;
   }
 
+  public get isTitled(): boolean {
+    return this.showing === 'title' && this.holdLeft > 0;
+  }
+
   public get isClear(): boolean {
     return !this.showing && this.quietLeft <= 0 && this.toastLeft <= 0;
   }
@@ -76,8 +76,8 @@ export default class Notices {
     this.cards.push(card);
   }
 
-  public showBanner(request: BannerRequest): void {
-    this.banners.push(request);
+  public showTitle(request: TitleRequest): void {
+    this.titles.push(request);
   }
 
   public showToast(request: ToastRequest): void {
@@ -101,11 +101,9 @@ export default class Notices {
       this.itemGet.show(card);
       return;
     }
-    const banner = this.banners.shift();
-    if (banner) {
-      this.banner.set(banner);
-      this.takeCentre('banner', banner.hold ?? NOTICES.bannerHold);
-      this.stack.setVisible(this.banner.element, true);
+    const title = this.titles.shift();
+    if (title) {
+      this.present(title);
       return;
     }
     this.nextToast();
@@ -118,12 +116,11 @@ export default class Notices {
 
   private updateCentre(delta: number): void {
     this.quietLeft = Math.max(0, this.quietLeft - delta);
-    if (this.showing !== 'banner' && this.showing !== 'region') return;
+    if (this.showing !== 'title') return;
     this.holdLeft -= delta;
+    if (this.holdLeft <= NOTICES.titleFade) this.title.leave();
     if (this.holdLeft > 0) return;
-    const element =
-      this.showing === 'banner' ? this.banner.element : this.regionCard.element;
-    this.stack.setVisible(element, false);
+    this.stack.setVisible(this.title.element, false);
     this.release();
   }
 
@@ -152,20 +149,26 @@ export default class Notices {
       this.showing ||
       this.quietLeft > 0 ||
       this.cards.length > 0 ||
-      this.banners.length > 0
+      this.titles.length > 0
     )
       return;
     const isFirst = !this.seen.has(region);
     this.announced = region;
-    this.regionCard.set(region, isFirst);
-    this.takeCentre(
-      'region',
-      isFirst ? REGION_CARD.firstHold : REGION_CARD.revisitHold,
-    );
-    this.stack.setVisible(this.regionCard.element, true);
+    this.present({
+      title: REGION_CARD.titles[region] ?? '',
+      sub: isFirst ? (REGION_CARD.lore[region] ?? '') : '',
+      region,
+      hold: isFirst ? REGION_CARD.firstHold : REGION_CARD.revisitHold,
+    });
     if (!isFirst) return;
     this.seen.add(region);
     this.events.emit('regionSeen', [...this.seen]);
+  }
+
+  private present(title: TitleRequest): void {
+    this.title.set(title);
+    this.takeCentre('title', title.hold ?? NOTICES.titleHold);
+    this.stack.setVisible(this.title.element, true);
   }
 
   private nextToast(): void {

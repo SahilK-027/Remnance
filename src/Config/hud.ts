@@ -32,8 +32,8 @@ export const NOTICES = {
   readRate: 15,
   toastWaitMax: 3,
   toastStale: 9,
-  bannerHold: 3.4,
-  bannerAccent: [255, 217, 102],
+  titleHold: 3.8,
+  titleFade: 0.6, // the end of the hold, spent fading, as long as placeTitle.scss takes
 } as const satisfies NoticesConfig;
 
 export const FIELD_NOTICES = {
@@ -100,9 +100,7 @@ export const FIELD_NOTICES = {
     dismounted: 'You got off Horo.',
     left: 'You left the course.',
   },
-  revealedKicker: 'Region unlocked',
   revealedTitle: '{region} Shrine complete',
-  finishKicker: 'All shrines complete',
   finishSub: 'The whole island is unlocked',
   wolfScent: 'Wolf nearby. Get your bow out and press [{weapon}] to aim.',
   kumaFights: 'Wolf nearby. Ride Kuma with [{ride}], attack with [{attack}].',
@@ -118,6 +116,11 @@ export const REGION_CARD = {
   firstHold: 4.5,
   revisitHold: 3,
   titles: ['Blue Region', 'Red Region', 'Green Region'],
+  tints: [
+    [79, 190, 255],
+    [255, 92, 60],
+    [134, 214, 96],
+  ], // 0 to 255, by region
   lore: [
     'Find 3 keys to open the Blue Shrine.',
     'Find 3 keys to open the Red Shrine.',

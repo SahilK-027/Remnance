@@ -11,4 +11,6 @@ void main() {
   float alpha = ring * (1.0 - uProgress) * uOpacity;
   if (alpha <= 0.003) discard;
   gl_FragColor = vec4(uColor, alpha);
+
+  #include <colorspace_fragment>
 }

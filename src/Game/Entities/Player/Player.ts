@@ -23,14 +23,17 @@ import type Physics from '../../Core/Physics/Physics';
 import { lerpAngle, shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 import HurtFlash from '../HurtFlash';
+import HurtHalo from './HurtHalo';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerBuffs from './PlayerBuffs';
 import PlayerColliderView from './PlayerColliderView';
 import PlayerDissolve from './PlayerDissolve';
+import PlayerFade from './PlayerFade';
 import PlayerGround from './PlayerGround';
 import PlayerHealth from './PlayerHealth';
 import PlayerKnockback from './PlayerKnockback';
 import PlayerSlide from './PlayerSlide';
+import PlayerStairs from './PlayerStairs';
 import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
 import type PlayerSword from './PlayerSword';
@@ -50,11 +53,14 @@ export default class Player {
   private readonly animation: PlayerAnimation;
   private readonly ground: PlayerGround;
   private readonly slide: PlayerSlide;
+  private readonly stairs: PlayerStairs;
+  private moveAngle: number; // the way she last walked
   private readonly swim: PlayerSwim;
   private readonly stamina: PlayerStamina;
   private readonly health: PlayerHealth;
   private readonly knockback: PlayerKnockback;
   private readonly hurtFlash: HurtFlash;
+  private readonly hurtHalo: HurtHalo;
   private readonly colliderView: PlayerColliderView;
   private readonly staminaUse: StaminaUse;
   private readonly body: InterpolatedBody;
@@ -92,6 +98,7 @@ export default class Player {
   public readonly root: THREE.Object3D;
   public readonly position: THREE.Vector3;
   public readonly dissolve: PlayerDissolve; // shrine travel burn and gather
+  public readonly fade: PlayerFade;
   public readonly events: EventEmitter<PlayerEvents>;
   public readonly buffs: PlayerBuffs;
   public isSwordOut: boolean;
@@ -122,6 +129,8 @@ export default class Player {
     this.animation = new PlayerAnimation(this.root, model.animations);
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
+    this.stairs = new PlayerStairs(physics);
+    this.moveAngle = 0;
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
     this.health = new PlayerHealth();
@@ -131,6 +140,8 @@ export default class Player {
     this.knockback = new PlayerKnockback();
     this.hurtFlash = new HurtFlash(this.root);
     this.dissolve = new PlayerDissolve(this.root);
+    this.fade = new PlayerFade(this.root);
+    this.hurtHalo = new HurtHalo(scene);
     this.isSwordOut = false;
     this.isControlLocked = false;
     this.isCollapsing = false;
@@ -389,6 +400,7 @@ export default class Player {
     this.velocity.z = 0;
     this.body.body.setLinvel(this.velocity, true);
     this.body.snap();
+    this.stairs.settle();
     this.position.copy(feet);
   }
 
@@ -637,6 +649,22 @@ export default class Player {
     if (!this.health.isDowned) this.updateStamina(fixedDelta);
   }
 
+  public afterPhysicsStep(fixedDelta: number): void {
+    if (this.isCarried || this.gliding) {
+      this.stairs.settle();
+      return;
+    }
+    const { isOnStairs } = this;
+    this.stairs.smooth(
+      this.body.body,
+      Math.sin(this.moveAngle),
+      Math.cos(this.moveAngle),
+      isOnStairs && this.isMoving,
+      isOnStairs,
+      fixedDelta,
+    );
+  }
+
   public update(alpha: number, delta: number): void {
     this.buffs.update(delta);
     this.health.update(delta, this.buffs.scale('mending'));
@@ -651,7 +679,7 @@ export default class Player {
     this.colliderView.update(this.centre);
     this.position.set(
       this.centre.x,
-      this.centre.y - PLAYER.height / 2,
+      this.centre.y - PLAYER.height / 2 + this.stairs.shownLift(alpha),
       this.centre.z,
     );
     this.root.position.copy(this.position);
@@ -681,6 +709,12 @@ export default class Player {
     this.animation.update(delta);
   }
 
+  public viewFrom(camera: THREE.Vector3, delta: number): void {
+    this.fade.update(this.position, camera, delta);
+    const flash = this.health.isDowned ? 0 : this.health.flash;
+    this.hurtHalo.update(this.position, flash * this.fade.share);
+  }
+
   public destroy(): void {
     this.events.destroy();
     this.physics.removeBody(this.body);
@@ -689,6 +723,7 @@ export default class Player {
     this.buffs.destroy();
     this.colliderView.destroy();
     this.dissolve.destroy();
+    this.hurtHalo.destroy();
     this.scene.remove(this.root);
   }
 
@@ -771,6 +806,7 @@ export default class Player {
       this.stamina.canSprint &&
       this.gait.canSprint;
     const moveAngle = drive?.yaw ?? this.steering ?? this.yaw;
+    if (this.isMoving) this.moveAngle = moveAngle;
     if (drive && !this.isMoving) this.turnToward(drive.yaw, fixedDelta);
     const facingAim = this.isFacingAim();
     if (facingAim && this.archeryParams) {
@@ -841,6 +877,14 @@ export default class Player {
             this.velocity.y,
           );
         }
+        if (this.isOnStairs)
+          this.velocity.y = this.stairs.walk(
+            this.body.body,
+            directionX,
+            directionZ,
+            speed,
+            this.velocity.y,
+          );
       }
     } else if ((this.ground.isLaunched || isAirJump) && !isSwimming) {
       this.velocity.x = current.x;
@@ -853,11 +897,24 @@ export default class Player {
         this.velocity,
         isOnTerrain,
       );
+      if (this.isOnStairs)
+        this.velocity.y = this.stairs.stand(this.body.body, this.velocity.y);
     }
 
     if (isAirJump) this.steerInAir(current, fixedDelta);
     this.animation.fitToFlight(this.timeToGround());
     this.body.body.setLinvel(this.velocity, true);
+  }
+
+  private get isOnStairs(): boolean {
+    const { ground } = this;
+    return (
+      ground.isIndoors &&
+      !this.isJumping &&
+      !ground.isLaunched &&
+      !ground.isFalling &&
+      ground.clearance < PLAYER.stairs.drop
+    );
   }
 
   private updateBuffUse(): void {

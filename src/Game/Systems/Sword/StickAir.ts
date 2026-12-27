@@ -58,7 +58,7 @@ export default class StickAir {
   public update(
     delta: number,
     stick: THREE.Object3D | null, // null while it does not cut
-    preset: DayPreset,
+    preset: DayPreset | null, // null in a shrine hall
     wetness: number,
   ): void {
     if (stick && !this.isCutting) this.clear();

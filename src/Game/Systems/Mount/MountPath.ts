@@ -1,3 +1,4 @@
+import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PLAYER } from '../../../Config/player';
 import { WATER } from '../../../Config/water';
@@ -19,6 +20,9 @@ export default class MountPath {
   private static readonly LEVEL_STEP = 0.5;
   private static readonly BANK_STEP = 0.4;
   private static readonly GROUND_REACH = 3;
+  private static readonly SWEEP_INSET = 0.04; // how much slimmer the swept body is, so sliding along a rock is not a hit
+  private static readonly PUSHES = 5;
+  private static readonly PUSH_SLACK = 0.01;
 
   private readonly config: MountConfig;
   private readonly physics: Physics;
@@ -29,6 +33,12 @@ export default class MountPath {
   private readonly probe: THREE.Vector3;
   private readonly direction: THREE.Vector3;
   private readonly gradient: { x: number; z: number };
+  private readonly body: RAPIER.Cuboid; // his trunk and legs above what he steps over
+  private readonly sweptBody: RAPIER.Cuboid;
+  private readonly bodyCentre: THREE.Vector3;
+  private readonly bodyTurn: THREE.Quaternion;
+  private readonly bodyAngles: THREE.Euler;
+  private readonly push: THREE.Vector3;
 
   public constructor(setup: MountPathSetup) {
     this.config = setup.config;
@@ -40,6 +50,20 @@ export default class MountPath {
     this.probe = new THREE.Vector3();
     this.direction = new THREE.Vector3();
     this.gradient = { x: 0, z: 0 };
+    const { body, path } = this.config;
+    const halfHeight = (body.centre + body.height / 2 - path.stepUp) / 2;
+    const halfLength = (path.nose + body.length / 2) / 2;
+    const { SWEEP_INSET } = MountPath;
+    this.body = new RAPIER.Cuboid(body.width / 2, halfHeight, halfLength);
+    this.sweptBody = new RAPIER.Cuboid(
+      body.width / 2 - SWEEP_INSET,
+      halfHeight - SWEEP_INSET,
+      halfLength,
+    );
+    this.bodyCentre = new THREE.Vector3();
+    this.bodyTurn = new THREE.Quaternion();
+    this.bodyAngles = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.push = new THREE.Vector3();
   }
 
   public ground(x: number, z: number, feetY: number): number {
@@ -69,8 +93,28 @@ export default class MountPath {
     const reach = Math.min(
       this.wallDistance(position, yaw, distance),
       this.shrineDistance(position, yaw, distance),
+      this.bodyDistance(position, yaw, distance),
     );
     return Math.min(reach, this.slopeDistance(position, yaw, reach));
+  }
+
+  public fits(position: THREE.Vector3, yaw: number): boolean {
+    this.setBody(position, yaw);
+    return !this.physics.pushOut(
+      this.body,
+      this.bodyCentre,
+      this.bodyTurn,
+      MountPath.PUSH_SLACK,
+      this.push,
+    );
+  }
+
+  public pushOut(position: THREE.Vector3, yaw: number): boolean {
+    for (let i = 0; i < MountPath.PUSHES; i++) {
+      if (this.fits(position, yaw)) return true;
+      position.add(this.push);
+    }
+    return this.fits(position, yaw);
   }
 
   public findLevel(
@@ -110,6 +154,7 @@ export default class MountPath {
     const room = this.config.path.nose;
     return (
       !this.isAtShrine(x, z) &&
+      this.fits(position, yaw) &&
       WATER.level - y <= this.config.wadeDepth &&
       !this.isSlide(x, z, y) &&
       this.footSpread(x, y, z, yaw) <= spread * MountPath.LEVEL_SHARE &&
@@ -231,6 +276,44 @@ export default class MountPath {
     return nearest;
   }
 
+  private setBody(position: THREE.Vector3, yaw: number): void {
+    const { body, path, feetSpan } = this.config;
+    const { x, z } = position;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const y = this.ground(x, z, position.y);
+    const front = this.ground(x + sin * feetSpan, z + cos * feetSpan, y);
+    const hind = this.ground(x - sin * feetSpan, z - cos * feetSpan, y);
+    const pitch = -Math.atan2(front - hind, feetSpan * 2);
+    this.bodyTurn.setFromEuler(this.bodyAngles.set(pitch, yaw, 0));
+    this.bodyCentre
+      .set(
+        0,
+        (path.stepUp + body.centre + body.height / 2) / 2,
+        (path.nose - body.length / 2) / 2,
+      )
+      .applyQuaternion(this.bodyTurn);
+    this.bodyCentre.x += x;
+    this.bodyCentre.y += y;
+    this.bodyCentre.z += z;
+  }
+
+  private bodyDistance(
+    position: THREE.Vector3,
+    yaw: number,
+    distance: number,
+  ): number {
+    this.setBody(position, yaw);
+    this.direction.set(0, 0, 1).applyQuaternion(this.bodyTurn);
+    return this.physics.sweep(
+      this.sweptBody,
+      this.bodyCentre,
+      this.bodyTurn,
+      this.direction,
+      distance,
+    );
+  }
+
   private wallDistance(
     position: THREE.Vector3,
     yaw: number,
@@ -267,8 +350,11 @@ export default class MountPath {
       this.hit,
       this.player.rigidBody,
     );
+    const isLeaving =
+      hit.distance === 0 && this.physics.leadsOut(hit, this.direction);
     const isWall =
       hit.hit &&
+      !isLeaving &&
       Math.abs(hit.normal.y) < this.config.path.floorNormal &&
       !this.isTerrain(hit.point);
     return isWall ? Math.min(distance, hit.distance) : distance;

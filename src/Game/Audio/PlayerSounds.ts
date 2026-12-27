@@ -22,6 +22,7 @@ interface PlayerSoundsSetup {
   readonly sound: SoundPlayer;
   readonly world: World;
   readonly isInHall: () => boolean;
+  readonly hallWaterLevel: () => number | null; // null in a hall without water
   readonly boatSpeed: () => number;
   readonly isThreatened: () => boolean;
 }
@@ -43,6 +44,7 @@ export default class PlayerSounds {
   private readonly sound: SoundPlayer;
   private readonly world: World;
   private readonly isInHall: () => boolean;
+  private readonly hallWaterLevel: () => number | null;
   private readonly boatSpeed: () => number;
   private readonly isThreatened: () => boolean;
   private readonly loops: Map<PlayerLoop, SoundHandle>;
@@ -56,6 +58,7 @@ export default class PlayerSounds {
   private beatsLeft: number;
   private lastHearts: number;
   private wasSwimming: boolean;
+  private wasInHallWater: boolean;
   private wasGliding: boolean;
   private wasDowned: boolean;
   private wasExhausted: boolean;
@@ -70,6 +73,7 @@ export default class PlayerSounds {
     this.sound = setup.sound;
     this.world = setup.world;
     this.isInHall = setup.isInHall;
+    this.hallWaterLevel = setup.hallWaterLevel;
     this.boatSpeed = setup.boatSpeed;
     this.isThreatened = setup.isThreatened;
     this.loops = new Map();
@@ -83,6 +87,7 @@ export default class PlayerSounds {
     this.beatsLeft = 0;
     this.lastHearts = 0;
     this.wasSwimming = false;
+    this.wasInHallWater = false;
     this.wasGliding = false;
     this.wasDowned = false;
     this.wasExhausted = false;
@@ -135,7 +140,8 @@ export default class PlayerSounds {
 
   public surfaceAt(x: number, y: number, z: number): FootSurface {
     const { world, player } = this;
-    if (this.isInHall()) return 'shrine_stone';
+    if (this.isInHall())
+      return this.isInHallWater(y) ? 'water' : 'shrine_stone';
     if (player?.isInBoat) return 'wood';
     if (y < WATER.level + PLAYER_SOUNDS.waterMargin) return 'water';
     const snow = world.snowCover;
@@ -186,6 +192,11 @@ export default class PlayerSounds {
     return `footstep_${surface}`;
   }
 
+  private isInHallWater(y: number): boolean {
+    const level = this.hallWaterLevel();
+    return level !== null && y < level;
+  }
+
   private here(): SoundPosition | null {
     const { player } = this;
     if (!player) return null;
@@ -202,6 +213,10 @@ export default class PlayerSounds {
       sound.play('splash_big', { position: at, volume: 0.8 });
     }
     this.wasSwimming = player.isSwimming;
+    const isInHallWater = this.isInHallWater(player.position.y);
+    if (isInHallWater && !this.wasInHallWater)
+      sound.play('splash_big', { position: at, volume: 0.8 });
+    this.wasInHallWater = isInHallWater;
 
     const isHanging = player.clipName === 'hanging';
     if (isHanging && !this.wasHanging)

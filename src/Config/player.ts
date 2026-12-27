@@ -38,6 +38,23 @@ export const PLAYER = {
   friction: 0.2,
   density: 1,
   maxStepHeight: 0.6,
+  stairs: {
+    height: 0.45, // the tallest step she walks up inside a shrine
+    drop: 0.55, // the most she follows down, two steps
+    minRise: 0.02,
+    near: 0.3, // ahead of her centre the next step is looked for, just past her radius
+    far: 0.5,
+    maxLiftSpeed: 6,
+    holdWithin: 0.04, // over a step at which she stands still on it
+    minFloorNormal: 0.7,
+    caughtShare: 0.05, // of her walking speed, slower than this a seam between two floor pieces has caught her
+    caughtWithin: 0.01,
+    samples: 4, // floor heights read each way to draw her on an even slope
+    reach: 0.4, // each way
+    blendTime: 0.18,
+    followRate: 14, // higher follows the slope closer, lower is smoother
+    freeSpeed: 0.5, // upward, a lift too small to see that frees her
+  },
   crossfadeTime: 0.2,
   jumpFadeTime: 0.1,
   jumpHeight: 1,
@@ -97,8 +114,15 @@ export const PLAYER = {
     deathFade: 1.4,
     deathHold: 1.1,
     wakeFade: 0.8,
-    flashTime: 0.35,
-    flashColor: '#ff3d1f',
+    flashTime: 0.5,
+    flashColor: '#ff3d1f', // on the dark parts of a hit body
+    flashLight: '#ff9a50', // on its bright parts
+    halo: {
+      size: [2.6, 3],
+      lift: 0.8, // from her feet to its middle
+      color: '#ff5a24',
+      strength: 0.55,
+    },
   },
   tired: {
     shown: 0.01, // below this the pose is left alone

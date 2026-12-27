@@ -61,11 +61,10 @@ export interface ToastRequest {
   readonly hold?: number;
 }
 
-export interface BannerRequest {
+export interface TitleRequest {
   readonly title: string;
-  readonly kicker?: string;
   readonly sub?: string;
-  readonly accent?: readonly [number, number, number]; // 0 to 255
+  readonly region: number; // whose colour the letters glow in
   readonly hold?: number;
 }
 
@@ -121,9 +120,7 @@ export interface FieldNoticesConfig {
   readonly hurdlesRecord: string;
   readonly hurdlesBest: string;
   readonly hurdlesFailed: Readonly<Record<HurdleFailure, string>>;
-  readonly revealedKicker: string;
   readonly revealedTitle: string; // {region}: the shrine just woken
-  readonly finishKicker: string;
   readonly finishSub: string;
   readonly wolfScent: string; // {weapon}: key label
   readonly kumaFights: string; // {ride} and {attack}: key labels
@@ -143,8 +140,8 @@ export interface NoticesConfig {
   readonly readRate: number;
   readonly toastWaitMax: number;
   readonly toastStale: number;
-  readonly bannerHold: number;
-  readonly bannerAccent: readonly [number, number, number];
+  readonly titleHold: number;
+  readonly titleFade: number;
 }
 
 export interface RegionCardConfig {
@@ -152,6 +149,10 @@ export interface RegionCardConfig {
   readonly firstHold: number;
   readonly revisitHold: number;
   readonly titles: readonly string[];
+  readonly tints: readonly [
+    readonly [number, number, number],
+    ...(readonly [number, number, number])[],
+  ];
   readonly lore: readonly string[];
 }
 
