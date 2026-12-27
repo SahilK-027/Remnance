@@ -80,6 +80,10 @@ export default class Chests {
     return this.opening !== null && this.opening.time < CHESTS.lockTime;
   }
 
+  public get isRewardComing(): boolean {
+    return this.opening?.isCardDue ?? false;
+  }
+
   public get spots(): readonly ChestSpot[] {
     return CHESTS.spots;
   }

@@ -26,7 +26,6 @@ import type Physics from '../../Core/Physics/Physics';
 import { lerpAngle, shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 import HurtFlash from '../HurtFlash';
-import HurtHalo from './HurtHalo';
 import PlayerAnimation from './PlayerAnimation';
 import PlayerBuffs from './PlayerBuffs';
 import PlayerColliderView from './PlayerColliderView';
@@ -67,7 +66,6 @@ export default class Player {
   private readonly face: PlayerFace;
   private readonly hair: PlayerHair;
   private readonly hurtFlash: HurtFlash;
-  private readonly hurtHalo: HurtHalo;
   private readonly colliderView: PlayerColliderView;
   private readonly staminaUse: StaminaUse;
   private readonly body: InterpolatedBody;
@@ -151,7 +149,6 @@ export default class Player {
     this.hurtFlash = new HurtFlash(this.root);
     this.dissolve = new PlayerDissolve(this.root);
     this.fade = new PlayerFade(this.root);
-    this.hurtHalo = new HurtHalo(scene);
     this.isSwordOut = false;
     this.isControlLocked = false;
     this.isCollapsing = false;
@@ -738,8 +735,6 @@ export default class Player {
   ): void {
     this.hair.update(delta, outdoorWind, this.swim.isSwimming);
     this.fade.update(this.position, camera, delta);
-    const flash = this.health.isDowned ? 0 : this.health.flash;
-    this.hurtHalo.update(this.position, flash * this.fade.share);
   }
 
   public destroy(): void {
@@ -750,7 +745,6 @@ export default class Player {
     this.buffs.destroy();
     this.colliderView.destroy();
     this.dissolve.destroy();
-    this.hurtHalo.destroy();
     this.scene.remove(this.root);
   }
 

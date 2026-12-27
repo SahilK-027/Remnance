@@ -2254,7 +2254,12 @@ export default class Game {
     if (this.hasPlayBegun) this.levelTracker.update(delta);
     const isTopClear = this.hud.isClear && !this.shrineTravel?.isBusy;
     if (!isTopClear) this.progressPanel.close();
-    this.levelUp.update(delta, isTopClear && this.notices.isClear);
+    this.levelUp.update(
+      delta,
+      isTopClear &&
+        this.notices.isClear &&
+        !(this.chests?.isRewardComing ?? false),
+    );
     const navGrid = this.world.navGrid;
     this.notices.update(delta, {
       region:
@@ -2266,7 +2271,7 @@ export default class Game {
         (player?.isDowned ?? false) ||
         (this.ringTrial?.isRunning ?? false) ||
         (this.hurdleTrial?.isActive ?? false),
-      isHeld: isTopClear && this.levelUp.isBusy,
+      isHeld: isTopClear && this.levelUp.isPlaying,
     });
   }
 
@@ -2555,14 +2560,12 @@ export default class Game {
   private showOutfitCard(outfit: OutfitId, name: string, reason: string): void {
     const card = { kicker: 'Outfit', name, stat: null, text: reason };
     const fallback = OUTFITS[outfit].art ?? '';
-    this.inventoryMenu
-      .outfitIcon(outfit)
-      .then((icon) => {
-        this.notices.showCard({ ...card, art: icon || fallback });
-      })
-      .catch(() => {
-        this.notices.showCard({ ...card, art: fallback });
-      });
+    this.notices.showCardWhenReady(
+      this.inventoryMenu
+        .outfitIcon(outfit)
+        .catch(() => fallback)
+        .then((icon) => ({ ...card, art: icon || fallback })),
+    );
   }
 
   private showPetOutfitCard(outfit: OutfitId): void {

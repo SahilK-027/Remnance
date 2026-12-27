@@ -33,8 +33,8 @@ export default class LevelUp {
     this.events = new EventEmitter();
   }
 
-  public get isBusy(): boolean {
-    return this.element !== null || this.waiting !== null;
+  public get isPlaying(): boolean {
+    return this.element !== null;
   }
 
   public add(gain: LevelGain): void {

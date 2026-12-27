@@ -17,10 +17,6 @@ export default class PlayerFade {
     this.cover(root);
   }
 
-  public get share(): number {
-    return this.solid.value;
-  }
-
   public cover(root: THREE.Object3D): void {
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;

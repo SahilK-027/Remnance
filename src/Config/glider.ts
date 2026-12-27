@@ -42,9 +42,9 @@ export const GLIDER = {
     scale: 1,
   },
   cloth: {
-    billow: 0.025,
-    flutter: 0.014,
-    rate: 11, // how fast the ripples run towards the hem at cruise speed
+    billow: 0.02,
+    flutter: 0.009,
+    rate: 9, // how fast the ripples run towards the hem at cruise speed
     cruiseSpeed: 9, // matches forwardSpeed
     maxStrength: 1.4,
     ease: 5,

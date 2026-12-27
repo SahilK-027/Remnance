@@ -51,13 +51,6 @@ export interface HealthConfig {
   readonly wakeFade: number;
   readonly flashTime: number;
   readonly flashColor: string;
-  readonly flashLight: string;
-  readonly halo: {
-    readonly size: readonly [number, number];
-    readonly lift: number;
-    readonly color: string;
-    readonly strength: number;
-  };
 }
 
 export interface StaminaConfig {

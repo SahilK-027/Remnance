@@ -6,18 +6,16 @@ import { extendShader, type ShaderSource } from '../Utils/shaderPatch';
 
 export default class HurtFlash {
   private static readonly ATTACK = 1.4;
-  private static readonly PEAK = 0.85;
+  private static readonly PEAK = 0.65; // share of the body's own colours the tint replaces
 
   private readonly amount: THREE.IUniform<number>;
   private readonly fireLight: THREE.IUniform<number>;
   private readonly color: THREE.IUniform<THREE.Color>;
-  private readonly light: THREE.IUniform<THREE.Color>;
 
   public constructor(root: THREE.Object3D) {
     this.amount = { value: 0 };
     this.fireLight = { value: 0 };
     this.color = { value: new THREE.Color(PLAYER.health.flashColor) };
-    this.light = { value: new THREE.Color(PLAYER.health.flashLight) };
     const materials = new Set<THREE.Material>();
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
@@ -45,7 +43,6 @@ export default class HurtFlash {
     shader.uniforms.uHurt = this.amount;
     shader.uniforms.uFireLight = this.fireLight;
     shader.uniforms.uHurtColor = this.color;
-    shader.uniforms.uHurtLight = this.light;
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${fragmentPars}\nvoid main() {`)
       .replace(

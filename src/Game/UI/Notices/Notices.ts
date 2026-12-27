@@ -27,6 +27,7 @@ export default class Notices {
   private readonly titles: TitleRequest[];
   private readonly toasts: WaitingToast[];
   private readonly seen: Set<number>;
+  private loadingCards: number; // cards promised but still waiting for their picture
   private showing: CentrePiece | null;
   private holdLeft: number;
   private quietLeft: number;
@@ -49,6 +50,7 @@ export default class Notices {
     this.titles = [];
     this.toasts = [];
     this.seen = new Set(seenRegions);
+    this.loadingCards = 0;
     this.showing = null;
     this.holdLeft = 0;
     this.quietLeft = 0;
@@ -69,11 +71,30 @@ export default class Notices {
   }
 
   public get isClear(): boolean {
-    return !this.showing && this.quietLeft <= 0 && this.toastLeft <= 0;
+    return (
+      !this.showing &&
+      this.quietLeft <= 0 &&
+      this.toastLeft <= 0 &&
+      this.loadingCards === 0 &&
+      this.cards.length === 0 &&
+      this.titles.length === 0
+    );
   }
 
   public showCard(card: RewardCard): void {
     this.cards.push(card);
+  }
+
+  public showCardWhenReady(loading: Promise<RewardCard>): void {
+    this.loadingCards++;
+    loading
+      .then((card) => {
+        this.showCard(card);
+      })
+      .catch(console.error)
+      .finally(() => {
+        this.loadingCards--;
+      });
   }
 
   public showTitle(request: TitleRequest): void {

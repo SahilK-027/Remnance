@@ -8,7 +8,7 @@ export default class PlayerHealth {
   private static readonly ROUNDING = 1000;
   private static readonly TELEPORT_DISTANCE = 30;
   private static readonly MIN_FALL_DAMAGE = 0.5; // hearts
-  private static readonly DOWNED_FLASH = 0.55;
+  private static readonly DOWNED_FLASH = 0.4;
   private static readonly BLACK_AT =
     PLAYER.health.deathWatch + PLAYER.health.deathFade;
 

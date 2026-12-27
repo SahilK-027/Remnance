@@ -116,14 +116,7 @@ export const PLAYER = {
     deathHold: 1.1,
     wakeFade: 0.8,
     flashTime: 0.5,
-    flashColor: '#ff3d1f', // on the dark parts of a hit body
-    flashLight: '#ff9a50', // on its bright parts
-    halo: {
-      size: [2.6, 3],
-      lift: 0.8, // from her feet to its middle
-      color: '#ff5a24',
-      strength: 0.55,
-    },
+    flashColor: '#ff6a2a',
   },
   tired: {
     shown: 0.01, // below this the pose is left alone
