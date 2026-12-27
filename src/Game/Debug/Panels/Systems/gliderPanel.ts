@@ -31,16 +31,26 @@ export function addGliderPanel(parent: FolderApi, glider: Glider): void {
     step: 0.5,
   });
 
+  addCloth(folder, glider);
   const resetTrail = addTrail(folder, glider);
   addAttach(folder, glider);
   const resetMaterial = addMaterialBinding(folder, glider.rig, 'canopy');
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     glider.resetParams();
+    glider.cloth.resetParams();
     resetTrail();
     resetMaterial();
     folder.refresh();
   });
+}
+
+function addCloth(parent: FolderApi, glider: Glider): void {
+  const folder = parent.addFolder({ title: 'Cloth', expanded: false });
+  const { params } = glider.cloth;
+  folder.addBinding(params, 'billow', { min: 0, max: 0.12, step: 0.005 });
+  folder.addBinding(params, 'flutter', { min: 0, max: 0.08, step: 0.002 });
+  folder.addBinding(params, 'rate', { min: 0, max: 40, step: 0.5 });
 }
 
 function addTrail(parent: FolderApi, glider: Glider): () => void {
@@ -64,6 +74,7 @@ function addTrail(parent: FolderApi, glider: Glider): () => void {
     z: { min: -1, max: 1, step: 0.01 },
   });
   folder.addBinding(params, 'width', { min: 0.02, max: 0.6, step: 0.005 });
+  folder.addBinding(params, 'drift', { min: 0, max: 0.6, step: 0.01 });
   folder.addBinding(params, 'lifetime', { min: 0.2, max: 3, step: 0.05 });
   folder.addBinding(params, 'speedFadeLow', {
     label: 'fade low',

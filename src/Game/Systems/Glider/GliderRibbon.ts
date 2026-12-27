@@ -7,10 +7,13 @@ export default class GliderRibbon {
 
   private readonly params: Readonly<GliderTrailParams>;
   private readonly size: number;
+  private readonly start: number; // place in the air pattern where a new trail begins
   private readonly positions: Float32Array; // ring buffer of xyz samples
   private readonly ages: Float32Array;
+  private readonly flown: Float32Array; // distance along the trail at each sample
   private readonly vertices: Float32Array;
   private readonly alphas: Float32Array;
+  private readonly air: Float32Array; // distance flown, share of life gone
   private readonly geometry: THREE.BufferGeometry;
   private readonly point: THREE.Vector3;
   private readonly tangent: THREE.Vector3;
@@ -24,13 +27,17 @@ export default class GliderRibbon {
   public constructor(
     params: Readonly<GliderTrailParams>,
     material: THREE.Material,
+    start: number,
   ) {
     this.params = params;
     this.size = GLIDER.trail.points;
+    this.start = start;
     this.positions = new Float32Array(this.size * 3);
     this.ages = new Float32Array(this.size);
+    this.flown = new Float32Array(this.size);
     this.vertices = new Float32Array(this.size * 2 * 3);
     this.alphas = new Float32Array(this.size * 2);
+    this.air = new Float32Array(this.size * 2 * 2);
     this.geometry = this.createGeometry();
     this.point = new THREE.Vector3();
     this.tangent = new THREE.Vector3();
@@ -51,17 +58,18 @@ export default class GliderRibbon {
   public emit(position: THREE.Vector3): void {
     const minimum = GLIDER.trail.minSegment;
     const newest = this.head * 3;
+    let flown = this.start;
     if (this.count > 0) {
       const dx = position.x - (this.positions[newest] ?? 0);
       const dy = position.y - (this.positions[newest + 1] ?? 0);
       const dz = position.z - (this.positions[newest + 2] ?? 0);
-      if (dx * dx + dy * dy + dz * dz < minimum * minimum) {
-        this.write(this.head, position);
-        return;
-      }
+      const step = Math.hypot(dx, dy, dz);
+      if (step < minimum) return;
+      flown = (this.flown[this.head] ?? 0) + step;
     }
     this.head = (this.head + 1) % this.size;
     this.write(this.head, position);
+    this.flown[this.head] = flown;
     if (this.count < this.size) this.count++;
   }
 
@@ -71,7 +79,7 @@ export default class GliderRibbon {
     speedAlpha: number,
   ): void {
     if (this.count === 0) return;
-    const { lifetime, width } = this.params;
+    const { lifetime, width, drift } = this.params;
 
     let alive = 0;
     for (let i = 0; i < this.count; i++) {
@@ -86,7 +94,8 @@ export default class GliderRibbon {
       return;
     }
 
-    const { headFade, headWidth, headTaper, lengthFadePow } = GLIDER.trail;
+    const { headFade, headWidth, headTaper, lengthFadePow, spread } =
+      GLIDER.trail;
     for (let i = 0; i < alive; i++) {
       const index = this.sampleIndex(i);
       this.read(index, this.point);
@@ -103,7 +112,17 @@ export default class GliderRibbon {
         0,
         1,
       );
-      const halfWidth = width * 0.5 * THREE.MathUtils.lerp(headWidth, 1, taper);
+      const gone = Math.min(1, (this.ages[index] ?? 0) / lifetime);
+      const halfWidth =
+        width *
+        0.5 *
+        THREE.MathUtils.lerp(headWidth, 1, taper) *
+        THREE.MathUtils.lerp(1, spread, gone);
+      const flown = this.flown[index] ?? 0;
+      const sway = drift * gone;
+      this.point.x += sway * Math.sin(flown * 1.3);
+      this.point.y += sway * Math.sin(flown * 0.9 + 2);
+      this.point.z += sway * Math.cos(flown * 1.1 + 1);
       this.view.subVectors(this.point, cameraPosition);
       this.across.crossVectors(this.tangent, this.view);
       const length = this.across.length();
@@ -123,15 +142,19 @@ export default class GliderRibbon {
         0,
         1,
       );
-      const life = Math.max(0, 1 - (this.ages[index] ?? 0) / lifetime);
-      const alpha = life ** lengthFadePow * speedAlpha * fadeIn;
+      const alpha = (1 - gone) ** lengthFadePow * speedAlpha * fadeIn;
       this.alphas[i * 2] = alpha;
       this.alphas[i * 2 + 1] = alpha;
+      this.air[i * 4] = flown;
+      this.air[i * 4 + 1] = gone;
+      this.air[i * 4 + 2] = flown;
+      this.air[i * 4 + 3] = gone;
     }
 
     const attributes = this.geometry.attributes;
     if (attributes.position) attributes.position.needsUpdate = true;
     if (attributes.aAlpha) attributes.aAlpha.needsUpdate = true;
+    if (attributes.aAir) attributes.aAir.needsUpdate = true;
     this.geometry.setDrawRange(0, (alive - 1) * 6);
     this.mesh.visible = true;
   }
@@ -183,6 +206,7 @@ export default class GliderRibbon {
       new THREE.BufferAttribute(this.vertices, 3),
     );
     geometry.setAttribute('aAlpha', new THREE.BufferAttribute(this.alphas, 1));
+    geometry.setAttribute('aAir', new THREE.BufferAttribute(this.air, 2));
     geometry.setAttribute('aSide', new THREE.BufferAttribute(sides, 1));
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
     geometry.setDrawRange(0, 0);

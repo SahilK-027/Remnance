@@ -6,10 +6,24 @@ import type HeightField from '../Game/World/Terrain/HeightField';
 
 export type Vector3Tuple = readonly [number, number, number];
 
+export interface GliderClothConfig {
+  readonly billow: number;
+  readonly flutter: number;
+  readonly rate: number;
+  readonly cruiseSpeed: number;
+  readonly maxStrength: number;
+  readonly ease: number;
+  readonly flowWrap: number;
+}
+
 export interface GliderTrailConfig {
   readonly points: number;
   readonly lifetime: number;
   readonly width: number;
+  readonly spread: number;
+  readonly drift: number;
+  readonly tipTrim: Vector3Tuple;
+  readonly ribbonGap: number;
   readonly minSegment: number;
   readonly opacity: number;
   readonly lengthFadePow: number;
@@ -62,6 +76,7 @@ export interface GliderConfig {
     readonly rotation: Vector3Tuple;
     readonly scale: number;
   };
+  readonly cloth: GliderClothConfig;
   readonly trail: GliderTrailConfig;
 }
 
@@ -75,9 +90,16 @@ export interface GliderParams {
   attachScale: number;
 }
 
+export interface GliderClothParams {
+  billow: number;
+  flutter: number;
+  rate: number;
+}
+
 export interface GliderTrailParams {
   tipTrim: [number, number, number];
   width: number;
+  drift: number;
   lifetime: number;
   speedFadeLow: number;
   speedFadeHigh: number;

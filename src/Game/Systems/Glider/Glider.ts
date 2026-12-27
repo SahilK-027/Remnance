@@ -4,6 +4,7 @@ import type { DayPreset } from '../../../Types/dayNight';
 import type { GliderParams, GliderSetup } from '../../../Types/glider';
 import type Input from '../../Core/Input';
 import type Player from '../../Entities/Player/Player';
+import GliderCloth from './GliderCloth';
 import GliderTrail from './GliderTrail';
 
 export default class Glider {
@@ -45,6 +46,7 @@ export default class Glider {
 
   public readonly params: GliderParams;
   public readonly rig: THREE.Object3D; // follows the hands, carries bank and pitch
+  public readonly cloth: GliderCloth;
   public readonly trail: GliderTrail;
   public isGliding: boolean;
 
@@ -84,6 +86,7 @@ export default class Glider {
     this.isGliding = false;
 
     this.setRig();
+    this.cloth = new GliderCloth(this.canopy);
     this.trail = new GliderTrail({ scene: setup.scene, rig: this.rig });
   }
 
@@ -149,9 +152,10 @@ export default class Glider {
       !this.launching &&
       this.canopyProgress > Glider.TRAIL_OPEN;
     let speed = 0;
-    if (emitting) {
+    if (this.canopyProgress > 0) {
       const velocity = this.player.rigidBody.body.linvel();
       speed = Math.hypot(velocity.x, velocity.z);
+      this.cloth.update(delta, Math.hypot(speed, velocity.y));
     }
     this.trail.update(
       delta,

@@ -7,8 +7,10 @@ import type { ArcheryParams } from '../../../Types/archery';
 import type { BuffFit } from '../../../Types/buffs';
 import type { Action } from '../../../Types/input';
 import type { FoodEffect } from '../../../Types/inventory';
+import type { OutfitAsset } from '../../../Types/loadout';
 import type { RiderPoseConfig } from '../../../Types/mount';
 import type {
+  FaceName,
   PlayerClip,
   PlayerDrive,
   PlayerEvents,
@@ -16,6 +18,7 @@ import type {
   PlayerSetup,
   StaminaUse,
 } from '../../../Types/player';
+import type { HairWind } from '../../../Types/playerHair';
 import EventEmitter from '../../Core/EventEmitter';
 import type Input from '../../Core/Input';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
@@ -28,8 +31,10 @@ import PlayerAnimation from './PlayerAnimation';
 import PlayerBuffs from './PlayerBuffs';
 import PlayerColliderView from './PlayerColliderView';
 import PlayerDissolve from './PlayerDissolve';
+import PlayerFace from './PlayerFace';
 import PlayerFade from './PlayerFade';
 import PlayerGround from './PlayerGround';
+import PlayerHair from './PlayerHair';
 import PlayerHealth from './PlayerHealth';
 import PlayerKnockback from './PlayerKnockback';
 import PlayerSlide from './PlayerSlide';
@@ -59,6 +64,8 @@ export default class Player {
   private readonly stamina: PlayerStamina;
   private readonly health: PlayerHealth;
   private readonly knockback: PlayerKnockback;
+  private readonly face: PlayerFace;
+  private readonly hair: PlayerHair;
   private readonly hurtFlash: HurtFlash;
   private readonly hurtHalo: HurtHalo;
   private readonly colliderView: PlayerColliderView;
@@ -116,6 +123,7 @@ export default class Player {
     heightField,
     input,
     model,
+    faces,
     spawn,
     spawnYaw,
     spawnSwimming,
@@ -138,6 +146,8 @@ export default class Player {
     this.setVitals(vitals);
     this.swim.isSwimming = spawnSwimming;
     this.knockback = new PlayerKnockback();
+    this.face = new PlayerFace(this.root, faces);
+    this.hair = new PlayerHair(this.root);
     this.hurtFlash = new HurtFlash(this.root);
     this.dissolve = new PlayerDissolve(this.root);
     this.fade = new PlayerFade(this.root);
@@ -363,6 +373,7 @@ export default class Player {
     this.health.heal(food.hearts, food.gold);
     if (food.stamina > 0) this.stamina.addBonus(food.stamina);
     if (food.refills) this.stamina.refill();
+    this.face.cheer();
     return this.buffs.add(food.buffs, food.name);
   }
 
@@ -372,7 +383,11 @@ export default class Player {
     return bone;
   }
 
-  public wearOutfit(texture: THREE.Texture | null): void {
+  public wearOutfit(
+    outfit: OutfitAsset | null,
+    texture: THREE.Texture | null,
+  ): void {
+    this.face.wear(outfit);
     for (const [material, own] of this.ownMaps) {
       const map = texture ?? own;
       if (material.map === map) continue;
@@ -670,6 +685,7 @@ export default class Player {
     this.health.update(delta, this.buffs.scale('mending'));
     this.updateBuffUse();
     this.hurtFlash.set(this.health.flash);
+    this.face.update(this.expression, delta);
     if (this.isCarried) {
       this.animation.tired.isTired = false;
       this.animation.update(delta);
@@ -700,6 +716,12 @@ export default class Player {
     this.animation.setPace(this.tiredMultiplier(this.swim.isSwimming));
     this.animation.tired.isStanding =
       next === 'idle' && !this.animation.sword.isAttacking;
+    this.animation.canFidget =
+      next === 'idle' &&
+      !this.isSwordOut &&
+      !this.isControlLocked &&
+      !this.stamina.isExhausted &&
+      this.animation.hold.raise <= 0;
     this.animation.tired.isTired =
       this.stamina.isExhausted &&
       !this.animation.sword.isAttacking &&
@@ -709,7 +731,12 @@ export default class Player {
     this.animation.update(delta);
   }
 
-  public viewFrom(camera: THREE.Vector3, delta: number): void {
+  public viewFrom(
+    camera: THREE.Vector3,
+    delta: number,
+    outdoorWind: HairWind | null,
+  ): void {
+    this.hair.update(delta, outdoorWind, this.swim.isSwimming);
     this.fade.update(this.position, camera, delta);
     const flash = this.health.isDowned ? 0 : this.health.flash;
     this.hurtHalo.update(this.position, flash * this.fade.share);
@@ -906,6 +933,19 @@ export default class Player {
     this.body.body.setLinvel(this.velocity, true);
   }
 
+  private get expression(): FaceName {
+    const { animation, health } = this;
+    if (health.isDowned || health.isCollapsed || this.isCollapsing)
+      return 'shut';
+    if (health.flash > 0) return 'hurt';
+    if (animation.sword.isAttacking) return 'attack';
+    if (this.isAiming || animation.current === 'arrowRecoil') return 'aim';
+    if (this.face.isHappy) return 'happy';
+    if (animation.current === 'falling') return 'surprised';
+    if (this.stamina.isExhausted) return 'tired';
+    return this.isSwordOut ? 'alert' : 'calm';
+  }
+
   private get isOnStairs(): boolean {
     const { ground } = this;
     return (
@@ -980,7 +1020,8 @@ export default class Player {
       return this.archeryParams ? 'arrowDeath' : 'death';
     }
     if (this.isJumping && current) return current;
-    if (this.swim.isSwimming) return 'swim';
+    if (this.swim.isSwimming)
+      return this.isMoving && this.isSprinting ? 'swimSprint' : 'swim';
     if (current === 'arrowDraw' || current === 'arrowRecoil') return current;
     const archery = this.archeryParams !== null;
     if (archery && this.isAiming) {

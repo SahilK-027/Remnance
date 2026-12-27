@@ -315,10 +315,16 @@ export default class LoadoutTabs {
     id: OutfitId,
     world: InventoryWorld,
   ): (() => PreviewItem) | null {
-    const { inyo, baseMaps } = world.preview;
-    if (!inyo || !world.preview.hasOutfitTexture(id)) return null;
+    const { inyo, faces, baseMaps } = world.preview;
+    if (!inyo || !faces || !world.preview.hasOutfitTexture(id)) return null;
     return () =>
-      this.models.player(inyo, baseMaps, world.preview.outfitTexture(id));
+      this.models.player(
+        inyo,
+        faces,
+        baseMaps,
+        world.preview.outfitAsset(id),
+        world.preview.outfitTexture(id),
+      );
   }
 
   private bakeEntries(

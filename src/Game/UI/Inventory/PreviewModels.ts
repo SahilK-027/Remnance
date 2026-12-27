@@ -5,7 +5,8 @@ import { ARCHERY } from '../../../Config/archery';
 import { SHIO } from '../../../Config/shio';
 import type { ArrowKind, ArrowPreviewKit } from '../../../Types/archery';
 import type { PreviewItem, PreviewPose } from '../../../Types/inventory';
-import type { CompanionId } from '../../../Types/loadout';
+import type { CompanionId, OutfitAsset } from '../../../Types/loadout';
+import PlayerFace from '../../Entities/Player/PlayerFace';
 import ArrowTrail from '../../Systems/Archery/ArrowTrail';
 import WindWisps from '../../Systems/Archery/WindWisps';
 import FoodModels from './FoodModels';
@@ -224,7 +225,9 @@ export default class PreviewModels {
 
   public player(
     model: GLTF,
+    faces: THREE.Texture,
     baseMaps: ReadonlyMap<THREE.Material, THREE.Texture | null>,
+    outfitAsset: OutfitAsset | null,
     outfit: THREE.Texture | null,
   ): PreviewItem {
     const root = PreviewModels.prepare(model.scene, baseMaps);
@@ -237,8 +240,17 @@ export default class PreviewModels {
         material.needsUpdate = true;
       });
     }
+    const face = new PlayerFace(root, faces);
+    face.wear(outfitAsset);
     const posed = this.animate(root, model.animations, ['idle'], 0);
-    return this.finish(posed, {
+    const lively: Posed = {
+      ...posed,
+      update: (delta) => {
+        posed.update(delta);
+        face.update('calm', delta);
+      },
+    };
+    return this.finish(lively, {
       pose: 0.35,
       tilt: 0,
       viewYaw: -0.45,

@@ -186,6 +186,27 @@ export interface PlayerConfig {
   };
   readonly health: HealthConfig;
   readonly tired: TiredConfig;
+  readonly idleAction: {
+    readonly wait: readonly [number, number];
+    readonly fadeTime: number;
+  };
+}
+
+export type FaceName =
+  | 'calm'
+  | 'halfShut'
+  | 'shut'
+  | 'attack'
+  | 'aim'
+  | 'alert'
+  | 'surprised'
+  | 'hurt'
+  | 'tired'
+  | 'happy';
+
+export interface FaceTint {
+  readonly eyes: readonly [number, number, number];
+  readonly glow: readonly [number, number, number] | null;
 }
 
 export interface PlayerSetup {
@@ -194,6 +215,7 @@ export interface PlayerSetup {
   readonly heightField: HeightField;
   readonly input: Input;
   readonly model: GLTF;
+  readonly faces: THREE.Texture;
   readonly spawn: THREE.Vector3;
   readonly spawnYaw: number; // rad, 0 faces +z
   readonly spawnSwimming: boolean;
@@ -224,6 +246,7 @@ export type PlayerClip =
   | 'falling'
   | 'slipping'
   | 'swim'
+  | 'swimSprint'
   | 'paddle'
   | 'sittingIdle'
   | 'hanging'

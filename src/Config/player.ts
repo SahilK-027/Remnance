@@ -57,6 +57,7 @@ export const PLAYER = {
   },
   crossfadeTime: 0.2,
   jumpFadeTime: 0.1,
+  idleAction: { wait: [7, 14], fadeTime: 0.15 }, // looking around or tapping her boot
   jumpHeight: 1,
   jumpHeightMoving: 1.2,
   jumpCoyoteTime: 0.12,

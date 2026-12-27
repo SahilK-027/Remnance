@@ -296,6 +296,7 @@ import PathTrial from './World/Shrines/RememberedPath/PathTrial';
 import ShrineHall from './World/Shrines/ShrineHall';
 import WindTrial from './World/Shrines/WindTrial/WindTrial';
 import type HeightField from './World/Terrain/HeightField';
+import PlayerSplashes from './World/Water/PlayerSplashes';
 import World from './World/World';
 
 export default class Game {
@@ -363,6 +364,7 @@ export default class Game {
   private beachCritters: BeachCritters | null;
   private blood: Blood | null;
   private landingDust: LandingDust | null;
+  private playerSplashes: PlayerSplashes | null;
   private glints: PickupGlints | null;
   private readonly lastRustle: THREE.Vector3; // where a tree last shook, so one hit rustles once
   private lastRustleTime: number;
@@ -594,6 +596,7 @@ export default class Game {
     this.lastRustleTime = -Infinity;
     this.blood = null;
     this.landingDust = null;
+    this.playerSplashes = null;
     this.isWarming = false;
     this.boat = null;
     this.horse = null;
@@ -1014,9 +1017,14 @@ export default class Game {
     if (!this.shrineHall) this.updateOutside(delta);
     this.blood?.update(delta);
     this.landingDust?.update(delta);
+    if (!this.shrineHall) this.playerSplashes?.update();
     const focus = this.cameraFocus();
     this.camera.update(delta, focus, this.world.heightField, this.physics);
-    this.player?.viewFrom(this.camera.instance.position, delta);
+    this.player?.viewFrom(
+      this.camera.instance.position,
+      delta,
+      this.shrineHall ? null : this.world.wind,
+    );
     this.updateSound(delta);
     this.aim();
     this.viewWater(delta);
@@ -2626,6 +2634,9 @@ export default class Game {
       });
       player.events.on('respawned', () => {
         playerSounds.onRespawn();
+      });
+      playerSounds.events.on('stepped', (at) => {
+        if (!this.shrineHall) this.playerSplashes?.step(at);
       });
     }
     landingDust?.events.on('landed', (strength) => {
@@ -4246,6 +4257,7 @@ export default class Game {
         this.blood = this.createBlood(this.archery);
         this.herons = this.createHerons(this.archery, this.blood);
         this.landingDust = this.createLandingDust(this.player);
+        this.playerSplashes = this.createPlayerSplashes(this.player);
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.deer = this.createDeer(this.archery, this.blood);
         this.wolves = this.createWolves(
@@ -4871,6 +4883,7 @@ export default class Game {
       heightField,
       input: this.input,
       model: this.assets.get('inyoModel'),
+      faces: this.assets.get('inyoFaces'),
       spawn: new THREE.Vector3(spot.x, feetY, spot.z),
       spawnYaw,
       spawnSwimming: swimming,
@@ -5692,6 +5705,11 @@ export default class Game {
     return blood;
   }
 
+  private createPlayerSplashes(player: Player): PlayerSplashes | null {
+    const { water } = this.world;
+    return water ? new PlayerSplashes({ player, spray: water.spray }) : null;
+  }
+
   private createLandingDust(player: Player): LandingDust {
     const { heightField, terrainMaterial, grass } = this.world;
     const terrainProbe = terrainMaterial?.uniforms.uAlbedoProbe;
@@ -5997,6 +6015,7 @@ export default class Game {
     return {
       preview: {
         inyo: model('inyoModel'),
+        faces: assets.has('inyoFaces') ? assets.get('inyoFaces') : null,
         baseMaps: this.player?.baseMaps ?? new Map(),
         mavi: model('maviModel'),
         reva: model('revaModel'),
@@ -6011,6 +6030,7 @@ export default class Game {
           (id === 'sword'
             ? this.sword?.models[0]
             : this.stick?.models[level]) ?? null,
+        outfitAsset: (id) => this.outfitAsset(id),
         outfitTexture,
         hasOutfitTexture: (id) =>
           this.outfitAsset(id) === null || outfitTexture(id) !== null,
@@ -6168,7 +6188,7 @@ export default class Game {
   private dressInyo(player: Player, loadout: Loadout): void {
     const asset = this.outfitAsset(loadout.outfit);
     if (asset && this.assets.has(asset)) {
-      player.wearOutfit(this.assets.get(asset));
+      player.wearOutfit(asset, this.assets.get(asset));
       this.wornAsset = asset;
     } else this.wearOutfit(player, loadout.outfit);
     loadout.events.on('worn', (id) => {
@@ -6180,7 +6200,7 @@ export default class Game {
     const asset = this.outfitAsset(id);
     const shown = this.wornAsset;
     if (!asset) {
-      player.wearOutfit(null);
+      player.wearOutfit(null, null);
       if (shown) this.assets.release(shown);
       this.wornAsset = null;
       return;
@@ -6189,7 +6209,7 @@ export default class Game {
       .load([asset])
       .then(() => {
         if (this.gameDestroyed || this.loadout?.outfit !== id) return;
-        player.wearOutfit(this.assets.get(asset));
+        player.wearOutfit(asset, this.assets.get(asset));
         if (shown && shown !== asset) this.assets.release(shown);
         this.wornAsset = asset;
       })

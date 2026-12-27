@@ -41,6 +41,11 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/player/inyo_ride_clips.glb',
   },
+  inyoFaces: {
+    kind: 'texture',
+    path: '/assets/textures/player/inyo_faces.webp',
+    colorSpace: 'srgb',
+  },
   inyoOutfitAurora: {
     kind: 'texture',
     path: '/assets/textures/player/inyo_aurora_albedo.webp',
@@ -1013,6 +1018,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'greenShrineModel',
   'shrinePlacement',
   'inyoModel',
+  'inyoFaces',
   'bowModel',
   'arrowModel',
   'quiverModel',

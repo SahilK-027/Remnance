@@ -37,22 +37,35 @@ export const GLIDER = {
   modelYawOffset: Math.PI, // the model faces -z, this turns it to the heading
   handBones: ['mixamorigLeftHand', 'mixamorigRightHand'],
   attach: {
-    position: [0, 0.28, 0.25],
+    position: [0, 0.253, 0.289], // puts the bar in her palms
     rotation: [0.2, 0, 0],
     scale: 1,
+  },
+  cloth: {
+    billow: 0.025,
+    flutter: 0.014,
+    rate: 11, // how fast the ripples run towards the hem at cruise speed
+    cruiseSpeed: 9, // matches forwardSpeed
+    maxStrength: 1.4,
+    ease: 5,
+    flowWrap: 200 * Math.PI, // every wave in the shader repeats here
   },
   trail: {
     points: 48,
     lifetime: 0.9,
-    width: 0.06,
+    width: 0.09,
+    spread: 2.2, // width of a point at the end of its life, in widths
+    drift: 0.11,
+    tipTrim: [0, 0, 0.16], // out, up and forward from the rear corners of the model to the wing tips
+    ribbonGap: 41, // stretch of air pattern between the two sides so they never match
     minSegment: 0.12,
-    opacity: 0.85,
+    opacity: 0.6,
     lengthFadePow: 1.1, // higher gives a shorter visible tail
     speedFadeLow: 6,
     speedFadeHigh: 11,
     speedFadeRate: 6,
     headFade: 0.18,
-    headWidth: 0.35,
+    headWidth: 0.3,
     headTaper: 0.35,
   },
 } as const satisfies GliderConfig;

@@ -4,11 +4,13 @@ import { TERRAIN } from '../../Config/terrain';
 import { WATER } from '../../Config/water';
 import type {
   FootSurface,
+  PlayerSoundsEvents,
   SoundHandle,
   SoundName,
   SoundPlayer,
   SoundPosition,
 } from '../../Types/audio';
+import EventEmitter from '../Core/EventEmitter';
 import type Player from '../Entities/Player/Player';
 import type World from '../World/World';
 
@@ -69,7 +71,10 @@ export default class PlayerSounds {
   private wasBowOut: boolean;
   private wasDrawing: boolean;
 
+  public readonly events: EventEmitter<PlayerSoundsEvents>;
+
   public constructor(setup: PlayerSoundsSetup) {
+    this.events = new EventEmitter();
     this.sound = setup.sound;
     this.world = setup.world;
     this.isInHall = setup.isInHall;
@@ -184,6 +189,7 @@ export default class PlayerSounds {
   }
 
   public destroy(): void {
+    this.events.destroy();
     for (const sound of this.loops.values()) sound.stop(0);
     this.loops.clear();
   }
@@ -299,6 +305,7 @@ export default class PlayerSounds {
         position,
         volume: Math.min(1, base + speed * perSpeed),
       });
+      this.events.emit('stepped', position);
     }
   }
 

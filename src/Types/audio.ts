@@ -122,6 +122,10 @@ export interface SoundEngineConfig {
   readonly loopPriority: number;
 }
 
+export interface PlayerSoundsEvents {
+  stepped: SoundPosition;
+}
+
 export interface SoundPosition {
   readonly x: number;
   readonly y: number;

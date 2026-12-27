@@ -45,8 +45,8 @@ export default class GliderTrail {
     });
     Object.assign(this.material.uniforms, this.uniforms);
     this.ribbons = [
-      new GliderRibbon(this.params, this.material),
-      new GliderRibbon(this.params, this.material),
+      new GliderRibbon(this.params, this.material, 0),
+      new GliderRibbon(this.params, this.material, GLIDER.trail.ribbonGap),
     ];
     this.leftTip = new THREE.Vector3();
     this.rightTip = new THREE.Vector3();
@@ -135,11 +135,12 @@ export default class GliderTrail {
   }
 
   private static defaultParams(): GliderTrailParams {
-    const { width, lifetime, speedFadeLow, speedFadeHigh, opacity } =
+    const { width, drift, lifetime, speedFadeLow, speedFadeHigh, opacity } =
       GLIDER.trail;
     return {
-      tipTrim: [0, 0, 0],
+      tipTrim: [...GLIDER.trail.tipTrim],
       width,
+      drift,
       lifetime,
       speedFadeLow,
       speedFadeHigh,
