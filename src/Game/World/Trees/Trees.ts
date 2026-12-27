@@ -329,12 +329,12 @@ export default class Trees {
     });
   }
 
-  public prepareRender(camera: THREE.Camera, view: InstanceView): void {
+  public prepareRender(view: InstanceView): void {
     for (const [nearest] of this.batches) {
       nearest?.arrange(view, false);
       nearest?.flush();
     }
-    this.crowns.cull(this.params.cull ? camera : null);
+    this.crowns.arrange(view, this.params.cull);
   }
 
   public viewFrom(camera: THREE.Camera): void {
@@ -367,7 +367,7 @@ export default class Trees {
       this.params.radiusPeak,
     ]);
     this.flushBatches();
-    this.crowns.update(position);
+    this.crowns.update();
     this.warm = true;
   }
 

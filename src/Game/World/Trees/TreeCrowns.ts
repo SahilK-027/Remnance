@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CROWN_FIELD, LEAF_FIELD } from '../../../Config/placement';
 import { TREE_CROWNS } from '../../../Config/treeCrowns';
-import { WATER } from '../../../Config/water';
 import type { LeafParents } from '../../../Types/bushes';
 import type { Season } from '../../../Types/seasons';
 import type {
@@ -13,6 +12,7 @@ import { castShadowFromFront } from '../../Utils/shadowFront';
 import type BushLeafMaterial from '../Bushes/BushLeafMaterial';
 import { createLeafTexture } from '../Bushes/leafTexture';
 import { LEAF_ROW_FIELDS, unpackLeaves } from '../Bushes/packedLeaves';
+import type InstanceView from '../Placement/InstanceView';
 
 export default class TreeCrowns {
   private static readonly LONG_AGO = -1000; // s, a stamp that is grown, or not fading
@@ -28,13 +28,10 @@ export default class TreeCrowns {
   private readonly fadeOutTimes: Float32Array; // per crown, LONG_AGO when not fading
   private readonly slots: Int32Array; // first drawn slot of each crown, -1 when not drawn
   private readonly spheres: Float32Array; // x, y, z and leaf reach per crown
-  private readonly frustum: THREE.Frustum;
-  private readonly sphere: THREE.Sphere;
-  private readonly viewProjection: THREE.Matrix4;
+  private readonly unshadowed: Int32Array; // drawn crowns whose shadow cannot show
+  private unshadowedCount: number;
   private readonly skipped: Int32Array; // crowns left out of the drawn list for being out of view
   private skippedCount: number;
-  private isCulled: boolean;
-  private readonly shadowFocus: THREE.Vector2; // where the shadow-casting crowns were last picked
   private shadowSlots: number; // leading slots that cast shadows
   private readonly fading: number[];
   private readonly leafTexture: THREE.DataTexture;
@@ -76,13 +73,10 @@ export default class TreeCrowns {
     this.spawnTimes = new Float32Array(count).fill(TreeCrowns.LONG_AGO);
     this.fadeOutTimes = new Float32Array(count).fill(TreeCrowns.LONG_AGO);
     this.slots = new Int32Array(count).fill(-1);
-    this.frustum = new THREE.Frustum();
-    this.sphere = new THREE.Sphere();
-    this.viewProjection = new THREE.Matrix4();
+    this.unshadowed = new Int32Array(count);
+    this.unshadowedCount = 0;
     this.skipped = new Int32Array(count);
     this.skippedCount = 0;
-    this.isCulled = false;
-    this.shadowFocus = new THREE.Vector2(Infinity, Infinity);
     this.shadowSlots = 0;
     this.fading = [];
     const leafRows = unpackLeaves(
@@ -188,31 +182,17 @@ export default class TreeCrowns {
     this.shakeStart = this.leafMaterial.growTime;
   }
 
-  public cull(camera: THREE.Camera | null): void {
-    this.isCulled = camera !== null;
-    if (camera) {
-      this.viewProjection
-        .copy(camera.matrixWorld)
-        .invert()
-        .premultiply(camera.projectionMatrix);
-      this.frustum.setFromProjectionMatrix(this.viewProjection);
-    }
-    if (this.isMissingCrowns()) this.repack();
+  public arrange(view: InstanceView, hidesUnseen: boolean): void {
+    const sinceRepack = this.leafMaterial.growTime - this.lastRepack;
+    const isDue = this.isDirty && sinceRepack >= TREE_CROWNS.repackGap;
+    if (isDue || this.isMissingCrowns(view, hidesUnseen))
+      this.repack(view, hidesUnseen);
   }
 
-  public update(focus: THREE.Vector3): void {
+  public update(): void {
     const now = this.leafMaterial.growTime;
     this.updateShake(now);
     this.dropFaded(now);
-    const movedX = focus.x - this.shadowFocus.x;
-    const movedZ = focus.z - this.shadowFocus.y;
-    if (movedX * movedX + movedZ * movedZ >= TREE_CROWNS.shadowStep ** 2) {
-      this.shadowFocus.set(focus.x, focus.z);
-      this.isDirty = true;
-    }
-    if (!this.isDirty || now - this.lastRepack < TREE_CROWNS.repackGap) return;
-    this.lastRepack = now;
-    this.repack();
   }
 
   public destroy(): void {
@@ -282,12 +262,29 @@ export default class TreeCrowns {
     this.fading.length = kept;
   }
 
-  private repack(): void {
+  private repack(view: InstanceView, hidesUnseen: boolean): void {
+    const { shadowSlack, viewSlack } = TREE_CROWNS;
+    const { spheres } = this;
     this.isDirty = false;
+    this.lastRepack = this.leafMaterial.growTime;
+    this.unshadowedCount = 0;
     this.skippedCount = 0;
-    const nearSlots = this.writeCrowns(0, true);
-    this.shadowSlots = nearSlots;
-    const slot = this.writeCrowns(nearSlots, false);
+    this.slots.fill(-1);
+    let slot = 0;
+    for (let crown = 0; crown < this.visible.length; crown++) {
+      if (!this.visible[crown]) continue;
+      if (view.canCastShadow(spheres, crown, shadowSlack)) {
+        slot = this.writeCrown(crown, slot);
+      } else if (!hidesUnseen || view.sees(spheres, crown, viewSlack)) {
+        this.unshadowed[this.unshadowedCount++] = crown;
+      } else {
+        this.skipped[this.skippedCount++] = crown;
+      }
+    }
+    this.shadowSlots = slot;
+    for (let index = 0; index < this.unshadowedCount; index++) {
+      slot = this.writeCrown(this.unshadowed[index] ?? 0, slot);
+    }
     this.geometry.instanceCount = slot;
     for (const attribute of [
       this.leafIndices,
@@ -300,57 +297,40 @@ export default class TreeCrowns {
     }
   }
 
-  private writeCrowns(firstSlot: number, near: boolean): number {
-    const { leavesPerCrown, shadowRadius } = TREE_CROWNS;
+  private writeCrown(crown: number, firstSlot: number): number {
+    const { leavesPerCrown } = TREE_CROWNS;
     const indices = this.leafIndices.array;
     const spawnTimes = this.leafSpawnTimes.array;
     const fadeOutTimes = this.leafFadeOutTimes.array;
-    const radiusSquared = shadowRadius * shadowRadius;
-    let slot = firstSlot;
-    for (let crown = 0; crown < this.visible.length; crown++) {
-      if (!this.visible[crown]) {
-        this.slots[crown] = -1;
-        continue;
-      }
-      const dx = (this.spheres[crown * 4] ?? 0) - this.shadowFocus.x;
-      const dz = (this.spheres[crown * 4 + 2] ?? 0) - this.shadowFocus.y;
-      const isNear = dx * dx + dz * dz < radiusSquared;
-      if (isNear !== near) continue;
-      if (!near && !this.isInView(crown, TREE_CROWNS.viewSlack)) {
-        this.slots[crown] = -1;
-        this.skipped[this.skippedCount++] = crown;
-        continue;
-      }
-      this.slots[crown] = slot;
-      const spawnTime = this.spawnTimes[crown] ?? TreeCrowns.LONG_AGO;
-      const fadeOutTime = this.fadeOutTimes[crown] ?? TreeCrowns.LONG_AGO;
-      const firstLeaf = crown * leavesPerCrown;
-      for (let leaf = 0; leaf < leavesPerCrown; leaf++) {
-        indices[slot] = firstLeaf + leaf;
-        spawnTimes[slot] = spawnTime;
-        fadeOutTimes[slot] = fadeOutTime;
-        slot++;
-      }
+    const spawnTime = this.spawnTimes[crown] ?? TreeCrowns.LONG_AGO;
+    const fadeOutTime = this.fadeOutTimes[crown] ?? TreeCrowns.LONG_AGO;
+    const firstLeaf = crown * leavesPerCrown;
+    this.slots[crown] = firstSlot;
+    for (let leaf = 0; leaf < leavesPerCrown; leaf++) {
+      const slot = firstSlot + leaf;
+      indices[slot] = firstLeaf + leaf;
+      spawnTimes[slot] = spawnTime;
+      fadeOutTimes[slot] = fadeOutTime;
     }
-    return slot;
+    return firstSlot + leavesPerCrown;
   }
 
-  private isMissingCrowns(): boolean {
+  private isMissingCrowns(view: InstanceView, hidesUnseen: boolean): boolean {
+    const { spheres } = this;
+    for (let index = 0; index < this.unshadowedCount; index++) {
+      if (view.canCastShadow(spheres, this.unshadowed[index] ?? 0, 0))
+        return true;
+    }
     for (let index = 0; index < this.skippedCount; index++) {
-      if (this.isInView(this.skipped[index] ?? 0, 0)) return true;
+      const crown = this.skipped[index] ?? 0;
+      if (
+        !hidesUnseen ||
+        view.canCastShadow(spheres, crown, 0) ||
+        view.sees(spheres, crown, 0)
+      )
+        return true;
     }
     return false;
-  }
-
-  private isInView(crown: number, slack: number): boolean {
-    if (!this.isCulled) return true;
-    const { sphere, spheres } = this;
-    const y = spheres[crown * 4 + 1] ?? 0;
-    sphere.center.set(spheres[crown * 4] ?? 0, y, spheres[crown * 4 + 2] ?? 0);
-    sphere.radius = (spheres[crown * 4 + 3] ?? 0) + slack;
-    if (this.frustum.intersectsSphere(sphere)) return true;
-    sphere.center.y = 2 * WATER.level - y;
-    return this.frustum.intersectsSphere(sphere);
   }
 
   private updateShake(now: number): void {

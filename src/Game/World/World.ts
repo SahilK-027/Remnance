@@ -713,7 +713,7 @@ export default class World {
     this.rocks?.prepareRender(instanceView);
     this.flowers?.prepareRender(instanceView);
     this.shallows?.prepareRender(instanceView);
-    this.trees?.prepareRender(camera, instanceView);
+    this.trees?.prepareRender(instanceView);
     this.grass?.prepareRender(renderer);
     this.water?.prepareRender(renderer, camera, this.isFrozen);
   }
