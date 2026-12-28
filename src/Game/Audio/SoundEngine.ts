@@ -8,6 +8,7 @@ import {
   SOUNDS,
 } from '../../Config/sound';
 import type {
+  OlderAudioListener,
   SoundBuffer,
   SoundBus,
   SoundName,
@@ -177,22 +178,11 @@ export default class SoundEngine {
   }
 
   public update(camera: THREE.Camera, delta: number): void {
-    const { listener } = this.context;
-    const now = this.context.currentTime;
-    const ramp = SOUND_ENGINE.placeRamp;
     const matrix = camera.matrixWorld.elements;
     this.listener.x = matrix[12];
     this.listener.y = matrix[13];
     this.listener.z = matrix[14];
-    listener.positionX.setTargetAtTime(matrix[12], now, ramp);
-    listener.positionY.setTargetAtTime(matrix[13], now, ramp);
-    listener.positionZ.setTargetAtTime(matrix[14], now, ramp);
-    listener.forwardX.setTargetAtTime(-matrix[8], now, ramp);
-    listener.forwardY.setTargetAtTime(-matrix[9], now, ramp);
-    listener.forwardZ.setTargetAtTime(-matrix[10], now, ramp);
-    listener.upX.setTargetAtTime(matrix[4], now, ramp);
-    listener.upY.setTargetAtTime(matrix[5], now, ramp);
-    listener.upZ.setTargetAtTime(matrix[6], now, ramp);
+    this.hear(matrix);
     this.sinceEvict += delta;
     if (this.sinceEvict < SOUND_ENGINE.evictEvery) return;
     this.sinceEvict = 0;
@@ -234,6 +224,34 @@ export default class SoundEngine {
     if (!settings.spatial) return 1;
     const { refDist, rolloff } = settings;
     return refDist / (refDist + rolloff * Math.max(0, distance - refDist));
+  }
+
+  private hear(matrix: THREE.Matrix4Tuple): void {
+    const { listener } = this.context;
+    const older: OlderAudioListener = listener;
+    if (!('positionX' in older)) {
+      older.setPosition(matrix[12], matrix[13], matrix[14]);
+      older.setOrientation(
+        -matrix[8],
+        -matrix[9],
+        -matrix[10],
+        matrix[4],
+        matrix[5],
+        matrix[6],
+      );
+      return;
+    }
+    const now = this.context.currentTime;
+    const ramp = SOUND_ENGINE.placeRamp;
+    listener.positionX.setTargetAtTime(matrix[12], now, ramp);
+    listener.positionY.setTargetAtTime(matrix[13], now, ramp);
+    listener.positionZ.setTargetAtTime(matrix[14], now, ramp);
+    listener.forwardX.setTargetAtTime(-matrix[8], now, ramp);
+    listener.forwardY.setTargetAtTime(-matrix[9], now, ramp);
+    listener.forwardZ.setTargetAtTime(-matrix[10], now, ramp);
+    listener.upX.setTargetAtTime(matrix[4], now, ramp);
+    listener.upY.setTargetAtTime(matrix[5], now, ramp);
+    listener.upZ.setTargetAtTime(matrix[6], now, ramp);
   }
 
   private settings(name: SoundName): SoundSettings {

@@ -458,3 +458,16 @@ export interface HallSoundsConfig {
   readonly fadeOut: number;
   readonly beds: readonly (readonly HallBed[])[];
 }
+
+// Firefox has only these setters, not the positionX and forwardX params
+export interface OlderAudioListener {
+  setPosition(x: number, y: number, z: number): void;
+  setOrientation(
+    forwardX: number,
+    forwardY: number,
+    forwardZ: number,
+    upX: number,
+    upY: number,
+    upZ: number,
+  ): void;
+}
