@@ -47,9 +47,7 @@ export default class Loadout {
     const arrows = save?.arrows ?? LOADOUT.startArrows;
     this.testCompanions = new Set(
       this.isTesting
-        ? LOADOUT.companions.filter(
-            (id) => id !== 'kiro' && !companions.includes(id),
-          )
+        ? LOADOUT.companions.filter((id) => !companions.includes(id))
         : [],
     );
     this.testArrows = new Set(
@@ -153,6 +151,19 @@ export default class Loadout {
     this.events.emit('joined', id);
     this.events.emit('changed');
     return true;
+  }
+
+  public loseCompanion(id: CompanionId): void {
+    if (!this.companions.has(id) || this.testCompanions.has(id)) return;
+    this.untried.delete(id);
+    this.fresh.delete(`companions:${id}`);
+    if (this.isTesting) this.testCompanions.add(id);
+    else {
+      this.companions.delete(id);
+      if (this.resting === id) this.resting = null;
+      if (this.companion === id) this.companion = this.firstEarned();
+    }
+    this.events.emit('changed');
   }
 
   public welcome(id: CompanionId): void {

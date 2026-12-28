@@ -16,7 +16,7 @@ export function addLoadoutPanel(parent: FolderApi, loadout: Loadout): void {
     .on('change', ({ value }) => {
       if (value === 'none') return;
       loadout.unlockDay();
-      loadout.earnCompanion(value);
+      if (value !== 'kiro') loadout.earnCompanion(value);
       loadout.choose(value);
     });
   addStick(folder, loadout);

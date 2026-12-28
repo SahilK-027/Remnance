@@ -5794,16 +5794,17 @@ export default class Game {
     if (kiro.isTamed) {
       loadout.earnCompanion('kiro');
       loadout.earnOutfit('kiro');
-    }
+    } else loadout.loseCompanion('kiro');
     if (this.save.get('horse')?.isUnlocked) loadout.earnCompanion('horo');
     apply();
     return loadout;
   }
 
-  private sendOut({ companion }: Loadout): void {
+  private sendOut({ companion, isTesting }: Loadout): void {
     this.mavi?.setOut(companion === 'mavi');
     this.reva?.setOut(companion === 'reva');
     this.shio?.setOut(companion === 'shio');
+    if (companion === 'kiro' && isTesting) this.kiro?.lend();
     this.kiro?.setOut(companion === 'kiro');
     this.horse?.setOut(companion === 'horo');
     this.bear?.setOut(companion === 'kuma');

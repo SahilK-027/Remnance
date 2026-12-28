@@ -95,6 +95,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private isAppearDue: boolean;
   private hasWaitedOnShore: boolean;
   private isAway: boolean; // tamed, but another companion is out
+  private isLent: boolean; // out for testing without being tamed, never saved
 
   public readonly body: Wolf;
   public readonly events: EventEmitter<KiroEvents>;
@@ -177,6 +178,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.isAppearDue = this.isTamed && this.isFar();
     this.hasWaitedOnShore = !!setup.save?.hasWaitedOnShore;
     this.isAway = false;
+    this.isLent = false;
     this.setStart(setup.save);
   }
 
@@ -213,9 +215,10 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   public get saveState(): KiroSave {
+    const isTamed = this.isTamed && !this.isLent;
     return {
-      isTamed: this.isTamed,
-      coat: this.isTamed ? this.coat : null,
+      isTamed,
+      coat: isTamed ? this.coat : null,
       x: this.body.x,
       z: this.body.z,
       yaw: this.body.agent.yaw,
@@ -260,6 +263,14 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public warpNextFrame(): void {
     this.isAppearDue = this.isOut;
+  }
+
+  public lend(): void {
+    if (this.isTamed) return;
+    this.isTamed = true;
+    this.isLent = true;
+    this.isAppearDue = true;
+    this.join();
   }
 
   public setOut(isOut: boolean): void {
