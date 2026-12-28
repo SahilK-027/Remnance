@@ -83,6 +83,7 @@ export const TORCH = {
   lightAt: 0.6,
   glowRate: { rise: 6, fall: 12 },
   flame: {
+    order: 10,
     size: [0.48, 0.64],
     foot: 0.165,
     clear: 0.08,

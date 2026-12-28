@@ -4,7 +4,7 @@ import normal from '../../../Shaders/Patches/GliderCloth/normal.glsl';
 import vertex from '../../../Shaders/Patches/GliderCloth/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/GliderCloth/vertexPars.glsl';
 import type { GliderClothParams } from '../../../Types/glider';
-import { extendShader, type ShaderSource } from '../../Utils/shaderPatch';
+import { extendMaterials, type ShaderSource } from '../../Utils/shaderPatch';
 
 export default class GliderCloth {
   private readonly wind: THREE.IUniform<THREE.Vector3>;
@@ -38,14 +38,7 @@ export default class GliderCloth {
   }
 
   private setMaterials(canopy: THREE.Object3D): void {
-    const materials = new Set<THREE.Material>();
-    canopy.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const mesh = child as THREE.Mesh;
-      for (const material of [mesh.material].flat()) materials.add(material);
-    });
-    for (const material of materials)
-      extendShader(material, 'gliderCloth', this.patch);
+    extendMaterials(canopy, THREE.Mesh, 'gliderCloth', this.patch);
   }
 
   private readonly patch = (shader: ShaderSource): void => {

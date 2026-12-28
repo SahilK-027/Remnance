@@ -1,0 +1,1 @@
+vPartRoughness = _roughness;

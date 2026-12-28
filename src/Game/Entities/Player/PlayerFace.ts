@@ -6,7 +6,7 @@ import vertex from '../../../Shaders/Patches/PlayerFace/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/PlayerFace/vertexPars.glsl';
 import type { OutfitAsset } from '../../../Types/loadout';
 import type { FaceName, FaceTint } from '../../../Types/player';
-import { extendShader, type ShaderSource } from '../../Utils/shaderPatch';
+import { extendMaterials, type ShaderSource } from '../../Utils/shaderPatch';
 
 export default class PlayerFace {
   private readonly faces: THREE.IUniform<THREE.Texture>;
@@ -84,14 +84,7 @@ export default class PlayerFace {
   }
 
   private setMaterials(root: THREE.Object3D): void {
-    const materials = new Set<THREE.Material>();
-    root.traverse((child) => {
-      if (!(child instanceof THREE.SkinnedMesh)) return;
-      const mesh = child as THREE.SkinnedMesh;
-      for (const material of [mesh.material].flat()) materials.add(material);
-    });
-    for (const material of materials)
-      extendShader(material, 'face', this.patch);
+    extendMaterials(root, THREE.SkinnedMesh, 'face', this.patch);
   }
 
   private readonly patch = (shader: ShaderSource): void => {

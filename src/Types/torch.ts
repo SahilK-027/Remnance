@@ -32,6 +32,14 @@ export interface HoldBone {
   readonly steady: number; // 0 swings with the chest, 1 ignores its twist and lean
 }
 
+export interface FlameShape {
+  readonly size: readonly [number, number];
+  readonly foot: number;
+  readonly clear: number;
+}
+
+export type FlameMesh = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+
 export interface TorchConfig {
   readonly night: { readonly from: number; readonly to: number };
   readonly grip: TorchSeat;
@@ -44,10 +52,8 @@ export interface TorchConfig {
   readonly shown: number;
   readonly lightAt: number;
   readonly glowRate: { readonly rise: number; readonly fall: number };
-  readonly flame: {
-    readonly size: readonly [number, number];
-    readonly foot: number;
-    readonly clear: number;
+  readonly flame: FlameShape & {
+    readonly order: number; // drawn after the rest of the see-through things
     readonly core: readonly [number, number, number];
     readonly body: readonly [number, number, number];
     readonly rim: readonly [number, number, number];

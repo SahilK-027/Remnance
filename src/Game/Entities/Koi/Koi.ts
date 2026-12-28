@@ -26,6 +26,7 @@ import {
 } from '../../Sim/Behaviour/stateMachine';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
+import { dynamicAttribute } from '../../Utils/instancedAttribute';
 import { pickWeighted, seededRandom } from '../../Utils/random';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 import Scare from '../Animals/Scare';
@@ -99,9 +100,9 @@ export default class Koi implements Huntable {
     this.events = new EventEmitter();
 
     const count = Math.max(this.fish.length, 1);
-    this.swims = Koi.instanceAttribute(count, 4);
-    this.bases = Koi.instanceAttribute(count, 3);
-    this.patches = Koi.instanceAttribute(count, 3);
+    this.swims = dynamicAttribute(count, 4);
+    this.bases = dynamicAttribute(count, 3);
+    this.patches = dynamicAttribute(count, 3);
     this.mesh = this.createMesh(setup.model, count);
     this.restoreCooldowns(setup.cooldowns);
     setup.scene.add(this.mesh);
@@ -659,18 +660,6 @@ export default class Koi implements Huntable {
       fish: list.map((one) => one.index),
       isActive: false,
     }));
-  }
-
-  private static instanceAttribute(
-    count: number,
-    size: number,
-  ): THREE.InstancedBufferAttribute {
-    const attribute = new THREE.InstancedBufferAttribute(
-      new Float32Array(count * size),
-      size,
-    );
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    return attribute;
   }
 
   private static defaultParams(): KoiParams {

@@ -5,6 +5,7 @@ import puffFragmentPars from '../../../Shaders/Patches/LandingDust/puffFragmentP
 import puffVertex from '../../../Shaders/Patches/LandingDust/puffVertex.glsl';
 import puffVertexPars from '../../../Shaders/Patches/LandingDust/puffVertexPars.glsl';
 import type { PuffSpawn } from '../../../Types/dust';
+import { dynamicAttribute } from '../../Utils/instancedAttribute';
 
 export default class DustPuffs {
   private static readonly DEAD_BIRTH = -1e6;
@@ -37,11 +38,11 @@ export default class DustPuffs {
       uDrag: { value: LANDING_DUST.drag },
       uRise: { value: LANDING_DUST.rise },
     };
-    this.spawnPosition = DustPuffs.attribute(count, 3);
-    this.velocity = DustPuffs.attribute(count, 3);
-    this.timing = DustPuffs.attribute(count, 4);
-    this.shape = DustPuffs.attribute(count, 4);
-    this.color = DustPuffs.attribute(count, 3);
+    this.spawnPosition = dynamicAttribute(count, 3);
+    this.velocity = dynamicAttribute(count, 3);
+    this.timing = dynamicAttribute(count, 4);
+    this.shape = dynamicAttribute(count, 4);
+    this.color = dynamicAttribute(count, 3);
     for (let i = 0; i < count; i++)
       this.timing.array[i * 4] = DustPuffs.DEAD_BIRTH;
     this.geometry = this.createGeometry(count);
@@ -136,17 +137,5 @@ export default class DustPuffs {
     };
     material.customProgramCacheKey = (): string => 'dustPuffs';
     return material;
-  }
-
-  private static attribute(
-    count: number,
-    size: number,
-  ): THREE.InstancedBufferAttribute {
-    const attribute = new THREE.InstancedBufferAttribute(
-      new Float32Array(count * size),
-      size,
-    );
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    return attribute;
   }
 }

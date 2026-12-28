@@ -4,6 +4,8 @@ import { FIRE } from '../../../Config/fire';
 import { HERON_STATE, HERONS } from '../../../Config/herons';
 import { SCARE } from '../../../Config/scare';
 import { WATER } from '../../../Config/water';
+import fragmentPars from '../../../Shaders/Patches/HeronTint/fragmentPars.glsl';
+import map from '../../../Shaders/Patches/HeronTint/map.glsl';
 import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
@@ -1285,32 +1287,15 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     const body = new THREE.Color(morph.color).multiplyScalar(
       (1 + (this.random() * 2 - 1) * tint.value) / tint.plumageLuma,
     );
-    const [solid, kept] = tint.plumageSaturation;
+    const saturation = new THREE.Vector2(...tint.plumageSaturation);
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uHeronBody = { value: body };
       shader.uniforms.uHeronFlatten = { value: morph.flatten };
       shader.uniforms.uHeronLuma = { value: tint.plumageLuma };
+      shader.uniforms.uHeronSaturation = { value: saturation };
       shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-uniform vec3 uHeronBody;
-uniform float uHeronFlatten;
-uniform float uHeronLuma;`,
-        )
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>
-{
-  vec3 texel = diffuseColor.rgb;
-  float high = max(texel.r, max(texel.g, texel.b));
-  float saturation = (high - min(texel.r, min(texel.g, texel.b))) / (high + 1e-5);
-  float plumage = 1.0 - smoothstep(${solid.toFixed(3)}, ${kept.toFixed(3)}, saturation);
-  float luma = dot(texel, vec3(0.2126, 0.7152, 0.0722));
-  float shade = mix(luma, uHeronLuma, uHeronFlatten);
-  diffuseColor.rgb = mix(texel, min(uHeronBody * shade, vec3(1.0)), plumage);
-}`,
-        );
+        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>\n${map}`);
     };
     material.customProgramCacheKey = () => 'heronTint';
     return material;

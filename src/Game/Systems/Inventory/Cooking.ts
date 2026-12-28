@@ -7,6 +7,7 @@ import type {
   FoodCategory,
   FoodEffect,
   Ingredient,
+  QuickFood,
   Recipe,
 } from '../../../Types/inventory';
 
@@ -84,6 +85,12 @@ export default class Cooking {
       ),
       name: this.recipe(stack.id).name,
     };
+  }
+
+  public quickEffect(food: QuickFood): FoodEffect {
+    return food.kind === 'raw'
+      ? this.rawEffect(food.id)
+      : this.dishEffect(food.stack);
   }
 
   public rawBuffs(id: string): BuffTimes {

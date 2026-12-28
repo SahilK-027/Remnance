@@ -1,3 +1,9 @@
+import type Exploration from '../Game/Systems/Exploration/Exploration';
+import type Inventory from '../Game/Systems/Inventory/Inventory';
+import type Loadout from '../Game/Systems/Loadout/Loadout';
+import type RegionUnlock from '../Game/Systems/RegionUnlock/RegionUnlock';
+import type ShrineKeys from '../Game/Systems/ShrineKeys/ShrineKeys';
+import type Chests from '../Game/World/Chests/Chests';
 import type { MapIconKind } from './mainMap';
 
 export type QuestId = 'rocks' | 'rings' | 'hurdles' | 'wolf' | 'bear';
@@ -28,6 +34,16 @@ export type CompletionId =
 export type CompletionCounts = Readonly<
   Record<CompletionId, { readonly done: number; readonly total: number }>
 >;
+
+export interface CompletionSources {
+  readonly regionUnlock: RegionUnlock | null;
+  readonly shrineKeys: ShrineKeys | null;
+  readonly chests: Chests | null;
+  readonly loadout: Loadout | null;
+  readonly inventory: Inventory;
+  readonly exploration: Exploration;
+  readonly isQuestDone: (id: QuestId) => boolean;
+}
 
 export interface CompletionPart {
   readonly id: CompletionId;

@@ -5,6 +5,7 @@ import fragmentPars from '../../../Shaders/Patches/FloatingRock/fragmentPars.gls
 import vertex from '../../../Shaders/Patches/FloatingRock/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/FloatingRock/vertexPars.glsl';
 import type { FloatingRockLook } from '../../../Types/floatingRocks';
+import { insertSurface } from '../../Utils/shaderPatch';
 
 export default class FloatingRockMaterial {
   private static readonly CACHE_KEY = 'floatingRock';
@@ -20,18 +21,12 @@ export default class FloatingRockMaterial {
     this.material.defines = FloatingRockMaterial.defines();
     this.material.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, look);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexPars}`)
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n${vertex}`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>\n${fragment}`,
-        );
+      insertSurface(shader, {
+        vertexPars,
+        vertex,
+        fragmentPars,
+        fragment,
+      });
     };
     this.material.customProgramCacheKey = (): string =>
       FloatingRockMaterial.CACHE_KEY;

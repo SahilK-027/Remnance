@@ -1,11 +1,10 @@
 import { Pass } from 'postprocessing';
 import * as THREE from 'three';
 import fragmentShader from '../../Shaders/PostFx/depthProbe.frag';
+import vertexShader from '../../Shaders/PostFx/depthProbe.vert';
 import type { ProbeAnswer } from '../../Types/postFx';
 
 export default class DepthProbe extends Pass {
-  private static readonly VERTEX =
-    'void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }';
   private static readonly CHANNELS = 4;
 
   private readonly material: THREE.ShaderMaterial;
@@ -24,7 +23,7 @@ export default class DepthProbe extends Pass {
     this.material = new THREE.ShaderMaterial({
       defines: { POINT_COUNT: count },
       uniforms: { uDepth: this.depth, uPoints: { value: this.points } },
-      vertexShader: DepthProbe.VERTEX,
+      vertexShader,
       fragmentShader,
       blending: THREE.NoBlending,
       depthTest: false,

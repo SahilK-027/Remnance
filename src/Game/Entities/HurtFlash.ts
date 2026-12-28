@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../../Config/player';
 import fragment from '../../Shaders/Patches/HurtFlash/fragment.glsl';
 import fragmentPars from '../../Shaders/Patches/HurtFlash/fragmentPars.glsl';
-import { extendShader, type ShaderSource } from '../Utils/shaderPatch';
+import { extendMaterials, type ShaderSource } from '../Utils/shaderPatch';
 
 export default class HurtFlash {
   private static readonly ATTACK = 1.4;
@@ -16,14 +16,7 @@ export default class HurtFlash {
     this.amount = { value: 0 };
     this.fireLight = { value: 0 };
     this.color = { value: new THREE.Color(PLAYER.health.flashColor) };
-    const materials = new Set<THREE.Material>();
-    root.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const mesh = child as THREE.Mesh;
-      for (const material of [mesh.material].flat()) materials.add(material);
-    });
-    for (const material of materials)
-      extendShader(material, 'hurt', this.patch);
+    extendMaterials(root, THREE.Mesh, 'hurt', this.patch);
   }
 
   public static strength(timeLeft: number): number {

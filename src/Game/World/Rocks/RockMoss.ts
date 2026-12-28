@@ -8,6 +8,7 @@ import vertex from '../../../Shaders/Patches/RockMoss/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/RockMoss/vertexPars.glsl';
 import type { MossParams } from '../../../Types/rocks';
 import type { Season } from '../../../Types/seasons';
+import { insertSurface } from '../../Utils/shaderPatch';
 
 export default class RockMoss {
   private static readonly CACHE_KEY = 'rock-moss';
@@ -68,18 +69,12 @@ export default class RockMoss {
   public apply(material: THREE.Material): void {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexPars}`)
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n${vertex}`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>\n${fragment}`,
-        );
+      insertSurface(shader, {
+        vertexPars,
+        vertex,
+        fragmentPars,
+        fragment,
+      });
     };
     material.customProgramCacheKey = () => RockMoss.CACHE_KEY;
     material.needsUpdate = true;

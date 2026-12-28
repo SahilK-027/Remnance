@@ -6,6 +6,7 @@ import fragmentPars from '../../../Shaders/Patches/SpireRock/fragmentPars.glsl';
 import vertex from '../../../Shaders/Patches/SpireRock/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/SpireRock/vertexPars.glsl';
 import type { FloatingRockLook } from '../../../Types/floatingRocks';
+import { insertSurface } from '../../Utils/shaderPatch';
 
 export default class SpireRockMaterial {
   private static readonly CACHE_KEY = 'spireRock';
@@ -20,18 +21,12 @@ export default class SpireRockMaterial {
     this.material.defines = SpireRockMaterial.defines();
     this.material.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, look);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexPars}`)
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n${vertex}`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>\n${fragment}`,
-        );
+      insertSurface(shader, {
+        vertexPars,
+        vertex,
+        fragmentPars,
+        fragment,
+      });
     };
     this.material.customProgramCacheKey = (): string =>
       SpireRockMaterial.CACHE_KEY;

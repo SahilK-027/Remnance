@@ -1,11 +1,20 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type SoundEngine from '../Game/Audio/SoundEngine';
+import type Assets from '../Game/Core/Assets';
 import type Camera from '../Game/Core/Camera';
 import type Physics from '../Game/Core/Physics/Physics';
+import type BearEyes from '../Game/Entities/Animals/BearEyes';
+import type Player from '../Game/Entities/Player/Player';
 import type Yuta from '../Game/Entities/Yuta/Yuta';
+import type Save from '../Game/Save/Save';
+import type Hud from '../Game/UI/Hud/Hud';
+import type Notices from '../Game/UI/Notices/Notices';
 import type TalkBox from '../Game/UI/TalkBox/TalkBox';
 import type WildFire from '../Game/World/Fire/WildFire';
+import type DayNight from '../Game/World/Sky/DayNight';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type YutaCamp from '../Game/World/YutaCamp/YutaCamp';
 import type { SoundName } from './audio';
 
 export type YutaClip =
@@ -231,6 +240,27 @@ export interface YutaTalkSetup {
   readonly camera: Camera;
   readonly heightField: HeightField;
   readonly honey: () => number; // honeycombs in her bag
+}
+
+export interface YutaVisitSetup {
+  readonly player: Player;
+  readonly camp: YutaCamp;
+  readonly heightField: HeightField;
+  readonly fire: WildFire;
+  readonly dayNight: DayNight;
+  readonly assets: Assets;
+  readonly save: Save;
+  readonly sound: SoundEngine;
+  readonly camera: Camera;
+  readonly bearEyes: BearEyes;
+  readonly hud: Hud;
+  readonly notices: Notices;
+  readonly box: TalkBox;
+  readonly honey: () => number; // honeycombs in her bag
+}
+
+export interface YutaVisitEvents {
+  given: undefined; // she has handed over the honeycombs
 }
 
 export interface YutaTalkEvents {

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { BLOOD } from '../../../Config/blood';
+import dropFragmentPars from '../../../Shaders/Patches/BloodDrip/fragmentPars.glsl';
+import dropUv from '../../../Shaders/Patches/BloodDrip/uv.glsl';
+import dropVertexPars from '../../../Shaders/Patches/BloodDrip/vertexPars.glsl';
 import fragmentPars from '../../../Shaders/Patches/BloodPool/fragmentPars.glsl';
 import map from '../../../Shaders/Patches/BloodPool/map.glsl';
 import normal from '../../../Shaders/Patches/BloodPool/normal.glsl';
@@ -12,12 +15,6 @@ import type HeightField from '../../World/Terrain/HeightField';
 export default class BloodDrips {
   private static readonly PER_DROP =
     /uniform float (uGrow|uDry|uAlpha|uSeed);[^\n]*\n/g;
-  private static readonly DROP_PARS = `varying vec4 vDrop;
-#define uSeed vDrop.x
-#define uGrow vDrop.y
-#define uDry vDrop.z
-#define uAlpha vDrop.w
-`;
   private static readonly SEED_RANGE = 100;
   private static readonly FULL_TURN = Math.PI * 2;
 
@@ -166,18 +163,17 @@ export default class BloodDrips {
       polygonOffsetFactor: -6,
       polygonOffsetUnits: -6,
     });
-    const pars =
-      BloodDrips.DROP_PARS + fragmentPars.replace(BloodDrips.PER_DROP, '');
+    const pars = `${dropFragmentPars}\n${fragmentPars.replace(BloodDrips.PER_DROP, '')}`;
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\n${vertexPars}\nattribute vec4 aDrop;\nvarying vec4 vDrop;`,
+          `#include <common>\n${vertexPars}\n${dropVertexPars}`,
         )
         .replace(
           '#include <uv_vertex>',
-          `#include <uv_vertex>\n${uv}\nvDrop = aDrop;`,
+          `#include <uv_vertex>\n${uv}\n${dropUv}`,
         );
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${pars}`)

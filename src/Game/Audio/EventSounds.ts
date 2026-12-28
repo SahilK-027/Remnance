@@ -301,9 +301,7 @@ export default class EventSounds {
 
   public ringTrial(events: EventEmitter<RingTrialEvents>): void {
     events.on('taken', ({ taken }) => {
-      const step = EventSounds.RING_SCALE[(taken - 1) % 5] ?? 0;
-      const octave = Math.floor((taken - 1) / 5) * 12;
-      this.chime(step + octave - EventSounds.RING_BASE);
+      this.chimeCount(taken);
     });
     events.on('completed', () => {
       this.sound.play('sting_solved');
@@ -318,9 +316,7 @@ export default class EventSounds {
       this.chime(0);
     });
     events.on('cleared', ({ taken }) => {
-      const step = EventSounds.RING_SCALE[(taken - 1) % 5] ?? 0;
-      const octave = Math.floor((taken - 1) / 5) * 12;
-      this.chime(step + octave - EventSounds.RING_BASE);
+      this.chimeCount(taken);
     });
     events.on('failed', () => {
       this.chime(EventSounds.FAIL_NOTE);
@@ -484,6 +480,12 @@ export default class EventSounds {
     events.on('missed', () => {
       sound.play('ui_denied');
     });
+  }
+
+  private chimeCount(taken: number): void {
+    const step = EventSounds.RING_SCALE[(taken - 1) % 5] ?? 0;
+    const octave = Math.floor((taken - 1) / 5) * 12;
+    this.chime(step + octave - EventSounds.RING_BASE);
   }
 
   private chime(semitones: number): void {

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { WIND_TRIAL } from '../../../../Config/windTrial';
+import faceFragment from '../../../../Shaders/Shrine/windTarget.frag';
+import faceVertex from '../../../../Shaders/Shrine/windTarget.vert';
 import type { Huntable, HuntHit } from '../../../../Types/archery';
 import type { HitEffect } from '../../../../Types/blood';
 import EventEmitter from '../../../Core/EventEmitter';
@@ -235,37 +237,8 @@ export default class WindTarget implements Huntable {
         uTime: { value: 0 },
       },
       defines: { RINGS: colors.rings.length, HITS: hits.length },
-      vertexShader: `
-        varying vec2 vFace;
-        void main() {
-          vFace = position.xy;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uRings[RINGS];
-        uniform vec3 uHitColor;
-        uniform vec4 uHits[HITS];
-        uniform float uPulse;
-        uniform float uTime;
-        varying vec2 vFace;
-        void main() {
-          float reach = length(vFace);
-          float band = reach * float(RINGS);
-          int ring = int(min(floor(band), float(RINGS - 1)));
-          vec3 color = uRings[0];
-          for (int i = 1; i < RINGS; i++) if (i == ring) color = uRings[i];
-          float shade = 0.92 + 0.08 * (vFace.y - vFace.x) * 0.5;
-          color *= shade;
-          float glow = 1.0 + uPulse * 0.6;
-          for (int i = 0; i < HITS; i++) {
-            float age = uTime - uHits[i].z;
-            float spot = smoothstep(0.12, 0.0, distance(vFace, uHits[i].xy));
-            color = mix(color, uHitColor, spot * exp(-age * 0.8));
-          }
-          gl_FragColor = vec4(color * glow, 1.0);
-        }
-      `,
+      vertexShader: faceVertex,
+      fragmentShader: faceFragment,
     });
   }
 }

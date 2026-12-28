@@ -6,7 +6,8 @@ import glowEmissive from '../../../Shaders/Patches/RingGlow/emissive.glsl';
 import glowFragmentPars from '../../../Shaders/Patches/RingGlow/fragmentPars.glsl';
 import glowVertex from '../../../Shaders/Patches/RingGlow/vertex.glsl';
 import glowVertexPars from '../../../Shaders/Patches/RingGlow/vertexPars.glsl';
-
+import { withGlow } from '../../Utils/glowGeometry';
+import { dynamicAttribute } from '../../Utils/instancedAttribute';
 import { convert, type LitMaterial } from '../../Utils/shading';
 
 export default class HurdleMesh {
@@ -20,11 +21,8 @@ export default class HurdleMesh {
     matrices: readonly THREE.Matrix4[],
     parent: THREE.Object3D,
   ) {
-    this.glow = new THREE.InstancedBufferAttribute(
-      new Float32Array(matrices.length),
-      1,
-    );
-    this.geometry = this.createGeometry(source.geometry);
+    this.glow = dynamicAttribute(matrices.length, 1);
+    this.geometry = withGlow(source.geometry, this.glow);
     this.material = HurdleMesh.createMaterial(source);
     this.mesh = new THREE.InstancedMesh(
       this.geometry,
@@ -60,16 +58,6 @@ export default class HurdleMesh {
   private setGlow(index: number, value: number): void {
     this.glow.setX(index, value);
     this.glow.needsUpdate = true;
-  }
-
-  private createGeometry(source: THREE.BufferGeometry): THREE.BufferGeometry {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setIndex(source.getIndex());
-    for (const [name, attribute] of Object.entries(source.attributes))
-      geometry.setAttribute(name, attribute);
-    this.glow.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('aGlow', this.glow);
-    return geometry;
   }
 
   private setMesh(

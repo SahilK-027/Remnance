@@ -87,6 +87,10 @@ export default class DayNight {
     return 'night';
   }
 
+  public get gameHours(): number {
+    return this.dayCount * DayNight.HOURS_PER_DAY + this.hour;
+  }
+
   public update(delta: number): void {
     const secondsPerHour =
       (this.realMinutesPerCycle * 60) / DayNight.HOURS_PER_DAY;

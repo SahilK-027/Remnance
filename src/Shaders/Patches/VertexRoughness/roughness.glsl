@@ -1,0 +1,1 @@
+roughnessFactor *= vPartRoughness;

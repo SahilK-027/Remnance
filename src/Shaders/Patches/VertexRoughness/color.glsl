@@ -1,0 +1,1 @@
+diffuseColor.a = opacity;

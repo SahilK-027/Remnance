@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { WIND_TRIAL } from '../../../../Config/windTrial';
+import fragment from '../../../../Shaders/Patches/ChainCeiling/fragment.glsl';
+import fragmentPars from '../../../../Shaders/Patches/ChainCeiling/fragmentPars.glsl';
+import vertex from '../../../../Shaders/Patches/ChainCeiling/vertex.glsl';
+import vertexPars from '../../../../Shaders/Patches/ChainCeiling/vertexPars.glsl';
 import type { ShrineTrialHost } from '../../../../Types/shrines';
 import { extendShader } from '../../../Utils/shaderPatch';
 
@@ -147,22 +151,16 @@ export default class TargetChains {
     extendShader(material, 'chainCeiling', (shader) => {
       shader.uniforms.uCeiling = ceiling;
       shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying float vHeight;',
-        )
+        .replace('#include <common>', `#include <common>\n${vertexPars}`)
         .replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\nvHeight = (modelMatrix * vec4(transformed, 1.0)).y;',
+          `#include <project_vertex>\n${vertex}`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying float vHeight;\nuniform float uCeiling;',
-        )
+        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
         .replace(
           '#include <clipping_planes_fragment>',
-          '#include <clipping_planes_fragment>\nif (vHeight > uCeiling) discard;',
+          `#include <clipping_planes_fragment>\n${fragment}`,
         );
     });
   }

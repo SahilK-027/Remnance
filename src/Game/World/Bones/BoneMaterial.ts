@@ -6,6 +6,7 @@ import fragmentPars from '../../../Shaders/Patches/Bones/fragmentPars.glsl';
 import vertex from '../../../Shaders/Patches/Bones/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/Bones/vertexPars.glsl';
 import type { Season } from '../../../Types/seasons';
+import { insertSurface } from '../../Utils/shaderPatch';
 
 export default class BoneMaterial {
   private static readonly CACHE_KEY = 'bones';
@@ -89,18 +90,12 @@ export default class BoneMaterial {
   private setPatch(): void {
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexPars}`)
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n${vertex}`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>\n${fragment}`,
-        );
+      insertSurface(shader, {
+        vertexPars,
+        vertex,
+        fragmentPars,
+        fragment,
+      });
     };
     this.material.customProgramCacheKey = () => BoneMaterial.CACHE_KEY;
   }

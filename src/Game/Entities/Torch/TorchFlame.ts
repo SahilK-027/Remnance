@@ -1,16 +1,14 @@
 import * as THREE from 'three';
 import { TORCH } from '../../../Config/torch';
-import noise from '../../../Shaders/Shrine/noise.glsl';
-import fragmentShader from '../../../Shaders/Torch/flame.frag';
-import vertexShader from '../../../Shaders/Torch/flame.vert';
+import type { FlameMesh } from '../../../Types/torch';
+import { createFlameMesh } from './flameMesh';
 
 export default class TorchFlame {
-  private static readonly ORDER = 10;
   private static readonly FLICKER_BASE = 0.95;
   private static readonly MAX_SPEED = 20;
   private static readonly MAX_STEP = 1 / 30; // s, keeps the spring stable on slow frames
 
-  private readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private readonly mesh: FlameMesh;
   private readonly light: THREE.PointLight;
   private readonly uniforms: {
     readonly uFlow: THREE.IUniform<number>;
@@ -30,7 +28,6 @@ export default class TorchFlame {
   public flicker: number;
 
   public constructor(scene: THREE.Scene) {
-    const { size, foot, clear, core, body, rim } = TORCH.flame;
     this.uniforms = {
       uFlow: { value: 0 },
       uGust: { value: 0 },
@@ -39,32 +36,9 @@ export default class TorchFlame {
       uLean: { value: new THREE.Vector3() },
       uShare: { value: new THREE.Vector2(1, 1) },
     };
-    this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader: noise + fragmentShader,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.CustomBlending,
-        blendEquation: THREE.AddEquation,
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-        side: THREE.DoubleSide,
-        uniforms: {
-          ...this.uniforms,
-          uSize: { value: new THREE.Vector2(...size) },
-          uFoot: { value: foot },
-          uClear: { value: clear },
-          uCore: { value: new THREE.Vector3(...core) },
-          uBody: { value: new THREE.Vector3(...body) },
-          uRim: { value: new THREE.Vector3(...rim) },
-        },
-      }),
-    );
+    this.mesh = createFlameMesh(TORCH.flame, this.uniforms);
     this.mesh.name = 'TorchFlame';
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = TorchFlame.ORDER;
     this.mesh.visible = false;
     const { color, distance, decay } = TORCH.light;
     this.light = new THREE.PointLight(color, 0, distance, decay);

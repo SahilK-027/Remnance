@@ -19,21 +19,17 @@ import { EAGLE } from '../Config/eagle';
 import { FIRE } from '../Config/fire';
 import { FORAGE } from '../Config/forage';
 import { HORSE } from '../Config/horse';
-import { FIELD_NOTICES, OBJECTIVE, PET_HEALTH } from '../Config/hud';
+import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
 import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
-import { FOOD, RECIPES } from '../Config/inventory';
+import { FOOD } from '../Config/inventory';
 import {
   INVENTORY_ARROWS,
-  INVENTORY_COMPANIONS,
   INVENTORY_MENU,
   INVENTORY_OUTFITS,
 } from '../Config/inventoryMenu';
-import { SIDE_QUESTS } from '../Config/journey';
-import { KIRO } from '../Config/kiro';
 import { LESSONS } from '../Config/lessons';
 import { LOADER, LOADER_QUALITY } from '../Config/loader';
-import { LOADOUT } from '../Config/loadout';
 import { NAVIGATION } from '../Config/navigation';
 import {
   KIRO_OUTFIT_TEXTURES,
@@ -45,7 +41,6 @@ import { PHOTO } from '../Config/photo';
 import { ITEM_TAG, PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
 import { QUALITY_OPTIONS } from '../Config/quality';
-import { QUICK_EAT } from '../Config/quickEat';
 import { REGION_NAG, REGIONS } from '../Config/regions';
 import { RING_TRIAL } from '../Config/ringTrial';
 import { SCARE } from '../Config/scare';
@@ -63,12 +58,11 @@ import { STICK } from '../Config/stick';
 import { SWORD } from '../Config/sword';
 import { TITLE_SCREEN } from '../Config/titleScreen';
 import { TOOL_WHEEL } from '../Config/toolWheel';
-import { TORCH } from '../Config/torch';
 import { TREE_CROWNS } from '../Config/treeCrowns';
 import { WATER } from '../Config/water';
 import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
-import { YUTA, YUTA_CAMP, YUTA_TALK } from '../Config/yuta';
+import { YUTA, YUTA_TALK } from '../Config/yuta';
 import type { EarnedOutfit } from '../Types/achievements';
 import type { AnalyticsProps } from '../Types/analytics';
 import type { ArrowBrush } from '../Types/archery';
@@ -79,19 +73,13 @@ import type {
   SoundName,
   SoundPosition,
 } from '../Types/audio';
-import type { BuffFit, BuffId, FoodTrait } from '../Types/buffs';
-import type { ChestSpot, Reward, RewardId } from '../Types/chests';
+import type { BuffId } from '../Types/buffs';
+import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
 import type { DayPreset } from '../Types/dayNight';
 import type { EndingStats } from '../Types/ending';
+import type { ObjectiveView, PetCallView, PetRestView } from '../Types/hud';
 import type {
-  ObjectiveView,
-  PetCallView,
-  PetHealthView,
-  PetRestView,
-} from '../Types/hud';
-import type {
-  FoodEffect,
   GuideFlag,
   InventoryCategory,
   InventoryWorld,
@@ -132,12 +120,7 @@ import type {
 } from '../Types/toolWheel';
 import type { TravelMilestone } from '../Types/travel';
 import type { FoeLook } from '../Types/wolves';
-import type {
-  CampPlace,
-  YutaFright,
-  YutaStage,
-  YutaTestVisit,
-} from '../Types/yuta';
+import type { YutaTestVisit } from '../Types/yuta';
 import type Analytics from './Analytics/Analytics';
 import { loadStats } from './Analytics/loadStats';
 import PerfSampler from './Analytics/PerfSampler';
@@ -188,8 +171,6 @@ import Rabbits from './Entities/Rabbits/Rabbits';
 import HandTorch from './Entities/Torch/HandTorch';
 import TorchSwitch from './Entities/Torch/TorchSwitch';
 import WildWolves from './Entities/Wolves/WildWolves';
-import CampKuma from './Entities/Yuta/CampKuma';
-import Yuta from './Entities/Yuta/Yuta';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import NavGrid from './Sim/Navigation/NavGrid';
@@ -202,11 +183,15 @@ import Exploration from './Systems/Exploration/Exploration';
 import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import HurdleTrial from './Systems/HurdleTrial/HurdleTrial';
+import { hurdleObjective } from './Systems/HurdleTrial/hurdleObjective';
 import Cooking from './Systems/Inventory/Cooking';
+import Eating from './Systems/Inventory/Eating';
 import Inventory from './Systems/Inventory/Inventory';
 import Lessons from './Systems/Lessons/Lessons';
+import { countCompletion } from './Systems/Levels/countCompletion';
 import LevelTracker from './Systems/Levels/LevelTracker';
 import Loadout from './Systems/Loadout/Loadout';
+import { giveReward, takeReward } from './Systems/Loadout/rewards';
 import Markers from './Systems/Markers/Markers';
 import Mount from './Systems/Mount/Mount';
 import MountTracks from './Systems/Mount/MountTracks';
@@ -227,9 +212,11 @@ import GroundSticks from './Systems/Sword/GroundSticks';
 import StickAir from './Systems/Sword/StickAir';
 import Sword from './Systems/Sword/Sword';
 import SwordSlash from './Systems/Sword/SwordSlash';
+import { firstStickText, stickCountText } from './Systems/Sword/stickTexts';
 import Trail from './Systems/Trail/Trail';
 import TravelTracker from './Systems/Travel/TravelTracker';
-import YutaTalk from './Systems/YutaTalk/YutaTalk';
+import YutaVisit from './Systems/YutaTalk/YutaVisit';
+import { yutaStage } from './Systems/YutaTalk/yutaStage';
 import ArrowChip from './UI/ArrowChip/ArrowChip';
 import Blackout from './UI/Blackout/Blackout';
 import BuffBar from './UI/BuffBar/BuffBar';
@@ -241,6 +228,7 @@ import DeathScreen from './UI/DeathScreen/DeathScreen';
 import Ending from './UI/Ending/Ending';
 import Hearts from './UI/Hearts/Hearts';
 import Hud from './UI/Hud/Hud';
+import HurdleHud from './UI/HurdleHud/HurdleHud';
 import Intro from './UI/Intro/Intro';
 import FoodModels from './UI/Inventory/FoodModels';
 import InventoryMenu from './UI/Inventory/InventoryMenu';
@@ -256,12 +244,12 @@ import Notices from './UI/Notices/Notices';
 import Objective from './UI/Objective/Objective';
 import PetCall from './UI/PetCall/PetCall';
 import PetHealth from './UI/PetHealth/PetHealth';
+import { petHealthView, petRestView } from './UI/PetHealth/petViews';
 import PetRest from './UI/PetRest/PetRest';
 import PhotoView from './UI/PhotoView/PhotoView';
 import ProgressPanel from './UI/ProgressPanel/ProgressPanel';
 import QualityPicker from './UI/QualityPicker/QualityPicker';
 import QuickEat from './UI/QuickEat/QuickEat';
-import RaceTimer from './UI/RaceTimer/RaceTimer';
 import RegionNag from './UI/RegionNag/RegionNag';
 import ScopeView from './UI/ScopeView/ScopeView';
 import ShrineHud from './UI/ShrineHud/ShrineHud';
@@ -277,8 +265,6 @@ import TitleScreen from './UI/TitleScreen/TitleScreen';
 import ToolSlot from './UI/ToolSlot/ToolSlot';
 import ToolWheel from './UI/ToolWheel/ToolWheel';
 import TrialCount from './UI/TrialCount/TrialCount';
-import TrialCountdown from './UI/TrialCountdown/TrialCountdown';
-import TrialResult from './UI/TrialResult/TrialResult';
 import { isDebugMode } from './Utils/debugMode';
 import { consoleNote, consoleSetup, gpuLabel } from './Utils/gameConsole';
 import { gameLevel } from './Utils/gameProgress';
@@ -287,6 +273,7 @@ import { gpuTier } from './Utils/gpuTier';
 import { keyLabel } from './Utils/keyLabel';
 import { nightShare } from './Utils/nightShare';
 import { seasonOfDay } from './Utils/season';
+import { visibleMeshes } from './Utils/visibleMeshes';
 import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
 import AnimalFires from './World/Fire/AnimalFires';
@@ -379,10 +366,7 @@ export default class Game {
   private springPads: SpringPads | null;
   private ringTrial: RingTrial | null;
   private hurdleTrial: HurdleTrial | null;
-  private yuta: Yuta | null; // null once he has left the forest
-  private campKuma: CampKuma | null;
-  private yutaTalk: YutaTalk | null;
-  private campFireSound: FireSound | null;
+  private yutaVisit: YutaVisit | null; // null when he left the forest on an earlier day
   private wildFireSound: FireSound | null;
   private playerBurn: PlayerBurn | null;
   private animalFires: AnimalFires | null;
@@ -400,10 +384,7 @@ export default class Game {
   private readonly ridePrompt: ShrinePrompt;
   private readonly petCall: PetCall;
   private readonly ringCount: TrialCount;
-  private readonly hurdleCount: TrialCount;
-  private readonly hurdleTimer: RaceTimer;
-  private readonly hurdleResult: TrialResult;
-  private readonly hurdleCountdown: TrialCountdown;
+  private readonly hurdleHud: HurdleHud;
   private readonly preloadedHalls: Set<ShrineHallName>;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3;
@@ -443,8 +424,7 @@ export default class Game {
   private readonly itemTag: ItemTag;
   private readonly quickEat: QuickEat;
   private readonly cooking: Cooking;
-  private bite: { key: string; left: number; hearts: number } | null;
-  private hasCarriedFood: boolean;
+  private readonly eating: Eating;
   private readonly weaponSlot: ToolSlot;
   private readonly wheelSlot: ToolSlot;
   private readonly toolWheel: ToolWheel;
@@ -609,10 +589,7 @@ export default class Game {
     this.wasOnPad = false;
     this.ringTrial = null;
     this.hurdleTrial = null;
-    this.yuta = null;
-    this.campKuma = null;
-    this.yutaTalk = null;
-    this.campFireSound = null;
+    this.yutaVisit = null;
     this.wildFireSound = null;
     this.playerBurn = null;
     this.animalFires = null;
@@ -631,10 +608,7 @@ export default class Game {
     this.ridePrompt = new ShrinePrompt(this.hud.stack('actions'));
     this.petCall = new PetCall(this.hud.stack('actions'));
     this.ringCount = new TrialCount(this.hud.stack('map'), 'trial-ring');
-    this.hurdleTimer = new RaceTimer(this.hud.stack('race'));
-    this.hurdleCount = new TrialCount(this.hud.stack('race'), 'trial-hurdle');
-    this.hurdleResult = new TrialResult();
-    this.hurdleCountdown = new TrialCountdown();
+    this.hurdleHud = new HurdleHud(this.hud.stack('race'));
     this.preloadedHalls = new Set();
     this.isOpeningShrine = false;
     this.missingAt = -Infinity;
@@ -675,8 +649,6 @@ export default class Game {
     this.objective = new Objective(this.hud.stack('status'));
     this.petRest = new PetRest(this.hud.stack('status'));
     this.cooking = new Cooking();
-    this.bite = null;
-    this.hasCarriedFood = false;
     this.heardCut = 0;
     this.weaponSlot = new ToolSlot(
       this.hud.stack('belt'),
@@ -734,7 +706,7 @@ export default class Game {
         fitBuffs: (times) =>
           this.player?.buffs.fit(times) ?? { kept: [], dropped: [] },
         eat: (food) => {
-          this.eatFood(food);
+          this.eating.eat(food);
         },
       },
       () => this.inventoryWorld(),
@@ -761,6 +733,14 @@ export default class Game {
       this.hud.stack('notice'),
       this.save.get('regionCards').seen,
     );
+    this.eating = new Eating({
+      player: () => this.player,
+      inventory: this.inventory,
+      cooking: this.cooking,
+      quickEat: this.quickEat,
+      notices: this.notices,
+      sound: this.soundEngine,
+    });
     this.travel = new TravelTracker(this.save.get('travel'));
     this.shrineNearText = null;
     this.isSentryTipped = false;
@@ -845,11 +825,8 @@ export default class Game {
     this.postFx.destroy();
     this.blackout.destroy();
     this.deathScreen.destroy();
-    this.yutaTalk?.destroy();
+    this.yutaVisit?.destroy();
     this.talkBox.destroy();
-    this.yuta?.destroy();
-    this.campKuma?.destroy();
-    this.campFireSound?.destroy();
     this.wildFireSound?.destroy();
     this.mainLoader?.destroy();
     this.titleScreen.destroy();
@@ -877,10 +854,7 @@ export default class Game {
     this.ridePrompt.destroy();
     this.petCall.destroy();
     this.ringCount.destroy();
-    this.hurdleCount.destroy();
-    this.hurdleTimer.destroy();
-    this.hurdleResult.destroy();
-    this.hurdleCountdown.destroy();
+    this.hurdleHud.destroy();
     this.chests?.destroy();
     this.lessons.destroy();
     this.lessonTab.destroy();
@@ -1057,7 +1031,7 @@ export default class Game {
         this.shrineTravel?.cover ?? 0,
         this.hurdleTrial?.cover ?? 0,
         this.scope?.cover ?? 0,
-        this.yutaTalk?.cover ?? 0,
+        this.yutaVisit?.cover ?? 0,
       ),
     );
     this.deathScreen.update(this.player?.downTime ?? null);
@@ -1089,7 +1063,7 @@ export default class Game {
 
   private setEvents(): void {
     this.quickEat.events.on('eat', (key) => {
-      this.startBite(key);
+      this.eating.startBite(key);
     });
     this.quickEat.events.on('switched', () => {
       this.switcher.next('food');
@@ -1142,12 +1116,12 @@ export default class Game {
   }
 
   private handleActions(): void {
-    if (this.yutaTalk?.isActive) {
-      this.yutaTalk.handleInput(this.input);
+    if (this.yutaVisit?.isTalking) {
+      this.yutaVisit.handleInput(this.input);
       return;
     }
     if (this.hurdleTrial?.isOver) {
-      this.answerHurdleResult();
+      this.hurdleHud.answer(this.hurdleTrial, this.input);
       return;
     }
     if (this.scope?.isActive) {
@@ -1362,7 +1336,7 @@ export default class Game {
   private giveShrineReward(): void {
     const reward = this.hallLayout?.reward;
     if (!reward || !this.loadout) return;
-    Game.giveReward(this.loadout, CHESTS.rewards[reward]);
+    giveReward(this.loadout, CHESTS.rewards[reward]);
     this.save.set('loadout', this.loadout.saveState);
     this.showRewardCard(reward);
   }
@@ -1436,14 +1410,6 @@ export default class Game {
       return this.hasBow || this.kiro?.isTamed ? wolves : wolvesNoBow;
     if (spot.id !== HURDLE_TRIAL.chest) return rings;
     return loadout?.hasCompanion('horo') ? hurdles : hurdlesNoHorse;
-  }
-
-  private answerHurdleResult(): void {
-    const { input, hurdleTrial } = this;
-    if (!hurdleTrial?.canAnswer) return;
-    if (input.wasPressed('interact')) this.hurdleResult.choose('primary');
-    else if (input.wasPressed('ride')) this.hurdleResult.choose('secondary');
-    else if (input.wasPressed('menu')) hurdleTrial.leave();
   }
 
   private outsidePrompt(): string | null {
@@ -1589,7 +1555,7 @@ export default class Game {
       player.isLaunched ||
       player.isControlLocked ||
       this.scope?.isActive ||
-      this.yutaTalk?.isActive ||
+      this.yutaVisit?.isTalking ||
       this.shrineTravel?.isBusy ||
       this.ending
     )
@@ -1707,32 +1673,13 @@ export default class Game {
     if (isFirst || loadout.stickLevel === level)
       this.notices.showToast({
         text: isFirst
-          ? this.firstStickText(loadout.weapon === 'stick')
-          : this.stickToast(loadout),
+          ? firstStickText(loadout.weapon === 'stick')
+          : stickCountText(loadout),
         icon: 'info',
         hold: 5.2,
       });
     else this.showStickCard(loadout);
     return true;
-  }
-
-  private stickToast({ sticks, stickLevel }: Loadout): string {
-    const { stickCount, stickNext } = FIELD_NOTICES;
-    const found = sticks.size;
-    const lead = stickCount
-      .replace('{found}', String(found))
-      .replace('{all}', String(STICK.ground.spots.length));
-    const next = STICK.levels[stickLevel + 1];
-    if (!next) return lead;
-    return `${lead} ${stickNext.replace('{left}', String(next.need - found))}`;
-  }
-
-  private firstStickText(isEquipped: boolean): string {
-    const { stickPicked, stickWaiting } = FIELD_NOTICES;
-    const { weapon, switchWeapon } = KEY_BINDINGS;
-    return isEquipped
-      ? stickPicked.replaceAll('{weapon}', keyLabel(weapon[0]))
-      : stickWaiting.replace('{switch}', keyLabel(switchWeapon[0]));
   }
 
   private showStickCard({ stickLevel, weapon }: Loadout): void {
@@ -2144,35 +2091,6 @@ export default class Game {
     });
   }
 
-  private petHealthView(): PetHealthView | null {
-    const kuma = this.bear?.health;
-    if (kuma) return { id: 'kuma', ...kuma };
-    const { kiro } = this;
-    if (!kiro?.isOut) return null;
-    return { id: 'kiro', health: kiro.health, most: KIRO.hp };
-  }
-
-  private petRestView(): PetRestView | null {
-    const { bear, kiro } = this;
-    if (bear && bear.restLeft > 0)
-      return {
-        name: bear.name,
-        left: bear.restLeft,
-        total: BEAR.combat.knockDown.time,
-        hint: '',
-        position: bear.group.position,
-      };
-    const body = kiro?.bodies[0];
-    if (!kiro || !body || kiro.restLeft <= 0) return null;
-    return {
-      name: PET_HEALTH.kiro.name,
-      left: kiro.restLeft,
-      total: KIRO.wornTime,
-      hint: FIELD_NOTICES.kiroHealHint,
-      position: body.position,
-    };
-  }
-
   private updateHud(delta: number): void {
     const { player } = this;
     const isAway =
@@ -2205,7 +2123,7 @@ export default class Game {
         this.camera.instance,
         isAway,
       );
-      const hurdles = isAway ? null : this.hurdleObjective();
+      const hurdles = isAway ? null : hurdleObjective(this.hurdleTrial);
       if (hurdles) this.objective.show(hurdles);
       else if (this.objectiveTracker && isTracked) {
         const view = this.objectiveTracker.view;
@@ -2229,12 +2147,19 @@ export default class Game {
         }
       }
     }
-    const rest = this.petRestView();
+    const rest = petRestView(this.bear, this.kiro);
     this.petRest.update(rest);
-    this.petHealth.update(isAway ? null : this.petHealthView());
+    this.petHealth.update(isAway ? null : petHealthView(this.bear, this.kiro));
     this.updateTools();
     this.updateSwitcher();
-    this.updateQuickEat(delta, this.shrineTravel?.isBusy ?? false);
+    this.eating.update(delta, {
+      hasPlayBegun: this.hasPlayBegun,
+      isBlocked:
+        this.pause.isPaused ||
+        (this.yutaVisit?.isTalking ?? false) ||
+        this.inventoryMenu.isOpen,
+      isAway: this.shrineTravel?.isBusy ?? false,
+    });
     this.controlHints.show(this.hintsView());
     this.hud.isScoped = this.scope?.isViewing ?? false;
     this.hud.isDowned = player?.isDowned ?? false;
@@ -2482,7 +2407,7 @@ export default class Game {
         !this.chests?.isOpening &&
         !this.bats?.isAttacking &&
         !this.kiro?.isAsking &&
-        !this.yutaTalk?.isActive &&
+        !this.yutaVisit?.isTalking &&
         !player.isDowned,
       isOnFoot:
         player.isGrounded &&
@@ -2504,7 +2429,7 @@ export default class Game {
     if (reward.kind === 'horo') this.earnHoro(reward.at);
     else if (reward.kind === 'food')
       this.inventory.add(reward.food, reward.count);
-    else if (this.loadout) Game.giveReward(this.loadout, reward);
+    else if (this.loadout) giveReward(this.loadout, reward);
     this.showRewardCard(spot.reward);
     if (this.loadout) this.save.set('loadout', this.loadout.saveState);
     if (this.chests) this.save.set('chests', this.chests.saveState);
@@ -2512,41 +2437,7 @@ export default class Game {
 
   private restoreRewards(chests: Chests, loadout: Loadout): void {
     for (const { id, reward } of chests.spots)
-      if (chests.isOpened(id)) Game.giveReward(loadout, CHESTS.rewards[reward]);
-  }
-
-  private static giveReward(loadout: Loadout, reward: Reward): void {
-    switch (reward.kind) {
-      case 'gear':
-        loadout.earnGear(reward.gear);
-        break;
-      case 'outfit':
-        loadout.earnOutfit(reward.outfit);
-        break;
-      case 'arrow':
-        loadout.earnArrow(reward.arrow);
-        break;
-      case 'horo':
-        loadout.earnCompanion('horo');
-        break;
-      case 'food':
-        break;
-    }
-  }
-
-  private static takeReward(loadout: Loadout, reward: Reward): void {
-    switch (reward.kind) {
-      case 'gear':
-        loadout.loseGear(reward.gear);
-        break;
-      case 'arrow':
-        loadout.loseArrow(reward.arrow);
-        break;
-      case 'outfit':
-      case 'horo':
-      case 'food':
-        break;
-    }
+      if (chests.isOpened(id)) giveReward(loadout, CHESTS.rewards[reward]);
   }
 
   private readonly onOutfitEarned = ({
@@ -2683,22 +2574,8 @@ export default class Game {
     });
   }
 
-  private eatFood(food: FoodEffect): void {
-    const fit = this.player?.eat(food);
-    if (!fit) return;
-    if (!this.tipDiscoveries(food, fit)) this.toastBuffs(food, fit);
-    this.soundEngine.play('eat');
-    this.soundEngine.play('ui_heal', { delay: 0.6 });
-  }
-
-  private quickEffect(food: QuickFood): FoodEffect {
-    return food.kind === 'raw'
-      ? this.cooking.rawEffect(food.id)
-      : this.cooking.dishEffect(food.stack);
-  }
-
   private lookOf(food: QuickFood): QuickFoodLook {
-    const effect = this.quickEffect(food);
+    const effect = this.cooking.quickEffect(food);
     const parts: string[] = [];
     if (effect.hearts > 0) parts.push(`Heals ${String(effect.hearts)}`);
     const buffs = Object.keys(effect.buffs) as BuffId[];
@@ -2713,120 +2590,6 @@ export default class Game {
           : this.inventoryMenu.dishIcon(food.stack),
       note: parts.join(' · '),
     };
-  }
-
-  private startBite(key: string): void {
-    const { player } = this;
-    const food = this.inventory.quickFoods.find((entry) => entry.key === key);
-    if (!player || !food || this.bite) return;
-    if (!player.canEat(this.quickEffect(food))) {
-      this.notices.showToast({
-        text: QUICK_EAT.fullText,
-        kind: 'warn',
-        icon: 'info',
-        hold: QUICK_EAT.toastHold,
-      });
-      return;
-    }
-    this.bite = {
-      key: food.key,
-      left: QUICK_EAT.biteTime,
-      hearts: player.hearts,
-    };
-  }
-
-  private updateQuickEat(delta: number, isAway: boolean): void {
-    const { player, bite } = this;
-    this.quickEat.isAvailable =
-      player !== null &&
-      this.hasPlayBegun &&
-      !this.pause.isPaused &&
-      !this.yutaTalk?.isActive &&
-      !this.inventoryMenu.isOpen;
-    if (bite && player) {
-      if (player.hearts < bite.hearts) {
-        this.bite = null;
-        this.notices.showToast({
-          text: QUICK_EAT.interruptedText,
-          kind: 'warn',
-          icon: 'info',
-          hold: QUICK_EAT.toastHold,
-        });
-      } else {
-        bite.left -= delta;
-        if (bite.left <= 0) this.finishBite(bite.key);
-      }
-    }
-    const foods = this.inventory.quickFoods;
-    const isShown =
-      player !== null &&
-      this.hasPlayBegun &&
-      !isAway &&
-      (foods.length > 0 || this.bite !== null || this.hasCarriedFood);
-    if (isShown && foods.length > 0) this.hasCarriedFood = true;
-    const progress = this.bite ? 1 - this.bite.left / QUICK_EAT.biteTime : 0;
-    this.quickEat.update({
-      foods,
-      current: this.inventory.quickFood,
-      progress,
-      isLow:
-        player !== null &&
-        player.hearts <= PLAYER.health.max * QUICK_EAT.lowHearts,
-      isShown,
-    });
-  }
-
-  private finishBite(key: string): void {
-    this.bite = null;
-    const food = this.inventory.quickFoods.find((entry) => entry.key === key);
-    if (!food) return;
-    const effect = this.quickEffect(food);
-    if (!this.inventory.consume(food)) return;
-    this.eatFood(effect);
-  }
-
-  private toastBuffs(food: FoodEffect, fit: BuffFit): void {
-    const [first] = fit.kept;
-    const skipped = fit.dropped.length > 0;
-    if (!first && !skipped) return;
-    const names = (ids: readonly BuffId[]): string =>
-      ids.map((id) => BUFFS.list[id].name).join(', ');
-    let text = first
-      ? `${food.name}: ${names(fit.kept)}`
-      : `No boost added. You already have ${String(BUFFS.maxActive)}.`;
-    if (first && skipped) text += `. No room for ${names(fit.dropped)}`;
-    else if (first && fit.kept.length === 1)
-      text = `${BUFFS.list[first].name}: ${BUFFS.list[first].effect}`;
-    this.notices.showToast({
-      text,
-      kind: first ? 'good' : 'warn',
-      icon: first ? BUFFS.list[first].icon : 'info',
-      hold: BUFFS.toastHold,
-    });
-  }
-
-  private tipDiscoveries(food: FoodEffect, fit: BuffFit): boolean {
-    const traits: FoodTrait[] = [...fit.kept];
-    if (food.stamina > 0) traits.push('wind');
-    const found = this.inventory.discover(traits);
-    const [first] = found;
-    if (!first) return false;
-    const info = (trait: FoodTrait) =>
-      trait === 'wind' ? BUFFS.wind : BUFFS.list[trait];
-    this.notices.showToast({
-      text:
-        found.length === 1
-          ? BUFFS.discoverTip
-              .replace('{name}', info(first).name)
-              .replace('{effect}', info(first).effect)
-          : BUFFS.discoverMany.replace(
-              '{names}',
-              found.map((trait) => info(trait).name).join(', '),
-            ),
-      icon: first === 'wind' ? 'info' : BUFFS.list[first].icon,
-      hold: BUFFS.tipHold,
-    });
-    return true;
   }
 
   private linkBuffs(player: Player): void {
@@ -2955,11 +2718,14 @@ export default class Game {
       this.horse ? [this.horse.group] : [],
     );
     spotter.addBodies(subjects.kuma, () =>
-      [this.bear?.group, this.campKuma?.root].filter(
+      [this.bear?.group, this.yutaVisit?.kumaBody].filter(
         (body) => body !== undefined,
       ),
     );
-    spotter.addBodies(subjects.yuta, () => (this.yuta ? [this.yuta.root] : []));
+    spotter.addBodies(subjects.yuta, () => {
+      const body = this.yutaVisit?.yutaBody;
+      return body ? [body] : [];
+    });
     spotter.addBodies(subjects.boat, () =>
       this.boat ? [this.boat.group] : [],
     );
@@ -3083,7 +2849,7 @@ export default class Game {
     this.bearEyes.update(night);
     this.eagles?.update(delta, night);
     this.mavi?.update(delta);
-    this.updateYuta(delta);
+    this.yutaVisit?.update(delta, this.world.weather?.fireDamp ?? 0);
     this.shio?.update(delta);
     this.reva?.update(delta);
     this.world.update(focus, this.camera.instance, delta);
@@ -3212,7 +2978,7 @@ export default class Game {
       archery !== null &&
       this.hasPlayBegun &&
       !this.pause.isPaused &&
-      !this.yutaTalk?.isActive &&
+      !this.yutaVisit?.isTalking &&
       !this.scope?.isActive &&
       !this.hurdleTrial?.isOver &&
       !this.shrineTravel?.isBusy &&
@@ -3283,8 +3049,8 @@ export default class Game {
       this.reva?.root,
       this.horse?.group,
       this.bear?.group,
-      this.campKuma?.root,
-      this.yuta?.root,
+      this.yutaVisit?.kumaBody,
+      this.yutaVisit?.yutaBody,
       ...(this.kiro?.bodies ?? []),
     ].filter((body) => body !== undefined);
   }
@@ -4426,8 +4192,7 @@ export default class Game {
       this.bear,
       this.kiro,
       this.shio,
-      this.yuta,
-      this.campKuma,
+      this.yutaVisit,
     ])
       one?.startle(point, kind);
   };
@@ -4560,7 +4325,7 @@ export default class Game {
     const renderer = this.renderer.instance;
     const previous = renderer.getRenderTarget();
     renderer.setRenderTarget(null);
-    const compiled = this.visibleMeshes().map((mesh) =>
+    const compiled = visibleMeshes(this.world.scene).map((mesh) =>
       renderer.compileAsync(mesh, this.camera.instance, this.world.scene),
     );
     renderer.setRenderTarget(previous);
@@ -4570,20 +4335,6 @@ export default class Game {
     renderer.setRenderTarget(null);
     renderer.render(this.world.scene, this.camera.instance);
     renderer.setRenderTarget(previous);
-  }
-
-  private visibleMeshes(): THREE.Object3D[] {
-    const meshes: THREE.Object3D[] = [];
-    this.world.scene.traverseVisible((object) => {
-      if (
-        object instanceof THREE.Mesh ||
-        object instanceof THREE.Points ||
-        object instanceof THREE.Line ||
-        object instanceof THREE.Sprite
-      )
-        meshes.push(object);
-    });
-    return meshes;
   }
 
   private hallAssets(name: ShrineHallName): readonly AssetId[] {
@@ -4925,8 +4676,7 @@ export default class Game {
     archery.events.on('flown', (path) => {
       if (this.shrineHall) return;
       if (path.kind === 'fire') this.world.wildFire?.sweep(path.from, path.to);
-      this.yuta?.feel(path);
-      this.campKuma?.feel(path);
+      this.yutaVisit?.feel(path);
     });
     archery.events.on('burst', ({ point, kind }) => {
       if (kind === 'fire' && !this.shrineHall)
@@ -4980,137 +4730,48 @@ export default class Game {
   }
 
   private setYuta(player: Player): void {
-    const { yutaCamp, heightField, wildFire } = this.world;
+    const { yutaCamp, heightField, wildFire, dayNight } = this.world;
     if (!yutaCamp || !heightField || !wildFire)
       throw new Error('Yuta needs the loaded terrain');
-    const { hasLeft, leaveAt } = this.save.get('yuta');
-    if (hasLeft) {
+    if (this.save.get('yuta').hasLeft) {
       yutaCamp.abandon();
       return;
     }
-    const yuta = new Yuta({
-      camp: yutaCamp.group,
-      model: this.assets.get('yutaModel'),
-      place: yutaCamp.yuta,
-      fire: wildFire,
-    });
-    this.yuta = yuta;
-    yuta.events.on('frightened', (cause) => {
-      this.hearYuta(player, yuta, cause);
-    });
-    if (leaveAt === null) {
-      const kuma = new CampKuma({
-        camp: yutaCamp.group,
-        model: this.assets.get('kumaModel'),
-        place: yutaCamp.kuma,
-        walk: yutaCamp.kumaWalk,
-        heightField,
-        fire: wildFire,
-      });
-      this.campKuma = kuma;
-      this.bearEyes.attach(kuma.root);
-      kuma.events.on('spooked', () => {
-        if (this.yutaTalk?.isActive) return;
-        const { x, y, z } = kuma.root.position;
-        this.soundEngine.play('bear_call', { position: { x, y, z } });
-      });
-    } else yutaCamp.releaseKuma();
-    this.campFireSound = new FireSound(
-      this.soundEngine,
-      yutaCamp.fireSpot,
-      YUTA_CAMP.fire.sound,
-    );
-    this.yutaTalk = new YutaTalk({
-      box: this.talkBox,
-      yuta,
-      camera: this.camera,
+    this.yutaVisit = new YutaVisit({
+      player,
+      camp: yutaCamp,
       heightField,
+      fire: wildFire,
+      dayNight,
+      assets: this.assets,
+      save: this.save,
+      sound: this.soundEngine,
+      camera: this.camera,
+      bearEyes: this.bearEyes,
+      hud: this.hud,
+      notices: this.notices,
+      box: this.talkBox,
       honey: () => this.inventory.count(YUTA_TALK.honey.id),
     });
-    this.yutaTalk.events.on('voiced', (voice) => {
-      this.soundEngine.play(voice);
-    });
-    this.yutaTalk.events.on('met', () => {
-      this.save.set('yuta', { hasMet: true });
-    });
-    this.yutaTalk.events.on('agreed', () => {
-      this.save.set('yuta', { hasAgreed: true });
-    });
-    this.yutaTalk.events.on('placed', (place) => {
-      this.meetYuta(player, place);
-    });
-    this.yutaTalk.events.on('kumaCalled', () => {
-      this.campKuma?.comeToInyo();
-    });
-    this.yutaTalk.events.on('given', () => {
+    this.yutaVisit.events.on('given', () => {
       this.welcomeKuma();
     });
-    this.yutaTalk.events.on('ended', () => {
-      player.isControlLocked = false;
-      this.hud.hidden = false;
-    });
-  }
-
-  private hearYuta(player: Player, yuta: Yuta, cause: YutaFright): void {
-    const { heardWithin, lines, names, voicePitch } = YUTA.fright;
-    const { x, y, z } = yuta.place;
-    const { position } = player;
-    if (Math.hypot(position.x - x, position.z - z) > heardWithin) return;
-    this.soundEngine.play('yuta_hm', {
-      position: { x, y, z },
-      pitch: voicePitch,
-    });
-    const name = this.save.get('yuta').hasMet ? names.met : names.stranger;
-    this.notices.showToast({ text: `${name}: ${lines[cause]}` });
   }
 
   private get canTalkToYuta(): boolean {
-    const { player, yuta } = this;
     return (
-      player !== null &&
-      yuta !== null &&
       !this.shrineHall &&
-      !player.isControlLocked &&
-      !player.isDowned &&
-      !player.isCarried &&
-      player.isGrounded &&
       !this.isInyoThreatened() &&
-      yuta.canTalk(player.position)
+      (this.yutaVisit?.canTalk ?? false)
     );
   }
 
-  private get yutaStage(): YutaStage {
-    const { hasMet, hasAgreed, leaveAt } = this.save.get('yuta');
-    if (leaveAt !== null) return 'leaving';
-    if (hasAgreed) return 'agreed';
-    return hasMet ? 'met' : 'new';
-  }
-
-  private get gameHours(): number {
-    const { dayCount, hour } = this.world.dayNight;
-    return dayCount * 24 + hour;
-  }
-
   private tryTalkToYuta(): boolean {
-    const { player, yutaTalk } = this;
-    if (!player || !yutaTalk || !this.canTalkToYuta) return false;
+    if (!this.yutaVisit || !this.canTalkToYuta) return false;
     this.pauseWeapon();
     this.input.releaseHeld();
-    this.startYutaTalk(player, yutaTalk);
+    this.yutaVisit.startTalk();
     return true;
-  }
-
-  private startYutaTalk(player: Player, talk: YutaTalk): void {
-    this.soundEngine.preload('yutaTalk', false).catch(console.error);
-    player.isControlLocked = true;
-    talk.start(this.yutaStage);
-  }
-
-  private meetYuta(player: Player, { x, y, z, yaw }: CampPlace): void {
-    player.teleport(new THREE.Vector3(x, y, z), yaw);
-    this.camera.restore({ ...this.camera.orientation, azimuth: yaw + Math.PI });
-    this.camera.snap();
-    this.hud.hidden = true;
   }
 
   private welcomeKuma(): void {
@@ -5119,11 +4780,13 @@ export default class Game {
     if (!bear || !loadout || !yutaCamp) return;
     const { id, need } = YUTA_TALK.honey;
     this.inventory.remove(id, need);
-    this.removeCampKuma();
+    this.yutaVisit?.removeKuma();
     bear.waitAt(yutaCamp.kumaWalk.end);
     loadout.earnCompanion('kuma');
     loadout.welcome('kuma');
-    this.save.set('yuta', { leaveAt: this.gameHours + YUTA.stay });
+    this.save.set('yuta', {
+      leaveAt: this.world.dayNight.gameHours + YUTA.stay,
+    });
     this.save.set('bear', bear.snapshot);
     this.save.set('loadout', loadout.saveState);
     this.notices.showCard({
@@ -5136,14 +4799,14 @@ export default class Game {
   }
 
   private readonly testYuta = (visit: YutaTestVisit): void => {
-    const { player, yuta, yutaTalk } = this;
-    if (!player || yutaTalk?.isActive) return;
+    const { player, yutaVisit } = this;
+    if (!player || yutaVisit?.isTalking) return;
     const isGiven = visit === 'lastDay' || visit === 'leave';
     const stay = visit === 'leave' ? 0 : YUTA.stay;
     this.save.set('yuta', {
       hasMet: visit !== 'first',
       hasAgreed: visit !== 'first' && visit !== 'undecided',
-      leaveAt: isGiven ? this.gameHours + stay : null,
+      leaveAt: isGiven ? this.world.dayNight.gameHours + stay : null,
       hasLeft: false,
     });
     const { id, need } = YUTA_TALK.honey;
@@ -5151,52 +4814,15 @@ export default class Game {
       this.inventory.remove(id, this.inventory.count(id));
       this.inventory.add(id, visit === 'enough' ? need : need - 1);
     }
-    if (!yuta || !yutaTalk || (!isGiven && !this.campKuma)) {
+    if (!yutaVisit?.canReplay(isGiven)) {
       window.location.reload();
       return;
     }
-    if (isGiven) this.removeCampKuma();
+    if (isGiven) yutaVisit.removeKuma();
     if (visit === 'leave') return;
     this.jumpTo(player, player.position.clone());
-    this.startYutaTalk(player, yutaTalk);
+    yutaVisit.startTalk();
   };
-
-  private removeCampKuma(): void {
-    this.campKuma?.destroy();
-    this.campKuma = null;
-    this.world.yutaCamp?.releaseKuma();
-  }
-
-  private partWithYuta(): void {
-    const { yuta, yutaTalk } = this;
-    const { leaveAt } = this.save.get('yuta');
-    if (!yuta || leaveAt === null || yutaTalk?.isActive) return;
-    if (this.gameHours < leaveAt) return;
-    yuta.vanish();
-    if (!yuta.isGone) return;
-    yuta.destroy();
-    this.yuta = null;
-    this.world.yutaCamp?.abandon();
-    this.save.set('yuta', { hasLeft: true });
-  }
-
-  private updateYuta(delta: number): void {
-    const { player } = this;
-    if (!player) return;
-    this.yuta?.update(delta, player.position);
-    this.campKuma?.update(delta, player.position);
-    this.campFireSound?.update(
-      player.position,
-      this.world.yutaCamp?.isBurning ?? false,
-      THREE.MathUtils.lerp(
-        1,
-        TORCH.rain.sound,
-        this.world.weather?.fireDamp ?? 0,
-      ),
-    );
-    this.yutaTalk?.update(delta);
-    this.partWithYuta();
-  }
 
   private createHorse(player: Player, regionUnlock: RegionUnlock): Mount {
     const horse = this.createMount(
@@ -5431,93 +5057,20 @@ export default class Game {
     trial.events.on('visit', ({ spot, yaw }) => {
       this.jumpTo(player, spot, yaw);
     });
-    trial.events.on('counted', (left) => {
-      this.hurdleCountdown.show(String(left));
-    });
-    trial.events.on('cancelled', () => {
-      this.hurdleCountdown.hide();
-    });
-    trial.events.on('started', () => {
-      this.hurdleCountdown.show(FIELD_NOTICES.hurdlesGo);
-    });
-    trial.events.on('cleared', (count) => {
-      this.hurdleCount.show(count);
-    });
-    trial.events.on('completed', (result) => {
-      const { taken, total, time, isFirst, isRecord } = result;
-      const again = isRecord
-        ? FIELD_NOTICES.hurdlesRecord
-        : FIELD_NOTICES.hurdlesDoneAgain;
+    trial.events.on('completed', () => {
       this.save.set('hurdles', { best: trial.best });
-      this.hurdleCount.show(null);
       this.chests?.unseal(HURDLE_TRIAL.chest);
       if (this.chests) this.save.set('chests', this.chests.saveState);
-      this.hurdleResult.show({
-        isWon: true,
-        kicker: FIELD_NOTICES.hurdlesTitle,
-        reason: isFirst ? FIELD_NOTICES.hurdlesDone : again,
-        taken,
-        total,
-        time,
-        best: trial.best,
-      });
-    });
-    trial.events.on('failed', ({ taken, total, time, reason }) => {
-      this.hurdleCount.show(null);
-      if (!trial.isOver) {
-        this.notices.showToast({
-          text: FIELD_NOTICES.hurdlesFailed[reason],
-          icon: 'trial-hurdle',
-        });
-        return;
-      }
-      this.hurdleResult.show({
-        isWon: false,
-        kicker: FIELD_NOTICES.hurdlesTitle,
-        reason: FIELD_NOTICES.hurdlesFailed[reason],
-        taken,
-        total,
-        time,
-        best: trial.best,
-      });
-    });
-    trial.events.on('closed', () => {
-      this.hurdleResult.hide();
     });
     trial.events.on('returned', ({ yaw }) => {
-      this.hurdleCount.show(null);
       this.camera.restore({
         ...this.camera.orientation,
         azimuth: yaw + Math.PI,
       });
       this.camera.snap();
     });
-    this.hurdleResult.events.on('chosen', (choice) => {
-      if (choice === 'retry') trial.retry();
-      else trial.leave();
-    });
+    this.hurdleHud.link(trial, this.notices);
     return trial;
-  }
-
-  private hurdleObjective(): ObjectiveView | null {
-    const guide = this.hurdleTrial?.guide;
-    if (!guide) return null;
-    const best = this.hurdleTrial?.best ?? null;
-    return {
-      title: FIELD_NOTICES.hurdlesTitle,
-      count:
-        best === null
-          ? null
-          : FIELD_NOTICES.hurdlesBest.replace('{time}', best.toFixed(1)),
-      route: null,
-      reason: FIELD_NOTICES.hurdlesGuide[guide]
-        .replace('{limit}', String(HURDLE_TRIAL.timeLimit))
-        .replace('{sprint}', keyLabel(KEY_BINDINGS.sprint[0]))
-        .replace('{jump}', keyLabel(KEY_BINDINGS.jump[0])),
-      angle: null,
-      progress: 0,
-      tint: OBJECTIVE.tint,
-    };
   }
 
   private jumpTo(player: Player, spot: THREE.Vector3, yaw?: number): void {
@@ -5542,7 +5095,7 @@ export default class Game {
     const { hurdleTrial } = this;
     if (!hurdleTrial) return;
     hurdleTrial.update(delta);
-    this.hurdleTimer.show(hurdleTrial.timer);
+    this.hurdleHud.update(hurdleTrial);
     this.hud.isRacing = hurdleTrial.isActive;
   }
 
@@ -5836,7 +5389,7 @@ export default class Game {
       cooldowns: this.save.get('hunts'),
       waterLevel: WATER.level,
       hour: () => this.world.dayNight.hour,
-      gameHours: () => this.gameHours,
+      gameHours: () => this.world.dayNight.gameHours,
       sunrise: DAY_NIGHT.dawnStart + DAY_NIGHT.sunriseOffset,
       sunset: DAY_NIGHT.duskEnd + DAY_NIGHT.sunsetOffset,
       isAiming: () => archery.isAiming,
@@ -5971,8 +5524,8 @@ export default class Game {
     for (const { reward: id, region } of Object.values(SHRINE_HALLS)) {
       if (!id) continue;
       const reward = CHESTS.rewards[id];
-      if (this.regionUnlock?.isWoken(region)) Game.giveReward(loadout, reward);
-      else if (!loadout.isTesting) Game.takeReward(loadout, reward);
+      if (this.regionUnlock?.isWoken(region)) giveReward(loadout, reward);
+      else if (!loadout.isTesting) takeReward(loadout, reward);
     }
   }
 
@@ -6097,7 +5650,7 @@ export default class Game {
   }
 
   private get honeyAsked(): InventoryWorld['honeyAsked'] {
-    if (this.yutaStage !== 'agreed') return null;
+    if (yutaStage(this.save.get('yuta')) !== 'agreed') return null;
     const { id, need } = YUTA_TALK.honey;
     return { count: this.inventory.count(id), need };
   }
@@ -6113,57 +5666,23 @@ export default class Game {
       case 'wolf':
         return this.kiro?.isTamed ?? false;
       case 'bear':
-        return this.yutaStage === 'leaving' || this.save.get('yuta').hasLeft;
+        return (
+          yutaStage(this.save.get('yuta')) === 'leaving' ||
+          this.save.get('yuta').hasLeft
+        );
     }
   }
 
   private get completion(): CompletionCounts {
-    const { regionUnlock, shrineKeys, chests, loadout } = this;
-    const earned = loadout?.saveState;
-    const count = <T>(all: readonly T[], isDone: (one: T) => boolean) => ({
-      done: all.filter(isDone).length,
-      total: all.length,
+    return countCompletion({
+      regionUnlock: this.regionUnlock,
+      shrineKeys: this.shrineKeys,
+      chests: this.chests,
+      loadout: this.loadout,
+      inventory: this.inventory,
+      exploration: this.exploration,
+      isQuestDone: (id) => this.isQuestDone(id),
     });
-    const gearCount = count(
-      ['bow', 'sword'] as const,
-      (id) => loadout?.gear.has(id) ?? false,
-    );
-    const stickCount = count(
-      STICK.ground.spots,
-      ({ id }) => loadout?.sticks.has(id) ?? false,
-    );
-    return {
-      shrines: count(
-        regionUnlock?.sequence ?? [],
-        (region) => regionUnlock?.isWoken(region) ?? false,
-      ),
-      quests: count(SIDE_QUESTS, ({ id }) => this.isQuestDone(id)),
-      keys: {
-        done: shrineKeys?.saveState.found.length ?? 0,
-        total: SHRINE_KEYS.perRegion * REGIONS.names.length,
-      },
-      chests: count(CHESTS.spots, ({ id }) => chests?.isOpened(id) ?? false),
-      companions: count(
-        INVENTORY_COMPANIONS,
-        ({ id }) => earned?.companions.includes(id) ?? false,
-      ),
-      weapons: {
-        done: stickCount.done + gearCount.done,
-        total: stickCount.total + gearCount.total,
-      },
-      arrows: count(
-        ARCHERY.kinds.filter((kind) => !LOADOUT.startArrows.includes(kind)),
-        (kind) => earned?.arrows.includes(kind) ?? false,
-      ),
-      outfits: count(
-        INVENTORY_OUTFITS.filter(
-          ({ id }) => !LOADOUT.startOutfits.includes(id),
-        ),
-        ({ id }) => loadout?.hasOutfit(id) ?? false,
-      ),
-      recipes: count(RECIPES, ({ id }) => this.inventory.isKnown(id)),
-      explored: { done: this.exploration.count, total: Exploration.total },
-    };
   }
 
   private isLearned(flag: GuideFlag): boolean {

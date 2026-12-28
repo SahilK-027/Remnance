@@ -14,6 +14,8 @@ interface Bar {
   isWanted: boolean; // shown since the last update
 }
 
+import { dynamicAttribute } from '../../Utils/instancedAttribute';
+
 export default class HealthBars {
   private static readonly MARKS: Record<HealthMark, number> = {
     none: 0,
@@ -38,9 +40,9 @@ export default class HealthBars {
     this.bars = new Map();
     this.position = new THREE.Vector3();
     this.time = { value: 0 };
-    this.anchors = HealthBars.attribute(config.most, 3);
-    this.states = HealthBars.attribute(config.most, 4);
-    this.marks = HealthBars.attribute(config.most, 1);
+    this.anchors = dynamicAttribute(config.most, 3);
+    this.states = dynamicAttribute(config.most, 4);
+    this.marks = dynamicAttribute(config.most, 1);
     this.geometry = this.createGeometry();
     this.material = this.createMaterial();
     this.mesh = new THREE.Mesh(this.geometry, this.material);
@@ -189,17 +191,5 @@ export default class HealthBars {
         uGold: { value: new THREE.Color(colors.gold) },
       },
     });
-  }
-
-  private static attribute(
-    count: number,
-    size: number,
-  ): THREE.InstancedBufferAttribute {
-    const attribute = new THREE.InstancedBufferAttribute(
-      new Float32Array(count * size),
-      size,
-    );
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    return attribute;
   }
 }

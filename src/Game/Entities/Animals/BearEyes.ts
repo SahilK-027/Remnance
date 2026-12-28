@@ -4,7 +4,7 @@ import emissive from '../../../Shaders/Patches/BearEyes/emissive.glsl';
 import fragmentPars from '../../../Shaders/Patches/BearEyes/fragmentPars.glsl';
 import vertex from '../../../Shaders/Patches/BearEyes/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/BearEyes/vertexPars.glsl';
-import { extendShader, type ShaderSource } from '../../Utils/shaderPatch';
+import { extendMaterials, type ShaderSource } from '../../Utils/shaderPatch';
 
 export default class BearEyes {
   private readonly uniforms: {
@@ -26,14 +26,7 @@ export default class BearEyes {
   }
 
   public attach(bear: THREE.Object3D): void {
-    const materials = new Set<THREE.Material>();
-    bear.traverse((child) => {
-      if (!(child instanceof THREE.SkinnedMesh)) return;
-      const mesh = child as THREE.SkinnedMesh;
-      for (const material of [mesh.material].flat()) materials.add(material);
-    });
-    for (const material of materials)
-      extendShader(material, 'bear-eyes', this.patch);
+    extendMaterials(bear, THREE.SkinnedMesh, 'bear-eyes', this.patch);
   }
 
   public update(night: number): void {

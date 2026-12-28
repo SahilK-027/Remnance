@@ -44,6 +44,20 @@
 - Basic: unlit things (sun, glow, masks, debug helpers).
 - Each world panel has a `material` dropdown (`Debug/Panels/materialBinding.ts`, `Utils/shading.ts`) that switches the system between Lambert, Phong and Standard at run time, to compare look and frame rate before choosing. It starts on the system's real type; Reset restores it. Every lit game object has this dropdown.
 
+## Shaders, textures and SVG
+
+- Shader code lives in `src/Shaders`, never as a string in TypeScript. Only what joins files together stays in TypeScript: `#include` lines, `void main() {`, imported chunks and a single line of glue.
+- Patches to built-in materials go in `src/Shaders/Patches/<Name>/`, one file per place they are inserted (`vertexPars.glsl`, `vertex.glsl`, `fragmentPars.glsl`).
+- A new patch is added with `extendShader` (`Utils/shaderPatch.ts`), so several patches can share one material. Set `onBeforeCompile` by hand only when the patch must replace the others.
+- Values from config reach a shader as uniforms or `defines`, never written into its text.
+- Look in `src/Shaders/Chunks` for noise and hash functions before writing one. A function that two effects need goes there.
+- Surface art comes from texture files. Shader noise is for effects and small variation. Canvas textures are only for text or pictures that change while playing; data textures are only for data.
+- Icons used in more than one place go in `hud_icons.svg`. Inline SVG in a template is only for one-off or animated art. TypeScript creates SVG elements only for parts that depend on data, with `svgElement` (`Utils/template.ts`).
+
+## Game.ts
+
+- `Game` creates things and connects them. Code that only turns its inputs into text, a view or a count goes in its own file beside the system it belongs to, and `Game` calls it.
+
 ## Tooling
 
 - `npm run lint` runs ESLint (rules above, type-aware) and Biome (format, import order); `npm run lint:fix` applies safe fixes.
