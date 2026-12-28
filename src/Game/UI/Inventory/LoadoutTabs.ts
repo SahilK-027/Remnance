@@ -126,10 +126,14 @@ export default class LoadoutTabs {
     void this.bakeOutfits(world);
   }
 
-  public async bakeOutfits(world: InventoryWorld): Promise<void> {
+  public async bakeOutfits(
+    world: InventoryWorld,
+    onProgress?: (share: number) => void,
+  ): Promise<void> {
     if (this.isFetching) return;
     this.isFetching = true;
-    for (const outfit of INVENTORY_OUTFITS) {
+    for (const [i, outfit] of INVENTORY_OUTFITS.entries()) {
+      onProgress?.(i / INVENTORY_OUTFITS.length);
       const key = `outfits-${outfit.id}`;
       if (this.preview.icon(key)) continue;
       await world.preview.loadOutfit(outfit.id);

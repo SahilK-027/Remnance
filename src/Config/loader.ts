@@ -84,6 +84,8 @@ export const LOADER_BLEND = {
 } as const;
 
 export const MAIN_LOADER = {
+  builtAt: 0.84, // of the bar, reached once the world is built
+  steps: { shaders: 0.5, draw: 0.15, maps: 0.1, outfits: 0.15, food: 0.1 }, // shares of what is left after that, 1 in all
   plate: { width: 1672, height: 941 }, // art px
   narrowWidth: 700,
   narrowLeaves: 16,

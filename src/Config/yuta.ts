@@ -22,7 +22,7 @@ export const YUTA_CAMP = {
       [-0.2, 8.9],
     ],
   },
-  yuta: { x: -2.9, z: 8.2, yaw: 0.2 }, // the sitting stone in rocks_placement.bin is 0.55 behind him
+  yuta: { x: -2.9, z: 8.2, yaw: 0.2 }, // the sitting stone in rocks_placement.pack is 0.55 behind him
   kuma: { x: 2.77, z: 8.39, yaw: -1 },
   kumaCalm: 4, // time without danger before he sits down again
   kumaWalk: {

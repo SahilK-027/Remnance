@@ -812,7 +812,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.frame++;
     this.brain.frame = this.frame;
     if (this.warm) {
-      if (!this.warm.isShown) this.show(this.warm, false);
+      this.show(this.warm, false);
       this.warm = null;
     }
     this.sense(step);

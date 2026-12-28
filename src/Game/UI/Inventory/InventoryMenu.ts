@@ -134,8 +134,8 @@ export default class InventoryMenu {
     this.events.emit('opened');
   }
 
-  public bakeOutfits(): Promise<void> {
-    return this.loadout.bakeOutfits(this.world());
+  public bakeOutfits(onProgress: (share: number) => void): Promise<void> {
+    return this.loadout.bakeOutfits(this.world(), onProgress);
   }
 
   public warmUpFood(): Promise<void> {

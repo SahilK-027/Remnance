@@ -177,9 +177,10 @@ export default class Assets {
   }
 
   private async loadBinary(source: AssetSource): Promise<ArrayBuffer> {
-    const response = await fetch(source.path);
-    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-    return response.arrayBuffer();
+    const { body, ok, status } = await fetch(source.path);
+    if (!ok || !body) throw new Error(`HTTP ${String(status)}`);
+    const unpacked = body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(unpacked).arrayBuffer();
   }
 
   private async loadImage(source: AssetSource): Promise<ImageBitmap> {

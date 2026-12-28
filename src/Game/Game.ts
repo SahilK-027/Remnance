@@ -171,6 +171,7 @@ import Rabbits from './Entities/Rabbits/Rabbits';
 import HandTorch from './Entities/Torch/HandTorch';
 import TorchSwitch from './Entities/Torch/TorchSwitch';
 import WildWolves from './Entities/Wolves/WildWolves';
+import LoadingSteps from './Loader/LoadingSteps';
 import PostFx from './PostFx/PostFx';
 import Save from './Save/Save';
 import NavGrid from './Sim/Navigation/NavGrid';
@@ -3658,7 +3659,6 @@ export default class Game {
       gpu: this.quality.gpu,
       pixelRatio: this.viewport.dpr,
     });
-    this.assets.events.off('progress', this.onStartProgress);
     this.analytics.track(
       'game_ready',
       {
@@ -4006,6 +4006,7 @@ export default class Game {
     ])
       .then(() => {
         if (this.gameDestroyed) return;
+        this.assets.events.off('progress', this.onStartProgress);
         const isFreshGame = this.save.get('player') === null;
         this.world.load(this.assets, this.physics, this.quality.foliage);
         this.world.setFoliage(this.quality.foliage);
@@ -4107,19 +4108,39 @@ export default class Game {
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
         this.addPlayerDebug();
         this.openShrineFromUrl();
-        if (this.mainLoader)
-          this.mainLoader.progress = LOADER.assetShare + LOADER.buildShare;
-        return Promise.all([
-          this.warmUp(),
-          this.loadMaps(this.player),
-          this.inventoryMenu.bakeOutfits(),
-          this.inventoryMenu.warmUpFood(),
-        ]);
+        return this.finishSteps(this.player);
       })
       .then(() => {
         this.finishLoading();
       })
       .catch(console.error);
+  }
+
+  private async finishSteps(player: Player): Promise<void> {
+    const steps = new LoadingSteps((progress) => {
+      if (this.mainLoader) this.mainLoader.progress = progress;
+    });
+    steps.report('shaders', 0);
+    await Promise.all([
+      this.warmUp((share) => {
+        steps.report('shaders', share);
+      }).then(() => {
+        steps.report('draw', 1);
+      }),
+      this.loadMaps(player).then(() => {
+        steps.report('maps', 1);
+      }),
+      this.inventoryMenu
+        .bakeOutfits((share) => {
+          steps.report('outfits', share);
+        })
+        .then(() => {
+          steps.report('outfits', 1);
+        }),
+      this.inventoryMenu.warmUpFood().then(() => {
+        steps.report('food', 1);
+      }),
+    ]);
   }
 
   private openShrineFromUrl(): void {
@@ -4557,7 +4578,7 @@ export default class Game {
     this.windTrial = null;
   }
 
-  private async warmUp(): Promise<void> {
+  private async warmUp(onProgress: (share: number) => void): Promise<void> {
     this.isWarming = true;
     try {
       await warmShaders({
@@ -4575,6 +4596,7 @@ export default class Game {
           ...(this.bats ? [this.bats] : []),
           this.itemTag,
         ],
+        onProgress,
       });
       this.landingDust?.warmUp();
     } finally {

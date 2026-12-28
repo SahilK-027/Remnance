@@ -130,3 +130,5 @@ export interface LoaderFrame {
   readonly dpr: number;
   readonly hasNewDpr: boolean;
 }
+
+export type LoadingStep = 'shaders' | 'draw' | 'maps' | 'outfits' | 'food';

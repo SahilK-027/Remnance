@@ -32,7 +32,7 @@ export const ASSETS = {
     path: '/assets/textures/loader/shrine_loader_watercolor_albedo.webp',
   },
   remnantFont: { kind: 'font', path: '/assets/fonts/remnant_typeface.json' },
-  loaderBird: { kind: 'binary', path: '/assets/data/loader_bird.bin' },
+  loaderBird: { kind: 'binary', path: '/assets/data/loader_bird.pack' },
   inyoModel: {
     kind: 'model',
     path: '/assets/models/player/inyo.glb',
@@ -140,7 +140,7 @@ export const ASSETS = {
   },
   terrainHeights: {
     kind: 'binary',
-    path: '/assets/data/terrain_heights.bin',
+    path: '/assets/data/terrain_heights.pack',
   },
   rock1Model: { kind: 'model', path: '/assets/models/rocks/rock_01.glb' },
   rock2Model: { kind: 'model', path: '/assets/models/rocks/rock_02.glb' },
@@ -152,7 +152,7 @@ export const ASSETS = {
     path: '/assets/textures/rocks/rock_albedo.webp',
     colorSpace: 'srgb',
   },
-  rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.bin' },
+  rockPlacement: { kind: 'binary', path: '/assets/data/rocks_placement.pack' },
   spireModel: { kind: 'model', path: '/assets/models/spires/spire.glb' },
   floatingRocksModel: {
     kind: 'model',
@@ -191,11 +191,11 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/bones/sea_king_bones_collider.glb',
   },
-  bonesPlacement: { kind: 'binary', path: '/assets/data/bones_placement.bin' },
-  keysPlacement: { kind: 'binary', path: '/assets/data/keys_placement.bin' },
-  bonesNavCells: { kind: 'binary', path: '/assets/data/bones_nav_cells.bin' },
-  navGrid: { kind: 'binary', path: '/assets/data/nav_grid.bin' },
-  regions: { kind: 'binary', path: '/assets/data/regions.bin' },
+  bonesPlacement: { kind: 'binary', path: '/assets/data/bones_placement.pack' },
+  keysPlacement: { kind: 'binary', path: '/assets/data/keys_placement.pack' },
+  bonesNavCells: { kind: 'binary', path: '/assets/data/bones_nav_cells.pack' },
+  navGrid: { kind: 'binary', path: '/assets/data/nav_grid.pack' },
+  regions: { kind: 'binary', path: '/assets/data/regions.pack' },
   fenceModel: { kind: 'model', path: '/assets/models/fences/fence.glb' },
   springPadModel: {
     kind: 'model',
@@ -207,20 +207,20 @@ export const ASSETS = {
   },
   springPadPlacement: {
     kind: 'binary',
-    path: '/assets/data/spring_pads_placement.bin',
+    path: '/assets/data/spring_pads_placement.pack',
   },
   springPadStones: {
     kind: 'binary',
-    path: '/assets/data/spring_pads_stones.bin',
+    path: '/assets/data/spring_pads_stones.pack',
   },
   mountainsModel: {
     kind: 'model',
     path: '/assets/models/mountains/mountains.glb',
   },
-  mountainNoise: { kind: 'binary', path: '/assets/data/mountain_noise.bin' },
-  bushPlacement: { kind: 'binary', path: '/assets/data/bushes_placement.bin' },
-  bushClusters: { kind: 'binary', path: '/assets/data/bushes_clusters.bin' },
-  bushLeaves: { kind: 'binary', path: '/assets/data/bushes_leaves.bin' },
+  mountainNoise: { kind: 'binary', path: '/assets/data/mountain_noise.pack' },
+  bushPlacement: { kind: 'binary', path: '/assets/data/bushes_placement.pack' },
+  bushClusters: { kind: 'binary', path: '/assets/data/bushes_clusters.pack' },
+  bushLeaves: { kind: 'binary', path: '/assets/data/bushes_leaves.pack' },
   bushLeafMask: {
     kind: 'texture',
     path: '/assets/textures/bushes/bush_leaf_mask.webp',
@@ -311,14 +311,14 @@ export const ASSETS = {
     path: '/assets/textures/trees/palm_tree_winter_albedo.webp',
     colorSpace: 'srgb',
   },
-  treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.bin' },
-  treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.bin' },
-  treeCrowns: { kind: 'binary', path: '/assets/data/trees_crowns.bin' },
+  treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.pack' },
+  treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.pack' },
+  treeCrowns: { kind: 'binary', path: '/assets/data/trees_crowns.pack' },
   treeCrownLeaves: {
     kind: 'binary',
-    path: '/assets/data/trees_crown_leaves.bin',
+    path: '/assets/data/trees_crown_leaves.pack',
   },
-  forestCover: { kind: 'binary', path: '/assets/data/forest_cover.bin' },
+  forestCover: { kind: 'binary', path: '/assets/data/forest_cover.pack' },
   redFlowerModel: {
     kind: 'model',
     path: '/assets/models/flowers/flower_red.glb',
@@ -329,9 +329,12 @@ export const ASSETS = {
   },
   flowerPlacement: {
     kind: 'binary',
-    path: '/assets/data/flowers_placement.bin',
+    path: '/assets/data/flowers_placement.pack',
   },
-  flowerClusters: { kind: 'binary', path: '/assets/data/flowers_clusters.bin' },
+  flowerClusters: {
+    kind: 'binary',
+    path: '/assets/data/flowers_clusters.pack',
+  },
   butterflyModel: {
     kind: 'model',
     path: '/assets/models/butterfly/butterfly.glb',
@@ -342,11 +345,11 @@ export const ASSETS = {
   },
   fireflyPlacement: {
     kind: 'binary',
-    path: '/assets/data/fireflies_placement.bin',
+    path: '/assets/data/fireflies_placement.pack',
   },
   butterflyPlacement: {
     kind: 'binary',
-    path: '/assets/data/butterflies_placement.bin',
+    path: '/assets/data/butterflies_placement.pack',
   },
   beeModel: { kind: 'model', path: '/assets/models/bee/bee.glb' },
   beehiveModel: {
@@ -355,10 +358,10 @@ export const ASSETS = {
   },
   beehivePlacement: {
     kind: 'binary',
-    path: '/assets/data/beehives_placement.bin',
+    path: '/assets/data/beehives_placement.pack',
   },
   koiModel: { kind: 'model', path: '/assets/models/koi/koi.glb' },
-  koiPlacement: { kind: 'binary', path: '/assets/data/koi_placement.bin' },
+  koiPlacement: { kind: 'binary', path: '/assets/data/koi_placement.pack' },
   heronModel: { kind: 'model', path: '/assets/models/heron/heron.glb' },
   forageModel: { kind: 'model', path: '/assets/models/forage/forage.glb' },
   foodModel: { kind: 'model', path: '/assets/models/food/food_items.glb' },
@@ -373,7 +376,7 @@ export const ASSETS = {
   },
   foragePlacement: {
     kind: 'binary',
-    path: '/assets/data/forage_placement.bin',
+    path: '/assets/data/forage_placement.pack',
   },
   rabbitModel: { kind: 'model', path: '/assets/models/rabbit/rabbit.glb' },
   rabbitBrownTexture: {
@@ -388,7 +391,7 @@ export const ASSETS = {
   },
   rabbitPlacement: {
     kind: 'binary',
-    path: '/assets/data/rabbits_placement.bin',
+    path: '/assets/data/rabbits_placement.pack',
   },
   stagModel: { kind: 'model', path: '/assets/models/deer/stag.glb' },
   doeModel: { kind: 'model', path: '/assets/models/deer/doe.glb' },
@@ -456,7 +459,7 @@ export const ASSETS = {
     path: '/assets/textures/wolf/wolf_grey_albedo.webp',
     colorSpace: 'srgb',
   },
-  wolfPlacement: { kind: 'binary', path: '/assets/data/wolves_placement.bin' },
+  wolfPlacement: { kind: 'binary', path: '/assets/data/wolves_placement.pack' },
   batModel: { kind: 'model', path: '/assets/models/bat/bat.glb' },
   maviModel: { kind: 'model', path: '/assets/models/pets/mavi/mavi.glb' },
   revaModel: { kind: 'model', path: '/assets/models/pets/reva/reva.glb' },
@@ -478,26 +481,26 @@ export const ASSETS = {
     path: '/assets/textures/bat/bat_eyes.webp',
     colorSpace: 'srgb',
   },
-  batPlacement: { kind: 'binary', path: '/assets/data/bats_placement.bin' },
+  batPlacement: { kind: 'binary', path: '/assets/data/bats_placement.pack' },
   deerPlacement: {
     kind: 'binary',
-    path: '/assets/data/deer_placement.bin',
+    path: '/assets/data/deer_placement.pack',
   },
   crabModel: { kind: 'model', path: '/assets/models/crab/crab.glb' },
   turtleModel: { kind: 'model', path: '/assets/models/turtle/turtle.glb' },
   beachCritterPlacement: {
     kind: 'binary',
-    path: '/assets/data/beach_critters_placement.bin',
+    path: '/assets/data/beach_critters_placement.pack',
   },
   lilyPadModel: { kind: 'model', path: '/assets/models/lily/lily_pad.glb' },
   weedsModel: { kind: 'model', path: '/assets/models/shallows/weeds.glb' },
   shallowStonePlacement: {
     kind: 'binary',
-    path: '/assets/data/shallow_stones_placement.bin',
+    path: '/assets/data/shallow_stones_placement.pack',
   },
   shallowWeedPlacement: {
     kind: 'binary',
-    path: '/assets/data/shallow_weeds_placement.bin',
+    path: '/assets/data/shallow_weeds_placement.pack',
   },
   lilyFlowerModel: {
     kind: 'model',
@@ -505,19 +508,19 @@ export const ASSETS = {
   },
   lilyPadPlacement: {
     kind: 'binary',
-    path: '/assets/data/lily_pads_placement.bin',
+    path: '/assets/data/lily_pads_placement.pack',
   },
   lilyPadClusters: {
     kind: 'binary',
-    path: '/assets/data/lily_pads_clusters.bin',
+    path: '/assets/data/lily_pads_clusters.pack',
   },
   lilyFlowerPlacement: {
     kind: 'binary',
-    path: '/assets/data/lily_flowers_placement.bin',
+    path: '/assets/data/lily_flowers_placement.pack',
   },
   grassDistribution: {
     kind: 'binary',
-    path: '/assets/data/grass_distribution.bin',
+    path: '/assets/data/grass_distribution.pack',
   },
   grassNoiseHeight: {
     kind: 'texture',
@@ -541,7 +544,7 @@ export const ASSETS = {
   fernModel: { kind: 'model', path: '/assets/models/ground_cover/fern.glb' },
   groundCoverPlacement: {
     kind: 'binary',
-    path: '/assets/data/ground_cover_placement.bin',
+    path: '/assets/data/ground_cover_placement.pack',
   },
   environmentMap: {
     kind: 'cubeTexture',
@@ -550,11 +553,11 @@ export const ASSETS = {
   },
   skyCloudsNoise: {
     kind: 'binary',
-    path: '/assets/data/sky_clouds_noise.bin',
+    path: '/assets/data/sky_clouds_noise.pack',
   },
   terrainShoreDistance: {
     kind: 'binary',
-    path: '/assets/data/terrain_shore_distance.bin',
+    path: '/assets/data/terrain_shore_distance.pack',
   },
   perlinNoise: {
     kind: 'texture',
@@ -649,7 +652,7 @@ export const ASSETS = {
   },
   shrinePlacement: {
     kind: 'binary',
-    path: '/assets/data/shrines_placement.bin',
+    path: '/assets/data/shrines_placement.pack',
   },
   blueShrineHallModel: {
     kind: 'model',
@@ -1008,8 +1011,8 @@ export const ASSETS = {
     kind: 'image',
     path: '/assets/textures/map/map_fog_3_4.webp',
   },
-  mapRegions: { kind: 'binary', path: '/assets/data/map_regions.bin' },
-  mapHeights: { kind: 'binary', path: '/assets/data/map_heights.bin' },
+  mapRegions: { kind: 'binary', path: '/assets/data/map_regions.pack' },
+  mapHeights: { kind: 'binary', path: '/assets/data/map_heights.pack' },
 } as const satisfies Record<string, AssetSource>;
 
 export const START_ASSETS: readonly AssetId[] = [
