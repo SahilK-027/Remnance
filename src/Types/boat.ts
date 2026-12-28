@@ -4,7 +4,7 @@ import type Input from '../Game/Core/Input';
 import type Physics from '../Game/Core/Physics/Physics';
 import type Player from '../Game/Entities/Player/Player';
 import type HeightField from '../Game/World/Terrain/HeightField';
-import type ToonRipples from '../Game/World/Water/ToonRipples';
+import type WaterFoam from '../Game/World/Water/WaterFoam';
 import type { BoatSave } from './save';
 
 export type OarPose = 'rest' | 'seated' | 'paddle';
@@ -19,22 +19,6 @@ export interface OarTransformConfig {
   readonly position: readonly [number, number, number];
   readonly rotation: readonly [number, number, number];
   readonly scale: number;
-}
-
-export interface BoatWakeConfig {
-  readonly regionSize: number;
-  readonly targetSize: number;
-  readonly sternOffset: number;
-  readonly stampRadius: number;
-  readonly fadeTime: number;
-  readonly spreadSpeed: number;
-  readonly diffusion: number;
-  readonly yOffset: number;
-  readonly opacity: number;
-  readonly foamScale: number;
-  readonly foamColor: string;
-  readonly fadeInRate: number;
-  readonly fadeOutRate: number;
 }
 
 export interface BoatConfig {
@@ -61,11 +45,11 @@ export interface BoatConfig {
   readonly paddleStopDelay: number;
   readonly oarBone: string;
   readonly oarGripOffset: readonly [number, number, number];
+  readonly oarBladeTip: readonly [number, number, number];
   readonly oarPoseBlend: number;
   readonly oarHand: OarTransformConfig;
   readonly oarSeated: OarTransformConfig;
   readonly oarRest: OarTransformConfig;
-  readonly wake: BoatWakeConfig;
 }
 
 export interface BoatParams {
@@ -84,17 +68,6 @@ export interface OarParams {
   paddle: OarTransform;
 }
 
-export interface BoatWakeParams {
-  opacity: number;
-  foamScale: number;
-  foamColor: string;
-  yOffset: number;
-  fadeTime: number;
-  spreadSpeed: number;
-  diffusion: number;
-  stampRadius: number;
-}
-
 export interface BoatEvents {
   boarded: undefined;
 }
@@ -105,7 +78,7 @@ export interface BoatSetup {
   readonly input: Input;
   readonly player: Player;
   readonly heightField: HeightField;
-  readonly ripples: ToonRipples | null;
+  readonly foam: WaterFoam | null;
   readonly boat: GLTF;
   readonly oar: GLTF;
   readonly save: BoatSave | null;
@@ -119,9 +92,4 @@ export interface BoatOarSetup {
   readonly player: Player;
   readonly model: THREE.Object3D;
   readonly hullScale: number;
-}
-
-export interface BoatWakeSetup {
-  readonly scene: THREE.Scene;
-  readonly ripples: ToonRipples | null;
 }

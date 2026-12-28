@@ -38,6 +38,7 @@ export default class PartNames {
       ['Water', water?.toonRipples.mesh],
       ['Water', water?.veil.mesh],
       ['Water', water?.spray.mesh],
+      ['Water', water?.foam.group],
       ['Grass', world.grass?.group],
       ['Trees', world.trees?.group],
       ['Bushes', world.bushes?.mesh],

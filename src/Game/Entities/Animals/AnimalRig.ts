@@ -28,12 +28,10 @@ export default class AnimalRig {
     const head =
       this.meanBone(setup.headBones) ?? centre.clone().setZ(box.max.z);
     this.forwardYaw = Math.atan2(head.x - centre.x, head.z - centre.z);
-    this.scale = setup.length / Math.max(size.x, size.z);
+    this.scale = setup.length ? setup.length / Math.max(size.x, size.z) : 1;
     this.width = Math.min(size.x, size.z) * this.scale;
     this.height = size.y * this.scale;
-    this.origin = setup.isPivotKept
-      ? new THREE.Vector3(0, box.min.y, 0)
-      : new THREE.Vector3(centre.x, box.min.y, centre.z);
+    this.origin = AnimalRig.findOrigin(setup, box, centre);
     this.pivotOffset = this.toHolder(this.origin.clone().negate());
   }
 
@@ -70,6 +68,16 @@ export default class AnimalRig {
     holder.rotation.order = 'YXZ';
     holder.add(pivot);
     return { holder, meshes, model, mixer: new THREE.AnimationMixer(model) };
+  }
+
+  private static findOrigin(
+    { isPivotKept, isAfloat }: AnimalRigSetup,
+    { min }: THREE.Box3,
+    centre: THREE.Vector3,
+  ): THREE.Vector3 {
+    if (isAfloat) return new THREE.Vector3();
+    if (isPivotKept) return new THREE.Vector3(0, min.y, 0);
+    return new THREE.Vector3(centre.x, min.y, centre.z);
   }
 
   private meanBone(pattern: RegExp): THREE.Vector3 | null {

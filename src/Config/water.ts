@@ -52,9 +52,9 @@ export const WATER = {
   glitter: {
     intensity: 1.1,
     moonIntensity: 0.8,
-    threshold: 0.975, // cos of the path half width (about 13°)
     softness: 0.04, // dash edge width
-    sheen: 0.3, // soft shimmer where the path meets the far shore
+    pathLength: 75, // higher makes the path towards the eye shorter
+    pathWidth: 60, // at its widest point; higher makes it narrower
     sunColor: 0xfff3d2,
     moonColor: 0xdce8ff,
     riseStart: 0.02, // sun or moon height where glitter starts
@@ -86,21 +86,14 @@ export const WATER = {
     targetSize: 512, // texels per side of the mask and the age field
     waveSpeed: 0.65,
     rippleLife: 1.4,
-    wakeMargin: 2, // m past the region's edge where water wakes the ripples; must stay above waveSpeed × rippleLife, the farthest a ripple travels
-    sliceBand: 0.4, // m above and below the surface cut into the mask
-    contactOffset: 0.03, // age units, 1 = waveSpeed × rippleLife from the outline
-    contactWidth: 0.04, // age units, widest stroke
-    contactTravel: 0.16, // age units a stroke laps out before it is gone
-    contactSpeed: 0.45,
-    contactBreak: 0.38, // noise cut; higher gives longer gaps
-    ringCount: 1.5, // fleck rows over a ripple's life
-    speed: 0.25,
-    ringWidth: 0.14, // share of one row cycle
-    breakupThreshold: 0.55, // noise cut; higher gives fewer flecks
-    breakupScale: 1.5,
-    fleckOpacity: 0.6, // relative to the contact strokes
-    opacity: 0.8,
+    sliceAbove: 0.16, // over the surface cut into the mask
+    sliceBelow: 0.05, // small, so a stone's wide foot under water draws no ring
+    opacity: 0.95,
     color: 0xffffff,
+  },
+  sea: {
+    waveTime: 8.4,
+    blendWidth: 0.6, // beach widths over which river shore turns into sea shore
   },
   waterline: {
     color: 0xfbfeff,
@@ -113,15 +106,9 @@ export const WATER = {
     foamSharpness: 0.6, // 0 soft gradient, 1 crisp band
   },
   spray: {
-    maxDrops: 420,
-    color: 0xe6f7ff,
-    opacity: 0.85,
-    count: { min: 22, range: 14 },
-    outward: { min: 0.3, range: 1.5 },
-    upward: { min: 1, range: 2.8 },
-    size: { min: 0.008, range: 0.02 },
-    streak: 0.35, // drop length added per m/s, over its width
-    spread: 0.12,
+    maxDrops: 900,
+    color: 0xffffff,
+    streak: 0.1, // drop length added per m/s, over its width
     gravity: 9,
   },
   underwater: {

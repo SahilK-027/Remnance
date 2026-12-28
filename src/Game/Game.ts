@@ -163,6 +163,7 @@ import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
 import DeerHerds from './Entities/Deer/DeerHerds';
+import Ducks from './Entities/Ducks/Ducks';
 import Eagles from './Entities/Eagle/Eagles';
 import Forage from './Entities/Forage/Forage';
 import Herons from './Entities/Herons/Herons';
@@ -352,6 +353,7 @@ export default class Game {
   private bees: Bees | null;
   private koi: Koi | null;
   private herons: Herons | null;
+  private ducks: Ducks | null;
   private forage: Forage | null;
   private rabbits: Rabbits | null;
   private deer: DeerHerds | null;
@@ -581,6 +583,7 @@ export default class Game {
     this.bees = null;
     this.koi = null;
     this.herons = null;
+    this.ducks = null;
     this.forage = null;
     this.rabbits = null;
     this.deer = null;
@@ -831,6 +834,7 @@ export default class Game {
     this.bees?.destroy();
     this.koi?.destroy();
     this.herons?.destroy();
+    this.ducks?.destroy();
     this.forage?.destroy();
     this.rabbits?.destroy();
     this.deer?.destroy();
@@ -845,6 +849,7 @@ export default class Game {
     this.beachCritters?.destroy();
     this.blood?.destroy();
     this.landingDust?.destroy();
+    this.playerSplashes?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
     this.ringTrial?.destroy();
@@ -1006,6 +1011,8 @@ export default class Game {
       if (this.shrineHall) mount?.suspend();
       else mount?.update(delta, this.camera.yaw);
     }
+    if (!this.shrineHall)
+      for (const tracks of this.mountTracks) tracks.update(delta);
     this.player?.update(this.time.alpha, delta);
     this.boat?.update(delta);
     this.springPads?.update(delta);
@@ -1026,7 +1033,7 @@ export default class Game {
     if (!this.shrineHall) this.updateOutside(delta);
     this.blood?.update(delta);
     this.landingDust?.update(delta);
-    if (!this.shrineHall) this.playerSplashes?.update();
+    if (!this.shrineHall) this.playerSplashes?.update(delta);
     const focus = this.cameraFocus();
     this.camera.update(delta, focus, this.world.heightField, this.physics);
     this.player?.viewFrom(
@@ -1219,6 +1226,7 @@ export default class Game {
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
       !(this.player && this.herons?.tryCollect(this.player.position)) &&
+      !(this.player && this.ducks?.tryCollect(this.player.position)) &&
       !(this.player && this.forage?.tryCollect(this.player.position)) &&
       !(this.player && this.rabbits?.tryCollect(this.player.position)) &&
       !(this.player && this.deer?.tryCollect(this.player.position)) &&
@@ -1406,6 +1414,7 @@ export default class Game {
     if (this.player) {
       this.koi?.update(delta, this.player.position);
       this.herons?.update(delta, this.player.position);
+      this.ducks?.update(delta, this.player.position);
       this.forage?.update(delta, this.player.position);
       this.rabbits?.update(delta, this.player.position);
       this.deer?.update(delta, this.player.position);
@@ -1534,6 +1543,7 @@ export default class Game {
     return (
       (this.koi?.canCollect(feet) ?? false) ||
       (this.herons?.canCollect(feet) ?? false) ||
+      (this.ducks?.canCollect(feet) ?? false) ||
       (this.rabbits?.canCollect(feet) ?? false) ||
       (this.deer?.canCollect(feet) ?? false) ||
       (this.wolves?.canCollect(feet) ?? false) ||
@@ -2712,6 +2722,7 @@ export default class Game {
       bees: this.bees?.events ?? null,
       wolves: this.wolves?.events ?? null,
       herons: this.herons?.events ?? null,
+      ducks: this.ducks?.events ?? null,
     });
     eventSounds.pets({
       kiro: this.kiro?.events ?? null,
@@ -2864,6 +2875,7 @@ export default class Game {
     const { beachCritters: critters } = this;
     spotter.addBodies(subjects.rabbit, () => this.rabbits?.bodies ?? []);
     spotter.addBodies(subjects.heron, () => this.herons?.bodies ?? []);
+    spotter.addBodies(subjects.duck, () => this.ducks?.bodies ?? []);
     for (const kind of ['stag', 'doe', 'fawn'] as const)
       spotter.addBodies(
         subjects[kind],
@@ -3214,6 +3226,7 @@ export default class Game {
       this.deer?.root,
       this.wolves?.root,
       this.herons?.root,
+      this.ducks?.root,
       this.bats?.root,
       this.beachCritters?.root,
       this.koi?.mesh,
@@ -3304,6 +3317,7 @@ export default class Game {
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
       ...this.herons?.cooldowns,
+      ...this.ducks?.cooldowns,
       ...this.forage?.cooldowns,
       ...this.rabbits?.cooldowns,
       ...this.deer?.cooldowns,
@@ -3316,7 +3330,6 @@ export default class Game {
   private render(): void {
     this.gpuTimer?.begin();
     this.renderer.beginFrame();
-    if (!this.photoMode.isOpen) this.boat?.render(this.renderer.instance);
     this.world.prepareRender(this.renderer.instance, this.camera.instance);
     this.shrineHall?.prepareRender(
       this.renderer.instance,
@@ -4124,7 +4137,8 @@ export default class Game {
     }
     const isFleshCut =
       (this.deer?.slash(blow, this.maulPoint) ?? false) ||
-      (this.herons?.slash(blow, this.maulPoint) ?? false);
+      (this.herons?.slash(blow, this.maulPoint) ?? false) ||
+      (this.ducks?.slash(blow, this.maulPoint) ?? false);
     if (isFleshCut) this.sprayCut(blow.yaw, blow.sound);
   };
 
@@ -4283,6 +4297,7 @@ export default class Game {
         this.forage = this.createForage(this.player, this.archery);
         this.blood = this.createBlood(this.archery);
         this.herons = this.createHerons(this.archery, this.blood);
+        this.ducks = this.createDucks(this.archery, this.blood);
         this.landingDust = this.createLandingDust(this.player);
         this.playerSplashes = this.createPlayerSplashes(this.player);
         this.rabbits = this.createRabbits(this.archery, this.blood);
@@ -4334,6 +4349,7 @@ export default class Game {
           { source: this.rabbits, radius: PICKUP_GLINT.radius },
           { source: this.koi, radius: PICKUP_GLINT.radius },
           { source: this.herons, radius: PICKUP_GLINT.radius },
+          { source: this.ducks, radius: PICKUP_GLINT.radius },
           { source: this.beachCritters, radius: PICKUP_GLINT.radius },
           { source: this.wolves, radius: PICKUP_GLINT.radius },
           { source: this.forage, radius: FORAGE.glintRadius },
@@ -4350,6 +4366,7 @@ export default class Game {
           ...this.beachCritters.kinds.flatMap((kind) => kind.bodies),
           ...this.bats.bodies,
           ...this.herons.bodies,
+          ...this.ducks.bodies,
           this.chests.group,
         ]);
         if (this.world.sky) this.postFx.attachSun(this.world.sky.sun);
@@ -4462,9 +4479,10 @@ export default class Game {
   private readonly scareNear = ({ point, kind }: ArrowBrush): void => {
     if (this.shrineHall) return;
     const { x, z } = point;
-    const { deer, herons, rabbits, critters, koi } = SCARE.wild;
+    const { deer, herons, ducks, rabbits, critters, koi } = SCARE.wild;
     this.deer?.scare(x, z, deer[kind]);
     this.herons?.scare(point, herons[kind]);
+    this.ducks?.scare(point, ducks[kind]);
     this.rabbits?.scare(x, z, rabbits[kind]);
     this.beachCritters?.scare(x, z, critters[kind]);
     this.koi?.scare(x, z, koi[kind]);
@@ -4483,6 +4501,7 @@ export default class Game {
     this.rabbits?.scare(x, z, radius);
     this.deer?.scare(x, z, radius);
     this.herons?.scare(point, radius);
+    this.ducks?.scare(point, radius);
     this.beachCritters?.scare(x, z, radius);
   }
 
@@ -4590,8 +4609,7 @@ export default class Game {
     this.hallLayout = null;
     this.world.setIndoors(null);
     this.postFx.isIndoors = false;
-    const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
-    if (waterline) waterline.value = WATER.level;
+    this.world.water?.waterline.leaveHall();
     this.archery?.setWaterLevel(WATER.level);
     if (!this.player || !point) return;
     this.player.isIndoors = false;
@@ -4730,8 +4748,7 @@ export default class Game {
     this.postFx.isIndoors = true;
     this.shrineHall.blankReflection(this.renderer.instance);
     const level = this.shrineHall.waterLevel ?? Game.DRY_LEVEL;
-    const waterline = this.world.water?.waterline.uniforms.uWaterlineLevel;
-    if (waterline) waterline.value = level;
+    this.world.water?.waterline.enterHall(level);
     this.archery?.setWaterLevel(level);
     const entry = new THREE.Vector3();
     const yaw = this.shrineHall.marker('entry', entry);
@@ -4835,6 +4852,7 @@ export default class Game {
         targets: [
           ...(this.rabbits ? [this.rabbits] : []),
           ...(this.herons ? [this.herons] : []),
+          ...(this.ducks ? [this.ducks] : []),
           ...(this.deer ? [this.deer] : []),
           ...(this.wolves ? [this.wolves] : []),
           ...(this.kiro ? [this.kiro] : []),
@@ -4956,6 +4974,10 @@ export default class Game {
       if (path.kind === 'fire') this.world.wildFire?.sweep(path.from, path.to);
       this.yutaVisit?.feel(path);
     });
+    archery.events.on('splashed', ({ point, velocity }) => {
+      if (this.shrineHall) archery.splashPool(point);
+      else this.world.water?.foam.arrow(point, velocity);
+    });
     archery.events.on('burst', ({ point, kind }) => {
       if (kind === 'fire' && !this.shrineHall)
         this.world.wildFire?.ignite(point);
@@ -4974,7 +4996,7 @@ export default class Game {
       input: this.input,
       player,
       heightField,
-      ripples: this.world.water?.toonRipples ?? null,
+      foam: this.world.water?.foam ?? null,
       boat: this.assets.get('boatModel'),
       oar: this.assets.get('oarModel'),
       save: this.save.get('boat'),
@@ -5258,7 +5280,7 @@ export default class Game {
       config,
       prints: [this.world.sandPrints, this.world.snowCover],
       dust: this.landingDust,
-      spray: this.world.water?.spray ?? null,
+      foam: this.world.water?.foam ?? null,
       surfaceAt: (x, y, z) => this.playerSounds.surfaceAt(x, y, z),
     });
   }
@@ -5425,7 +5447,10 @@ export default class Game {
       lift = this.world.floatingRocks?.liftUnder(player.groundCollider) ?? 0;
     const spot = player.isRiding ? this.mount?.cameraSeat : null;
     const focus = this.steadyFocus.copy(spot ?? player.position);
-    return focus.setY(focus.y - lift);
+    focus.y -= lift;
+    if (!player.isRiding && !player.isInBoat)
+      focus.y = Math.max(focus.y, PlayerSwim.restFeetY());
+    return focus;
   }
 
   private linkSpires(player: Player): void {
@@ -5514,6 +5539,27 @@ export default class Game {
     return herons;
   }
 
+  private createDucks(archery: Archery, blood: Blood): Ducks {
+    const { heightField, regions, water } = this.world;
+    if (!heightField || !regions)
+      throw new Error('Ducks need the loaded terrain');
+    const ducks = new Ducks({
+      scene: this.world.scene,
+      heightField,
+      regions,
+      model: this.assets.get('duckModel'),
+      foam: water?.foam ?? null,
+      cooldowns: this.save.get('hunts'),
+      bloodPools: blood.pools,
+    });
+    archery.addHuntable(ducks);
+    this.animalFires?.add(ducks);
+    ducks.events.on('caught', () => {
+      this.pickUpFood('duckMeat');
+    });
+    return ducks;
+  }
+
   private createKoi(archery: Archery): Koi {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Koi need the loaded terrain');
@@ -5522,6 +5568,8 @@ export default class Game {
       scene: this.world.scene,
       heightField,
       placement: parsePlacement(this.assets.get('koiPlacement')),
+      lilies: parsePlacement(this.assets.get('lilyPadPlacement')),
+      foam: this.world.water?.foam ?? null,
       model: this.assets.get('koiModel'),
       cooldowns: this.save.get('hunts'),
     });
@@ -5571,7 +5619,7 @@ export default class Game {
 
   private createPlayerSplashes(player: Player): PlayerSplashes | null {
     const { water } = this.world;
-    return water ? new PlayerSplashes({ player, spray: water.spray }) : null;
+    return water ? new PlayerSplashes({ player, foam: water.foam }) : null;
   }
 
   private createLandingDust(player: Player): LandingDust {
@@ -5847,7 +5895,9 @@ export default class Game {
     this.foodModelsValue = new FoodModels(
       assets.get('foodModel'),
       assets.get('cookPotModel'),
-      assets.has('heronMeatModel') ? [assets.get('heronMeatModel')] : [],
+      (['heronMeatModel', 'duckMeatModel'] as const)
+        .filter((id) => assets.has(id))
+        .map((id) => assets.get(id)),
     );
     return this.foodModelsValue;
   }
@@ -6364,6 +6414,7 @@ export default class Game {
         bees: this.bees,
         koi: this.koi,
         herons: this.herons,
+        ducks: this.ducks,
         forage: this.forage,
         rabbits: this.rabbits,
         deer: this.deer,

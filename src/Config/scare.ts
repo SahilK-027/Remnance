@@ -6,6 +6,7 @@ export const SCARE = {
   wild: {
     deer: { basic: 8, lightning: 14, fire: 11, poison: 9 },
     herons: { basic: 6, lightning: 11, fire: 9, poison: 7 },
+    ducks: { basic: 6, lightning: 11, fire: 9, poison: 7 },
     rabbits: { basic: 5, lightning: 9, fire: 7, poison: 6 },
     critters: { basic: 2, lightning: 4, fire: 3.5, poison: 3 },
     koi: { basic: 2, lightning: 4, fire: 3, poison: 3 },

@@ -28,6 +28,19 @@ export default class KoiSwim {
     this.waterLevel = waterLevel;
   }
 
+  public restY({ position }: Fish, elapsed: number): number {
+    const bob =
+      Math.sin(elapsed * KOI.bobRate + position.x * 0.5) * KOI.bobHeight;
+    const bed = this.heightField.getHeight(position.x, position.z);
+    return Math.min(
+      Math.max(
+        this.waterLevel + this.params.swimDepth + bob,
+        bed + KOI.bedClearance,
+      ),
+      this.waterLevel - KOI.surfaceClearance,
+    );
+  }
+
   public update(
     fish: Fish,
     delta: number,
@@ -103,16 +116,7 @@ export default class KoiSwim {
     position.z += Math.cos(fish.yaw) * step;
     this.moveBody(fish, delta, step, Math.sin(beat) * calm, startYaw);
 
-    const bob =
-      Math.sin(elapsed * KOI.bobRate + position.x * 0.5) * KOI.bobHeight;
-    const bed = this.heightField.getHeight(position.x, position.z);
-    position.y = Math.min(
-      Math.max(
-        this.waterLevel + params.swimDepth + bob,
-        bed + KOI.bedClearance,
-      ),
-      this.waterLevel - KOI.surfaceClearance,
-    );
+    position.y = this.restY(fish, elapsed);
   }
 
   private moveBody(

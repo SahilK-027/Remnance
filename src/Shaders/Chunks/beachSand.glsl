@@ -14,11 +14,25 @@ vec3 sandPhotoColor(vec3 baseColor, vec2 sandUV) {
   return mix(baseColor, photo, uSandColorStrength) * mix(1.0, ao, uSandAoStrength);
 }
 
-vec3 sandWetColor(vec3 color, float shoreDistance) {
-  float wet = 1.0 - smoothstep(0.0, 3.0, shoreDistance);
+vec3 sandWetColor(vec3 color, float wet) {
   vec3 wetSand = color * 0.3;
   wetSand = mix(wetSand, vec3(dot(wetSand, vec3(0.299, 0.587, 0.114))), 0.25);
-  color = mix(color, wetSand, wet);
-  float swash = smoothstep(0.55, 0.25, abs(shoreDistance - 1.6));
-  return mix(color, color * 1.06, swash * 0.35);
+  return mix(color, wetSand, wet);
+}
+
+float sandClimb(float shoreDistance, float aboveWater) {
+  return max(shoreDistance, aboveWater * 2.0);
+}
+
+// x = foam, y = shadow under its lip, z = wetness
+vec3 sandWaves(vec2 worldXZ, vec4 worldStep, float climb, float climbStep, float aboveWater) {
+  float damp = 1.0 - smoothstep(0.0, 3.0, climb);
+  float sea = seaShare(worldXZ);
+  if (sea < 0.01 || climb > 4.0 || aboveWater < -0.02) return vec3(0.0, 0.0, damp);
+  vec3 foam = seaSandFoam(seaPoint(worldXZ, worldStep.xy, worldStep.zw, climb, climbStep));
+  return vec3(foam.xy * sea, mix(damp, max(foam.z * 0.85, damp * 0.5), sea));
+}
+
+vec3 sandFoamColor(vec3 color, vec3 waves) {
+  return mix(color * (1.0 - waves.y * 0.35), vec3(1.0), waves.x);
 }

@@ -9,16 +9,15 @@ import vertexPars from '../../../Shaders/Patches/ToonRipple/vertexPars.glsl';
 import fieldFragment from '../../../Shaders/ToonRipples/field.frag';
 import type { ToonRippleParams, ToonRipplesSetup } from '../../../Types/water';
 import { createOverlayMaterial } from '../../Utils/overlayMaterial';
-import WaterFinder from './WaterFinder';
 
 export default class ToonRipples {
   private static readonly CACHE_KEY = 'toonRipple';
-  private static readonly CAMERA_HEIGHT = 30; // m above the surface, the slice band sits around it
+  private static readonly CAMERA_HEIGHT = 30; // above the surface, the slice sits around it
   private static readonly SURFACE_LIFT = 0.12; // m above the water, over the shore rings
+  private static readonly OVERLAY_MARGIN = 0.75; // past the farthest ripple, covers how far pads drift
   private static readonly MAX_DELTA = 0.05; // s of ageing per frame at most
 
   private readonly scene: THREE.Scene;
-  private readonly waterFinder: WaterFinder;
   private readonly texelWorld: number;
   private readonly maskTarget: THREE.WebGLRenderTarget;
   private readonly maskCamera: THREE.OrthographicCamera;
@@ -28,8 +27,10 @@ export default class ToonRipples {
   private readonly fieldGeometry: THREE.PlaneGeometry;
   private readonly fieldUniforms: Record<string, THREE.IUniform>;
   private readonly savedClearColor: THREE.Color;
-  private readonly casterMaterial: THREE.MeshBasicMaterial; // white cut drawn into the ripple mask
-  private readonly casterMeshes: THREE.Mesh[];
+  private readonly masks: THREE.InstancedMesh[]; // white cuts of the floating things, on the ripple layer
+  private readonly bounds: THREE.Box2; // of the masks near the focus, world xz
+  private readonly spot: THREE.Vector2;
+  private quietTime: number; // since a mask was last near
   private readField: THREE.WebGLRenderTarget;
   private writeField: THREE.WebGLRenderTarget;
   private cleared: boolean;
@@ -47,11 +48,6 @@ export default class ToonRipples {
   public constructor(setup: ToonRipplesSetup) {
     const { regionSize, targetSize } = WATER.toonRipples;
     this.scene = setup.scene;
-    this.waterFinder = new WaterFinder(
-      setup.heights,
-      setup.heightSize,
-      WATER.level + ToonRipples.SURFACE_LIFT,
-    );
     this.texelWorld = regionSize / targetSize;
     this.params = ToonRipples.defaultParams();
     this.maskTarget = new THREE.WebGLRenderTarget(targetSize, targetSize, {
@@ -88,12 +84,10 @@ export default class ToonRipples {
     this.fieldScene.add(fieldQuad);
     this.fieldCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.savedClearColor = new THREE.Color();
-    this.casterMaterial = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      fog: false,
-      side: THREE.DoubleSide,
-    });
-    this.casterMeshes = [];
+    this.masks = [];
+    this.bounds = new THREE.Box2();
+    this.spot = new THREE.Vector2();
+    this.quietTime = Infinity;
     this.cleared = false;
     this.started = false;
     this.originX = 0;
@@ -108,34 +102,9 @@ export default class ToonRipples {
     this.mesh = ToonRipples.createMesh(this.material);
   }
 
-  public addCaster(object: THREE.Object3D): void {
-    const meshes: THREE.Mesh[] = [];
-    object.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.visible) {
-        meshes.push(child as THREE.Mesh);
-      }
-    });
-    for (const mesh of meshes) {
-      const caster = new THREE.Mesh(mesh.geometry, this.casterMaterial);
-      caster.layers.set(LAYERS.ripple);
-      mesh.add(caster);
-      this.casterMeshes.push(caster);
-    }
-  }
-
-  public setDirectionalCut(
-    x: number,
-    z: number,
-    directionX: number,
-    directionZ: number,
-    strength: number,
-  ): void {
-    (this.uniforms.uCutOrigin?.value as THREE.Vector2).set(x, z);
-    (this.uniforms.uCutDirection?.value as THREE.Vector2).set(
-      directionX,
-      directionZ,
-    );
-    this.set('uCutStrength', strength);
+  public addMask(mask: THREE.InstancedMesh): void {
+    mask.geometry.computeBoundingSphere();
+    this.masks.push(mask);
   }
 
   public update(focus: THREE.Vector3, delta: number): void {
@@ -165,24 +134,18 @@ export default class ToonRipples {
       this.started = true;
     }
 
-    const centerX = this.originX + half;
-    const centerZ = this.originZ + half;
-    this.mesh.position.set(
-      centerX,
-      WATER.level + ToonRipples.SURFACE_LIFT,
-      centerZ,
-    );
     this.maskCamera.position.set(
-      centerX,
+      this.originX + half,
       WATER.level + ToonRipples.CAMERA_HEIGHT,
-      centerZ,
+      this.originZ + half,
     );
     this.maskCamera.updateMatrixWorld();
+    this.fitOverlay(delta);
   }
 
   public render(renderer: THREE.WebGLRenderer): void {
     if (!this.started) return;
-    const isIdle = !this.isWaterNear();
+    const isIdle = this.quietTime > this.params.rippleLife;
     if (isIdle && this.cleared && this.region.w === 0) return;
     const previousTarget = renderer.getRenderTarget();
     const previousAlpha = renderer.getClearAlpha();
@@ -204,18 +167,7 @@ export default class ToonRipples {
     const config = WATER.toonRipples;
     Object.assign(this.params, ToonRipples.defaultParams());
     (this.uniforms.uColor?.value as THREE.Color).setHex(config.color);
-    this.set('uRingCount', config.ringCount);
-    this.set('uSpeed', config.speed);
-    this.set('uRingWidth', config.ringWidth);
-    this.set('uBreakupThreshold', config.breakupThreshold);
-    this.set('uBreakupScale', config.breakupScale);
     this.set('uOpacity', config.opacity);
-    this.set('uContactOffset', config.contactOffset);
-    this.set('uContactWidth', config.contactWidth);
-    this.set('uContactTravel', config.contactTravel);
-    this.set('uContactSpeed', config.contactSpeed);
-    this.set('uContactBreak', config.contactBreak);
-    this.set('uFleckOpacity', config.fleckOpacity);
   }
 
   public destroy(): void {
@@ -227,18 +179,54 @@ export default class ToonRipples {
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.mesh.removeFromParent();
-    for (const caster of this.casterMeshes) caster.removeFromParent();
-    this.casterMaterial.dispose();
   }
 
-  private isWaterNear(): boolean {
-    const { regionSize, wakeMargin } = WATER.toonRipples;
-    const half = regionSize * 0.5;
-    return this.waterFinder.isNear(
-      this.originX + half,
-      this.originZ + half,
-      half + wakeMargin,
+  private include(x: number, z: number, reach: number): void {
+    const { bounds, spot } = this;
+    const half = WATER.toonRipples.regionSize / 2;
+    if (Math.abs(x - this.originX - half) > half + reach) return;
+    if (Math.abs(z - this.originZ - half) > half + reach) return;
+    bounds.expandByPoint(spot.set(x - reach, z - reach));
+    bounds.expandByPoint(spot.set(x + reach, z + reach));
+  }
+
+  private fitOverlay(delta: number): void {
+    const { bounds, mesh } = this;
+    const { regionSize } = WATER.toonRipples;
+    this.findMasks();
+    this.quietTime = bounds.isEmpty() ? this.quietTime + delta : 0;
+    this.material.visible = this.quietTime <= this.params.rippleLife;
+    if (bounds.isEmpty()) return;
+    const { waveSpeed, rippleLife } = this.params;
+    bounds.expandByScalar(waveSpeed * rippleLife + ToonRipples.OVERLAY_MARGIN);
+    const left = Math.max(bounds.min.x, this.originX);
+    const top = Math.max(bounds.min.y, this.originZ);
+    const width = Math.min(bounds.max.x, this.originX + regionSize) - left;
+    const depth = Math.min(bounds.max.y, this.originZ + regionSize) - top;
+    mesh.scale.set(width, 1, depth);
+    mesh.position.set(
+      left + width / 2,
+      WATER.level + ToonRipples.SURFACE_LIFT,
+      top + depth / 2,
     );
+  }
+
+  private findMasks(): void {
+    this.bounds.makeEmpty();
+    for (const { count, geometry, instanceMatrix } of this.masks) {
+      const { array } = instanceMatrix;
+      const radius = geometry.boundingSphere?.radius ?? 0;
+      for (let at = 0; at < count * 16; at += 16) {
+        const x = array[at + 12] ?? 0;
+        const z = array[at + 14] ?? 0;
+        const size = Math.hypot(
+          array[at] ?? 0,
+          array[at + 1] ?? 0,
+          array[at + 2] ?? 0,
+        );
+        this.include(x, z, radius * size);
+      }
+    }
   }
 
   private drawField(renderer: THREE.WebGLRenderer): void {
@@ -281,21 +269,9 @@ export default class ToonRipples {
       uNoise: { value: noise },
       uColor: { value: new THREE.Color() },
       uTime: { value: 0 },
-      uRingCount: { value: 0 },
-      uSpeed: { value: 0 },
-      uRingWidth: { value: 0 },
-      uBreakupThreshold: { value: 0 },
-      uBreakupScale: { value: 0 },
       uOpacity: { value: 0 },
-      uContactOffset: { value: 0 },
-      uContactWidth: { value: 0 },
-      uContactTravel: { value: 0 },
-      uContactSpeed: { value: 0 },
-      uContactBreak: { value: 0 },
-      uFleckOpacity: { value: 0 },
-      uCutOrigin: { value: new THREE.Vector2() },
-      uCutDirection: { value: new THREE.Vector2(0, 1) },
-      uCutStrength: { value: 0 },
+      uRegion: { value: this.region },
+      uWaterLevel: { value: WATER.level },
       uFieldTexel: {
         value: new THREE.Vector2(1 / targetSize, 1 / targetSize),
       },
@@ -313,7 +289,7 @@ export default class ToonRipples {
   }
 
   private static createMaskCamera(): THREE.OrthographicCamera {
-    const { regionSize, sliceBand } = WATER.toonRipples;
+    const { regionSize, sliceAbove, sliceBelow } = WATER.toonRipples;
     const half = regionSize * 0.5;
     const height = ToonRipples.CAMERA_HEIGHT;
     const camera = new THREE.OrthographicCamera(
@@ -321,8 +297,8 @@ export default class ToonRipples {
       half,
       half,
       -half,
-      height - sliceBand,
-      height + sliceBand,
+      height - sliceAbove,
+      height + sliceBelow,
     );
     camera.rotation.x = -Math.PI / 2;
     camera.layers.set(LAYERS.ripple);
@@ -342,12 +318,9 @@ export default class ToonRipples {
   }
 
   private static createMesh(material: THREE.Material): THREE.Mesh {
-    const { regionSize } = WATER.toonRipples;
-    const geometry = new THREE.PlaneGeometry(regionSize, regionSize);
+    const geometry = new THREE.PlaneGeometry(1, 1);
     geometry.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.frustumCulled = false;
-    return mesh;
+    return new THREE.Mesh(geometry, material);
   }
 
   private static defaultParams(): ToonRippleParams {

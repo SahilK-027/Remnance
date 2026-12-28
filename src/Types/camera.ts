@@ -15,6 +15,7 @@ export interface CameraConfig {
   readonly aimOrbitDamping: number;
   readonly followSmoothness: number;
   readonly groundClearance: number;
+  readonly waterClearance: number;
   readonly blockMargin: number;
   readonly shotReturn: number;
   readonly playerFade: {

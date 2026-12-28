@@ -1,24 +1,49 @@
 import * as THREE from 'three';
 import { PLAYER_SPLASHES } from '../../../Config/playerSplashes';
 import { WATER } from '../../../Config/water';
+import { WATER_FOAM } from '../../../Config/waterFoam';
 import type {
   PlayerSplashesSetup,
   SwimLimb,
 } from '../../../Types/playerSplashes';
+import type { SwimArm, SwimArmPoint } from '../../../Types/waterFoam';
+import SwimFoam from './SwimFoam';
+import WadeFoam from './WadeFoam';
 
 export default class PlayerSplashes {
+  private static readonly FAST_SWIM = 'swimSprint';
+
   private readonly player: PlayerSplashesSetup['player'];
-  private readonly spray: PlayerSplashesSetup['spray'];
+  private readonly foam: PlayerSplashesSetup['foam'];
+  private readonly calmSwim: SwimFoam;
+  private readonly fastSwim: SwimFoam;
+  private readonly wade: WadeFoam;
   private readonly limbs: readonly SwimLimb[];
+  private readonly elbow: THREE.Object3D;
+  private readonly hand: THREE.Object3D;
+  private readonly arm: SwimArm;
   private readonly place: THREE.Vector3;
   private wasAbove: boolean;
   private wasAirborne: boolean;
   private lastFall: number;
 
-  public constructor({ player, spray }: PlayerSplashesSetup) {
+  public constructor({ player, foam }: PlayerSplashesSetup) {
     this.player = player;
-    this.spray = spray;
+    this.foam = foam;
+    this.calmSwim = new SwimFoam(foam, WATER_FOAM.swim.inyo);
+    this.fastSwim = new SwimFoam(foam, WATER_FOAM.swim.inyoFast);
+    this.wade = new WadeFoam({
+      foam,
+      look: WATER_FOAM.wade.inyo,
+      feet: PLAYER_SPLASHES.freestyle.feet.map((name) => player.bone(name)),
+    });
     this.limbs = this.createLimbs();
+    this.elbow = player.bone(PLAYER_SPLASHES.arm.elbow);
+    this.hand = player.bone(PLAYER_SPLASHES.arm.hand);
+    this.arm = {
+      elbow: { side: 0, ahead: 0 },
+      hand: { side: 0, ahead: 0 },
+    };
     this.place = new THREE.Vector3();
     this.wasAbove = false;
     this.wasAirborne = false;
@@ -26,18 +51,71 @@ export default class PlayerSplashes {
   }
 
   public step({ x, y, z }: THREE.Vector3Like): void {
-    const { maxAnkle, strength } = PLAYER_SPLASHES.step;
-    if (y < WATER.level + maxAnkle) this.burst(x, z, strength);
+    const { maxAnkle } = PLAYER_SPLASHES.step;
+    if (this.player.isSwimming || y >= WATER.level + maxAnkle) return;
+    this.wade.plant({
+      x,
+      z,
+      yaw: this.player.facing,
+      speed: this.groundSpeed,
+      isFront: true,
+    });
   }
 
-  public update(): void {
+  public update(delta: number): void {
     this.updatePlunge();
     this.updateFreestyle();
+    this.updateSwim(delta);
+  }
+
+  public destroy(): void {
+    this.calmSwim.destroy();
+    this.fastSwim.destroy();
+    this.wade.destroy();
+  }
+
+  private get groundSpeed(): number {
+    const { x, z } = this.player.rigidBody.body.linvel();
+    return Math.hypot(x, z);
+  }
+
+  private updateSwim(delta: number): void {
+    const { player } = this;
+    const { x, y, z } = player.position;
+    const isFree = !player.isRiding && !player.isInBoat;
+    const isSwimming = isFree && player.isSwimming;
+    const isFast = player.clipName === PlayerSplashes.FAST_SWIM;
+    const speed = this.groundSpeed;
+    const place = { x, z, yaw: player.facing, speed };
+    if (isSwimming && !isFast) {
+      this.placeArm(this.elbow, this.arm.elbow);
+      this.placeArm(this.hand, this.arm.hand);
+    }
+    this.calmSwim.update(delta, {
+      ...place,
+      arm: this.arm,
+      isSwimming: isSwimming && !isFast,
+    });
+    this.fastSwim.update(delta, { ...place, isSwimming: isSwimming && isFast });
+    const isWading =
+      isFree && !player.isSwimming && player.isGrounded && y < WATER.level;
+    this.wade.update(delta, speed, isWading);
+  }
+
+  private placeArm(bone: THREE.Object3D, point: SwimArmPoint): void {
+    const { position, facing } = this.player;
+    const { x, z } = this.place.setFromMatrixPosition(bone.matrixWorld);
+    const sin = Math.sin(facing);
+    const cos = Math.cos(facing);
+    const awayX = x - position.x;
+    const awayZ = z - position.z;
+    point.side = Math.abs(awayX * cos - awayZ * sin);
+    point.ahead = awayX * sin + awayZ * cos - WATER_FOAM.swim.inyo.contactAhead;
   }
 
   private updatePlunge(): void {
     const { position, isGrounded, isCarried, rigidBody } = this.player;
-    const { speed, strength } = PLAYER_SPLASHES.plunge;
+    const { speed, size } = PLAYER_SPLASHES.plunge;
     const isAbove = position.y > WATER.level;
     const fall = -rigidBody.body.linvel().y;
     const entry = Math.max(fall, this.lastFall);
@@ -49,10 +127,10 @@ export default class PlayerSplashes {
       entry >= speed.min
     ) {
       const share = Math.min(1, (entry - speed.min) / (speed.max - speed.min));
-      this.burst(
+      this.foam.dive(
         position.x,
         position.z,
-        THREE.MathUtils.lerp(strength.min, strength.max, share),
+        THREE.MathUtils.lerp(size.min, size.max, share),
       );
     }
     this.wasAbove = isAbove;
@@ -61,7 +139,7 @@ export default class PlayerSplashes {
   }
 
   private updateFreestyle(): void {
-    if (this.player.clipName !== 'swimSprint') {
+    if (this.player.clipName !== PlayerSplashes.FAST_SWIM) {
       for (const limb of this.limbs) {
         limb.isRising = false;
         limb.furthest = Infinity;
@@ -84,34 +162,48 @@ export default class PlayerSplashes {
       if (height >= limb.furthest - turn) continue;
       limb.isRising = false;
       limb.furthest = height;
-      this.burst(x, z, limb.strength);
+      this.splash(x, z, limb.isHand);
     }
   }
 
-  private burst(x: number, z: number, strength: number): void {
-    const { carry } = PLAYER_SPLASHES;
+  private splash(x: number, z: number, isHand: boolean): void {
+    const { hand, foot } = WATER_FOAM.freestyle;
     const velocity = this.player.rigidBody.body.linvel();
-    this.spray.burst({
-      x,
-      z,
-      carryX: velocity.x * carry,
-      carryZ: velocity.z * carry,
-      strength,
-    });
+    if (!isHand) {
+      this.foam.throwDrops({
+        ...foot,
+        x,
+        z,
+        carryX: velocity.x * foot.carry,
+        carryZ: velocity.z * foot.carry,
+      });
+      return;
+    }
+    const { facing } = this.player;
+    this.foam.splash(
+      x + Math.sin(facing) * hand.ahead,
+      z + Math.cos(facing) * hand.ahead,
+      hand.size,
+      {
+        crown: hand.crown,
+        drops: hand.drops,
+        carryX: velocity.x * hand.carry,
+        carryZ: velocity.z * hand.carry,
+      },
+    );
   }
 
   private createLimbs(): SwimLimb[] {
-    const { hands, feet, handStrength, footStrength } =
-      PLAYER_SPLASHES.freestyle;
-    const limb = (name: string, strength: number): SwimLimb => ({
+    const { hands, feet } = PLAYER_SPLASHES.freestyle;
+    const limb = (name: string, isHand: boolean): SwimLimb => ({
       bone: this.player.bone(name),
-      strength,
+      isHand,
       furthest: Infinity,
       isRising: false,
     });
     return [
-      ...hands.map((name) => limb(name, handStrength)),
-      ...feet.map((name) => limb(name, footStrength)),
+      ...hands.map((name) => limb(name, true)),
+      ...feet.map((name) => limb(name, false)),
     ];
   }
 }

@@ -152,6 +152,7 @@ export default class TerrainMaterial {
     setup: TerrainMaterialSetup,
   ): Record<string, THREE.IUniform> {
     const uniforms: Record<string, THREE.IUniform> = {
+      ...setup.sea,
       uDirtColor1: { value: new THREE.Color() },
       uDirtColor2: { value: new THREE.Color() },
       uDirtStrength: { value: 0 },

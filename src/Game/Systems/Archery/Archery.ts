@@ -11,6 +11,7 @@ import type {
   ArrowLanding,
   ArrowPath,
   ArrowPreviewKit,
+  ArrowSplash,
   ArrowStrike,
   BloodHit,
   ElementBurst,
@@ -164,6 +165,7 @@ export default class Archery {
     this.arrows.events.on('brushed', this.forwardBrushed);
     this.arrows.events.on('flown', this.forwardFlown);
     this.arrows.events.on('struck', this.forwardStruck);
+    this.arrows.events.on('splashed', this.forwardSplashed);
   }
 
   public get sight(): AimSight | null {
@@ -196,6 +198,10 @@ export default class Archery {
     return (
       (this.params.launchSpeed * this.params.launchSpeed) / this.params.gravity
     );
+  }
+
+  public splashPool(point: THREE.Vector3): void {
+    this.vfx.spawnSplash(point);
   }
 
   public setWaterLevel(level: number): void {
@@ -401,6 +407,7 @@ export default class Archery {
     this.arrows.events.off('brushed', this.forwardBrushed);
     this.arrows.events.off('flown', this.forwardFlown);
     this.arrows.events.off('struck', this.forwardStruck);
+    this.arrows.events.off('splashed', this.forwardSplashed);
     this.nockEffect.destroy();
     this.arrows.destroy();
     this.vfx.destroy();
@@ -647,6 +654,10 @@ export default class Archery {
 
   private readonly forwardFlown = (path: ArrowPath): void => {
     this.events.emit('flown', path);
+  };
+
+  private readonly forwardSplashed = (splash: ArrowSplash): void => {
+    this.events.emit('splashed', splash);
   };
 
   private readonly forwardStruck = (strike: ArrowStrike): void => {

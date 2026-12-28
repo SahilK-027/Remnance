@@ -246,6 +246,7 @@ export interface ArcheryEvents {
   brushed: ArrowBrush;
   struck: ArrowStrike; // a fire arrow's hit on an animal
   flown: ArrowPath; // an arrow's way this frame
+  splashed: ArrowSplash;
   burst: ElementBurst;
 }
 
@@ -254,6 +255,11 @@ export type LandingSurface = 'ground' | 'wood' | 'stone';
 export interface ArrowLanding {
   readonly point: THREE.Vector3;
   readonly surface: LandingSurface;
+}
+
+export interface ArrowSplash {
+  readonly point: THREE.Vector3;
+  readonly velocity: THREE.Vector3;
 }
 
 export interface ArrowStrike {

@@ -17,6 +17,7 @@ export const CAMERA = {
   aimOrbitDamping: 0.35, // share per frame while aiming, near direct so the crosshair tracks the hand
   followSmoothness: 0.2,
   groundClearance: 0.5,
+  waterClearance: 0.35, // over the still level, clear of the moving surface so a fall never takes the view under
   blockMargin: 0.3,
   shotReturn: 0.9, // from a talk shot back behind Inyo
   playerFade: {

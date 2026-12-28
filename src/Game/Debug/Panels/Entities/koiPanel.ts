@@ -134,6 +134,10 @@ export function addKoiPanel(
   });
   tail.addBinding(params, 'stride', { min: 0.3, max: 3, step: 0.1 });
 
+  folder.addButton({ title: 'Leap now' }).on('click', () => {
+    koi.leapNear(player.position);
+  });
+
   folder.addButton({ title: 'Respawn all' }).on('click', () => {
     koi.respawnAll();
   });

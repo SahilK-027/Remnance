@@ -103,11 +103,11 @@ export const HORSE = {
     depth: 1, // press, 1 is as deep as Inyo's boots
   },
   dust: { from: 5 },
+  foam: 'horo', // entry of WATER_FOAM.swim and wade
   spray: {
     minDepth: 0.02,
-    strength: { min: 0.35, max: 1.3 },
     carry: 0.35, // share of his speed the drops keep
-    plunge: { strength: 2.2, ahead: 0.9, side: 0.45 }, // splash and m from his centre as he starts to swim
+    plunge: { size: 1.1, ahead: 0.9, side: 0.45 }, // splash and m from his centre as he starts to swim
   },
   roam: {
     pause: { min: 2.5, range: 5 },

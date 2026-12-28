@@ -1,15 +1,21 @@
-import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
+import { WATER_FOAM } from '../../../Config/waterFoam';
 import type { FootPrint } from '../../../Types/animals';
 import type { MountConfig, MountTracksSetup } from '../../../Types/mount';
+import SwimFoam from '../../World/Water/SwimFoam';
+import WadeFoam from '../../World/Water/WadeFoam';
 import type Mount from './Mount';
 
 export default class MountTracks {
+  private static readonly CALM_PLUNGE = 0.4; // least share of the splash, however slowly he slides in
+
   private readonly mount: Mount;
   private readonly config: MountConfig;
   private readonly prints: MountTracksSetup['prints'];
   private readonly dust: MountTracksSetup['dust'];
-  private readonly spray: MountTracksSetup['spray'];
+  private readonly foam: MountTracksSetup['foam'];
+  private readonly swim: SwimFoam | null;
+  private readonly wade: WadeFoam | null;
   private readonly surfaceAt: MountTracksSetup['surfaceAt'];
 
   public constructor(setup: MountTracksSetup) {
@@ -17,12 +23,31 @@ export default class MountTracks {
     this.config = setup.config;
     this.prints = setup.prints;
     this.dust = setup.dust;
-    this.spray = setup.spray;
+    this.foam = setup.foam;
+    this.swim = this.createSwim();
+    this.wade = this.createWade();
     this.surfaceAt = setup.surfaceAt;
     this.setEvents();
   }
 
+  public update(delta: number): void {
+    const { group, speed } = this.mount;
+    const { x, y, z } = group.position;
+    const isSwimming = group.visible && this.mount.isSwimming;
+    this.swim?.update(delta, {
+      x,
+      z,
+      yaw: group.rotation.y,
+      speed,
+      isSwimming,
+    });
+    const isWading = group.visible && !isSwimming && y < WATER.level;
+    this.wade?.update(delta, speed, isWading);
+  }
+
   public destroy(): void {
+    this.swim?.destroy();
+    this.wade?.destroy();
     this.mount.events.off('printed', this.onPrint);
     this.mount.events.off('plunged', this.onPlunge);
   }
@@ -46,13 +71,12 @@ export default class MountTracks {
     const cos = Math.cos(rotation.y);
     const share = Math.min(1, speed / this.config.speed.trot);
     for (const side of [-1, 1])
-      this.spray?.burst({
-        x: position.x + sin * plunge.ahead + cos * plunge.side * side,
-        z: position.z + cos * plunge.ahead - sin * plunge.side * side,
-        carryX: sin * speed * carry,
-        carryZ: cos * speed * carry,
-        strength: plunge.strength * share,
-      });
+      this.foam?.splash(
+        position.x + sin * plunge.ahead + cos * plunge.side * side,
+        position.z + cos * plunge.ahead - sin * plunge.side * side,
+        plunge.size * Math.max(share, MountTracks.CALM_PLUNGE),
+        { carryX: sin * speed * carry, carryZ: cos * speed * carry },
+      );
   };
 
   private setEvents(): void {
@@ -60,15 +84,31 @@ export default class MountTracks {
     this.mount.events.on('plunged', this.onPlunge);
   }
 
+  private createSwim(): SwimFoam | null {
+    const look = WATER_FOAM.swim[this.config.foam];
+    return this.foam ? new SwimFoam(this.foam, look) : null;
+  }
+
+  private createWade(): WadeFoam | null {
+    if (!this.foam) return null;
+    const feet = this.config.legs.flatMap(({ sole }) => {
+      const bone = this.mount.group.getObjectByName(sole[0] ?? '');
+      return bone ? [bone] : [];
+    });
+    const look = WATER_FOAM.wade[this.config.foam];
+    return new WadeFoam({ foam: this.foam, look, feet });
+  }
+
   private splash({ x, z, heading, speed }: FootPrint): void {
-    const { carry, strength } = this.config.spray;
-    const share = Math.min(1, speed / this.config.speed.gallop);
-    this.spray?.burst({
+    const { position } = this.mount.group;
+    const aheadX = Math.cos(heading);
+    const aheadZ = Math.sin(heading);
+    this.wade?.plant({
       x,
       z,
-      carryX: Math.cos(heading) * speed * carry,
-      carryZ: Math.sin(heading) * speed * carry,
-      strength: THREE.MathUtils.lerp(strength.min, strength.max, share),
+      yaw: Math.atan2(aheadX, aheadZ),
+      speed,
+      isFront: (x - position.x) * aheadX + (z - position.z) * aheadZ > 0,
     });
   }
 

@@ -148,6 +148,7 @@ export const BEAR = {
     },
   ],
   prints: { ...HORSE.prints, shape: 'paw', size: 1 },
+  foam: 'kuma',
   roam: { ...HORSE.roam, speed: 1.3, radius: 3 },
   call: { ...HORSE.call, stopAt: 2.6 },
   follow: {

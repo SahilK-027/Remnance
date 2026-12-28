@@ -63,45 +63,17 @@ export function addBoatPanel(
     step: 0.01,
   });
 
-  addWake(folder, boat);
   const resetOar = addOar(folder, boat, player);
   const resetBoatMaterial = addMaterialBinding(folder, boat.hull, 'boat');
   const resetOarMaterial = addMaterialBinding(folder, boat.oar.pivot, 'oar');
 
   folder.addButton({ title: 'Reset' }).on('click', () => {
     boat.resetParams();
-    boat.wake.resetParams();
     resetOar();
     resetBoatMaterial();
     resetOarMaterial();
     folder.refresh();
   });
-}
-
-function addWake(parent: FolderApi, boat: Boat): void {
-  const folder = parent.addFolder({ title: 'Wake', expanded: false });
-  const { wake } = boat;
-  const { params } = wake;
-  const apply = (): void => {
-    wake.applyParams();
-  };
-
-  folder
-    .addBinding(params, 'opacity', { min: 0, max: 1, step: 0.05 })
-    .on('change', apply);
-  folder
-    .addBinding(params, 'foamScale', { min: 0.4, max: 4, step: 0.05 })
-    .on('change', apply);
-  folder.addBinding(params, 'foamColor').on('change', apply);
-  folder.addBinding(params, 'yOffset', { min: 0.05, max: 0.5, step: 0.01 });
-  folder.addBinding(params, 'fadeTime', { min: 0.1, max: 15, step: 0.05 });
-  folder.addBinding(params, 'spreadSpeed', { min: 0, max: 1.5, step: 0.05 });
-  folder
-    .addBinding(params, 'diffusion', { min: 0, max: 1, step: 0.02 })
-    .on('change', apply);
-  folder
-    .addBinding(params, 'stampRadius', { min: 0.2, max: 3, step: 0.05 })
-    .on('change', apply);
 }
 
 function addOar(parent: FolderApi, boat: Boat, player: Player): () => void {

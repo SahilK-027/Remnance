@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
 import band from '../../../Shaders/Patches/Waterline/band.glsl';
 import bandPars from '../../../Shaders/Patches/Waterline/bandPars.glsl';
+import foam from '../../../Shaders/Patches/Waterline/foam.glsl';
 import normal from '../../../Shaders/Patches/Waterline/normal.glsl';
 import underwater from '../../../Shaders/Patches/Waterline/underwater.glsl';
 import underwaterPars from '../../../Shaders/Patches/Waterline/underwaterPars.glsl';
@@ -16,7 +17,7 @@ export default class Waterline {
 
   public readonly uniforms: Record<string, THREE.IUniform>;
 
-  public constructor() {
+  public constructor(foamColor: THREE.IUniform<THREE.Color>) {
     this.patched = new WeakSet();
     this.uniforms = {
       uWaterlineLevel: { value: WATER.level },
@@ -29,6 +30,8 @@ export default class Waterline {
       uWobbleFrequency: { value: 0 },
       uWobbleSpeed: { value: 0 },
       uFoamSharpness: { value: 0 },
+      uFoamColor: foamColor,
+      uOutdoors: { value: 1 },
       uUnderwaterTint: { value: new THREE.Color() },
       uUnderwaterDarkness: { value: 0 },
       uUnderwaterTransition: { value: 0 },
@@ -46,6 +49,16 @@ export default class Waterline {
     this.forEachMaterial(root, (material) => {
       extendShader(material, 'underwater', this.patchUnderwater);
     });
+  }
+
+  public enterHall(level: number): void {
+    this.set('uWaterlineLevel', level);
+    this.set('uOutdoors', 0);
+  }
+
+  public leaveHall(): void {
+    this.set('uWaterlineLevel', WATER.level);
+    this.set('uOutdoors', 1);
   }
 
   public update(delta: number): void {
@@ -86,7 +99,7 @@ export default class Waterline {
       )
       .replace(
         '#include <dithering_fragment>',
-        `#include <dithering_fragment>\n${underwater}`,
+        `#include <dithering_fragment>\n${underwater}\n${foam}`,
       );
   };
 

@@ -37,6 +37,7 @@ export const SCOPE = {
   subjects: {
     rabbit: { name: 'Rabbit', lift: 0.2, radius: 0.3 },
     heron: { name: 'Heron', lift: 0.6, radius: 0.6 },
+    duck: { name: 'Duck', lift: 0.2, radius: 0.48 },
     stag: { name: 'Wild Stag', lift: 1.1, radius: 1.2 },
     doe: { name: 'Wild Doe', lift: 0.8, radius: 0.9 },
     fawn: { name: 'Wild Fawn', lift: 0.5, radius: 0.55 },

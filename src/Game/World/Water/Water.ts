@@ -20,6 +20,7 @@ import type {
 import { frameShare } from '../../Utils/smoothing';
 import FluidVeil from '../FluidVeil';
 import ToonRipples from './ToonRipples';
+import WaterFoam from './WaterFoam';
 import Waterline from './Waterline';
 import WaterReflection from './WaterReflection';
 import WaterSpray from './WaterSpray';
@@ -41,6 +42,7 @@ export default class Water {
   public readonly toonRipples: ToonRipples;
   public readonly waterline: Waterline;
   public readonly spray: WaterSpray;
+  public readonly foam: WaterFoam;
   public readonly veil: FluidVeil;
   public readonly uniforms: Record<string, THREE.IUniform>;
   public readonly glitter: WaterGlitterParams;
@@ -61,12 +63,15 @@ export default class Water {
     this.reflection = new WaterReflection(setup.reflection);
     this.toonRipples = new ToonRipples({
       scene: setup.reflection.scene,
-      heights: setup.reflection.heights,
-      heightSize: setup.reflection.heightSize,
       noise: setup.noise,
     });
-    this.waterline = new Waterline();
     this.spray = new WaterSpray();
+    this.foam = new WaterFoam({
+      noise: setup.foamNoise,
+      web: setup.foamWeb,
+      spray: this.spray,
+    });
+    this.waterline = new Waterline(this.foam.uniforms.uFoamColor);
     this.middayLuminance = Water.luminance(
       new THREE.Color(DAY_NIGHT.presets.day.fogColor),
     );
@@ -143,9 +148,9 @@ export default class Water {
     this.set('uReflectionShoreFade', reflection.shoreFade);
     (this.uniforms.uGlitterParams?.value as THREE.Vector4).set(
       0,
-      glitter.threshold,
       glitter.softness,
-      glitter.sheen,
+      glitter.pathLength,
+      glitter.pathWidth,
     );
     this.glitter.intensity = glitter.intensity;
     this.glitter.moonIntensity = glitter.moonIntensity;
@@ -222,6 +227,8 @@ export default class Water {
     this.toonRipples.update(input.focus, input.delta);
     this.waterline.update(input.delta);
     this.spray.update(input.delta);
+    this.foam.follow(this.mesh.position, this.cameraForward);
+    this.foam.update(input.delta, input.day);
     this.veil.daylight = this.daylight(input.fogColor);
   }
 
@@ -229,6 +236,7 @@ export default class Water {
     this.veil.destroy();
     this.reflection.destroy();
     this.toonRipples.destroy();
+    this.foam.destroy();
     this.spray.destroy();
     this.mesh.geometry.dispose();
     this.material.dispose();
@@ -240,6 +248,7 @@ export default class Water {
     const segments = size - 1;
     const scale = segments / (TERRAIN.width * size);
     return {
+      ...setup.sea,
       uHeightMap: { value: setup.heights },
       uHeightSize: { value: size },
       uHeightUv: {

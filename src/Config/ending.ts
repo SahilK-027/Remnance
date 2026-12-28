@@ -40,7 +40,7 @@ export const ENDING: EndingConfig = {
       title: 'Creatures and companions',
       rows: [
         { work: 'Wolf and Kiro', who: 'CoreMesh 3D', licence: 'CC BY 4.0' },
-        { work: 'Mavi, Reva, Kuma, deer and eagles', who: 'SahilK-027' },
+        { work: 'Mavi, Reva, Kuma, deer, ducks and eagles', who: 'SahilK-027' },
         { work: 'Turtle', who: 'lucas B.', licence: 'CC BY-SA 4.0' },
         { work: 'Bat', who: 'CataRackta', licence: 'CC BY 4.0' },
         { work: 'Butterfly', who: 'SweetRushXR', licence: 'CC BY 4.0' },

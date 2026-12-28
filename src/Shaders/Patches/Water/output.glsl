@@ -15,25 +15,26 @@ if (gWaterMirror > 0.001) {
 
   float glitter = 0.0;
   if (uGlitterParams.x > 0.001) {
-    vec2 light = normalize(uGlitterDirection.xz + vec2(1e-5));
-    vec2 toPoint = vWorldPosition.xz - cameraPosition.xz;
-    float pointDistance = length(toPoint);
-    float bearing = dot(toPoint / max(pointDistance, 1e-3), light);
-    float column = smoothstep(uGlitterParams.y, 1.0, bearing);
-    float reach = smoothstep(0.72, 0.97, max(dot(reflect(-viewDirection, vec3(0.0, 1.0, 0.0)), uGlitterDirection), 0.0));
-    float envelope = column * reach * smoothstep(4.0, 16.0, pointDistance);
-    if (envelope > 0.002) {
-      float noise = textureGrad(uPerlinNoise, gGlitterUv + uWaterTime * vec2(0.5, 1.9), gGlitterDx, gGlitterDy).r * 0.6
-                  + textureGrad(uPerlinNoise, gGlitterUv * 2.07 - uWaterTime * vec2(0.8, 1.3), gGlitterDx * 2.07, gGlitterDy * 2.07).g * 0.4;
-      float threshold = mix(0.75, 0.55, envelope);
-      float dash = smoothstep(threshold, threshold + uGlitterParams.z, noise);
-      float footprint = max(length(gGlitterDx), length(gGlitterDy));
-      dash *= 1.0 - smoothstep(0.05, 0.16, footprint);
-      float far = envelope * envelope * smoothstep(30.0, 140.0, pointDistance) * uGlitterParams.w;
+    vec3 between = viewDirection + uGlitterDirection;
+    vec2 lean = between.xz / max(between.y, 0.02);
+    vec2 path = viewDirection.xz / max(length(viewDirection.xz), 0.001);
+    float along = dot(lean, path);
+    float across = lean.x * path.y - lean.y * path.x;
+    float taper = 1.0 + along * along * GLITTER_TAPER;
+    float share = exp(-along * along * uGlitterParams.z - across * across * uGlitterParams.w * taper);
+    if (share > 0.012) {
+      vec2 bent = gGlitterUv + gWaterSlope * 0.15;
+      float noise = textureGrad(uPerlinNoise, GLITTER_WIDE * bent + uWaterTime * vec2(0.31, 0.83), GLITTER_WIDE * gGlitterDx, GLITTER_WIDE * gGlitterDy).r * 0.55
+                  + textureGrad(uPerlinNoise, GLITTER_FINE * bent - uWaterTime * vec2(0.47, 1.21), GLITTER_FINE * gGlitterDx, GLITTER_FINE * gGlitterDy).g * 0.45;
+      float threshold = mix(0.80, 0.545 + 0.05 * uGlitterDirection.y, sqrt(share));
+      float dash = smoothstep(threshold, threshold + uGlitterParams.y, noise);
+      float far = smoothstep(0.06, 0.40, max(length(gGlitterDx), length(gGlitterDy)));
+      dash = mix(dash * smoothstep(0.012, 0.10, share), share * 0.30, far);
       #ifdef USE_FOG
-      far *= 1.0 - fogDensify(max(pointDistance - fogStartDistance, 0.0) * uFogScatterCameraAtten, fogScatterDensity);
+      float pointDistance = length(vWorldPosition.xz - cameraPosition.xz);
+      dash *= 1.0 - fogDensify(max(pointDistance - fogStartDistance, 0.0) * uFogScatterCameraAtten, fogScatterDensity) * far;
       #endif
-      glitter = (dash * envelope + far) * uGlitterParams.x * gWaterMirror;
+      glitter = dash * uGlitterParams.x * gWaterMirror * gWaterMirror;
     }
   }
 

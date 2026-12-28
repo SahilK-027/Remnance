@@ -24,6 +24,7 @@ export const BOAT = {
   paddleStopDelay: 0.35,
   oarBone: 'mixamorigRightHand',
   oarGripOffset: [0, -0.55, 0], // m, slides the shaft so the grip sits on the pivot
+  oarBladeTip: [0, 0.95, 0], // in the oar model
   oarPoseBlend: 0.25,
   oarHand: {
     position: [-0.49, -0.165, 0.75],
@@ -39,20 +40,5 @@ export const BOAT = {
     position: [0.065, -0.12, 0.13],
     rotation: [1.64, -0.48, -1.16],
     scale: 0.6,
-  },
-  wake: {
-    regionSize: 48,
-    targetSize: 512, // texels per side, about 9 cm each
-    sternOffset: 0.5,
-    stampRadius: 0.7,
-    fadeTime: 0.75,
-    spreadSpeed: 0.35,
-    diffusion: 0.25,
-    yOffset: 0.15, // m above the water, over the toon ripples
-    opacity: 0.5,
-    foamScale: 2.8,
-    foamColor: '#c5d7da',
-    fadeInRate: 2.5,
-    fadeOutRate: 1.2, // per s while slowing down
   },
 } as const satisfies BoatConfig;

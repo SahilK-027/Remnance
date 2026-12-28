@@ -1,4 +1,4 @@
-float waterlineSurface = uWaterlineLevel + waterlineWobble(vWaterlineWorld.xz, uWaterlineTime) * uWobbleAmplitude;
+float waterlineSurface = uWaterlineLevel + max(waterlineWobble(vWaterlineWorld.xz, uWaterlineTime) * uWobbleAmplitude, uWaterlineWidth * 1.3);
 float waterlineGap = abs(vWaterlineWorld.y - waterlineSurface);
 float waterlineSoft = smoothstep(uWaterlineWidth, 0.0, waterlineGap);
 float waterlineEdge = fwidth(waterlineGap);

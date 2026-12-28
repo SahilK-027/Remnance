@@ -1,4 +1,5 @@
 #include "../../Chunks/bSpline.glsl"
+#include "../../Chunks/seaWaves.glsl"
 
 uniform sampler2D uHeightMap; // world height per terrain vertex
 uniform float uHeightSize; // texels per side
@@ -68,7 +69,7 @@ uniform vec3 uReflectionSkyColor;
 uniform vec3 uReflectionHorizonColor;
 uniform vec3 uGlitterDirection; // surface to the sun or moon
 uniform vec3 uGlitterColor;
-uniform vec4 uGlitterParams; // x = intensity, y = path threshold, z = dash softness, w = far sheen
+uniform vec4 uGlitterParams; // x = intensity, y = dash softness, z = path narrowness towards the eye, w = across it
 
 varying vec2 vHeightUv;
 varying vec3 vWorldPosition;
@@ -80,6 +81,18 @@ float gWaterMirror = 0.0;
 vec2 gGlitterUv = vec2(0.0);
 vec2 gGlitterDx = vec2(0.0);
 vec2 gGlitterDy = vec2(0.0);
+
+const float GLITTER_TAPER = 450.0;
+const mat2 GLITTER_WIDE = mat2(0.310, -0.110, 0.090, 1.450); // two leaning grids whose repeats never meet
+const mat2 GLITTER_FINE = mat2(0.690, 0.480, -0.340, 2.900);
+
+float contactAge(vec2 place) {
+  if (uContactRegion.w < 0.5) return 1.0;
+  vec2 uv = (place - uContactRegion.xy) / uContactRegion.z;
+  uv.y = 1.0 - uv.y;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
+  return texture2D(uContactField, uv).r;
+}
 
 float sampleHeightSmooth(vec2 uv) {
   vec4 offset;

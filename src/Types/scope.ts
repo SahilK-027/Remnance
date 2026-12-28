@@ -55,6 +55,7 @@ export interface ScopeSubject {
 export type ScopeSubjectId =
   | 'rabbit'
   | 'heron'
+  | 'duck'
   | 'stag'
   | 'doe'
   | 'fawn'

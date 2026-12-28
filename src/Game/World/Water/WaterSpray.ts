@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
-import type { SprayBurst } from '../../../Types/water';
-import { rollRange } from '../../Utils/random';
+import { WATER_FOAM } from '../../../Config/waterFoam';
+import type { DropsThrow, Span } from '../../../Types/waterFoam';
 
 interface Drop {
   readonly position: THREE.Vector3;
   readonly velocity: THREE.Vector3;
   size: number;
+  wait: number; // until it leaves the water
 }
 
 export default class WaterSpray {
@@ -24,11 +25,12 @@ export default class WaterSpray {
   public readonly mesh: THREE.InstancedMesh;
 
   public constructor() {
-    const { maxDrops, color, opacity } = WATER.spray;
+    const { maxDrops, color } = WATER.spray;
     this.drops = Array.from({ length: maxDrops }, () => ({
       position: new THREE.Vector3(),
       velocity: new THREE.Vector3(),
       size: 0,
+      wait: 0,
     }));
     this.matrix = new THREE.Matrix4();
     this.turn = new THREE.Quaternion();
@@ -37,34 +39,44 @@ export default class WaterSpray {
     this.geometry = new THREE.IcosahedronGeometry(1, 1);
     this.material = new THREE.MeshLambertMaterial({
       color,
-      opacity,
-      transparent: true,
-      depthWrite: false,
+      emissiveIntensity: WATER_FOAM.dropGlowStrength,
     });
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, maxDrops);
     this.live = 0;
     this.setMesh();
   }
 
-  public burst({ x, z, carryX, carryZ, strength }: SprayBurst): void {
-    const { count, outward, upward, size, spread } = WATER.spray;
-    const drops = Math.round(rollRange(count) * strength);
-    for (let i = 0; i < drops; i++) {
+  public throw(drops: DropsThrow): void {
+    const { x, z, out, up, size, ring } = drops;
+    const {
+      y = WATER.level,
+      carryX = 0,
+      carryZ = 0,
+      scale = 1,
+      delay = 0,
+    } = drops;
+    const count = Math.round(drops.count);
+    for (let i = 0; i < count; i++) {
       const drop = this.drops[this.live];
       if (!drop) return;
       this.live++;
       const angle = Math.random() * Math.PI * 2;
-      const push = rollRange(outward) * strength;
+      const push = WaterSpray.roll(out) * scale;
       const sin = Math.sin(angle);
       const cos = Math.cos(angle);
-      drop.position.set(x + cos * spread, WATER.level, z + sin * spread);
+      drop.position.set(x + sin * ring, y, z + cos * ring);
       drop.velocity.set(
-        cos * push + carryX,
-        rollRange(upward) * Math.sqrt(strength),
-        sin * push + carryZ,
+        sin * push + carryX,
+        WaterSpray.roll(up) * scale,
+        cos * push + carryZ,
       );
-      drop.size = rollRange(size) * Math.sqrt(strength);
+      drop.size = WaterSpray.roll(size) * scale;
+      drop.wait = delay;
     }
+  }
+
+  public setLight(light: THREE.Color): void {
+    this.material.emissive.setHex(WATER_FOAM.dropGlow).multiply(light);
   }
 
   public update(delta: number): void {
@@ -72,6 +84,10 @@ export default class WaterSpray {
     for (let i = this.live - 1; i >= 0; i--) {
       const drop = this.drops[i];
       if (!drop) continue;
+      if (drop.wait > 0) {
+        drop.wait -= delta;
+        continue;
+      }
       drop.velocity.y -= gravity * delta;
       drop.position.addScaledVector(drop.velocity, delta);
       if (drop.position.y < WATER.level) this.drop(i);
@@ -79,7 +95,8 @@ export default class WaterSpray {
     for (let i = 0; i < this.live; i++) {
       const drop = this.drops[i];
       if (!drop) continue;
-      const { position, velocity, size } = drop;
+      const { position, velocity } = drop;
+      const size = drop.wait > 0 ? 0 : drop.size;
       const length = size * (1 + streak * velocity.length());
       this.turn.setFromUnitVectors(
         WaterSpray.UP,
@@ -115,5 +132,10 @@ export default class WaterSpray {
     fallen.position.copy(last.position);
     fallen.velocity.copy(last.velocity);
     fallen.size = last.size;
+    fallen.wait = last.wait;
+  }
+
+  private static roll([from, to]: Span): number {
+    return THREE.MathUtils.lerp(from, to, Math.random());
   }
 }

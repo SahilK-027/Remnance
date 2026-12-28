@@ -32,6 +32,7 @@ export type BurningKind =
   | 'rabbit'
   | 'deer'
   | 'heron'
+  | 'duck'
   | 'crab'
   | 'turtle'
   | 'wolf'

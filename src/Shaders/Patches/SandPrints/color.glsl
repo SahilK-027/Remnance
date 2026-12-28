@@ -1,4 +1,5 @@
 #include <color_fragment>
+vec4 worldStep = vec4(dFdx(vTrailWorld), dFdy(vTrailWorld));
 float trail = trailAt(vTrailWorld);
 float printMask = smoothstep(0.015, 0.06, abs(trail));
 printMask *= 1.0 - smoothstep(0.82, 0.98, length(vTrailLocal) / uTrailHalf);
@@ -12,8 +13,11 @@ if (uDebugPatch < 0.5 && printMask < 0.004) discard;
 
 vec3 sandColor = sandPhotoColor(sandBaseColor(vTrailWorld), sandTextureUv(vTrailWorld));
 float shoreDistance = texture2D(uShoreDistanceMap, vTrailWorld / uTerrainSize + 0.5).r * uShoreDistanceRange;
-sandColor = sandWetColor(sandColor, shoreDistance);
+float climb = sandClimb(shoreDistance, aboveWater);
+vec3 waves = sandWaves(vTrailWorld, worldStep, climb, abs(worldStep.x) + abs(worldStep.y) + abs(worldStep.z) + abs(worldStep.w), aboveWater);
+sandColor = sandWetColor(sandColor, waves.z);
 sandColor *= mix(1.0, uPrintDarken, smoothstep(0.1, 0.9, clamp(trail, 0.0, 1.0)));
+sandColor = sandFoamColor(sandColor, waves);
 diffuseColor.rgb = sandColor;
 diffuseColor.a = printMask;
 

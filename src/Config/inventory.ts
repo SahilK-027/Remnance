@@ -18,6 +18,14 @@ export const FOOD: readonly FoodInfo[] = [
     icon: '/assets/textures/icons/food/heron_meat.webp',
   },
   {
+    id: 'duckMeat',
+    name: 'Duck Meat',
+    source: 'Hunted · duck',
+    tags: ['Food', 'Lakes · rivers'],
+    text: 'Meat from a duck. Shoot from far, then swim out to pick it up.',
+    icon: '/assets/textures/icons/food/duck_meat.webp',
+  },
+  {
     id: 'rawFish',
     name: 'Raw Fish',
     source: 'Hunted · koi',
@@ -242,6 +250,13 @@ export const INGREDIENTS: Readonly<Record<string, Ingredient>> = {
     refills: false,
     trait: null,
   },
+  duckMeat: {
+    category: 'meat',
+    heal: 0.5,
+    isRaw: false,
+    refills: false,
+    trait: null,
+  },
   wolfMeat: {
     category: 'meat',
     heal: 0.75,
@@ -455,6 +470,16 @@ export const RECIPES: readonly Recipe[] = [
     vessel: 'plate',
     bonus: 0.5,
     text: 'A roasted heron leg.',
+  },
+  {
+    id: 'duckRoast',
+    name: 'Roast Duck',
+    need: ['meat'],
+    ingredient: 'duckMeat',
+    only: true,
+    vessel: 'plate',
+    bonus: 0.5,
+    text: 'A roasted duck.',
   },
   {
     id: 'venisonStew',

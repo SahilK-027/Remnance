@@ -20,4 +20,5 @@ uniform float uPrintDarken;
 varying float vSandSlope;
 #include "../../Chunks/meshHeight.glsl"
 #include "../../Chunks/groundSlope.glsl"
+#include "../../Chunks/seaWaves.glsl"
 #include "../../Chunks/beachSand.glsl"

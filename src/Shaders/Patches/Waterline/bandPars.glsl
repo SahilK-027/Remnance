@@ -7,6 +7,8 @@ uniform float uWobbleAmplitude;
 uniform float uWobbleFrequency;
 uniform float uWobbleSpeed;
 uniform float uFoamSharpness;
+uniform vec3 uFoamColor;
+uniform float uOutdoors;
 
 float waterlineWobble(vec2 point, float time) {
   float wobble = sin(point.x * uWobbleFrequency + time * uWobbleSpeed)

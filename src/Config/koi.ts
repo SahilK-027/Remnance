@@ -39,6 +39,35 @@ export const KOI = {
   glide: { rate: 0.8, sway: 0.4, speed: 0.2, lag: 0.9 }, // strong strokes, then coasting; the speed trails the strokes by lag
   meander: { rate: 0.35, turn: 0.35 },
   bend: { perTurn: 0.22, max: 0.6, rate: 5, bank: 0.35 }, // body curve per turn speed, roll as a share of the curve
+  leap: {
+    gap: { min: 14, range: 26 }, // between two leaps anywhere near
+    nearest: 9, // to Inyo, closer ones swim away from her
+    furthest: 45,
+    calm: 0.05, // most fear it still leaps with
+    rise: 1.1,
+    air: 0.74,
+    dive: 1.8,
+    length: 1.05, // of the arc over the water
+    roll: 0.5,
+    stroke: 26,
+    sway: 1.5,
+    room: [0, 1.5, 3, 5], // ahead, checked for depth and lily pads
+    minDepth: 1.9,
+    lilyGap: 0.9,
+    exit: { size: 0.6, crown: 0.9, drops: 0.7, carry: 0.7 },
+    entry: { size: 0.95, crown: 1.15, drops: 1.1, carry: 0.4 },
+    drips: [0.12, 0.21, 0.3, 0.39],
+    drip: {
+      drops: {
+        count: 4,
+        out: [0, 0.3],
+        up: [-0.2, 0.5],
+        size: [0.004, 0.009],
+        ring: 0.05,
+      },
+      carry: 0.6,
+    },
+  },
   finRate: 2.2,
   hitRadius: 0.22,
   riseTime: 1.5,

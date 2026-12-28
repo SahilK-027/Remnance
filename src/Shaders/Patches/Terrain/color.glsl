@@ -75,8 +75,15 @@
     gSandAmount = sandBand;
   }
   float shoreDistance = texture2D(uShoreDistanceMap, terrainUV).r * uShoreDistanceRange;
-  sandColor = sandWetColor(sandColor, shoreDistance);
+  float climb = sandClimb(shoreDistance, aboveWater);
+  vec4 worldStep = vec4(dFdx(position.xz), dFdy(position.xz));
+  float climbStep = fwidth(climb);
   gSandPaint = smoothstep(uBeachGrassCut - 0.30, uBeachGrassCut + 0.30, sandBand);
+  if (gSandPaint > 0.001) {
+    vec3 waves = sandWaves(position.xz, worldStep, climb, climbStep, aboveWater);
+    waves.xy *= smoothstep(0.5, 0.8, gSandPaint);
+    sandColor = sandFoamColor(sandWetColor(sandColor, waves.z), waves);
+  }
   surface = mix(surface, sandColor, gSandPaint);
 
   vec3 ground;

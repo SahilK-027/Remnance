@@ -60,20 +60,7 @@ const SPLASHES: readonly Slider[] = [
   ['uSplashesEdgeAttenuationHigh', 'edgeHigh', 0, 1, 0.01],
 ];
 
-const TOON_RIPPLES: readonly Slider[] = [
-  ['uOpacity', 'opacity', 0, 1, 0.01],
-  ['uContactOffset', 'contactOffset', 0, 0.2, 0.005],
-  ['uContactWidth', 'contactWidth', 0, 0.2, 0.005],
-  ['uContactTravel', 'contactTravel', 0, 0.5, 0.01],
-  ['uContactSpeed', 'contactSpeed', 0, 2, 0.05],
-  ['uContactBreak', 'contactBreak', 0, 1, 0.01],
-  ['uRingCount', 'ringCount', 0, 6, 0.1],
-  ['uSpeed', 'speed', 0, 2, 0.05],
-  ['uRingWidth', 'ringWidth', 0, 0.5, 0.01],
-  ['uBreakupThreshold', 'breakupThreshold', 0, 1, 0.01],
-  ['uBreakupScale', 'breakupScale', 0.1, 6, 0.1],
-  ['uFleckOpacity', 'fleckOpacity', 0, 1, 0.05],
-];
+const TOON_RIPPLES: readonly Slider[] = [['uOpacity', 'opacity', 0, 1, 0.01]];
 
 const WATERLINE: readonly Slider[] = [
   ['uWaterlineWidth', 'width', 0, 0.2, 0.005],
@@ -175,9 +162,9 @@ export function addWaterPanel(parent: FolderApi, water: Water): void {
     step: 0.05,
   });
   addVector(surface, 'uGlitterParams', [
-    ['y', 'glitterNarrowness', 0.8, 0.999, 0.001],
-    ['z', 'glitterSoftness', 0.001, 0.2, 0.001],
-    ['w', 'glitterSheen', 0, 1, 0.01],
+    ['y', 'glitterSoftness', 0.001, 0.2, 0.001],
+    ['z', 'glitterPathLength', 5, 300, 5],
+    ['w', 'glitterPathWidth', 50, 1000, 10],
   ]);
 
   const ripples = folder.addFolder({ title: 'Shore ripples', expanded: false });

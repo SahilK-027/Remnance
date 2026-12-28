@@ -31,7 +31,7 @@ export const INVENTORY_MENU = {
   stickNoSpin: 'Only the sword can spin.',
   headshot: 'An arrow to the head beats a wolf in 1 hit.',
   spinPrey: 'It defeats a deer, bat or bee in 1 hit.',
-  oneArrowPrey: ['Rabbit', 'Koi'],
+  oneArrowPrey: ['Rabbit', 'Duck', 'Koi'],
   arrowArt: '/assets/textures/icons/arrows/{kind}.webp',
   steps: [
     'Find 3 keys',

@@ -11,11 +11,15 @@ float baseWaterOpacity = mix(uWaterOpacity, uWaterOpacityDeep, depthGradient);
 float finalAlpha = 0.0;
 vec3 finalColor = vec3(1.0);
 float iceCover = 0.0;
+float seaFoam = 0.0;
+vec2 worldDx = dFdx(vWorldPosition.xz);
+vec2 worldDy = dFdy(vWorldPosition.xz);
 
 if (effectsOn) {
+  float sea = seaShare(vWorldPosition.xz);
   float shoreMask = smoothstep(uShoreMaskThreshold, 0.0, waterDepth);
 
-  if (uRipplesRatio > 0.001 && shoreMask > 0.001) {
+  if (uRipplesRatio > 0.001 && sea < 0.99 && shoreMask > 0.001) {
     float smoothDepth = clamp((uWaterLevel - sampleHeightSmooth(vHeightUv)) / columnDepth, 0.0, 1.0);
 
     vec2 gradientTexel = vec2(2.0 / uHeightSize, 0.0);
@@ -30,14 +34,7 @@ if (effectsOn) {
     float combinedNoise = noise1 * uNoiseMix1 + noise2 * uNoiseMix2;
     float noisyDepth = smoothDepth + combinedNoise * uNoiseDepthInfluence;
 
-    float objectAge = 1.0;
-    if (uContactRegion.w > 0.5) {
-      vec2 contactUv = (vWorldPosition.xz - uContactRegion.xy) / uContactRegion.z;
-      contactUv.y = 1.0 - contactUv.y;
-      if (contactUv.x > 0.0 && contactUv.x < 1.0 && contactUv.y > 0.0 && contactUv.y < 1.0) {
-        objectAge = texture2D(uContactField, contactUv).r;
-      }
-    }
+    float objectAge = contactAge(vWorldPosition.xz);
     float objectNear = 1.0 - objectAge;
     noisyDepth -= objectNear * objectNear * uContactShore.y;
 
@@ -48,7 +45,23 @@ if (effectsOn) {
     rippleRing *= shoreMask * breakupMask * slopeMask;
     rippleRing *= smoothstep(0.0, uWaterDepthFade, smoothDepth);
     rippleRing *= smoothstep(uContactShore.x * 0.55, uContactShore.x, objectAge);
-    finalAlpha = max(finalAlpha, rippleRing * uRippleOpacity * uRipplesRatio);
+    finalAlpha = max(finalAlpha, rippleRing * uRippleOpacity * uRipplesRatio * (1.0 - sea));
+  }
+
+  if (uRipplesRatio > 0.001 && sea > 0.01 && depthBelowWater < 4.2) {
+    vec2 cell = vec2(0.8 / uHeightSize);
+    float heightA = texture2D(uHeightMap, vHeightUv - cell).r;
+    float heightB = texture2D(uHeightMap, vHeightUv + vec2(cell.x, -cell.y)).r;
+    float heightC = texture2D(uHeightMap, vHeightUv + vec2(-cell.x, cell.y)).r;
+    float heightD = texture2D(uHeightMap, vHeightUv + cell).r;
+    float bedHeight = 0.25 * (heightA + heightB + heightC + heightD);
+    vec2 rise = vec2(heightB + heightD - heightA - heightC, heightC + heightD - heightA - heightB) / (4.0 * cell) * uHeightUv.x;
+    float steep = max(length(rise), 0.12);
+    float offshore = max(uWaterLevel - bedHeight, 0.0) / steep;
+    float pixel = (abs(dot(rise, worldDx)) + abs(dot(rise, worldDy))) / steep;
+    seaFoam = seaWaterFoam(seaPoint(vWorldPosition.xz, worldDx, worldDy, -offshore, pixel));
+    seaFoam *= sea * 0.94 * uRipplesRatio * smoothstep(uContactShore.x * 0.55, uContactShore.x, contactAge(vWorldPosition.xz));
+    finalAlpha = max(finalAlpha, seaFoam);
   }
 
   if (uSplashesRatio > 0.001) {
@@ -138,7 +151,7 @@ if (effectsOn) {
     }
   }
 
-  if (finalAlpha < uDiscardThreshold) finalAlpha = 0.0;
+  if (finalAlpha < uDiscardThreshold) finalAlpha = seaFoam;
 
   if (uSurfaceRatio > 0.001 && vDetailFade > 0.001) {
     vec2 warp = (texture2D(uPerlinNoise, vWorldPosition.xz * 0.013).rg - 0.5) * 6.0;
@@ -175,7 +188,7 @@ diffuseColor.a = outAlpha;
   gWaterSlope = (normalA + normalB - 1.0) * uNormalParams.z;
   gWaterMirror = smoothstep(0.0, max(uReflectionShoreFade, 1e-3), depthBelowWater) * (1.0 - effectAlpha * 0.85);
   vec2 light = normalize(uGlitterDirection.xz + vec2(1e-5));
-  gGlitterUv = vec2(dot(vWorldPosition.xz, vec2(-light.y, light.x)) * 0.22, dot(vWorldPosition.xz, light) * 1.15);
+  gGlitterUv = vec2(dot(vWorldPosition.xz, vec2(-light.y, light.x)), dot(vWorldPosition.xz, light));
   gGlitterDx = dFdx(gGlitterUv);
   gGlitterDy = dFdy(gGlitterUv);
 }

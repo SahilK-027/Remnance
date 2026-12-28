@@ -31,6 +31,7 @@ import { pickWeighted, seededRandom } from '../../Utils/random';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 import Scare from '../Animals/Scare';
 import { standOff } from '../Animals/standOff';
+import KoiLeaps from './KoiLeaps';
 import KoiSwim from './KoiSwim';
 
 export default class Koi implements Huntable {
@@ -45,17 +46,20 @@ export default class Koi implements Huntable {
   };
   private static readonly SAVE_PREFIX = 'koi:';
   private static readonly SEED = 8;
+  private static readonly SIDE = new THREE.Vector3(1, 0, 0);
   private static readonly FORWARD = new THREE.Vector3(0, 0, 1);
   private static readonly UP = new THREE.Vector3(0, 1, 0);
 
   private readonly fish: Fish[];
   private readonly schools: KoiSchool[];
   private readonly swim: KoiSwim;
+  private readonly leaps: KoiLeaps;
   private readonly cooldownUntil: Map<number, number>; // fish → epoch ms it respawns
   private readonly dissolve: PickupDissolve;
   private readonly random: () => number;
   private readonly matrix: THREE.Matrix4;
   private readonly rotation: THREE.Quaternion;
+  private readonly pitch: THREE.Quaternion;
   private readonly roll: THREE.Quaternion;
   private readonly size: THREE.Vector3;
   private readonly swims: THREE.InstancedBufferAttribute;
@@ -89,6 +93,7 @@ export default class Koi implements Huntable {
     this.dissolve = new PickupDissolve();
     this.matrix = new THREE.Matrix4();
     this.rotation = new THREE.Quaternion();
+    this.pitch = new THREE.Quaternion();
     this.roll = new THREE.Quaternion();
     this.size = new THREE.Vector3();
     this.swish = { value: Koi.defaultSwish() };
@@ -98,6 +103,15 @@ export default class Koi implements Huntable {
     this.frame = 0;
     this.elapsed = 0;
     this.events = new EventEmitter();
+    this.leaps = new KoiLeaps({
+      fish: this.fish,
+      schools: this.schools,
+      heightField: setup.heightField,
+      lilies: setup.lilies,
+      foam: setup.foam,
+      restY: (fish, elapsed) => this.swim.restY(fish, elapsed),
+      events: this.events,
+    });
 
     const count = Math.max(this.fish.length, 1);
     this.swims = dynamicAttribute(count, 4);
@@ -189,6 +203,10 @@ export default class Koi implements Huntable {
     for (const fish of this.fish) this.respawn(fish);
   }
 
+  public leapNear(feet: THREE.Vector3): boolean {
+    return this.leaps.startNear(feet);
+  }
+
   public resetParams(): void {
     Object.assign(this.params, Koi.defaultParams());
     this.swish.value.copy(Koi.defaultSwish());
@@ -206,7 +224,8 @@ export default class Koi implements Huntable {
       if (!school.isActive) continue;
       for (const index of school.fish) {
         const fish = this.fish[index];
-        if (fish?.clock.state !== KOI_STATE.alive) continue;
+        if (fish?.clock.state !== KOI_STATE.alive || fish.leapTime >= 0)
+          continue;
         const distance =
           (fish.position.x - x) ** 2 + (fish.position.z - z) ** 2;
         if (
@@ -245,7 +264,7 @@ export default class Koi implements Huntable {
     const fish = this.fish[index];
     if (fish?.clock.state !== KOI_STATE.alive) return false;
     enterState(fish.clock, KOI_STATE.carried);
-    fish.roll = 0;
+    KoiLeaps.stop(fish);
     fish.fade = 1;
     fish.fear = 0;
     fish.escapeTime = 0;
@@ -309,7 +328,9 @@ export default class Koi implements Huntable {
     const fish = this.fish[index];
     if (fish?.clock.state !== KOI_STATE.alive) return;
     enterState(fish.clock, KOI_STATE.dying);
-    fish.roll = 0;
+    fish.leapTime = -1;
+    fish.startY = fish.position.y;
+    fish.startRoll = fish.roll;
     fish.fade = 1;
     fish.fear = 0;
     fish.escapeTime = 0;
@@ -346,9 +367,11 @@ export default class Koi implements Huntable {
       for (const index of school.fish) {
         const fish = this.fish[index];
         if (fish?.clock.state !== KOI_STATE.alive) continue;
-        this.swimFrom(fish, delta, feet);
+        if (fish.leapTime >= 0) this.leaps.move(fish, delta, this.elapsed);
+        else this.swimFrom(fish, delta, feet);
       }
     }
+    this.leaps.update(delta, feet);
     this.writeFish();
   }
 
@@ -370,10 +393,15 @@ export default class Koi implements Huntable {
     switch (clock.state) {
       case KOI_STATE.dying: {
         const rise = THREE.MathUtils.smoothstep(clock.elapsed, 0, KOI.riseTime);
-        position.y = THREE.MathUtils.lerp(swimY, floatY, rise);
-        fish.roll = Math.PI * rise + this.thrashRoll(fish, delta);
+        if (fish.startY > floatY) this.fallBack(fish, floatY);
+        else position.y = THREE.MathUtils.lerp(fish.startY, floatY, rise);
+        fish.pitch = THREE.MathUtils.damp(fish.pitch, 0, KOI.bend.rate, delta);
+        fish.roll =
+          THREE.MathUtils.lerp(fish.startRoll, Math.PI, rise) +
+          this.thrashRoll(fish, delta);
         if (clock.elapsed < KOI.riseTime) return;
         position.y = floatY;
+        fish.pitch = 0;
         enterState(clock, KOI_STATE.floating);
         return;
       }
@@ -408,6 +436,13 @@ export default class Koi implements Huntable {
         return;
       }
     }
+  }
+
+  private fallBack(fish: Fish, floatY: number): void {
+    const { position, clock, startY } = fish;
+    const wasAbove = position.y > floatY;
+    position.y = Math.max(floatY, startY - 4.9 * clock.elapsed ** 2);
+    if (wasAbove && position.y === floatY) this.leaps.splashDown(fish);
   }
 
   private swimFrom(fish: Fish, delta: number, feet: THREE.Vector3): void {
@@ -472,6 +507,8 @@ export default class Koi implements Huntable {
     );
     fish.yaw = this.random() * Math.PI * 2;
     fish.roll = 0;
+    fish.pitch = 0;
+    fish.leapTime = -1;
     fish.fade = 1;
     fish.fear = 0;
     fish.escapeTime = 0;
@@ -545,7 +582,11 @@ export default class Koi implements Huntable {
 
   private orientation(fish: Fish): THREE.Quaternion {
     this.roll.setFromAxisAngle(Koi.FORWARD, fish.roll);
-    return this.rotation.setFromAxisAngle(Koi.UP, fish.yaw).multiply(this.roll);
+    this.pitch.setFromAxisAngle(Koi.SIDE, -fish.pitch);
+    return this.rotation
+      .setFromAxisAngle(Koi.UP, fish.yaw)
+      .multiply(this.pitch)
+      .multiply(this.roll);
   }
 
   private createFish(placement: PlacementSet): Fish[] {
@@ -573,6 +614,7 @@ export default class Koi implements Huntable {
         base: new THREE.Color(coat.base),
         patch: new THREE.Color(coat.patch),
         yaw: Math.PI / 2 - (row[fields.heading] ?? 0),
+        pitch: 0,
         roll: 0,
         fade: 1,
         stroke: phase,
@@ -582,6 +624,9 @@ export default class Koi implements Huntable {
         escapeTime: 0,
         thrashTime: 0,
         goneTime: 0,
+        leapTime: -1,
+        startY: swimY,
+        startRoll: 0,
         restY: Number.NaN,
         probeSlope: 0,
         probeNormalX: 0,

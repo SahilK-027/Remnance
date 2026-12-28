@@ -110,6 +110,7 @@ export default class Arrows {
       | 'brushed'
       | 'flown'
       | 'struck'
+      | 'splashed'
     >
   >;
 
@@ -495,13 +496,7 @@ export default class Arrows {
       huntable?.kill(huntIndex, arrow.kind);
     }
 
-    this.splashIfEntering(
-      previous,
-      arrow.mesh.position,
-      segment,
-      length,
-      hitDistance,
-    );
+    this.splashIfEntering(arrow, previous, segment, length, hitDistance);
     const flown = Math.min(length, hitDistance);
     this.brushCrown(arrow, previous, segment, flown);
     this.pathEnd.copy(previous).addScaledVector(segment, flown);
@@ -586,19 +581,23 @@ export default class Arrows {
   }
 
   private splashIfEntering(
+    arrow: Arrow,
     previous: THREE.Vector3,
-    current: THREE.Vector3,
     segment: THREE.Vector3,
     length: number,
     hitDistance: number,
   ): void {
     const level = this.waterLevel;
+    const current = arrow.mesh.position;
     if (previous.y <= level || current.y > level) return;
     const crossing = ((previous.y - level) / (previous.y - current.y)) * length;
     if (crossing >= hitDistance) return;
     this.splashPoint.copy(previous).addScaledVector(segment, crossing);
     this.splashPoint.y = level;
-    this.vfx.spawnSplash(this.splashPoint);
+    this.events.emit('splashed', {
+      point: this.splashPoint,
+      velocity: arrow.velocity,
+    });
   }
 
   private deflect(arrow: Arrow): void {

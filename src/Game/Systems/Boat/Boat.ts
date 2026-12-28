@@ -36,6 +36,7 @@ export default class Boat {
   private readonly hullCentre: THREE.Vector3; // m, hull box centre in boat axes
   private readonly hullHalfLength: number;
   private readonly body: InterpolatedBody;
+  private readonly wake: BoatWake | null;
   private readonly groundHit: RayHit;
   private readonly seat: THREE.Vector3;
   private readonly offset: THREE.Vector3;
@@ -54,7 +55,6 @@ export default class Boat {
   public readonly group: THREE.Object3D;
   public readonly hull: THREE.Object3D;
   public readonly oar: BoatOar;
-  public readonly wake: BoatWake;
   public isRiding: boolean;
   public speed: number;
 
@@ -97,7 +97,6 @@ export default class Boat {
 
     this.setPlacement(setup.save, setup.isRegionUnlocked);
     this.setModel();
-    setup.ripples?.addCaster(this.group);
     this.scene.add(this.group);
     this.body = this.createBody(halfSize);
     this.oar = new BoatOar({
@@ -106,8 +105,7 @@ export default class Boat {
       model: setup.oar.scene,
       hullScale: BOAT.scale,
     });
-    setup.ripples?.addCaster(this.oar.pivot);
-    this.wake = new BoatWake({ scene: setup.scene, ripples: setup.ripples });
+    this.wake = setup.foam ? new BoatWake(setup.foam) : null;
   }
 
   public get isPlayerNear(): boolean {
@@ -162,23 +160,15 @@ export default class Boat {
 
     this.oar.update(delta, this.wantedOarPose());
     this.syncBody();
-    this.wake.update(
-      delta,
-      this.group,
-      this.speed,
-      this.params.maxSpeed,
-      this.isRiding,
-    );
-  }
-
-  public render(renderer: THREE.WebGLRenderer): void {
-    this.wake.render(renderer);
+    const isPaddling = this.isRiding && this.player.clipName === 'paddle';
+    const blade = isPaddling ? this.oar.bladeTip() : null;
+    this.wake?.update(delta, this.group, this.speed, blade);
   }
 
   public destroy(): void {
     if (this.isRiding) this.exit();
     this.physics.removeBody(this.body);
-    this.wake.destroy();
+    this.wake?.destroy();
     this.oar.destroy();
     this.group.removeFromParent();
     this.events.destroy();

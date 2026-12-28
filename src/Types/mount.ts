@@ -10,7 +10,7 @@ import type MountPath from '../Game/Systems/Mount/MountPath';
 import type LandingDust from '../Game/World/Dust/LandingDust';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
-import type WaterSpray from '../Game/World/Water/WaterSpray';
+import type WaterFoam from '../Game/World/Water/WaterFoam';
 import type { FootPrint, TimeRange, TurnBendConfig } from './animals';
 import type { FootSurface } from './audio';
 import type { MountSave } from './save';
@@ -163,12 +163,12 @@ export interface MountConfig {
     readonly depth: number;
   };
   readonly dust: { readonly from: number };
+  readonly foam: 'horo' | 'kuma';
   readonly spray: {
     readonly minDepth: number;
-    readonly strength: { readonly min: number; readonly max: number };
     readonly carry: number;
     readonly plunge: {
-      readonly strength: number;
+      readonly size: number;
       readonly ahead: number;
       readonly side: number;
     };
@@ -312,7 +312,7 @@ export interface MountTracksSetup {
   readonly config: MountConfig;
   readonly prints: readonly (TrackPrinter | null)[];
   readonly dust: LandingDust | null;
-  readonly spray: WaterSpray | null;
+  readonly foam: WaterFoam | null;
   readonly surfaceAt: (x: number, y: number, z: number) => FootSurface;
 }
 

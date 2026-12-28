@@ -23,11 +23,13 @@ export default class ItemTag implements WarmUpTarget {
       map: this.texture,
       opacity: 0,
       depthWrite: false,
+      sizeAttenuation: false,
       fog: false,
       toneMapped: false,
     });
     this.sprite = new THREE.Sprite(this.material);
     this.sprite.name = 'ItemTag';
+    this.sprite.frustumCulled = false;
     this.sprite.center.set(0.5, 0);
     this.sprite.scale.set(
       (ITEM_TAG.height * canvas.width) / canvas.height,

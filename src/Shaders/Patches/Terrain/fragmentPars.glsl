@@ -80,6 +80,7 @@ float gSandPaint = 0.0;
 #include "../../Chunks/burnMap.glsl"
 #include "../../Chunks/groundTint.glsl"
 #include "../../Chunks/groundSlope.glsl"
+#include "../../Chunks/seaWaves.glsl"
 #include "../../Chunks/beachSand.glsl"
 #ifdef TERRAIN_MESH_SLOPE
 #include "../../Chunks/creepingMoss.glsl"

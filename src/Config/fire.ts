@@ -94,6 +94,7 @@ export const FIRE = {
       rabbit: { flames: 2, size: 0.18, spread: 0.18, ahead: 0, rise: 0.02 },
       deer: { flames: 3, size: 0.5, spread: 0.6, ahead: 0, rise: 0.15 },
       heron: { flames: 2, size: 0.34, spread: 0.3, ahead: 0, rise: 0 },
+      duck: { flames: 2, size: 0.32, spread: 0.28, ahead: 0, rise: 0 },
       crab: { flames: 1, size: 0.2, spread: 0, ahead: 0, rise: 0 },
       turtle: { flames: 2, size: 0.28, spread: 0.25, ahead: 0, rise: 0.02 },
       wolf: { flames: 3, size: 0.46, spread: 0.7, ahead: 0.1, rise: 0.18 },

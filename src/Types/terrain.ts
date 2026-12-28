@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { SeaWavesUniforms } from './water';
 
 export interface TerrainLodConfig {
   readonly steps: readonly number[];
@@ -69,6 +70,7 @@ export interface TerrainMaterialConfig {
 }
 
 export interface TerrainMaterialSetup {
+  readonly sea: SeaWavesUniforms;
   readonly grassUniforms: Record<string, THREE.IUniform>;
   readonly cliffAlbedo: THREE.Texture;
   readonly cliffNormal: THREE.Texture;

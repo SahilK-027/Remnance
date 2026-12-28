@@ -22,8 +22,9 @@ export interface AnimalRigSetup {
   readonly scene: THREE.Object3D;
   readonly clip: THREE.AnimationClip;
   readonly headBones: RegExp;
-  readonly length: number;
+  readonly length?: number; // left out when the model is made at its real size
   readonly isPivotKept?: boolean; // turns about the model's own origin, not the middle of its box
+  readonly isAfloat?: boolean; // the model's own origin is the water surface, not its feet
 }
 
 export interface AnimalBody {
@@ -87,7 +88,13 @@ export interface BodySize {
   readonly height: number;
 }
 
-export type ScaredWildlife = 'deer' | 'herons' | 'rabbits' | 'critters' | 'koi';
+export type ScaredWildlife =
+  | 'deer'
+  | 'herons'
+  | 'ducks'
+  | 'rabbits'
+  | 'critters'
+  | 'koi';
 
 export interface ScareConfig {
   readonly time: number;

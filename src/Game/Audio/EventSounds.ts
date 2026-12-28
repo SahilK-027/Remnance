@@ -16,6 +16,7 @@ import type { BonesEvents } from '../../Types/bones';
 import type { CelestialEvents } from '../../Types/celestial';
 import type { ChestsEvents } from '../../Types/chests';
 import type { DeerEvents } from '../../Types/deer';
+import type { DuckEvents } from '../../Types/ducks';
 import type { EaglesEvents } from '../../Types/eagle';
 import type { ForageEvents } from '../../Types/forage';
 import type { HeronEvents } from '../../Types/herons';
@@ -124,6 +125,7 @@ export default class EventSounds {
     readonly bees: EventEmitter<BeesEvents> | null;
     readonly wolves: EventEmitter<WolvesEvents> | null;
     readonly herons: EventEmitter<HeronEvents> | null;
+    readonly ducks: EventEmitter<DuckEvents> | null;
   }): void {
     const { sound } = this;
     sources.rabbits?.on('fled', (at) => {
@@ -142,6 +144,12 @@ export default class EventSounds {
       sound.play('crab_scuttle', { position: at });
     });
     sources.koi?.on('caught', pluck);
+    sources.koi?.on('leapt', (at) => {
+      sound.play('footstep_water', { position: at });
+    });
+    sources.koi?.on('splashed', (at) => {
+      sound.play('hit_water', { position: at, volume: 0.6 });
+    });
     sources.herons?.on('caught', pluck);
     sources.herons?.on('called', (at) => {
       sound.play('heron_call', { position: at });
@@ -154,6 +162,24 @@ export default class EventSounds {
     });
     sources.herons?.on('shot', (at) => {
       sound.play('heron_death', { position: at });
+    });
+    sources.ducks?.on('caught', pluck);
+    sources.ducks?.on('tookOff', (at) => {
+      sound.play('heron_takeoff', { position: at, volume: 0.7, pitch: 1.35 });
+    });
+    sources.ducks?.on('landed', (at) => {
+      sound.play('footstep_water', { position: at, delay: 0.75 });
+    });
+    sources.ducks?.on('flapped', (at) => {
+      sound.play('heron_flap', {
+        position: at,
+        volume: 0.7,
+        pitch: 1.4,
+        delay: 0.5,
+      });
+    });
+    sources.ducks?.on('fellIn', (at) => {
+      sound.play('hit_water', { position: at, volume: 0.8 });
     });
     sources.wolves?.on('meatPicked', pluck);
     sources.bees?.on('honeyPicked', pluck);

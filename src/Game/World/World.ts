@@ -69,6 +69,7 @@ import SnowCover from './Trails/SnowCover';
 import ForestCover from './Trees/ForestCover';
 import TreeCrowns from './Trees/TreeCrowns';
 import Trees from './Trees/Trees';
+import SeaWaves from './Water/SeaWaves';
 import Water from './Water/Water';
 import Weather from './Weather/Weather';
 import Wind from './Wind/Wind';
@@ -137,6 +138,7 @@ export default class World {
   public navGrid: NavGrid | null;
   public regions: Regions | null;
   public borders: RegionBorders | null;
+  public seaWaves: SeaWaves | null;
   public water: Water | null;
   public shrines: Shrines | null;
   public weather: Weather | null;
@@ -196,6 +198,7 @@ export default class World {
     this.springPads = [];
     this.regions = null;
     this.borders = null;
+    this.seaWaves = null;
     this.water = null;
     this.weather = null;
     this.shrines = null;
@@ -285,7 +288,12 @@ export default class World {
       reach: foliage,
     });
 
+    this.seaWaves = new SeaWaves({
+      foamWeb: assets.get('foamWeb'),
+      noise: assets.get('perlinNoise'),
+    });
     this.terrainMaterial = new TerrainMaterial({
+      sea: this.seaWaves.uniforms,
       grassUniforms: this.grass.uniforms,
       cliffAlbedo: assets.get('cliffAlbedo'),
       cliffNormal: assets.get('cliffNormal'),
@@ -299,7 +307,10 @@ export default class World {
     this.addOutside(this.terrain.group);
 
     this.water = new Water({
+      sea: this.seaWaves.uniforms,
       noise: assets.get('perlinNoise'),
+      foamNoise: assets.get('foamNoise'),
+      foamWeb: assets.get('foamWeb'),
       heights: this.grass.uniforms.uBakedHeightMap?.value as THREE.Texture,
       heightSize: this.heightField.size,
       time: this.terrainMaterial.uniforms.uBedTime as THREE.IUniform<number>,
@@ -320,6 +331,7 @@ export default class World {
       this.water.toonRipples.mesh,
       this.water.veil.mesh,
       this.water.spray.mesh,
+      this.water.foam.group,
     );
     this.water.reflection.tag(this.sky.mesh);
     this.water.reflection.tag(this.sky.clouds.mesh);
@@ -475,6 +487,12 @@ export default class World {
       heightField: this.heightField,
     });
     this.addOutside(this.shallows.group);
+    for (const mask of [
+      ...this.lilies.rippleMasks,
+      ...this.shallows.rippleMasks,
+    ]) {
+      this.water.toonRipples.addMask(mask);
+    }
     this.water.waterline.attachUnderwater(this.shallows.stones);
     this.water.waterline.attachUnderwater(this.shallows.weeds);
 
@@ -768,6 +786,7 @@ export default class World {
     this.updateAtmosphere(focus, camera, delta);
     this.terrain?.update(focus);
     this.terrainMaterial?.update(delta);
+    this.seaWaves?.update(delta);
     if (this.sky) {
       this.water?.update({
         focus,
@@ -777,6 +796,7 @@ export default class World {
         moonDirection: this.sky.moon.direction,
         moonOpacity: this.sky.moon.opacity,
         rain: this.weather?.rain.intensity ?? 0,
+        day: this.dayNight.current,
         fogColor: this.dayNight.current.fogColor,
         bloodMoon: this.dayNight.bloodMoon,
       });

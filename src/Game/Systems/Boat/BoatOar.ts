@@ -24,6 +24,8 @@ export default class BoatOar {
   private readonly scaleA: THREE.Vector3;
   private readonly scaleB: THREE.Vector3;
   private readonly euler: THREE.Euler;
+  private readonly blade: THREE.Object3D; // marks the tip of the blade
+  private readonly tip: THREE.Vector3;
   private blendProgress: number;
   private blendDuration: number;
 
@@ -48,6 +50,9 @@ export default class BoatOar {
     this.scaleA = new THREE.Vector3();
     this.scaleB = new THREE.Vector3();
     this.euler = new THREE.Euler();
+    this.blade = new THREE.Object3D();
+    this.blade.position.fromArray(BOAT.oarBladeTip);
+    this.tip = new THREE.Vector3();
     this.blendProgress = BoatOar.IDLE;
     this.blendDuration = 0;
     this.pose = 'rest';
@@ -55,6 +60,10 @@ export default class BoatOar {
 
     this.setModel(setup.model);
     this.setPose('rest');
+  }
+
+  public bladeTip(): THREE.Vector3 {
+    return this.blade.getWorldPosition(this.tip);
   }
 
   public resetParams(): void {
@@ -224,6 +233,7 @@ export default class BoatOar {
         child.receiveShadow = true;
       }
     });
+    model.add(this.blade);
     this.pivot.add(model);
   }
 

@@ -103,6 +103,10 @@ export default class Lilies {
     return this.flowers.mesh;
   }
 
+  public get rippleMasks(): readonly THREE.InstancedMesh[] {
+    return [this.padMask, this.flowerMask];
+  }
+
   public get clusterCount(): number {
     return this.streaming.count;
   }

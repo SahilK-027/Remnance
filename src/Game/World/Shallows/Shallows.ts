@@ -115,6 +115,10 @@ export default class Shallows {
     this.setMeshes();
   }
 
+  public get rippleMasks(): readonly THREE.InstancedMesh[] {
+    return this.casterScatter.meshes;
+  }
+
   public get stoneCount(): number {
     return this.stoneScatter.totalCount;
   }

@@ -757,7 +757,7 @@ export default class LoadoutTabs {
       ['Deer', [LoadoutTabs.cuts(DEER.hitsToKill, wield)]],
       ['Bat', [LoadoutTabs.cuts(BATS.hitsToKill, wield)]],
       ['Bee', [LoadoutTabs.cuts(BEES.hitsToKill, wield)]],
-      ...LoadoutTabs.oneHit(['Heron']),
+      ...LoadoutTabs.oneHit(['Heron', 'Duck']),
     ]);
   }
 

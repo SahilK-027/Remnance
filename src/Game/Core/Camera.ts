@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ARCHERY } from '../../Config/archery';
 import { CAMERA } from '../../Config/camera';
 import { SCOPE } from '../../Config/scope';
+import { WATER } from '../../Config/water';
 import type { CameraSave } from '../../Types/save';
 import type { LookSave } from '../../Types/systemMenu';
 import { frameShare } from '../Utils/smoothing';
@@ -318,8 +319,11 @@ export default class Camera {
 
   private liftAboveGround(heightField: HeightField): void {
     const position = this.instance.position;
-    const floor =
-      heightField.getHeight(position.x, position.z) + CAMERA.groundClearance;
+    const ground = heightField.getHeight(position.x, position.z);
+    const floor = Math.max(
+      ground + CAMERA.groundClearance,
+      WATER.level + CAMERA.waterClearance,
+    );
     if (position.y < floor) position.y = floor;
   }
 }

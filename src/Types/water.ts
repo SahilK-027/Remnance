@@ -1,10 +1,6 @@
 import type * as THREE from 'three';
+import type { DayPreset } from './dayNight';
 import type { FluidVeilConfig } from './shrines';
-
-interface RollRange {
-  readonly min: number;
-  readonly range: number;
-}
 
 export interface WaterDetailConfig {
   readonly size: number;
@@ -54,9 +50,9 @@ export interface WaterNormalsConfig {
 export interface WaterGlitterConfig {
   readonly intensity: number;
   readonly moonIntensity: number;
-  readonly threshold: number;
   readonly softness: number;
-  readonly sheen: number;
+  readonly pathLength: number;
+  readonly pathWidth: number;
   readonly sunColor: number;
   readonly moonColor: number;
   readonly riseStart: number;
@@ -86,25 +82,19 @@ export interface WaterRipplesConfig {
 }
 
 export interface WaterToonRipplesConfig {
-  readonly wakeMargin: number;
   readonly regionSize: number;
   readonly targetSize: number;
   readonly waveSpeed: number;
   readonly rippleLife: number;
-  readonly sliceBand: number;
-  readonly contactOffset: number;
-  readonly contactWidth: number;
-  readonly contactTravel: number;
-  readonly contactSpeed: number;
-  readonly contactBreak: number;
-  readonly ringCount: number;
-  readonly speed: number;
-  readonly ringWidth: number;
-  readonly breakupThreshold: number;
-  readonly breakupScale: number;
-  readonly fleckOpacity: number;
+  readonly sliceAbove: number;
+  readonly sliceBelow: number;
   readonly opacity: number;
   readonly color: number;
+}
+
+export interface SeaWavesConfig {
+  readonly waveTime: number;
+  readonly blendWidth: number;
 }
 
 export interface WaterlineConfig {
@@ -145,24 +135,10 @@ export interface WaterIceConfig {
   readonly density: number;
 }
 
-export interface SprayBurst {
-  readonly x: number;
-  readonly z: number;
-  readonly carryX: number;
-  readonly carryZ: number;
-  readonly strength: number;
-}
-
 export interface WaterSprayConfig {
   readonly maxDrops: number;
   readonly color: number;
-  readonly opacity: number;
-  readonly count: RollRange;
-  readonly outward: RollRange;
-  readonly upward: RollRange;
-  readonly size: RollRange;
   readonly streak: number;
-  readonly spread: number;
   readonly gravity: number;
 }
 
@@ -181,6 +157,7 @@ export interface WaterConfig {
   readonly glitter: WaterGlitterConfig;
   readonly ripples: WaterRipplesConfig;
   readonly toonRipples: WaterToonRipplesConfig;
+  readonly sea: SeaWavesConfig;
   readonly waterline: WaterlineConfig;
   readonly spray: WaterSprayConfig;
   readonly underwater: UnderwaterConfig;
@@ -217,13 +194,27 @@ export interface WaterReflectionSetup {
 
 export interface ToonRipplesSetup {
   readonly scene: THREE.Scene;
-  readonly heights: Float32Array;
-  readonly heightSize: number; // vertices per side
   readonly noise: THREE.Texture;
 }
 
-export interface WaterSetup {
+export interface SeaWavesSetup {
+  readonly foamWeb: THREE.Texture;
   readonly noise: THREE.Texture;
+}
+
+export interface SeaWavesUniforms {
+  readonly uFoamWeb: THREE.IUniform<THREE.Texture>;
+  readonly uWaveNoise: THREE.IUniform<THREE.Texture>;
+  readonly uShoreSeconds: THREE.IUniform<number>;
+  readonly uWaveTime: THREE.IUniform<number>;
+  readonly uSeaEdge: THREE.IUniform<THREE.Vector2>;
+}
+
+export interface WaterSetup {
+  readonly sea: SeaWavesUniforms;
+  readonly noise: THREE.Texture;
+  readonly foamNoise: THREE.Texture;
+  readonly foamWeb: THREE.Texture;
   readonly heights: THREE.Texture;
   readonly heightSize: number; // texels per side
   readonly reflection: WaterReflectionSetup;
@@ -233,6 +224,7 @@ export interface WaterSetup {
 }
 
 export interface WaterUpdate {
+  readonly day: DayPreset;
   readonly focus: THREE.Vector3;
   readonly camera: THREE.Camera;
   readonly delta: number;
