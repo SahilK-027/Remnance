@@ -277,10 +277,14 @@ export default class Glider {
         dive * GLIDER.diveSpeedBonus -
         flare * GLIDER.flareSpeedPenalty,
     );
+    const { isExhausted } = this.player;
+    if (isExhausted) speed *= GLIDER.tired.speed;
     speed = this.avoidWalls(delta, turn, speed);
     const sink = Math.max(
       GLIDER.minSink,
-      params.sinkRate * this.player.buffs.scale('soar') +
+      params.sinkRate *
+        this.player.buffs.scale('soar') *
+        (isExhausted ? GLIDER.tired.sink : 1) +
         dive * GLIDER.diveSinkBonus -
         flare * GLIDER.flareSinkReduction,
     );

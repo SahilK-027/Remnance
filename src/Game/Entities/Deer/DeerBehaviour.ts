@@ -7,7 +7,6 @@ import type {
   Deer,
   DeerClipName,
   DeerGait,
-  DeerGround,
   DeerHerd,
   DeerPlay,
   DeerPoint,
@@ -50,7 +49,13 @@ export default class DeerBehaviour {
   private static readonly LOOK_AHEAD = 1.5;
   private static readonly LOOK_NEAR = 0.6;
   private static readonly CORNER_SHARE = 0.45; // of its speed it keeps while it still faces a cliff or water
-  private static readonly DETOURS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2]; // rad off the heading tried when the way ahead is blocked
+  private static readonly DETOURS = [
+    0, 0.25, -0.25, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2,
+  ]; // turns off the heading tried when the way ahead is blocked
+  private static readonly SLIDES = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]; // turns off its step for a deer to slip round a stone it touches
+  private static readonly STONE_STEP = 0.5; // between the spots tested for stones
+  private static readonly STONE_BRAKE = 1.2; // how close ahead a stone slows it down
+  private static readonly ROUTE_STONE = 0.6; // how deep inside a stone a route goes round it, smaller ones are passed on the way
   private static readonly LOOK_AHEAD_TIME = 0.6;
   private static readonly GAITS = ['walk', 'trot', 'sprint', 'leap'] as const;
   private static readonly BLOCKED_REPICK = 0.5;
@@ -74,9 +79,15 @@ export default class DeerBehaviour {
     this.alive = [];
     this.landRadius =
       TERRAIN.islandRadius - TERRAIN.beachWidth - DEER.coastMargin;
-    const isOpen: DeerGround = (x, z, region) => this.passable(x, z, region);
-    this.routes = new DeerRoutes(isOpen);
-    this.water = new DeerWater(heightField, isOpen);
+    this.routes = new DeerRoutes(
+      (x, z, region) =>
+        this.passable(x, z, region) &&
+        navGrid.overlap(x, z) < DeerBehaviour.ROUTE_STONE,
+    );
+    this.water = new DeerWater(
+      heightField,
+      (x, z, region) => this.passable(x, z, region) && !this.isInStone(x, z),
+    );
   }
 
   public startAlarm(
@@ -84,9 +95,8 @@ export default class DeerBehaviour {
     threatX: number,
     threatZ: number,
     isStartled: boolean,
-    isPanicking = isStartled,
   ): void {
-    herd.isPanicked ||= isPanicking;
+    herd.isPanicked ||= isStartled;
     herd.isWatching = false;
     if (!herd.isFleeing) {
       herd.isFleeing = true;
@@ -128,7 +138,7 @@ export default class DeerBehaviour {
     if (heightField.getHeight(x, z) < WATER.level + DEER.minAboveWater) {
       return false;
     }
-    if (this.slope(x, z) > DEER.maxSlope) return false;
+    if (this.slope(x, z) > DEER.maxSlope || this.isInStone(x, z)) return false;
     return this.clearOfBorder(x, z, region, DEER.borderMargin);
   }
 
@@ -138,6 +148,15 @@ export default class DeerBehaviour {
     if (ground < WATER.level + DEER.stepAboveWater) return false;
     if (this.slope(x, z) > DEER.cliffSlope) return false;
     return this.clearOfBorder(x, z, region, DEER.stepBorderMargin);
+  }
+
+  public canStep(
+    from: DeerPoint,
+    x: number,
+    z: number,
+    region: number,
+  ): boolean {
+    return this.passable(x, z, region) && !this.isStoneInWay(from, x, z);
   }
 
   public startGrazing(animal: Deer): void {
@@ -239,7 +258,7 @@ export default class DeerBehaviour {
         Math.hypot(lookout.x - threatX, lookout.z - threatZ) <
           fearRadius * DEER.lookoutReach);
     if (noticed) {
-      this.startAlarm(herd, threatX, threatZ, false, isPanicking);
+      this.startAlarm(herd, threatX, threatZ, isPanicking);
       return;
     }
     herd.isWatching = nearest < fearRadius * DEER.watchShare;
@@ -345,6 +364,10 @@ export default class DeerBehaviour {
         const toZ = placeZ - animal.z;
         const distance = Math.hypot(toX, toZ);
         const isPlace = !way && !animal.drink;
+        if (isPlace && this.isInStone(placeX, placeZ)) {
+          DeerBehaviour.scatter(animal);
+          break;
+        }
         const isCrowded =
           isPlace &&
           distance < DEER.arrive * 3 &&
@@ -385,19 +408,27 @@ export default class DeerBehaviour {
           break;
         }
         if (animal.current !== animal.actions.idle) this.play(animal, 'idle');
-        wantedYaw = Math.atan2(threatX - animal.x, threatZ - animal.z);
+        wantedYaw += THREE.MathUtils.clamp(
+          shortestAngle(
+            animal.yaw,
+            Math.atan2(threatX - animal.x, threatZ - animal.z),
+          ),
+          -DEER.pivotMin,
+          DEER.pivotMin,
+        );
         if (animal.timer <= 0) this.startFleeing(animal);
         break;
       case DEER_STATE.flee: {
         const way = this.wayPoint(animal);
         const spread =
           animal.slotDistance * (way ? DeerBehaviour.WAY_SPREAD : 1);
-        const placeX =
-          (way?.x ?? herd.fleeX) + Math.sin(animal.slotAngle) * spread;
-        const placeZ =
-          (way?.z ?? herd.fleeZ) + Math.cos(animal.slotAngle) * spread;
-        const toX = placeX - animal.x;
-        const toZ = placeZ - animal.z;
+        const goalX = way?.x ?? herd.fleeX;
+        const goalZ = way?.z ?? herd.fleeZ;
+        const placeX = goalX + Math.sin(animal.slotAngle) * spread;
+        const placeZ = goalZ + Math.cos(animal.slotAngle) * spread;
+        const isTaken = this.isInStone(placeX, placeZ);
+        const toX = (isTaken ? goalX : placeX) - animal.x;
+        const toZ = (isTaken ? goalZ : placeZ) - animal.z;
         if (animal.react > 0) {
           animal.react -= delta;
           break;
@@ -535,7 +566,7 @@ export default class DeerBehaviour {
     const step = Math.min(distance, DEER.drift.speed * delta);
     const nextX = herd.x + (toX / distance) * step;
     const nextZ = herd.z + (toZ / distance) * step;
-    if (!this.passable(nextX, nextZ, herd.region)) {
+    if (!this.canStep(herd, nextX, nextZ, herd.region)) {
       herd.driftTimer = 0;
       return;
     }
@@ -1047,12 +1078,10 @@ export default class DeerBehaviour {
       DeerBehaviour.LOOK_NEAR,
       animal.speed * DeerBehaviour.LOOK_AHEAD_TIME,
     );
-    const isFacingOpen = this.isClear(
-      animal,
-      animal.yaw,
-      reach,
-      animal.herd.region,
-    );
+    const isFacingOpen =
+      this.isClear(animal, animal.yaw, reach, animal.herd.region) &&
+      this.roomAhead(animal, animal.yaw, DeerBehaviour.STONE_BRAKE) >=
+        DeerBehaviour.STONE_BRAKE;
     const wanted =
       targetSpeed * easing * (isFacingOpen ? 1 : DeerBehaviour.CORNER_SHARE);
     const change = wanted > animal.speed ? speedUp : slowDown;
@@ -1089,18 +1118,33 @@ export default class DeerBehaviour {
       step *= 1 - DEER.limp.depth * Math.max(0, Math.sin(animal.limpPhase));
       animal.dripDistance += step;
     }
-    const x = animal.x + Math.sin(animal.yaw) * step;
-    const z = animal.z + Math.cos(animal.yaw) * step;
-    if (!this.passable(x, z, animal.herd.region)) {
+    const spot = this.nextSpot(animal, step);
+    if (!spot) {
       animal.speed = 0;
       animal.travel = 0;
       animal.hasTurned = false;
       return;
     }
+    const { x, z } = spot;
     animal.x = x;
     animal.z = z;
     animal.travel = delta > 0 ? step / delta : 0;
     animal.y = this.heightField.getHeight(x, z);
+  }
+
+  private nextSpot(animal: Deer, step: number): DeerPoint | null {
+    const { region } = animal.herd;
+    for (const turn of DeerBehaviour.SLIDES) {
+      const yaw = animal.yaw + turn;
+      const spot = DeerBehaviour.spotAhead(animal, yaw, step);
+      if (this.isStoneInWay(animal, spot.x, spot.z)) continue;
+      if (
+        this.passable(spot.x, spot.z, region) ||
+        this.isClear(animal, yaw, DeerBehaviour.LOOK_NEAR, region)
+      )
+        return spot;
+    }
+    return null;
   }
 
   private stopBlocked(animal: Deer): void {
@@ -1121,27 +1165,56 @@ export default class DeerBehaviour {
       animal.speed * DeerBehaviour.LOOK_AHEAD_TIME,
     );
     const { region } = animal.herd;
-    const detour = DeerBehaviour.DETOURS.find((turn) => {
+    let best: number | null = null;
+    let mostRoom = 0;
+    for (const turn of DeerBehaviour.DETOURS) {
       const yaw = wantedYaw + turn;
-      return (
-        this.isClear(animal, yaw, DeerBehaviour.LOOK_NEAR, region) &&
-        this.isClear(animal, yaw, ahead, region)
-      );
-    });
-    return detour === undefined ? null : wantedYaw + detour;
+      if (
+        !this.isClear(animal, yaw, DeerBehaviour.LOOK_NEAR, region) ||
+        !this.isClear(animal, yaw, ahead, region)
+      )
+        continue;
+      const room = this.roomAhead(animal, yaw, ahead);
+      if (room >= ahead) return yaw;
+      if (room <= mostRoom) continue;
+      best = yaw;
+      mostRoom = room;
+    }
+    return best;
   }
 
   private isClear(
-    { x, z }: DeerPoint,
+    from: DeerPoint,
     yaw: number,
     ahead: number,
     region: number,
   ): boolean {
-    return this.passable(
-      x + Math.sin(yaw) * ahead,
-      z + Math.cos(yaw) * ahead,
-      region,
-    );
+    const { x, z } = DeerBehaviour.spotAhead(from, yaw, ahead);
+    return this.passable(x, z, region);
+  }
+
+  private roomAhead(from: DeerPoint, yaw: number, most: number): number {
+    const { STONE_STEP } = DeerBehaviour;
+    for (let room = 0; room < most; room += STONE_STEP) {
+      const { x, z } = DeerBehaviour.spotAhead(
+        from,
+        yaw,
+        Math.min(most, room + STONE_STEP),
+      );
+      if (this.isStoneInWay(from, x, z)) return room;
+    }
+    return most;
+  }
+
+  private isInStone(x: number, z: number): boolean {
+    return this.navGrid.overlap(x, z) > 0 || this.navGrid.isInProp(x, z);
+  }
+
+  private isStoneInWay(from: DeerPoint, x: number, z: number): boolean {
+    const { navGrid } = this;
+    const depth = navGrid.overlap(x, z);
+    if (depth > 0 && depth >= navGrid.overlap(from.x, from.z)) return true;
+    return navGrid.isInProp(x, z) && !navGrid.isInProp(from.x, from.z);
   }
 
   private startPivot(animal: Deer, offset: number, haste: number): void {
@@ -1265,6 +1338,14 @@ export default class DeerBehaviour {
       }
     }
     DeerBehaviour.scatter(animal);
+  }
+
+  private static spotAhead(
+    { x, z }: DeerPoint,
+    yaw: number,
+    ahead: number,
+  ): DeerPoint {
+    return { x: x + Math.sin(yaw) * ahead, z: z + Math.cos(yaw) * ahead };
   }
 
   private static scatter(animal: Deer): void {

@@ -14,6 +14,7 @@ export const GLIDER = {
   minSpeed: 2,
   sinkRate: 0.75,
   minSink: 0.2,
+  tired: { speed: 0.85, sink: 7 }, // times the normal speed and sink while her stamina is spent
   raiseTime: 1.6,
   diveSpeedBonus: 4,
   diveSinkBonus: 2.5,

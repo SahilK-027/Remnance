@@ -112,11 +112,13 @@ export default class GridFrame {
       },
       vertexShader: planeVertex,
       fragmentShader: underlayFragment,
+      depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    this.addPlane(width, length, material, 0.03);
+    const seams = this.addPlane(width, length, material, 0.03);
+    seams.renderOrder = SHRINE_RENDER_ORDER.gridSeams;
   }
 
   private addAura(width: number, length: number): void {

@@ -72,7 +72,8 @@ export default class Ending {
     this.fillStats(stats);
   }
 
-  public play(): void {
+  public play(isCovered: boolean): void {
+    this.element.classList.toggle('covered', isCovered);
     document.body.appendChild(this.element);
     window.addEventListener('keydown', this.onKeyDown, { capture: true });
     window.addEventListener('keyup', this.onKeyUp, { capture: true });
@@ -251,7 +252,7 @@ export default class Ending {
     window.removeEventListener('keydown', this.onKeyDown, { capture: true });
     window.removeEventListener('keyup', this.onKeyUp, { capture: true });
     window.removeEventListener('blur', this.onBlur);
-    this.element.classList.remove('open');
+    this.element.classList.remove('open', 'covered');
     window.setTimeout(() => {
       cancelAnimationFrame(this.frame);
       this.element.remove();

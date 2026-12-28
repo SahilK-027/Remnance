@@ -190,8 +190,11 @@ export default class MountSounds {
   }
 
   private snort(at: SoundPosition, isRiding: boolean): void {
-    const { rideSnortGap, restSnortGap } = this.config;
-    this.say('rest', { position: at });
+    const { rideSnortGap, restSnortGap, restCallChance } = this.config;
+    const isCall =
+      !isRiding && this.neighIn <= 0 && Math.random() < restCallChance;
+    if (isCall) this.neigh(at);
+    else this.say('rest', { position: at });
     this.snortIn = MountSounds.roll(isRiding ? rideSnortGap : restSnortGap);
   }
 

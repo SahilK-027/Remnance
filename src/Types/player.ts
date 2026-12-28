@@ -64,6 +64,7 @@ export interface StaminaConfig {
   readonly swimTiredSpeed: number;
   readonly paddleDrain: number;
   readonly paddleTiredSpeed: number;
+  readonly glideDrain: number;
   readonly regenDelay: number;
   readonly regenRate: number;
   readonly exhaustedRegenScale: number;
@@ -105,6 +106,7 @@ export interface StaminaUse {
   swimming: boolean;
   swimSprinting: boolean;
   paddling: boolean;
+  gliding: boolean;
   treading: boolean;
 }
 

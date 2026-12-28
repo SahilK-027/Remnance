@@ -181,7 +181,13 @@ export interface FoodFind {
   readonly food: string;
 }
 
+export interface WingBeatConfig {
+  readonly tip: string; // bone at the end of one wing
+  readonly swing: number; // model units the tip must travel to count as a beat
+}
+
 export interface MaviEvents {
+  flapped: THREE.Vector3;
   foodSpotted: FoodFind;
   foodGone: undefined;
 }
@@ -240,6 +246,7 @@ export interface BatGuardConfig {
 }
 
 export interface RevaEvents {
+  flapped: THREE.Vector3;
   asked: undefined;
   dove: undefined;
   struck: boolean;

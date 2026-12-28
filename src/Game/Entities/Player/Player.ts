@@ -159,6 +159,7 @@ export default class Player {
       swimming: false,
       swimSprinting: false,
       paddling: false,
+      gliding: false,
       treading: false,
     };
     this.spineBones = ARCHERY.bones.spine.map((name) => this.bone(name));
@@ -596,6 +597,7 @@ export default class Player {
     use.swimming = false;
     use.swimSprinting = false;
     use.treading = false;
+    use.gliding = false;
     use.paddling = paddling;
     this.stamina.update(delta, use, this.buffs.scale('steady'));
     use.paddling = false;
@@ -653,6 +655,7 @@ export default class Player {
     if (this.isCarried) return;
     if (this.gliding) {
       this.senseWhileGliding(fixedDelta);
+      if (!this.health.isDowned) this.updateStamina(fixedDelta);
       return;
     }
     this.knockback.strip(this.body.body);
@@ -968,7 +971,8 @@ export default class Player {
         staminaUse.climbing ||
         staminaUse.swimming ||
         staminaUse.swimSprinting ||
-        staminaUse.paddling,
+        staminaUse.paddling ||
+        staminaUse.gliding,
     );
     buffs.use('soar', this.gliding);
     buffs.use(
@@ -1008,6 +1012,7 @@ export default class Player {
     use.swimming = isSwimming && this.isMoving;
     use.swimSprinting = isSwimming && this.isSprinting;
     use.treading = isSwimming && !this.isMoving;
+    use.gliding = this.gliding;
     this.stamina.update(fixedDelta, use, this.buffs.scale('steady'));
   }
 

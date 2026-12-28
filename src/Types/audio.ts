@@ -178,7 +178,11 @@ export type SoundName =
   | 'bats'
   | 'crab_scuttle'
   | 'macaw'
+  | 'macaw_call'
+  | 'pet_flap'
+  | 'animal_breath'
   | 'otter_chirp'
+  | 'otter_call'
   | 'owl_hoot'
   | 'rabbit_rustle'
   | 'songbird'
@@ -397,6 +401,41 @@ export interface MountFightVoice {
   readonly worn: SoundName; // loops while he is knocked down
 }
 
+export type Breather = 'horo' | 'kuma' | 'kiro';
+
+export type AnimalBreathsConfig = Readonly<
+  Record<
+    Breather,
+    {
+      readonly gap: GapRange;
+      readonly volume: number;
+      readonly pitch: number;
+    }
+  >
+>;
+
+export type PetCaller = 'mavi' | 'reva' | 'shio'; // Kiro and the mounts voice themselves
+
+export interface PetSoundsConfig {
+  readonly first: GapRange;
+  readonly calls: Readonly<
+    Record<
+      PetCaller,
+      {
+        readonly name: SoundName;
+        readonly gap: GapRange;
+        readonly volume: number;
+        readonly pitch: number;
+        readonly again: number;
+      }
+    >
+  >;
+  readonly againGap: GapRange;
+  readonly flaps: Readonly<
+    Record<'mavi' | 'reva', { readonly volume: number; readonly pitch: number }>
+  >;
+}
+
 export interface MountSoundsConfig {
   readonly voice: MountVoice | null;
   readonly fight: MountFightVoice | null;
@@ -410,6 +449,7 @@ export interface MountSoundsConfig {
   readonly splashPitch: number; // × playback rate
   readonly restSnortGap: GapRange; // s between snorts at rest without a rider
   readonly rideSnortGap: GapRange;
+  readonly restCallChance: number;
   readonly neighGap: GapRange;
   readonly windedAfter: number;
   readonly jumpSnortVolume: number;

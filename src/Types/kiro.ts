@@ -60,6 +60,8 @@ export interface KiroConfig {
     readonly chance: number;
     readonly after: TimeRange;
     readonly gap: number;
+    readonly dayGap: number;
+    readonly restGap: number;
   };
   readonly getUpSpeed: number;
   readonly appearRadius: number;

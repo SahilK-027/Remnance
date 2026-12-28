@@ -289,6 +289,7 @@ export default class SoundEngine {
           entry.buffer = buffer;
         })
         .catch((error: unknown) => {
+          this.buffers.delete(path);
           console.warn(`sound ${path} failed`, error);
         }),
     };

@@ -504,7 +504,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Paraglider',
         learn: 'always',
         hint: '',
-        rule: 'Glide down from high places. Find it in a chest.',
+        rule: 'Glide down from high places. It slowly uses stamina.',
         keys: [
           ['G', 'Open or close'],
           ['A D', 'Steer'],

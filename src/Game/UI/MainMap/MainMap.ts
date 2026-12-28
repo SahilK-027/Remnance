@@ -196,10 +196,14 @@ export default class MainMap {
     this.events.emit('closed');
   }
 
-  public revealRegion(region: number): void {
-    this.pending.push(region);
-    this.syncFog();
-    if (this.isOpenValue) this.startReveal();
+  public playWake(
+    region: number,
+    at: { readonly x: number; readonly z: number },
+  ): void {
+    if (!this.view) return;
+    this.startWake(region);
+    if (!this.isOpenValue) this.open(at);
+    this.flyTo(region);
   }
 
   public playUnlock(
@@ -207,26 +211,13 @@ export default class MainMap {
     woken: number | null,
     at: { readonly x: number; readonly z: number },
   ): void {
-    const view = this.view;
-    if (!view) return;
-    if (woken !== null) {
-      view.uniforms.uWoken.value[woken] = 0;
-      this.wake = { region: woken, time: 0 };
-    }
+    if (!this.view) return;
+    if (woken !== null) this.startWake(woken);
     this.pending.push(region);
     this.syncFog();
     this.isHolding = true;
     if (!this.isOpenValue) this.open(at);
-    const seed = this.seeds[region] ?? { x: 0, z: 0 };
-    this.velocity.x = 0;
-    this.velocity.z = 0;
-    this.startTween(
-      seed.x * view.worldScale,
-      seed.z * view.worldScale,
-      Math.min(MAIN_MAP.maxZoom, MAIN_MAP.cinematic.zoom),
-      MAIN_MAP.cinematic.duration,
-      'inOut',
-    );
+    this.flyTo(region);
   }
 
   public update(timestamp: number, mapView: MainMapView): void {
@@ -400,6 +391,27 @@ export default class MainMap {
         uWoken.value[region] = unlock.isWoken(region) ? 1 : 0;
     }
     view.isDirty = true;
+  }
+
+  private startWake(region: number): void {
+    if (!this.view) return;
+    this.view.uniforms.uWoken.value[region] = 0;
+    this.wake = { region, time: 0 };
+  }
+
+  private flyTo(region: number): void {
+    const view = this.view;
+    if (!view) return;
+    const seed = this.seeds[region] ?? { x: 0, z: 0 };
+    this.velocity.x = 0;
+    this.velocity.z = 0;
+    this.startTween(
+      seed.x * view.worldScale,
+      seed.z * view.worldScale,
+      Math.min(MAIN_MAP.maxZoom, MAIN_MAP.cinematic.zoom),
+      MAIN_MAP.cinematic.duration,
+      'inOut',
+    );
   }
 
   private startReveal(): void {

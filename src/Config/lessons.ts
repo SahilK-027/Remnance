@@ -243,16 +243,16 @@ export const LESSONS: LessonsConfig = {
       isLive: false,
     },
     spin: {
-      title: 'Spin attack',
+      title: 'Scarlet Saber',
       icon: 'sword',
       steps: [
         {
-          text: 'Take out the sword',
+          text: 'Take out the saber',
           keys: ['weapon'],
           doneOn: 'weaponDrawn',
         },
         {
-          text: 'Hold {key}, then let go to spin. It uses stamina',
+          text: 'Hold {key}, then let go for a spin attack. It uses stamina',
           keys: ['weapon'],
           doneOn: 'spun',
         },
@@ -262,6 +262,7 @@ export const LESSONS: LessonsConfig = {
   },
   okTime: 0.7,
   gap: 3,
+  quiet: { map: 8, toolWheel: 90, photo: 120 }, // since the last lesson, for those that can wait longer than the gap
   waitLimit: 30,
   firstStepsDelay: 1.5,
   tameDistance: 10,

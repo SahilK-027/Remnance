@@ -197,7 +197,9 @@ export default class Lessons {
   private startNext(gate: LessonGate): void {
     const index = this.offers.findIndex(
       (offer) =>
-        offer.wait >= 0 && (gate.isOnFoot || LESSONS.lessons[offer.id].isLive),
+        offer.wait >= 0 &&
+        this.gapTime >= (LESSONS.quiet[offer.id] ?? LESSONS.gap) &&
+        (gate.isOnFoot || LESSONS.lessons[offer.id].isLive),
     );
     const offer = this.offers[index];
     if (!offer) return;

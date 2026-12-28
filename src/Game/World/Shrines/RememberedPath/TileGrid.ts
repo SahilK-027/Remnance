@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { REMEMBERED_PATH } from '../../../../Config/rememberedPath';
-import { SHRINE_EFFECTS } from '../../../../Config/shrines';
+import {
+  SHRINE_EFFECTS,
+  SHRINE_RENDER_ORDER,
+} from '../../../../Config/shrines';
 import colorPatch from '../../../../Shaders/Patches/TileGrid/color.glsl';
 import emissivePatch from '../../../../Shaders/Patches/TileGrid/emissive.glsl';
 import floorUv from '../../../../Shaders/Patches/TileGrid/floorUv.glsl';
@@ -143,6 +146,7 @@ export default class TileGrid {
       );
     }
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.renderOrder = SHRINE_RENDER_ORDER.gridTiles;
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
     parent.add(this.mesh);

@@ -55,8 +55,10 @@ export default class Save {
   private sinceWrite: number;
   private isImported: boolean; // this run converted an earlier release's save
   private isSealed: boolean; // reset for a new game, no more writes before the reload
+  private readonly isStored: boolean; // false keeps every change in memory, so a debug test never touches real progress
 
-  public constructor() {
+  public constructor(isStored: boolean) {
+    this.isStored = isStored;
     this.isImported = false;
     this.isSealed = false;
     this.data = this.read();
@@ -626,6 +628,7 @@ export default class Save {
   }
 
   private writeText(key: string, text: string): boolean {
+    if (!this.isStored) return true;
     try {
       localStorage.setItem(key, text);
       return true;

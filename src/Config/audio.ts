@@ -1,9 +1,11 @@
 import type {
   AmbienceConfig,
+  AnimalBreathsConfig,
   HallSoundsConfig,
   MixerConfig,
   MountSoundsConfig,
   MusicConfig,
+  PetSoundsConfig,
   PlayerSoundsConfig,
 } from '../Types/audio';
 
@@ -108,14 +110,15 @@ export const HORSE_SOUNDS: MountSoundsConfig = {
   voice: { rest: 'horse_snort', call: 'horse_neigh', tired: 'horse_breath' },
   fight: null,
   step: { hard: 'hoof_hard', soft: 'hoof_soft' }, // laid over the ground's own footstep
-  hoofVolume: 0.9,
-  textureVolume: 0.4,
+  hoofVolume: 0.65,
+  textureVolume: 0.3,
   texturePitch: 0.72,
   swimMin: 0.3,
   swimVolume: 1,
   swimPitch: 0.8,
   splashPitch: 0.8,
-  restSnortGap: { min: 18, range: 22 },
+  restSnortGap: { min: 6, range: 8 },
+  restCallChance: 0.15, // how often a snort at rest is a call instead
   rideSnortGap: { min: 9, range: 11 },
   neighGap: { min: 45, range: 35 },
   windedAfter: 3,
@@ -133,9 +136,47 @@ export const BEAR_SOUNDS: MountSoundsConfig = {
   voice: { rest: 'bear_grunt', call: 'bear_call', tired: 'bear_grunt' },
   fight: { attack: 'bear_attack', hurt: 'bear_hurt', worn: 'bear_worn' },
   step: null,
-  textureVolume: 1.3,
+  textureVolume: 0.9,
   texturePitch: 0.7,
-  restSnortGap: { min: 12, range: 14 },
+  restSnortGap: { min: 7, range: 8 },
+};
+
+export const ANIMAL_BREATHS: AnimalBreathsConfig = {
+  horo: { gap: { min: 4, range: 2 }, volume: 0.8, pitch: 1.1 }, // gap from the start of one breath to the next
+  kuma: { gap: { min: 4, range: 2 }, volume: 1, pitch: 0.85 },
+  kiro: { gap: { min: 3, range: 2 }, volume: 0.7, pitch: 1.5 },
+};
+
+export const PET_SOUNDS: PetSoundsConfig = {
+  first: { min: 1.5, range: 2 }, // the greeting after a pet comes out
+  calls: {
+    mavi: {
+      name: 'macaw_call',
+      gap: { min: 5, range: 7 },
+      volume: 0.8,
+      pitch: 1,
+      again: 0.45, // chance that another call follows at once
+    },
+    reva: {
+      name: 'owl_hoot',
+      gap: { min: 9, range: 9 },
+      volume: 0.7,
+      pitch: 1,
+      again: 0,
+    },
+    shio: {
+      name: 'otter_call',
+      gap: { min: 13, range: 17 },
+      volume: 0.8,
+      pitch: 1.12,
+      again: 0,
+    },
+  },
+  againGap: { min: 0.8, range: 0.7 },
+  flaps: {
+    mavi: { volume: 1, pitch: 1.2 },
+    reva: { volume: 0.95, pitch: 0.85 },
+  },
 };
 
 export const HALL_SOUNDS: HallSoundsConfig = {

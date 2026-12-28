@@ -95,13 +95,13 @@ export const DEER = {
   },
   night: { start: 20.5, end: 5.5, share: 0.9, wake: { min: 2, range: 25 } }, // hours, share lying down, s after dawn before rising
   react: {
-    watch: { min: 0.2, range: 1.8 },
-    alarm: { min: 0, range: 0.6 },
+    watch: { min: 0.1, range: 0.8 },
+    alarm: { min: 0, range: 0.3 },
     startle: { min: 0, range: 0.35 },
     rest: { min: 0, range: 10 },
   },
-  fearRadius: { still: 6, walk: 9, sprint: 22 },
-  alertTime: { min: 0.8, range: 0.8 },
+  fearRadius: { still: 6, walk: 12, sprint: 26 },
+  alertTime: { min: 0.2, range: 0.4 },
   fleeSpeed: 9,
   trotAwaySpeed: 4.5,
   woundedShare: 0.6, // of the flee speed a wounded animal runs at

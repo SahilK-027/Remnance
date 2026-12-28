@@ -574,7 +574,7 @@ export default class DeerHerds
     if (push <= 0) return;
     const x = animal.x + dirX * push;
     const z = animal.z + dirZ * push;
-    if (!this.behaviour.passable(x, z, animal.herd.region)) return;
+    if (!this.behaviour.canStep(animal, x, z, animal.herd.region)) return;
     animal.x = x;
     animal.z = z;
     animal.y = this.heightField.getHeight(x, z);

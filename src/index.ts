@@ -2,6 +2,7 @@ import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import Analytics from './Game/Analytics/Analytics';
 import { isGatedDevice, showMobileGate } from './Game/UI/MobileGate/MobileGate';
+import { unlockDebug } from './Game/Utils/debugMode';
 import { consoleBanner } from './Game/Utils/gameConsole';
 
 consoleBanner();
@@ -28,7 +29,9 @@ if (isGatedDevice()) {
     screen: `${String(screen.width)}x${String(screen.height)}`,
   });
 } else {
-  import('./Game/Game')
+  unlockDebug()
+    .catch(console.error)
+    .then(() => import('./Game/Game'))
     .then(({ default: Game }) => new Game(canvas, analytics))
     .catch(console.error);
 }

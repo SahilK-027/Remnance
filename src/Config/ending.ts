@@ -1,6 +1,7 @@
 import type { EndingConfig } from '../Types/ending';
 
 export const ENDING: EndingConfig = {
+  startAfter: 1.2, // the hall stays quiet this long after the last reward
   musicLength: 88,
   titleTime: 4,
   cardTime: 4.2,
@@ -31,6 +32,7 @@ export const ENDING: EndingConfig = {
           work: 'Sound effects, ambience and intro music cues',
           who: 'Epidemic Sound artists',
         },
+        { work: 'Wolf howl', who: 'Bruno Simon', licence: 'MIT' },
       ],
     },
     {
@@ -59,6 +61,11 @@ export const ENDING: EndingConfig = {
       ],
     },
     {
+      kicker: 'Models',
+      title: 'Weapons',
+      rows: [{ work: 'Scarlet Saber', who: 'ShashankB', licence: 'CC0' }],
+    },
+    {
       kicker: 'Art',
       title: 'Textures and shaders',
       rows: [
@@ -70,8 +77,12 @@ export const ENDING: EndingConfig = {
     },
     {
       kicker: 'Made with',
-      title: 'Generated assets',
+      title: 'AI tools and generated assets',
       rows: [
+        {
+          work: 'Help with code, Blender models and animation',
+          who: 'Claude, Anthropic',
+        },
         {
           work: 'Boat, glider, Shio, Horo, Yuta and his house, koi, heron, rabbit, crab, dinosaur bones, some trees, lily flowers, mountains, fences',
           who: 'Meshy',

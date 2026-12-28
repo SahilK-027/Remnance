@@ -575,6 +575,8 @@ export const SHRINE_TRAVEL = {
 } as const satisfies ShrineTravelConfig;
 
 export const SHRINE_RENDER_ORDER = {
+  gridSeams: 1, // the dark sheet between the tiles, before them so it can never cover a sunk one
+  gridTiles: 2,
   glow: 2, // flame cards, halos, glow pools and light shafts, after the opaque hall
   particles: 3, // embers, smoke and the grid aura, over the glow cards
   outdoorEmbers: 4,

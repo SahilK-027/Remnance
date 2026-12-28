@@ -6,6 +6,7 @@ import type {
   BirdStrike,
   BoneSteeringConfig,
   ForagerConfig,
+  WingBeatConfig,
 } from '../Types/pets';
 
 const DEGREE = Math.PI / 180;
@@ -111,6 +112,7 @@ export const MAVI = {
     gliding: { name: 'macaw_fly_roam', speed: 1, from: 2.3 },
   },
   clipEase: 9,
+  wingBeat: { tip: 'tip_L', swing: 2.5 },
   steering: {
     spine: ['body_top0', 'body_top1'],
     head: ['head'],
@@ -142,6 +144,7 @@ export const MAVI = {
   readonly scale: number;
   readonly clips: Record<BirdState | 'gliding', BirdClip>;
   readonly clipEase: number;
+  readonly wingBeat: WingBeatConfig;
   readonly steering: BoneSteeringConfig;
   readonly forager: ForagerConfig;
 };
@@ -156,6 +159,7 @@ export const REVA = {
     gliding: { name: 'owl_fly_glide', speed: 1 },
   },
   clipEase: 9,
+  wingBeat: { tip: 'tip_L', swing: 2.5 },
   strike: { name: 'owl_strike', contact: 0.3, ease: 14 },
   steering: {
     spine: ['body'],
@@ -204,6 +208,7 @@ export const REVA = {
   readonly scale: number;
   readonly clips: Record<BirdState | 'gliding', BirdClip>;
   readonly clipEase: number;
+  readonly wingBeat: WingBeatConfig;
   readonly strike: BirdStrike;
   readonly steering: BoneSteeringConfig;
   readonly guard: BatGuardConfig;

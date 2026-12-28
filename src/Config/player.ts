@@ -96,6 +96,7 @@ export const PLAYER = {
     swimTiredSpeed: 0.6,
     paddleDrain: 3,
     paddleTiredSpeed: 0.6, // boat thrust and top speed while exhausted
+    glideDrain: 2.8, // about 36 s of flight from full
     regenDelay: 0.5,
     regenRate: 20,
     exhaustedRegenScale: 0.667,

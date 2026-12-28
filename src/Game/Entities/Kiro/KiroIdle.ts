@@ -15,7 +15,7 @@ export default class KiroIdle {
   private static readonly PIVOT_GAIN = 2.2;
   private static readonly PIVOT_MOVING = 0.05;
   private static readonly GROWL_FACING = 0.6;
-  private static readonly HOWL_NIGHT = 0.6;
+  private static readonly HOWL_NIGHT = 0.05; // low, so dusk and dawn count as night
 
   private readonly motion: KiroMotion;
   private readonly target: WolfTarget;
@@ -47,7 +47,7 @@ export default class KiroIdle {
     this.pivot = false;
     this.pivotVelocity = 0;
     this.howlAt = Number.NaN;
-    this.lastHowl = -Infinity;
+    this.lastHowl = 0;
     this.clock = 0;
     this.growledAt = null;
     this.wasIdle = false;
@@ -74,7 +74,10 @@ export default class KiroIdle {
     this.wasIdle = true;
     body.desiredSpeed = 0;
     if (motion.isResting) {
-      if (threat) motion.getUp();
+      const isHowlDue =
+        inyo.night > KiroIdle.HOWL_NIGHT &&
+        this.clock - this.lastHowl > KIRO.howl.restGap;
+      if (threat || isHowlDue) motion.getUp();
       else motion.rest(delta);
       return;
     }
@@ -154,10 +157,10 @@ export default class KiroIdle {
     const motion = this.motion;
     const config = KIRO.howl;
     if (!Number.isFinite(this.howlAt) || motion.idleTime < delta * 1.5) {
+      const isNight = inyo.night > KiroIdle.HOWL_NIGHT;
+      const gap = isNight ? config.gap : config.dayGap;
       const ok =
-        inyo.night > KiroIdle.HOWL_NIGHT &&
-        this.clock - this.lastHowl > config.gap &&
-        Math.random() < config.chance;
+        this.clock - this.lastHowl > gap && Math.random() < config.chance;
       this.howlAt = ok ? rollRange(config.after) : Infinity;
     }
     if (motion.idleTime <= this.howlAt || motion.clipTime > 0) return false;

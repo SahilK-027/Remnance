@@ -84,6 +84,7 @@ export interface LessonsConfig {
   readonly lessons: Readonly<Record<LessonId, Lesson>>;
   readonly okTime: number;
   readonly gap: number;
+  readonly quiet: Readonly<Partial<Record<LessonId, number>>>;
   readonly waitLimit: number;
   readonly firstStepsDelay: number;
   readonly tameDistance: number;

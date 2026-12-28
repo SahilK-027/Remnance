@@ -29,6 +29,7 @@ export interface EndingStats {
 }
 
 export interface EndingConfig {
+  readonly startAfter: number;
   readonly musicLength: number;
   readonly titleTime: number;
   readonly cardTime: number;

@@ -13,12 +13,14 @@ import BirdClips from './BirdClips';
 import BirdFlight from './BirdFlight';
 import BoneSteering from './BoneSteering';
 import MaviForager from './MaviForager';
+import WingBeat from './WingBeat';
 
 export default class Mavi {
   private readonly player: MaviSetup['player'];
   private readonly model: THREE.Object3D;
   private readonly clips: BirdClips;
   private readonly steering: BoneSteering;
+  private readonly wingBeat: WingBeat;
   private readonly forager: MaviForager;
 
   public readonly root: THREE.Group;
@@ -50,6 +52,7 @@ export default class Mavi {
       MAVI.clips.following.name,
     );
     this.steering = new BoneSteering(this.model, MAVI.steering);
+    this.wingBeat = new WingBeat(this.model, MAVI.wingBeat);
     this.forager = new MaviForager({
       config: MAVI.forager,
       forage: setup.forage,
@@ -97,6 +100,7 @@ export default class Mavi {
     this.model.position.copy(pose.position);
     this.model.rotation.set(pose.pitch, pose.yaw, pose.roll);
     this.steering.update(delta, pose);
+    if (this.wingBeat.update()) this.events.emit('flapped', pose.position);
     this.forager.update(delta, this.player.position);
   }
 

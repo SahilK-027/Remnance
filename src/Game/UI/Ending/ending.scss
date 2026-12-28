@@ -16,6 +16,10 @@
     opacity: 1;
   }
 
+  &.covered {
+    transition: none;
+  }
+
   :where(button) {
     font: inherit;
     color: inherit;

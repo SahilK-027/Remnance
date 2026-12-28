@@ -34,7 +34,13 @@ export const KIRO = {
   pivotRate: 2.3,
   pivotAccel: 7,
   turnWalk: 0.95, // about a 0.4 m circle at the full pivot rate
-  howl: { chance: 0.4, after: { min: 3, range: 5 }, gap: 45 },
+  howl: {
+    chance: 0.4,
+    after: { min: 3, range: 5 },
+    gap: 45,
+    dayGap: 300,
+    restGap: 120, // since the last howl, before he gets up from lying down at night to howl
+  },
   getUpSpeed: 2.8, // GetUp is 4.3 s at 1
   appearRadius: 70,
   watchRadius: 55,

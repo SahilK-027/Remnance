@@ -16,6 +16,7 @@ import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { DEER_ROLE } from '../Config/deer';
 import { EAGLE } from '../Config/eagle';
+import { ENDING } from '../Config/ending';
 import { FIRE } from '../Config/fire';
 import { FORAGE } from '../Config/forage';
 import { HORSE } from '../Config/horse';
@@ -125,6 +126,7 @@ import type Analytics from './Analytics/Analytics';
 import { loadStats } from './Analytics/loadStats';
 import PerfSampler from './Analytics/PerfSampler';
 import AmbienceMixer from './Audio/AmbienceMixer';
+import AnimalBreaths from './Audio/AnimalBreaths';
 import EventSounds from './Audio/EventSounds';
 import FireSound from './Audio/FireSound';
 import HallSounds from './Audio/HallSounds';
@@ -132,6 +134,7 @@ import Mixer from './Audio/Mixer';
 import MountSounds from './Audio/MountSounds';
 import Music from './Audio/Music';
 import MusicDirector from './Audio/MusicDirector';
+import PetSounds from './Audio/PetSounds';
 import PlayerSounds from './Audio/PlayerSounds';
 import SoundEngine from './Audio/SoundEngine';
 import WallSounds from './Audio/WallSounds';
@@ -148,6 +151,11 @@ import { warmObjects, warmShaders } from './Core/shaderWarmUp';
 import Time from './Core/Time';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
+import {
+  setTestProgress,
+  shrineFromUrl,
+  standByShrine,
+} from './Debug/shrineTest';
 import BearEyes from './Entities/Animals/BearEyes';
 import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
@@ -280,6 +288,7 @@ import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
 import AnimalFires from './World/Fire/AnimalFires';
 import { parsePlacement } from './World/Placement/parsePlacement';
+import { isHallName } from './World/Shrines/isHallName';
 import MazeTrial from './World/Shrines/Maze/MazeTrial';
 import PathTrial from './World/Shrines/RememberedPath/PathTrial';
 import ShrineHall from './World/Shrines/ShrineHall';
@@ -291,9 +300,8 @@ import World from './World/World';
 export default class Game {
   private static readonly AUDIO_STEP_MAX = 0.1;
   private static readonly SAVE_INTERVAL = 1;
-  private static readonly HALL_NAMES: readonly ShrineHallName[] = Object.keys(
-    SHRINE_HALLS,
-  ).filter((name) => Game.isHallName(name));
+  private static readonly HALL_NAMES: readonly ShrineHallName[] =
+    Object.keys(SHRINE_HALLS).filter(isHallName);
   private static readonly WOLF_SEEN_LIFT = 0.6;
   private static readonly DRY_LEVEL = -1e5; // m, waterline and arrow splash level in a hall without water
 
@@ -314,6 +322,7 @@ export default class Game {
   private readonly perfSampler: PerfSampler;
   private readonly hazardSound: THREE.Vector3;
   private readonly titleScreen: TitleScreen;
+  private readonly testShrine: ShrineHallName | null; // ?mode=debug&shrine=, always null for players
   private readonly hadSave: boolean;
   private readonly camera: Camera;
   private readonly physics: Physics;
@@ -453,10 +462,13 @@ export default class Game {
   private readonly playerSounds: PlayerSounds;
   private readonly horseSounds: MountSounds;
   private readonly bearSounds: MountSounds;
+  private readonly petSounds: PetSounds;
+  private readonly animalBreaths: AnimalBreaths;
   private readonly eventSounds: EventSounds;
   private readonly hallSounds: HallSounds;
   private readonly wallSounds: WallSounds;
   private hasPlayBegun: boolean;
+  private endingWait: number; // time the hall has been quiet since the last shrine was completed
   private audioTime: number;
   private readonly mapForward: THREE.Vector3;
   private mapRegions: MapRegions | null;
@@ -482,7 +494,10 @@ export default class Game {
     this.analytics = analytics;
     this.perfSampler = new PerfSampler(analytics);
     this.time = new Time();
-    this.save = new Save();
+    this.testShrine = HAS_DEBUG && isDebugMode() ? shrineFromUrl() : null;
+    this.save = new Save(this.testShrine === null);
+    if (HAS_DEBUG && this.testShrine)
+      setTestProgress(this.save, this.testShrine);
     this.renderer = new Renderer(canvas);
     this.quality = new Quality(
       this.renderer.context,
@@ -500,6 +515,7 @@ export default class Game {
       this.mixer.busInputs,
     );
     this.hasPlayBegun = false;
+    this.endingWait = 0;
     this.audioTime = -1;
     this.assets = new Assets(this.renderer.instance);
     this.hadSave = this.save.get('player') !== null;
@@ -528,6 +544,8 @@ export default class Game {
     });
     this.horseSounds = this.createMountSounds(HORSE_SOUNDS);
     this.bearSounds = this.createMountSounds(BEAR_SOUNDS);
+    this.petSounds = new PetSounds(this.soundEngine);
+    this.animalBreaths = new AnimalBreaths(this.soundEngine);
     this.hallSounds = new HallSounds(this.soundEngine);
     this.wallSounds = new WallSounds(this.soundEngine);
     this.eventSounds = new EventSounds(this.soundEngine, () =>
@@ -1018,7 +1036,8 @@ export default class Game {
       if (
         this.player &&
         this.shrineTravel?.state === 'inside' &&
-        this.shrineHall.isAtExit(this.player.position)
+        (this.shrineHall.isAtExit(this.player.position) ||
+          this.isReadyToEnd(this.player, delta))
       )
         this.leaveShrine();
       this.shrinePrompt.show(
@@ -1117,7 +1136,10 @@ export default class Game {
   }
 
   private setLoop(): void {
-    this.soundEngine.preload('core', true).catch(console.error);
+    this.soundEngine
+      .preload('core', true)
+      .then(() => this.soundEngine.preload('wolves', true))
+      .catch(console.error);
     this.renderer.setAnimationLoop(this.update);
   }
 
@@ -2090,7 +2112,8 @@ export default class Game {
       this.mainMap.playUnlock(region, woken, this.mapPosition(player));
     });
     unlock.events.on('finish', ({ region }) => {
-      this.mainMap.revealRegion(region);
+      const { player } = this;
+      if (player) this.mainMap.playWake(region, this.mapPosition(player));
     });
     this.mavi?.events.on('foodSpotted', (spot) => {
       this.markers.setFood(spot);
@@ -2379,6 +2402,7 @@ export default class Game {
       this.world.dayNight.phase === 'dusk'
     )
       this.lessons.offer('photo');
+    else this.lessons.withdraw('photo');
     this.teachWeapon();
     if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
@@ -2410,7 +2434,7 @@ export default class Game {
       this.lessons.offer('heal');
     this.lessons.update(delta, {
       isCalm:
-        !this.shrineHall &&
+        (!this.shrineHall || this.isRewardTaken) &&
         !this.shrineTravel?.isBusy &&
         (this.wolves?.huntingWolves ?? 0) === 0 &&
         !this.notices.isBusy &&
@@ -2622,6 +2646,11 @@ export default class Game {
       this.buffBar.flash(id);
       if (id === 'guard') this.hearts.guard();
     });
+  }
+
+  private get isRewardTaken(): boolean {
+    const state = this.shrineHall?.reward.state;
+    return state === 'done' || state === 'complete';
   }
 
   private teachWeapon(): void {
@@ -3226,6 +3255,7 @@ export default class Game {
       this.hasPlayBegun = true;
       this.world.isClockHeld = false;
       this.hud.hidden = false;
+      if (this.isEndingDue) this.playEnding();
     });
     this.titleScreen.events.on('newGame', () => {
       this.eraseProgress();
@@ -3233,7 +3263,11 @@ export default class Game {
   }
 
   private eraseProgress(): void {
-    this.save.set('settings', { qualityPicked: false, introSeen: false });
+    this.save.set('settings', {
+      qualityPicked: false,
+      introSeen: false,
+      endingSeen: false,
+    });
     this.save.reset();
     window.location.reload();
   }
@@ -3452,6 +3486,8 @@ export default class Game {
     this.playerSounds.update(delta);
     this.horseSounds.update(delta, this.shrineHall ? null : this.horse);
     this.bearSounds.update(delta, this.shrineHall ? null : this.bear);
+    this.updatePetSounds(delta);
+    this.updateBreaths(delta);
     const hall = this.shrineHall;
     const hazard =
       hall && this.player
@@ -3478,6 +3514,41 @@ export default class Game {
           false),
       isThreatened: this.isInyoThreatened(),
     });
+  }
+
+  private updateBreaths(delta: number): void {
+    if (!this.hasPlayBegun || this.shrineHall) return;
+    const { animalBreaths, horse, bear, kiro } = this;
+    const bodyOf = (mount: Mount | null): THREE.Object3D | null =>
+      mount?.isAwake &&
+      !mount.isSwimming &&
+      !mount.isGalloping &&
+      !mount.isDowned
+        ? mount.group
+        : null;
+    animalBreaths.update(delta, 'horo', bodyOf(horse));
+    animalBreaths.update(delta, 'kuma', bodyOf(bear));
+    animalBreaths.update(
+      delta,
+      'kiro',
+      kiro?.isOut ? (kiro.bodies[0] ?? null) : null,
+    );
+  }
+
+  private updatePetSounds(delta: number): void {
+    const { petSounds, mavi, reva, shio } = this;
+    const isQuiet =
+      !this.hasPlayBegun ||
+      this.shrineHall !== null ||
+      this.isInyoThreatened() ||
+      (this.player?.isDowned ?? false);
+    if (isQuiet) petSounds.update(delta, null, null);
+    else if (mavi?.isOut)
+      petSounds.update(delta, 'mavi', mavi.bodies[0] ?? null);
+    else if (reva?.isOut)
+      petSounds.update(delta, 'reva', reva.bodies[0] ?? null);
+    else if (shio?.isOut) petSounds.update(delta, 'shio', shio.root);
+    else petSounds.update(delta, null, null);
   }
 
   private readonly onPauseChanged = (): void => {
@@ -3591,14 +3662,36 @@ export default class Game {
     };
   }
 
+  private get isEndingDue(): boolean {
+    return (
+      (this.regionUnlock?.isComplete ?? false) &&
+      !this.save.get('settings').endingSeen
+    );
+  }
+
+  private isReadyToEnd(player: Player, delta: number): boolean {
+    const isFree =
+      this.isEndingDue &&
+      this.notices.isClear &&
+      !this.levelUp.isPlaying &&
+      !player.isControlLocked &&
+      !player.isDowned;
+    this.endingWait = isFree ? this.endingWait + delta : 0;
+    return this.endingWait >= ENDING.startAfter;
+  }
+
   private readonly playEnding = (): void => {
+    this.openEnding(false);
+    this.pause.add('ending');
+  };
+
+  private openEnding(isCovered: boolean): void {
     if (this.ending) return;
     const ending = new Ending(this.endingStats());
     this.ending = ending;
     this.archery?.putAway();
     this.handWeapon?.putAway();
     this.input.clear();
-    this.pause.add('ending');
     this.save.set('settings', { endingSeen: true });
     ending.events.on('chosen', (choice) => {
       this.ending = null;
@@ -3606,8 +3699,8 @@ export default class Game {
       this.input.clear();
       if (choice === 'title') this.showTitle();
     });
-    ending.play();
-  };
+    ending.play(isCovered);
+  }
 
   private pickQuality(): void {
     if (this.save.get('settings').qualityPicked) {
@@ -3905,6 +3998,9 @@ export default class Game {
     const mavi = this.createMavi(player, this.forage, regionUnlock);
     this.mavi = mavi;
     this.eventSounds.mavi(mavi.events);
+    mavi.events.on('flapped', (at) => {
+      if (this.hasPlayBegun) this.petSounds.flap('mavi', at);
+    });
     this.sendOut(loadout);
     return [mavi.root];
   }
@@ -3944,6 +4040,9 @@ export default class Game {
     const reva = this.createReva(player, this.bats);
     this.reva = reva;
     this.eventSounds.reva(reva.events);
+    reva.events.on('flapped', (at) => {
+      if (this.hasPlayBegun) this.petSounds.flap('reva', at);
+    });
     this.linkRevaNotices(reva);
     this.sendOut(loadout);
     return [reva.root];
@@ -4144,9 +4243,12 @@ export default class Game {
   }
 
   private openShrineFromUrl(): void {
-    if (!isDebugMode()) return;
-    const shrine = new URLSearchParams(window.location.search).get('shrine');
-    if (shrine && Game.isHallName(shrine)) this.travelToShrine(shrine);
+    if (!HAS_DEBUG) return;
+    const { player, testShrine } = this;
+    const { shrines, heightField } = this.world;
+    if (!testShrine || !player || !shrines || !heightField) return;
+    standByShrine(player, testShrine, shrines.positions, heightField);
+    this.travelToShrine(testShrine);
   }
 
   private travelToShrine(name: ShrineHallName): void {
@@ -4290,14 +4392,11 @@ export default class Game {
     travel
       .leave(site.color, () => {
         this.closeShrineHall(travel.returnPoint, travel.returnYaw + Math.PI);
+        if (this.isEndingDue) this.openEnding(true);
         return Promise.resolve();
       })
       .then(() => {
-        if (
-          this.regionUnlock?.isComplete &&
-          !this.save.get('settings').endingSeen
-        )
-          this.playEnding();
+        if (this.ending) this.pause.add('ending');
       })
       .catch(console.error);
   }
@@ -4556,10 +4655,6 @@ export default class Game {
     if (this.archery)
       this.archery.drift = trial.isDrifting ? trial.drift : null;
     this.player?.setPush(trial.push.x, trial.push.y);
-  }
-
-  private static isHallName(name: string): name is ShrineHallName {
-    return Object.hasOwn(SHRINE_HALLS, name);
   }
 
   private releaseWindTrial(): void {
@@ -6148,6 +6243,7 @@ export default class Game {
   }
 
   private async loadDebug(): Promise<void> {
+    if (!HAS_DEBUG) return;
     const { default: Debug } = await import('./Debug/Debug');
     if (this.gameDestroyed) return;
 

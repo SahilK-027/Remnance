@@ -49,6 +49,7 @@ export interface GliderConfig {
   readonly minSpeed: number;
   readonly sinkRate: number;
   readonly minSink: number;
+  readonly tired: { readonly speed: number; readonly sink: number };
   readonly raiseTime: number;
   readonly diveSpeedBonus: number;
   readonly diveSinkBonus: number;
