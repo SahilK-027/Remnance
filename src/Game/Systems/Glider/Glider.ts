@@ -99,6 +99,10 @@ export default class Glider {
     return this.isGateOpen && this.cooldown <= 0;
   }
 
+  public get cooldownLeft(): number {
+    return this.cooldown;
+  }
+
   public get cooldownShare(): number {
     return this.cooldownTotal > 0 ? this.cooldown / this.cooldownTotal : 0;
   }

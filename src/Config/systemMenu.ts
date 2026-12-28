@@ -103,6 +103,14 @@ export const SYSTEM_MENU = {
       ],
     },
     {
+      title: 'Horo, Kuma, boat and paraglider',
+      binds: [
+        { label: 'Attack while riding Kuma', action: 'jump' },
+        { label: 'Steer the paraglider', keys: 'AD' },
+        { label: 'Paddle the boat', keys: 'WASD' },
+      ],
+    },
+    {
       title: 'Weapons',
       binds: [
         { label: 'Take out the equipped weapon', action: 'weapon' },

@@ -637,6 +637,17 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           'A Fire arrow explodes and defeats the whole group.',
         ],
       },
+      {
+        name: 'Bees',
+        learn: 'always',
+        hint: '',
+        rule: 'Bees attack together if you go near their hive.',
+        keys: [['E', 'Pick up the honey']],
+        steps: [
+          'Run away or swim to escape.',
+          'Shoot the hive down to collect honey.',
+        ],
+      },
     ],
   },
   {

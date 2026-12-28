@@ -111,6 +111,7 @@ export const YUTA_TALK = {
   names: { yuta: 'Yuta', inyo: 'Inyo' },
   honey: { id: 'honey', need: 10 },
   inyoAhead: 2.5,
+  mountAside: 4, // her horse or bear waits this far to her left, out of the shots
   fade: 0.3,
   shots: {
     over: { at: [0.95, 1.8, 4.3], look: [-0.1, 1.35, 0] },
@@ -131,6 +132,7 @@ export const YUTA_TALK = {
         {
           by: 'inyo',
           text: 'Me too! I thought I was alone here.',
+          face: 'surprised',
           clip: null,
           shot: 'inyo',
           voice: 'inyo_surprised',
@@ -146,6 +148,7 @@ export const YUTA_TALK = {
         {
           by: 'inyo',
           text: "I'm Inyo. What are you doing here? Have you been here long?",
+          face: 'happy',
           clip: null,
           shot: 'inyo',
           voice: 'inyo_hm',
@@ -169,6 +172,7 @@ export const YUTA_TALK = {
         {
           by: 'inyo',
           text: 'And the bear? How did you find him?',
+          face: 'surprised',
           clip: null,
           shot: 'inyo',
           voice: 'inyo_hm',
@@ -187,6 +191,7 @@ export const YUTA_TALK = {
         {
           by: 'inyo',
           text: "Oh, that's nice!",
+          face: 'happy',
           clip: null,
           shot: 'inyo',
           voice: 'inyo_glad',
@@ -248,6 +253,7 @@ export const YUTA_TALK = {
           by: 'inyo',
           when: 'short',
           text: "{need} honeycombs. I'll find them!",
+          face: 'happy',
           clip: null,
           shot: 'inyo',
           voice: 'inyo_glad',
@@ -256,6 +262,7 @@ export const YUTA_TALK = {
           by: 'inyo',
           when: 'enough',
           text: 'I already have {need} honeycombs with me!',
+          face: 'happy',
           clip: null,
           shot: 'inyo',
           voice: 'inyo_aha',
@@ -334,6 +341,7 @@ export const YUTA_TALK = {
         {
           by: 'inyo',
           text: 'Here, Kuma. This is for you.',
+          face: 'happy',
           clip: null,
           shot: 'kuma',
           voice: 'inyo_glad',

@@ -1,3 +1,4 @@
+import { BUFFS } from '../../../Config/buffs';
 import { PLAYER } from '../../../Config/player';
 import { QUICK_EAT } from '../../../Config/quickEat';
 import type { FoodTrait } from '../../../Types/buffs';
@@ -48,8 +49,10 @@ export default class Eating {
     const player = this.player();
     const food = this.inventory.quickFoods.find((entry) => entry.key === key);
     if (!player || !food || this.bite) return;
-    if (!player.canEat(this.cooking.quickEffect(food))) {
-      this.warn(QUICK_EAT.fullText);
+    const effect = this.cooking.quickEffect(food);
+    if (!player.canEat(effect)) {
+      const hasBoosts = Object.keys(effect.buffs).length > 0;
+      this.warn(hasBoosts ? `${BUFFS.fullText}.` : QUICK_EAT.fullText);
       return;
     }
     this.bite = {

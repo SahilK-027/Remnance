@@ -184,6 +184,7 @@ export default class YutaTalk {
     );
     if (line.clip) this.yuta.play(line.clip);
     if (line.voice) this.events.emit('voiced', line.voice);
+    this.events.emit('faced', line.face ?? 'calm');
     if (line.callsKuma) this.events.emit('kumaCalled');
     this.lineTime = 0;
     this.hasCut = false;

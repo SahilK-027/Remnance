@@ -95,6 +95,11 @@ export interface FieldNoticesConfig {
   readonly padNoGlider: string;
   readonly shrineNeedsBow: string;
   readonly horseAway: string;
+  readonly horseMissing: string;
+  readonly noFood: string;
+  readonly spinTired: string;
+  readonly chestRiding: string; // {pet}
+  readonly wallLocked: string; // {shrine}, {region}: the land behind the wall
   readonly missingRepeat: number;
   readonly chestLocked: {
     readonly wolf: string;

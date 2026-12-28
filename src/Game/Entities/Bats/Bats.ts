@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { BAT_STATE, BATS, PACK_PHASE, SWARM_STATE } from '../../../Config/bats';
 import { FIRE } from '../../../Config/fire';
-import { SMALL_HEALTH_BAR } from '../../../Config/healthBar';
 import { WATER } from '../../../Config/water';
 import type { ArrowKind, HuntHit } from '../../../Types/archery';
 import type {
@@ -24,7 +23,7 @@ import { nearestFlier } from '../../Systems/Sword/nearestFlier';
 import type HeightField from '../../World/Terrain/HeightField';
 import { showBody } from '../Animals/animalStreaming';
 import CorpseDissolve from '../Animals/CorpseDissolve';
-import HealthBars from '../Animals/HealthBars';
+import SwarmBars from '../Animals/SwarmBars';
 import BatModel from './BatModel';
 
 export default class Bats implements Burnable, WarmUpTarget {
@@ -100,7 +99,6 @@ export default class Bats implements Burnable, WarmUpTarget {
   private readonly goal: THREE.Vector3;
   private readonly cloudCentre: THREE.Vector3;
   private readonly glintPoint: THREE.Vector3;
-  private readonly healthBars: HealthBars;
   private night: number;
 
   public readonly burnLook = FIRE.animals.looks.bat;
@@ -109,8 +107,8 @@ export default class Bats implements Burnable, WarmUpTarget {
   public readonly arrowSeatDepth = 0.02;
   public readonly root: THREE.Group;
   public readonly events: EventEmitter<BatsEvents>;
+  public readonly bars: SwarmBars;
   public effects: BatEffects | null;
-  public locked: FoeSpot | null; // where the bat is that the next cut should hit
 
   public constructor(setup: BatsSetup) {
     this.heightField = setup.heightField;
@@ -131,8 +129,7 @@ export default class Bats implements Burnable, WarmUpTarget {
     this.glintPoint = new THREE.Vector3();
     this.night = -1;
     this.effects = null;
-    this.locked = null;
-    this.healthBars = new HealthBars(setup.scene, SMALL_HEALTH_BAR);
+    this.bars = new SwarmBars(setup.scene);
     this.root = new THREE.Group();
     this.root.name = 'Bats';
     this.events = new EventEmitter();
@@ -422,7 +419,7 @@ export default class Bats implements Burnable, WarmUpTarget {
   }
 
   public hideHealthBars(): void {
-    this.healthBars.hide();
+    this.bars.hide();
   }
 
   public update(delta: number, feet: THREE.Vector3): void {
@@ -486,7 +483,7 @@ export default class Bats implements Burnable, WarmUpTarget {
 
   public destroy(): void {
     this.dissolve.destroy();
-    this.healthBars.destroy();
+    this.bars.destroy();
     for (const bat of this.bats) {
       bat.mixer.stopAllAction();
       bat.mixer.uncacheRoot(bat.model);
@@ -914,18 +911,21 @@ export default class Bats implements Burnable, WarmUpTarget {
   }
 
   private updateHealthBars(delta: number): void {
-    for (const bat of this.bats) {
-      const isLocked = bat.position === this.locked;
-      if (!bat.swarm.isActive || (bat.cuts === 0 && !isLocked)) continue;
-      const isUp = bat.clock.state === BAT_STATE.fly;
-      this.healthBars.show(
-        bat.index,
-        bat.position,
-        isUp ? 1 - bat.cuts / BATS.hitsToKill : 0,
-        isLocked ? 'locked' : 'none',
+    for (const swarm of this.swarms) {
+      if (!swarm.isActive) continue;
+      this.bars.show(
+        {
+          id: swarm.index,
+          live: swarm.members
+            .filter((bat) => Bats.canStrike(bat))
+            .map((bat) => bat.position),
+          size: swarm.members.length,
+          hasNoticed: swarm.clock.state === SWARM_STATE.attack,
+        },
+        delta,
       );
     }
-    this.healthBars.update(delta);
+    this.bars.update(delta);
   }
 
   private cut(bat: Bat, blow: SwordBlow): void {

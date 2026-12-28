@@ -233,6 +233,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   public canFeed(feet: THREE.Vector3): boolean {
     return (
       this.isTamed &&
+      this.isOut &&
       this.wornTime > 0 &&
       this.motion.distanceTo(feet.x, feet.z) <= KIRO.tameRadius
     );
@@ -483,7 +484,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private feed(feet: THREE.Vector3): boolean {
-    if (this.wornTime <= 0) return false;
+    if (!this.isOut || this.wornTime <= 0) return false;
     if (this.motion.distanceTo(feet.x, feet.z) > KIRO.tameRadius) return false;
     this.wornTime = 0;
     this.recover();

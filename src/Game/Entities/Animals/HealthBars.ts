@@ -20,8 +20,7 @@ export default class HealthBars {
   private static readonly MARKS: Record<HealthMark, number> = {
     none: 0,
     hunting: 1,
-    target: 2,
-    locked: 3,
+    locked: 2,
   };
 
   private readonly config: HealthBarConfig;
@@ -177,11 +176,7 @@ export default class HealthBars {
         uBorder: { value: border },
         uGap: { value: gap },
         uMarkSize: {
-          value: new THREE.Vector3(
-            markSize.hunting,
-            markSize.target,
-            markSize.locked,
-          ),
+          value: new THREE.Vector2(markSize.hunting, markSize.locked),
         },
         uTime: this.time,
         uFill: { value: new THREE.Color(colors.fill) },

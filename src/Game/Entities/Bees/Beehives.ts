@@ -13,11 +13,13 @@ import {
 import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
+import type HiveLanding from './HiveLanding';
 
 export default class Beehives implements Huntable {
   private static readonly FIELDS = { x: 0, y: 1, z: 2, yaw: 3, groundY: 4 };
   private static readonly DISSOLVE_MARGIN = 0.05;
 
+  private readonly landing: HiveLanding;
   private readonly onShot: (hive: number, kind: ArrowKind) => void;
   private readonly onLanded: (hive: Hive) => void;
   private readonly matrix: THREE.Matrix4;
@@ -34,9 +36,11 @@ export default class Beehives implements Huntable {
   public constructor(
     placement: PlacementSet,
     hiveModel: GLTF,
+    landing: HiveLanding,
     onShot: (hive: number, kind: ArrowKind) => void,
     onLanded: (hive: Hive) => void,
   ) {
+    this.landing = landing;
     this.onShot = onShot;
     this.onLanded = onLanded;
     this.matrix = new THREE.Matrix4();
@@ -63,6 +67,7 @@ export default class Beehives implements Huntable {
   public drop(index: number): void {
     const hive = this.hives[index];
     if (hive?.clock.state !== HIVE_STATE.hanging) return;
+    this.landing.find(hive.anchor, hive.rest);
     enterState(hive.clock, HIVE_STATE.falling);
     hive.fallSpeed = 0;
   }
@@ -75,7 +80,6 @@ export default class Beehives implements Huntable {
     hive.position.copy(hive.anchor);
     hive.fallSpeed = 0;
     hive.mood = HIVE_MOOD.calm;
-    hive.nearTime = 0;
     hive.angerTime = 0;
     Beehives.placeCentre(hive);
   }
@@ -195,10 +199,13 @@ export default class Beehives implements Huntable {
 
   private fall(hive: Hive, delta: number): void {
     hive.fallSpeed += BEES.gravity * delta;
-    hive.position.y -= hive.fallSpeed * delta;
-    const rest = hive.groundY + BEES.hive.bottom * BEES.hive.scale;
-    if (hive.position.y <= rest) {
-      hive.position.y = rest;
+    const { anchor, position, rest } = hive;
+    const floor = rest.y + BEES.hive.bottom * BEES.hive.scale;
+    const y = Math.max(floor, position.y - hive.fallSpeed * delta);
+    const share = anchor.y > floor ? (anchor.y - y) / (anchor.y - floor) : 1;
+    position.lerpVectors(anchor, rest, share);
+    position.y = y;
+    if (y === floor) {
       enterState(hive.clock, HIVE_STATE.landed);
       this.onLanded(hive);
     }
@@ -243,11 +250,10 @@ export default class Beehives implements Huntable {
           up,
           row[fields.yaw] ?? 0,
         ),
-        groundY: row[fields.groundY] ?? 0,
+        rest: anchor.clone().setY(row[fields.groundY] ?? 0),
         clock: createStateClock(HIVE_STATE.hanging),
         fallSpeed: 0,
         mood: HIVE_MOOD.calm,
-        nearTime: 0,
         angerTime: 0,
         emptyTime: -1,
         isActive: false,

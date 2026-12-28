@@ -45,6 +45,8 @@ export const REGIONS: RegionsConfig = {
     renderOrder: 6,
     mirrorStrength: 0.33,
     mirrorHeight: 12,
+    notice: 1.2, // how far ahead of Inyo a locked land counts as reached
+    noticeRiding: 2.4,
   },
 };
 

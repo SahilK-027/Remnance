@@ -22,7 +22,6 @@ import { nearestFlier } from '../../Systems/Sword/nearestFlier';
 import InsectSwarm from '../../World/Insects/InsectSwarm';
 import { collectMeshes } from '../../World/Placement/modelGeometry';
 import type HeightField from '../../World/Terrain/HeightField';
-import type HealthBars from '../Animals/HealthBars';
 
 export default class BeeSwarm implements Burnable {
   private static readonly SEED = 2026;
@@ -186,17 +185,15 @@ export default class BeeSwarm implements Burnable {
     return nearestFlier(chasing, from, within, keep, last)?.position ?? null;
   }
 
-  public showBars(bars: HealthBars, locked: FoeSpot | null): void {
-    this.bees.forEach((bee, index) => {
-      const isLocked = bee.position === locked;
-      if (!this.shown[bee.hive] || (bee.cuts === 0 && !isLocked)) return;
-      bars.show(
-        index,
-        bee.position,
-        BeeSwarm.isAlive(bee) ? 1 - bee.cuts / BEES.hitsToKill : 0,
-        isLocked ? 'locked' : 'none',
-      );
-    });
+  public isShown(hive: number): boolean {
+    return this.shown[hive] ?? false;
+  }
+
+  public liveSpots(hive: number): THREE.Vector3[] {
+    return this.bees
+      .slice(hive * BEES.perHive, (hive + 1) * BEES.perHive)
+      .filter((bee) => BeeSwarm.isAlive(bee))
+      .map((bee) => bee.position);
   }
 
   public respawn(hive: number): void {
@@ -308,7 +305,7 @@ export default class BeeSwarm implements Burnable {
         const bee = this.bees[hive.index * BEES.perHive + k];
         if (!bee || bee.clock.state === BEE_STATE.gone) continue;
         tickState(bee.clock, delta);
-        this.fly(bee, hive, chest, delta);
+        this.fly(bee, hive, delta);
         if (
           canSting &&
           !stung &&
@@ -333,7 +330,7 @@ export default class BeeSwarm implements Burnable {
     this.mesh.dispose();
   }
 
-  private fly(bee: Bee, hive: Hive, chest: THREE.Vector3, delta: number): void {
+  private fly(bee: Bee, hive: Hive, delta: number): void {
     if (bee.clock.state === BEE_STATE.falling) {
       this.fallDead(bee, delta);
       return;
@@ -347,8 +344,6 @@ export default class BeeSwarm implements Burnable {
     } else if (state === BEE_STATE.retreat) {
       this.target.copy(bee.goal);
       speed = this.params.chaseSpeed * BeeSwarm.RETREAT_SPEED;
-    } else if (state === BEE_STATE.scout) {
-      this.scoutTarget(bee, hive, chest);
     } else {
       this.orbitTarget(bee, hive);
     }
@@ -363,11 +358,7 @@ export default class BeeSwarm implements Burnable {
     ) {
       return BEE_STATE.retreat;
     }
-    if (hive.mood === HIVE_MOOD.angry) return BEE_STATE.chase;
-    if (hive.mood === HIVE_MOOD.alert && bee.slot < BEES.scoutCount) {
-      return BEE_STATE.scout;
-    }
-    return BEE_STATE.home;
+    return hive.mood === HIVE_MOOD.angry ? BEE_STATE.chase : BEE_STATE.home;
   }
 
   private orbitTarget(bee: Bee, hive: Hive): void {
@@ -376,18 +367,6 @@ export default class BeeSwarm implements Burnable {
       hive.home.x + Math.cos(angle) * bee.orbitRadius,
       hive.home.y + bee.orbitHeight + Math.sin(angle * 2) * 0.15,
       hive.home.z + Math.sin(angle) * bee.orbitRadius,
-    );
-  }
-
-  private scoutTarget(bee: Bee, hive: Hive, chest: THREE.Vector3): void {
-    const dx = hive.home.x - chest.x;
-    const dz = hive.home.z - chest.z;
-    const length = Math.hypot(dx, dz) || 1;
-    const side = (bee.slot - (BEES.scoutCount - 1) * 0.5) * 0.6;
-    this.target.set(
-      chest.x + (dx / length) * BEES.scoutDistance - (dz / length) * side,
-      chest.y + 0.2 + Math.sin(this.time * 2 + bee.phase) * 0.15,
-      chest.z + (dz / length) * BEES.scoutDistance + (dx / length) * side,
     );
   }
 
@@ -594,7 +573,6 @@ export default class BeeSwarm implements Burnable {
       for (let slot = 0; slot < BEES.perHive; slot++) {
         bees.push({
           hive,
-          slot,
           position: new THREE.Vector3(),
           velocity: new THREE.Vector3(),
           goal: new THREE.Vector3(),

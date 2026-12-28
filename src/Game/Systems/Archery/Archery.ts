@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
 import { PHYSICS } from '../../../Config/physics';
 import type {
+  AimSight,
   ArcheryEvents,
   ArcheryParams,
   ArcherySetup,
@@ -51,6 +52,7 @@ export default class Archery {
   private readonly trunks: TrunkRaycaster | null;
   private readonly rayOrigin: THREE.Vector3;
   private readonly rayDirection: THREE.Vector3;
+  private readonly aimSight: AimSight;
   private readonly launchOrigin: THREE.Vector3;
   private readonly launchVelocity: THREE.Vector3;
   private rangeRing: RangeRing | null;
@@ -124,6 +126,11 @@ export default class Archery {
     this.trunks = setup.trunks;
     this.rayOrigin = new THREE.Vector3();
     this.rayDirection = new THREE.Vector3();
+    this.aimSight = {
+      origin: this.rayOrigin,
+      direction: this.rayDirection,
+      reach: 0,
+    };
     this.launchOrigin = new THREE.Vector3();
     this.launchVelocity = new THREE.Vector3();
     this.rangeRing = null;
@@ -157,6 +164,12 @@ export default class Archery {
     this.arrows.events.on('brushed', this.forwardBrushed);
     this.arrows.events.on('flown', this.forwardFlown);
     this.arrows.events.on('struck', this.forwardStruck);
+  }
+
+  public get sight(): AimSight | null {
+    if (!this.aimPointValid || !this.isAiming) return null;
+    this.aimSight.reach = this.aimPoint.distanceTo(this.rayOrigin);
+    return this.aimSight;
   }
 
   public get effects(): BatEffects {
@@ -211,6 +224,7 @@ export default class Archery {
       return;
     }
     if (held && !this.isAiming) {
+      if (this.player.isJumping) return;
       this.beginAim();
     } else if (!held && this.isAiming) {
       if (this.isAimReady && this.fire(false)) this.endAimAfterFire = true;

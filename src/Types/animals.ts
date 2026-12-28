@@ -47,7 +47,7 @@ export interface TurnBendConfig {
   readonly bones: readonly TurnBendBone[];
 }
 
-export type HealthMark = 'none' | 'hunting' | 'target' | 'locked';
+export type HealthMark = 'none' | 'hunting' | 'locked';
 
 export interface HealthBarConfig {
   readonly size: readonly [number, number];
@@ -56,7 +56,6 @@ export interface HealthBarConfig {
   readonly gap: number;
   readonly markSize: {
     readonly hunting: number;
-    readonly target: number;
     readonly locked: number;
   };
   readonly grow: { readonly from: number; readonly most: number };
@@ -74,6 +73,13 @@ export interface HealthBarConfig {
   readonly trackOpacity: number;
   readonly most: number;
   readonly renderOrder: number;
+}
+
+export interface SwarmLook {
+  readonly id: number;
+  readonly live: readonly THREE.Vector3[];
+  readonly size: number; // with none of them defeated
+  readonly hasNoticed: boolean;
 }
 
 export interface BodySize {

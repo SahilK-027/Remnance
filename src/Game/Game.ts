@@ -74,6 +74,7 @@ import type {
   SoundName,
   SoundPosition,
 } from '../Types/audio';
+import type { BlockableItem, BlockState } from '../Types/blocked';
 import type { BuffId } from '../Types/buffs';
 import type { ChestSpot, RewardId } from '../Types/chests';
 import type { ControlHintsView } from '../Types/controlHints';
@@ -204,6 +205,13 @@ import { giveReward, takeReward } from './Systems/Loadout/rewards';
 import Markers from './Systems/Markers/Markers';
 import Mount from './Systems/Mount/Mount';
 import MountTracks from './Systems/Mount/MountTracks';
+import {
+  callBlock,
+  callBlockText,
+  itemBlock,
+  itemBlockText,
+} from './Systems/Notices/blockedText';
+import { lockedLandText } from './Systems/Notices/lockedLandText';
 import ObjectiveTracker from './Systems/Objective/ObjectiveTracker';
 import Album from './Systems/Photo/Album';
 import PhotoMode from './Systems/Photo/PhotoMode';
@@ -388,6 +396,7 @@ export default class Game {
   private mazeTrial: MazeTrial | null;
   private hallIntro: ShrineHallName | null; // hall whose entry banner waits until Inyo has formed inside
   private wasOnPad: boolean;
+  private wasAtWall: boolean;
   private readonly blackout: Blackout;
   private readonly deathScreen: DeathScreen;
   private readonly talkBox: TalkBox;
@@ -402,7 +411,7 @@ export default class Game {
   private readonly wolfSeen: THREE.Vector3;
   private readonly maulPoint: THREE.Vector3;
   private readonly maulWay: THREE.Vector3;
-  private missingAt: number;
+  private readonly missingAt: Map<string, number>; // when each notice last showed
   private hallLayout: ShrineHallLayout | null;
   private shrineTravel: ShrineTravel | null;
   private hazardRecovery: HazardRecovery | null;
@@ -610,6 +619,7 @@ export default class Game {
     this.glider = null;
     this.springPads = null;
     this.wasOnPad = false;
+    this.wasAtWall = false;
     this.ringTrial = null;
     this.hurdleTrial = null;
     this.yutaVisit = null;
@@ -634,7 +644,7 @@ export default class Game {
     this.hurdleHud = new HurdleHud(this.hud.stack('race'));
     this.preloadedHalls = new Set();
     this.isOpeningShrine = false;
-    this.missingAt = -Infinity;
+    this.missingAt = new Map();
     this.wolfSeen = new THREE.Vector3();
     this.maulPoint = new THREE.Vector3();
     this.maulWay = new THREE.Vector3();
@@ -983,6 +993,7 @@ export default class Game {
     const delta = this.time.delta;
     if (!this.shrineTravel?.isBusy) this.handleActions();
     this.handWeapon?.update(delta);
+    if (this.archery?.isActive && this.player?.isSwimming) this.pauseWeapon();
     this.returnWeapon();
     this.updateDiscovery(delta);
     this.achievements.update(delta, this.shrineHall === null);
@@ -1090,8 +1101,12 @@ export default class Game {
     this.quickEat.events.on('eat', (key) => {
       this.eating.startBite(key);
     });
+    this.quickEat.events.on('empty', this.warnNoFood);
     this.quickEat.events.on('switched', () => {
       this.switcher.next('food');
+    });
+    this.switcher.events.on('empty', (id) => {
+      if (id === 'food') this.warnNoFood();
     });
     this.switcher.events.on('opened', () => {
       this.pause.add('switcher');
@@ -1186,6 +1201,12 @@ export default class Game {
       return;
     if (
       this.input.wasPressed('interact') &&
+      this.mount?.isRiding &&
+      this.tryTalkToYuta()
+    )
+      return;
+    if (
+      this.input.wasPressed('interact') &&
       !this.glider?.isGliding &&
       !this.mount?.isRiding &&
       !this.tryTrial() &&
@@ -1208,12 +1229,7 @@ export default class Game {
       this.springPads?.tryLaunch();
     if (this.input.wasPressed('ride') && !this.glider?.isGliding)
       this.toggleRide();
-    if (this.input.wasPressed('whistle') && !this.shrineHall) {
-      if (this.horse?.canCall) this.lessons.signal('horseCalled');
-      else if (this.loadout?.hasCompanion('horo') && !this.mount)
-        this.warnMissing(FIELD_NOTICES.horseAway);
-      this.mount?.whistle();
-    }
+    if (this.input.wasPressed('whistle')) this.callMount();
     if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
     if (this.input.wasPressed('scope')) this.toggleScope();
@@ -1374,9 +1390,11 @@ export default class Game {
   }
 
   private updateOutside(delta: number): void {
-    const cutTarget = this.handWeapon?.target ?? null;
-    if (this.bees) this.bees.locked = cutTarget;
-    if (this.bats) this.bats.locked = cutTarget;
+    for (const bars of [this.bees?.bars, this.bats?.bars]) {
+      if (!bars) continue;
+      bars.locked = this.handWeapon?.target ?? null;
+      bars.sight = this.archery?.sight ?? null;
+    }
     this.updateRingTrial(delta);
     this.updateHurdleTrial(delta);
     if (this.player) this.shrineKeys?.update(delta, this.player.position);
@@ -1399,9 +1417,38 @@ export default class Game {
     this.groundSticks?.update();
   }
 
+  private callMount(): void {
+    const { mount, player } = this;
+    if (!player) return;
+    if (!mount) {
+      this.warnMissing(
+        this.loadout?.hasCompanion('horo')
+          ? FIELD_NOTICES.horseAway
+          : FIELD_NOTICES.horseMissing,
+      );
+      return;
+    }
+    const reason = callBlock({
+      isInBoat: player.isInBoat,
+      isGliding: player.isGliding,
+      isInShrine: this.shrineHall !== null,
+      isDowned: mount.isDowned,
+    });
+    if (reason) {
+      this.warnMissing(callBlockText(reason, mount.name));
+      return;
+    }
+    if (this.horse?.canCall) this.lessons.signal('horseCalled');
+    mount.whistle();
+  }
+
   private toggleRide(): void {
     if (this.shrineHall) return;
     const { boat, mount } = this;
+    if (mount?.isDowned && !boat?.isRiding && !boat?.isPlayerNear) {
+      this.warnMissing(callBlockText('recovering', mount.name));
+      return;
+    }
     const isBeside = mount?.isFollower && !mount.isRiding;
     const isBoatFirst = boat?.isRiding === true;
     const isBoatNearer = isBeside && boat?.isPlayerNear;
@@ -1412,6 +1459,14 @@ export default class Game {
     const { player, chests } = this;
     if (!player || !chests || this.shrineHall) return false;
     return chests.tryOpen(player.position);
+  }
+
+  private get ridingChestText(): string | null {
+    const { player, chests, mount } = this;
+    if (!player || !mount?.isRiding || this.hurdleTrial?.isActive) return null;
+    return chests?.canOpen(player.position)
+      ? FIELD_NOTICES.chestRiding.replace('{pet}', mount.name)
+      : null;
   }
 
   private lockedChestText(): string | null {
@@ -1449,7 +1504,7 @@ export default class Game {
     if (this.hurdleTrial?.isOver) return null;
     if (this.hurdleTrial?.canRestart) return FIELD_NOTICES.hurdlesRestart;
     if (this.hurdleTrial?.canStart) return FIELD_NOTICES.hurdlesStart;
-    if (this.mount?.isRiding) return null;
+    if (this.mount?.isRiding) return this.canTalkToYuta ? 'Talk to Yuta' : null;
     if (player && chests?.canOpen(player.position)) return 'Open chest';
     if (this.canTalkToYuta) return 'Talk to Yuta';
     if (player && this.kiro?.canFeed(player.position)) return 'Heal Kiro';
@@ -1506,8 +1561,45 @@ export default class Game {
     );
   }
 
+  private get canGlideHere(): boolean {
+    return this.hallLayout?.canGlide ?? true;
+  }
+
+  private get blockState(): BlockState {
+    const { mount, player } = this;
+    const isRiding = mount?.isRiding ?? false;
+    return {
+      ridden: isRiding ? (mount?.name ?? null) : null,
+      isOnKuma: isRiding && mount === this.bear,
+      isInBoat: player?.isInBoat ?? false,
+      isGliding: player?.isGliding ?? false,
+      isSwimming: player?.isSwimming ?? false,
+      isAiming: this.archery?.isAiming ?? false,
+      isInHurdles: this.hurdleTrial?.isActive ?? false,
+      isInShrine: this.shrineHall !== null,
+      canGlideHere: this.canGlideHere,
+      gliderWait: this.glider?.cooldownLeft ?? 0,
+    };
+  }
+
+  private blockedText(item: BlockableItem): string | null {
+    const state = this.blockState;
+    const reason = itemBlock(item, state);
+    return (
+      reason && itemBlockText(item, this.loadout?.weapon ?? null, reason, state)
+    );
+  }
+
+  private warnBlocked(item: BlockableItem): boolean {
+    const reason = itemBlock(item, this.blockState);
+    const text = this.blockedText(item);
+    if (!reason || !text) return false;
+    this.warnMissing(text, `${item} ${reason}`);
+    return true;
+  }
+
   private get hasGlider(): boolean {
-    return !this.shrineHall && (this.loadout?.gear.has('glider') ?? false);
+    return this.canGlideHere && (this.loadout?.gear.has('glider') ?? false);
   }
 
   private get hasBow(): boolean {
@@ -1522,9 +1614,11 @@ export default class Game {
 
   private toggleGlide(): void {
     const glider = this.glider;
-    if (!this.hasGlider && !this.loadout?.gear.has('glider'))
+    if (!this.loadout?.gear.has('glider')) {
       this.warnMissing(FIELD_NOTICES.noGlider);
-    if (!this.hasGlider || !glider) return;
+      return;
+    }
+    if (!glider || this.warnBlocked('glider')) return;
     if (glider.canDeploy) this.pauseWeapon();
     glider.toggle();
   }
@@ -1533,7 +1627,7 @@ export default class Game {
     const archery = this.archery;
     if (!archery || this.player?.isCarried || this.glider?.isGliding)
       return false;
-    return archery.isActive || this.hasBow;
+    return archery.isActive || (this.hasBow && !this.player?.isSwimming);
   }
 
   private get isWeaponOut(): boolean {
@@ -1554,8 +1648,9 @@ export default class Game {
 
   private useWeapon(): void {
     if (!this.loadout?.weapon) this.warnMissing(FIELD_NOTICES.noWeapon);
-    else if (!this.isWeaponOut) this.takeOutWeapon();
-    else if (this.handWeapon) this.handWeapon.press();
+    else if (!this.isWeaponOut) {
+      if (!this.warnBlocked('weapon')) this.takeOutWeapon();
+    } else if (this.handWeapon) this.handWeapon.press();
     else this.aimControl?.toggleKeyAim();
   }
 
@@ -1737,13 +1832,18 @@ export default class Game {
     return true;
   }
 
-  private warnMissing(text: string): void {
-    if (this.shrineHall || !this.player) return;
-    if (this.time.elapsed - this.missingAt < FIELD_NOTICES.missingRepeat)
-      return;
-    this.missingAt = this.time.elapsed;
+  private warnMissing(text: string, id = text): void {
+    if (!this.player) return;
+    const { elapsed } = this.time;
+    const last = this.missingAt.get(id) ?? -Infinity;
+    if (elapsed - last < FIELD_NOTICES.missingRepeat) return;
+    this.missingAt.set(id, elapsed);
     this.notices.showToast({ text, kind: 'warn', icon: 'info', hold: 3.6 });
   }
+
+  private readonly warnNoFood = (): void => {
+    this.warnMissing(FIELD_NOTICES.noFood);
+  };
 
   private warnPad(): void {
     const isOnPad = this.springPads?.canUse ?? false;
@@ -1752,12 +1852,30 @@ export default class Game {
     this.wasOnPad = isOnPad;
   }
 
+  private warnWall(): void {
+    const { player, mount, regionUnlock } = this;
+    const { navGrid } = this.world;
+    if (!player || !navGrid || !regionUnlock) return;
+    const isRiding = mount?.isRiding ?? false;
+    const reach = isRiding ? REGIONS.wall.noticeRiding : REGIONS.wall.notice;
+    const yaw = mount && isRiding ? mount.group.rotation.y : player.facing;
+    const { x, z } = player.position;
+    const ahead = navGrid.regionAt(
+      x + Math.sin(yaw) * reach,
+      z + Math.cos(yaw) * reach,
+    );
+    const text = player.isInBoat
+      ? null
+      : lockedLandText(navGrid.regionAt(x, z), ahead, regionUnlock);
+    if (text && !this.wasAtWall) this.warnMissing(text);
+    this.wasAtWall = text !== null;
+  }
+
   private get canTorch(): boolean {
     return (
       this.handTorch !== null &&
       (!this.handTorch.isHandBusy || this.isWeaponOut) &&
       !(this.player?.isSwimming ?? false) &&
-      this.shrineHall === null &&
       !(this.shrineTravel?.isBusy ?? false) &&
       !(this.player?.isDowned ?? false)
     );
@@ -1765,8 +1883,7 @@ export default class Game {
 
   private updateTorch(delta: number): void {
     this.torchSwitch.update(this.world.dayNight.hour);
-    const isAway =
-      this.shrineHall !== null || (this.shrineTravel?.isBusy ?? false);
+    const isAway = this.shrineTravel?.isBusy ?? false;
     const isFading = (this.player?.dissolve.amount ?? 0) > 0;
     this.handTorch?.update(
       delta,
@@ -1776,7 +1893,10 @@ export default class Game {
   }
 
   private toggleTorch(): void {
-    if (!this.canTorch) return;
+    if (!this.canTorch) {
+      this.warnBlocked('torch');
+      return;
+    }
     const { isWeaponOut: isSwap, torchSwitch } = this;
     this.stowWeapon();
     if (!isSwap || !torchSwitch.isLit) torchSwitch.toggle();
@@ -1807,8 +1927,8 @@ export default class Game {
       this.scope?.open();
       if (!this.scope?.isActive) return;
       this.pauseWeapon();
-    } else if (!this.loadout?.gear.has('scope'))
-      this.warnMissing(FIELD_NOTICES.noScope);
+    } else if (this.loadout?.gear.has('scope')) this.warnBlocked('scope');
+    else this.warnMissing(FIELD_NOTICES.noScope);
   };
 
   private get canPhoto(): boolean {
@@ -2271,7 +2391,6 @@ export default class Game {
       isUnlocked: true,
       isUsable: true,
       isActive: false,
-      isWaiting: false,
     };
     return {
       weapon: this.weaponView(),
@@ -2279,13 +2398,11 @@ export default class Game {
         isUnlocked: loadout?.gear.has('glider') ?? false,
         isUsable: this.hasGlider && (isGliding || (glider?.canDeploy ?? false)),
         isActive: isGliding,
-        isWaiting: this.hasGlider && (glider?.cooldownShare ?? 0) > 0,
       },
       scope: {
         isUnlocked: loadout?.gear.has('scope') ?? false,
         isUsable: this.canScope,
         isActive: false,
-        isWaiting: false,
       },
       photo: { ...menu, isUsable: this.canPhoto },
       map: menu,
@@ -2294,8 +2411,22 @@ export default class Game {
         isUnlocked: true,
         isUsable: this.canTorch,
         isActive: this.canTorch && this.torchSwitch.isLit && !this.isWeaponOut,
-        isWaiting: false,
       },
+    };
+  }
+
+  private notedWheelViews(): WheelViews {
+    const views = this.wheelViews();
+    const noted = (id: BlockableItem): WheelItemView => ({
+      ...views[id],
+      note: this.blockedText(id)?.replace(/[[\]]/g, ''),
+    });
+    return {
+      ...views,
+      weapon: noted('weapon'),
+      glider: noted('glider'),
+      scope: noted('scope'),
+      torch: noted('torch'),
     };
   }
 
@@ -2306,7 +2437,6 @@ export default class Game {
       isUnlocked: weapon !== null,
       isUsable: isActive || this.canTakeOutWeapon,
       isActive,
-      isWaiting: false,
       ...(weapon && {
         label: TOOL_WHEEL.weaponLabels[weapon],
         icon: TOOL_WHEEL.weaponIcons[weapon],
@@ -2342,7 +2472,7 @@ export default class Game {
       return;
     this.calendarPopup.close();
     this.progressPanel.close();
-    this.toolWheel.show(this.wheelViews());
+    this.toolWheel.show(this.notedWheelViews());
   }
 
   private useWheelItem(id: WheelItemId): void {
@@ -2404,7 +2534,8 @@ export default class Game {
       this.lessons.offer('photo');
     else this.lessons.withdraw('photo');
     this.teachWeapon();
-    if (this.hasGlider && this.glider?.canDeploy) this.lessons.offer('glide');
+    if (!this.shrineHall && this.hasGlider && this.glider?.canDeploy)
+      this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
     if (this.glider?.isGliding) this.lessons.signal('glided');
     if (this.horse?.isCallHintDue) this.lessons.offer('callHorse');
@@ -2440,6 +2571,7 @@ export default class Game {
         !this.notices.isBusy &&
         !this.chests?.isOpening &&
         !this.bats?.isAttacking &&
+        !this.areBeesAngry &&
         !this.kiro?.isAsking &&
         !this.yutaVisit?.isTalking &&
         !player.isDowned,
@@ -2881,6 +3013,7 @@ export default class Game {
     if (this.wolves) {
       this.wolves.locked =
         this.mount?.target ?? this.handWeapon?.target ?? null;
+      this.wolves.sight = this.archery?.sight ?? null;
       this.wolves.update(delta);
     }
     this.kiro?.update(delta);
@@ -2906,9 +3039,13 @@ export default class Game {
     }
     if (!this.shrineTravel?.isBusy) {
       this.warnPad();
+      this.warnWall();
       const prompt = this.outsidePrompt();
       if (prompt) this.shrinePrompt.show(prompt);
-      else this.shrinePrompt.showLocked(this.lockedChestText());
+      else
+        this.shrinePrompt.showLocked(
+          this.ridingChestText ?? this.lockedChestText(),
+        );
       if (this.hurdleTrial?.guide === 'call')
         this.ridePrompt.show(FIELD_NOTICES.hurdlesCall, 'whistle');
       else this.ridePrompt.show(this.ridePromptText(), 'ride');
@@ -3475,11 +3612,19 @@ export default class Game {
     });
   }
 
-  private isInyoThreatened(): boolean {
+  private isInyoHunted(): boolean {
     if (this.player?.isDowned ?? false) return false;
     return (
       (this.wolves?.isHuntingInyo ?? false) || (this.bats?.isAttacking ?? false)
     );
+  }
+
+  private isInyoThreatened(): boolean {
+    return this.isInyoHunted() || this.areBeesAngry;
+  }
+
+  private get areBeesAngry(): boolean {
+    return !this.shrineHall && (this.bees?.angryHives ?? 0) > 0;
   }
 
   private updateSound(delta: number): void {
@@ -3924,6 +4069,9 @@ export default class Game {
     });
     weapon.events.on('struck', this.onSwordStruck);
     weapon.events.on('swung', this.onSwordSwung);
+    weapon.events.on('spinDenied', () => {
+      this.warnMissing(FIELD_NOTICES.spinTired);
+    });
     weapon.events.on('interrupted', () => {
       this.isWeaponWaiting = true;
     });
@@ -4373,7 +4521,9 @@ export default class Game {
   private updateHazard(hall: ShrineHall, delta: number): void {
     const player = this.player;
     if (!player || !this.hazardRecovery) return;
-    if (!this.hazardRecovery.update(delta, hall, this.hallColor)) return;
+    const isRecovered = this.hazardRecovery.update(delta, hall, this.hallColor);
+    if (this.hazardRecovery.isBusy || player.isDowned) this.glider?.stow();
+    if (!isRecovered) return;
     this.camera.restore({
       ...this.camera.orientation,
       azimuth: player.facing + Math.PI,
@@ -4388,6 +4538,7 @@ export default class Game {
     this.shrinePrompt.show(null);
     this.ridePrompt.show(null, 'ride');
     this.pauseWeapon();
+    this.glider?.stow();
     this.checkSkippedClaim();
     travel
       .leave(site.color, () => {
@@ -4884,6 +5035,12 @@ export default class Game {
       notices: this.notices,
       box: this.talkBox,
       honey: () => this.inventory.count(YUTA_TALK.honey.id),
+      leaveMount: (place) => {
+        const { mount } = this;
+        if (!mount?.isRiding) return;
+        mount.release();
+        mount.waitBeside(place, YUTA_TALK.mountAside);
+      },
     });
     this.yutaVisit.events.on('given', () => {
       this.welcomeKuma();
@@ -4893,7 +5050,7 @@ export default class Game {
   private get canTalkToYuta(): boolean {
     return (
       !this.shrineHall &&
-      !this.isInyoThreatened() &&
+      !this.isInyoHunted() &&
       (this.yutaVisit?.canTalk ?? false)
     );
   }
@@ -5309,13 +5466,14 @@ export default class Game {
   }
 
   private createBees(player: Player, archery: Archery): Bees {
-    const { heightField } = this.world;
-    if (!heightField) throw new Error('Bees need the loaded terrain');
+    const { heightField, trees } = this.world;
+    if (!heightField || !trees) throw new Error('Bees need the loaded terrain');
 
     const bees = new Bees({
       scene: this.world.scene,
       player,
       heightField,
+      trees,
       placement: parsePlacement(this.assets.get('beehivePlacement')),
       bee: this.assets.get('beeModel'),
       hive: this.assets.get('beehiveModel'),
@@ -5327,7 +5485,7 @@ export default class Game {
       this.animalFires?.light(bees.swarm, bee);
     });
     bees.events.on('sting', (damage) => {
-      player.hurt(damage);
+      player.sting(damage);
     });
     bees.events.on('honeyPicked', (count) => {
       for (let i = 0; i < count; i++) this.pickUpFood('honey');

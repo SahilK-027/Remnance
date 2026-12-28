@@ -179,7 +179,10 @@ export default class Switcher {
   private open(id: SwitcherId): boolean {
     this.list = this.listOf(id);
     const { items, current } = this.list;
-    if (items.length === 0) return false;
+    if (items.length === 0) {
+      this.events.emit('empty', id);
+      return false;
+    }
     this.openId = id;
     this.hasScrolled = false;
     this.isEquipping = false;

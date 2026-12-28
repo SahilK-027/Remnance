@@ -2,11 +2,10 @@ import type { BeesConfig } from '../Types/bees';
 
 export const BEE_STATE = {
   home: 0,
-  scout: 1,
-  chase: 2,
-  retreat: 3,
-  falling: 4,
-  gone: 5,
+  chase: 1,
+  retreat: 2,
+  falling: 3,
+  gone: 4,
 } as const;
 
 export const HIVE_STATE = {
@@ -21,9 +20,8 @@ export const HIVE_MOOD = { calm: 0, alert: 1, angry: 2 } as const;
 export const BEES = {
   perHive: 10,
   activeRadius: 70,
-  alertRadius: 8,
-  attackRadius: 5,
-  attackDelay: 4,
+  alertRadius: 8, // they notice her, but stay at the hive
+  attackRadius: 6, // the whole swarm charges at once
   chaseSpeed: 6.5,
   homeSpeed: 2.2,
   acceleration: 16,
@@ -37,9 +35,7 @@ export const BEES = {
   giveUpTime: 25,
   giveUpDistance: 35,
   swimHover: 1.5,
-  swimGiveUpRate: 3, // give-up clock speed while she swims
-  scoutCount: 3,
-  scoutDistance: 1.4,
+  safeGiveUpRate: 3, // give-up clock speed while she swims, sails or glides
   orbit: {
     radiusMin: 0.5,
     radiusMax: 1.4,
@@ -67,6 +63,7 @@ export const BEES = {
     scale: 0.4, // model units to m
     centre: 0.55, // model units above the origin, hit sphere centre
     hitRadius: 0.3,
+    landRadius: 0.45, // from the trunk to its middle, so its name tag clears the bark too
     bottom: 0.19, // model units below the origin
     top: 1, // model units above the origin, tip of the twig
     regrowTime: 900,

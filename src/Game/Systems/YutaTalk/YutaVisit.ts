@@ -65,8 +65,7 @@ export default class YutaVisit {
       yuta !== null &&
       !player.isControlLocked &&
       !player.isDowned &&
-      !player.isCarried &&
-      player.isGrounded &&
+      (player.isRiding || (!player.isCarried && player.isGrounded)) &&
       yuta.canTalk(player.position)
     );
   }
@@ -170,6 +169,9 @@ export default class YutaVisit {
     events.on('voiced', (voice) => {
       sound.play(voice);
     });
+    events.on('faced', (face) => {
+      player.talkFace = face;
+    });
     events.on('met', () => {
       save.set('yuta', { hasMet: true });
     });
@@ -187,6 +189,7 @@ export default class YutaVisit {
     });
     events.on('ended', () => {
       player.isControlLocked = false;
+      player.talkFace = null;
       hud.hidden = false;
     });
   }
@@ -202,8 +205,10 @@ export default class YutaVisit {
     notices.showToast({ text: `${name}: ${lines[cause]}` });
   }
 
-  private meetYuta({ x, y, z, yaw }: CampPlace): void {
-    const { player, camera, hud } = this.setup;
+  private meetYuta(place: CampPlace): void {
+    const { player, camera, hud, leaveMount } = this.setup;
+    const { x, y, z, yaw } = place;
+    leaveMount(place);
     player.teleport(new THREE.Vector3(x, y, z), yaw);
     camera.restore({ ...camera.orientation, azimuth: yaw + Math.PI });
     camera.snap();

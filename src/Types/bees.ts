@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { BEE_STATE, HIVE_MOOD, HIVE_STATE } from '../Config/bees';
 import type Player from '../Game/Entities/Player/Player';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type Trees from '../Game/World/Trees/Trees';
 import type { ArrowKind } from './archery';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
@@ -24,6 +25,7 @@ export interface HiveConfig {
   readonly scale: number;
   readonly centre: number;
   readonly hitRadius: number;
+  readonly landRadius: number;
   readonly bottom: number;
   readonly top: number;
   readonly regrowTime: number;
@@ -41,7 +43,6 @@ export interface BeesConfig {
   readonly activeRadius: number;
   readonly alertRadius: number;
   readonly attackRadius: number;
-  readonly attackDelay: number;
   readonly chaseSpeed: number;
   readonly homeSpeed: number;
   readonly acceleration: number;
@@ -55,9 +56,7 @@ export interface BeesConfig {
   readonly giveUpTime: number;
   readonly giveUpDistance: number;
   readonly swimHover: number;
-  readonly swimGiveUpRate: number;
-  readonly scoutCount: number;
-  readonly scoutDistance: number;
+  readonly safeGiveUpRate: number;
   readonly orbit: BeeOrbitConfig;
   readonly chaseSpread: number;
   readonly jitter: number;
@@ -81,7 +80,6 @@ export interface BeesConfig {
 export interface BeesParams {
   alertRadius: number;
   attackRadius: number;
-  attackDelay: number;
   chaseSpeed: number;
   stingDamage: number;
   stingCooldown: number;
@@ -96,11 +94,10 @@ export interface Hive {
   readonly centre: THREE.Vector3;
   readonly position: THREE.Vector3;
   readonly quaternion: THREE.Quaternion;
-  readonly groundY: number;
+  readonly rest: THREE.Vector3; // on the ground, where it lands
   readonly clock: StateClock<HiveState>;
   fallSpeed: number;
   mood: HiveMood;
-  nearTime: number;
   angerTime: number;
   emptyTime: number; // s since it broke or its bees died, -1 while whole
   isActive: boolean;
@@ -108,7 +105,6 @@ export interface Hive {
 
 export interface Bee {
   readonly hive: number;
-  readonly slot: number;
   readonly position: THREE.Vector3;
   readonly velocity: THREE.Vector3;
   readonly goal: THREE.Vector3;
@@ -133,6 +129,7 @@ export interface BeesSetup {
   readonly scene: THREE.Scene;
   readonly player: Player;
   readonly heightField: HeightField;
+  readonly trees: Trees;
   readonly placement: PlacementSet;
   readonly bee: GLTF;
   readonly hive: GLTF;

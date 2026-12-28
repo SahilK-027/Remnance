@@ -88,6 +88,8 @@ export interface LightWallConfig {
   readonly renderOrder: number;
   readonly mirrorStrength: number;
   readonly mirrorHeight: number;
+  readonly notice: number;
+  readonly noticeRiding: number;
 }
 
 export interface LightWallParams {

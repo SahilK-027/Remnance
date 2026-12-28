@@ -16,6 +16,7 @@ import type DayNight from '../Game/World/Sky/DayNight';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type YutaCamp from '../Game/World/YutaCamp/YutaCamp';
 import type { SoundName } from './audio';
+import type { FaceName } from './player';
 
 export type YutaClip =
   | 'Sit'
@@ -208,6 +209,7 @@ export interface TalkLine {
   readonly cut?: { readonly to: YutaShot; readonly after: number }; // time into the line
   readonly voice?: SoundName; // a short sound as the line starts
   readonly when?: HoneyCheck;
+  readonly face?: FaceName; // Inyo's, calm when left out
   readonly callsKuma?: boolean; // he stands up and walks to Inyo
 }
 
@@ -228,6 +230,7 @@ export interface YutaTalkConfig {
   readonly names: Readonly<Record<TalkerId, string>>;
   readonly honey: { readonly id: string; readonly need: number };
   readonly inyoAhead: number;
+  readonly mountAside: number;
   readonly fade: number;
   readonly shots: Readonly<Record<YutaShot, TalkShot>>;
   readonly scenes: Readonly<Record<YutaSceneId, TalkScene>>;
@@ -257,6 +260,7 @@ export interface YutaVisitSetup {
   readonly notices: Notices;
   readonly box: TalkBox;
   readonly honey: () => number; // honeycombs in her bag
+  readonly leaveMount: (place: CampPlace) => void; // she gets off to talk
 }
 
 export interface YutaVisitEvents {
@@ -266,6 +270,7 @@ export interface YutaVisitEvents {
 export interface YutaTalkEvents {
   kumaCalled: undefined;
   voiced: SoundName;
+  faced: FaceName;
   met: undefined; // she has heard his story
   placed: CampPlace;
   agreed: undefined;

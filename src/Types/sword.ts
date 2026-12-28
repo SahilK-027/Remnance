@@ -215,4 +215,5 @@ export interface SwordEvents {
   drawn: SoundName;
   interrupted: undefined; // put away because both hands are needed
   swung: SwordSwung;
+  spinDenied: undefined; // held for a spin without the stamina
 }

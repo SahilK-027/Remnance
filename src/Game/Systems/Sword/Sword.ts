@@ -266,6 +266,7 @@ export default class Sword {
     if (isHeld && this.pressTime < SWORD.tapTime) return;
     this.pressTime = null;
     const isSpin = isHeld && this.player.canSpend(SWORD.spin.cost);
+    if (isHeld && !isSpin) this.events.emit('spinDenied');
     if (this.isWindingUp) {
       this.isWindingUp = false;
       if (!isSpin) return;

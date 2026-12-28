@@ -26,7 +26,7 @@ export interface WheelItemView {
   readonly isUnlocked: boolean;
   readonly isUsable: boolean;
   readonly isActive: boolean;
-  readonly isWaiting: boolean;
+  readonly note?: string | undefined; // why it cannot be used now
   readonly label?: string; // replaces the item's own label
   readonly icon?: string; // replaces the item's own icon
   readonly art?: string; // replaces the item's own art
@@ -40,7 +40,6 @@ export interface ToolWheelConfig {
   readonly weaponLabels: Readonly<Record<WeaponId, string>>;
   readonly weaponIcons: Readonly<Record<WeaponId, string>>; // hud_icons.svg symbols
   readonly weaponArts: Readonly<Record<WeaponId, string>>; // hud_icons.svg symbols
-  readonly waitNote: string;
   readonly busyNote: string;
   readonly innerRadius: number; // svg units, the dial is 200 wide
   readonly outerRadius: number;

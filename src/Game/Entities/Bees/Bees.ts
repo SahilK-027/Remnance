@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { BEES, HIVE_MOOD, HIVE_STATE } from '../../../Config/bees';
 import { DAY_NIGHT } from '../../../Config/dayNight';
-import { SMALL_HEALTH_BAR } from '../../../Config/healthBar';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
   BeesEvents,
@@ -14,24 +13,24 @@ import type { Season } from '../../../Types/seasons';
 import type { SwordBlow } from '../../../Types/sword';
 import type { FoeSpot } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
-import HealthBars from '../Animals/HealthBars';
+import SwarmBars from '../Animals/SwarmBars';
 import type Player from '../Player/Player';
 import Beehives from './Beehives';
 import BeeSwarm from './BeeSwarm';
+import HiveLanding from './HiveLanding';
 
 export default class Bees {
   private readonly player: Player;
   private readonly chest: THREE.Vector3;
   private stingWait: number;
   private isOutside: boolean;
-  private readonly healthBars: HealthBars;
 
   public readonly events: EventEmitter<BeesEvents>;
   public readonly params: BeesParams;
   public readonly group: THREE.Group;
   public readonly hives: Beehives;
   public readonly swarm: BeeSwarm;
-  public locked: FoeSpot | null; // where the bee is that the next cut should hit
+  public readonly bars: SwarmBars;
 
   public constructor(setup: BeesSetup) {
     this.player = setup.player;
@@ -43,6 +42,7 @@ export default class Bees {
     this.hives = new Beehives(
       setup.placement,
       setup.hive,
+      new HiveLanding(setup.heightField, setup.trees),
       this.onHiveShot,
       this.onHiveLanded,
     );
@@ -56,8 +56,7 @@ export default class Bees {
     this.group = new THREE.Group();
     this.group.add(this.hives.hiveMesh, this.swarm.mesh);
     setup.scene.add(this.group);
-    this.locked = null;
-    this.healthBars = new HealthBars(setup.scene, SMALL_HEALTH_BAR);
+    this.bars = new SwarmBars(setup.scene);
   }
 
   public get hiveCount(): number {
@@ -123,7 +122,7 @@ export default class Bees {
   }
 
   public hideHealthBars(): void {
-    this.healthBars.hide();
+    this.bars.hide();
   }
 
   public angerNearest(): void {
@@ -176,30 +175,49 @@ export default class Bees {
       this.chest,
       this.player.isSwimming,
       this.isOutside,
-      this.stingWait === 0 && !isDowned,
+      this.stingWait === 0 && !isDowned && !this.isInyoSafe,
     );
     if (stung) {
       this.stingWait = this.params.stingCooldown;
       this.events.emit('sting', this.params.stingDamage);
     }
     this.hives.update(delta);
-    this.swarm.showBars(this.healthBars, this.locked);
-    this.healthBars.update(delta);
+    this.updateBars(delta);
   }
 
   public destroy(): void {
     this.group.removeFromParent();
     this.hives.destroy();
     this.swarm.destroy();
-    this.healthBars.destroy();
+    this.bars.destroy();
     this.events.destroy();
+  }
+
+  private get isInyoSafe(): boolean {
+    const { player } = this;
+    return player.isSwimming || player.isInBoat || player.isGliding;
+  }
+
+  private updateBars(delta: number): void {
+    for (const { index, mood } of this.hives.hives) {
+      if (!this.swarm.isShown(index)) continue;
+      this.bars.show(
+        {
+          id: index,
+          live: this.swarm.liveSpots(index),
+          size: BEES.perHive,
+          hasNoticed: mood !== HIVE_MOOD.calm,
+        },
+        delta,
+      );
+    }
+    this.bars.update(delta);
   }
 
   private updateMood(hive: Hive, flat: number, delta: number): void {
     const { params } = this;
     if (hive.mood === HIVE_MOOD.angry) {
-      hive.angerTime +=
-        delta * (this.player.isSwimming ? BEES.swimGiveUpRate : 1);
+      hive.angerTime += delta * (this.isInyoSafe ? BEES.safeGiveUpRate : 1);
       if (
         hive.angerTime >= params.giveUpTime ||
         flat >= params.giveUpDistance
@@ -208,17 +226,12 @@ export default class Bees {
       }
       return;
     }
-    if (!this.isOutside) {
-      Bees.calm(hive);
-      return;
-    }
-    if (flat > params.alertRadius) {
+    if (!this.isOutside || flat > params.alertRadius) {
       Bees.calm(hive);
       return;
     }
     hive.mood = HIVE_MOOD.alert;
-    hive.nearTime = flat < params.attackRadius ? hive.nearTime + delta : 0;
-    if (hive.nearTime >= params.attackDelay) this.anger(hive);
+    if (flat < params.attackRadius && !this.isInyoSafe) this.anger(hive);
   }
 
   private updateRegrow(
@@ -247,7 +260,6 @@ export default class Bees {
     if (!this.isOutside || this.swarm.aliveCount(hive.index) === 0) return;
     hive.mood = HIVE_MOOD.angry;
     hive.angerTime = 0;
-    hive.nearTime = 0;
   }
 
   private burnHive(hive: number): void {
@@ -278,7 +290,6 @@ export default class Bees {
 
   private static calm(hive: Hive): void {
     hive.mood = HIVE_MOOD.calm;
-    hive.nearTime = 0;
     hive.angerTime = 0;
   }
 
@@ -294,7 +305,6 @@ export default class Bees {
     return {
       alertRadius: BEES.alertRadius,
       attackRadius: BEES.attackRadius,
-      attackDelay: BEES.attackDelay,
       chaseSpeed: BEES.chaseSpeed,
       stingDamage: BEES.stingDamage,
       stingCooldown: BEES.stingCooldown,

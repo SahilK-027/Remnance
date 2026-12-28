@@ -20,6 +20,7 @@ export interface SwitcherPick {
 }
 
 export interface SwitcherEvents {
+  empty: SwitcherId; // nothing to choose from
   opened: undefined;
   moved: undefined;
   equipped: undefined;

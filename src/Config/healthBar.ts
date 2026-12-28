@@ -5,7 +5,7 @@ export const HEALTH_BAR = {
   border: 0.009,
   lift: 0.42,
   gap: 0.03, // between the bar and the tip of its marker
-  markSize: { hunting: 0.075, target: 0.1, locked: 0.115 },
+  markSize: { hunting: 0.1, locked: 0.115 },
   grow: { from: 9, most: 1.8 }, // past this distance it grows, so it stays readable
   within: 45,
   shake: 0.02,
@@ -22,12 +22,3 @@ export const HEALTH_BAR = {
   most: 32, // bars at once, as many as there can be wolves
   renderOrder: 10,
 } as const satisfies HealthBarConfig;
-
-export const SMALL_HEALTH_BAR = {
-  ...HEALTH_BAR,
-  size: [0.22, 0.026],
-  border: 0.007,
-  lift: 0.24,
-  gap: 0.02,
-  markSize: { hunting: 0.05, target: 0.07, locked: 0.085 },
-} as const satisfies HealthBarConfig; // bats and bees

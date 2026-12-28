@@ -64,8 +64,12 @@ export default class PlayerHealth {
     return 0;
   }
 
+  public get isImmune(): boolean {
+    return this.immuneTime > 0;
+  }
+
   public takeHit(damage: number): boolean {
-    if (this.isDowned || this.immuneTime > 0) return false;
+    if (this.isDowned || this.isImmune) return false;
     this.immuneTime = PLAYER.health.hitImmuneTime;
     this.hurt(damage);
     return true;

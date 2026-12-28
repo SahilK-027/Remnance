@@ -3,8 +3,7 @@ import { BLOOD } from '../../../Config/blood';
 import { FIRE } from '../../../Config/fire';
 import { HEALTH_BAR } from '../../../Config/healthBar';
 import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
-import type { HealthMark } from '../../../Types/animals';
-import type { HuntHit } from '../../../Types/archery';
+import type { AimSight, HuntHit } from '../../../Types/archery';
 import type { SoundPlayer } from '../../../Types/audio';
 import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
@@ -36,6 +35,7 @@ import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import PathFinder from '../../Sim/Navigation/PathFinder';
 import Steering from '../../Sim/Navigation/Steering';
+import { sightGap } from '../../Systems/Archery/sightGap';
 import { shortestAngle } from '../../Utils/angle';
 import { nightShare } from '../../Utils/nightShare';
 import type HeightField from '../../World/Terrain/HeightField';
@@ -75,7 +75,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private static readonly SPEED_CAP = 40;
   private static readonly FACING_RATE = 1.6; // rad/s the planning copy of her facing turns at
   private static readonly WAIT_CHECK = 1;
-  private static readonly MARK_SWITCH = 1.5; // how much nearer another wolf must be to take the arrow
+  private static readonly SIGHT_HEIGHT = 0.6;
+  private static readonly SIGHT_RADIUS = 0.8;
   private static readonly SLOPE_PITCH = 0.5;
   private static readonly REST_ROLL = 0.4;
   private static readonly EASE = 0.15;
@@ -109,7 +110,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private readonly packs: WolfPack[];
   private readonly dens: WolfDens;
   private readonly healthBars: HealthBars;
-  private marked: Wolf | null; // nearest threat, under the arrow
+  private readonly sightPoint: THREE.Vector3;
   private readonly cooldownUntil: Map<number, number>; // wolf → epoch ms it respawns
   private readonly beatenGuards: Set<number>;
   private readonly scaleOut: THREE.Vector3;
@@ -132,6 +133,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   public readonly events: EventEmitter<WolvesEvents>;
   public readonly brain: WolfBrain;
   public locked: FoeSpot | null; // the wolf the next attack should hit
+  public sight: AimSight | null; // while the bow is aimed
   public isKiroTamed: boolean;
   public kiroCoat: WolfCoat | null;
   public arePacksOut: boolean; // every hidden wolf is out, whatever its condition
@@ -221,7 +223,6 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.wolves = [];
     this.packs = [];
     this.healthBars = new HealthBars(setup.scene, HEALTH_BAR);
-    this.marked = null;
     this.cooldownUntil = new Map();
     this.beatenGuards = new Set(setup.beaten);
     this.scaleOut = new THREE.Vector3();
@@ -232,6 +233,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.waitCheck = 0;
     this.companion = null;
     this.locked = null;
+    this.sight = null;
+    this.sightPoint = new THREE.Vector3();
     this.isKiroTamed = setup.isKiroTamed;
     this.isGuarded = setup.isGuarded;
     this.isArmed = setup.isArmed;
@@ -1421,15 +1424,15 @@ export default class WildWolves implements Burnable, WarmUpTarget {
 
   private updateHealthBars(delta: number): void {
     const { hp, chips } = this.config;
-    this.pickMarked();
+    const target = this.locked ?? this.sighted();
     for (const wolf of this.wolves) {
       const head = wolf.rig?.head;
       if (!head || !wolf.isShown) continue;
       const isUp = WolfBrain.isAlive(wolf.clock.state);
-      const isThreat = this.isThreat(wolf);
       const lost =
         1 - wolf.hp / hp + Math.min(wolf.chips, chips.most) * chips.share;
-      const mark = this.markOf(wolf, isThreat);
+      const mark =
+        wolf === target ? 'locked' : this.isThreat(wolf) ? 'hunting' : 'none';
       if (isUp && mark === 'none' && lost === 0) continue;
       this.healthBars.show(
         wolf.index,
@@ -1441,23 +1444,20 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.healthBars.update(delta);
   }
 
-  private markOf(wolf: Wolf, isThreat: boolean): HealthMark {
-    if (wolf === this.locked) return 'locked';
-    if (!isThreat) return 'none';
-    return wolf === this.marked && !this.locked ? 'target' : 'hunting';
-  }
-
-  private pickMarked(): void {
-    const { x, z } = this.senses;
-    const nearest = this.threat(x, z);
-    const { marked } = this;
-    if (nearest && marked && this.isThreat(marked)) {
-      const gain =
-        Math.hypot(marked.x - x, marked.z - z) -
-        Math.hypot(nearest.x - x, nearest.z - z);
-      if (gain < WildWolves.MARK_SWITCH) return;
+  private sighted(): Wolf | null {
+    const { sight, sightPoint } = this;
+    if (!sight) return null;
+    let best: Wolf | null = null;
+    let bestGap = Infinity;
+    for (const wolf of this.onScreen) {
+      if (!wolf.isShown || !WolfBrain.isAlive(wolf.clock.state)) continue;
+      sightPoint.set(wolf.x, wolf.y + WildWolves.SIGHT_HEIGHT, wolf.z);
+      const gap = sightGap(sight, sightPoint, WildWolves.SIGHT_RADIUS);
+      if (gap >= bestGap) continue;
+      bestGap = gap;
+      best = wolf;
     }
-    this.marked = nearest;
+    return best;
   }
 
   private updatePredator(): void {

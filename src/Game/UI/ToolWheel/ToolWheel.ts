@@ -244,7 +244,7 @@ export default class ToolWheel {
   private static noteOf(item: WheelItem, view: WheelItemView): string {
     if (!view.isUnlocked) return item.lockedNote ?? TOOL_WHEEL.lockedNote;
     if (view.isUsable) return view.isActive ? item.stop : item.use;
-    return view.isWaiting ? TOOL_WHEEL.waitNote : TOOL_WHEEL.busyNote;
+    return view.note ?? TOOL_WHEEL.busyNote;
   }
 
   private static slice(item: WheelItem, index: number): SVGGElement {

@@ -21,6 +21,7 @@ export interface BuffsConfig {
   readonly maxPerDish: number; // buffs one dish can carry, first added win
   readonly warnTime: number;
   readonly toastHold: number;
+  readonly fullText: string;
   readonly tipHold: number;
   readonly discoverTip: string;
   readonly discoverMany: string;

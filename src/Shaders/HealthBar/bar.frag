@@ -1,7 +1,7 @@
 uniform vec2 uSize;
 uniform float uBorder;
 uniform float uGap;
-uniform vec3 uMarkSize; // hunting, nearest, locked
+uniform vec2 uMarkSize; // hunting, locked
 uniform float uTime;
 uniform vec3 uFill;
 uniform vec3 uTrail;
@@ -62,10 +62,9 @@ void main() {
   color = over(color, mix(uFill * light, uTrail, vBar.z * 0.7), fill);
 
   if (vMark > 0.5) {
-    bool isTarget = vMark > 1.5;
-    bool isLocked = vMark > 2.5;
-    float size = isLocked ? uMarkSize.z : isTarget ? uMarkSize.y : uMarkSize.x;
-    float bob = isTarget ? 0.14 * (0.5 + 0.5 * sin(uTime * 4.4)) : 0.0;
+    bool isLocked = vMark > 1.5;
+    float size = isLocked ? uMarkSize.y : uMarkSize.x;
+    float bob = isLocked ? 0.0 : 0.14 * (0.5 + 0.5 * sin(uTime * 4.4));
     vec2 point = vec2(vPoint.x, vPoint.y - uSize.y * 0.5 - uGap) / size;
     point.y -= 0.12 + bob;
     float shape = isLocked ? lockArrow(point) : triangle(point, vec2(0.46, 0.62)) - 0.07;
@@ -76,11 +75,7 @@ void main() {
     if (isLocked) {
       float core = clamp(0.5 - (shape + 0.055) / unit, 0.0, 1.0);
       color = over(color, mix(uGold, uFill, core), body);
-    } else if (isTarget) color = over(color, uGold, body);
-    else {
-      float core = clamp(0.5 - (shape + 0.13) / unit, 0.0, 1.0);
-      color = over(color, mix(uGold, uTrack, core), body * mix(1.0, 0.75, core));
-    }
+    } else color = over(color, uGold, body);
   }
 
   color.a *= vBar.w;

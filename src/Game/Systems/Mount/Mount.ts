@@ -64,6 +64,8 @@ export default class Mount {
   private static readonly ARRIVED = 0.25;
   private static readonly STOP_SPEED = 0.15;
   private static readonly SIDE = Math.PI / 2;
+  private static readonly BESIDE_TRIES = 12;
+  private static readonly BESIDE_TURN = Math.PI / 6;
   private static readonly ESCAPE_ROOM = 4; // clear dry ground wanted ahead when he runs off scared
   private static readonly ESCAPE_TURNS = [0, 0.6, -0.6, 1.2, -1.2]; // off straight away, tried in turn
 
@@ -361,6 +363,23 @@ export default class Mount {
     );
     this.group.rotation.y = yaw;
     this.syncBody();
+  }
+
+  public waitBeside(
+    { x, z, yaw }: { x: number; z: number; yaw: number },
+    distance: number,
+  ): void {
+    const { path, spot } = this;
+    for (let i = 0; i < Mount.BESIDE_TRIES; i++) {
+      const turn = Math.ceil(i / 2) * (i % 2 === 0 ? 1 : -1);
+      const side = yaw + Mount.SIDE + turn * Mount.BESIDE_TURN;
+      const spotX = x + Math.sin(side) * distance;
+      const spotZ = z + Math.cos(side) * distance;
+      spot.set(spotX, path.ground(spotX, spotZ, this.player.position.y), spotZ);
+      if (!path.isOpen(spot, yaw)) continue;
+      this.waitAt({ x: spotX, z: spotZ, yaw });
+      return;
+    }
   }
 
   public setOut(isOut: boolean): void {

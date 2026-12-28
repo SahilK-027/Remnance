@@ -108,6 +108,7 @@ export default class Player {
   public readonly buffs: PlayerBuffs;
   public isSwordOut: boolean;
   public isControlLocked: boolean;
+  public talkFace: FaceName | null; // her face while she talks to Yuta
   public isCollapsing: boolean; // plays the fall of a death without being one
   public steering: number | null; // where the player steers her, null with no key held
   public isMoving: boolean;
@@ -151,6 +152,7 @@ export default class Player {
     this.fade = new PlayerFade(this.root);
     this.isSwordOut = false;
     this.isControlLocked = false;
+    this.talkFace = null;
     this.isCollapsing = false;
     this.colliderView = new PlayerColliderView(scene);
     this.staminaUse = {
@@ -439,6 +441,10 @@ export default class Player {
       this.buffs.trigger('guard');
     }
     return !this.health.isDowned;
+  }
+
+  public sting(damage: number): void {
+    if (!this.health.isImmune) this.hurt(damage);
   }
 
   public setHallSpawn(feet: THREE.Vector3 | null, yaw = 0): void {
@@ -936,6 +942,7 @@ export default class Player {
     if (health.isDowned || health.isCollapsed || this.isCollapsing)
       return 'shut';
     if (health.flash > 0) return 'hurt';
+    if (this.talkFace) return this.talkFace;
     if (animation.sword.isAttacking) return 'attack';
     if (this.isAiming || animation.current === 'arrowRecoil') return 'aim';
     if (this.face.isHappy) return 'happy';
@@ -1095,7 +1102,7 @@ export default class Player {
 
     if (
       (!isHeld && this.bufferLeft <= 0) ||
-      this.archeryParams ||
+      this.isAiming ||
       this.isJumping ||
       this.swim.isSwimming ||
       this.slide.isSlipping ||

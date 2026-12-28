@@ -78,7 +78,6 @@ export const TOOL_WHEEL = {
   weaponLabels: { stick: 'Stick', sword: 'Sword', bow: 'Bow' },
   weaponIcons: { stick: 'wheel-stick', sword: 'sword', bow: 'bow' },
   weaponArts: { stick: 'wheel-stick', sword: 'wheel-sword', bow: 'wheel-bow' },
-  waitNote: 'Not ready yet. Wait a moment.',
   busyNote: 'You cannot use this right now.',
   innerRadius: 45,
   outerRadius: 94,

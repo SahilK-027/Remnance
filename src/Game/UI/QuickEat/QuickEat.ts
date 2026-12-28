@@ -96,8 +96,9 @@ export default class QuickEat {
   }
 
   private eat(): void {
-    if (this.isAvailable && this.current)
-      this.events.emit('eat', this.current.key);
+    if (!this.isAvailable) return;
+    if (this.current) this.events.emit('eat', this.current.key);
+    else this.events.emit('empty');
   }
 
   private readonly onClick = (): void => {

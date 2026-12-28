@@ -211,6 +211,12 @@ export interface HuntHit {
   readonly point: THREE.Vector3;
 }
 
+export interface AimSight {
+  readonly origin: THREE.Vector3;
+  readonly direction: THREE.Vector3;
+  reach: number; // to whatever the crosshair is on
+}
+
 export interface Huntable {
   readonly hitEffect: HitEffect;
   readonly seatAtHitPoint: boolean; // arrow sits where it struck, not at the body centre

@@ -7,6 +7,7 @@ export const BUFFS = {
   maxPerDish: 3,
   warnTime: 10,
   toastHold: 4.5,
+  fullText: 'You already have 3 food boosts. Wait for one to end',
   tipHold: 7,
   discoverTip: 'New boost: {name}. {effect}',
   discoverMany: 'New boosts: {names}. See the Guide.',

@@ -1231,6 +1231,7 @@ export default class FoodTab {
   }
 
   private static fullText(effect: FoodEffect): string {
+    if (Object.keys(effect.buffs).length > 0) return BUFFS.fullText;
     return effect.refills
       ? 'Hearts and stamina are already full'
       : 'Hearts are already full';

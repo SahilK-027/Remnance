@@ -64,7 +64,12 @@ export const FIELD_NOTICES = {
   padNoGlider: 'No paraglider yet. The fall will hurt you.',
   shrineNeedsBow: 'You need the bow. Its chest is near the Blue Shrine.',
   horseAway: 'Horo is not with you. Equip him in the Inventory.',
-  missingRepeat: 8,
+  horseMissing: 'No horse yet. Win the ring trial in Akane Hills.',
+  noFood: 'You have no food. Hunt or pick some up.',
+  spinTired: 'Not enough stamina for a spin attack.',
+  chestRiding: 'Get off {pet} to open the chest.',
+  wallLocked: 'Complete the {shrine} Shrine to open {region}.',
+  missingRepeat: 4,
   chestLocked: {
     wolf: 'Defeat the wolf to open this chest.',
     wolfNoStick: 'Find a stick to fight the wolf.',

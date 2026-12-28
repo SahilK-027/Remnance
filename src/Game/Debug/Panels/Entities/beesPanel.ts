@@ -42,12 +42,6 @@ export function addBeesPanel(parent: FolderApi, bees: Bees): void {
     max: 15,
     step: 0.5,
   });
-  temper.addBinding(params, 'attackDelay', {
-    label: 'attack delay',
-    min: 0,
-    max: 10,
-    step: 0.5,
-  });
   temper.addBinding(params, 'giveUpTime', {
     label: 'give up time',
     min: 5,
