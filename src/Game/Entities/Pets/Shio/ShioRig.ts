@@ -20,13 +20,13 @@ export default class ShioRig {
   private static readonly STILL = 0.2;
   private static readonly MIN_RATE = 0.5;
 
-  private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Map<ShioClip, THREE.AnimationAction>;
   private readonly bend: TurnBend;
   private rate: number;
 
   public readonly holder: THREE.Group;
+  public readonly model: THREE.Object3D;
   public readonly material: THREE.MeshStandardMaterial;
   public readonly head: THREE.Object3D;
   public readonly height: number;
@@ -131,13 +131,13 @@ export default class ShioRig {
     return ShioRig.isMoving(this.current);
   }
 
+  public resetBend(): void {
+    this.bend.reset();
+  }
+
   public update(delta: number, look: number): void {
     this.mixer.update(delta);
     this.bend.update(delta, this.holder.rotation.y, look);
-  }
-
-  public resetBend(): void {
-    this.bend.reset();
   }
 
   public destroy(): void {

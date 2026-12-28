@@ -27,6 +27,7 @@ export default class MountFollow {
   private checkIn: number; // time until he may set off again
   private warpIn: number; // time until he may look for a spot beside her again
   private lostFor: number;
+  private apartFor: number; // time spent well above or below her
 
   public herSpeed: number;
 
@@ -42,6 +43,7 @@ export default class MountFollow {
     this.checkIn = 0;
     this.warpIn = 0;
     this.lostFor = 0;
+    this.apartFor = 0;
     this.herSpeed = 0;
   }
 
@@ -101,13 +103,19 @@ export default class MountFollow {
     this.warpIn -= delta;
     if (distance <= config.startPast) {
       this.lostFor = 0;
+      this.apartFor = 0;
       return 'stay';
     }
     const isLost = speed < config.lost.below || distance > config.lost.past;
     this.lostFor = isLost ? this.lostFor + delta : 0;
+    const isApart =
+      Math.abs(position.y - player.position.y) > config.lost.height;
+    this.apartFor = isApart ? this.apartFor + delta : 0;
     const isLanded = player.isGrounded || player.isSwimming;
     const isWarpDue =
-      distance > config.warpPast || this.lostFor > config.lost.after;
+      distance > config.warpPast ||
+      this.lostFor > config.lost.after ||
+      this.apartFor > config.lost.heightFor;
     if (isLanded && isWarpDue && this.warpIn <= 0) {
       this.warpIn = config.retryAfter;
       return 'warp';

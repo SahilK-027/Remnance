@@ -10,10 +10,13 @@ import { PLAYER } from '../../Config/player';
 import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
 import { SHRINES } from '../../Config/shrines';
+import { SPRING_PADS } from '../../Config/springPads';
 import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
 import { WATER } from '../../Config/water';
+import type { NavAvoid, NavPoint } from '../../Types/navigation';
 import type { RayHit } from '../../Types/physics';
+import type { PlacementSet } from '../../Types/placement';
 import type { FoliageReachConfig } from '../../Types/quality';
 import type { TimeSave } from '../../Types/save';
 import type { SeasonLook } from '../../Types/seasons';
@@ -88,6 +91,8 @@ export default class World {
   private savedRainbows: RainbowSave | null;
   private viewHeight: number;
   private viewDpr: number;
+  private boneCells: Uint32Array; // nav cells under the skeletons
+  private springPads: readonly NavPoint[];
   private readonly celestial: {
     moonNight: number;
     bloodMoon: boolean;
@@ -187,6 +192,8 @@ export default class World {
     this.forestCover = null;
     this.heightField = null;
     this.navGrid = null;
+    this.boneCells = new Uint32Array();
+    this.springPads = [];
     this.regions = null;
     this.borders = null;
     this.water = null;
@@ -206,6 +213,40 @@ export default class World {
       hour: 0,
       delta: 0,
     };
+  }
+
+  public get mountKeepOuts(): readonly NavAvoid[] {
+    const radius = SPRING_PADS.mountRadius;
+    return [
+      ...(this.shrines?.obstacles ?? []),
+      ...this.springPads.map(({ x, z }) => ({ x, z, radius })),
+    ];
+  }
+
+  public blockProps(grid: NavGrid, isCloseToShrines = false): void {
+    if (this.spires) grid.block(this.spires.navCells(grid));
+    grid.block(this.boneCells);
+    if (this.shrines && isCloseToShrines)
+      grid.block(this.shrines.navCells(grid));
+    else
+      for (const { x, z, radius } of this.shrines?.obstacles ?? [])
+        grid.blockRound(x, z, radius);
+    for (const { x, z } of this.springPads)
+      grid.addProp(x, z, SPRING_PADS.navRadius);
+    for (const { x, z, radius } of this.yutaCamp?.obstacles ?? [])
+      grid.blockRound(x, z, radius);
+    for (const { x, z, perched } of CHESTS.spots)
+      if (!perched) grid.addProp(x, z, CHESTS.navRadius);
+  }
+
+  public blockForMounts(grid: NavGrid): void {
+    const margin = SPRING_PADS.mountMargin;
+    for (const { x, z, radius } of this.shrines?.obstacles ?? [])
+      grid.blockRound(x, z, radius + SHRINES.routeMargin);
+    for (const { x, z } of this.springPads)
+      grid.blockRound(x, z, SPRING_PADS.navRadius + margin);
+    for (const { x, z, perched } of CHESTS.spots)
+      if (!perched) grid.blockRound(x, z, CHESTS.navRadius + margin);
   }
 
   public load(
@@ -292,7 +333,6 @@ export default class World {
       physics,
     });
     this.addOutside(this.spires.group);
-    this.navGrid.block(this.spires.navCells(this.navGrid));
     this.water.reflection.tag(this.spires.group);
 
     this.floatingRocks = new FloatingRocks({
@@ -327,7 +367,7 @@ export default class World {
       physics,
     });
     this.addOutside(this.bones.group);
-    this.navGrid.block(new Uint32Array(assets.get('bonesNavCells')));
+    this.boneCells = new Uint32Array(assets.get('bonesNavCells'));
 
     this.shrines = new Shrines({
       models: SHRINES.sites.map((site) => assets.get(site.model)),
@@ -339,8 +379,6 @@ export default class World {
     });
     this.shrines.resize(this.viewHeight, this.viewDpr);
     this.addOutside(this.shrines.group);
-    for (const { x, z, radius } of this.shrines.obstacles)
-      this.navGrid.blockRound(x, z, radius);
     this.grass.setShrines(this.shrines.positions);
 
     this.yutaCamp = new YutaCamp({
@@ -350,8 +388,10 @@ export default class World {
       physics,
     });
     this.addOutside(this.yutaCamp.group);
-    for (const { x, z, radius } of this.yutaCamp.obstacles)
-      this.navGrid.blockRound(x, z, radius);
+    this.springPads = World.padSpots(
+      parsePlacement(assets.get('springPadPlacement')),
+    );
+    this.blockProps(this.navGrid);
     this.grass.setCamp(this.yutaCamp.clearings);
     this.water.reflection.tag(this.rocks.group);
 
@@ -818,6 +858,14 @@ export default class World {
     this.seasons.destroy();
     this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private static padSpots(placement: PlacementSet): NavPoint[] {
+    const rows = placement.types[0] ?? new Float32Array();
+    const spots: NavPoint[] = [];
+    for (let row = 0; row < rows.length; row += placement.fieldCount)
+      spots.push({ x: rows[row] ?? 0, z: rows[row + 2] ?? 0 });
+    return spots;
   }
 
   private setWildFire(

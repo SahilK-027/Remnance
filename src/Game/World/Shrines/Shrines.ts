@@ -10,6 +10,7 @@ import type {
   ShrinesEvents,
   ShrinesSetup,
 } from '../../../Types/shrines';
+import type { SpireNavGrid } from '../../../Types/spires';
 import EventEmitter from '../../Core/EventEmitter';
 import type Physics from '../../Core/Physics/Physics';
 import { seededRandom } from '../../Utils/random';
@@ -42,6 +43,8 @@ export default class Shrines {
   private static readonly PROBE = 3;
   private static readonly FOOTPRINT_LAYER = 0.12; // share of model height counted as its base
   private static readonly FOOTPRINT_SAMPLES = 72;
+  private static readonly NAV_SECTORS = 24; // directions the reach of a shrine is measured in
+  private static readonly NAV_HEIGHTS = [0.08, 2]; // over the ground, stone between these stands in an animal's way
 
   private readonly heightField: HeightField;
   private readonly physics: Physics;
@@ -100,6 +103,34 @@ export default class Shrines {
 
   public siteName(region: number): string {
     return this.sites[region]?.config.name ?? '';
+  }
+
+  public navCells(grid: SpireNavGrid): Uint32Array {
+    const cells: number[] = [];
+    for (const { root } of this.sites) {
+      const { x, z } = root.position;
+      const reaches = this.reaches(root);
+      const widest = Math.max(...reaches) + SHRINES.navMargin;
+      const toCol = Math.min(grid.size - 1, grid.cellIndex(x + widest));
+      const toRow = Math.min(grid.size - 1, grid.cellIndex(z + widest));
+      for (
+        let row = Math.max(0, grid.cellIndex(z - widest));
+        row <= toRow;
+        row++
+      )
+        for (
+          let col = Math.max(0, grid.cellIndex(x - widest));
+          col <= toCol;
+          col++
+        ) {
+          const dx = grid.cellCentre(col) - x;
+          const dz = grid.cellCentre(row) - z;
+          const reach = reaches[Shrines.sector(dx, dz)] ?? widest;
+          if (Math.hypot(dx, dz) <= reach + SHRINES.navMargin)
+            cells.push(row * grid.size + col);
+        }
+    }
+    return new Uint32Array(cells);
   }
 
   public update(
@@ -264,6 +295,37 @@ export default class Shrines {
     root.position.set(x, baseHeight - box.min.y * scale - sink, z);
   }
 
+  private reaches(root: THREE.Object3D): number[] {
+    const { x, z } = root.position;
+    const [low = 0, high = 0] = Shrines.NAV_HEIGHTS;
+    const count = Shrines.NAV_SECTORS;
+    const farthest = new Array<number>(count).fill(0);
+    const vertex = new THREE.Vector3();
+    root.updateMatrixWorld(true);
+    root.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const position = (child.geometry as THREE.BufferGeometry).getAttribute(
+        'position',
+      );
+      for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i).applyMatrix4(child.matrixWorld);
+        const over = vertex.y - this.heightField.getHeight(vertex.x, vertex.z);
+        if (over < low || over > high) continue;
+        const dx = vertex.x - x;
+        const dz = vertex.z - z;
+        const sector = Shrines.sector(dx, dz);
+        farthest[sector] = Math.max(farthest[sector] ?? 0, Math.hypot(dx, dz));
+      }
+    });
+    return farthest.map((reach, i) =>
+      Math.max(
+        reach,
+        farthest[(i + 1) % count] ?? 0,
+        farthest[(i + count - 1) % count] ?? 0,
+      ),
+    );
+  }
+
   private setColliders(): void {
     const world = this.physics.world;
     if (!world || this.sites.length === 0) return;
@@ -292,6 +354,11 @@ export default class Shrines {
         this.physics.stepUps.set(collider.handle, PLAYER.stairs.height);
       });
     }
+  }
+
+  private static sector(dx: number, dz: number): number {
+    const turn = Math.atan2(dx, dz) / (Math.PI * 2) + 1;
+    return Math.floor((turn % 1) * Shrines.NAV_SECTORS);
   }
 
   private static footprint(root: THREE.Object3D): Footprint | null {

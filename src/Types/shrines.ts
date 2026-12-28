@@ -490,6 +490,7 @@ export interface ShrinesConfig {
   readonly preloadWithin: number;
   readonly keepOut: number;
   readonly routeMargin: number;
+  readonly navMargin: number;
   readonly fadeSpeed: number;
   readonly hideGlow: number;
   readonly ringMinScale: number;

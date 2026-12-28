@@ -495,7 +495,8 @@ export const SHRINES = {
   activateRadius: 2,
   preloadWithin: 60, // from a shrine, its hall starts loading
   keepOut: 4.2,
-  routeMargin: 1, // m wider still for the routes of Horo and Shio, so he does not catch on the edge
+  routeMargin: 1, // wider still for the routes of Horo and Kuma, so they do not catch on the edge
+  navMargin: 0.7, // past its stones Shio keeps
   fadeSpeed: 4,
   hideGlow: 0.01,
   ringMinScale: 0.6,

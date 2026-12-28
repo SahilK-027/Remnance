@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CAMERA } from '../../../Config/camera';
 import { WATER } from '../../../Config/water';
 import type { FlightObstacle } from '../../../Types/pets';
+import { steerRound } from '../../Utils/steerRound';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class FlightBounds {
@@ -109,25 +110,7 @@ export default class FlightBounds {
     const eye = this.eye;
     if (!eye) return;
     const room = this.cameraClearance + FlightBounds.AROUND;
-    const route = this.route.copy(target).sub(from);
-    const length = route.length();
-    if (length < 1e-4) return;
-    route.divideScalar(length);
-    const along =
-      (eye.x - from.x) * route.x +
-      (eye.y - from.y) * route.y +
-      (eye.z - from.z) * route.z;
-    if (along <= 0 || along >= length) return;
-    const sideX = -route.z;
-    const sideZ = route.x;
-    route.multiplyScalar(along).add(from).sub(eye);
-    if (route.length() >= room) return;
-    route.y = 0;
-    if (route.lengthSq() < 1e-4) route.set(sideX, 0, sideZ);
-    if (route.lengthSq() < 1e-4) route.set(1, 0, 0);
-    route.normalize();
-    target.x = eye.x + route.x * room;
-    target.z = eye.z + route.z * room;
+    steerRound(from, target, eye, room);
   }
 
   public keepInView(target: THREE.Vector3, player: THREE.Vector3): void {

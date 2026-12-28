@@ -58,6 +58,7 @@ export default class ShioGoal {
       const herIsland = this.herIsland(inyo);
       const isBack =
         this.offGridTime > config.offGridMin &&
+        !nav.isApart(body, inyo) &&
         nav.regionAt(body.x, body.z) === herRegion &&
         nav.isOpenIn(body.x, body.z, herRegion) &&
         (herIsland < 0 || nav.islandAt(body.x, body.z) === herIsland);
@@ -78,13 +79,14 @@ export default class ShioGoal {
       const isCutOff =
         herIsland >= 0 && nav.islandAt(body.x, body.z) !== herIsland;
       this.lostTime =
-        isCutOff || body.stuckTime > config.stuckFrom
+        isCutOff || nav.isApart(body, inyo) || body.stuckTime > config.stuckFrom
           ? this.lostTime + delta
           : Math.max(0, this.lostTime - delta);
       isLost = this.lostTime > config.cutOffTime;
     }
     if (!isLost) return;
     nav.isOffGrid = true;
+    this.settleX = Number.NaN;
     this.offGridTime = 0;
     this.lostTime = 0;
   }

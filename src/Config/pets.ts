@@ -10,6 +10,15 @@ import type {
 
 const DEGREE = Math.PI / 180;
 
+export const INYO_SPACE = {
+  middle: 0.8, // over her feet
+  up: 1.8, // above and below the middle
+  across: 1.12, // her shoulder plus half a wingspan
+  margin: 0.45,
+  push: 5, // the fastest a bird is moved off her
+  brake: 25, // how hard a bird heading into her slows down
+} as const;
+
 export const MAVI_FLIGHT: BirdFlightConfig = {
   followSpeed: 3.6,
   sprintSpeed: 13.2,

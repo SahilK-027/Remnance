@@ -213,6 +213,7 @@ export default class KiroIdle {
       if (motion.distanceTo(x, z) < KiroIdle.SNIFF_NOT_HERE) continue;
       if (
         !grid.walkable(x, z, body.region) ||
+        grid.isInProp(x, z) ||
         !grid.lineOfSight(body.x, body.z, x, z, body.region)
       )
         continue;

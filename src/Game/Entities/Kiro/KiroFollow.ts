@@ -60,13 +60,14 @@ export default class KiroFollow {
     )
       this.settleX = Number.NaN;
     const isSettled = Number.isFinite(this.settleX);
-    const isNear = isOnGround && inyoDistance < KIRO.nearDistance;
+    const reach = Math.hypot(inyoDistance, inyo.y - motion.body.y);
+    const isNear = isOnGround && reach < KIRO.nearDistance;
     if (
       !motion.isMoving &&
       !isSettled &&
       ((herSpeed > KIRO.startSpeed && goalDistance > KIRO.startDistance) ||
         (isOnGround
-          ? inyoDistance > KIRO.nearDistance + 1.5
+          ? reach > KIRO.nearDistance + 1.5
           : goalDistance > KIRO.nearDistance))
     )
       motion.isMoving = true;

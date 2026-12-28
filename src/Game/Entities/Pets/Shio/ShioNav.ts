@@ -20,9 +20,7 @@ export default class ShioNav {
   private static readonly ARRIVE_FLOOR = 0.35;
   private static readonly REPATH = 0.45;
   private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7]; // rad off the heading a blocked step slides along a rim
-  private static readonly OFF_GRID_ANGLES = [
-    0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2,
-  ]; // rad off the step tried round a trunk or rock
+  private static readonly OFF_GRID_ANGLES = [0, 0.35, 0.7, 1.2, 1.7, 2.1]; // off the step tried round a trunk, rock or prop
   private static readonly AXIS_SHARE = 0.2; // an axis part this small of the step is not tried alone
   private static readonly CLEAR_RINGS = [0.5, 1, 1.5]; // m out a placed spot inside a trunk or rock is moved
   private static readonly CLEAR_HEADINGS = 8;
@@ -39,11 +37,12 @@ export default class ShioNav {
   private goalX: number; // m, the goal the path was found for
   private goalZ: number;
   private frame: number;
+  private slipSide: number; // 1 or -1, the way he last went round something off the grid
 
   public readonly point: NavPoint;
   public region: number;
   public isBlocked: boolean;
-  public isOffGrid: boolean; // straight at Inyo, kept only off trunks and rocks: crossing a region border or cut off from her
+  public isOffGrid: boolean; // straight at Inyo, kept only off trunks, rocks and props: crossing a region border or cut off from her
 
   public constructor(grid: NavGrid) {
     this.grid = grid;
@@ -57,6 +56,7 @@ export default class ShioNav {
     this.goalX = Number.NaN;
     this.goalZ = Number.NaN;
     this.frame = 0;
+    this.slipSide = 1;
     this.point = { x: 0, z: 0 };
     this.region = 0;
     this.isBlocked = false;
@@ -101,6 +101,21 @@ export default class ShioNav {
     return this.grid.islandAt(x, z);
   }
 
+  public isApart(from: THREE.Vector3Like, to: THREE.Vector3Like): boolean {
+    return (
+      Math.abs(from.y - to.y) > SHIO.nav.apartHeight &&
+      !this.grid.lineOfSight(from.x, from.z, to.x, to.z, this.region)
+    );
+  }
+
+  public isInProp(x: number, z: number): boolean {
+    return this.grid.isInProp(x, z);
+  }
+
+  public clearOfProps(x: number, z: number): NavPoint {
+    return this.grid.clearOfProps(x, z);
+  }
+
   public clearSpot(point: NavPoint): void {
     const grid = this.grid;
     if (grid.overlap(point.x, point.z) <= 0) return;
@@ -139,6 +154,7 @@ export default class ShioNav {
     stopIn = Math.hypot(goalX - body.x, goalZ - body.z),
   ): void {
     this.frame++;
+    ({ x: goalX, z: goalZ } = this.grid.clearOfProps(goalX, goalZ));
     speed = Math.min(
       speed,
       Math.max(ShioNav.SLOWEST, Math.sqrt(2 * ShioNav.BRAKE * stopIn)),
@@ -234,6 +250,10 @@ export default class ShioNav {
     }
   }
 
+  public slideRoundProps(body: ShioBody, fromX: number, fromZ: number): void {
+    this.grid.slideRoundProps(fromX, fromZ, body);
+  }
+
   public canStep(body: ShioBody, toX: number, toZ: number): boolean {
     return this.isOffGrid
       ? this.isClear(body.x, body.z, toX, toZ)
@@ -256,21 +276,25 @@ export default class ShioNav {
       towardZ - body.z,
       this.region,
       Math.max(body.speed, speed * 0.6),
+      this.grid.propsNear(body.x, body.z),
     );
     body.wantedSpeed = speed;
   }
 
   private moveOffGrid(body: ShioBody, stepX: number, stepZ: number): void {
     const length = Math.hypot(stepX, stepZ);
-    for (const angle of ShioNav.OFF_GRID_ANGLES) {
-      const yaw = Math.atan2(stepX, stepZ) + angle;
-      const toX = body.x + Math.sin(yaw) * length;
-      const toZ = body.z + Math.cos(yaw) * length;
-      if (!this.isClear(body.x, body.z, toX, toZ)) continue;
-      body.x = toX;
-      body.z = toZ;
-      return;
-    }
+    const heading = Math.atan2(stepX, stepZ);
+    for (const side of [this.slipSide, -this.slipSide])
+      for (const angle of ShioNav.OFF_GRID_ANGLES) {
+        const yaw = heading + angle * side;
+        const toX = body.x + Math.sin(yaw) * length;
+        const toZ = body.z + Math.cos(yaw) * length;
+        if (!this.isClear(body.x, body.z, toX, toZ)) continue;
+        body.x = toX;
+        body.z = toZ;
+        this.slipSide = side;
+        return;
+      }
     this.isBlocked = true;
     body.speed *= 0.5;
   }

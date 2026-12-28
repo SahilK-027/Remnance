@@ -48,6 +48,9 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private static readonly WARP_BACK = 3; // m behind her the landing spot is sought first
   private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
   private static readonly WARP_WIDE = 20; // m round her, the last try
+  private static readonly LEVEL_RINGS = [3, 5, 7]; // round her a landing spot level with her is sought
+  private static readonly LEVEL_TURNS = [Math.PI, 2.2, -2.2, 1.2, -1.2, 0]; // off her heading, behind her first
+  private static readonly LEVEL_SNAP = 2;
   private static readonly ESCAPE_SNAP = 4; // round the point he runs to when scared
   private static readonly SEEN_LIFT = 0.5;
   private static readonly SEEN_EDGE = 1.1; // NDC past the screen edge still counted as seen
@@ -84,6 +87,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private stallTime: number;
   private isCutOff: boolean; // water or a drop parts his ground from hers
   private crossTime: number;
+  private apartTime: number;
   private sizeFrom: number;
   private sizeShare: number;
   private sizeDuration: number;
@@ -165,11 +169,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.stallTime = 0;
     this.isCutOff = false;
     this.crossTime = 0;
+    this.apartTime = 0;
     this.sizeFrom = 1;
     this.sizeShare = 1;
     this.sizeDuration = 0;
     this.wasInBoat = false;
-    this.isAppearDue = this.isTamed;
+    this.isAppearDue = this.isTamed && this.isFar();
     this.hasWaitedOnShore = !!setup.save?.hasWaitedOnShore;
     this.isAway = false;
     this.setStart(setup.save);
@@ -409,6 +414,11 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.motion.applyTransform(1);
   }
 
+  private isFar(): boolean {
+    const { x, z } = this.target.position;
+    return this.motion.distanceTo(x, z) > KIRO.teleportFar;
+  }
+
   private startSpot(save: KiroSave | null): { x: number; z: number } {
     const feet = this.target.position;
     return this.isTamed && save
@@ -602,8 +612,14 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.lostTime = 0;
       this.isCutOff = false;
       this.crossTime = 0;
+      this.apartTime = 0;
     }
-    if (!wanted || !this.startWarp()) return false;
+    if (!wanted) return false;
+    if (!this.startWarp()) {
+      this.apartTime = 0;
+      this.lostTime = 0;
+      return false;
+    }
     this.isAppearDue = false;
     return true;
   }
@@ -679,18 +695,21 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       return this.lostTime > KIRO.cutOffTime;
     }
     this.crossTime = 0;
-    const herIsland = motion.herIsland(inyo);
-    this.isCutOff =
-      herIsland >= 0 && this.grid.islandAt(body.x, body.z) !== herIsland;
+    this.isCutOff = motion.isCutOff(inyo);
+    const isApart = motion.isApart(inyo);
+    this.apartTime = isApart ? this.apartTime + delta : 0;
     const isLost =
       this.isCutOff ||
-      (distance > Kiro.TRYING_FROM &&
+      ((isApart || distance > Kiro.TRYING_FROM) &&
         (body.stuckTime > Kiro.STUCK || !body.routeOk)) ||
       this.isStalled(distance, delta);
     this.lostTime = isLost
       ? this.lostTime + delta
       : Math.max(0, this.lostTime - delta);
-    return this.lostTime > (this.isCutOff ? KIRO.cutOffTime : KIRO.lostTime);
+    return (
+      this.apartTime > KIRO.apart.time ||
+      this.lostTime > (this.isCutOff ? KIRO.cutOffTime : KIRO.lostTime)
+    );
   }
 
   private isStalled(distance: number, delta: number): boolean {
@@ -726,6 +745,41 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     return this.isDryLine(inyo.x, inyo.z, point.x, point.z);
   }
 
+  private levelLanding(): boolean {
+    const inyo = this.wolves.inyo;
+    const island = this.grid.islandAt(inyo.x, inyo.z);
+    for (const distance of Kiro.LEVEL_RINGS)
+      for (const turn of Kiro.LEVEL_TURNS) {
+        const yaw = inyo.facingSlow + turn;
+        const x = inyo.x + Math.sin(yaw) * distance;
+        const z = inyo.z + Math.cos(yaw) * distance;
+        if (
+          this.landing(x, z, Kiro.LEVEL_SNAP, island) &&
+          this.motion.isLevel(inyo, this.point.x, this.point.z)
+        )
+          return true;
+      }
+    return false;
+  }
+
+  private anyLanding(): boolean {
+    const inyo = this.wolves.inyo;
+    const island = this.motion.herIsland(inyo);
+    const backX = inyo.x - Math.sin(inyo.facingSlow) * Kiro.WARP_BACK;
+    const backZ = inyo.z - Math.cos(inyo.facingSlow) * Kiro.WARP_BACK;
+    const found =
+      this.landing(backX, backZ, Kiro.WARP_SLOT, island) ||
+      this.landing(inyo.x, inyo.z, Kiro.WARP_SLOT, island) ||
+      this.landing(inyo.x, inyo.z, Kiro.WARP_WIDE, island);
+    return found && (!this.motion.isApart(inyo) || this.isCloserInHeight());
+  }
+
+  private isCloserInHeight(): boolean {
+    const { y } = this.wolves.inyo;
+    const landing = this.heightField.getHeight(this.point.x, this.point.z);
+    return Math.abs(landing - y) < Math.abs(this.body.y - y) - Kiro.PROGRESS;
+  }
+
   private isDryLine(
     fromX: number,
     fromZ: number,
@@ -750,19 +804,13 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     const inyo = this.wolves.inyo;
     const motion = this.motion;
     const point = this.point;
-    const island = motion.herIsland(inyo);
-    const backX = inyo.x - Math.sin(inyo.facingSlow) * Kiro.WARP_BACK;
-    const backZ = inyo.z - Math.cos(inyo.facingSlow) * Kiro.WARP_BACK;
-    const found =
-      this.landing(backX, backZ, Kiro.WARP_SLOT, island) ||
-      this.landing(inyo.x, inyo.z, Kiro.WARP_SLOT, island) ||
-      this.landing(inyo.x, inyo.z, Kiro.WARP_WIDE, island);
-    if (!found) return false;
+    if (!this.levelLanding() && !this.anyLanding()) return false;
     const { x, z } = point;
     this.warp.toYaw = Math.atan2(inyo.x - x, inyo.z - z);
     this.lostTime = 0;
     this.closest = Infinity;
     this.stallTime = 0;
+    this.apartTime = 0;
     this.isCutOff = false;
     motion.isMoving = false;
     motion.isResting = false;

@@ -19,6 +19,9 @@ export const SPRING_PADS = {
   cullDistance: 260,
   animateDistance: 90,
   standDistance: 3.46,
+  navRadius: 1.4, // round the plate's middle, kept clear by animals on foot
+  mountMargin: 0.8, // wider still for the routes of Horo and Kuma
+  mountRadius: 1, // the same for Horo and Kuma, whose own size is added to it
   standBelow: 0.35,
   standAbove: 0.5,
   stepUp: 0.3, // the tallest edge Inyo walks up, so the raised side needs a jump

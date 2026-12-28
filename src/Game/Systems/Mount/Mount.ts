@@ -22,23 +22,23 @@ import type Input from '../../Core/Input';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import type Physics from '../../Core/Physics/Physics';
 import DangerSense from '../../Entities/Animals/DangerSense';
+import FootPrints from '../../Entities/Animals/FootPrints';
 import TurnBend from '../../Entities/Animals/TurnBend';
 import HurtFlash from '../../Entities/HurtFlash';
 import type Player from '../../Entities/Player/Player';
 import PlayerSwim from '../../Entities/Player/PlayerSwim';
 import { shortestAngle } from '../../Utils/angle';
 import { convert, isLit } from '../../Utils/shading';
+import ModelWarp from '../Warp/ModelWarp';
 import MountAnimation from './MountAnimation';
 import MountCall from './MountCall';
 import MountCombat from './MountCombat';
 import MountFollow from './MountFollow';
 import MountLegs from './MountLegs';
 import MountPath from './MountPath';
-import MountPrints from './MountPrints';
 import MountRoam from './MountRoam';
 import MountShore from './MountShore';
 import MountStamina from './MountStamina';
-import MountWarp from './MountWarp';
 
 export default class Mount {
   private static readonly WEDGE_TIME = 0.6; // held between rocks this long before he may turn free through them
@@ -58,6 +58,7 @@ export default class Mount {
     attackGallop: 'rideGallop',
     knockDown: 'rideIdle',
   } as const satisfies Record<MountClip, PlayerClip>;
+  private static readonly LEVEL = 3; // above or below her a spot beside her is sought first
   private static readonly START_DIRECTIONS = 12;
   private static readonly FACING_SPOT = 0.5;
   private static readonly ARRIVED = 0.25;
@@ -80,13 +81,13 @@ export default class Mount {
   private readonly bend: TurnBend;
   private readonly call: MountCall;
   private readonly follow: MountFollow | null; // null for one who waits to be called
-  private readonly warp: MountWarp | null;
+  private readonly warp: ModelWarp | null;
   private readonly hurtFlash: HurtFlash | null; // null for one who cannot be bitten
   private readonly roam: MountRoam;
   private readonly shore: MountShore;
   private readonly fear: DangerSense;
   private readonly legs: MountLegs;
-  private readonly prints: MountPrints;
+  private readonly prints: FootPrints;
   private readonly feet: readonly MountFoot[];
   private readonly body: InterpolatedBody;
   private readonly model: THREE.Object3D;
@@ -153,7 +154,7 @@ export default class Mount {
     this.isLocked = false;
     this.bend = new TurnBend(this.model, config.bend);
     this.legs = new MountLegs(config, this.model);
-    this.prints = new MountPrints(config, this.group, this.model);
+    this.prints = new FootPrints(config, this.group, this.model);
     this.follow =
       config.follow &&
       new MountFollow(config.follow, setup.player, setup.navGrid);
@@ -214,7 +215,7 @@ export default class Mount {
     this.setModel(setup.scene);
     this.warp =
       config.follow &&
-      new MountWarp({
+      new ModelWarp({
         scene: setup.scene,
         camera: setup.camera,
         group: this.group,
@@ -541,7 +542,7 @@ export default class Mount {
   private appearBeside(): void {
     const { player, spot } = this;
     const distance = this.group.position.distanceTo(player.position);
-    if (!this.findStart(spot)) return;
+    if (!this.findStart(spot, Mount.LEVEL) && !this.findStart(spot)) return;
     if (spot.distanceTo(player.position) >= distance) return;
     this.call.stop();
     this.roam.stop();
@@ -555,7 +556,7 @@ export default class Mount {
       this.arrive(this.warp);
   }
 
-  private arrive(warp: MountWarp): void {
+  private arrive(warp: ModelWarp): void {
     this.isSwimming = false;
     this.spot.copy(warp.target);
     this.moveTo(this.spot);
@@ -1172,9 +1173,14 @@ export default class Mount {
       this.prints.reset();
       return;
     }
-    this.prints.update(delta, this.speed, this.feet, (print) => {
-      this.events.emit('printed', print);
-    });
+    this.prints.update(
+      delta,
+      this.speed,
+      (print) => {
+        this.events.emit('printed', print);
+      },
+      this.feet,
+    );
   }
 
   private carryPlayer(): void {
@@ -1242,10 +1248,18 @@ export default class Mount {
   }
 
   private placeNear(): void {
-    const { group, player } = this;
+    const { group, player, spot } = this;
+    const { hintPast, reach } = this.config.call;
     this.isPlacementDue = false;
-    if (group.position.distanceTo(player.position) > this.config.call.reach) {
-      this.setStart();
+    const distance = group.position.distanceTo(player.position);
+    const rise = Math.abs(group.position.y - player.position.y);
+    if (distance > hintPast || rise > Mount.LEVEL) {
+      const hasSpot = this.findStart(spot, Mount.LEVEL) || this.findStart(spot);
+      if (hasSpot && spot.distanceTo(player.position) < distance) {
+        this.yaw = player.facing;
+        group.rotation.y = this.yaw;
+        group.position.copy(spot);
+      } else if (distance > reach) this.setStart();
       this.setCentre();
       this.body.body.setTranslation(this.centre, true);
     }
@@ -1279,7 +1293,7 @@ export default class Mount {
     else this.group.position.copy(position);
   }
 
-  private findStart(out: THREE.Vector3): boolean {
+  private findStart(out: THREE.Vector3, maxRise = Infinity): boolean {
     const { facing, position } = this.player;
     const { startDistance } = this.config;
     for (let ring = 1; ring <= 4; ring++) {
@@ -1289,7 +1303,8 @@ export default class Mount {
         const x = position.x + Math.sin(angle) * startDistance * ring;
         const z = position.z + Math.cos(angle) * startDistance * ring;
         const y = this.path.ground(x, z, position.y);
-        if (y < WATER.level + 0.1) continue;
+        if (y < WATER.level + 0.1 || Math.abs(y - position.y) > maxRise)
+          continue;
         out.set(x, y, z);
         const isOpen = [0, 1, 2, 3].every(
           (quarter) =>

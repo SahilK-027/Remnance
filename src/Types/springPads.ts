@@ -24,6 +24,9 @@ export interface SpringPadsConfig {
   readonly cullDistance: number;
   readonly animateDistance: number;
   readonly standDistance: number;
+  readonly navRadius: number;
+  readonly mountMargin: number;
+  readonly mountRadius: number;
   readonly standBelow: number;
   readonly standAbove: number;
   readonly stepUp: number;

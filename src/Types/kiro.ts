@@ -37,6 +37,7 @@ export interface KiroConfig {
   readonly farPatience: number;
   readonly teleportMax: number;
   readonly lostTime: number;
+  readonly apart: { readonly height: number; readonly time: number };
   readonly cutOffTime: number;
   readonly lookAt: TimeRange;
   readonly lieAfter: number;

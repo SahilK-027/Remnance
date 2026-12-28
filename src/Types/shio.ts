@@ -4,7 +4,8 @@ import type Koi from '../Game/Entities/Koi/Koi';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
-import type { TimeRange, TurnBendConfig } from './animals';
+import type { FootPrintsConfig, TimeRange, TurnBendConfig } from './animals';
+import type { WolfPawSink } from './wolves';
 
 export type ShioClip =
   | 'idle'
@@ -22,6 +23,9 @@ export interface ShioConfig {
   readonly length: number;
   readonly furBrightness: number;
   readonly bend: TurnBendConfig;
+  readonly feet: FootPrintsConfig & {
+    readonly prints: { readonly depth: number };
+  };
   readonly clipSpeed: Readonly<Record<ShioMovingClip, number>>;
   readonly maxTimeScale: Readonly<Record<ShioMovingClip, number>>; // past this the feet slide
   readonly wanderSpeed: number;
@@ -108,6 +112,7 @@ export interface ShioConfig {
     readonly otherRegion: number;
     readonly offGridMin: number;
     readonly cutOffTime: number;
+    readonly apartHeight: number;
   };
 }
 
@@ -138,9 +143,11 @@ export interface ShioSetup {
   readonly player: ShioTarget;
   readonly koi: Koi;
   readonly fire: WildFire;
+  readonly pawSink: WolfPawSink;
   readonly markSeenTexture: THREE.Texture;
   readonly markChaseTexture: THREE.Texture;
   readonly camera: THREE.PerspectiveCamera;
+  readonly pixelHeight: () => number; // drawing buffer height in px
 }
 
 export interface ShioBody {

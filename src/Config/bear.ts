@@ -154,7 +154,7 @@ export const BEAR = {
     startPast: 4.5, // distance from Inyo
     checkEvery: 0.4,
     retryAfter: 4, // wait before he looks for a spot beside her again after finding none
-    lost: { past: 18, below: 0.8, after: 1.5 }, // this far from her, or this slow, for so long and he appears beside her
+    lost: { past: 18, below: 0.8, after: 1.5, height: 3, heightFor: 5 }, // this far from her, or this slow, for so long and he appears beside her; the same this far above or below her
     warpPast: 32, // farther away he appears beside her at once
     slot: { side: 2.2, back: 2.6 }, // to her side, or behind her where there is no room beside
     paceWithin: 10,

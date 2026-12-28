@@ -9,6 +9,7 @@ import type {
   ShioTarget,
 } from '../../../../Types/shio';
 import EventEmitter from '../../../Core/EventEmitter';
+import ModelWarp from '../../../Systems/Warp/ModelWarp';
 import { shortestAngle } from '../../../Utils/angle';
 import { rollRange } from '../../../Utils/random';
 import DangerSense from '../../Animals/DangerSense';
@@ -18,6 +19,7 @@ import ShioGoal from './ShioGoal';
 import ShioHunt from './ShioHunt';
 import ShioMotion from './ShioMotion';
 import ShioNav from './ShioNav';
+import ShioPrints from './ShioPrints';
 import ShioRig from './ShioRig';
 
 interface Errand {
@@ -55,11 +57,14 @@ export default class Shio {
   private static readonly ERRAND_REACHED = 0.5;
   private static readonly ERRAND_GIVE_UP = 6;
   private static readonly ERRAND_STUCK = 0.6;
+  private static readonly SLOT_LEVEL = 2; // above or below her his side may be, else he takes the other
   private static readonly ESCAPE_SNAP = 4; // round the point he runs to when scared
 
   private readonly scene: THREE.Scene;
   private readonly player: ShioTarget;
   private readonly rig: ShioRig;
+  private readonly prints: ShioPrints;
+  private readonly warp: ModelWarp;
   private readonly motion: ShioMotion;
   private readonly nav: ShioNav;
   private readonly goal: ShioGoal;
@@ -88,6 +93,19 @@ export default class Shio {
     this.scene = setup.scene;
     this.player = setup.player;
     this.rig = new ShioRig(setup.model);
+    this.prints = new ShioPrints(
+      setup.pawSink,
+      this.rig.holder,
+      this.rig.model,
+    );
+    this.warp = new ModelWarp({
+      scene: setup.scene,
+      camera: setup.camera,
+      group: this.rig.holder,
+      model: this.rig.model,
+      length: SHIO.length,
+      pixelHeight: setup.pixelHeight,
+    });
     this.nav = new ShioNav(setup.navGrid);
     this.motion = new ShioMotion(setup.heightField, this.nav);
     this.goal = new ShioGoal(this.nav);
@@ -177,6 +195,7 @@ export default class Shio {
     if (!isOut) {
       this.hunt.end();
       this.hunt.hideMark();
+      this.warp.stop();
       this.koi.setPredator(Number.NaN, Number.NaN);
       this.rig.holder.removeFromParent();
       return;
@@ -215,6 +234,7 @@ export default class Shio {
     this.idleTime = 0;
     this.pose();
     this.rig.resetBend();
+    this.prints.reset();
   }
 
   public startle(point: THREE.Vector3, kind: ArrowKind): void {
@@ -264,6 +284,8 @@ export default class Shio {
     ) {
       this.hunt.end();
       this.placeBeside();
+      this.warp.begin(this.rig.holder.position, false);
+      this.warp.arrive();
     }
     const { range, nearRange } = SHIO.hunt;
     this.hunt.scan(
@@ -290,12 +312,15 @@ export default class Shio {
     );
     this.pose();
     this.rig.update(delta, body.look);
+    this.warp.update(delta);
+    this.prints.update(delta, body, this.rig.isMovingClip());
     this.hunt.poseCarried(delta);
     this.hunt.showMark(delta);
   }
 
   public destroy(): void {
     this.mark.destroy();
+    this.warp.destroy();
     this.rig.destroy();
     this.events.destroy();
   }
@@ -335,10 +360,25 @@ export default class Shio {
     const inyo = this.inyo;
     const forwardX = Math.sin(facing);
     const forwardZ = Math.cos(facing);
-    return this.slotSpot.set(
-      inyo.x - forwardX * SHIO.slotBack + forwardZ * SHIO.slotSide,
-      inyo.z - forwardZ * SHIO.slotBack - forwardX * SHIO.slotSide,
-    );
+    const { slotSpot } = this;
+    for (const side of [SHIO.slotSide, -SHIO.slotSide]) {
+      slotSpot.set(
+        inyo.x - forwardX * SHIO.slotBack + forwardZ * side,
+        inyo.z - forwardZ * SHIO.slotBack - forwardX * side,
+      );
+      if (!this.isLevel(slotSpot.x, slotSpot.y)) continue;
+      const { x, z } = this.nav.clearOfProps(slotSpot.x, slotSpot.y);
+      return slotSpot.set(x, z);
+    }
+    return slotSpot.set(inyo.x, inyo.z);
+  }
+
+  private isLevel(x: number, z: number): boolean {
+    const { inyo, motion } = this;
+    const drop =
+      Math.min(0, motion.depth(x, z)) -
+      Math.min(0, motion.depth(inyo.x, inyo.z));
+    return Math.abs(drop) <= Shio.SLOT_LEVEL;
   }
 
   private isOnGround(): boolean {
@@ -389,13 +429,14 @@ export default class Shio {
     }
     const herSpeed = isOnGround ? inyo.speed : 0;
     const goalDistance = Math.hypot(goal.x - body.x, goal.z - body.z);
-    const isNear = isOnGround && distance < SHIO.nearDistance;
+    const reach = Math.hypot(distance, inyo.y - body.y);
+    const isNear = isOnGround && reach < SHIO.nearDistance;
     if (
       !this.isMoving &&
       !this.goal.isSettled &&
       ((herSpeed > SHIO.startSpeed && goalDistance > SHIO.startDistance) ||
         (isOnGround
-          ? distance > SHIO.nearDistance + Shio.SET_OFF_EXTRA
+          ? reach > SHIO.nearDistance + Shio.SET_OFF_EXTRA
           : goalDistance > SHIO.nearDistance))
     )
       this.isMoving = true;
@@ -572,7 +613,8 @@ export default class Shio {
       if (
         Math.hypot(x - body.x, z - body.z) < Shio.ERRAND_NEAR ||
         this.motion.depth(x, z) > 0 ||
-        !this.nav.isOpen(x, z)
+        !this.nav.isOpen(x, z) ||
+        this.nav.isInProp(x, z)
       )
         continue;
       this.errand = {

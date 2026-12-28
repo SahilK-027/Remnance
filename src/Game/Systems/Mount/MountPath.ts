@@ -28,7 +28,7 @@ export default class MountPath {
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly player: Player;
-  private readonly shrines: readonly MountKeepOut[];
+  private readonly keepOuts: readonly MountKeepOut[];
   private readonly hit: RayHit;
   private readonly probe: THREE.Vector3;
   private readonly direction: THREE.Vector3;
@@ -45,7 +45,7 @@ export default class MountPath {
     this.physics = setup.physics;
     this.heightField = setup.heightField;
     this.player = setup.player;
-    this.shrines = setup.shrines;
+    this.keepOuts = setup.keepOuts;
     this.hit = Physics.createRayHit();
     this.probe = new THREE.Vector3();
     this.direction = new THREE.Vector3();
@@ -92,7 +92,7 @@ export default class MountPath {
   ): number {
     const reach = Math.min(
       this.wallDistance(position, yaw, distance),
-      this.shrineDistance(position, yaw, distance),
+      this.keepOutDistance(position, yaw, distance),
       this.bodyDistance(position, yaw, distance),
     );
     return Math.min(reach, this.slopeDistance(position, yaw, reach));
@@ -153,7 +153,7 @@ export default class MountPath {
     const { spread } = this.config.levelOff;
     const room = this.config.path.nose;
     return (
-      !this.isAtShrine(x, z) &&
+      !this.isInKeepOut(x, z) &&
       this.fits(position, yaw) &&
       WATER.level - y <= this.config.wadeDepth &&
       !this.isSlide(x, z, y) &&
@@ -194,7 +194,7 @@ export default class MountPath {
     );
     landing.y = this.ground(landing.x, landing.z, position.y);
     return (
-      this.shrineDistance(position, yaw, distance) >= distance - slack &&
+      this.keepOutDistance(position, yaw, distance) >= distance - slack &&
       Math.abs(landing.y - position.y) <= maxStep &&
       this.depth(landing.x, landing.z) <= this.config.wadeDepth &&
       Math.hypot(landing.x, landing.z) < seaRadius &&
@@ -250,13 +250,13 @@ export default class MountPath {
     );
   }
 
-  private isAtShrine(x: number, z: number): boolean {
-    return this.shrines.some(
-      (shrine) => Math.hypot(x - shrine.x, z - shrine.z) < shrine.radius,
+  private isInKeepOut(x: number, z: number): boolean {
+    return this.keepOuts.some(
+      (area) => Math.hypot(x - area.x, z - area.z) < area.radius,
     );
   }
 
-  private shrineDistance(
+  private keepOutDistance(
     position: THREE.Vector3,
     yaw: number,
     distance: number,
@@ -264,7 +264,7 @@ export default class MountPath {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     let nearest = distance;
-    for (const { x, z, radius } of this.shrines) {
+    for (const { x, z, radius } of this.keepOuts) {
       const toX = x - position.x - sin * this.config.path.nose;
       const toZ = z - position.z - cos * this.config.path.nose;
       const ahead = toX * sin + toZ * cos;

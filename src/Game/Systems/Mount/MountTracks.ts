@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
-import type {
-  MountConfig,
-  MountPrint,
-  MountTracksSetup,
-} from '../../../Types/mount';
+import type { FootPrint } from '../../../Types/animals';
+import type { MountConfig, MountTracksSetup } from '../../../Types/mount';
 import type Mount from './Mount';
 
 export default class MountTracks {
@@ -30,7 +27,7 @@ export default class MountTracks {
     this.mount.events.off('plunged', this.onPlunge);
   }
 
-  private readonly onPrint = (print: MountPrint): void => {
+  private readonly onPrint = (print: FootPrint): void => {
     const { depth, shape } = this.config.prints;
     const { x, z, heading, length, width, speed } = print;
     const gait = Math.min(1, speed / this.config.speed.gallop);
@@ -63,7 +60,7 @@ export default class MountTracks {
     this.mount.events.on('plunged', this.onPlunge);
   }
 
-  private splash({ x, z, heading, speed }: MountPrint): void {
+  private splash({ x, z, heading, speed }: FootPrint): void {
     const { carry, strength } = this.config.spray;
     const share = Math.min(1, speed / this.config.speed.gallop);
     this.spray?.burst({
@@ -75,7 +72,7 @@ export default class MountTracks {
     });
   }
 
-  private kick({ x, y, z, heading, speed }: MountPrint): void {
+  private kick({ x, y, z, heading, speed }: FootPrint): void {
     const { from } = this.config.dust;
     if (speed < from) return;
     const share = (speed - from) / (this.config.speed.gallop - from);

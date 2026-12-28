@@ -98,80 +98,6 @@ export default class ShioMotion {
       : bed;
   }
 
-  public update(delta: number, inyo: InyoSense): void {
-    const body = this.body;
-    if (Number.isNaN(body.headingX)) {
-      body.headingX = Math.sin(body.wantedYaw);
-      body.headingZ = Math.cos(body.wantedYaw);
-    } else {
-      const share = 1 - Math.exp(-delta / SHIO.headingSmooth);
-      body.headingX += (Math.sin(body.wantedYaw) - body.headingX) * share;
-      body.headingZ += (Math.cos(body.wantedYaw) - body.headingZ) * share;
-    }
-    const goal =
-      body.headingX ** 2 + body.headingZ ** 2 > 1e-6
-        ? Math.atan2(body.headingX, body.headingZ)
-        : body.wantedYaw;
-    const offYaw = shortestAngle(body.yaw, goal);
-    if (body.wantedSpeed > 0 || !this.isStopped) {
-      const wantedRate = THREE.MathUtils.clamp(
-        offYaw * SHIO.turnGain,
-        -SHIO.turnRate,
-        SHIO.turnRate,
-      );
-      const step = SHIO.turnAccel * delta;
-      body.yawRate += THREE.MathUtils.clamp(
-        wantedRate - body.yawRate,
-        -step,
-        step,
-      );
-    } else body.yawRate *= Math.exp(-delta * ShioMotion.STAND_SPIN_DECAY);
-    body.yaw += body.yawRate * delta;
-
-    let target = body.wantedSpeed;
-    if (target > 0)
-      target *=
-        1 -
-        THREE.MathUtils.clamp(
-          (Math.abs(offYaw) - ShioMotion.SHARP_FROM) / ShioMotion.SHARP_SPAN,
-          0,
-          ShioMotion.SHARP_MOST,
-        );
-    const step =
-      (target > body.speed ? SHIO.acceleration : SHIO.deceleration) * delta;
-    body.speed += THREE.MathUtils.clamp(target - body.speed, -step, step);
-
-    const lastX = body.x;
-    const lastZ = body.z;
-    this.nav.move(
-      body,
-      Math.sin(body.yaw) * body.speed * delta,
-      Math.cos(body.yaw) * body.speed * delta,
-    );
-    const awayX = body.x - inyo.x;
-    const awayZ = body.z - inyo.z;
-    const awaySq = awayX * awayX + awayZ * awayZ;
-    if (awaySq < SHIO.minGap ** 2 && awaySq > 1e-6) {
-      const push = SHIO.minGap / Math.sqrt(awaySq);
-      const nextX = inyo.x + awayX * push;
-      const nextZ = inyo.z + awayZ * push;
-      if (this.nav.canStep(body, nextX, nextZ)) {
-        body.x = nextX;
-        body.z = nextZ;
-      }
-    }
-    const wanted = body.wantedSpeed * delta;
-    const moved = Math.hypot(body.x - lastX, body.z - lastZ);
-    body.stuckTime =
-      wanted > 0.01 && moved < wanted * ShioMotion.STUCK_SHARE
-        ? body.stuckTime + delta
-        : Math.max(0, body.stuckTime - delta * 2);
-    if (body.stuckTime > ShioMotion.FLIP_AFTER && !this.hasFlipped) {
-      this.hasFlipped = true;
-      this.nav.flipSide();
-    } else if (body.stuckTime === 0) this.hasFlipped = false;
-  }
-
   public keepOff(x: number, z: number, delta: number): void {
     const body = this.body;
     const { dropGap, backOff } = SHIO.hunt;
@@ -245,5 +171,80 @@ export default class ShioMotion {
         body.y +
           (target - body.y) * (1 - Math.exp(-delta * ShioMotion.GROUND_EASE)),
       );
+  }
+
+  public update(delta: number, inyo: InyoSense): void {
+    const body = this.body;
+    if (Number.isNaN(body.headingX)) {
+      body.headingX = Math.sin(body.wantedYaw);
+      body.headingZ = Math.cos(body.wantedYaw);
+    } else {
+      const share = 1 - Math.exp(-delta / SHIO.headingSmooth);
+      body.headingX += (Math.sin(body.wantedYaw) - body.headingX) * share;
+      body.headingZ += (Math.cos(body.wantedYaw) - body.headingZ) * share;
+    }
+    const goal =
+      body.headingX ** 2 + body.headingZ ** 2 > 1e-6
+        ? Math.atan2(body.headingX, body.headingZ)
+        : body.wantedYaw;
+    const offYaw = shortestAngle(body.yaw, goal);
+    if (body.wantedSpeed > 0 || !this.isStopped) {
+      const wantedRate = THREE.MathUtils.clamp(
+        offYaw * SHIO.turnGain,
+        -SHIO.turnRate,
+        SHIO.turnRate,
+      );
+      const step = SHIO.turnAccel * delta;
+      body.yawRate += THREE.MathUtils.clamp(
+        wantedRate - body.yawRate,
+        -step,
+        step,
+      );
+    } else body.yawRate *= Math.exp(-delta * ShioMotion.STAND_SPIN_DECAY);
+    body.yaw += body.yawRate * delta;
+
+    let target = body.wantedSpeed;
+    if (target > 0)
+      target *=
+        1 -
+        THREE.MathUtils.clamp(
+          (Math.abs(offYaw) - ShioMotion.SHARP_FROM) / ShioMotion.SHARP_SPAN,
+          0,
+          ShioMotion.SHARP_MOST,
+        );
+    const step =
+      (target > body.speed ? SHIO.acceleration : SHIO.deceleration) * delta;
+    body.speed += THREE.MathUtils.clamp(target - body.speed, -step, step);
+
+    const lastX = body.x;
+    const lastZ = body.z;
+    this.nav.move(
+      body,
+      Math.sin(body.yaw) * body.speed * delta,
+      Math.cos(body.yaw) * body.speed * delta,
+    );
+    const awayX = body.x - inyo.x;
+    const awayZ = body.z - inyo.z;
+    const awaySq = awayX * awayX + awayZ * awayZ;
+    if (awaySq < SHIO.minGap ** 2 && awaySq > 1e-6) {
+      const push = SHIO.minGap / Math.sqrt(awaySq);
+      const nextX = inyo.x + awayX * push;
+      const nextZ = inyo.z + awayZ * push;
+      if (this.nav.canStep(body, nextX, nextZ)) {
+        body.x = nextX;
+        body.z = nextZ;
+      }
+    }
+    this.nav.slideRoundProps(body, lastX, lastZ);
+    const wanted = body.wantedSpeed * delta;
+    const moved = Math.hypot(body.x - lastX, body.z - lastZ);
+    body.stuckTime =
+      wanted > 0.01 && moved < wanted * ShioMotion.STUCK_SHARE
+        ? body.stuckTime + delta
+        : Math.max(0, body.stuckTime - delta * 2);
+    if (body.stuckTime > ShioMotion.FLIP_AFTER && !this.hasFlipped) {
+      this.hasFlipped = true;
+      this.nav.flipSide();
+    } else if (body.stuckTime === 0) this.hasFlipped = false;
   }
 }

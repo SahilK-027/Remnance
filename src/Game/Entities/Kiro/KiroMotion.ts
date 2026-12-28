@@ -75,15 +75,20 @@ export default class KiroMotion {
   }
 
   public reachableSlot(inyo: Readonly<WolfSenses>): { x: number; z: number } {
+    const { body, grid, point } = this;
+    if (this.isBeside(inyo)) {
+      point.x = body.x;
+      point.z = body.z;
+      return point;
+    }
     const slot = this.slot(inyo);
-    const { grid, point } = this;
     const { slotSnap, herSnap } = KIRO.shore;
     const island = this.herIsland(inyo);
     if (this.isOpen(slot.x, slot.z) && this.isOnIsland(slot.x, slot.z, island))
       return slot;
     if (this.nearestOpen(slot.x, slot.z, slotSnap, island)) return point;
     if (this.nearestOpen(inyo.x, inyo.z, herSnap, island)) return point;
-    if (grid.nearestWalkable(inyo.x, inyo.z, this.body.region, point, herSnap))
+    if (grid.nearestWalkable(inyo.x, inyo.z, body.region, point, herSnap))
       return point;
     return this.slot(inyo);
   }
@@ -124,6 +129,37 @@ export default class KiroMotion {
     return grid.islandAt(this.point.x, this.point.z);
   }
 
+  public isLevel(inyo: Readonly<WolfSenses>, x: number, z: number): boolean {
+    const height = this.heightField.getHeight(x, z);
+    return Math.abs(height - inyo.y) <= KIRO.apart.height;
+  }
+
+  public isApart(inyo: Readonly<WolfSenses>): boolean {
+    const { x, z, region } = this.body;
+    return (
+      !this.isLevel(inyo, x, z) &&
+      !this.grid.lineOfSight(x, z, inyo.x, inyo.z, region)
+    );
+  }
+
+  public isCutOff(inyo: Readonly<WolfSenses>): boolean {
+    const { grid } = this;
+    const { x, z } = this.body;
+    const island = this.herIsland(inyo);
+    return (
+      island >= 0 && grid.islandAt(x, z) !== island && !this.isBeside(inyo)
+    );
+  }
+
+  public isBeside(inyo: Readonly<WolfSenses>): boolean {
+    const { x, z } = this.body;
+    return (
+      this.grid.islandAt(inyo.x, inyo.z) < 0 &&
+      this.distanceTo(inyo.x, inyo.z) < KIRO.shore.herSnap &&
+      this.isLevel(inyo, x, z)
+    );
+  }
+
   public isOnIsland(x: number, z: number, island: number): boolean {
     return island < 0 || this.grid.islandAt(x, z) === island;
   }
@@ -133,6 +169,9 @@ export default class KiroMotion {
     const facingZ = Math.cos(inyo.facingSlow);
     this.point.x = inyo.x - facingX * KIRO.slotBack - facingZ * KIRO.slotSide;
     this.point.z = inyo.z - facingZ * KIRO.slotBack + facingX * KIRO.slotSide;
+    const { x, z } = this.grid.clearOfProps(this.point.x, this.point.z);
+    this.point.x = x;
+    this.point.z = z;
     return this.point;
   }
 
@@ -158,6 +197,7 @@ export default class KiroMotion {
     stopIn = this.distanceTo(goalX, goalZ),
   ): void {
     const body = this.body;
+    ({ x: goalX, z: goalZ } = this.grid.clearOfProps(goalX, goalZ));
     const turn = Math.abs(this.yawTo(goalX, goalZ));
     speed = Math.min(
       speed,

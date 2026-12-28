@@ -99,3 +99,20 @@ export interface ScareConfig {
     readonly arrowTime: number;
   };
 }
+
+export interface FootPrint {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly heading: number;
+  readonly length: number;
+  readonly width: number;
+  readonly speed: number;
+}
+
+export interface FootPrintsConfig {
+  readonly name: string;
+  readonly legs: readonly { readonly sole: readonly string[] }[];
+  readonly maxLift: number;
+  readonly prints: { readonly band: number; readonly size: number };
+}

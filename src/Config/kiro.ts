@@ -15,6 +15,7 @@ export const KIRO = {
   farPatience: 6,
   teleportMax: 95,
   lostTime: 3,
+  apart: { height: 3, time: 5 }, // above or below her with no straight way, for so long before he warps
   cutOffTime: 1,
   lookAt: { min: 4, range: 4 },
   lieAfter: 30,

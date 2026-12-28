@@ -38,3 +38,12 @@ export interface WarpPlace {
   readonly y: number;
   readonly z: number;
 }
+
+export interface ModelWarpSetup {
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  readonly group: THREE.Object3D;
+  readonly model: THREE.Object3D;
+  readonly length: number;
+  readonly pixelHeight: () => number;
+}

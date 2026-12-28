@@ -75,6 +75,7 @@ export const CHESTS: ChestsConfig = {
   cardDelay: 0.45,
   lockTime: 0.6,
   collider: { halfWidth: 0.53, halfHeight: 0.46, halfDepth: 0.46 },
+  navRadius: 1,
   glow: {
     color: 0xffd98a,
     shafts: 7,

@@ -6,13 +6,13 @@ export const SHIO: ShioConfig = {
   bend: {
     fullRate: 2,
     ease: 7,
-    lookEase: 5,
-    maxLook: 1.1,
+    lookEase: 3,
+    maxLook: 0.75,
     bones: [
       { bone: /^spine$/, turn: 0.15, look: 0 },
       { bone: /^chest$/, turn: 0.22, look: 0 },
-      { bone: /^neck$/, turn: 0.25, look: 0.4 },
-      { bone: /^head$/, turn: 0.15, look: 0.6 },
+      { bone: /^neck$/, turn: 0.18, look: 0.4 },
+      { bone: /^head$/, turn: 0.1, look: 0.6 },
       { bone: /^pelvis$/, turn: -0.12, look: 0 },
       { bone: /^tail1$/, turn: -0.25, look: 0 },
       { bone: /^tail2$/, turn: -0.22, look: 0 },
@@ -21,6 +21,21 @@ export const SHIO: ShioConfig = {
       { bone: /^tail5$/, turn: -0.1, look: 0 },
     ],
   }, // an otter bends far more than a wolf
+  feet: {
+    name: 'Shio',
+    legs: [
+      { sole: ['handL'] },
+      { sole: ['handR'] },
+      { sole: ['footL'] },
+      { sole: ['footR'] },
+    ],
+    maxLift: 0,
+    prints: {
+      band: 0.012, // the run lifts each paw about 0.055
+      size: 1.4, // his small paws would span only 2 texels of the print map
+      depth: 0.75,
+    },
+  },
   clipSpeed: { run: 1, swim: 0.45, dive: 0.7 },
   maxTimeScale: { run: 1.5, swim: 1.8, dive: 1.6 },
   wanderSpeed: 1.3,
@@ -94,5 +109,6 @@ export const SHIO: ShioConfig = {
     otherRegion: 4,
     offGridMin: 1,
     cutOffTime: 1.5,
+    apartHeight: 3, // above or below her with no straight way he goes off the grid
   },
 };

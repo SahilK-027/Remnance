@@ -601,6 +601,7 @@ export default class WolfBrain {
       step,
     );
     wolf.agent.yaw += wolf.yawVelocity * delta;
+    const { x: fromX, z: fromZ } = wolf;
 
     if (WolfBrain.movesItself(state)) {
       if (state === WOLF_STATE.lunge)
@@ -635,6 +636,7 @@ export default class WolfBrain {
       else this.turnInPlace(wolf, offset);
     }
 
+    this.grid.slideRoundProps(fromX, fromZ, wolf);
     const moved = Math.hypot(wolf.x - wolf.lastX, wolf.z - wolf.lastZ);
     const want = wolf.desiredSpeed * delta;
     if (!wolf.isFacing && want > 0.01 && moved < want * 0.25)
@@ -679,6 +681,7 @@ export default class WolfBrain {
         }
       }
     }
+    this.grid.slideRoundProps(fromX, fromZ, wolf);
     wolf.y = this.heightField.getHeight(wolf.x, wolf.z);
     wolf.agent.x = wolf.x;
     wolf.agent.z = wolf.z;
@@ -961,6 +964,7 @@ export default class WolfBrain {
       this.avoidKiro.z = companion.body.z;
       avoid.push(this.avoidKiro);
     }
+    for (const prop of this.grid.propsNear(wolf.x, wolf.z)) avoid.push(prop);
     wolf.agent.x = wolf.x;
     wolf.agent.z = wolf.z;
     wolf.desiredYaw = this.steering.steer(

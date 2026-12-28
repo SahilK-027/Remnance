@@ -5,12 +5,15 @@ import fragmentPars from '../../../Shaders/Patches/WolfLook/fragmentPars.glsl';
 import glow from '../../../Shaders/Patches/WolfLook/glow.glsl';
 import vertex from '../../../Shaders/Patches/WolfLook/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/WolfLook/vertexPars.glsl';
-import type { MountWarpSetup } from '../../../Types/mount';
-import type { WarpLook, WarpUniforms } from '../../../Types/warp';
+import type {
+  ModelWarpSetup,
+  WarpLook,
+  WarpUniforms,
+} from '../../../Types/warp';
 import { extendShader, type ShaderSource } from '../../Utils/shaderPatch';
-import WarpEffect from '../Warp/WarpEffect';
+import WarpEffect from './WarpEffect';
 
-export default class MountWarp implements WarpLook {
+export default class ModelWarp implements WarpLook {
   private readonly effect: WarpEffect;
   private readonly group: THREE.Object3D;
   private readonly meshes: THREE.Mesh[];
@@ -21,7 +24,7 @@ export default class MountWarp implements WarpLook {
   public readonly height: number;
   public readonly length: number;
 
-  public constructor(setup: MountWarpSetup) {
+  public constructor(setup: ModelWarpSetup) {
     this.group = setup.group;
     this.length = setup.length;
     setup.group.updateMatrixWorld(true);
@@ -34,13 +37,7 @@ export default class MountWarp implements WarpLook {
       uFlash: { value: 0 },
       uEdge: { value: new THREE.Color(WOLVES.edgeColor) },
     };
-    setup.model.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const mesh = child as THREE.Mesh;
-      this.meshes.push(mesh);
-      for (const material of [mesh.material].flat())
-        extendShader(material, 'mount-warp', this.patch);
-    });
+    this.setMeshes(setup.model);
     this.effect = new WarpEffect(setup.scene, setup.camera, setup.pixelHeight);
   }
 
@@ -83,6 +80,16 @@ export default class MountWarp implements WarpLook {
 
   public destroy(): void {
     this.effect.destroy();
+  }
+
+  private setMeshes(model: THREE.Object3D): void {
+    model.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mesh = child as THREE.Mesh;
+      this.meshes.push(mesh);
+      for (const material of [mesh.material].flat())
+        extendShader(material, 'model-warp', this.patch);
+    });
   }
 
   private readonly patch = (shader: ShaderSource): void => {

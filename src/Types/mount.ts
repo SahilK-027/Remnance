@@ -11,7 +11,7 @@ import type LandingDust from '../Game/World/Dust/LandingDust';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type WaterSpray from '../Game/World/Water/WaterSpray';
-import type { TimeRange, TurnBendConfig } from './animals';
+import type { FootPrint, TimeRange, TurnBendConfig } from './animals';
 import type { FootSurface } from './audio';
 import type { MountSave } from './save';
 import type { FoeAim, FoeLock, FoeLook, FoeSpot, WolfBlow } from './wolves';
@@ -103,16 +103,6 @@ export interface RiderPoseConfig {
   readonly handTilt: number;
 }
 
-export interface MountPrint {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly heading: number;
-  readonly length: number;
-  readonly width: number;
-  readonly speed: number;
-}
-
 export interface MountFollowConfig {
   readonly startPast: number;
   readonly checkEvery: number;
@@ -121,6 +111,8 @@ export interface MountFollowConfig {
     readonly past: number;
     readonly below: number;
     readonly after: number;
+    readonly height: number;
+    readonly heightFor: number;
   };
   readonly warpPast: number;
   readonly slot: { readonly side: number; readonly back: number };
@@ -364,7 +356,7 @@ export interface MountEvents {
   answered: undefined;
   unreachable: undefined;
   step: { x: number; y: number; z: number; strength: number };
-  printed: MountPrint;
+  printed: FootPrint;
   plunged: number;
   attacked: undefined;
   struck: WolfBlow;
@@ -384,16 +376,7 @@ export interface MountPathSetup {
   readonly physics: Physics;
   readonly heightField: HeightField;
   readonly player: Player;
-  readonly shrines: readonly MountKeepOut[];
-}
-
-export interface MountWarpSetup {
-  readonly scene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
-  readonly group: THREE.Object3D;
-  readonly model: THREE.Object3D;
-  readonly length: number;
-  readonly pixelHeight: () => number;
+  readonly keepOuts: readonly MountKeepOut[];
 }
 
 export interface MountSetup {
@@ -403,7 +386,7 @@ export interface MountSetup {
   readonly input: Input;
   readonly player: Player;
   readonly heightField: HeightField;
-  readonly shrines: readonly MountKeepOut[];
+  readonly keepOuts: readonly MountKeepOut[];
   readonly model: GLTF;
   readonly navGrid: NavGrid;
   readonly fire: WildFire;

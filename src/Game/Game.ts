@@ -119,7 +119,7 @@ import type {
   WheelViews,
 } from '../Types/toolWheel';
 import type { TravelMilestone } from '../Types/travel';
-import type { FoeLook } from '../Types/wolves';
+import type { FoeLook, WolfPawSink } from '../Types/wolves';
 import type { YutaTestVisit } from '../Types/yuta';
 import type Analytics from './Analytics/Analytics';
 import { loadStats } from './Analytics/loadStats';
@@ -363,6 +363,7 @@ export default class Game {
   private readonly bearEyes: BearEyes;
   private readonly mountTracks: MountTracks[];
   private swimGrid: NavGrid | null;
+  private mountGrid: NavGrid | null; // the swimmers' grid with spring pads and chests closed for Horo and Kuma
   private glider: Glider | null;
   private springPads: SpringPads | null;
   private ringTrial: RingTrial | null;
@@ -586,6 +587,7 @@ export default class Game {
     this.bearEyes = new BearEyes();
     this.mountTracks = [];
     this.swimGrid = null;
+    this.mountGrid = null;
     this.glider = null;
     this.springPads = null;
     this.wasOnPad = false;
@@ -4729,11 +4731,16 @@ export default class Game {
       true,
     );
     grid.regionMask = NAVIGATION.companionAllowed;
-    for (const { x, z, radius } of this.world.shrines?.obstacles ?? [])
-      grid.blockRound(x, z, radius + SHRINES.routeMargin);
-    for (const { x, z, radius } of this.world.yutaCamp?.obstacles ?? [])
-      grid.blockRound(x, z, radius);
+    this.world.blockProps(grid, true);
     this.swimGrid = grid;
+    return grid;
+  }
+
+  private gridForMounts(): NavGrid {
+    if (this.mountGrid) return this.mountGrid;
+    const grid = this.swimmerGrid().copy();
+    this.world.blockForMounts(grid);
+    this.mountGrid = grid;
     return grid;
   }
 
@@ -4898,9 +4905,9 @@ export default class Game {
       input: this.input,
       player,
       heightField,
-      navGrid: this.swimmerGrid(),
+      navGrid: this.gridForMounts(),
       fire: wildFire,
-      shrines: this.world.shrines?.obstacles ?? [],
+      keepOuts: this.world.mountKeepOuts,
       camera: this.camera.instance,
       pixelHeight: () => this.viewport.height * this.viewport.dpr,
       isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
@@ -5072,7 +5079,7 @@ export default class Game {
       horse,
       isHorseEarned: () => this.loadout?.hasCompanion('horo') ?? false,
       heightField,
-      navGrids: [navGrid, this.swimmerGrid()],
+      navGrids: [navGrid, this.swimmerGrid(), this.gridForMounts()],
       model: this.assets.get('trialHurdleModel'),
     });
     trial.events.on('visit', ({ spot, yaw }) => {
@@ -5369,6 +5376,27 @@ export default class Game {
     return deer;
   }
 
+  private pawSink(player: Player): WolfPawSink {
+    const { radius } = WOLVES.paws;
+    return {
+      near: (x, z) =>
+        (player.position.x - x) ** 2 + (player.position.z - z) ** 2 <
+        radius * radius,
+      paw: (x, z, heading, length, width, gait, depth) => {
+        this.world.sandPrints?.addPaw(
+          x,
+          z,
+          heading,
+          length,
+          width,
+          gait,
+          depth,
+        );
+        this.world.snowCover?.addPaw(x, z, heading, length, width, gait, depth);
+      },
+    };
+  }
+
   private createWolves(
     player: Player,
     archery: Archery,
@@ -5379,7 +5407,6 @@ export default class Game {
     if (!heightField || !navGrid)
       throw new Error('Wolves need the loaded terrain');
 
-    const pawRadius = WOLVES.paws.radius;
     const kiroSave = this.save.get('kiro');
     const wolves = new WildWolves({
       sound: this.soundEngine,
@@ -5422,31 +5449,7 @@ export default class Game {
       attachFog: (root) => {
         this.world.fog.attach(root);
       },
-      pawSink: {
-        near: (x, z) =>
-          (player.position.x - x) ** 2 + (player.position.z - z) ** 2 <
-          pawRadius * pawRadius,
-        paw: (x, z, heading, length, width, gait, depth) => {
-          this.world.sandPrints?.addPaw(
-            x,
-            z,
-            heading,
-            length,
-            width,
-            gait,
-            depth,
-          );
-          this.world.snowCover?.addPaw(
-            x,
-            z,
-            heading,
-            length,
-            width,
-            gait,
-            depth,
-          );
-        },
-      },
+      pawSink: this.pawSink(player),
     });
     archery.events.on('fired', () => {
       wolves.noteShot();
@@ -5826,9 +5829,11 @@ export default class Game {
       player,
       koi,
       fire: wildFire,
+      pawSink: this.pawSink(player),
       markSeenTexture: this.assets.get('kiroHuntMarkSeenTexture'),
       markChaseTexture: this.assets.get('kiroHuntMarkChaseTexture'),
       camera: this.camera.instance,
+      pixelHeight: () => this.viewport.height * this.viewport.dpr,
     });
   }
 

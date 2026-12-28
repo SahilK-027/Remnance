@@ -74,6 +74,7 @@ export interface ChestsConfig {
   readonly clip: string;
   readonly cardDelay: number;
   readonly lockTime: number;
+  readonly navRadius: number;
   readonly collider: {
     readonly halfWidth: number;
     readonly halfHeight: number;

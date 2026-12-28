@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { MountConfig, MountFoot, MountPrint } from '../../../Types/mount';
+import type { FootPrint, FootPrintsConfig } from '../../../Types/animals';
 import FootPlant from '../../Sim/Movement/FootPlant';
 
 interface Sole {
@@ -10,11 +10,11 @@ interface Sole {
   readonly width: number;
 }
 
-export default class MountPrints {
+export default class FootPrints {
   private static readonly SOLE_BAND = 0.02;
   private static readonly ANY_WAY = -Infinity; // a foot lands whichever way it moves
 
-  private readonly config: MountConfig;
+  private readonly config: FootPrintsConfig;
   private readonly group: THREE.Object3D;
   private readonly soles: readonly Sole[];
   private readonly plant: FootPlant;
@@ -24,7 +24,7 @@ export default class MountPrints {
   private readonly local: THREE.Vector3;
 
   public constructor(
-    config: MountConfig,
+    config: FootPrintsConfig,
     group: THREE.Object3D,
     model: THREE.Object3D,
   ) {
@@ -46,8 +46,8 @@ export default class MountPrints {
   public update(
     delta: number,
     speed: number,
-    feet: readonly MountFoot[],
-    onPrint: (print: MountPrint) => void,
+    onPrint: (print: FootPrint) => void,
+    feet: readonly { readonly lift: number }[] = [],
   ): void {
     if (delta <= 0) return;
     const { group, local } = this;
@@ -68,7 +68,7 @@ export default class MountPrints {
       this.heights,
       this.along,
       prints.band,
-      MountPrints.ANY_WAY,
+      FootPrints.ANY_WAY,
       (i) => {
         const sole = this.soles[i];
         const spot = this.spots[i];
@@ -101,7 +101,7 @@ export default class MountPrints {
     const points = this.pointsOn(model, names);
     const lowest = points.reduce((low, { y }) => Math.min(low, y), Infinity);
     const box = new THREE.Box3().setFromPoints(
-      points.filter(({ y }) => y < lowest + MountPrints.SOLE_BAND),
+      points.filter(({ y }) => y < lowest + FootPrints.SOLE_BAND),
     );
     if (box.isEmpty())
       throw new Error(`${this.config.name} has no sole on "${bone.name}"`);

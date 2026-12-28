@@ -11,6 +11,7 @@ import type {
 import { shortestAngle } from '../../Utils/angle';
 import type FlightBounds from './FlightBounds';
 import HopRoam from './HopRoam';
+import InyoSpace from './InyoSpace';
 import PlayerMotion from './PlayerMotion';
 import WaypointRoam from './WaypointRoam';
 
@@ -36,6 +37,7 @@ export default class BirdFlight {
   private readonly bounds: FlightBounds;
   private readonly roam: BirdRoam;
   private readonly motion: PlayerMotion;
+  private readonly inyoSpace: InyoSpace;
   private readonly target: THREE.Vector3;
   private readonly steer: THREE.Vector3;
   private readonly acceleration: THREE.Vector3;
@@ -67,6 +69,7 @@ export default class BirdFlight {
         ? new WaypointRoam(config.roam, bounds)
         : new HopRoam(config.roam, bounds);
     this.motion = new PlayerMotion();
+    this.inyoSpace = new InyoSpace(player);
     this.target = new THREE.Vector3();
     this.steer = new THREE.Vector3();
     this.acceleration = new THREE.Vector3();
@@ -309,6 +312,10 @@ export default class BirdFlight {
   private fly(delta: number, speed: number): void {
     const config = this.config;
     this.steer.copy(this.target);
+    if (!this.dive) {
+      this.inyoSpace.leave(this.steer);
+      this.inyoSpace.goAround(this.position, this.steer);
+    }
     this.bounds.goAround(this.position, this.steer);
     this.steer.sub(this.position);
     const distance = this.steer.length();
@@ -328,6 +335,13 @@ export default class BirdFlight {
       this.velocity.multiplyScalar(config.glideDecay ** (delta * 60));
     }
     this.position.addScaledVector(this.velocity, delta);
+    if (!this.dive)
+      this.inyoSpace.keepOut(
+        this.position,
+        this.velocity,
+        this.motion.velocity,
+        delta,
+      );
     this.bounds.clamp(this.position, this.velocity, delta);
 
     const speedShare = Math.min(this.velocity.length() / config.followSpeed, 2);

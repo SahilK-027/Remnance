@@ -2,17 +2,22 @@ import { NAVIGATION } from '../../../Config/navigation';
 import { WATER } from '../../../Config/water';
 import type {
   HeightSampler,
+  NavAvoid,
   NavObstacles,
   NavPoint,
 } from '../../../Types/navigation';
 
 export default class NavGrid {
   private static readonly HEADER_WORDS = 7;
+  private static readonly PROP_REACH = 0.8; // past a prop's edge an animal starts to steer round it
+  private static readonly NO_PROPS: readonly NavAvoid[] = [];
 
+  private readonly buffer: ArrayBuffer;
   private readonly costs: Uint8Array;
   private readonly regions: Uint8Array;
   private readonly obstacles: NavObstacles;
   private readonly sampleHeight: HeightSampler;
+  private readonly props: Map<number, NavAvoid[]>; // spring pads and chests by each cell near them
   private readonly islands: Map<
     number,
     { labels: Int32Array; sizes: Int32Array }
@@ -26,14 +31,17 @@ export default class NavGrid {
     buffer: ArrayBuffer,
     sampleHeight: HeightSampler,
     isSwimmer = false,
+    costs: Uint8Array | null = null,
   ) {
     const grid = NavGrid.parse(buffer, isSwimmer);
+    this.buffer = buffer;
     this.size = grid.size;
     this.half = grid.half;
     this.regionMask = NAVIGATION.allRegions;
     this.sampleHeight = sampleHeight;
+    this.props = new Map();
     this.islands = new Map();
-    this.costs = grid.costs;
+    this.costs = costs ?? grid.costs;
     this.regions = grid.regions;
     this.obstacles = grid.obstacles;
     this.setSwimmer(isSwimmer);
@@ -60,6 +68,76 @@ export default class NavGrid {
         )
           this.costs[row * this.size + col] = 0;
     this.islands.clear();
+  }
+
+  public copy(): NavGrid {
+    const grid = new NavGrid(
+      this.buffer,
+      this.sampleHeight,
+      false,
+      this.costs.slice(),
+    );
+    grid.regionMask = this.regionMask;
+    return grid;
+  }
+
+  public addProp(x: number, z: number, radius: number): void {
+    const prop = { x, z, radius };
+    const reach = radius + NavGrid.PROP_REACH;
+    const steps = Math.ceil(reach / NAVIGATION.cell);
+    const midCol = this.cellIndex(x);
+    const midRow = this.cellIndex(z);
+    for (let row = midRow - steps; row <= midRow + steps; row++)
+      for (let col = midCol - steps; col <= midCol + steps; col++) {
+        const index = row * this.size + col;
+        const near = this.props.get(index);
+        if (near) near.push(prop);
+        else this.props.set(index, [prop]);
+      }
+  }
+
+  public propsNear(x: number, z: number): readonly NavAvoid[] {
+    const index = this.cellIndex(z) * this.size + this.cellIndex(x);
+    return this.props.get(index) ?? NavGrid.NO_PROPS;
+  }
+
+  public isInProp(x: number, z: number): boolean {
+    return this.propsNear(x, z).some(
+      (prop) => Math.hypot(x - prop.x, z - prop.z) < prop.radius,
+    );
+  }
+
+  public clearOfProps(x: number, z: number): NavPoint {
+    const point = { x, z };
+    for (const prop of this.propsNear(x, z)) {
+      const away = Math.hypot(x - prop.x, z - prop.z);
+      if (away >= prop.radius || away < 1e-3) continue;
+      point.x = prop.x + ((x - prop.x) / away) * prop.radius;
+      point.z = prop.z + ((z - prop.z) / away) * prop.radius;
+    }
+    return point;
+  }
+
+  public slideRoundProps(
+    fromX: number,
+    fromZ: number,
+    body: { x: number; z: number },
+  ): void {
+    for (const prop of this.propsNear(body.x, body.z)) {
+      if (Math.hypot(body.x - prop.x, body.z - prop.z) >= prop.radius) continue;
+      const step = Math.hypot(body.x - fromX, body.z - fromZ);
+      const outX = fromX - prop.x;
+      const outZ = fromZ - prop.z;
+      const from = Math.hypot(outX, outZ);
+      const cross = outZ * (body.x - fromX) - outX * (body.z - fromZ);
+      const along =
+        (Math.sign(cross) || 1) *
+        Math.min(step, Math.abs(cross) / prop.radius + step / 2);
+      const angle = Math.atan2(outX, outZ) + along / prop.radius;
+      const radius = Math.min(prop.radius, from + step);
+      body.x = prop.x + Math.sin(angle) * radius;
+      body.z = prop.z + Math.cos(angle) * radius;
+    }
   }
 
   public cellIndex(position: number): number {
