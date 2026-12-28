@@ -273,6 +273,7 @@ import { gpuTier } from './Utils/gpuTier';
 import { keyLabel } from './Utils/keyLabel';
 import { nightShare } from './Utils/nightShare';
 import { seasonOfDay } from './Utils/season';
+import { shrineName } from './Utils/shrineName';
 import { visibleMeshes } from './Utils/visibleMeshes';
 import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
@@ -467,6 +468,7 @@ export default class Game {
   private shrineNearText: string | null; // the outside shrine prompt, shown when no chest is in reach
   private heardCut: number; // the swing that last sounded on a bat or bee
   private isSentryTipped: boolean;
+  private readonly introducedTrials: Set<string>; // outdoor trials whose title was shown since loading
   private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
   private shownReward: RewardId | null; // the reward on the open item card
   private debug: Debug | null;
@@ -744,6 +746,7 @@ export default class Game {
     this.travel = new TravelTracker(this.save.get('travel'));
     this.shrineNearText = null;
     this.isSentryTipped = false;
+    this.introducedTrials = new Set();
     this.isChestLock = false;
     this.shownReward = null;
     this.debug = null;
@@ -1229,11 +1232,11 @@ export default class Game {
       this.notices.showTitle({
         title: SHRINE_COACH.complete,
         sub: trial.title,
-        region: SHRINE_HALLS[name].region,
+        isMessage: true,
         hold: 4.2,
       });
       this.notices.showToast({
-        text: `${TRIAL_COACH[name].held} ${SHRINE_COACH.claimToast}`,
+        text: SHRINE_COACH.claimToast,
         kind: 'good',
         icon: 'check',
         hold: 6.2,
@@ -1249,8 +1252,7 @@ export default class Game {
     const { region } = SHRINE_HALLS[name];
     this.notices.showTitle({
       title: trial.title,
-      sub: `${REGIONS.names[region] ?? ''} Shrine`,
-      region,
+      sub: shrineName(region),
     });
     if (trial.progress >= 1) return;
     const intro = TRIAL_COACH[name].intro.replace(
@@ -1319,11 +1321,16 @@ export default class Game {
     if (isLast) unlock.finish();
     else unlock.unlockNext();
     this.notices.showTitle({
-      title: FIELD_NOTICES.revealedTitle.replace('{region}', woken),
+      title: isLast
+        ? FIELD_NOTICES.finishTitle
+        : FIELD_NOTICES.revealedTitle.replace('{region}', woken),
       sub: isLast
-        ? FIELD_NOTICES.finishSub
-        : `${REGIONS.names[unlock.frontier] ?? ''} ${SHRINE_COACH.revealed}`,
-      region,
+        ? REGIONS.titles.join(', ')
+        : FIELD_NOTICES.revealedSub.replace(
+            '{region}',
+            REGIONS.titles[unlock.frontier] ?? '',
+          ),
+      isMessage: true,
       hold: 4.2,
     });
     this.giveShrineReward();
@@ -1930,7 +1937,7 @@ export default class Game {
         ? navGrid.regionAt(player.position.x, player.position.z)
         : -1);
     const name = REGIONS.names[region];
-    const outside = name ? `${name} region` : 'The sea';
+    const outside = REGIONS.titles[region] ?? 'The sea';
     const when = [
       TITLE_SCREEN.seasonNames[calendar.season],
       `Day ${String(calendar.dayInSeason)}`,
@@ -3543,7 +3550,7 @@ export default class Game {
       return {
         ...base,
         stage: 'shrine',
-        place: `${REGIONS.names[shrineHall.region] ?? ''} Shrine`,
+        place: shrineName(shrineHall.region),
       };
     return {
       ...base,
@@ -4291,7 +4298,7 @@ export default class Game {
     const text =
       next === null
         ? REGION_NAG.last
-        : REGION_NAG.waiting.replace('{region}', REGIONS.names[next] ?? '');
+        : REGION_NAG.waiting.replace('{region}', REGIONS.titles[next] ?? '');
     this.notices.showToast({
       text,
       kind: 'warn',
@@ -5006,6 +5013,7 @@ export default class Game {
       this.jumpTo(player, spot, yaw);
     });
     trial.events.on('approached', () => {
+      this.introduceTrial(FIELD_NOTICES.ringsTitle, RING_TRIAL.region);
       this.notices.showToast({
         text: FIELD_NOTICES.ringsStart.replace(
           '{glide}',
@@ -5022,6 +5030,12 @@ export default class Game {
       this.ringCount.show(null);
       this.chests?.unseal(RING_TRIAL.chest);
       if (this.chests) this.save.set('chests', this.chests.saveState);
+      this.notices.showTitle({
+        title: SHRINE_COACH.complete,
+        sub: FIELD_NOTICES.ringsTitle,
+        isMessage: true,
+        hold: 4.2,
+      });
       this.notices.showToast({
         text: FIELD_NOTICES.ringsDone,
         icon: 'trial-ring',
@@ -5038,6 +5052,12 @@ export default class Game {
       });
     });
     return trial;
+  }
+
+  private introduceTrial(title: string, region: number): void {
+    if (this.introducedTrials.has(title)) return;
+    this.introducedTrials.add(title);
+    this.notices.showTitle({ title, sub: REGIONS.titles[region] ?? '' });
   }
 
   private createHurdleTrial(player: Player, horse: Mount): HurdleTrial {
@@ -5096,6 +5116,8 @@ export default class Game {
     if (!hurdleTrial) return;
     hurdleTrial.update(delta);
     this.hurdleHud.update(hurdleTrial);
+    if (hurdleTrial.guide && !hurdleTrial.isDone)
+      this.introduceTrial(FIELD_NOTICES.hurdlesTitle, HURDLE_TRIAL.region);
     this.hud.isRacing = hurdleTrial.isActive;
   }
 
@@ -5814,7 +5836,7 @@ export default class Game {
     this.world.scene.add(keys.group);
     keys.events.on('collected', ({ key, count }) => {
       const { perRegion, ringArt } = SHRINE_KEYS;
-      const shrine = `${REGIONS.names[key.region] ?? ''} Shrine`;
+      const shrine = shrineName(key.region);
       this.save.set('shrineKeys', keys.saveState);
       this.notices.showCard({
         kicker:
@@ -5834,7 +5856,7 @@ export default class Game {
       this.notices.showTitle({
         title: `${shrine} is open`,
         sub: 'Follow the arrow to the shrine',
-        region: key.region,
+        isMessage: true,
       });
     });
     return keys;

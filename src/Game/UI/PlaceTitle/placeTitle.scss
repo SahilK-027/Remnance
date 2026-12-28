@@ -3,66 +3,59 @@
 $fade: 0.6s;
 
 .place-title {
-  --tint: 79, 214, 224;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: -1vh;
-  color: #fff;
-  text-align: center;
+  margin-top: 4.5vh;
+  color: $cream;
   white-space: nowrap;
+  text-shadow:
+    0 0 unit(0.3) rgba(0, 0, 0, 0.6),
+    0 unit(0.2) unit(1) rgba(0, 0, 0, 0.6);
   transition: opacity $fade ease;
 
   &.leaving {
     opacity: 0;
   }
-}
 
-.place-title-name {
-  font: 400 unit(6.4) / 1.05 $display;
-  letter-spacing: 0.03em;
-  text-shadow:
-    0 0 unit(0.5) rgba(var(--tint), 0.95),
-    0 0 unit(1.6) rgba(var(--tint), 0.8),
-    0 0 unit(4) rgba(var(--tint), 0.5),
-    0 unit(0.3) unit(1.2) rgba(0, 0, 0, 0.55);
-  animation: place-title-in 0.9s ease backwards;
-}
+  &.message {
+    .place-title-name {
+      padding-bottom: unit(1.2);
+      font-size: unit(6.4);
+    }
 
-.place-title-row {
-  display: flex;
-  align-items: center;
-  gap: unit(1.6);
-  margin-top: unit(1);
-  animation: place-title-in 0.9s 0.25s ease backwards;
-}
-
-.place-title-sub {
-  font: 600 unit(2.5) / 1.2 $text;
-  letter-spacing: 0.02em;
-  text-shadow:
-    0 0 unit(0.4) rgba(var(--tint), 0.9),
-    0 0 unit(1.4) rgba(var(--tint), 0.7),
-    0 unit(0.2) unit(0.8) rgba(0, 0, 0, 0.6);
-
-  &:empty {
-    display: none;
+    .place-title-sub {
+      font-size: unit(2.6);
+    }
   }
 }
 
-.place-title-mark {
-  flex: none;
-  width: unit(5.6);
-  height: unit(2.1);
-  overflow: visible;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 unit(0.5) rgb(var(--tint)));
+.place-title-name {
+  padding: 0 unit(0.4) unit(1.6);
+  position: relative;
+  font: 400 unit(8.9) / 1.05 $display;
+  letter-spacing: 0.03em;
+  text-align: center;
+  animation: place-title-in 0.9s ease backwards;
 
-  &.left {
-    transform: scaleX(-1);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: unit(0.25);
+    background: $brass;
+    box-shadow: 0 0 unit(0.5) rgba(0, 0, 0, 0.6);
+  }
+}
+
+.place-title-sub {
+  margin-top: unit(0.9);
+  text-shadow:
+    0 0 unit(0.25) rgba(0, 0, 0, 0.8),
+    0 0 unit(0.8) rgba(0, 0, 0, 0.6);
+  font: italic 600 unit(3.1) / 1.2 $text;
+  text-align: right;
+  animation: place-title-in 0.9s 0.25s ease backwards;
+
+  &:empty {
+    display: none;
   }
 }
 

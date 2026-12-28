@@ -1,4 +1,5 @@
 import { HUD_MOTION, NOTICES, REGION_CARD } from '../../../Config/hud';
+import { REGIONS } from '../../../Config/regions';
 import type { RewardCard } from '../../../Types/chests';
 import type {
   NoticesEvents,
@@ -7,6 +8,7 @@ import type {
   ToastRequest,
 } from '../../../Types/hud';
 import EventEmitter from '../../Core/EventEmitter';
+import { shrineName } from '../../Utils/shrineName';
 import type HudStack from '../Hud/HudStack';
 import ItemGet from '../ItemGet/ItemGet';
 import PlaceTitle from '../PlaceTitle/PlaceTitle';
@@ -176,9 +178,8 @@ export default class Notices {
     const isFirst = !this.seen.has(region);
     this.announced = region;
     this.present({
-      title: REGION_CARD.titles[region] ?? '',
-      sub: isFirst ? (REGION_CARD.lore[region] ?? '') : '',
-      region,
+      title: REGIONS.titles[region] ?? '',
+      sub: shrineName(region),
       hold: isFirst ? REGION_CARD.firstHold : REGION_CARD.revisitHold,
     });
     if (!isFirst) return;

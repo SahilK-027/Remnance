@@ -5,6 +5,7 @@ import { SHRINE_KEYS } from '../../../Config/shrineKeys';
 import type { InventoryWorld } from '../../../Types/inventory';
 import type { SideQuest } from '../../../Types/journey';
 import type { ShrineKey } from '../../../Types/shrineKeys';
+import { shrineName } from '../../Utils/shrineName';
 import JourneyCompletion from './JourneyCompletion';
 import JourneyQuests from './JourneyQuests';
 import type MenuParts from './MenuParts';
@@ -65,7 +66,7 @@ export default class JourneyTab {
     if (!row.isOpen) {
       parts.setHead(
         row.name,
-        [`${REGIONS.names[row.region] ?? ''} region`],
+        [REGIONS.titles[row.region] ?? ''],
         'Locked',
         'lock',
         true,
@@ -78,7 +79,7 @@ export default class JourneyTab {
     parts.setHead(
       row.name,
       [
-        `${REGIONS.names[row.region] ?? ''} region`,
+        REGIONS.titles[row.region] ?? '',
         `${String(row.found)} of ${String(perRegion)} keys`,
       ],
       row.isComplete ? 'Complete' : '',
@@ -125,8 +126,7 @@ export default class JourneyTab {
         region,
         color:
           INVENTORY_MENU.shrineColors[region] ?? INVENTORY_MENU.shrineColors[0],
-        name:
-          world.shrineNames[region] ?? `${REGIONS.names[region] ?? ''} Shrine`,
+        name: world.shrineNames[region] ?? shrineName(region),
         isOpen,
         isComplete,
         isCurrent: isOpen && !isComplete,

@@ -29,9 +29,9 @@ export default class MapSlate {
     const part = (selector: string): HTMLElement =>
       templatePart(root, selector, HTMLElement, 'MainMap');
     const pipRow = part('.main-map-pips');
-    this.pips = REGIONS.names.map((name) => {
+    this.pips = REGIONS.titles.map((title) => {
       const pip = clonePart(root, 'pip', 'MainMap');
-      pip.title = name;
+      pip.title = title;
       pipRow.append(pip);
       return pip;
     });
@@ -89,7 +89,7 @@ export default class MapSlate {
     this.count.textContent = `Regions ${String(open)} / ${String(total)}`;
     this.coords.textContent = `${String(Math.round(position.x))}, ${String(Math.round(position.z))}, ${String(Math.max(0, Math.round(position.y))).padStart(4, '0')}`;
     this.regionName.textContent = unlock.isUnlocked(region)
-      ? `${REGIONS.names[region] ?? ''} Region`
+      ? (REGIONS.titles[region] ?? '')
       : 'Locked region';
   }
 

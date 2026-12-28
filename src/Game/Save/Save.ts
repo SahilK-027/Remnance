@@ -1,6 +1,5 @@
 import { BUFFS } from '../../Config/buffs';
 import { CHESTS } from '../../Config/chests';
-import { REGION_CARD } from '../../Config/hud';
 import { FOOD, RECIPES } from '../../Config/inventory';
 import { LESSONS } from '../../Config/lessons';
 import { MARKERS, TRAIL } from '../../Config/mainMap';
@@ -276,7 +275,7 @@ export default class Save {
           typeof region === 'number' &&
           Number.isInteger(region) &&
           region >= 0 &&
-          region < REGION_CARD.titles.length,
+          region < REGIONS.titles.length,
       ),
     };
   }

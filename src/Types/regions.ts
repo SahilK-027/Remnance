@@ -47,6 +47,7 @@ export interface RegionUnlockEvents {
 export interface RegionsConfig {
   readonly version: number;
   readonly names: readonly string[];
+  readonly titles: readonly string[];
   readonly outerPair: number;
   readonly mixedPair: number;
   readonly unlock: {

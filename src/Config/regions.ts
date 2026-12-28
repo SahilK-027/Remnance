@@ -2,7 +2,8 @@ import type { RegionNagConfig, RegionsConfig } from '../Types/regions';
 
 export const REGIONS: RegionsConfig = {
   version: 1,
-  names: ['Blue', 'Red', 'Green'],
+  names: ['Blue', 'Red', 'Green'], // the shrines go by these
+  titles: ['Stillwater Vale', 'Akane Hills', 'Moss Woods'],
   outerPair: 254, // segment pair index of the world-edge ring, never unlocked
   mixedPair: 255, // segment pair index of a junction stub that joins two pairs
   unlock: {

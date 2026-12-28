@@ -121,7 +121,7 @@ export default class ShrineKeys {
         region,
         name:
           entry?.name ?? `${regionName} Key ${String((id % perRegion) + 1)}`,
-        hint: entry?.hint ?? `Somewhere in the ${regionName} region`,
+        hint: entry?.hint ?? `Somewhere in ${REGIONS.titles[region] ?? ''}`,
         route: entry?.route ?? null,
         routeWords: entry?.routeWords ?? null,
         x: rows[at] ?? 0,

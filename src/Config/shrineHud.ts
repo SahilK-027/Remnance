@@ -11,14 +11,12 @@ export const SHRINE_HUD = {
 } as const satisfies ShrineHudConfig;
 
 export const SHRINE_COACH = {
-  complete: 'Trial complete',
+  complete: 'Trial Complete',
   claim: 'Go to the platform and activate the shrine',
-  claimToast: 'Now activate the shrine on the platform.',
-  revealed: 'Region is now open. Check your map.',
+  claimToast: 'Activate the shrine on the platform.',
   path: {
     title: 'Hidden Path Trial',
     intro: 'Use the terminal to see the safe path.',
-    held: 'You found the path.',
     recall: 'Use the terminal to see the safe path',
     walk: 'Start at the light beam. Step only on safe tiles',
     memorise: 'Remember the path. It will disappear',
@@ -53,7 +51,6 @@ export const SHRINE_COACH = {
   maze: {
     title: 'Maze Trial',
     intro: 'Find your way to the glowing button in the middle.',
-    held: 'You solved the maze.',
     find: 'Reach the middle of the maze and press the button',
     sunk: 'The walls are down. Activate the shrine.',
     preview: 10, // s the map stays open from the first step in
@@ -73,7 +70,6 @@ export const SHRINE_COACH = {
   wind: {
     title: 'Archery Trial',
     intro: 'Score {pass} points. Wind pushes your arrows.',
-    held: 'You reached the score.',
     begin: 'Use the terminal to start the trial',
     retry: 'Use the terminal to try again',
     start: 'Stand on the mark. The wind changes every shot.',

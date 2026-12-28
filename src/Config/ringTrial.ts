@@ -6,6 +6,7 @@ import type { RingTrialConfig } from '../Types/ringTrial';
 // (rings 3 and 6, each about 2 m under the glide) and 3 m holes make it a little
 // hard. Each ring's updraft lifts the glider `lift` m, about what it sinks to the next.
 export const RING_TRIAL = {
+  region: 1,
   launch: { x: -74, z: -158, yaw: -2.3 }, // the hilltop's edge, facing ring 1
   rings: [
     { x: -90.4, y: 20.5, z: -172.7, yaw: -2.3 },

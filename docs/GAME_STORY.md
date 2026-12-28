@@ -10,7 +10,7 @@ That is how things stand when the game begins.
 
 ## Yuta and Kuma
 
-Yuta is an old man, 2.34 m tall, who lives alone in the deep woods of the Green region with his bear, Kuma. He is the first person Inyo meets on the island, and both are surprised to see somebody.
+Yuta is an old man, 2.34 m tall, who lives alone deep in Moss Woods, the Green Shrine's region, with his bear, Kuma. He is the first person Inyo meets on the island, and both are surprised to see somebody.
 
 - **Yuta.** He came many years ago to see the Lost Woods. Nobody knew anything about the jungle, so he wanted to explore it. He has lost count of the years.
 - **Kuma.** He came to Yuta's door one morning. Yuta gave him some honey, and since then Kuma eats all of it.

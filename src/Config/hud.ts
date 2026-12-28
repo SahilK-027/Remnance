@@ -52,7 +52,7 @@ export const FIELD_NOTICES = {
   mountUnreachable: '{name} cannot reach you here. Try open ground.',
   kiroHealHint: ' · press E next to him to heal',
   mountDowned: '{name} needs a rest. Wolves can hurt you now.',
-  noWeapon: 'No weapon yet. Find a stick in the Blue region.',
+  noWeapon: 'No weapon yet. Find a stick in Stillwater Vale.',
   stickPicked:
     'Press [{weapon}] to take out the stick, [{weapon}] again to swing it.',
   stickWaiting: 'Press [{switch}] to switch to the stick.',
@@ -60,7 +60,7 @@ export const FIELD_NOTICES = {
   stickNext: 'Find {left} more to improve it.',
   stickEquip: 'Equip it from Weapons in the Inventory.',
   noGlider: 'No paraglider yet. Find one in a chest.',
-  noScope: 'Find binoculars at the dinosaur bones in the Blue region.',
+  noScope: 'Find binoculars at the dinosaur bones in Stillwater Vale.',
   padNoGlider: 'No paraglider yet. The fall will hurt you.',
   shrineNeedsBow: 'You need the bow. Its chest is near the Blue Shrine.',
   horseAway: 'Horo is not with you. Equip him in the Inventory.',
@@ -75,12 +75,13 @@ export const FIELD_NOTICES = {
     hurdlesNoHorse: 'Win a horse, then complete the hurdle trial.',
   },
   ringsStart: 'Press [{glide}] and glide through all 8 rings.',
-  ringsDone: 'Ring trial complete. Open the chest here.',
+  ringsTitle: 'Ring Trial',
+  ringsDone: 'Open the chest here.',
   ringsMissed: 'Go back to the hill to retry.',
   ringsShort: 'You need all of them. Go back to the hill.',
-  hurdlesTitle: 'Hurdle trial',
+  hurdlesTitle: 'Hurdle Trial',
   hurdlesGuide: {
-    locked: 'You need a horse. Win the ring trial in the Red region.',
+    locked: 'You need a horse. Win the ring trial in Akane Hills.',
     away: 'Equip Horo in the Inventory to start.',
     call: 'Call Horo to start.',
     mount: 'Get on Horo to start.',
@@ -100,8 +101,9 @@ export const FIELD_NOTICES = {
     dismounted: 'You got off Horo.',
     left: 'You left the course.',
   },
-  revealedTitle: '{region} Shrine complete',
-  finishSub: 'The whole island is unlocked',
+  revealedTitle: '{region} Shrine Complete',
+  revealedSub: '{region} is now open',
+  finishTitle: 'All Shrines Complete',
   wolfScent: 'Wolf nearby. Get your bow out and press [{weapon}] to aim.',
   kumaFights: 'Wolf nearby. Ride Kuma with [{ride}], attack with [{attack}].',
   sentryTip: 'Wolf nearby. [{weapon}] takes out your weapon. Dodge its leap.',
@@ -115,17 +117,6 @@ export const REGION_CARD = {
   settle: 2,
   firstHold: 4.5,
   revisitHold: 3,
-  titles: ['Blue Region', 'Red Region', 'Green Region'],
-  tints: [
-    [79, 190, 255],
-    [255, 92, 60],
-    [134, 214, 96],
-  ], // 0 to 255, by region
-  lore: [
-    'Find 3 keys to open the Blue Shrine.',
-    'Find 3 keys to open the Red Shrine.',
-    'Find 3 keys to open the Green Shrine.',
-  ],
 } as const satisfies RegionCardConfig;
 
 export const TRIAL_RESULT = {

@@ -52,7 +52,7 @@ export default class JourneyQuests {
         'Side quest',
         quest.region === null
           ? 'Any region'
-          : `${REGIONS.names[quest.region] ?? ''} region`,
+          : (REGIONS.titles[quest.region] ?? ''),
       ],
       isDone ? 'Complete' : isOpen ? '' : 'Locked',
       isDone ? 'tick' : isOpen ? null : 'lock',
@@ -88,7 +88,7 @@ export default class JourneyQuests {
     const { parts } = this;
     const foot = parts.clone('quest-foot');
     const note = !this.isOpen(quest, world)
-      ? `Unlock the ${REGIONS.names[quest.region ?? 0] ?? ''} region first.`
+      ? `Unlock ${REGIONS.titles[quest.region ?? 0] ?? ''} first.`
       : world.isQuestDone(quest.id)
         ? 'Side quest complete.'
         : quest.id === 'wolf' && world.tameableWolf

@@ -21,6 +21,7 @@ export interface HurdlePost {
 }
 
 export interface HurdleTrialConfig {
+  readonly region: number;
   readonly timeLimit: number;
   readonly urgentUnder: number;
   readonly countdown: number;

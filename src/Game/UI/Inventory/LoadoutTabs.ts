@@ -810,7 +810,7 @@ export default class LoadoutTabs {
 
   private stickRegions({ loadout }: InventoryWorld): HTMLElement {
     const list = this.parts.clone('weapon-regions');
-    REGIONS.names.forEach((name, region) => {
+    REGIONS.titles.forEach((title, region) => {
       const spots = STICK.ground.spots.filter((spot) => spot.region === region);
       const found = spots.filter(({ id }) => loadout?.sticks.has(id)).length;
       const item = this.parts.clone('weapon-region');
@@ -818,7 +818,7 @@ export default class LoadoutTabs {
         '--region',
         INVENTORY_MENU.shrineColors[region] ?? '',
       );
-      this.parts.text(item, 'b', name);
+      this.parts.text(item, 'b', title);
       this.parts.text(item, 'em', `${String(found)} / ${String(spots.length)}`);
       list.append(item);
     });

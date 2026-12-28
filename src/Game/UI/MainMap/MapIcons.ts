@@ -5,6 +5,7 @@ import {
   MAP_NAMES,
   MAP_TRIALS,
 } from '../../../Config/mainMap';
+import { REGIONS } from '../../../Config/regions';
 import { SHRINES } from '../../../Config/shrines';
 import type {
   MapIconEntry,
@@ -154,7 +155,7 @@ export default class MapIcons {
   }
 
   private setNames(seeds: readonly RegionPoint[]): void {
-    MAP_NAMES.regionTitles.forEach((title, region) => {
+    REGIONS.titles.forEach((title, region) => {
       const seed = seeds[region];
       if (!seed) return;
       this.addName(

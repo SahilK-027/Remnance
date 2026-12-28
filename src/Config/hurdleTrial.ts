@@ -7,6 +7,7 @@ import type { HurdleTrialConfig } from '../Types/hurdleTrial';
 // Checked by simulating Horo's speed, turning and stamina over about 6,000
 // orders.
 export const HURDLE_TRIAL = {
+  region: 2,
   timeLimit: 50,
   urgentUnder: 10,
   countdown: 3,

@@ -134,7 +134,6 @@ export const MAP_TRIALS: readonly MapTrial[] = [
 ]; // where each one starts, shown as soon as its region opens
 
 export const MAP_NAMES = {
-  regionTitles: ['Blue Region', 'Red Region', 'Green Region'],
   titlePush: 1.3, // region titles sit this far out along the seed direction, clear of the shrine
   water: [
     { name: 'Stillwater Lake', region: 0, x: -172, z: 311, angle: 0 },

@@ -1,5 +1,4 @@
 import './placeTitle.scss';
-import { REGION_CARD } from '../../../Config/hud';
 import type { TitleRequest } from '../../../Types/hud';
 import { elementFromTemplate, templatePart } from '../../Utils/template';
 import template from './placeTitle.html?raw';
@@ -17,10 +16,9 @@ export default class PlaceTitle {
   }
 
   public set(request: TitleRequest): void {
-    const tint = REGION_CARD.tints[request.region] ?? REGION_CARD.tints[0];
     this.name.textContent = request.title;
     this.sub.textContent = request.sub ?? '';
-    this.element.style.setProperty('--tint', tint.join(', '));
+    this.element.classList.toggle('message', request.isMessage ?? false);
     this.element.classList.remove('leaving');
   }
 

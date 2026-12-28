@@ -978,7 +978,8 @@ $breath: 0.45; // how far the selected corners move out
 .weapon-regions {
   flex: none;
   display: flex;
-  gap: fit(1.8);
+  flex-wrap: wrap;
+  gap: fit(0.4) fit(1.8);
   margin-top: fit(0.4);
   color: $dim;
   font-size: fit(1.6);

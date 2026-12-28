@@ -63,7 +63,7 @@ export const INVENTORY_WEAPONS: readonly WeaponInfo[] = [
     range: 'close',
     earn: [
       'How to find',
-      'Look on the ground in the woods of the Blue region.',
+      'Look on the ground in the woods of Stillwater Vale.',
     ],
   },
   {
@@ -108,7 +108,7 @@ export const INVENTORY_ARROWS: readonly ArrowInfo[] = [
     name: 'Poison Arrow',
     blurb: 'Defeats a deer, or half of a group of bats or bees.',
     bats: 'Half',
-    earn: 'Complete the hurdle trial in the Green region.',
+    earn: 'Complete the hurdle trial in Moss Woods.',
   },
 ];
 
@@ -200,7 +200,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     name: 'Horo',
     kind: 'Horse',
     personality: 'Shy, and scared of heights and fights. He loves to run.',
-    earn: 'Complete the ring trial in the Red region.',
+    earn: 'Complete the ring trial in Akane Hills.',
     icon: `${COMPANION_ICONS}/horo.webp`,
     abilities: [
       {
@@ -229,7 +229,7 @@ export const INVENTORY_COMPANIONS: readonly CompanionInfo[] = [
     kind: 'Bear',
     personality:
       'Brave, a bit clumsy and never in a hurry, unless he smells honey.',
-    earn: 'Meet Yuta in the Green region and bring honeycombs.',
+    earn: 'Meet Yuta in Moss Woods and bring honeycombs.',
     icon: `${COMPANION_ICONS}/kuma.webp`,
     abilities: [
       {
@@ -319,7 +319,7 @@ export const INVENTORY_OUTFITS: readonly OutfitInfo[] = [
     id: 'trailrider',
     text: 'A brown leather and denim riding outfit.',
     tag: 'Explorer',
-    earn: 'Open the chest under the dinosaur bones in the Red region.',
+    earn: 'Open the chest under the dinosaur bones in Akane Hills.',
   },
   {
     id: 'jungle',
@@ -466,7 +466,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         ],
         steps: [
           'Most tools with a lock are in chests around the island.',
-          'Your first stick lies on the ground in the Blue region.',
+          'Your first stick lies on the ground in Stillwater Vale.',
         ],
       },
       {
@@ -528,7 +528,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['Space', 'Jump'],
         ],
         steps: [
-          'Win him in the ring trial in the Red region.',
+          'Win him in the ring trial in Akane Hills.',
           'Equip him on the Companions page in the Inventory.',
           'Call him with X. He comes to you.',
         ],
@@ -545,7 +545,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
           ['H', 'Heat view'],
         ],
         steps: [
-          'Find them in the chest under the dinosaur bones in the Blue region.',
+          'Find them in the chest under the dinosaur bones in Stillwater Vale.',
           'Heat view makes animals easy to see.',
           'Opening them puts your weapon away. Stop aiming first.',
         ],
@@ -774,7 +774,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Ring Trial',
         learn: 'always',
         hint: '',
-        rule: 'Red region. Win Horo the horse.',
+        rule: 'Akane Hills. Win Horo the horse.',
         keys: [['G', 'Glide']],
         steps: [
           'Go to the ring trial marker on your map.',
@@ -786,7 +786,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         name: 'Hurdle Trial',
         learn: 'always',
         hint: '',
-        rule: 'Green region. Win the Poison Arrow.',
+        rule: 'Moss Woods. Win the Poison Arrow.',
         keys: [
           ['Shift', 'Gallop'],
           ['Space', 'Jump'],

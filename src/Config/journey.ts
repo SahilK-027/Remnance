@@ -58,7 +58,7 @@ export const SIDE_QUESTS: readonly SideQuest[] = [
     reward: 'Kiro the wolf',
     text: 'Defeat a wild wolf, then help it.',
     steps: [
-      'Find a stick on the ground in the Blue region, or get the bow.',
+      'Find a stick on the ground in Stillwater Vale, or get the bow.',
       'Defeat a wild wolf. The first one is near the Blue Shrine.',
       'While it lies hurt, press E next to it.',
     ],

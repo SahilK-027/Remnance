@@ -12,6 +12,7 @@ export interface TrialRingSpot {
 }
 
 export interface RingTrialConfig {
+  readonly region: number;
   readonly launch: {
     readonly x: number;
     readonly z: number;

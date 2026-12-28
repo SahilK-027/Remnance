@@ -64,7 +64,7 @@ export interface ToastRequest {
 export interface TitleRequest {
   readonly title: string;
   readonly sub?: string;
-  readonly region: number; // whose colour the letters glow in
+  readonly isMessage?: boolean; // news such as a finished trial, smaller than the name of a place
   readonly hold?: number;
 }
 
@@ -106,6 +106,7 @@ export interface FieldNoticesConfig {
     readonly hurdlesNoHorse: string;
   };
   readonly ringsStart: string; // {glide}: key label
+  readonly ringsTitle: string;
   readonly ringsDone: string;
   readonly ringsMissed: string;
   readonly ringsShort: string; // landed on the spire without every ring
@@ -121,7 +122,8 @@ export interface FieldNoticesConfig {
   readonly hurdlesBest: string;
   readonly hurdlesFailed: Readonly<Record<HurdleFailure, string>>;
   readonly revealedTitle: string; // {region}: the shrine just woken
-  readonly finishSub: string;
+  readonly revealedSub: string; // {region}: the one it opened
+  readonly finishTitle: string;
   readonly wolfScent: string; // {weapon}: key label
   readonly kumaFights: string; // {ride} and {attack}: key labels
   readonly sentryTip: string; // {weapon}: key label
@@ -148,12 +150,6 @@ export interface RegionCardConfig {
   readonly settle: number;
   readonly firstHold: number;
   readonly revisitHold: number;
-  readonly titles: readonly string[];
-  readonly tints: readonly [
-    readonly [number, number, number],
-    ...(readonly [number, number, number])[],
-  ];
-  readonly lore: readonly string[];
 }
 
 export interface RegionCardSave {
