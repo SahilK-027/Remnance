@@ -42,6 +42,7 @@ export default class Physics {
   public readonly group: THREE.Group;
   public readonly deflectingColliders: Set<number>; // handles arrows bounce off instead of sticking in
   public readonly movingGround: Set<number>; // handles of moving, kinematic colliders Inyo can stand on, which the ground ray must see
+  public readonly stepUps: Map<number, number>; // by handle, the height Inyo steps up at once onto a spring pad or small stone outdoors
   public readonly cameraBlockers: Set<number>; // handles the orbit camera pulls in front of
 
   public constructor() {
@@ -63,6 +64,7 @@ export default class Physics {
     this.group = new THREE.Group();
     this.deflectingColliders = new Set();
     this.movingGround = new Set();
+    this.stepUps = new Map();
     this.cameraBlockers = new Set();
     this.isCameraBlocker = (collider) =>
       this.cameraBlockers.has(collider.handle);
@@ -352,6 +354,8 @@ export default class Physics {
     this.patches.clear();
     this.bodies.clear();
     this.deflectingColliders.clear();
+    this.movingGround.clear();
+    this.stepUps.clear();
     this.cameraBlockers.clear();
     this.viewTags.clear();
     this.ray = null;

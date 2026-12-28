@@ -5156,10 +5156,13 @@ export default class Game {
   }
 
   private createSpringPads(player: Player): SpringPads {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Spring pads need the loaded terrain');
     const springPads = new SpringPads({
       scene: this.world.scene,
       physics: this.physics,
       player,
+      heightField,
       placement: parsePlacement(this.assets.get('springPadPlacement')),
       stones: parsePlacement(this.assets.get('springPadStones')),
       rockModels: [

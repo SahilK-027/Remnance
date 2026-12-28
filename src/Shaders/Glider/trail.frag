@@ -17,8 +17,8 @@ float wisp(float centre, float reach) {
 void main() {
   float flown = vAir.x;
   float age = vAir.y;
-  float bend = 0.3 * sin(flown * 1.7) + 0.16 * sin(flown * 4.1 + 1.3);
-  float split = age * (0.3 + 0.12 * sin(flown * 2.3 + 0.6));
+  float bend = 0.17 * sin(flown * 1.7) + 0.07 * sin(flown * 4.1 + 1.3);
+  float split = age * (0.3 + 0.06 * sin(flown * 2.3 + 0.6));
   float air = wisp(bend - split, 0.5) + 0.55 * wisp(bend + split, 0.32);
 
   float streaks = 0.5 + 0.3 * sin(flown * 1.1 + 2.0) + 0.2 * sin(flown * 3.7);

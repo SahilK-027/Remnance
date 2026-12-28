@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type TreeClusters from '../Game/World/Trees/TreeClusters';
 import type TreeCrowns from '../Game/World/Trees/TreeCrowns';
+import type TreeTrunks from '../Game/World/Trees/TreeTrunks';
 import type { AssetId } from './assets';
 import type { BurnUniforms, CrownShape } from './fire';
 import type { PlacementSet } from './placement';
@@ -37,7 +38,6 @@ export interface TreeTypeConfig {
   readonly leafEmitter: boolean;
   readonly crown: CrownShape; // how its leaves catch and carry fire
   readonly windStrengthMult: number;
-  readonly colliderWidth: number;
 }
 
 export interface TreeStreamingConfig {
@@ -66,6 +66,7 @@ export interface TreeGrowConfig {
 }
 
 export interface TreeCollidersConfig {
+  readonly fitHeight: number;
   readonly halfHeight: number;
   readonly nearRadius: number;
   readonly budget: number;
@@ -139,7 +140,6 @@ export interface TreeModelSetup {
 export interface TreeTypeSetup {
   readonly levels: readonly TreeModelSetup[]; // full, mid, far detail
   readonly windStrengthMult: number;
-  readonly colliderWidth: number;
 }
 
 export interface TreesSetup {
@@ -151,9 +151,15 @@ export interface TreesSetup {
   readonly physics: Physics;
 }
 
+export interface TrunkRing {
+  readonly x: number; // from the tree's own middle, before its yaw
+  readonly z: number;
+  readonly radius: number;
+}
+
 export interface TreeCollidersSetup {
   readonly physics: Physics;
   readonly placement: PlacementSet;
   readonly clusters: TreeClusters;
-  readonly widths: readonly number[];
+  readonly trunks: TreeTrunks;
 }

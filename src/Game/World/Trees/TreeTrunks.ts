@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { PLACEMENT_FIELD } from '../../../Config/placement';
 import type { RayHit } from '../../../Types/physics';
 import type { PlacementSet } from '../../../Types/placement';
+import type { TrunkRing } from '../../../Types/trees';
 import { collectMeshes } from '../Placement/modelGeometry';
 import type TreeClusters from './TreeClusters';
 import type TreeModel from './TreeModel';
@@ -31,6 +32,7 @@ export default class TreeTrunks {
   private readonly edge: THREE.Vector3;
   private readonly origin: THREE.Vector3; // world segment start of the current raycast
   private readonly direction: THREE.Vector3;
+  private readonly crossings: number[]; // x, z where the trunk crosses the height asked for
   private length: number; // m, of the current raycast
   private result: RayHit | null; // written by visitTree during a raycast
 
@@ -56,8 +58,35 @@ export default class TreeTrunks {
     this.edge = new THREE.Vector3();
     this.origin = new THREE.Vector3();
     this.direction = new THREE.Vector3();
+    this.crossings = [];
     this.length = 0;
     this.result = null;
+  }
+
+  public ringAt(type: number, height: number, scale: number): TrunkRing | null {
+    const trunk = this.trunks[type];
+    if (!trunk) return null;
+    const { triangles } = trunk;
+    const level = height / scale - trunk.halfHeight;
+    this.crossings.length = 0;
+    for (let i = 0; i < triangles.length; i += 9)
+      for (let corner = 0; corner < 9; corner += 3) {
+        const from = i + corner;
+        const to = i + ((corner + 3) % 9);
+        const fromY = (triangles[from + 1] ?? 0) - level;
+        const toY = (triangles[to + 1] ?? 0) - level;
+        if (fromY * toY >= 0) continue;
+        const share = fromY / (fromY - toY);
+        this.crossings.push(
+          THREE.MathUtils.lerp(triangles[from] ?? 0, triangles[to] ?? 0, share),
+          THREE.MathUtils.lerp(
+            triangles[from + 2] ?? 0,
+            triangles[to + 2] ?? 0,
+            share,
+          ),
+        );
+      }
+    return this.fitRing(scale);
   }
 
   public raycast(
@@ -86,6 +115,30 @@ export default class TreeTrunks {
     }
     this.result = null;
     return result;
+  }
+
+  private fitRing(scale: number): TrunkRing | null {
+    const { crossings } = this;
+    const count = crossings.length / 2;
+    if (count === 0) return null;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (let i = 0; i < crossings.length; i += 2) {
+      const x = crossings[i] ?? 0;
+      const z = crossings[i + 1] ?? 0;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+    const x = (minX + maxX) / 2;
+    const z = (minZ + maxZ) / 2;
+    let sum = 0;
+    for (let i = 0; i < crossings.length; i += 2)
+      sum += Math.hypot((crossings[i] ?? 0) - x, (crossings[i + 1] ?? 0) - z);
+    return { x: x * scale, z: z * scale, radius: (sum / count) * scale };
   }
 
   private segmentDistanceSquared(point: THREE.Vector3): number {

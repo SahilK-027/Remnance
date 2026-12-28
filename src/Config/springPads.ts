@@ -5,7 +5,7 @@ export const SPRING_PADS = {
   launchForward: 6,
   cooldown: 1.2,
   scale: 1.6,
-  entryHeight: 0.2, // m, the plate's low edge above the ground, above the walk-up step
+  entryHeight: 0.2, // the plate's low edge above the ground
   tilt: 0.16, // rad, plate tip that opens the high edge over the coil
   padTurn: 0.2,
   plankThickness: 0.09, // model units
@@ -21,6 +21,7 @@ export const SPRING_PADS = {
   standDistance: 3.46,
   standBelow: 0.35,
   standAbove: 0.5,
+  stepUp: 0.3, // the tallest edge Inyo walks up, so the raised side needs a jump
   friction: 1.2,
   stoneRestitution: 0.05,
   stoneColor: [1.5, 1.55, 1.45], // lifts the plain rock texture to the moss-shaded world rocks

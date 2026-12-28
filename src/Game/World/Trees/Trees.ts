@@ -94,12 +94,6 @@ export default class Trees {
       placement,
       this.models.map((levels) => Trees.firstLevel(levels)),
     );
-    this.colliders = new TreeColliders({
-      physics,
-      placement,
-      clusters: this.clusters,
-      widths: types.map((type) => type.colliderWidth),
-    });
     this.trunks = new TreeTrunks(
       types.map((type) => {
         const first = type.levels[0];
@@ -110,6 +104,12 @@ export default class Trees {
       placement,
       this.clusters,
     );
+    this.colliders = new TreeColliders({
+      physics,
+      placement,
+      clusters: this.clusters,
+      trunks: this.trunks,
+    });
     this.levelRings = new TreeLevelRings();
     this.crowns = crowns;
     this.grid = new PointGrid(

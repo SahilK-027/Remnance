@@ -1,16 +1,20 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
+import { PLAYER } from '../../../Config/player';
 import { ROCKS } from '../../../Config/rocks';
 import type { ColliderType } from '../../../Types/placement';
 import { createColliderViewMaterial } from '../../Core/Physics/colliderViewMaterial';
 import type Physics from '../../Core/Physics/Physics';
+import { topCorner } from '../../Utils/topCorner';
 import PointGrid from '../Placement/PointGrid';
+import type HeightField from '../Terrain/HeightField';
 
 export default class RockColliders {
   private static readonly MATRIX_SIZE = 16;
 
   private readonly physics: Physics;
+  private readonly heightField: HeightField;
   private readonly types: readonly ColliderType[];
   private readonly grids: PointGrid[];
   private readonly bodies: (RAPIER.RigidBody | undefined)[][];
@@ -30,8 +34,13 @@ export default class RockColliders {
 
   public readonly group: THREE.Group;
 
-  public constructor(physics: Physics, types: readonly ColliderType[]) {
+  public constructor(
+    physics: Physics,
+    heightField: HeightField,
+    types: readonly ColliderType[],
+  ) {
     this.physics = physics;
+    this.heightField = heightField;
     this.types = types;
     this.grids = types.map(
       (type) => new PointGrid(type.positions, ROCKS.colliders.cellSize),
@@ -143,10 +152,10 @@ export default class RockColliders {
       (scatterType.geometry.getAttribute('position').array as Float32Array);
     const axes = [this.scale.x, this.scale.y, this.scale.z];
     const { friction, restitution, fallbackRadius } = ROCKS.colliders;
+    const sized = corners.map((value, i) => value * (axes[i % 3] ?? size));
     const shape = (
-      RAPIER.ColliderDesc.convexHull(
-        corners.map((value, i) => value * (axes[i % 3] ?? size)),
-      ) ?? RAPIER.ColliderDesc.ball(size * fallbackRadius)
+      RAPIER.ColliderDesc.convexHull(sized) ??
+      RAPIER.ColliderDesc.ball(size * fallbackRadius)
     )
       .setFriction(friction)
       .setRestitution(restitution);
@@ -156,6 +165,8 @@ export default class RockColliders {
         .setRotation(this.rotation),
     );
     const collider = world.createCollider(shape, body);
+    if (this.isSmall(sized))
+      this.physics.stepUps.set(collider.handle, PLAYER.stairs.height);
     if (
       !this.hulls[type] &&
       collider.shapeType() === RAPIER.ShapeType.ConvexPolyhedron
@@ -165,6 +176,12 @@ export default class RockColliders {
     (this.bodies[type] ?? [])[index] = body;
     this.built[type]?.push(index);
     this.viewDirty = true;
+  }
+
+  private isSmall(corners: ArrayLike<number>): boolean {
+    const { x, y, z } = this.position;
+    const top = y + topCorner(corners, this.rotation);
+    return top - this.heightField.getHeight(x, z) <= PLAYER.stairs.height;
   }
 
   private setHull(
@@ -187,6 +204,7 @@ export default class RockColliders {
     const body = bodies?.[index];
     if (!bodies || !body) return;
 
+    this.physics.stepUps.delete(body.collider(0).handle);
     this.physics.world?.removeRigidBody(body);
     bodies[index] = undefined;
     this.viewDirty = true;

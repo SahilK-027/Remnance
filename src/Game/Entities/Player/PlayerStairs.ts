@@ -17,6 +17,8 @@ export default class PlayerStairs {
   private shownY: number; // world height of her drawn feet
   private shownSpeed: number; // upward
 
+  public isIndoors: boolean; // in a shrine hall every floor is a step, outdoors only spring pads and small stones
+
   public constructor(physics: Physics) {
     this.physics = physics;
     this.origin = new THREE.Vector3();
@@ -26,6 +28,18 @@ export default class PlayerStairs {
     this.weight = 0;
     this.shownY = 0;
     this.shownSpeed = 0;
+    this.isIndoors = false;
+  }
+
+  public isBeside(
+    body: RAPIER.RigidBody,
+    directionX: number,
+    directionZ: number,
+  ): boolean {
+    if (this.isIndoors) return true;
+    return [0, PLAYER.stairs.near, PLAYER.stairs.far].some(
+      (away) => this.rise(body, directionX * away, directionZ * away) !== null,
+    );
   }
 
   public shownLift(alpha: number): number {
@@ -116,7 +130,7 @@ export default class PlayerStairs {
     directionX: number,
     directionZ: number,
   ): number {
-    const under = this.rise(body, 0, 0) ?? 0;
+    const under = this.rise(body, 0, 0, 0, true) ?? 0;
     const ahead = this.sumAlong(body, directionX, directionZ, under);
     const behind = this.sumAlong(body, -directionX, -directionZ, under);
     return (under + ahead + behind) / (PLAYER.stairs.samples * 2 + 1);
@@ -134,7 +148,8 @@ export default class PlayerStairs {
     for (let i = 1; i <= samples; i++) {
       const away = (reach * i) / samples;
       floor =
-        this.rise(body, directionX * away, directionZ * away, floor) ?? floor;
+        this.rise(body, directionX * away, directionZ * away, floor, true) ??
+        floor;
       sum += floor;
     }
     return sum;
@@ -153,17 +168,22 @@ export default class PlayerStairs {
     offsetX: number,
     offsetZ: number,
     from = 0, // height over her feet the look starts at
+    isAnyFloor = this.isIndoors,
   ): number | null {
     const { drop, height, minFloorNormal } = PLAYER.stairs;
     const { x, y, z } = body.translation();
     const feetY = y - PLAYER.height / 2;
     this.origin.set(x + offsetX, feetY + from + height, z + offsetZ);
-    const { hit, normal, point } = this.physics.castRay(
+    const { colliderHandle, hit, normal, point } = this.physics.castRay(
       this.origin,
       PlayerStairs.DOWN,
       height + drop,
       this.hit,
     );
-    return hit && normal.y > minFloorNormal ? point.y - feetY : null;
+    if (!hit || normal.y <= minFloorNormal) return null;
+    const climb = point.y - feetY;
+    if (isAnyFloor) return climb;
+    const highest = this.physics.stepUps.get(colliderHandle ?? -1);
+    return highest !== undefined && climb <= highest ? climb : null;
   }
 }

@@ -106,7 +106,11 @@ export default class Shallows {
     this.stoneScatter = new Scatter(stoneTypes, SHALLOWS.scatter);
     this.casterScatter = new Scatter(casterTypes, SHALLOWS.scatter);
     this.weedScatter = new Scatter(weedTypes, SHALLOWS.scatter);
-    this.colliders = new RockColliders(setup.physics, colliderTypes);
+    this.colliders = new RockColliders(
+      setup.physics,
+      setup.heightField,
+      colliderTypes,
+    );
     this.group.add(this.colliders.group);
     this.setMeshes();
   }
@@ -138,12 +142,6 @@ export default class Shallows {
   public prepareRender(view: InstanceView): void {
     this.stoneScatter.prepareRender(view);
     this.weedScatter.prepareRender(view);
-  }
-
-  public update(focus: THREE.Vector3): void {
-    this.center.value.copy(focus);
-    this.colliders.update(focus.x, focus.z);
-    for (const scatter of this.scatters) scatter.update(focus.x, focus.z);
   }
 
   public applySeason(from: Season, to: Season, progress: number): void {
@@ -179,6 +177,12 @@ export default class Shallows {
       weeds.swayAmount,
       weeds.swaySpeed,
     );
+  }
+
+  public update(focus: THREE.Vector3): void {
+    this.center.value.copy(focus);
+    this.colliders.update(focus.x, focus.z);
+    for (const scatter of this.scatters) scatter.update(focus.x, focus.z);
   }
 
   public destroy(): void {

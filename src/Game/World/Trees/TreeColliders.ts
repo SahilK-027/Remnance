@@ -8,16 +8,17 @@ import type { TreeCollidersSetup } from '../../../Types/trees';
 import { createColliderViewMaterial } from '../../Core/Physics/colliderViewMaterial';
 import type Physics from '../../Core/Physics/Physics';
 import type TreeClusters from './TreeClusters';
+import type TreeTrunks from './TreeTrunks';
 
 export default class TreeColliders {
   private readonly physics: Physics;
   private readonly placement: PlacementSet;
   private readonly clusters: TreeClusters;
-  private readonly widths: readonly number[];
+  private readonly trunks: TreeTrunks;
   private readonly byCluster: RAPIER.Collider[][]; // empty while a cluster has none
   private readonly matrix: THREE.Matrix4;
   private view: THREE.InstancedMesh<
-    THREE.BoxGeometry,
+    THREE.CylinderGeometry,
     THREE.MeshBasicMaterial
   > | null;
   private viewDirty: boolean;
@@ -28,12 +29,12 @@ export default class TreeColliders {
     physics,
     placement,
     clusters,
-    widths,
+    trunks,
   }: TreeCollidersSetup) {
     this.physics = physics;
     this.placement = placement;
     this.clusters = clusters;
-    this.widths = widths;
+    this.trunks = trunks;
     this.byCluster = Array.from(
       { length: clusters.loaded.length },
       (): RAPIER.Collider[] => [],
@@ -107,7 +108,7 @@ export default class TreeColliders {
     const colliders = this.byCluster[cluster];
     if (!world || !colliders) return;
 
-    const { halfHeight, friction, restitution } = TREES.colliders;
+    const { fitHeight, halfHeight, friction, restitution } = TREES.colliders;
     const { fieldCount } = this.placement;
     this.clusters.forEachMember(cluster, (type, instance) => {
       const rows = this.placement.types[type];
@@ -117,13 +118,17 @@ export default class TreeColliders {
       const groundY = rows[row + PLACEMENT_FIELD.groundY] ?? 0;
       const z = rows[row + PLACEMENT_FIELD.z] ?? 0;
       const scale = rows[row + PLACEMENT_FIELD.scale] ?? 1;
-      const halfWidth = (this.widths[type] ?? 0) * scale;
-      const description = RAPIER.ColliderDesc.cuboid(
-        halfWidth,
-        halfHeight,
-        halfWidth,
-      )
-        .setTranslation(x, groundY + halfHeight, z)
+      const yaw = rows[row + PLACEMENT_FIELD.yaw] ?? 0;
+      const ring = this.trunks.ringAt(type, fitHeight, scale);
+      if (!ring) return;
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      const description = RAPIER.ColliderDesc.cylinder(halfHeight, ring.radius)
+        .setTranslation(
+          x + cos * ring.x + sin * ring.z,
+          groundY + halfHeight,
+          z - sin * ring.x + cos * ring.z,
+        )
         .setCollisionGroups(PHYSICS.groups.noArrows)
         .setFriction(friction)
         .setRestitution(restitution);
@@ -142,7 +147,7 @@ export default class TreeColliders {
       0,
     );
     this.view = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(),
+      new THREE.CylinderGeometry(1, 1, 1, 16),
       createColliderViewMaterial(),
       capacity,
     );
@@ -160,8 +165,8 @@ export default class TreeColliders {
     for (const colliders of this.byCluster) {
       for (const collider of colliders) {
         const { x, y, z } = collider.translation();
-        const size = collider.halfExtents();
-        this.matrix.makeScale(size.x * 2, size.y * 2, size.z * 2);
+        const radius = collider.radius();
+        this.matrix.makeScale(radius, collider.halfHeight() * 2, radius);
         this.matrix.setPosition(x, y, z);
         view.setMatrixAt(count++, this.matrix);
       }

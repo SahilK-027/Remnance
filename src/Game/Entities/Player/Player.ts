@@ -342,6 +342,7 @@ export default class Player {
 
   public set isIndoors(indoors: boolean) {
     this.ground.isIndoors = indoors;
+    this.stairs.isIndoors = indoors;
     if (indoors) this.ground.resetFall();
   }
 
@@ -677,6 +678,15 @@ export default class Player {
     );
   }
 
+  public viewFrom(
+    camera: THREE.Vector3,
+    delta: number,
+    outdoorWind: HairWind | null,
+  ): void {
+    this.hair.update(delta, outdoorWind, this.swim.isSwimming);
+    this.fade.update(this.position, camera, delta);
+  }
+
   public update(alpha: number, delta: number): void {
     this.buffs.update(delta);
     this.health.update(delta, this.buffs.scale('mending'));
@@ -726,15 +736,6 @@ export default class Player {
       !this.gliding &&
       !this.health.isDowned;
     this.animation.update(delta);
-  }
-
-  public viewFrom(
-    camera: THREE.Vector3,
-    delta: number,
-    outdoorWind: HairWind | null,
-  ): void {
-    this.hair.update(delta, outdoorWind, this.swim.isSwimming);
-    this.fade.update(this.position, camera, delta);
   }
 
   public destroy(): void {
@@ -943,11 +944,16 @@ export default class Player {
   private get isOnStairs(): boolean {
     const { ground } = this;
     return (
-      ground.isIndoors &&
+      (ground.isIndoors || !this.swim.isSwimming) &&
       !this.isJumping &&
       !ground.isLaunched &&
       !ground.isFalling &&
-      ground.clearance < PLAYER.stairs.drop
+      ground.clearance < PLAYER.stairs.drop &&
+      this.stairs.isBeside(
+        this.body.body,
+        Math.sin(this.moveAngle),
+        Math.cos(this.moveAngle),
+      )
     );
   }
 

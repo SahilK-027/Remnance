@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
+import type HeightField from '../Game/World/Terrain/HeightField';
 import type { AssetId } from './assets';
 import type { PlacementSet, ScatterConfig } from './placement';
 import type { Season } from './seasons';
@@ -56,4 +57,5 @@ export interface RocksSetup {
   readonly paintLight: THREE.IUniform;
   readonly placement: PlacementSet;
   readonly physics: Physics;
+  readonly heightField: HeightField;
 }

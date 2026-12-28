@@ -28,6 +28,7 @@ export default class Rocks {
     paintLight,
     placement,
     physics,
+    heightField,
   }: RocksSetup) {
     if (placement.types.length !== models.length) {
       throw new Error('Rock placement and models have different type counts');
@@ -39,7 +40,7 @@ export default class Rocks {
       Rocks.createType(model, texture, placement, i),
     );
     this.scatter = new Scatter(this.types, ROCKS.scatter);
-    this.colliders = new RockColliders(physics, this.types);
+    this.colliders = new RockColliders(physics, heightField, this.types);
     this.group = new THREE.Group();
 
     this.setMeshes();

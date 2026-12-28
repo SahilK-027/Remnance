@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
+import type HeightField from '../Game/World/Terrain/HeightField';
 import type { AssetId } from './assets';
 import type { PlacementSet, ScatterConfig } from './placement';
 
@@ -42,4 +43,5 @@ export interface ShallowsSetup {
   readonly weedPlacement: PlacementSet; // per weed variant: 16 matrix elements
   readonly waterTime: THREE.IUniform<number>;
   readonly physics: Physics;
+  readonly heightField: HeightField;
 }

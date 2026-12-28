@@ -55,7 +55,7 @@ export const GLIDER = {
     lifetime: 0.9,
     width: 0.09,
     spread: 2.2, // width of a point at the end of its life, in widths
-    drift: 0.11,
+    drift: 0.055,
     tipTrim: [0, 0, 0.16], // out, up and forward from the rear corners of the model to the wing tips
     ribbonGap: 41, // stretch of air pattern between the two sides so they never match
     minSegment: 0.12,

@@ -314,6 +314,7 @@ export default class World {
         .uPaintColor2 as THREE.IUniform<THREE.Color>,
       placement: parsePlacement(assets.get('rockPlacement')),
       physics,
+      heightField: this.heightField,
     });
     this.addOutside(this.rocks.group);
 
@@ -431,6 +432,7 @@ export default class World {
       waterTime: this.terrainMaterial.uniforms
         .uBedTime as THREE.IUniform<number>,
       physics,
+      heightField: this.heightField,
     });
     this.addOutside(this.shallows.group);
     this.water.waterline.attachUnderwater(this.shallows.stones);
@@ -488,7 +490,6 @@ export default class World {
           leafEmitter: type.leafEmitter,
         })),
         windStrengthMult: type.windStrengthMult,
-        colliderWidth: type.colliderWidth,
       })),
       placement: parsePlacement(assets.get('treePlacement')),
       clusters: treeClusters,

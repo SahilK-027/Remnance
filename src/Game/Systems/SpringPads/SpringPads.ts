@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHYSICS } from '../../../Config/physics';
+import { PLAYER } from '../../../Config/player';
 import { SPRING_PADS } from '../../../Config/springPads';
 import opacityFragment from '../../../Shaders/Patches/InstanceOpacity/fragment.glsl';
 import opacityFragmentPars from '../../../Shaders/Patches/InstanceOpacity/fragmentPars.glsl';
@@ -19,6 +20,7 @@ import EventEmitter from '../../Core/EventEmitter';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import type Physics from '../../Core/Physics/Physics';
 import type Player from '../../Entities/Player/Player';
+import type HeightField from '../../World/Terrain/HeightField';
 import SpringPadsFx from './SpringPadsFx';
 
 export default class SpringPads {
@@ -165,7 +167,11 @@ export default class SpringPads {
 
   public destroy(): void {
     this.events.destroy();
-    for (const body of this.bodies) this.physics.removeBody(body);
+    for (const body of this.bodies) {
+      for (let i = 0; i < body.body.numColliders(); i++)
+        this.physics.stepUps.delete(body.body.collider(i).handle);
+      this.physics.removeBody(body);
+    }
     this.group.removeFromParent();
     this.fx.destroy();
     for (const geometry of this.ownedGeometries) geometry.dispose();
@@ -304,7 +310,7 @@ export default class SpringPads {
       this.pads.push(pad);
     }
     this.createStones(stoneGeometries, stoneMaterial);
-    this.createColliders(hulls);
+    this.createColliders(hulls, setup.heightField);
     this.group.add(
       ...this.stones,
       ...this.plates,
@@ -515,7 +521,10 @@ export default class SpringPads {
     return { geometries, hulls };
   }
 
-  private createColliders(hulls: Float32Array[][]): void {
+  private createColliders(
+    hulls: Float32Array[][],
+    heightField: HeightField,
+  ): void {
     const world = this.physics.world;
     if (!world) return;
     const { friction, stoneRestitution, scale, halfWidth, halfDepth } =
@@ -538,7 +547,7 @@ export default class SpringPads {
       if (!body) return;
       this.bodies.push(body);
       const offset = pad.slabOffset;
-      world.createCollider(
+      const slab = world.createCollider(
         RAPIER.ColliderDesc.cuboid(
           halfWidth * scale,
           this.slabHalfThickness,
@@ -549,15 +558,34 @@ export default class SpringPads {
           .setFriction(friction),
         body.body,
       );
+      this.physics.stepUps.set(slab.handle, SPRING_PADS.stepUp);
       for (const corners of hulls[index] ?? []) {
         const shape = RAPIER.ColliderDesc.convexHull(corners);
         if (!shape) continue;
-        world.createCollider(
+        const stone = world.createCollider(
           shape.setFriction(friction).setRestitution(stoneRestitution),
           body.body,
         );
+        if (SpringPads.isSmall(corners, pad, heightField))
+          this.physics.stepUps.set(stone.handle, PLAYER.stairs.height);
       }
     });
+  }
+
+  private static isSmall(
+    corners: Float32Array,
+    pad: SpringPad,
+    heightField: HeightField,
+  ): boolean {
+    const bounds = new THREE.Box3().setFromArray(corners);
+    const middle = bounds
+      .getCenter(new THREE.Vector3())
+      .applyQuaternion(pad.group.quaternion)
+      .add(pad.group.position);
+    const top = pad.group.position.y + bounds.max.y;
+    return (
+      top - heightField.getHeight(middle.x, middle.z) <= PLAYER.stairs.height
+    );
   }
 
   private static coilHeight(top: number, foot: number): number {

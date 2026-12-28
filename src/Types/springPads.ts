@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
 import type Player from '../Game/Entities/Player/Player';
+import type HeightField from '../Game/World/Terrain/HeightField';
 import type { PlacementSet } from './placement';
 
 export interface SpringPadsConfig {
@@ -25,6 +26,7 @@ export interface SpringPadsConfig {
   readonly standDistance: number;
   readonly standBelow: number;
   readonly standAbove: number;
+  readonly stepUp: number;
   readonly friction: number;
   readonly stoneRestitution: number;
   readonly stoneColor: readonly [number, number, number];
@@ -49,6 +51,7 @@ export interface SpringPadsParams {
 export interface SpringPadsSetup {
   readonly scene: THREE.Scene;
   readonly physics: Physics;
+  readonly heightField: HeightField;
   readonly player: Player;
   readonly placement: PlacementSet;
   readonly stones: PlacementSet;

@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { PLAYER } from '../../../Config/player';
 import { SHRINES } from '../../../Config/shrines';
 import paintedGlow from '../../../Shaders/Patches/ShrineGlow/emissive.glsl';
 import type { FlightObstacle } from '../../../Types/pets';
@@ -143,8 +144,10 @@ export default class Shrines {
   }
 
   public destroy(): void {
-    for (const handle of this.colliderHandles)
+    for (const handle of this.colliderHandles) {
       this.physics.cameraBlockers.delete(handle);
+      this.physics.stepUps.delete(handle);
+    }
     if (this.body) this.physics.world?.removeRigidBody(this.body);
     this.body = null;
     for (const site of this.sites) site.embers.destroy();
@@ -286,6 +289,7 @@ export default class Shrines {
         const collider = world.createCollider(description, this.body);
         this.colliderHandles.push(collider.handle);
         this.physics.cameraBlockers.add(collider.handle);
+        this.physics.stepUps.set(collider.handle, PLAYER.stairs.height);
       });
     }
   }

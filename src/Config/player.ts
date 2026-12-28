@@ -39,7 +39,7 @@ export const PLAYER = {
   density: 1,
   maxStepHeight: 0.6,
   stairs: {
-    height: 0.45, // the tallest step she walks up inside a shrine
+    height: 0.45, // the tallest step she walks up, taller stones outdoors need a jump
     drop: 0.55, // the most she follows down, two steps
     minRise: 0.02,
     near: 0.3, // ahead of her centre the next step is looked for, just past her radius

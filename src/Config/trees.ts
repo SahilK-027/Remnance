@@ -57,7 +57,6 @@ export const TREES = {
       leafEmitter: false,
       crown: 'cone',
       windStrengthMult: 0.25,
-      colliderWidth: 0.2,
     },
     {
       models: ['palmTreeModel', 'palmTreeLod1Model', 'palmTreeLod2Model'],
@@ -71,7 +70,6 @@ export const TREES = {
       leafEmitter: false,
       crown: 'tuft',
       windStrengthMult: 0.25,
-      colliderWidth: 0.5,
     },
     {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
@@ -80,7 +78,6 @@ export const TREES = {
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
-      colliderWidth: 0.08,
     },
     {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
@@ -89,7 +86,6 @@ export const TREES = {
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
-      colliderWidth: 0.08,
     },
     {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
@@ -98,7 +94,6 @@ export const TREES = {
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
-      colliderWidth: 0.08,
     },
   ],
   streaming: {
@@ -123,6 +118,7 @@ export const TREES = {
     fadeDrop: 0.4, // s, the old level is removed once its 0.35 s fade ends
   },
   colliders: {
+    fitHeight: 0.5, // up the trunk, where its thickness is taken from, above the roots, which feet may overlap
     halfHeight: 1.2, // m, unscaled: only the trunk base blocks Inyo
     nearRadius: 30,
     budget: 3, // clusters built per frame, so a glide can't build a ring at once
