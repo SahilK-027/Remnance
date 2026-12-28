@@ -2663,7 +2663,8 @@ export default class Game {
   }
 
   private warnSentry(player: Player): void {
-    if (this.isSentryTipped) return;
+    const { chest } = WOLVES.wild.sentry;
+    if (this.isSentryTipped || this.chests?.isUnsealed(chest)) return;
     const { x, z } = player.position;
     if (!this.wolves?.threat(x, z)?.pack.isSentry || !this.isWolfInView(player))
       return;

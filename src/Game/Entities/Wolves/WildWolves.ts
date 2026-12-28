@@ -42,6 +42,7 @@ import type HeightField from '../../World/Terrain/HeightField';
 import HealthBars from '../Animals/HealthBars';
 import { standOff } from '../Animals/standOff';
 import WolfBrain from './WolfBrain';
+import WolfDens from './WolfDens';
 import WolfRig from './WolfRig';
 import WolfTemplate from './WolfTemplate';
 
@@ -106,6 +107,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private readonly attachFog: WolvesSetup['attachFog'];
   private readonly wolves: Wolf[];
   private readonly packs: WolfPack[];
+  private readonly dens: WolfDens;
   private readonly healthBars: HealthBars;
   private marked: Wolf | null; // nearest threat, under the arrow
   private readonly cooldownUntil: Map<number, number>; // wolf → epoch ms it respawns
@@ -239,6 +241,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.arePacksOut = false;
     this.frame = 0;
     this.createPacks(setup);
+    this.dens = this.createDens();
     this.restoreCooldowns(setup.cooldowns);
     for (const saved of setup.downed) this.restoreDowned(saved);
     this.restoreFights(setup.fights);
@@ -727,6 +730,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       homeZ: z,
       isGuard: false,
       isSentry: false,
+      isDen: false,
       members: [],
       isHunting: false,
       startCount: 1,
@@ -901,6 +905,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
         homeZ: packRows[at + packFields.z] ?? 0,
         isGuard,
         isSentry: isGuard && region === WOLVES.wild.pack.sentryRegion,
+        isDen: false,
         members: [],
         isHunting: false,
         startCount: 0,
@@ -1113,12 +1118,25 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   }
 
   private isExtraOut(wolf: Wolf): boolean {
-    const { region, isGuard, isSentry } = wolf.pack;
-    if (isSentry) return this.isSentryOut();
+    const { region, isGuard, isSentry, isDen } = wolf.pack;
+    if (isDen) return true;
+    if (isSentry) return this.isSentryOut() || this.isGuarded(region);
     if (this.arePacksOut) return true;
     if (!isGuard) return this.isKiroTamed || this.isArmed();
     const { guardCounts } = WOLVES.wild.pack;
     return wolf.mate < (guardCounts[region] ?? 0) && this.isGuarded(region);
+  }
+
+  private createDens(): WolfDens {
+    const packs = WolfDens.createPacks(this.packs.length);
+    this.packs.push(...packs);
+    return new WolfDens(packs);
+  }
+
+  private denOf(wolf: Wolf): WolfPack | null {
+    const { region, isGuard, isSentry } = wolf.pack;
+    if (!isGuard || this.isGuarded(region)) return null;
+    return isSentry && this.isSentryOut() ? null : this.dens.packOf(wolf);
   }
 
   private senseKiro(): void {
@@ -1175,6 +1193,14 @@ export default class WildWolves implements Burnable, WarmUpTarget {
 
   private restoreSpot(wolf: Wolf, saved: WolfSpotSave): WolfRig {
     const rig = this.ensureRig(wolf);
+    const den = this.denOf(wolf);
+    const { homeX, homeZ } = wolf;
+    if (
+      den &&
+      Math.hypot(saved.x - den.homeX, saved.z - den.homeZ) <
+        Math.hypot(saved.x - homeX, saved.z - homeZ)
+    )
+      this.dens.move(wolf, den);
     this.cooldownUntil.delete(wolf.index);
     rig.setCoat(this.coatTexture(saved.coat));
     if (Number.isFinite(saved.size))
@@ -1451,8 +1477,10 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     for (const wolf of this.wolves) {
       if (wolf.clock.state !== WOLF_STATE.downed || wolf.isRising) continue;
       if (wolf.pack.isSentry) {
-        if (this.isKiroTamed && !wolf.isShown)
-          enterState(wolf.clock, WOLF_STATE.gone);
+        if (!this.isKiroTamed || wolf.isShown) continue;
+        enterState(wolf.clock, WOLF_STATE.gone);
+        wolf.timer = this.config.respawnTime;
+        this.setCooldown(wolf, this.config.respawnTime);
         continue;
       }
       if (!Number.isFinite(wolf.downedAt)) wolf.downedAt = now;
@@ -1499,7 +1527,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     wolf.chips = 0;
     wolf.isTossed = false;
     const fallTime = blow?.isToss ? this.brain.toss(wolf, blow) : 0;
-    if (wolf.pack.isSentry) this.events.emit('sentryBeaten');
+    if (wolf.pack.isSentry && this.isSentryOut())
+      this.events.emit('sentryBeaten');
     this.noteGuardBeaten(wolf);
     if (!this.isKiroTamed) {
       const isFirst = this.tameable === null;
@@ -1619,6 +1648,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   }
 
   private tickGone(wolf: Wolf, delta: number): void {
+    const den = this.denOf(wolf);
+    if (den) this.dens.move(wolf, den);
     if (wolf.timer > 0) wolf.timer -= delta;
     if (wolf.timer > 0) return;
     if (wolf.isExtra && !this.isExtraOut(wolf)) return;
@@ -1628,7 +1659,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       : this.config.respawnMinDistance;
     const isNear =
       (wolf.homeX - inyo.x) ** 2 + (wolf.homeZ - inyo.z) ** 2 < hold * hold;
-    if (isNear && !wolf.pack.isSentry) return;
+    if (isNear && !(wolf.pack.isSentry && this.isSentryOut())) return;
     wolf.isSpawnHeld = false;
     const pack = wolf.pack;
     if (pack.members.length > 1) {

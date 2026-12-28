@@ -145,7 +145,7 @@ export const WOLVES = {
       flee: 0.6,
       guardFlee: 0.25,
       guardCounts: [1, 3, 4], // by region: Blue, Red, Green
-      sentryRegion: 0, // its guard keeps the bow chest shut until it is beaten; every other guard leaves once its shrine is woken
+      sentryRegion: 0, // its guard keeps the bow chest shut until it is beaten once
       kiroShare: 0.5,
     },
     sentry: {
@@ -155,6 +155,42 @@ export const WOLVES = {
       senseRadius: 26,
     },
     chestGuards: { pack: 0, chest: 'blueWolfGoldcap' }, // every wolf of this pack has to be beaten once before the chest opens
+    dens: [
+      {
+        region: 0,
+        x: 262,
+        z: 214,
+        from: [
+          { pack: 3, mate: 0 },
+          { pack: 5, mate: 2 },
+          { pack: 5, mate: 3 },
+        ],
+      },
+      {
+        region: 1,
+        x: -182,
+        z: -26,
+        from: [
+          { pack: 4, mate: 0 },
+          { pack: 4, mate: 1 },
+          { pack: 4, mate: 2 },
+        ],
+      },
+      {
+        region: 2,
+        x: 346,
+        z: 124,
+        from: [
+          { pack: 5, mate: 0 },
+          { pack: 5, mate: 1 },
+        ],
+      },
+    ], // where the guards of a shrine live once it is complete
+    denSpots: [
+      [0, 0],
+      [3.6, -2.4],
+      [-2.4, 3.8],
+    ], // from the middle of a den, by place in the pack
     rushSpeed: 10, // charge at a target that is not running away
     lungeFrom: 3.4,
     lungeMax: 3.6,

@@ -48,6 +48,13 @@ export interface WolfPackConfig {
   readonly kiroShare: number;
 }
 
+export interface WolfDenConfig {
+  readonly region: number;
+  readonly x: number;
+  readonly z: number;
+  readonly from: readonly { readonly pack: number; readonly mate: number }[];
+}
+
 export interface WildWolvesConfig {
   readonly streaming: {
     readonly activeRadius: number;
@@ -134,6 +141,8 @@ export interface WildWolvesConfig {
     readonly senseRadius: number;
   };
   readonly chestGuards: { readonly pack: number; readonly chest: string };
+  readonly dens: readonly WolfDenConfig[];
+  readonly denSpots: readonly (readonly [number, number])[];
   readonly rushSpeed: number;
   readonly lungeFrom: number;
   readonly lungeMax: number;
@@ -338,7 +347,8 @@ export interface WolfPack {
   homeX: number;
   homeZ: number;
   readonly isGuard: boolean;
-  readonly isSentry: boolean; // the lone wolf at the bow chest: stays near its spot, never comes back once beaten
+  readonly isSentry: boolean; // the lone wolf at the bow chest, stays near its spot
+  readonly isDen: boolean; // home of shrine guards whose shrine is complete
   readonly members: Wolf[];
   isHunting: boolean;
   startCount: number;
@@ -350,8 +360,8 @@ export interface WolfPack {
 
 export interface Wolf {
   readonly index: number;
-  readonly pack: WolfPack;
-  readonly mate: number; // place in the pack, 0 is the lead while alive
+  pack: WolfPack; // a shrine guard joins a den once its shrine is complete
+  mate: number; // place in the pack, 0 is the lead while alive
   readonly isExtra: boolean; // a guard or a Blue region wolf, hidden until its condition is met
   region: number;
   readonly clock: StateClock<WolfState>;
@@ -622,7 +632,7 @@ export interface WolvesSetup {
   readonly isKiroTamed: boolean;
   readonly isGuarded: (region: number) => boolean;
   readonly isArmed: () => boolean; // Inyo owns the bow
-  readonly isSentryOut: () => boolean; // until it is beaten
+  readonly isSentryOut: () => boolean; // until it is beaten once, while it keeps the bow chest shut
   readonly kiroCoat: WolfCoat | null;
   readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[];
