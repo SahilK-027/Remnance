@@ -22,6 +22,7 @@ interface Offer {
 interface Showing {
   readonly id: LessonId;
   step: number;
+  reached: number; // the furthest step, taken up again once she is back where it works
   okTime: number; // s since the current step finished, -1 while open
 }
 
@@ -185,6 +186,7 @@ export default class Lessons {
       this.emitView();
     }
     this.advance(showing, delta);
+    this.stepBack(showing, gate);
   }
 
   public destroy(): void {
@@ -217,7 +219,8 @@ export default class Lessons {
     if (showing.okTime >= 0) {
       showing.okTime += delta;
       if (showing.okTime < LESSONS.okTime) return;
-      showing.step += 1;
+      showing.step = Math.max(showing.step + 1, showing.reached);
+      showing.reached = showing.step;
       showing.okTime = -1;
       if (showing.step >= lesson.steps.length) {
         this.end(true);
@@ -227,8 +230,27 @@ export default class Lessons {
     }
   }
 
+  private stepBack(showing: Showing, { holds }: LessonGate): void {
+    if (this.showing !== showing || showing.okTime >= 0) return;
+    const { steps } = LESSONS.lessons[showing.id];
+    let index = showing.step;
+    let step = steps[index];
+    while (step?.needs && !holds[step.needs]) {
+      if (Lessons.isPutAway(step)) {
+        this.end(true);
+        return;
+      }
+      const { needs } = step;
+      index = steps.findIndex(({ doneOn }) => doneOn === needs);
+      step = steps[index];
+    }
+    if (!step || index === showing.step) return;
+    showing.step = index;
+    this.emitView();
+  }
+
   private begin(id: LessonId): void {
-    this.showing = { id, step: 0, okTime: -1 };
+    this.showing = { id, step: 0, reached: 0, okTime: -1 };
     this.isShown = true;
     this.emitView();
   }

@@ -4,6 +4,7 @@ import type Input from '../Game/Core/Input';
 import type Physics from '../Game/Core/Physics/Physics';
 import type Player from '../Game/Entities/Player/Player';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
+import type FightView from '../Game/Systems/FightView/FightView';
 import type Mount from '../Game/Systems/Mount/Mount';
 import type MountFollow from '../Game/Systems/Mount/MountFollow';
 import type MountPath from '../Game/Systems/Mount/MountPath';
@@ -385,6 +386,7 @@ export interface MountSetup {
   readonly physics: Physics;
   readonly input: Input;
   readonly player: Player;
+  readonly fightView: FightView;
   readonly heightField: HeightField;
   readonly keepOuts: readonly MountKeepOut[];
   readonly model: GLTF;

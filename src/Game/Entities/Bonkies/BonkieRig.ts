@@ -174,6 +174,11 @@ export default class BonkieRig {
     this.clip = name;
   }
 
+  public pose(): void {
+    this.mixer.update(0);
+    this.holder.updateMatrixWorld(true);
+  }
+
   public lengthOf(name: BonkieClip): number {
     return this.actions.get(name)?.getClip().duration ?? 0;
   }

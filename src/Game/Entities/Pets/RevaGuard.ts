@@ -119,6 +119,7 @@ export default class RevaGuard {
       this.phase !== null ||
       this.swarm !== null ||
       this.sinceFight < config.fightMemory;
+    this.flight.isGuarding = isFighting;
     this.flight.leash = isFighting ? config.fightLeash : this.baseLeash;
   }
 

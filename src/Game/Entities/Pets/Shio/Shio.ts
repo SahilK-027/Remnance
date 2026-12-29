@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FIGHT_VIEW } from '../../../../Config/fightView';
 import { SHIO } from '../../../../Config/shio';
 import { WATER } from '../../../../Config/water';
 import type { ArrowKind } from '../../../../Types/archery';
@@ -9,6 +10,7 @@ import type {
   ShioTarget,
 } from '../../../../Types/shio';
 import EventEmitter from '../../../Core/EventEmitter';
+import StepAside from '../../../Systems/FightView/StepAside';
 import ModelWarp from '../../../Systems/Warp/ModelWarp';
 import { shortestAngle } from '../../../Utils/angle';
 import { rollRange } from '../../../Utils/random';
@@ -68,6 +70,7 @@ export default class Shio {
   private readonly motion: ShioMotion;
   private readonly nav: ShioNav;
   private readonly goal: ShioGoal;
+  private readonly stepAside: StepAside;
   private readonly hunt: ShioHunt;
   private readonly mark: HuntMark;
   private readonly koi: Koi;
@@ -109,6 +112,7 @@ export default class Shio {
     this.nav = new ShioNav(setup.navGrid);
     this.motion = new ShioMotion(setup.heightField, this.nav);
     this.goal = new ShioGoal(this.nav);
+    this.stepAside = new StepAside(setup.fightView);
     this.koi = setup.koi;
     this.fear = new DangerSense(setup.fire, () => {
       const { x, y, z } = this.motion.body;
@@ -421,6 +425,10 @@ export default class Shio {
   private follow(delta: number, distance: number, isOnGround: boolean): void {
     const inyo = this.inyo;
     const body = this.motion.body;
+    if (this.stepAside.isDue && isOnGround && !body.isInWater) {
+      this.keepOutOfFight(delta);
+      return;
+    }
     const slot = this.slot(inyo.slowFacing);
     const goal = this.goal.pick(slot.x, slot.y, inyo, isOnGround);
     if (!goal) {
@@ -493,6 +501,41 @@ export default class Shio {
       body.speed,
       delta,
     );
+  }
+
+  private keepOutOfFight(delta: number): void {
+    const { inyo, motion, nav, stepAside } = this;
+    const { body } = motion;
+    const { goal } = stepAside;
+    this.errand = null;
+    this.isMoving =
+      stepAside.update(body.x, body.z) &&
+      nav.nearestOpen(goal.x, goal.z, FIGHT_VIEW.snap);
+    if (!this.isMoving) {
+      this.stand(delta);
+      return;
+    }
+    if (this.standUp()) return;
+    this.idleTime = 0;
+    this.isPivoting = false;
+    this.paceHeading = Number.NaN;
+    const { x, z } = nav.point;
+    const left = Math.hypot(x - body.x, z - body.z);
+    if (left < SHIO.stopDistance) {
+      this.stand(delta);
+      return;
+    }
+    motion.chase(
+      x,
+      z,
+      THREE.MathUtils.clamp(
+        inyo.speed + left * SHIO.catchUp,
+        Shio.CATCH_UP_MIN,
+        SHIO.maxSpeed,
+      ),
+      delta,
+    );
+    this.rig.gait('run', body.speed, delta);
   }
 
   private stand(delta: number): void {
@@ -598,6 +641,7 @@ export default class Shio {
   }
 
   private startErrand(delta: number): void {
+    if (this.stepAside.isDue) return;
     const errands = SHIO.errands;
     if (Number.isNaN(this.errandIn)) this.errandIn = rollRange(errands.every);
     this.errandIn -= delta;

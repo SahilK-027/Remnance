@@ -5,6 +5,7 @@ import type Bats from '../Game/Entities/Bats/Bats';
 import type Forage from '../Game/Entities/Forage/Forage';
 import type BirdFlight from '../Game/Entities/Pets/BirdFlight';
 import type FlightBounds from '../Game/Entities/Pets/FlightBounds';
+import type FightView from '../Game/Systems/FightView/FightView';
 import type { TimeRange } from './animals';
 
 export type BirdState = 'following' | 'sprinting' | 'exploring' | 'diving';
@@ -197,6 +198,7 @@ export interface MaviSetup {
   readonly model: GLTF;
   readonly player: BirdTarget;
   readonly bounds: FlightBounds;
+  readonly fightView: FightView;
   readonly forage: Forage;
   readonly healthShare: () => number;
   readonly carried: (food: string) => number;
@@ -257,6 +259,7 @@ export interface RevaSetup {
   readonly model: GLTF;
   readonly player: BirdTarget;
   readonly bounds: FlightBounds;
+  readonly fightView: FightView;
   readonly bats: Bats;
 }
 

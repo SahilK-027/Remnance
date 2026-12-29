@@ -8,6 +8,7 @@ import type {
   BirdTarget,
   BirdTurnConfig,
 } from '../../../Types/pets';
+import type FightView from '../../Systems/FightView/FightView';
 import { shortestAngle } from '../../Utils/angle';
 import type FlightBounds from './FlightBounds';
 import HopRoam from './HopRoam';
@@ -35,6 +36,7 @@ export default class BirdFlight {
   private readonly config: BirdFlightConfig;
   private readonly player: BirdTarget;
   private readonly bounds: FlightBounds;
+  private readonly fightView: FightView;
   private readonly roam: BirdRoam;
   private readonly motion: PlayerMotion;
   private readonly inyoSpace: InyoSpace;
@@ -55,15 +57,18 @@ export default class BirdFlight {
   public state: BirdState;
   public leash: number;
   public dive: BirdDive | null;
+  public isGuarding: boolean; // takes part in the fight, so it stays near her
 
   public constructor(
     config: BirdFlightConfig,
     player: BirdTarget,
     bounds: FlightBounds,
+    fightView: FightView,
   ) {
     this.config = config;
     this.player = player;
     this.bounds = bounds;
+    this.fightView = fightView;
     this.roam =
       config.roam.kind === 'waypoint'
         ? new WaypointRoam(config.roam, bounds)
@@ -92,6 +97,7 @@ export default class BirdFlight {
     this.state = 'following';
     this.leash = config.leash;
     this.dive = null;
+    this.isGuarding = false;
   }
 
   public get isGliding(): boolean {
@@ -111,6 +117,17 @@ export default class BirdFlight {
 
   private get isWithInyo(): boolean {
     return this.state === 'following' || this.state === 'sprinting';
+  }
+
+  private get isKeptOut(): boolean {
+    const { isAiming, isCarried, isGliding } = this.player;
+    return (
+      this.fightView.isOn &&
+      !this.isGuarding &&
+      !isAiming &&
+      !isCarried &&
+      !isGliding
+    );
   }
 
   private get response(): number {
@@ -140,7 +157,8 @@ export default class BirdFlight {
     this.motion.update(this.player.position, delta);
     const distance = this.distanceToPlayer;
     const { from, until } = this.config.glideBehind;
-    this.isBehind = distance > (this.isBehind ? until : from);
+    this.isBehind =
+      !this.isKeptOut && distance > (this.isBehind ? until : from);
     this.updateState(distance);
     this.fly(delta, this.chooseSpeed(delta, distance));
   }
@@ -151,6 +169,13 @@ export default class BirdFlight {
       return;
     }
     if (distance > this.leash) this.rejoin(distance);
+    if (this.isKeptOut) {
+      this.fightView.perch(this.position, this.target);
+      const left = this.position.distanceTo(this.target);
+      this.state =
+        left > this.config.catchUpDistance ? 'sprinting' : 'following';
+      return;
+    }
     const isSprinting =
       this.motion.speed > this.config.sprintAbove || this.player.isSprinting;
     const isMoving =
@@ -235,6 +260,11 @@ export default class BirdFlight {
   private followTarget(): void {
     const config = this.config;
     const player = this.player.position;
+    if (this.isKeptOut) {
+      this.fightView.perch(this.position, this.target);
+      this.bounds.lift(this.target);
+      return;
+    }
     if (this.player.isAiming) {
       const facing = this.player.facing;
       const park = config.aimPark;

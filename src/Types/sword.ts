@@ -117,6 +117,7 @@ export interface SwordConfig {
     readonly stop: number;
     readonly speed: number;
     readonly leastSpeed: number;
+    readonly toward: number;
   };
   readonly tapTime: number;
   readonly chainGrace: number;
@@ -139,6 +140,7 @@ export interface SwordConfig {
   readonly pace: {
     readonly cut: number;
     readonly sprintCut: number;
+    readonly back: number;
     readonly coil: number;
     readonly leap: number;
     readonly leapTime: number;

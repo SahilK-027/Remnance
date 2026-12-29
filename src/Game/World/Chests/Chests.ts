@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CHESTS } from '../../../Config/chests';
+import { PLAYER } from '../../../Config/player';
 import type {
   ChestSpot,
   ChestsEvents,
@@ -17,6 +18,7 @@ interface Chest {
   readonly mixer: THREE.AnimationMixer;
   readonly open: THREE.AnimationAction;
   body: RAPIER.RigidBody | null;
+  lid: RAPIER.Collider | null; // solid only while the lid is up
   isOpen: boolean;
 }
 
@@ -28,10 +30,14 @@ interface Opening {
 }
 
 export default class Chests {
+  private static readonly GAP = 0.01; // between her and the lid once she is clear
+
   private readonly physics: Physics;
   private readonly chests: Chest[];
   private readonly glow: ChestGlow;
   private opening: Opening | null;
+  private lidDue: Chest | null; // open, its lid not solid until she is out of the way
+  private readonly shove: THREE.Vector2; // x, z
   private readonly unsealed: Set<string>; // sealed spots whose trial is won
 
   public readonly group: THREE.Group;
@@ -49,6 +55,8 @@ export default class Chests {
     this.group = new THREE.Group();
     this.events = new EventEmitter();
     this.opening = null;
+    this.lidDue = null;
+    this.shove = new THREE.Vector2();
     const clip = Chests.findClip(model);
     const opened = new Set(save?.opened ?? []);
     this.unsealed = new Set(save?.unsealed ?? []);
@@ -138,15 +146,20 @@ export default class Chests {
 
   public reset(): void {
     this.opening = null;
+    this.lidDue = null;
+    this.setShove(0, 0);
     this.glow.intensity = 0;
     for (const chest of this.chests) {
+      if (chest.lid) this.physics.world?.removeCollider(chest.lid, false);
+      chest.lid = null;
       chest.isOpen = false;
       chest.open.stop();
       chest.mixer.update(0);
     }
   }
 
-  public update(delta: number): void {
+  public update(delta: number, feet: THREE.Vector3): void {
+    if (this.lidDue) this.clearLid(this.lidDue, feet);
     const opening = this.opening;
     if (!opening) return;
     opening.time += delta;
@@ -204,9 +217,13 @@ export default class Chests {
       mixer,
       open,
       body: this.createBody(root),
+      lid: null,
       isOpen,
     };
-    if (isOpen) Chests.showOpen(chest);
+    if (isOpen) {
+      Chests.showOpen(chest);
+      this.raiseLid(chest);
+    }
     return chest;
   }
 
@@ -229,6 +246,61 @@ export default class Chests {
       body,
     );
     return body;
+  }
+
+  private raiseLid(chest: Chest): void {
+    const world = this.physics.world;
+    if (!world || !chest.body || chest.lid) return;
+    const { halfWidth, halfHeight, halfDepth, behind } = CHESTS.openLid;
+    chest.lid = world.createCollider(
+      RAPIER.ColliderDesc.cuboid(
+        halfWidth,
+        halfHeight,
+        halfDepth,
+      ).setTranslation(0, halfHeight - CHESTS.collider.halfHeight, -behind),
+      chest.body,
+    );
+  }
+
+  private clearLid(chest: Chest, feet: THREE.Vector3): void {
+    const { position, rotation } = chest.root;
+    const { halfWidth, halfHeight, halfDepth, behind } = CHESTS.openLid;
+    const sin = Math.sin(rotation.y);
+    const cos = Math.cos(rotation.y);
+    const x = (feet.x - position.x) * cos - (feet.z - position.z) * sin;
+    const z = (feet.x - position.x) * sin + (feet.z - position.z) * cos;
+    const room = PLAYER.radius + Chests.GAP;
+    const toSide = halfWidth + room - Math.abs(x);
+    const toFront = CHESTS.collider.halfDepth + PLAYER.radius - z;
+    const toBack = behind + halfDepth + room + z;
+    const isClear =
+      Math.min(toSide, toFront, toBack) <= 0 ||
+      feet.y - position.y > halfHeight * 2;
+    if (isClear) {
+      this.lidDue = null;
+      this.setShove(0, 0);
+      this.raiseLid(chest);
+      return;
+    }
+    if (!this.isOpening) {
+      this.setShove(0, 0);
+      return;
+    }
+    const speed = CHESTS.shoveSpeed;
+    if (toSide < Math.min(toFront, toBack)) {
+      const side = x < 0 ? -speed : speed;
+      this.setShove(cos * side, -sin * side);
+      return;
+    }
+    const along = toFront < toBack ? speed : -speed;
+    this.setShove(sin * along, cos * along);
+  }
+
+  private setShove(x: number, z: number): void {
+    const { shove } = this;
+    if (shove.x === x && shove.y === z) return;
+    shove.set(x, z);
+    this.events.emit('shoved', { x, z });
   }
 
   private nearest(feet: THREE.Vector3): Chest | null {
@@ -260,6 +332,7 @@ export default class Chests {
     chest.isOpen = true;
     chest.open.reset().play();
     this.glow.placeOn(chest.root);
+    this.lidDue = chest;
     this.opening = { chest, time: 0, isCardDue: true, fadeTime: -1 };
     this.events.emit('opening', chest.spot);
   }

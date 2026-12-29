@@ -84,6 +84,13 @@ export const CHESTS: ChestsConfig = {
   cardDelay: 0.45,
   lockTime: 0.6,
   collider: { halfWidth: 0.53, halfHeight: 0.46, halfDepth: 0.46 },
+  openLid: {
+    halfWidth: 0.515,
+    halfHeight: 0.72,
+    halfDepth: 0.33,
+    behind: 0.75, // from the chest's middle to the lid's once it leans back
+  },
+  shoveSpeed: 2.4, // moves Inyo out from under the lid before it swings over her
   navRadius: 1,
   glow: {
     color: 0xffd98a,

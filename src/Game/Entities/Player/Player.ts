@@ -89,7 +89,7 @@ export default class Player {
   private inputZ: number;
   private archeryParams: Readonly<ArcheryParams> | null; // set while the bow is out
   private gait: PlayerGait; // the sword slows, drives and steadies her through it
-  private drive: PlayerDrive | null; // an attack turns and steps her, her own steering waits
+  private drive: PlayerDrive | null; // an attack turns her and may step her in place of her own steering
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
   private riding: boolean; // passenger: the horse places the body and picks the clip
@@ -99,6 +99,7 @@ export default class Player {
     THREE.MeshStandardMaterial,
     THREE.Texture | null
   >;
+  private isHoppingBack: boolean; // a jump away from the enemy she still faces
   private hasLaunched: boolean; // the jump's upward kick was given, once the clip's feet left the ground
   public readonly root: THREE.Object3D;
   public readonly position: THREE.Vector3;
@@ -192,6 +193,7 @@ export default class Player {
     this.isMoving = false;
     this.isSprinting = false;
     this.isJumping = false;
+    this.isHoppingBack = false;
     this.hasLaunched = false;
     this.wasAirborne = false;
     this.coyoteLeft = 0;
@@ -810,7 +812,12 @@ export default class Player {
     this.velocity.z = 0;
 
     const { drive } = this;
-    if (this.animation.current === 'jumpInPlace' && !this.isMoving && !drive) {
+    if (
+      this.animation.current === 'jumpInPlace' &&
+      !this.isMoving &&
+      !drive &&
+      !this.isHopping
+    ) {
       this.animation.fitToFlight(this.timeToGround());
       this.body.body.setLinvel(this.velocity, true);
       return;
@@ -829,17 +836,20 @@ export default class Player {
     this.inputZ = inputZ;
     const isSteered = inputX !== 0 || inputZ !== 0;
     this.steering = isSteered ? Math.atan2(inputX, inputZ) + cameraYaw : null;
-    this.isMoving = drive ? drive.speed > 0 : isSteered;
+    const step = drive?.speed ?? null;
+    this.isMoving = step === null ? isSteered : step > 0;
     this.isSprinting =
       !drive &&
       this.isMoving &&
       this.isHeld('sprint') &&
       this.stamina.canSprint &&
       this.gait.canSprint;
-    const moveAngle = drive?.yaw ?? this.steering ?? this.yaw;
+    const stepAngle = step === null ? null : drive?.yaw;
+    const moveAngle = stepAngle ?? this.steering ?? this.yaw;
     if (this.isMoving) this.moveAngle = moveAngle;
-    if (drive && !this.isMoving) this.turnToward(drive.yaw, fixedDelta);
+    if (drive) this.turnToward(drive.yaw, fixedDelta);
     const facingAim = this.isFacingAim();
+    const isFacingKept = facingAim || drive !== null || this.isHopping;
     if (facingAim && this.archeryParams) {
       this.turnToward(cameraYaw + this.archeryParams.aimYawOffset, fixedDelta);
     }
@@ -860,7 +870,7 @@ export default class Player {
         this.velocity,
       )
     ) {
-      if (this.isMoving && !facingAim) {
+      if (this.isMoving && !isFacingKept) {
         this.turnToward(this.slide.slideYaw, fixedDelta);
       }
       this.body.body.setLinvel(this.velocity, true);
@@ -869,7 +879,7 @@ export default class Player {
 
     if (this.isMoving) {
       this.slide.startWalking();
-      if (!facingAim) this.turnToward(moveAngle, fixedDelta);
+      if (!isFacingKept) this.turnToward(moveAngle, fixedDelta);
       const directionX = Math.sin(moveAngle);
       const directionZ = Math.cos(moveAngle);
       if (
@@ -884,7 +894,7 @@ export default class Player {
         )
       ) {
         const pace =
-          drive?.speed ??
+          step ??
           PLAYER.walkSpeed *
             this.gaitMultiplier() *
             (isSwimming ? 1 : this.gait.pace);
@@ -949,6 +959,10 @@ export default class Player {
     if (animation.current === 'falling') return 'surprised';
     if (this.stamina.isExhausted) return 'tired';
     return this.isSwordOut ? 'alert' : 'calm';
+  }
+
+  private get isHopping(): boolean {
+    return this.isJumping && this.isHoppingBack;
   }
 
   private get isOnStairs(): boolean {
@@ -1113,13 +1127,17 @@ export default class Player {
     }
 
     this.isJumping = true;
+    this.isHoppingBack =
+      this.drive !== null &&
+      this.isMoving &&
+      Math.abs(shortestAngle(this.yaw, this.moveAngle)) > Math.PI / 2;
     this.hasLaunched = false;
     this.coyoteLeft = 0;
     this.bufferLeft = 0;
     this.ground.resetFall();
     this.events.emit('jumped', { moving: this.isMoving });
     this.animation.play(
-      this.isMoving ? 'jumpMoving' : 'jumpInPlace',
+      this.isMoving && !this.isHoppingBack ? 'jumpMoving' : 'jumpInPlace',
       PLAYER.jumpFadeTime,
       true,
     );

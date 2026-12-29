@@ -41,7 +41,12 @@ export default class Reva {
     this.root.add(this.model);
     setup.scene.add(this.root);
 
-    this.flight = new BirdFlight(REVA_FLIGHT, setup.player, setup.bounds);
+    this.flight = new BirdFlight(
+      REVA_FLIGHT,
+      setup.player,
+      setup.bounds,
+      setup.fightView,
+    );
     this.flight.placeBeside();
     this.clips = new BirdClips(
       this.model,

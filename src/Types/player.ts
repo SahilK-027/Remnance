@@ -97,7 +97,7 @@ export interface PlayerGait {
 
 export interface PlayerDrive {
   readonly yaw: number;
-  readonly speed: number; // 0 only turns her
+  readonly speed: number | null; // null leaves the moving to her own steering
 }
 
 export interface StaminaUse {

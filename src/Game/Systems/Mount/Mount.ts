@@ -29,6 +29,7 @@ import type Player from '../../Entities/Player/Player';
 import PlayerSwim from '../../Entities/Player/PlayerSwim';
 import { shortestAngle } from '../../Utils/angle';
 import { convert, isLit } from '../../Utils/shading';
+import StepAside from '../FightView/StepAside';
 import ModelWarp from '../Warp/ModelWarp';
 import MountAnimation from './MountAnimation';
 import MountCall from './MountCall';
@@ -66,8 +67,9 @@ export default class Mount {
   private static readonly SIDE = Math.PI / 2;
   private static readonly BESIDE_TRIES = 12;
   private static readonly BESIDE_TURN = Math.PI / 6;
-  private static readonly ESCAPE_ROOM = 4; // clear dry ground wanted ahead when he runs off scared
-  private static readonly ESCAPE_TURNS = [0, 0.6, -0.6, 1.2, -1.2]; // off straight away, tried in turn
+  private static readonly ASIDE_WITHIN = 25; // from Inyo, farther and he follows her even in a fight
+  private static readonly OPEN_ROOM = 4; // clear dry ground wanted ahead when he runs off scared or out of a fight
+  private static readonly OPEN_TURNS = [0, 0.6, -0.6, 1.2, -1.2]; // off the wanted way, tried in turn
 
   private readonly config: MountConfig;
   private readonly physics: Physics;
@@ -85,6 +87,7 @@ export default class Mount {
   private readonly follow: MountFollow | null; // null for one who waits to be called
   private readonly warp: ModelWarp | null;
   private readonly hurtFlash: HurtFlash | null; // null for one who cannot be bitten
+  private readonly stepAside: StepAside;
   private readonly roam: MountRoam;
   private readonly shore: MountShore;
   private readonly fear: DangerSense;
@@ -121,6 +124,7 @@ export default class Mount {
   private landingY: number;
   private isMountPending: boolean;
   private isAvoidingDanger: boolean;
+  private isSummoned: boolean; // whistled for in a fight, so he comes to her all the same
   private isPlacementDue: boolean; // brought out, not yet put near Inyo
   private answerIn: number; // s until he answers the whistle, NaN when not called
 
@@ -168,6 +172,7 @@ export default class Mount {
       navGrid: setup.navGrid,
       camera: setup.camera,
     });
+    this.stepAside = new StepAside(setup.fightView);
     this.roam = new MountRoam(config, setup.player, this.path);
     this.shore = new MountShore(config, setup.player, this.path, setup.navGrid);
     this.fear = new DangerSense(setup.fire, () => {
@@ -207,6 +212,7 @@ export default class Mount {
     this.isOut = setup.isOut;
     this.isMountPending = false;
     this.isAvoidingDanger = false;
+    this.isSummoned = false;
     this.isPlacementDue = false;
     this.answerIn = NaN;
     this.isRiding = false;
@@ -475,6 +481,7 @@ export default class Mount {
       this.isMountPending = false;
       this.mount();
     }
+    if (!this.stepAside.isDue) this.isSummoned = false;
     this.answer(delta);
     this.keepUp(delta);
     if (this.warp?.update(delta)) this.arrive(this.warp);
@@ -501,6 +508,7 @@ export default class Mount {
     if (isStill) this.steer(this.yaw, 0, delta);
     else if (this.isRiding) this.drive(delta, cameraYaw);
     else if (this.isAvoidingDanger) this.roam.stop();
+    else if (this.isKeptOut) this.keepOutOfFight(delta);
     else if (this.call.isActive) this.come(delta);
     else this.loiter(delta);
     if (this.isRiding || this.call.isActive) {
@@ -527,6 +535,17 @@ export default class Mount {
     this.events.destroy();
   }
 
+  private get isKeptOut(): boolean {
+    return (
+      this.follow !== null &&
+      this.stepAside.isDue &&
+      !this.isRiding &&
+      !this.isSummoned &&
+      !this.isSwimming &&
+      this.group.position.distanceTo(this.player.position) < Mount.ASIDE_WITHIN
+    );
+  }
+
   private answer(delta: number): void {
     if (this.player.isCarried || this.player.isDowned) {
       this.answerIn = NaN;
@@ -537,6 +556,7 @@ export default class Mount {
     this.answerIn -= delta;
     if (this.answerIn > 0) return;
     this.answerIn = NaN;
+    this.isSummoned = true;
     this.events.emit(this.setOff() ? 'answered' : 'unreachable');
   }
 
@@ -544,7 +564,7 @@ export default class Mount {
     const { call, follow } = this;
     if (!follow) return;
     follow.track(delta);
-    if (!this.canCall || this.isAvoidingDanger) return;
+    if (!this.canCall || this.isAvoidingDanger || this.isKeptOut) return;
     const { position } = this.group;
     switch (follow.next(delta, position, this.speed, call.isActive)) {
       case 'setOff':
@@ -637,7 +657,7 @@ export default class Mount {
     if (fear.isFleeing) {
       const slowing = Math.sqrt(2 * this.config.braking * fear.distanceLeft);
       const top = Math.min(this.topSpeed(true, false), slowing);
-      this.steer(this.escapeYaw(), top, delta);
+      this.steer(this.openYaw(fear.awayYaw), top, delta);
       return true;
     }
     if (!fear.blocks(Math.atan2(position.x - x, position.z - z))) return false;
@@ -645,13 +665,27 @@ export default class Mount {
     return true;
   }
 
-  private escapeYaw(): number {
+  private keepOutOfFight(delta: number): void {
+    const { position } = this.group;
+    this.call.stop();
+    this.roam.stop();
+    if (!this.stepAside.update(position.x, position.z)) {
+      this.steer(this.yaw, 0, delta);
+      return;
+    }
+    const x = this.stepAside.goal.x - position.x;
+    const z = this.stepAside.goal.z - position.z;
+    const slowing = Math.sqrt(2 * this.config.braking * Math.hypot(x, z));
+    const top = Math.min(this.topSpeed(true, false), slowing);
+    this.steer(this.openYaw(Math.atan2(x, z)), top, delta);
+  }
+
+  private openYaw(wanted: number): number {
     const { path } = this;
     const { position } = this.group;
-    const { awayYaw } = this.fear;
-    const room = Mount.ESCAPE_ROOM;
-    const turn = Mount.ESCAPE_TURNS.find((off) => {
-      const yaw = awayYaw + off;
+    const room = Mount.OPEN_ROOM;
+    const turn = Mount.OPEN_TURNS.find((off) => {
+      const yaw = wanted + off;
       const x = position.x + Math.sin(yaw) * room;
       const z = position.z + Math.cos(yaw) * room;
       return (
@@ -659,7 +693,7 @@ export default class Mount {
         path.clearance(position, yaw, room) >= room
       );
     });
-    return awayYaw + (turn ?? 0);
+    return wanted + (turn ?? 0);
   }
 
   private loiter(delta: number): void {

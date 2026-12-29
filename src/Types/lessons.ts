@@ -53,6 +53,11 @@ export type LessonSignal =
   | 'putAway'
   | 'spun';
 
+export type LessonHold = Extract<
+  LessonSignal,
+  'bowDrawn' | 'aimed' | 'weaponDrawn'
+>;
+
 export type LessonIcon =
   | 'walk'
   | 'bow'
@@ -73,6 +78,7 @@ export interface LessonStep {
   readonly text: string;
   readonly keys: readonly LessonKey[];
   readonly doneOn: LessonSignal;
+  readonly needs?: LessonHold; // must still hold for this step to work
 }
 
 export interface Lesson {
@@ -108,6 +114,7 @@ export interface LessonView {
 export interface LessonGate {
   readonly isCalm: boolean; // no fight, bat attack, Kiro question, card, travel or shrine
   readonly isOnFoot: boolean;
+  readonly holds: Readonly<Record<LessonHold, boolean>>;
 }
 
 export interface LessonsSave {

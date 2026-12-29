@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Koi from '../Game/Entities/Koi/Koi';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
+import type FightView from '../Game/Systems/FightView/FightView';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { FootPrintsConfig, TimeRange, TurnBendConfig } from './animals';
@@ -141,6 +142,7 @@ export interface ShioSetup {
   readonly heightField: HeightField;
   readonly navGrid: NavGrid;
   readonly player: ShioTarget;
+  readonly fightView: FightView;
   readonly koi: Koi;
   readonly fire: WildFire;
   readonly pawSink: WolfPawSink;

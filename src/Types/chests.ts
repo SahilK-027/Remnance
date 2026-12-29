@@ -74,6 +74,13 @@ export interface ChestsConfig {
   readonly clip: string;
   readonly cardDelay: number;
   readonly lockTime: number;
+  readonly openLid: {
+    readonly halfWidth: number;
+    readonly halfHeight: number;
+    readonly halfDepth: number;
+    readonly behind: number;
+  };
+  readonly shoveSpeed: number;
   readonly navRadius: number;
   readonly collider: {
     readonly halfWidth: number;
@@ -103,4 +110,5 @@ export interface ChestsSetup {
 export interface ChestsEvents {
   opening: ChestSpot;
   opened: ChestSpot;
+  shoved: { readonly x: number; readonly z: number }; // the speed the lid moves her at, 0 once she is clear
 }

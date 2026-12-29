@@ -32,6 +32,7 @@ export default class KiroIdle {
   private wasIdle: boolean;
 
   public errand: KiroErrand | null;
+  public canWander: boolean; // false while he keeps out of a fight
 
   public constructor(
     motion: KiroMotion,
@@ -52,6 +53,7 @@ export default class KiroIdle {
     this.growledAt = null;
     this.wasIdle = false;
     this.errand = null;
+    this.canWander = true;
   }
 
   public beginFrame(threat: Wolf | null, delta: number): void {
@@ -84,7 +86,7 @@ export default class KiroIdle {
     motion.idleTime += delta;
     if (motion.clipTime > 0 && (motion.clipTime -= delta) <= 0)
       rig.play('Idle', { fade: 0.4 });
-    if (threat) this.errand = null;
+    if (threat || !this.canWander) this.errand = null;
     const errand = this.errand;
     if (errand?.kind === 'sniff') {
       this.sniff(errand, delta);
@@ -102,7 +104,7 @@ export default class KiroIdle {
       this.growl(threat, offset);
       return;
     }
-    if (this.tickErrand(inyo, delta)) return;
+    if (this.canWander && this.tickErrand(inyo, delta)) return;
     if (this.howl(inyo, delta)) return;
     if (motion.clipTime > 0) return;
     if (motion.idleTime > KIRO.lieAfter) {

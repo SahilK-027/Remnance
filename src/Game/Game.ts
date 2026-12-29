@@ -197,6 +197,7 @@ import Archery from './Systems/Archery/Archery';
 import Arrival from './Systems/Arrival/Arrival';
 import Boat from './Systems/Boat/Boat';
 import Exploration from './Systems/Exploration/Exploration';
+import FightView from './Systems/FightView/FightView';
 import Glider from './Systems/Glider/Glider';
 import HazardRecovery from './Systems/HazardRecovery/HazardRecovery';
 import HurdleTrial from './Systems/HurdleTrial/HurdleTrial';
@@ -487,6 +488,7 @@ export default class Game {
   private readonly horseSounds: MountSounds;
   private readonly bearSounds: MountSounds;
   private readonly petSounds: PetSounds;
+  private readonly fightView: FightView;
   private readonly animalBreaths: AnimalBreaths;
   private readonly eventSounds: EventSounds;
   private readonly hallSounds: HallSounds;
@@ -569,6 +571,7 @@ export default class Game {
     this.horseSounds = this.createMountSounds(HORSE_SOUNDS);
     this.bearSounds = this.createMountSounds(BEAR_SOUNDS);
     this.petSounds = new PetSounds(this.soundEngine);
+    this.fightView = new FightView(this.camera.instance.position);
     this.animalBreaths = new AnimalBreaths(this.soundEngine);
     this.hallSounds = new HallSounds(this.soundEngine);
     this.wallSounds = new WallSounds(this.soundEngine);
@@ -1453,7 +1456,7 @@ export default class Game {
       this.bats?.update(delta, this.player.position);
       this.glints?.update(delta, this.player.position);
     }
-    this.chests?.update(delta);
+    if (this.player) this.chests?.update(delta, this.player.position);
     this.groundSticks?.update();
   }
 
@@ -2605,7 +2608,13 @@ export default class Game {
     this.stickGuide?.update(delta);
     if (this.lessons.hasSeen('firstSteps')) this.lessons.offer('map');
     if (this.lessons.hasSeen('map')) this.lessons.offer('toolWheel');
-    if (this.loadout?.gear.has('scope')) this.lessons.offer('scope');
+    if (
+      this.loadout?.gear.has('scope') &&
+      !this.shrineHall &&
+      !this.hurdleTrial?.isActive
+    )
+      this.lessons.offer('scope');
+    else this.lessons.withdraw('scope');
     if (this.scope?.isActive) this.lessons.signal('scopeOpened');
     if (
       this.lessons.hasSeen('toolWheel') &&
@@ -2620,7 +2629,9 @@ export default class Game {
       this.lessons.offer('glide');
     else this.lessons.withdraw('glide');
     if (this.glider?.isGliding) this.lessons.signal('glided');
-    if (this.horse?.isCallHintDue) this.lessons.offer('callHorse');
+    if (!this.horse?.isOut || this.horse.isDowned || this.shrineHall)
+      this.lessons.withdraw('callHorse');
+    else if (this.horse.isCallHintDue) this.lessons.offer('callHorse');
     if (this.horse?.isRiding) this.lessons.offer('riding');
     else this.lessons.withdraw('riding');
     if (this.horse?.isRiding && this.horse.speed > 0)
@@ -2632,7 +2643,9 @@ export default class Game {
       this.lessons.signal('kumaMoved');
     if (this.bear?.isGalloping) this.lessons.signal('kumaRan');
     if (this.kiro?.canHunt) this.lessons.offer('kiro');
+    else this.lessons.withdraw('kiro');
     if (this.shio?.canHunt) this.lessons.offer('shio');
+    else this.lessons.withdraw('shio');
     if (this.archery?.isActive && this.archery.unlockedKinds.size > 1)
       this.lessons.offer('arrows');
     const downed = this.wolves?.tameable;
@@ -2643,8 +2656,8 @@ export default class Game {
         LESSONS.tameDistance;
     if (isNearDowned) this.lessons.preempt('tame');
     else this.lessons.withdraw('tame');
-    if (!isNearDowned && player.hearts < PLAYER.health.max)
-      this.lessons.offer('heal');
+    if (player.hearts >= PLAYER.health.max) this.lessons.withdraw('heal');
+    else if (!isNearDowned) this.lessons.offer('heal');
     this.lessons.update(delta, {
       isCalm:
         (!this.shrineHall || this.isRewardTaken) &&
@@ -2657,12 +2670,19 @@ export default class Game {
         !this.areBeesAngry &&
         !this.kiro?.isAsking &&
         !this.yutaVisit?.isTalking &&
+        !this.hurdleTrial?.isOver &&
+        !(this.mount?.isRiding && this.mount.isSwimming) &&
         !player.isDowned,
       isOnFoot:
         player.isGrounded &&
         !player.isGliding &&
         !player.isCarried &&
         !player.isSwimming,
+      holds: {
+        bowDrawn: (this.archery?.isActive ?? false) || this.isWeaponWaiting,
+        aimed: this.archery?.isAiming ?? false,
+        weaponDrawn: (this.handWeapon?.isOut ?? false) || this.isWeaponWaiting,
+      },
     });
   }
 
@@ -3112,6 +3132,9 @@ export default class Game {
     if (this.hasBow) chests.unseal(WOLVES.wild.sentry.chest);
     chests.events.on('opening', this.onChestOpening);
     chests.events.on('opened', this.onChestOpened);
+    chests.events.on('shoved', ({ x, z }) => {
+      this.player?.setPush(x, z);
+    });
     return chests;
   }
 
@@ -3122,6 +3145,7 @@ export default class Game {
       this.wolves.sight = this.archery?.sight ?? null;
       this.wolves.update(delta);
     }
+    this.fightView.update(delta, this.isInyoHunted(), focus);
     this.kiro?.update(delta);
     const { hour, timing } = this.world.dayNight;
     const night = nightShare(hour, timing.sunrise, timing.sunset);
@@ -5444,6 +5468,7 @@ export default class Game {
       physics: this.physics,
       input: this.input,
       player,
+      fightView: this.fightView,
       heightField,
       navGrid: this.gridForMounts(),
       fire: wildFire,
@@ -6066,6 +6091,7 @@ export default class Game {
       brain: wolves.brain,
       fire: wildFire,
       target: player,
+      fightView: this.fightView,
       band: this.assets.get('kiroBandModel'),
       bandTexture: this.assets.get('kiroBandTexture'),
       markSeenTexture: this.assets.get('kiroHuntMarkSeenTexture'),
@@ -6385,6 +6411,7 @@ export default class Game {
       heightField,
       navGrid: this.swimmerGrid(),
       player,
+      fightView: this.fightView,
       koi,
       fire: wildFire,
       pawSink: this.pawSink(player),
@@ -6526,6 +6553,7 @@ export default class Game {
       model: this.assets.get('maviModel'),
       player,
       bounds: this.flightBounds(heightField, MAVI_FLIGHT),
+      fightView: this.fightView,
       forage,
       healthShare: () => player.hearts / PLAYER.health.max,
       carried: () => 0,
@@ -6561,6 +6589,7 @@ export default class Game {
       model: this.assets.get('revaModel'),
       player,
       bounds: this.flightBounds(heightField, REVA_FLIGHT),
+      fightView: this.fightView,
       bats,
     });
   }

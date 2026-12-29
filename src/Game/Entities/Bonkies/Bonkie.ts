@@ -200,6 +200,7 @@ export default class Bonkie {
     this.agent.yaw = Math.atan2(position.x - at.x, position.z - at.z);
     rig.show(at.x, at.z, this.agent.yaw);
     rig.play('Rise', { fade: 0, speed: BONKIES.riseSpeed });
+    rig.pose();
     this.y = rig.holder.position.y;
     const length = rig.lengthOf('Rise') / BONKIES.riseSpeed;
     dust.dropMound(this.x, this.y, this.z, length + 2.6);

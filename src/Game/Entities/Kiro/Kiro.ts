@@ -21,6 +21,7 @@ import type {
 import EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
+import StepAside from '../../Systems/FightView/StepAside';
 import WarpEffect from '../../Systems/Warp/WarpEffect';
 import type HeightField from '../../World/Terrain/HeightField';
 import DangerSense from '../Animals/DangerSense';
@@ -69,6 +70,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private readonly hunter: KiroHunter;
   private readonly idle: KiroIdle;
   private readonly following: KiroFollow;
+  private readonly stepAside: StepAside;
   private readonly crossing: KiroCross;
   private readonly fear: DangerSense;
   private readonly isBowOut: () => boolean;
@@ -150,7 +152,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.target,
       Kiro.findRabbits(setup.prey),
     );
-    this.following = new KiroFollow(this.motion, this.idle);
+    this.stepAside = new StepAside(setup.fightView);
+    this.following = new KiroFollow(this.motion, this.idle, this.stepAside);
     this.crossing = new KiroCross(this.motion, this.heightField);
     this.fear = new DangerSense(setup.fire, () => {
       const { x, y, z } = this.body;
@@ -559,6 +562,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.fear.tick(delta);
     defence.sense(inyo, delta, !isBusy);
     const threat = defence.threat;
+    this.idle.canWander = !this.isKeptOut;
     this.idle.beginFrame(threat, delta);
     if (
       hunter.hunt &&
@@ -611,6 +615,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     hunter.showMark();
   }
 
+  private get isKeptOut(): boolean {
+    return (
+      this.stepAside.isDue && !this.defence.threat && !this.wolves.isHuntingInyo
+    );
+  }
+
   private tryWarp(inyo: Readonly<WolfSenses>, delta: number): boolean {
     if (this.defence.fight || this.hunter.hunt) return false;
     const body = this.body;
@@ -658,6 +668,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     }
     const isOnGround = this.isOnGround(inyo);
     if (this.hunter.hunt && isOnGround) this.hunter.update(inyo, delta);
+    else if (this.isKeptOut && isOnGround && !this.isCutOff)
+      this.following.keepOutOfFight(inyo, delta);
     else
       this.following.follow(inyo, isOnGround && !this.isCutOff, threat, delta);
     this.motion.moveBody(delta, threat, threat);

@@ -141,6 +141,7 @@ export const SWORD = {
     stop: 1.15, // from the wolf's middle she steps up to
     speed: 9,
     leastSpeed: 1, // slower than this she only turns
+    toward: 1.2, // either side of the enemy, steering further off than this moves her instead of the step
   },
   tapTime: 0.18, // a longer press winds up a spin; cut 1 still holds the blade back until here, so no cut shows first
   chainGrace: 0.35, // after a cut a press still carries the combo on
@@ -179,6 +180,7 @@ export const SWORD = {
   pace: {
     cut: 0.65,
     sprintCut: 0.8, // of the run, she drops out of the sprint to cut
+    back: 0.4, // stepping away in a cut, slow enough for the blow to still land
     coil: 0.94,
     leap: 1.35,
     leapTime: 0.3,

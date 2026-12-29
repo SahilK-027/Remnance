@@ -18,6 +18,7 @@ import type { FoeSpot } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
 import type Input from '../../Core/Input';
 import type Player from '../../Entities/Player/Player';
+import { shortestAngle } from '../../Utils/angle';
 import { disposeModel } from '../../Utils/disposeModel';
 
 type SwordState = 'away' | 'ready' | 'cut' | 'coil' | 'spin';
@@ -33,6 +34,11 @@ export default class Sword {
   private static readonly SPRINT_CUTTING: PlayerGait = {
     pace: SWORD.pace.sprintCut,
     stride: SWORD.pace.sprintCut,
+    canSprint: false,
+  };
+  private static readonly BACKING: PlayerGait = {
+    pace: SWORD.pace.back,
+    stride: -SWORD.pace.back, // the run played backwards
     canSprint: false,
   };
   private static readonly COILING: PlayerGait = {
@@ -69,6 +75,7 @@ export default class Sword {
   private isAirCoil: boolean; // wound up in a jump, so it spins on its own
   private hasAirAttacked: boolean;
   private isSprintCut: boolean;
+  private isBacking: boolean; // steps away from the enemy while still facing it
   private leapTime: number | null;
   private blow: number; // sent out negative, since mounts count their blows up from 1
   private heardBlow: number; // the last one whose swing was heard
@@ -95,6 +102,7 @@ export default class Sword {
     this.isAirCoil = false;
     this.hasAirAttacked = false;
     this.isSprintCut = false;
+    this.isBacking = false;
     this.leapTime = null;
     this.blow = 0;
     this.heardBlow = 0;
@@ -404,13 +412,16 @@ export default class Sword {
 
   private updateAim(): void {
     const { player, state } = this;
+    const { steering } = player;
     const isCoiled = state === 'coil';
     if (isCoiled || state === 'ready') this.pickFoe();
     this.updateLock();
+    this.isBacking = false;
     const { foe } = this;
     const hit = this.aimedHit();
-    const isDone = isCoiled
-      ? player.steering !== null
+    const isCharging = isCoiled || this.isWindingUp;
+    const isDone = isCharging
+      ? steering !== null
       : hit !== null && this.time > hit.to;
     if (!foe || !hit || isDone) {
       player.setDrive(null);
@@ -418,12 +429,18 @@ export default class Sword {
     }
     const dx = foe.spot.x - player.position.x;
     const dz = foe.spot.z - player.position.z;
-    const canStep = !isCoiled && !this.isWindingUp && foe.isChased;
-    const gap = canStep ? Math.hypot(dx, dz) - SWORD.aim.stop : 0;
-    player.setDrive({
-      yaw: Math.atan2(dx, dz),
-      speed: this.stepSpeed(gap, hit),
-    });
+    const yaw = Math.atan2(dx, dz);
+    const aside =
+      steering === null ? 0 : Math.abs(shortestAngle(steering, yaw));
+    const isLeaving = aside > SWORD.aim.toward;
+    if (isLeaving && state === 'spin') {
+      player.setDrive(null);
+      return;
+    }
+    this.isBacking = aside > Math.PI / 2;
+    const gap = foe.isChased ? Math.hypot(dx, dz) - SWORD.aim.stop : 0;
+    const isFree = isCharging || isLeaving;
+    player.setDrive({ yaw, speed: isFree ? null : this.stepSpeed(gap, hit) });
   }
 
   private updateLock(): void {
@@ -537,6 +554,7 @@ export default class Sword {
     if (state === 'coil') return Sword.COILING;
     if (state !== 'cut') return null;
     if (this.isWindingUp) return Sword.COILING;
+    if (this.isBacking) return Sword.BACKING;
     return this.isSprintCut ? Sword.SPRINT_CUTTING : Sword.CUTTING;
   }
 
