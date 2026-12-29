@@ -18,6 +18,18 @@ export const LESSONS: LessonsConfig = {
       ],
       isLive: false,
     },
+    stick: {
+      title: 'Your first weapon',
+      icon: 'sword',
+      steps: [
+        {
+          text: 'Press {key} to pick up the stick and defend yourself',
+          keys: ['interact'],
+          doneOn: 'stickPicked',
+        },
+      ],
+      isLive: false,
+    },
     bow: {
       title: 'Using the bow',
       icon: 'bow',

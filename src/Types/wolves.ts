@@ -140,7 +140,6 @@ export interface WildWolvesConfig {
     readonly leashRadius: number;
     readonly senseRadius: number;
   };
-  readonly chestGuards: { readonly pack: number; readonly chest: string };
   readonly dens: readonly WolfDenConfig[];
   readonly denSpots: readonly (readonly [number, number])[];
   readonly rushSpeed: number;
@@ -338,7 +337,6 @@ export interface WolfFightSave extends WolfSpotSave {
 export interface WolvesSave {
   readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[]; // wolves hunting when saved
-  readonly beaten: readonly number[]; // chest guards beaten so far, by wolf index
 }
 
 export interface WolfPack {
@@ -631,12 +629,10 @@ export interface WolvesSetup {
   readonly attachFog: (root: THREE.Object3D) => void;
   readonly isKiroTamed: boolean;
   readonly isGuarded: (region: number) => boolean;
-  readonly isArmed: () => boolean; // Inyo owns the bow
   readonly isSentryOut: () => boolean; // until it is beaten once, while it keeps the bow chest shut
   readonly kiroCoat: WolfCoat | null;
   readonly downed: readonly WolfDownedSave[];
   readonly fights: readonly WolfFightSave[];
-  readonly beaten: readonly number[];
   readonly isPlaying: () => boolean; // false behind the title screen, where a saved fight waits
 }
 
@@ -653,6 +649,5 @@ export interface WolvesEvents {
   meatPicked: undefined;
   downed: undefined;
   sentryBeaten: undefined;
-  chestGuardsBeaten: undefined;
   mauled: WolfWound;
 }

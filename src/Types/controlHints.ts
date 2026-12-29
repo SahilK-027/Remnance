@@ -7,6 +7,7 @@ export type HintKey = Action | HintMouse;
 export type ControlHintsView =
   | 'bow'
   | 'stick'
+  | 'bone'
   | 'sword'
   | 'aimKey'
   | 'aimMouse'

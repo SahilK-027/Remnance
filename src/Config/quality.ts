@@ -1,6 +1,7 @@
 import type {
   FoliageReach,
   FoliageReachConfig,
+  PaintedLakeConfig,
   QualityAutoConfig,
   QualityOption,
   QualityTier,
@@ -63,6 +64,34 @@ export const QUALITY_OPTIONS = [
     note: 'Sharpest picture. Needs a strong graphics card.',
   },
 ] as const satisfies readonly QualityOption[];
+
+export const PAINTED_LAKE = {
+  scene: {
+    art: '/assets/ui/intro/intro_scene_11.svg',
+    duration: 0,
+    minDuration: 0,
+    pan: 0,
+    weather: null,
+    tint: null,
+    isCreeping: false,
+    palette: {
+      top: '#a5a096',
+      bottom: '#beb9ad',
+      fog: '#afa99d',
+      glow: '#c8c0b3',
+      fogAmount: 0.4,
+      veil: 0,
+      veilTo: null,
+      ink: '#151317',
+    },
+    lines: [],
+  },
+  sway: { reach: 14, every: 40 }, // painting units the layers drift each way, time there and back
+  boat: { from: -480, to: 1620, start: 60, y: 556, speed: 30 }, // out of the picture at both ends, so it comes round unseen
+  paddle: { frames: 22, fps: 12 },
+  koi: { every: 9, at: 2.6, length: 1.5, spots: [930, 470], across: 170 },
+  blink: { every: 3.7, length: 0.14 },
+} as const satisfies PaintedLakeConfig;
 
 export const QUALITY_PICKER = {
   ultraFrom: ['high', 'ultra'], // guesses that are offered Ultra too

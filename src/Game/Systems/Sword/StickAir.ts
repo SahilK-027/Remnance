@@ -58,6 +58,7 @@ export default class StickAir {
   public update(
     delta: number,
     stick: THREE.Object3D | null, // null while it does not cut
+    to: number, // how far out along it the air is stirred
     preset: DayPreset | null, // null in a shrine hall
     wetness: number,
   ): void {
@@ -65,7 +66,7 @@ export default class StickAir {
     this.isCutting = stick !== null;
     for (const sample of this.samples) sample.age += delta;
     while ((this.samples[0]?.age ?? 0) > STICK.air.lifetime) this.dropOldest();
-    if (stick) this.sample(stick);
+    if (stick) this.sample(stick, to);
     this.mesh.visible = this.samples.length > 1;
     if (!this.mesh.visible) return;
     this.airTint.update(preset, wetness);
@@ -88,11 +89,11 @@ export default class StickAir {
     if (oldest) this.spare.push(oldest);
   }
 
-  private sample(stick: THREE.Object3D): void {
+  private sample(stick: THREE.Object3D, to: number): void {
     if (this.spare.length === 0) this.dropOldest();
     const sample = this.spare.pop();
     if (!sample) return;
-    const { from, to } = STICK.air;
+    const { from } = STICK.air;
     stick.updateWorldMatrix(true, false);
     stick.localToWorld(sample.inner.set(0, from, 0));
     stick.localToWorld(sample.outer.set(0, to, 0));

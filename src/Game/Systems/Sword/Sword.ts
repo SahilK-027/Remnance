@@ -243,9 +243,9 @@ export default class Sword {
   }
 
   private get rate(): number {
-    return this.state === 'cut' && this.player.isExhausted
-      ? SWORD.pace.tiredCut
-      : 1;
+    if (this.state !== 'cut') return 1;
+    const { pace = 1 } = this.current.wield;
+    return this.player.isExhausted ? pace * SWORD.pace.tiredCut : pace;
   }
 
   private enter(state: SwordState): void {
@@ -497,6 +497,7 @@ export default class Sword {
       sound: wield.sounds.hit,
       low: position.y + SWORD.blade.low,
       high: position.y + SWORD.blade.high,
+      isSpin: this.state === 'spin',
     });
   }
 

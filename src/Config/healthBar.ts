@@ -1,6 +1,7 @@
 import type { HealthBarConfig } from '../Types/animals';
 
 export const HEALTH_BAR = {
+  hasBar: true,
   size: [0.34, 0.034],
   border: 0.009,
   lift: 0.42,

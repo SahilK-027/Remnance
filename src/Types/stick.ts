@@ -1,5 +1,9 @@
 import type * as THREE from 'three';
+import type Player from '../Game/Entities/Player/Player';
+import type Lessons from '../Game/Systems/Lessons/Lessons';
+import type GroundSticks from '../Game/Systems/Sword/GroundSticks';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { HealthBarConfig } from './animals';
 import type { RewardCard } from './chests';
 import type { SwordWield } from './sword';
 
@@ -47,8 +51,18 @@ export interface StickConfig {
     readonly length: number;
     readonly lift: number;
     readonly reach: number;
+    readonly faceWithin: number;
+    readonly faceAside: number;
     readonly glintRadius: number;
     readonly glintsAlong: readonly number[];
+  };
+  readonly guide: {
+    readonly leaveAfter: number;
+    readonly arrow: Pick<
+      HealthBarConfig,
+      'lift' | 'within' | 'markSize' | 'grow'
+    >;
+    readonly bob: { readonly rise: number; readonly time: number };
   };
 }
 
@@ -57,4 +71,13 @@ export interface GroundSticksSetup {
   readonly heightField: HeightField;
   readonly model: THREE.Object3D;
   readonly snowLift: () => number;
+}
+
+export interface StickGuideSetup {
+  readonly scene: THREE.Scene;
+  readonly player: Player;
+  readonly lessons: Lessons;
+  readonly sticks: GroundSticks;
+  readonly isArmed: () => boolean;
+  readonly isRegionOpen: (region: number) => boolean;
 }

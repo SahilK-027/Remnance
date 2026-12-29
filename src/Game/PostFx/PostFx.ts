@@ -187,15 +187,7 @@ export default class PostFx {
     const { stages } = this.params;
     this.updateSprint(delta, sprinting && stages.sprint);
     this.sunOnScreen = this.isSunOnScreen();
-    this.bloom.active = this.sunOnScreen && stages.bloom;
-    this.setEffectOn(this.bloom, this.bloom.active);
-    if (this.godRays) {
-      this.godRays.active = this.sunOnScreen && stages.godRays;
-      this.setEffectOn(this.godRays, this.godRays.active);
-    }
-    this.setEffectOn(this.sprint, stages.sprint);
-    this.setEffectOn(this.toneMapping, stages.toneMapping);
-    this.setEffectOn(this.grade, stages.grade);
+    this.switchEffects(this.sunOnScreen);
     this.applySettings();
     this.updateGrade(skyColor);
     this.heat.update(
@@ -203,6 +195,25 @@ export default class PostFx {
       PostFx.blendDay(this.params.heat.midtone, this.dayBlend),
       this.indoors ? null : this.sun,
     );
+  }
+
+  public warmUp(): void {
+    const { composer, renderer, effectPass, heat, focusPass, lookPass } = this;
+    const { inputBuffer, outputBuffer } = composer;
+    const previous = renderer.getRenderTarget();
+    if (effectPass && this.params.stages.enabled) {
+      for (const isPhoto of [true, false]) {
+        effectPass.renderToScreen = !isPhoto;
+        for (const isSunShown of [false, true]) {
+          this.switchEffects(isSunShown);
+          effectPass.render(renderer, inputBuffer, outputBuffer, 0);
+        }
+      }
+    }
+    for (const pass of [heat.pass, focusPass, lookPass])
+      pass.render(renderer, inputBuffer, outputBuffer, 0);
+    renderer.setRenderTarget(previous);
+    this.arrangePasses();
   }
 
   public render(delta: number): void {
@@ -293,6 +304,19 @@ export default class PostFx {
     effectPass.enabled =
       !heat.isOn && (!isPhoto || (this.params.stages.enabled && !this.indoors));
     effectPass.renderToScreen = !isPhoto;
+  }
+
+  private switchEffects(isSunShown: boolean): void {
+    const { stages } = this.params;
+    this.bloom.active = isSunShown && stages.bloom;
+    this.setEffectOn(this.bloom, this.bloom.active);
+    if (this.godRays) {
+      this.godRays.active = isSunShown && stages.godRays;
+      this.setEffectOn(this.godRays, this.godRays.active);
+    }
+    this.setEffectOn(this.sprint, stages.sprint);
+    this.setEffectOn(this.toneMapping, stages.toneMapping);
+    this.setEffectOn(this.grade, stages.grade);
   }
 
   private setEffectOn(effect: Effect, on: boolean): void {

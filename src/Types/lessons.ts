@@ -2,6 +2,7 @@ import type { Action } from './input';
 
 export type LessonId =
   | 'firstSteps'
+  | 'stick'
   | 'bow'
   | 'arrows'
   | 'glide'
@@ -23,6 +24,7 @@ export type LessonSignal =
   | 'moved'
   | 'jumped'
   | 'sprinted'
+  | 'stickPicked'
   | 'bowDrawn'
   | 'aimed'
   | 'shot'

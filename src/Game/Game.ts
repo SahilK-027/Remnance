@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ACHIEVEMENTS } from '../Config/achievements';
 import { ARCHERY } from '../Config/archery';
+import { ARRIVAL } from '../Config/arrival';
 import {
   LATE_ASSETS,
   LATE_RETRY,
@@ -11,6 +12,8 @@ import {
 } from '../Config/assets';
 import { BEAR_SOUNDS, HORSE_SOUNDS, MUSIC } from '../Config/audio';
 import { BEAR } from '../Config/bear';
+import { BONE } from '../Config/bone';
+import { BONKIES } from '../Config/bonkies';
 import { BUFFS } from '../Config/buffs';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
@@ -121,7 +124,7 @@ import type {
   WheelViews,
 } from '../Types/toolWheel';
 import type { TravelMilestone } from '../Types/travel';
-import type { FoeLook, WolfPawSink } from '../Types/wolves';
+import type { FoeAim, FoeLook, FoeSpot, WolfPawSink } from '../Types/wolves';
 import type { YutaTestVisit } from '../Types/yuta';
 import type Analytics from './Analytics/Analytics';
 import { loadStats } from './Analytics/loadStats';
@@ -148,8 +151,9 @@ import Physics from './Core/Physics/Physics';
 import Pointer from './Core/Pointer';
 import Quality from './Core/Quality';
 import Renderer from './Core/Renderer';
-import { warmObjects, warmShaders } from './Core/shaderWarmUp';
+import { warmShaders } from './Core/shaderWarmUp';
 import Time from './Core/Time';
+import UnseenDraws from './Core/UnseenDraws';
 import Viewport from './Core/Viewport';
 import type Debug from './Debug/Debug';
 import {
@@ -162,6 +166,7 @@ import Bats from './Entities/Bats/Bats';
 import BeachCritters from './Entities/BeachCritters/BeachCritters';
 import Bees from './Entities/Bees/Bees';
 import Blood from './Entities/Blood/Blood';
+import Bonkies from './Entities/Bonkies/Bonkies';
 import DeerHerds from './Entities/Deer/DeerHerds';
 import Ducks from './Entities/Ducks/Ducks';
 import Eagles from './Entities/Eagle/Eagles';
@@ -189,6 +194,7 @@ import Regions from './Sim/Regions/Regions';
 import Achievements from './Systems/Achievements/Achievements';
 import AimControl from './Systems/Archery/AimControl';
 import Archery from './Systems/Archery/Archery';
+import Arrival from './Systems/Arrival/Arrival';
 import Boat from './Systems/Boat/Boat';
 import Exploration from './Systems/Exploration/Exploration';
 import Glider from './Systems/Glider/Glider';
@@ -227,7 +233,9 @@ import ShrineKeys from './Systems/ShrineKeys/ShrineKeys';
 import ShrineTravel from './Systems/ShrineTravel/ShrineTravel';
 import SpringPads from './Systems/SpringPads/SpringPads';
 import GroundSticks from './Systems/Sword/GroundSticks';
+import { isFoeNearer } from './Systems/Sword/isFoeNearer';
 import StickAir from './Systems/Sword/StickAir';
+import StickGuide from './Systems/Sword/StickGuide';
 import Sword from './Systems/Sword/Sword';
 import SwordSlash from './Systems/Sword/SwordSlash';
 import { firstStickText, stickCountText } from './Systems/Sword/stickTexts';
@@ -337,6 +345,7 @@ export default class Game {
   private readonly physics: Physics;
   private readonly world: World;
   private readonly postFx: PostFx;
+  private readonly unseenDraws: UnseenDraws;
   private readonly emptyFocus: THREE.Vector3;
   private readonly steadyFocus: THREE.Vector3; // Inyo's position with a floating rock's bob taken out, so the camera holds still
   private player: Player | null;
@@ -347,6 +356,7 @@ export default class Game {
   private isWeaponWaiting: boolean; // back in hand once both hands are free
   private groundSticks: GroundSticks | null;
   private stickAir: StickAir | null;
+  private stickGuide: StickGuide | null;
   private swordSlash: SwordSlash | null;
   private readonly firstGroups: readonly LateGroup[]; // late assets this save needs from the start
   private lateTimer: number; // retry of the late assets that failed
@@ -358,6 +368,8 @@ export default class Game {
   private rabbits: Rabbits | null;
   private deer: DeerHerds | null;
   private wolves: WildWolves | null;
+  private bonkies: Bonkies | null;
+  private bone: Sword | null;
   private kiro: Kiro | null;
   private bats: Bats | null;
   private mavi: Mavi | null;
@@ -378,6 +390,7 @@ export default class Game {
   private lastRustleTime: number;
   private isWarming: boolean; // shaders compiling in parallel after load, frames skipped
   private boat: Boat | null;
+  private arrival: Arrival | null; // from loading a new game until she stands on the beach
   private horse: Mount | null;
   private bear: Mount | null;
   private readonly bearEyes: BearEyes;
@@ -492,7 +505,7 @@ export default class Game {
   private readonly achievements: Achievements;
   private shrineNearText: string | null; // the outside shrine prompt, shown when no chest is in reach
   private heardCut: number; // the swing that last sounded on a bat or bee
-  private isSentryTipped: boolean;
+  private isEarlyWolfTipped: boolean; // told about the first wolf met before she has the bow
   private readonly introducedTrials: Set<string>; // outdoor trials whose title was shown since loading
   private isChestLock: boolean; // Game froze Inyo for a chest lid, so Game frees her
   private shownReward: RewardId | null; // the reward on the open item card
@@ -567,6 +580,12 @@ export default class Game {
       this.world.scene,
       this.camera.instance,
     );
+    this.unseenDraws = new UnseenDraws({
+      renderer: this.renderer.instance,
+      scene: this.world.scene,
+      camera: this.camera.instance,
+      target: () => this.postFx.sceneTarget,
+    });
     this.emptyFocus = new THREE.Vector3();
     this.steadyFocus = new THREE.Vector3();
     this.player = null;
@@ -577,6 +596,7 @@ export default class Game {
     this.isWeaponWaiting = false;
     this.groundSticks = null;
     this.stickAir = null;
+    this.stickGuide = null;
     this.swordSlash = null;
     this.firstGroups = this.findFirstGroups();
     this.lateTimer = 0;
@@ -588,6 +608,8 @@ export default class Game {
     this.rabbits = null;
     this.deer = null;
     this.wolves = null;
+    this.bonkies = null;
+    this.bone = null;
     this.kiro = null;
     this.bats = null;
     this.mavi = null;
@@ -613,6 +635,7 @@ export default class Game {
     this.playerSplashes = null;
     this.isWarming = false;
     this.boat = null;
+    this.arrival = null;
     this.horse = null;
     this.bear = null;
     this.bearEyes = new BearEyes();
@@ -779,7 +802,7 @@ export default class Game {
     });
     this.travel = new TravelTracker(this.save.get('travel'));
     this.shrineNearText = null;
-    this.isSentryTipped = false;
+    this.isEarlyWolfTipped = false;
     this.introducedTrials = new Set();
     this.isChestLock = false;
     this.shownReward = null;
@@ -827,6 +850,7 @@ export default class Game {
     this.sword?.destroy();
     this.groundSticks?.destroy();
     this.stickAir?.destroy();
+    this.stickGuide?.destroy();
     this.swordSlash?.destroy();
     this.stick?.destroy();
     this.controlHints.destroy();
@@ -841,6 +865,8 @@ export default class Game {
     this.kiro?.destroy();
     this.loadout?.destroy();
     this.wolves?.destroy();
+    this.bonkies?.destroy();
+    this.bone?.destroy();
     this.bats?.destroy();
     this.mavi?.destroy();
     this.eagles?.destroy();
@@ -855,6 +881,7 @@ export default class Game {
     this.ringTrial?.destroy();
     this.hurdleTrial?.destroy();
     this.shrineHall?.destroy();
+    this.arrival?.destroy();
     this.boat?.destroy();
     for (const tracks of this.mountTracks) tracks.destroy();
     this.horse?.destroy();
@@ -1014,6 +1041,7 @@ export default class Game {
     if (!this.shrineHall)
       for (const tracks of this.mountTracks) tracks.update(delta);
     this.player?.update(this.time.alpha, delta);
+    this.arrival?.update(delta, this.intro?.arrivalTime ?? 0);
     this.boat?.update(delta);
     this.springPads?.update(delta);
     this.glider?.update(
@@ -1075,6 +1103,7 @@ export default class Game {
         this.hurdleTrial?.cover ?? 0,
         this.scope?.cover ?? 0,
         this.yutaVisit?.cover ?? 0,
+        this.arrival?.cover ?? 0,
       ),
     );
     this.deathScreen.update(this.player?.downTime ?? null);
@@ -1166,6 +1195,7 @@ export default class Game {
   }
 
   private handleActions(): void {
+    if (this.arrival) return;
     if (this.yutaVisit?.isTalking) {
       this.yutaVisit.handleInput(this.input);
       return;
@@ -1222,6 +1252,7 @@ export default class Game {
       !this.tryOpenChest() &&
       !this.tryTalkToYuta() &&
       !this.tryPickUpStick() &&
+      !this.tryPickUpBone() &&
       !this.bees?.tryPickUp() &&
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
@@ -1494,16 +1525,21 @@ export default class Game {
     const {
       wolf,
       wolfNoStick,
-      wolves,
-      wolvesNoBow,
+      bonkies,
+      bonkiesNoWeapon,
+      bonkiesRiding,
       rings,
       hurdles,
       hurdlesNoHorse,
     } = FIELD_NOTICES.chestLocked;
     if (spot.id === WOLVES.wild.sentry.chest)
       return loadout?.weapon ? wolf : wolfNoStick;
-    if (spot.id === WOLVES.wild.chestGuards.chest)
-      return this.hasBow || this.kiro?.isTamed ? wolves : wolvesNoBow;
+    if (BONKIES.nests.some(({ chest }) => chest === spot.id)) {
+      if (!loadout?.weapon) return bonkiesNoWeapon;
+      return this.isOnHoro
+        ? bonkiesRiding.replace('{pet}', this.mount?.name ?? '')
+        : bonkies;
+    }
     if (spot.id !== HURDLE_TRIAL.chest) return rings;
     return loadout?.hasCompanion('horo') ? hurdles : hurdlesNoHorse;
   }
@@ -1519,6 +1555,7 @@ export default class Game {
     if (player && this.kiro?.canFeed(player.position)) return 'Heal Kiro';
     if (this.stickInReach)
       return this.loadout?.sticks.size ? 'Pick up the stick' : 'Pick up';
+    if (this.boneInReach) return 'Pick up';
     if (this.bees?.canPickUp) return 'Pick up';
     if (player && this.forage?.canCollect(player.position)) return 'Pick up';
     if (player && this.canCollectCatch(player.position)) return 'Pick up';
@@ -1566,6 +1603,7 @@ export default class Game {
       !this.shrineTravel?.isBusy &&
       !player.isCarried &&
       (this.wolves?.huntingWolves ?? 0) === 0 &&
+      !this.bonkies?.isFighting &&
       !this.bats?.isAttacking &&
       !player.isDowned
     );
@@ -1619,7 +1657,12 @@ export default class Game {
   private get handWeapon(): Sword | null {
     const weapon = this.loadout?.weapon ?? null;
     if (!weapon || weapon === 'bow') return null;
-    return weapon === 'sword' ? this.sword : this.stick;
+    return this[weapon];
+  }
+
+  private get isOnHoro(): boolean {
+    const { horse, mount } = this;
+    return horse !== null && mount === horse && horse.isRiding;
   }
 
   private toggleGlide(): void {
@@ -1767,11 +1810,12 @@ export default class Game {
   }
 
   private updateStickAir(delta: number): void {
-    const { stick, world } = this;
-    if (!stick) return;
+    const { stick, bone, world } = this;
+    const weapon = [stick, bone].find((one) => one?.isCutting(STICK.air.lead));
     this.stickAir?.update(
       delta,
-      stick.isCutting(STICK.air.lead) ? stick.held : null,
+      weapon?.held ?? null,
+      weapon === bone ? BONE.airTo : STICK.air.to,
       this.airPreset,
       world.windLines?.wetness ?? 0,
     );
@@ -1788,6 +1832,7 @@ export default class Game {
     if (!loadout) return;
     if (loadout.weapon !== 'sword') this.sword?.putAway();
     if (loadout.weapon !== 'stick') this.stick?.putAway();
+    if (loadout.weapon !== 'bone') this.bone?.putAway();
     if (loadout.weapon !== 'bow') this.archery?.putAway();
     this.stick?.setForm(Math.max(0, loadout.stickLevel));
     this.groundSticks?.hide(loadout.sticks);
@@ -1804,6 +1849,7 @@ export default class Game {
     if (!loadout || !stickInReach) return false;
     const level = loadout.stickLevel;
     loadout.earnStick(stickInReach);
+    this.lessons.signal('stickPicked');
     this.save.set('loadout', loadout.saveState);
     this.soundEngine.play('stick_pickup', { position: this.player?.position });
     const isFirst = level < 0;
@@ -1816,6 +1862,28 @@ export default class Game {
         hold: 5.2,
       });
     else this.showStickCard(loadout);
+    return true;
+  }
+
+  private get boneInReach(): string | null {
+    const { player, bonkies } = this;
+    if (!player || this.shrineHall) return null;
+    return bonkies?.weapons.inReach(player.position) ?? null;
+  }
+
+  private tryPickUpBone(): boolean {
+    const { loadout, bonkies, boneInReach } = this;
+    if (!loadout || !bonkies || !boneInReach) return false;
+    bonkies.weapons.take(boneInReach);
+    loadout.earnGear('bone');
+    this.save.set('loadout', loadout.saveState);
+    this.soundEngine.play('stick_pickup', { position: this.player?.position });
+    const { card } = BONE;
+    const text =
+      loadout.weapon === 'bone'
+        ? card.text
+        : `${card.text} ${FIELD_NOTICES.stickEquip}`;
+    this.notices.showCard({ ...card, text });
     return true;
   }
 
@@ -2028,6 +2096,8 @@ export default class Game {
     this.kiro?.hideMark();
     this.shio?.hideMark();
     this.wolves?.hideHealthBars();
+    this.bonkies?.hideHealthBars();
+    this.stickGuide?.hideArrow();
     this.deer?.hideHealthBars();
     this.bats?.hideHealthBars();
     this.bees?.hideHealthBars();
@@ -2158,7 +2228,7 @@ export default class Game {
 
   private updateTrail(delta: number): void {
     const { player } = this;
-    if (!player || this.shrineHall) return;
+    if (!player || this.shrineHall || this.arrival) return;
     if (this.trail.update(delta, player.position))
       this.save.set('trail', this.trail.saveState);
     if (this.exploration.visit(player.position.x, player.position.z))
@@ -2356,6 +2426,7 @@ export default class Game {
           : -1,
       isBlocked:
         isAway ||
+        this.arrival !== null ||
         (player?.isDowned ?? false) ||
         (this.ringTrial?.isRunning ?? false) ||
         (this.hurdleTrial?.isActive ?? false),
@@ -2389,9 +2460,9 @@ export default class Game {
 
   private weaponArt(weapon: WeaponId): string {
     const level = this.loadout?.stickLevel ?? 0;
-    return weapon === 'stick'
-      ? (STICK.levels[level] ?? STICK.levels[0]).card.art
-      : CHESTS.cards[weapon].art;
+    if (weapon === 'stick')
+      return (STICK.levels[level] ?? STICK.levels[0]).card.art;
+    return (weapon === 'bone' ? BONE.card : CHESTS.cards[weapon]).art;
   }
 
   private wheelViews(): WheelViews {
@@ -2513,7 +2584,7 @@ export default class Game {
 
   private updateDiscovery(delta: number): void {
     const player = this.player;
-    if (!player) return;
+    if (!player || this.arrival) return;
     this.travel.update(
       player.position,
       player,
@@ -2524,13 +2595,14 @@ export default class Game {
       player.isControlLocked = false;
     }
     this.warnFirstWolf(player);
-    this.warnSentry(player);
+    this.warnEarlyWolf(player);
     this.updateRescue(delta);
     if (player.isMoving) this.lessons.signal('moved');
     if (player.isSprinting && player.isMoving) this.lessons.signal('sprinted');
     if (this.archery?.isActive) this.lessons.signal('bowDrawn');
     if (this.archery?.isAiming) this.lessons.signal('aimed');
     this.lessons.offer('firstSteps');
+    this.stickGuide?.update(delta);
     if (this.lessons.hasSeen('firstSteps')) this.lessons.offer('map');
     if (this.lessons.hasSeen('map')) this.lessons.offer('toolWheel');
     if (this.loadout?.gear.has('scope')) this.lessons.offer('scope');
@@ -2578,6 +2650,7 @@ export default class Game {
         (!this.shrineHall || this.isRewardTaken) &&
         !this.shrineTravel?.isBusy &&
         (this.wolves?.huntingWolves ?? 0) === 0 &&
+        !this.bonkies?.isFighting &&
         !this.notices.isBusy &&
         !this.chests?.isOpening &&
         !this.bats?.isAttacking &&
@@ -2812,11 +2885,23 @@ export default class Game {
     player.events.on('jumped', () => {
       this.lessons.signal('jumped');
     });
+    player.events.on('respawned', () => {
+      if (!this.loadout?.weapon) this.showWeaponHint();
+    });
     archery.events.on('fired', () => {
       this.lessons.signal('shot');
     });
     kiro.events.on('tamed', () => {
       this.lessons.signal('wolfDecided');
+    });
+  }
+
+  private showWeaponHint(): void {
+    this.notices.showToast({
+      text: FIELD_NOTICES.noWeapon,
+      kind: 'warn',
+      icon: 'info',
+      hold: FIELD_NOTICES.wakeHold,
     });
   }
 
@@ -2837,13 +2922,10 @@ export default class Game {
     this.notices.showToast({ text, kind: 'warn', icon: 'paw', hold: 5.2 });
   }
 
-  private warnSentry(player: Player): void {
-    const { chest } = WOLVES.wild.sentry;
-    if (this.isSentryTipped || this.chests?.isUnsealed(chest)) return;
-    const { x, z } = player.position;
-    if (!this.wolves?.threat(x, z)?.pack.isSentry || !this.isWolfInView(player))
+  private warnEarlyWolf(player: Player): void {
+    if (this.isEarlyWolfTipped || this.hasBow || !this.isWolfInView(player))
       return;
-    this.isSentryTipped = true;
+    this.isEarlyWolfTipped = true;
     const text = this.loadout?.weapon
       ? this.wolfTip
       : FIELD_NOTICES.chestLocked.wolfNoStick;
@@ -2941,8 +3023,20 @@ export default class Game {
         });
       },
     });
+    this.nameBonkies(spotter);
     this.nameFood(spotter);
     if (springPads) this.nameSprings(spotter, springPads.positions);
+  }
+
+  private nameBonkies(spotter: ScopeSpotter): void {
+    const feet = new THREE.Vector3();
+    spotter.add({
+      forEachSubject: (see) => {
+        this.bonkies?.forEachUp((x, y, z) => {
+          see(SCOPE.subjects.bonkie, feet.set(x, y, z), null);
+        });
+      },
+    });
   }
 
   private nameFood(spotter: ScopeSpotter): void {
@@ -3031,6 +3125,12 @@ export default class Game {
     this.kiro?.update(delta);
     const { hour, timing } = this.world.dayNight;
     const night = nightShare(hour, timing.sunrise, timing.sunset);
+    if (this.bonkies && this.hasPlayBegun) {
+      this.bonkies.locked =
+        this.mount?.target ?? this.handWeapon?.target ?? null;
+      this.bonkies.sight = this.archery?.sight ?? null;
+      this.bonkies.update(delta, night);
+    }
     this.bearEyes.update(night);
     this.eagles?.update(delta, night);
     this.mavi?.update(delta);
@@ -3075,6 +3175,8 @@ export default class Game {
   private knownName({ kind, id }: ItemSpot): string | null {
     if (kind === 'stick')
       return this.loadout?.sticks.size ? ITEM_TAG.stick : null;
+    if (kind === 'bone')
+      return this.loadout?.gear.has('bone') ? ITEM_TAG.bone : null;
     if (!this.inventory.hasFound(id)) return null;
     return FOOD.find((food) => food.id === id)?.name ?? null;
   }
@@ -3097,6 +3199,7 @@ export default class Game {
     let nearestDistance = Infinity;
     for (const spot of [
       this.groundSticks?.nearestItem(feet, within),
+      this.bonkies?.weapons.nearestItem(feet, within),
       this.bees?.nearestItem(within),
       this.forage?.nearestItem(feet, within),
       this.forage?.goldcap.nearestItem(feet, within),
@@ -3294,6 +3397,7 @@ export default class Game {
   }
 
   private handToSave(): void {
+    if (this.arrival) return;
     this.save.set('time', this.world.timeSnapshot());
     this.savePlayer();
     if (this.boat) this.save.set('boat', this.boat.snapshot);
@@ -3311,9 +3415,10 @@ export default class Game {
     }
     if (this.forage) this.save.set('forage', this.forage.saveState);
     if (this.wolves) {
-      const { downed, fights, beaten } = this.wolves;
-      this.save.set('wolves', { downed, fights, beaten });
+      const { downed, fights } = this.wolves;
+      this.save.set('wolves', { downed, fights });
     }
+    if (this.bonkies) this.save.set('bonkies', this.bonkies.saveState);
     this.save.set('hunts', {
       ...this.koi?.cooldowns,
       ...this.herons?.cooldowns,
@@ -3336,6 +3441,7 @@ export default class Game {
       this.world.scene,
       this.camera.instance,
     );
+    if (!this.shrineHall) this.unseenDraws.drawNext();
     this.postFx.render(this.time.delta);
     this.gpuTimer?.end();
     this.debug?.update();
@@ -3402,14 +3508,41 @@ export default class Game {
       this.setAudio({ ...this.save.get('settings').audio, isMuted });
     });
     this.titleScreen.events.on('continue', () => {
-      this.hasPlayBegun = true;
-      this.world.isClockHeld = false;
-      this.hud.hidden = false;
-      if (this.isEndingDue) this.playEnding();
+      this.startPlay();
     });
     this.titleScreen.events.on('newGame', () => {
       this.eraseProgress();
     });
+  }
+
+  private startPlay(): void {
+    this.hasPlayBegun = true;
+    this.world.isClockHeld = false;
+    this.hud.hidden = false;
+    if (this.isEndingDue) this.playEnding();
+  }
+
+  private createArrival(boat: Boat, player: Player): Arrival {
+    const arrival = new Arrival({ boat, player, camera: this.camera });
+    arrival.events.on('ashore', () => {
+      this.showBorders(true);
+    });
+    arrival.events.on('finished', this.endArrival);
+    return arrival;
+  }
+
+  private readonly endArrival = (): void => {
+    if (this.intro || !this.arrival?.isDone) return;
+    this.arrival.destroy();
+    this.arrival = null;
+    this.save.set('settings', { introSeen: true });
+    this.input.clear();
+    this.startPlay();
+  };
+
+  private showBorders(isShown: boolean): void {
+    const { borders } = this.world;
+    if (borders) borders.group.visible = isShown;
   }
 
   private eraseProgress(): void {
@@ -3628,7 +3761,9 @@ export default class Game {
   private isInyoHunted(): boolean {
     if (this.player?.isDowned ?? false) return false;
     return (
-      (this.wolves?.isHuntingInyo ?? false) || (this.bats?.isAttacking ?? false)
+      (this.wolves?.isHuntingInyo ?? false) ||
+      (this.bonkies?.isFighting ?? false) ||
+      (this.bats?.isAttacking ?? false)
     );
   }
 
@@ -3724,7 +3859,7 @@ export default class Game {
 
   private musicStage(): MusicStage {
     if (this.mainLoader) return 'loading';
-    if (this.intro) return 'intro';
+    if (this.intro || this.arrival) return 'intro';
     if (this.ending) return 'credits';
     if (this.titleScreen.isOpen || !this.hasPlayBegun) return 'title';
     return 'play';
@@ -3740,27 +3875,37 @@ export default class Game {
     this.mainLoader?.close();
     this.mainLoader = null;
     this.debug?.removeLoader();
-    if (!this.save.get('settings').introSeen) {
-      this.playIntro();
-      return;
-    }
     this.pickQuality();
   };
 
   private playIntro(): void {
-    const intro = new Intro(this.mixer.context, this.mixer.masterInput);
+    const intro = new Intro(
+      this.mixer.context,
+      this.mixer.masterInput,
+      this.arrival !== null,
+    );
     this.intro = intro;
     intro.events.on('started', () => {
       this.pause.add('intro');
     });
+    intro.events.on('arriving', () => {
+      this.arrival?.setSail();
+      this.showBorders(false);
+      this.pause.remove('intro');
+    });
     intro.events.on('fading', () => {
+      this.arrival?.land();
       this.pause.remove('intro');
     });
     intro.events.on('finished', () => {
       this.intro = null;
+      if (this.arrival) {
+        this.endArrival();
+        return;
+      }
       this.save.set('settings', { introSeen: true });
       this.input.clear();
-      this.pickQuality();
+      this.showTitle();
     });
     intro.play();
   }
@@ -3862,15 +4007,22 @@ export default class Game {
 
   private pickQuality(): void {
     if (this.save.get('settings').qualityPicked) {
-      this.showTitle();
+      this.openGame();
       return;
     }
     const picker = new QualityPicker(this.quality.guess);
+    this.pause.add('quality');
     picker.events.on('chosen', (tier) => {
+      this.pause.remove('quality');
       this.quality.choice = tier === this.quality.guess ? 'auto' : tier;
       this.save.set('settings', { qualityPicked: true });
-      this.showTitle();
+      this.openGame();
     });
+  }
+
+  private openGame(): void {
+    if (this.save.get('settings').introSeen) this.showTitle();
+    else this.playIntro();
   }
 
   private showTitle(): void {
@@ -3945,6 +4097,7 @@ export default class Game {
     const loadout = this.save.get('loadout');
     const owned = new Set<string>(loadout?.companions);
     for (const gear of loadout?.gear ?? []) owned.add(gear);
+    if (owned.has('bone')) owned.add('bonkies');
     if (this.save.get('horse')?.isUnlocked) owned.add('horo');
     if (this.save.get('yuta').hasMet) owned.add('kuma');
     return groups.filter(
@@ -3979,15 +4132,7 @@ export default class Game {
 
   private warmLate(roots: readonly THREE.Object3D[]): Promise<void> {
     this.world.attachFog(roots);
-    return warmObjects(
-      {
-        renderer: this.renderer.instance,
-        scene: this.world.scene,
-        camera: this.camera.instance,
-        target: this.postFx.sceneTarget,
-      },
-      roots,
-    );
+    return this.unseenDraws.add();
   }
 
   private addLate(group: LateGroup): readonly THREE.Object3D[] {
@@ -4017,6 +4162,8 @@ export default class Game {
         return this.addKuma(player, regionUnlock, loadout);
       case 'eagles':
         return this.addEagles();
+      case 'bonkies':
+        return this.addBonkies(player, archery, loadout);
       default: {
         const unknown: never = group;
         throw new Error(`Unknown late group "${String(unknown)}"`);
@@ -4056,6 +4203,14 @@ export default class Game {
     this.stick = stick;
     this.groundSticks = groundSticks;
     this.stickAir = new StickAir(this.world.scene);
+    this.stickGuide = new StickGuide({
+      scene: this.world.scene,
+      player,
+      lessons: this.lessons,
+      sticks: groundSticks,
+      isArmed: () => (this.loadout?.weapon ?? null) !== null,
+      isRegionOpen: (region) => this.regionUnlock?.isUnlocked(region) ?? false,
+    });
     this.glints?.add({
       source: groundSticks,
       radius: STICK.ground.glintRadius,
@@ -4070,6 +4225,69 @@ export default class Game {
     ]);
     this.swordSlash = new SwordSlash(this.world.scene);
     return [...this.sword.models, this.swordSlash.group];
+  }
+
+  private addBonkies(
+    player: Player,
+    archery: Archery,
+    loadout: Loadout,
+  ): readonly THREE.Object3D[] {
+    const { assets, world, save } = this;
+    const { heightField, navGrid, scene } = world;
+    if (!heightField || !navGrid)
+      throw new Error('Bonkies need the loaded terrain');
+    const weapon = assets.get('boneWeaponModel');
+    this.bone = this.createHandWeapon(player, [
+      { model: weapon, wield: BONE.wield },
+    ]);
+    this.settleWeapons();
+    if (!BONKIES.isOn) return this.bone.models;
+    const bonkies = new Bonkies({
+      scene,
+      heightField,
+      navGrid,
+      target: player,
+      shield: () => this.mount?.shield ?? null,
+      sound: this.soundEngine,
+      viewYaw: () => this.camera.yaw,
+      model: assets.get('bonkieModel'),
+      weapon,
+      clods: assets.get('bonkieClods'),
+      gameHours: () => world.dayNight.gameHours,
+      mayRise: () => this.mayBonkiesRise,
+      hasBone: () => loadout.gear.has('bone'),
+      snowLift: () => world.snowCover?.lyingLift ?? 0,
+      save: save.get('bonkies'),
+    });
+    bonkies.events.on('changed', () => {
+      save.set('bonkies', bonkies.saveState);
+    });
+    bonkies.events.on('cleared', ({ chest }) => {
+      const { chests } = this;
+      if (!chests || chests.isUnsealed(chest) || chests.isOpened(chest)) return;
+      this.unsealChest(chest, FIELD_NOTICES.bonkiesBeaten);
+    });
+    archery.addHuntable(bonkies);
+    this.glints?.add({
+      source: bonkies.weapons,
+      radius: BONE.ground.glintRadius,
+    });
+    this.soundEngine.preload('bonkies', true).catch(console.error);
+    this.bonkies = bonkies;
+    return [...this.bone.models, ...bonkies.roots];
+  }
+
+  private get mayBonkiesRise(): boolean {
+    const { ringTrial, player } = this;
+    const isOnTrial =
+      (ringTrial?.isRunning === true && !ringTrial.isDone) ||
+      this.hurdleTrial?.isActive === true;
+    return (
+      !isOnTrial &&
+      !this.isOnHoro &&
+      !this.shrineTravel?.isBusy &&
+      !player?.isGliding
+    );
   }
 
   private createHandWeapon(player: Player, forms: SwordSetup['forms']): Sword {
@@ -4094,7 +4312,10 @@ export default class Game {
   }
 
   private readonly findSwordFoe = (look: FoeLook): SwordFoe | null => {
-    const wolf = this.wolves?.foeFor(look, SWORD.aim);
+    const wolf = this.wolves?.foeFor(look, SWORD.aim) ?? null;
+    const bonkie = this.bonkies?.foeFor(look, SWORD.aim) ?? null;
+    if (bonkie && !isFoeNearer(look, wolf, bonkie))
+      return { spot: bonkie, isFlier: false, isChased: true };
     if (wolf)
       return {
         spot: wolf,
@@ -4119,6 +4340,15 @@ export default class Game {
     return nearest && { spot: nearest, isFlier: true, isChased: false };
   };
 
+  private readonly findMountFoe = (
+    look: FoeLook,
+    aim: FoeAim,
+  ): FoeSpot | null => {
+    const wolf = this.wolves?.foeFor(look, aim) ?? null;
+    const bonkie = this.bonkies?.foeFor(look, aim) ?? null;
+    return bonkie && !isFoeNearer(look, wolf, bonkie) ? bonkie : wolf;
+  };
+
   private readonly onSwordSwung = ({ clip }: SwordSwung): void => {
     this.lessons.signal('weaponSwung');
     this.wolves?.dodgeSwing();
@@ -4128,6 +4358,7 @@ export default class Game {
 
   private readonly onSwordStruck = (blow: SwordBlow): void => {
     this.wolves?.strike(blow);
+    this.bonkies?.strike(blow);
     const isBeeCut = this.bees?.slash(blow) ?? false;
     const isBatCut = this.bats?.slash(blow) ?? false;
     if ((isBeeCut || isBatCut) && this.heardCut !== blow.id) {
@@ -4290,6 +4521,9 @@ export default class Game {
         );
         this.boat = this.createBoat(this.player, this.regionUnlock);
         this.world.water?.reflection.tag(this.boat.group);
+        const isStoryDue = !this.save.get('settings').introSeen;
+        if (isFreshGame && isStoryDue && !this.testShrine)
+          this.arrival = this.createArrival(this.boat, this.player);
         this.glider = this.createGlider(this.player);
         this.springPads = this.createSpringPads(this.player);
         this.bees = this.createBees(this.player, this.archery);
@@ -4862,6 +5096,8 @@ export default class Game {
         ],
         onProgress,
       });
+      this.unseenDraws.drawAll();
+      this.postFx.warmUp();
       this.landingDust?.warmUp();
     } finally {
       this.isWarming = false;
@@ -4892,7 +5128,9 @@ export default class Game {
       ground.isUnlocked(saved.x, saved.z)
         ? saved
         : null;
+    const beach = saved ? null : ARRIVAL.stand;
     const spot = usable ??
+      beach ??
       findSafeSpawn(ground, start.x, start.z, true) ?? {
         x: start.x,
         z: start.z,
@@ -4916,9 +5154,15 @@ export default class Game {
     } else if (kept) {
       feetY = floor + 1;
     }
+    const { spots, faceWithin, faceAside } = STICK.ground;
+    const stick = spots.find(
+      ({ x, z }) => Math.hypot(x - spot.x, z - spot.z) <= faceWithin,
+    );
+    const ahead = stick ?? shrine;
+    const aside = stick ? faceAside : 0;
     const spawnYaw = kept
       ? usable.yaw
-      : Math.atan2(shrine.x - spot.x, shrine.z - spot.z);
+      : Math.atan2(ahead.x - spot.x, ahead.z - spot.z) + aside;
     if (kept && usable.camera) this.camera.restore(usable.camera);
     else
       this.camera.restore({
@@ -5207,7 +5451,7 @@ export default class Game {
       camera: this.camera.instance,
       pixelHeight: () => this.viewport.height * this.viewport.dpr,
       isOpen: (x, z) => regionUnlock.isUnlocked(navGrid.regionAt(x, z)),
-      findFoe: (look, aim) => this.wolves?.foeFor(look, aim) ?? null,
+      findFoe: this.findMountFoe,
     });
     const spot = (): SoundPosition => {
       const { x, y, z } = mount.group.position;
@@ -5238,6 +5482,7 @@ export default class Game {
     });
     mount.events.on('struck', (blow) => {
       this.wolves?.strike(blow);
+      this.bonkies?.strike(blow);
     });
     mount.events.on('knockedDown', () => {
       this.notices.showToast({
@@ -5740,7 +5985,6 @@ export default class Game {
       model: this.assets.get('wolfModel'),
       kiroClips: this.assets.get('wolfKiroClips'),
       isKiroTamed: !!kiroSave?.isTamed,
-      isArmed: () => this.hasBow,
       isSentryOut: () => {
         const { chests } = this;
         const { chest } = WOLVES.wild.sentry;
@@ -5753,7 +5997,6 @@ export default class Game {
       kiroCoat: kiroSave?.coat ?? null,
       downed: this.save.get('wolves').downed,
       fights: this.save.get('wolves').fights,
-      beaten: this.save.get('wolves').beaten,
       isPlaying: () => this.hasPlayBegun,
       brown: this.assets.get('wolfBrownTexture'),
       grey: this.assets.get('wolfGreyTexture'),
@@ -5787,16 +6030,7 @@ export default class Game {
       this.sprayCut(yaw, sound);
     });
     wolves.events.on('sentryBeaten', () => {
-      this.unsealWolfChest(
-        WOLVES.wild.sentry.chest,
-        FIELD_NOTICES.sentryBeaten,
-      );
-    });
-    wolves.events.on('chestGuardsBeaten', () => {
-      this.unsealWolfChest(
-        WOLVES.wild.chestGuards.chest,
-        FIELD_NOTICES.chestGuardsBeaten,
-      );
+      this.unsealChest(WOLVES.wild.sentry.chest, FIELD_NOTICES.sentryBeaten);
     });
     wolves.events.on('meatPicked', () => {
       this.pickUpFood('wolfMeat');
@@ -5804,7 +6038,7 @@ export default class Game {
     return wolves;
   }
 
-  private unsealWolfChest(id: string, text: string): void {
+  private unsealChest(id: string, text: string): void {
     const { chests } = this;
     if (!chests) return;
     chests.unseal(id);
@@ -5937,9 +6171,7 @@ export default class Game {
         arrowKit: this.archery?.previewKit ?? null,
         bow: assets.has('bowModel') ? assets.get('bowModel') : null,
         weapon: (id, level) =>
-          (id === 'sword'
-            ? this.sword?.models[0]
-            : this.stick?.models[level]) ?? null,
+          this[id]?.models[id === 'stick' ? level : 0] ?? null,
         outfitAsset: (id) => this.outfitAsset(id),
         outfitTexture,
         hasOutfitTexture: (id) =>
@@ -6419,6 +6651,7 @@ export default class Game {
         rabbits: this.rabbits,
         deer: this.deer,
         wolves: this.wolves,
+        bonkies: this.bonkies,
         kiro: this.kiro,
         beachCritters: this.beachCritters,
         bats: this.bats,

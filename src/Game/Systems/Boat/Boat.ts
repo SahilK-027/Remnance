@@ -4,6 +4,7 @@ import { BOAT } from '../../../Config/boat';
 import { PLAYER } from '../../../Config/player';
 import { WATER } from '../../../Config/water';
 import type {
+  BoatCourse,
   BoatEvents,
   BoatParams,
   BoatSetup,
@@ -56,6 +57,7 @@ export default class Boat {
   public readonly hull: THREE.Object3D;
   public readonly oar: BoatOar;
   public isRiding: boolean;
+  public course: BoatCourse | null; // set while the arrival scene moves the boat
   public speed: number;
 
   public constructor(setup: BoatSetup) {
@@ -90,9 +92,10 @@ export default class Boat {
     this.disembark = new THREE.Vector3();
     this.bobTime = 0;
     this.idleTime = 0;
-    this.pendingBoard = setup.save?.inBoat === true;
+    this.pendingBoard = false;
     this.exitSwims = false;
     this.isRiding = false;
+    this.course = null;
     this.speed = 0;
 
     this.setPlacement(setup.save, setup.isRegionUnlocked);
@@ -130,6 +133,27 @@ export default class Boat {
     else if (this.isPlayerNear) this.enter();
   }
 
+  public embark(): void {
+    this.isRiding = true;
+    this.speed = 0;
+    this.idleTime = Infinity;
+    if (this.course) this.follow(this.course);
+
+    this.player.enterBoat();
+    this.oar.setPose('seated');
+    this.snapPlayerToSeat();
+  }
+
+  public moor(feet: THREE.Vector3): void {
+    const isAboard = this.isRiding;
+    this.course = null;
+    this.isRiding = false;
+    this.speed = 0;
+    this.placeAtHome();
+    this.oar.setPose('rest');
+    if (isAboard) this.player.leaveBoat(feet, false);
+  }
+
   public setOarPoseLock(pose: OarPose | null): void {
     this.oar.poseLock = pose;
     if (!this.isRiding) return;
@@ -154,7 +178,8 @@ export default class Boat {
       Math.sin(this.bobTime * BOAT.bobFrequency) * BOAT.bobAmplitude;
 
     if (this.isRiding) {
-      this.drive(delta);
+      if (this.course) this.follow(this.course);
+      else this.drive(delta);
       this.snapPlayerToSeat();
     }
 
@@ -189,13 +214,7 @@ export default class Boat {
     if (this.isRiding) return;
 
     this.events.emit('boarded');
-    this.isRiding = true;
-    this.speed = 0;
-    this.idleTime = Infinity;
-
-    this.player.enterBoat();
-    this.oar.setPose('seated');
-    this.snapPlayerToSeat();
+    this.embark();
   }
 
   private exit(): void {
@@ -207,6 +226,14 @@ export default class Boat {
     const side = this.disembarkPosition();
     this.oar.setPose('rest');
     this.player.leaveBoat(side, this.exitSwims);
+  }
+
+  private follow({ x, z, yaw, speed, isPaddling }: BoatCourse): void {
+    this.group.position.x = x;
+    this.group.position.z = z;
+    this.group.rotation.y = yaw;
+    this.speed = speed;
+    this.player.playSeated(isPaddling ? 'paddle' : 'sittingIdle');
   }
 
   private drive(delta: number): void {
@@ -311,13 +338,18 @@ export default class Boat {
       save !== null && isRegionUnlocked(this.regionAt(save.x, save.z));
     const saved = isCurrentSpawn && isReachable ? save : null;
     this.group.scale.setScalar(BOAT.scale);
-    this.group.position.set(
-      saved ? saved.x : BOAT.position[0],
-      WATER.level + BOAT.floatOffset,
-      saved ? saved.z : BOAT.position[1],
-    );
-    this.group.rotation.y =
-      saved && Number.isFinite(saved.yaw) ? saved.yaw : BOAT.startYaw;
+    this.placeAtHome();
+    if (!saved) return;
+    this.pendingBoard = saved.inBoat;
+    this.group.position.x = saved.x;
+    this.group.position.z = saved.z;
+    if (Number.isFinite(saved.yaw)) this.group.rotation.y = saved.yaw;
+  }
+
+  private placeAtHome(): void {
+    const [x, z] = BOAT.position;
+    this.group.position.set(x, WATER.level + BOAT.floatOffset, z);
+    this.group.rotation.y = BOAT.startYaw;
   }
 
   private setModel(): void {

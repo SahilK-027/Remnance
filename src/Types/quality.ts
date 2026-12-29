@@ -1,3 +1,5 @@
+import type { IntroScene } from './intro';
+
 export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
 
 export type QualityChoice = QualityTier | 'auto';
@@ -39,4 +41,25 @@ export interface QualityOption {
 
 export interface QualityPickerEvents {
   chosen: QualityTier;
+}
+
+export interface PaintedLakeConfig {
+  readonly scene: IntroScene;
+  readonly sway: { readonly reach: number; readonly every: number };
+  readonly boat: {
+    readonly from: number;
+    readonly to: number;
+    readonly start: number;
+    readonly y: number;
+    readonly speed: number;
+  };
+  readonly paddle: { readonly frames: number; readonly fps: number };
+  readonly koi: {
+    readonly every: number;
+    readonly at: number;
+    readonly length: number;
+    readonly spots: readonly number[]; // where it leaves the water, in turn
+    readonly across: number;
+  };
+  readonly blink: { readonly every: number; readonly length: number };
 }

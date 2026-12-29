@@ -1,5 +1,6 @@
 import { BATS } from '../../../Config/bats';
 import { BEES } from '../../../Config/bees';
+import { BONE } from '../../../Config/bone';
 import { CHESTS } from '../../../Config/chests';
 import { DEER } from '../../../Config/deer';
 import { HERONS } from '../../../Config/herons';
@@ -104,7 +105,7 @@ export default class LoadoutTabs {
   ): void {
     const { variant } = this;
     const id = INVENTORY_WEAPONS[selected]?.id;
-    if (!id || id === 'sword') return;
+    if (!id || id === 'sword' || id === 'bone') return;
     const isStick = id === 'stick';
     const last = (isStick ? STICK.levels : INVENTORY_ARROWS).length - 1;
     const now = isStick
@@ -223,6 +224,7 @@ export default class LoadoutTabs {
   private setIcons(): void {
     this.preview.setIcon('weapons-sword', CHESTS.cards.sword.art);
     this.preview.setIcon('weapons-bow', CHESTS.cards.bow.art);
+    this.preview.setIcon('weapons-bone', BONE.card.art);
     STICK.levels.forEach(({ card }, level) => {
       this.preview.setIcon(LoadoutTabs.stickKey(level), card.art);
     });
@@ -278,7 +280,7 @@ export default class LoadoutTabs {
       const model = preview.weapon(id, level);
       const isOwned = loadout?.hasWeapon(id) ?? false;
       return {
-        key: id === 'stick' ? LoadoutTabs.stickKey(level) : 'weapons-sword',
+        key: id === 'stick' ? LoadoutTabs.stickKey(level) : `weapons-${id}`,
         id,
         isOwned,
         isActive: loadout?.weapon === id,
@@ -288,7 +290,9 @@ export default class LoadoutTabs {
           id === 'stick'
             ? `${String(loadout?.sticks.size ?? 0)} of ${String(STICK.ground.spots.length)} sticks found`
             : isOwned
-              ? 'Has a spin attack'
+              ? id === 'sword'
+                ? 'Has a spin attack'
+                : 'Slow, strong knockback'
               : 'Not found yet',
       };
     });
@@ -489,7 +493,7 @@ export default class LoadoutTabs {
       const arrow = variant === null ? null : INVENTORY_ARROWS[variant];
       if (!arrow) loadout.equip('bow');
       else if (loadout.arrows.has(arrow.id)) archery?.setKind(arrow.id);
-    } else if (id === 'sword' || (variant ?? 0) <= loadout.stickLevel)
+    } else if (id !== 'stick' || (variant ?? 0) <= loadout.stickLevel)
       loadout.equip(id);
   }
 
@@ -501,6 +505,10 @@ export default class LoadoutTabs {
     }
     if (row.id === 'bow') {
       this.renderBow(row, world);
+      return;
+    }
+    if (row.id === 'bone') {
+      this.renderBone(row);
       return;
     }
     parts.strip.replaceChildren();
@@ -521,6 +529,25 @@ export default class LoadoutTabs {
             ' and let go to hit everything around you. ',
             INVENTORY_MENU.spinPrey,
           ),
+        ),
+      ],
+      earn: row.isOwned ? [] : this.weaponEarn(row),
+      actions: [this.equipButton(row)],
+    });
+  }
+
+  private renderBone(row: PickRow): void {
+    this.parts.strip.replaceChildren();
+    this.card({
+      row,
+      name: BONE.card.name,
+      kind: 'Close range weapon',
+      body: [
+        this.lines(
+          row,
+          this.cutLine(BONE.wield),
+          this.line('weapon-push', 'Knockback', INVENTORY_MENU.bonePush),
+          this.line('weapon-spin', 'Spin attack', INVENTORY_MENU.stickNoSpin),
         ),
       ],
       earn: row.isOwned ? [] : this.weaponEarn(row),
@@ -984,6 +1011,7 @@ export default class LoadoutTabs {
   private static weaponName(row: PickRow): string {
     if (row.id === 'bow') return CHESTS.cards.bow.name;
     if (row.id === 'sword') return CHESTS.cards.sword.name;
+    if (row.id === 'bone') return BONE.card.name;
     return (
       STICK.levels.find(
         (stick) =>

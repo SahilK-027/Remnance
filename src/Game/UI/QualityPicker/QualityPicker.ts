@@ -6,7 +6,8 @@ import type {
   QualityTier,
 } from '../../../Types/quality';
 import EventEmitter from '../../Core/EventEmitter';
-import { elementFromTemplate } from '../../Utils/template';
+import { elementFromTemplate, templatePart } from '../../Utils/template';
+import PaintedLake from './PaintedLake';
 import template from './qualityPicker.html?raw';
 
 export default class QualityPicker {
@@ -16,6 +17,7 @@ export default class QualityPicker {
   private readonly element: HTMLElement;
   private readonly row: HTMLElement;
   private readonly note: HTMLElement;
+  private readonly lake: PaintedLake;
   private readonly options: readonly QualityOption[];
   private selected: number;
   private isOpen: boolean;
@@ -26,6 +28,14 @@ export default class QualityPicker {
     this.element = elementFromTemplate(template, 'QualityPicker');
     this.row = this.part('.quality-picker-row');
     this.note = this.part('.quality-picker-note');
+    this.lake = new PaintedLake(
+      templatePart(
+        this.element,
+        '.quality-picker-art',
+        SVGSVGElement,
+        'QualityPicker',
+      ),
+    );
     const offersUltra = (
       QUALITY_PICKER.ultraFrom as readonly QualityTier[]
     ).includes(recommended);
@@ -41,6 +51,7 @@ export default class QualityPicker {
     this.setOptions(recommended);
     this.setListeners();
     document.body.appendChild(this.element);
+    this.lake.show().catch(console.error);
     document.body.classList.add('title-open');
     this.select(this.selected);
     requestAnimationFrame(() => {
@@ -49,6 +60,7 @@ export default class QualityPicker {
   }
 
   public destroy(): void {
+    this.lake.destroy();
     window.removeEventListener('keydown', this.onKey, true);
     this.events.destroy();
     this.element.remove();

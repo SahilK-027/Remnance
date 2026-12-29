@@ -18,3 +18,10 @@ export interface ShaderWarmUpSetup {
   readonly targets: readonly WarmUpTarget[];
   readonly onProgress: (share: number) => void;
 }
+
+export interface UnseenDrawsSetup {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.Camera;
+  readonly target: () => THREE.WebGLRenderTarget | null;
+}

@@ -12,6 +12,7 @@ import type Bats from '../Game/Entities/Bats/Bats';
 import type BeachCritters from '../Game/Entities/BeachCritters/BeachCritters';
 import type Bees from '../Game/Entities/Bees/Bees';
 import type Blood from '../Game/Entities/Blood/Blood';
+import type Bonkies from '../Game/Entities/Bonkies/Bonkies';
 import type DeerHerds from '../Game/Entities/Deer/DeerHerds';
 import type Ducks from '../Game/Entities/Ducks/Ducks';
 import type Eagles from '../Game/Entities/Eagle/Eagles';
@@ -91,6 +92,7 @@ export interface PlayerDebugTargets {
   rabbits: Rabbits;
   deer: DeerHerds;
   wolves: WildWolves;
+  bonkies: Bonkies | null;
   kiro: Kiro;
   beachCritters: BeachCritters;
   bats: Bats;

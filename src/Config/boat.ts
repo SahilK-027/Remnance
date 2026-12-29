@@ -1,8 +1,8 @@
 import type { BoatConfig } from '../Types/boat';
 
 export const BOAT = {
-  position: [-37, 229],
-  startYaw: 2.03,
+  position: [-67.5, 442.8], // on the beach where a new game lands
+  startYaw: -2.9,
   scale: 1.35,
   modelYawOffset: Math.PI / 2, // hull length runs along model x, this turns +z to the bow
   interactRadius: 2.5,

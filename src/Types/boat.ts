@@ -52,6 +52,14 @@ export interface BoatConfig {
   readonly oarRest: OarTransformConfig;
 }
 
+export interface BoatCourse {
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  isPaddling: boolean;
+}
+
 export interface BoatParams {
   acceleration: number;
   maxSpeed: number;

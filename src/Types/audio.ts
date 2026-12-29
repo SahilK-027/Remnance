@@ -192,6 +192,13 @@ export type SoundName =
   | 'wolf_pack_far'
   | 'wolf_snarl_bark'
   | 'wolf_yelp'
+  | 'bonkie_claw'
+  | 'bonkie_growl'
+  | 'bonkie_hit'
+  | 'bonkie_rattle'
+  | 'bonkie_rise'
+  | 'bonkie_shatter'
+  | 'bonkie_swing'
   | 'bear_attack'
   | 'bear_call'
   | 'bear_grunt'
@@ -323,6 +330,7 @@ export type SoundPreloadGroup =
   | 'winter'
   | 'shrine'
   | 'wolves'
+  | 'bonkies'
   | 'yutaTalk';
 
 export interface AmbienceConfig {

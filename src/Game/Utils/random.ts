@@ -10,6 +10,10 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
+export function randomBetween(from: number, to: number): number {
+  return from + (to - from) * Math.random();
+}
+
 export function rollRange(
   { min, range }: { readonly min: number; readonly range: number },
   random: () => number = Math.random,

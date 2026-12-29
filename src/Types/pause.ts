@@ -8,6 +8,7 @@ export type PauseReason =
   | 'photo'
   | 'debug'
   | 'intro'
+  | 'quality'
   | 'ending';
 
 export interface PauseEvents {

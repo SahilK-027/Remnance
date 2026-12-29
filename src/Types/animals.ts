@@ -51,6 +51,7 @@ export interface TurnBendConfig {
 export type HealthMark = 'none' | 'hunting' | 'locked';
 
 export interface HealthBarConfig {
+  readonly hasBar: boolean; // off: only the mark shows
   readonly size: readonly [number, number];
   readonly border: number;
   readonly lift: number;

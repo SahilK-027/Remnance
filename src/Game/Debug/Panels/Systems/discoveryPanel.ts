@@ -132,7 +132,7 @@ function addKeysFolder(
 
 function addGearFolder(parent: FolderApi, loadout: Loadout): void {
   const folder = parent.addFolder({ title: 'Gear', expanded: false });
-  const gear: GearId[] = ['bow', 'glider', 'sword'];
+  const gear: GearId[] = ['bow', 'glider', 'sword', 'bone'];
   const state = Object.fromEntries(
     gear.map((id) => [id, loadout.gear.has(id)]),
   ) as Record<GearId, boolean>;

@@ -36,6 +36,7 @@ export interface IntroConfig {
   readonly soundtrack: string;
   readonly volume: number;
   readonly scenes: readonly IntroScene[];
+  readonly arrival: readonly (readonly string[])[]; // spoken over the boat ride, one group per shot
   readonly clips: readonly (readonly [number, number])[]; // s in the soundtrack, one per line in order
   readonly timing: IntroTimingConfig;
   readonly paletteFade: number;
@@ -51,6 +52,7 @@ export interface TimedLine {
 
 export interface IntroEvents {
   started: undefined;
+  arriving: undefined; // the paintings give way to the island
   fading: undefined;
   finished: undefined;
 }
@@ -80,7 +82,7 @@ export interface WeatherParticle {
 }
 
 export interface TimedScene {
-  readonly scene: IntroScene;
+  readonly scene: IntroScene | null; // null shows the island itself
   readonly lines: readonly TimedLine[];
   readonly duration: number;
   readonly start: number;

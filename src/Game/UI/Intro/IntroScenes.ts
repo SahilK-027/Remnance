@@ -7,7 +7,6 @@ export default class IntroScenes {
   ];
   private static readonly FLIPBOOK_FPS = 12;
   private static readonly LEAP_FRAMES = 16;
-  private static readonly PADDLE_FRAMES = 22;
   // s into the leap flipbook when the paws leave the ground, and how long the travel lasts; distance and height in scene units, the wolf faces left.
   private static readonly POUNCE = {
     launch: 0.7,
@@ -16,13 +15,10 @@ export default class IntroScenes {
     height: 22,
   };
   private static readonly MOONRISE = { settle: 3, depth: 330 };
-  private static readonly SUNRISE_DEPTH = 230;
   private static readonly SUN_TRAVEL = 60; // how far a rising or setting sun or moon moves in one scene
   private static readonly SUN_TIME = 12;
-  private static readonly FLOOD_RADIUS = 640;
   private static readonly MIST_DEPTH = 260;
   private static readonly STRIDE = { speed: 4.2, hip: 15, knee: 34, bob: 1.6 };
-  private static readonly MAP_OPENING = -Math.PI / 2; // the Blue land lies at the top of the map
 
   private root: SVGGElement | null;
   private lines: readonly TimedLine[];
@@ -76,15 +72,6 @@ export default class IntroScenes {
         return;
       case 9:
         this.spokenAgain(time);
-        return;
-      case 10:
-        this.companions(time);
-        return;
-      case 11:
-        this.awaken(time);
-        return;
-      case 12:
-        this.notYet(time);
         return;
     }
   }
@@ -408,138 +395,5 @@ export default class IntroScenes {
     this.sun('#in-moon10', time, 0.6, 0);
     for (const ground of this.all('.halo'))
       ground.style.opacity = String(lit * 0.75);
-  }
-
-  private companions(time: number): void {
-    this.one('#in-boatg')?.setAttribute(
-      'transform',
-      `translate(${(-120 + time * 44).toFixed(1)} ${(556 + Math.sin(time * 1.6) * 3).toFixed(1)}) rotate(${(Math.sin(time * 1.1) * 1.1).toFixed(2)})`,
-    );
-    this.flip(
-      '.paddlef',
-      Math.floor(time * IntroScenes.FLIPBOOK_FPS) % IntroScenes.PADDLE_FRAMES,
-    );
-    const leap = IntroScenes.share(time, 2.6, 1.5);
-    const koi = this.one('#in-koi');
-    if (koi) {
-      const x = 980 + leap * 170;
-      const y = 700 - Math.sin(leap * Math.PI) * 150;
-      koi.setAttribute(
-        'transform',
-        `translate(${String(x)} ${String(y)}) rotate(${String(-40 + leap * 80)}) scale(-1 1)`,
-      );
-      koi.style.opacity = leap > 0 && leap < 1 ? '1' : '0';
-    }
-    const splash = this.one('#in-splash');
-    if (splash) {
-      const size = Math.max(
-        1 - Math.abs(time - 2.7) * 2.2,
-        1 - Math.abs(time - 4.15) * 2.2,
-        0,
-      );
-      splash.style.opacity = String(size);
-      splash.setAttribute(
-        'transform',
-        `translate(${String(time < 3.4 ? 985 : 1150)} 704) scale(${String(0.7 + (1 - size) * 0.6)})`,
-      );
-    }
-    this.one('#in-owlb')?.setAttribute(
-      'transform',
-      `rotate(${String(-6 + Math.sin(time * 0.6) * 5)} 0 -70)`,
-    );
-    const owlEyes = this.one('#in-owleyes');
-    if (owlEyes) {
-      const blink = time % 3.7 < 0.14 ? 0.1 : 1;
-      owlEyes.setAttribute(
-        'transform',
-        `translate(0 ${String(-136 * (1 - blink))}) scale(1 ${String(blink)})`,
-      );
-    }
-    const macaw = this.one('#in-mavi');
-    if (macaw) {
-      const y = 280 - Math.sin(time * 0.5) * 70;
-      macaw.setAttribute('x', String(-260 + time * 190));
-      macaw.setAttribute('y', String(y + Math.sin(time * 7) * 4));
-    }
-  }
-
-  private awaken(time: number): void {
-    const awaken = this.start(0);
-    const named = this.start(1) + this.length(1);
-    const shrineWake = IntroScenes.ease(time, awaken + 0.1, 1);
-    const flood = 1 - (1 - IntroScenes.share(time, awaken + 0.9, 3.2)) ** 2;
-    const flame = Math.sin(time * 7.3) * 0.05 + Math.sin(time * 3.1) * 0.07;
-    for (const light of this.all('.flicker'))
-      light.style.opacity = String(0.88 + flame);
-    const wallsFall = IntroScenes.ease(time, awaken + 1.7, 1.2);
-    const reveal = IntroScenes.ease(time, awaken + 0.9, 3);
-    for (const wall of this.all('.ewall')) {
-      const index = IntroScenes.index(wall);
-      const pulse = 0.75 + 0.25 * Math.sin(time * 3 + index);
-      const isBlue = index <= 1;
-      wall.style.opacity = String((isBlue ? 1 - wallsFall : 1) * pulse);
-      if (isBlue) wall.setAttribute('stroke-width', String(5 + wallsFall * 10));
-    }
-    for (const cloud of this.all('.cl')) this.driftCloud(cloud, time, reveal);
-    const wipe = this.one('.wipe');
-    if (wipe) {
-      wipe.setAttribute('r', String(flood * IntroScenes.FLOOD_RADIUS));
-      wipe.style.opacity = String(flood > 0 ? (1 - flood) * 0.8 : 0);
-    }
-    for (const region of this.all('.blue')) {
-      region.style.opacity = String(Math.min(1, reveal * 4));
-    }
-    this.one('#in-flood circle')?.setAttribute(
-      'r',
-      String(flood * IntroScenes.FLOOD_RADIUS),
-    );
-    for (const shrine of this.all('.shr.b')) {
-      shrine.style.opacity = String(0.4 + shrineWake * 0.6);
-    }
-    for (const name of this.all('.rname')) {
-      name.style.opacity = String(IntroScenes.ease(time, named - 1.3, 1.2));
-    }
-  }
-
-  private driftCloud(cloud: SVGElement, time: number, reveal: number): void {
-    const angle = Number(cloud.dataset.a ?? 0);
-    cloud.dataset.ox ??= cloud.getAttribute('cx') ?? '0';
-    cloud.dataset.oy ??= cloud.getAttribute('cy') ?? '0';
-    const isNear = Math.cos(angle - IntroScenes.MAP_OPENING) > 0.6;
-    const push = isNear ? reveal * 240 : Math.sin(time * 0.4 + angle) * 8;
-    cloud.setAttribute(
-      'cx',
-      String(Number(cloud.dataset.ox) + Math.cos(angle) * push),
-    );
-    cloud.setAttribute(
-      'cy',
-      String(Number(cloud.dataset.oy) + Math.sin(angle) * push * 0.8),
-    );
-    cloud.style.opacity = isNear ? String(1 - reveal) : '1';
-  }
-
-  private notYet(time: number): void {
-    const pulse = 0.7 + 0.3 * Math.sin(time * 1.6);
-    const wake = IntroScenes.ease(time, this.start(2) - 0.2, 1.6);
-    const dawn = IntroScenes.ease(time, this.start(1) - 0.4, 4);
-    this.one('#in-dawn')?.setAttribute(
-      'transform',
-      `translate(0 ${((1 - dawn) * IntroScenes.SUNRISE_DEPTH).toFixed(1)})`,
-    );
-    for (const beam of this.all('.beam')) {
-      beam.style.opacity = String(wake * (0.3 + 0.14 * pulse));
-    }
-    this.one('#in-inyo')?.setAttribute(
-      'transform',
-      `translate(800 768) scale(1 ${(1 + Math.sin(time * 2) * 0.012).toFixed(4)})`,
-    );
-    const macaw = this.one('#in-mavi2');
-    if (macaw) {
-      macaw.setAttribute('x', String(180 + time * 62));
-      macaw.setAttribute(
-        'y',
-        String(430 - Math.sin(time * 0.42) * 90 + Math.sin(time * 7) * 3),
-      );
-    }
   }
 }

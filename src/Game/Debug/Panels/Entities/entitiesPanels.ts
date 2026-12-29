@@ -4,6 +4,7 @@ import { addBatsPanel } from './batsPanel';
 import { addBeachCrittersPanel } from './beachCrittersPanel';
 import { addBeesPanel } from './beesPanel';
 import { addBloodPanel } from './bloodPanel';
+import { addBonkiesPanel } from './bonkiesPanel';
 import { addDeerPanel } from './deerPanel';
 import { addDucksPanel } from './ducksPanel';
 import { addEaglesPanel } from './eaglesPanel';
@@ -32,6 +33,7 @@ export function addEntitiesPanels(
     rabbits,
     deer,
     wolves,
+    bonkies,
     kiro,
     beachCritters,
     bats,
@@ -66,6 +68,7 @@ export function addEntitiesPanels(
   addRabbitsPanel(folder, rabbits, traveller);
   addDeerPanel(folder, deer, traveller);
   addWolvesPanel(folder, wolves, traveller);
+  if (bonkies) addBonkiesPanel(folder, bonkies, traveller);
   addKiroPanel(folder, kiro);
   addYutaPanel(folder, yutaCamp, traveller, testYuta);
   addBeachCrittersPanel(folder, beachCritters, traveller);

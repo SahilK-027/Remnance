@@ -117,7 +117,7 @@ export const STICK = {
   ground: {
     spots: [
       // all on bare patches under trees, tall grass would hide a stick
-      { id: 'blueStart', region: 0, x: -76, z: 162, yaw: 2.4 }, // 11 m from the fresh start
+      { id: 'blueStart', region: 0, x: -62, z: 423.5, yaw: 2.4 }, // on the beach, 11 m from where a new game starts
       { id: 'blueShrine', region: 0, x: -68, z: 249, yaw: -0.5 }, // on the way to the bow chest
       { id: 'blueNorth', region: 0, x: -12, z: 328, yaw: 1.7 },
       { id: 'blueEast', region: 0, x: 112, z: 200, yaw: -2.1 },
@@ -131,7 +131,19 @@ export const STICK = {
     length: 0.866, // of the model
     lift: 0.036, // half the stick's thickness, a little pressed into the ground
     reach: 1.8,
+    faceWithin: 15, // a new game starts looking at a stick this near
+    faceAside: 0.28, // and this far left of it, or her body would cover it
     glintRadius: 45,
     glintsAlong: [0.1, 0.5, 0.9], // shares of its length that sparkle
   },
+  guide: {
+    leaveAfter: 40, // further from the stick than she has been, then the lesson is gone for good
+    arrow: {
+      lift: 0.55,
+      within: 260,
+      markSize: { hunting: 0.1, locked: 0.2 }, // an enemy's is 0.115
+      grow: { from: 9, most: 4 },
+    },
+    bob: { rise: 0.28, time: 1.1 },
+  }, // to the first stick of a new game
 } as const satisfies StickConfig;

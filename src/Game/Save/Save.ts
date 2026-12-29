@@ -8,6 +8,7 @@ import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import { SEASONS } from '../../Config/seasons';
 import { SHRINE_KEYS } from '../../Config/shrineKeys';
 import type { AchievementsSave } from '../../Types/achievements';
+import type { BonkieBeaten, BonkiesSave } from '../../Types/bonkies';
 import type { BuffId, FoodTrait } from '../../Types/buffs';
 import type { ChestsSave } from '../../Types/chests';
 import type { ForageSave } from '../../Types/forage';
@@ -149,6 +150,7 @@ export default class Save {
       forage: Save.validForage(data.forage) ? data.forage : null,
       hunts: Save.validHunts(data.hunts),
       wolves: Save.validWolves(data.wolves, data.kiro?.downed),
+      bonkies: Save.validBonkies(data.bonkies),
       yuta: {
         hasMet: data.yuta?.hasMet === true,
         hasAgreed: data.yuta?.hasAgreed === true,
@@ -453,9 +455,19 @@ export default class Save {
             Number.isFinite(value),
           ),
       ),
-      beaten: Array.isArray(wolves?.beaten)
-        ? wolves.beaten.filter((index) => Number.isInteger(index))
-        : [],
+    };
+  }
+
+  private static validBonkies(
+    bonkies: Partial<BonkiesSave> | undefined,
+  ): BonkiesSave {
+    const beaten: readonly BonkieBeaten[] = Array.isArray(bonkies?.beaten)
+      ? bonkies.beaten
+      : [];
+    return {
+      beaten: beaten.filter(
+        ({ index, at }) => Number.isInteger(index) && Number.isFinite(at),
+      ),
     };
   }
 

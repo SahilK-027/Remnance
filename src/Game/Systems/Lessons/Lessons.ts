@@ -124,6 +124,11 @@ export default class Lessons {
     this.events.emit('changed', null);
   }
 
+  public dismiss(id: LessonId): void {
+    this.seen.add(id);
+    this.withdraw(id);
+  }
+
   public show(id: LessonId): void {
     this.end(false);
     this.begin(id);
@@ -245,6 +250,7 @@ export default class Lessons {
         if (!this.isShown) this.end(true);
         continue;
       }
+      if (id === 'firstSteps') continue;
       this.seen.add(id);
       this.withdraw(id);
     }

@@ -89,6 +89,7 @@ export default class Loadout {
     if (this.chosen && this.hasWeapon(this.chosen)) return this.chosen;
     if (this.hasWeapon('sword')) return 'sword';
     if (this.hasWeapon('stick')) return 'stick';
+    if (this.hasWeapon('bone')) return 'bone';
     return this.hasWeapon('bow') ? 'bow' : null;
   }
 
@@ -192,6 +193,10 @@ export default class Loadout {
     if (id === 'sword') {
       this.chosen = 'sword';
       this.fresh.add('weapons:sword');
+    }
+    if (id === 'bone') {
+      this.chosen ??= 'bone';
+      this.fresh.add('weapons:bone');
     }
     if (id === 'bow') this.chosen = 'bow';
     this.events.emit('changed');

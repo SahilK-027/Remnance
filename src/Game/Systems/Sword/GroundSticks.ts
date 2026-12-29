@@ -55,6 +55,25 @@ export default class GroundSticks implements GlintSource {
     return { kind: 'stick', id: nearest.name, x, y, z };
   }
 
+  public nearestOpen(
+    { x, z }: THREE.Vector3,
+    isOpen: (region: number) => boolean,
+  ): THREE.Vector3 | null {
+    let nearest: THREE.Object3D | null = null;
+    let least = Infinity;
+    for (const { id, region, x: spotX, z: spotZ } of STICK.ground.spots) {
+      const stick = this.group.getObjectByName(id);
+      const distance = Math.hypot(spotX - x, spotZ - z);
+      if (!stick?.visible || !isOpen(region) || distance >= least) continue;
+      nearest = stick;
+      least = distance;
+    }
+    return (
+      nearest?.localToWorld(new THREE.Vector3(0, STICK.ground.length / 2, 0)) ??
+      null
+    );
+  }
+
   public forEachGlint(visit: (x: number, y: number, z: number) => void): void {
     const { length, glintsAlong } = STICK.ground;
     for (const stick of this.group.children) {

@@ -7,6 +7,7 @@ uniform vec3 uFill;
 uniform vec3 uTrail;
 uniform vec3 uTrack;
 uniform vec3 uGold;
+uniform float uBarOpacity;
 uniform float uTrackOpacity;
 varying vec2 vPoint;
 varying vec4 vBar;
@@ -60,6 +61,7 @@ void main() {
   vec4 color = vec4(uTrack, uTrackOpacity * clamp(0.5 - outer / pixel, 0.0, 1.0));
   color = over(color, uTrail, trail);
   color = over(color, mix(uFill * light, uTrail, vBar.z * 0.7), fill);
+  color.a *= uBarOpacity;
 
   if (vMark > 0.5) {
     bool isLocked = vMark > 1.5;

@@ -3,8 +3,8 @@ import type { ArrowKind } from './archery';
 
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro' | 'horo' | 'kuma';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
-export type GearId = 'bow' | 'glider' | 'scope' | 'sword';
-export type WeaponId = 'stick' | 'sword' | 'bow';
+export type GearId = 'bow' | 'glider' | 'scope' | 'sword' | 'bone';
+export type WeaponId = 'stick' | 'bone' | 'sword' | 'bow';
 export type HandWeaponId = Exclude<WeaponId, 'bow'>;
 export type OutfitId =
   | 'sunny'

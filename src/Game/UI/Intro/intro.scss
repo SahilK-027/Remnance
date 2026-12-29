@@ -21,6 +21,17 @@ $gold-bright: #f2d899;
     pointer-events: none;
   }
 
+  &.arriving {
+    background: none;
+
+    .intro-sky,
+    .intro-mist,
+    .intro-art {
+      opacity: 0;
+      transition: opacity 1.8s ease 0.2s; // the first frames of the island stay hidden
+    }
+  }
+
   *,
   *::before,
   *::after {

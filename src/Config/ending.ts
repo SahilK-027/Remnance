@@ -33,6 +33,11 @@ export const ENDING: EndingConfig = {
           who: 'Epidemic Sound artists',
         },
         { work: 'Wolf howl', who: 'Bruno Simon', licence: 'MIT' },
+        {
+          work: 'Eagle call',
+          who: 'SOUND EFFECTS FOR FREE, YouTube',
+          licence: 'CC0',
+        },
       ],
     },
     {
@@ -41,6 +46,7 @@ export const ENDING: EndingConfig = {
       rows: [
         { work: 'Wolf and Kiro', who: 'CoreMesh 3D', licence: 'CC BY 4.0' },
         { work: 'Mavi, Reva, Kuma, deer, ducks and eagles', who: 'SahilK-027' },
+        { work: 'Bonkies', who: 'ShashankB', licence: 'CC0' },
         { work: 'Turtle', who: 'lucas B.', licence: 'CC BY-SA 4.0' },
         { work: 'Bat', who: 'CataRackta', licence: 'CC BY 4.0' },
         { work: 'Butterfly', who: 'SweetRushXR', licence: 'CC BY 4.0' },
@@ -63,7 +69,13 @@ export const ENDING: EndingConfig = {
     {
       kicker: 'Models',
       title: 'Weapons',
-      rows: [{ work: 'Scarlet Saber', who: 'ShashankB', licence: 'CC0' }],
+      rows: [
+        {
+          work: 'Scarlet Saber and Bonkie Bone',
+          who: 'ShashankB',
+          licence: 'CC0',
+        },
+      ],
     },
     {
       kicker: 'Art',

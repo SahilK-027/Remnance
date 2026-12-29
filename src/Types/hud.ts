@@ -85,6 +85,7 @@ export interface FieldNoticesConfig {
   readonly mountUnreachable: string;
   readonly mountDowned: string; // {name}: the pet
   readonly noWeapon: string;
+  readonly wakeHold: number;
   readonly stickPicked: string; // {weapon}: key label
   readonly stickWaiting: string; // {switch}: key label, when another weapon is equipped
   readonly stickCount: string;
@@ -104,8 +105,9 @@ export interface FieldNoticesConfig {
   readonly chestLocked: {
     readonly wolf: string;
     readonly wolfNoStick: string;
-    readonly wolves: string;
-    readonly wolvesNoBow: string;
+    readonly bonkies: string;
+    readonly bonkiesNoWeapon: string;
+    readonly bonkiesRiding: string; // {pet}
     readonly rings: string;
     readonly hurdles: string;
     readonly hurdlesNoHorse: string;
@@ -134,7 +136,7 @@ export interface FieldNoticesConfig {
   readonly sentryTip: string; // {weapon}: key label
   readonly sentryArmed: string;
   readonly sentryBeaten: string;
-  readonly chestGuardsBeaten: string;
+  readonly bonkiesBeaten: string;
   readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast
 }
 

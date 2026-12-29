@@ -154,7 +154,6 @@ export const WOLVES = {
       leashRadius: 26,
       senseRadius: 26,
     },
-    chestGuards: { pack: 0, chest: 'blueWolfGoldcap' }, // every wolf of this pack has to be beaten once before the chest opens
     dens: [
       {
         region: 0,

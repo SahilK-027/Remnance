@@ -40,4 +40,5 @@ export const ITEM_TAG = {
   renderOrder: 20,
   unknown: '???', // instead of the name until the first one is picked up
   stick: 'Stick',
+  bone: 'Bonkie Bone',
 } as const satisfies ItemTagConfig;

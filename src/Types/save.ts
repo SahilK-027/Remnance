@@ -1,4 +1,5 @@
 import type { AchievementsSave } from './achievements';
+import type { BonkiesSave } from './bonkies';
 import type { ChestsSave } from './chests';
 import type { ForageSave } from './forage';
 import type { ObjectiveSave, RegionCardSave } from './hud';
@@ -93,6 +94,7 @@ export interface SaveData {
   readonly bear: MountSave | null; // null until the first write
   readonly hunts: HuntsSave;
   readonly wolves: WolvesSave;
+  readonly bonkies: BonkiesSave;
   readonly kiro: KiroSave | null; // null until the first write
   readonly forage: ForageSave | null; // null until the first write
   readonly pets: PetsSave;

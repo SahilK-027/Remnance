@@ -44,6 +44,7 @@ export const SCOPE = {
     koi: { name: 'Koi', lift: 0, radius: 0.4 },
     bat: { name: 'Bat', lift: 0, radius: 0.5 },
     wolf: { name: 'Wild wolf', lift: 0.7, radius: 1 },
+    bonkie: { name: 'Bonkie', lift: 0.9, radius: 1 },
     crab: { name: 'Crab', lift: 0.1, radius: 0.2 },
     turtle: { name: 'Turtle', lift: 0.15, radius: 0.35 },
     beehive: { name: 'Beehive', lift: 0, radius: 0.35 },

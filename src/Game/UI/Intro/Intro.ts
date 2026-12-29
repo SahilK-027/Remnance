@@ -1,7 +1,7 @@
 import './intro.scss';
 import * as THREE from 'three';
 import { INTRO } from '../../../Config/intro';
-import type { IntroEvents, TimedScene } from '../../../Types/intro';
+import type { IntroEvents, IntroScene, TimedScene } from '../../../Types/intro';
 import EventEmitter from '../../Core/EventEmitter';
 import { elementFromTemplate, templatePart } from '../../Utils/template';
 import IntroArt from './IntroArt';
@@ -47,11 +47,16 @@ export default class Intro {
   private isMuted: boolean;
   private isAway: boolean;
   private awayAt: number;
+  private arrivedAt: number; // in the story, Infinity until the island shows
   private frame: number;
 
   public readonly events: EventEmitter<IntroEvents>;
 
-  public constructor(context: AudioContext, output: AudioNode) {
+  public constructor(
+    context: AudioContext,
+    output: AudioNode,
+    hasArrival: boolean,
+  ) {
     this.element = elementFromTemplate(template, 'Intro');
     this.sky = new IntroSky(this.part('.intro-sky', HTMLCanvasElement), false);
     this.mist = new IntroSky(this.part('.intro-mist', HTMLCanvasElement), true);
@@ -60,7 +65,7 @@ export default class Intro {
     );
     this.art = new IntroArt(this.part('.intro-art', SVGSVGElement));
     this.scenes = new IntroScenes();
-    this.timeline = new IntroTimeline();
+    this.timeline = new IntroTimeline(hasArrival);
     this.palette = new IntroPalette(INTRO.scenes[0] ?? Intro.missing());
     this.line = this.part('.intro-line', HTMLElement);
     this.progress = this.part('.intro-progress', HTMLElement);
@@ -84,11 +89,16 @@ export default class Intro {
     this.isMuted = false;
     this.isAway = false;
     this.awayAt = 0;
+    this.arrivedAt = Infinity;
     this.frame = 0;
     this.events = new EventEmitter();
     this.setSound(context, output);
     this.setControls();
     this.art.preload(INTRO.scenes).catch(console.error);
+  }
+
+  public get arrivalTime(): number {
+    return Math.max(0, this.time - this.arrivedAt);
   }
 
   public play(): void {
@@ -207,13 +217,17 @@ export default class Intro {
     this.time = this.isStarted ? Math.max(this.time, this.clock(now)) : 0;
     const time = this.time;
     if (this.isStarted && !this.isFinished) this.playScene(time, now);
+    if (this.arrivalTime < INTRO.paletteFade) this.draw(time, now, delta);
+    this.frame = requestAnimationFrame(this.update);
+  };
+
+  private draw(time: number, now: number, delta: number): void {
     this.blend(time, now, delta);
     const sky = this.palette.current;
     this.sky.draw(sky, now);
     this.mist.draw(sky, now);
     this.weather.update(delta, now, IntroArt.css(sky.glow));
-    this.frame = requestAnimationFrame(this.update);
-  };
+  }
 
   private playScene(time: number, now: number): void {
     const index = this.timeline.sceneAt(time);
@@ -224,7 +238,7 @@ export default class Intro {
     }
     if (index !== this.sceneIndex) this.enter(index, timed, now);
     const local = time - timed.start;
-    if (this.sceneRoot) {
+    if (this.sceneRoot && timed.scene) {
       this.art.move(this.sceneRoot, timed.scene, local, timed.duration);
       this.scenes.update(index, local, this.sceneRoot, timed.lines);
     }
@@ -244,10 +258,24 @@ export default class Intro {
     if (this.sceneRoot) this.art.unmount(this.sceneRoot);
     this.sceneIndex = index;
     this.lineIndex = -1;
-    this.sceneRoot = this.art.mount(timed.scene);
-    this.palette.change(now);
-    this.weather.set(timed.scene.weather);
     this.showLine('');
+    if (timed.scene) this.paint(timed.scene, now);
+    else this.showIsland(timed.start);
+  }
+
+  private paint(scene: IntroScene, now: number): void {
+    this.sceneRoot = this.art.mount(scene);
+    this.palette.change(now);
+    this.weather.set(scene.weather);
+  }
+
+  private showIsland(start: number): void {
+    this.sceneRoot = null;
+    if (Number.isFinite(this.arrivedAt)) return;
+    this.arrivedAt = start;
+    this.weather.set(null);
+    this.element.classList.add('arriving');
+    this.events.emit('arriving');
   }
 
   private blend(time: number, now: number, delta: number): void {
@@ -257,7 +285,7 @@ export default class Intro {
       this.timeline.scenes.length - 1,
     );
     const timed = this.timeline.scenes[index];
-    if (!timed) return;
+    if (!timed?.scene) return;
     const local = this.isFinished ? 0 : time - timed.start;
     this.palette.update(timed.scene, local, now, INTRO.paletteFade);
     const sky = this.palette.current;

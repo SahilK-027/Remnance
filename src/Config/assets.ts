@@ -426,6 +426,15 @@ export const ASSETS = {
     kind: 'model',
     path: '/assets/models/player/inyo_sword_clips.glb',
   },
+  bonkieModel: { kind: 'model', path: '/assets/models/bonkie/bonkie.glb' },
+  boneWeaponModel: {
+    kind: 'model',
+    path: '/assets/models/bonkie/bone_weapon.glb',
+  },
+  bonkieClods: {
+    kind: 'texture',
+    path: '/assets/textures/bonkie/clods.webp',
+  },
   yutaModel: { kind: 'model', path: '/assets/models/yuta/yuta.glb' },
   yutaHouseModel: { kind: 'model', path: '/assets/models/yuta/yuta_house.glb' },
   campPropsModel: { kind: 'model', path: '/assets/models/yuta/camp_props.glb' },
@@ -1203,6 +1212,7 @@ export const LATE_ASSETS = {
   horo: ['horoModel', 'inyoRideClips', 'trialHurdleModel'],
   kuma: ['kumaModel', 'inyoRideClips'],
   eagles: ['eagleModel', 'soraTexture', 'kageTexture'],
+  bonkies: ['bonkieModel', 'boneWeaponModel', 'bonkieClods', 'swordClips'],
 } as const satisfies Record<LateGroup, readonly AssetId[]>; // loaded one group at a time, in this order, once the game is ready
 
 export const LATE_RETRY = 8000; // ms before the groups that failed are asked for again

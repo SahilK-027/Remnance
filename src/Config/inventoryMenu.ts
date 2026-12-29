@@ -7,6 +7,7 @@ import type {
   WeaponInfo,
 } from '../Types/inventory';
 import { BEAR } from './bear';
+import { BONKIES } from './bonkies';
 import { CALENDAR } from './calendar';
 
 const COMPANION_ICONS = '/assets/textures/icons/companions';
@@ -28,6 +29,7 @@ export const INVENTORY_MENU = {
     text: 'Press C in the game to take a photo.',
   },
   swordPush: 'Medium',
+  bonePush: 'Strong',
   stickNoSpin: 'Only the sword can spin.',
   headshot: 'An arrow to the head beats a wolf in 1 hit.',
   spinPrey: 'It defeats a deer, bat or bee in 1 hit.',
@@ -57,6 +59,15 @@ export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
   { id: 'album', label: 'Album', icon: 'category-album', verb: 'View large' },
 ];
 
+const BONE_INFO: WeaponInfo = {
+  id: 'bone',
+  range: 'close',
+  earn: [
+    'How to find',
+    'Beat a Bonkie and pick up its bone. They guard the chests at the dinosaur bones.',
+  ],
+};
+
 export const INVENTORY_WEAPONS: readonly WeaponInfo[] = [
   {
     id: 'stick',
@@ -66,6 +77,7 @@ export const INVENTORY_WEAPONS: readonly WeaponInfo[] = [
       'Look on the ground in the woods of Stillwater Vale.',
     ],
   },
+  ...(BONKIES.isOn ? [BONE_INFO] : []),
   {
     id: 'sword',
     range: 'close',

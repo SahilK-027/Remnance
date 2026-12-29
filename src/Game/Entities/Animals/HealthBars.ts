@@ -182,6 +182,7 @@ export default class HealthBars {
         uFill: { value: new THREE.Color(colors.fill) },
         uTrail: { value: new THREE.Color(colors.trail) },
         uTrack: { value: new THREE.Color(colors.track) },
+        uBarOpacity: { value: this.config.hasBar ? 1 : 0 },
         uTrackOpacity: { value: this.config.trackOpacity },
         uGold: { value: new THREE.Color(colors.gold) },
       },

@@ -24,6 +24,7 @@ export type SwordCoil = Extract<SwordClip, `coil${string}`>;
 export interface SwordBlow extends WolfBlow {
   readonly low: number; // world heights the blade passes between
   readonly high: number;
+  readonly isSpin: boolean;
 }
 
 export interface SwordHit {
@@ -86,6 +87,7 @@ export interface SwordWield {
   readonly seat: AttachTransform;
   readonly power: number; // share of the sword's hits
   readonly shove: number; // share of the sword's shove
+  readonly pace?: number; // speed of its cuts, as fast as the sword's when missing
   readonly canSpin: boolean;
   readonly sounds: SwordSounds;
 }

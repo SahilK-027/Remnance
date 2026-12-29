@@ -53,6 +53,7 @@ export const FIELD_NOTICES = {
   kiroHealHint: ' · press E next to him to heal',
   mountDowned: '{name} needs a rest. Wolves can hurt you now.',
   noWeapon: 'No weapon yet. Find a stick in Stillwater Vale.',
+  wakeHold: 7, // the first two seconds pass while the screen is still black after a death
   stickPicked:
     'Press [{weapon}] to take out the stick, [{weapon}] again to swing it.',
   stickWaiting: 'Press [{switch}] to switch to the stick.',
@@ -73,8 +74,9 @@ export const FIELD_NOTICES = {
   chestLocked: {
     wolf: 'Defeat the wolf to open this chest.',
     wolfNoStick: 'Find a stick to fight the wolf.',
-    wolves: 'Defeat both wolves to open this chest.',
-    wolvesNoBow: 'Two wolves guard this chest. Get the bow, then come back.', // the pack stays away until she owns the bow
+    bonkies: 'Defeat both Bonkies to open this chest.',
+    bonkiesNoWeapon: 'Find a weapon to fight the Bonkies.',
+    bonkiesRiding: 'Get off {pet} to fight the Bonkies.',
     rings: 'Complete the ring trial to open it.',
     hurdles: 'Complete the hurdle trial to open it.',
     hurdlesNoHorse: 'Win a horse, then complete the hurdle trial.',
@@ -114,7 +116,7 @@ export const FIELD_NOTICES = {
   sentryTip: 'Wolf nearby. [{weapon}] takes out your weapon. Dodge its leap.',
   sentryArmed: 'Wolf nearby. Dodge its leap, then hit it with [{weapon}].',
   sentryBeaten: 'You beat the wolf. You can open the chest now.',
-  chestGuardsBeaten: 'You beat both wolves. You can open the chest now.',
+  bonkiesBeaten: 'You beat both Bonkies. You can open the chest now.',
   wolfNear: 20,
 } as const satisfies FieldNoticesConfig;
 

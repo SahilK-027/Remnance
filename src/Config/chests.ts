@@ -1,4 +1,5 @@
 import type { ChestsConfig } from '../Types/chests';
+import { BONKIES } from './bonkies';
 
 const ART = '/assets/textures/rewards';
 
@@ -10,7 +11,14 @@ export const CHESTS: ChestsConfig = {
     greenOutfit: 'greenGoldcap',
   }, // id in layout 1 → id now
   spots: [
-    { id: 'blueGoldcap', x: 81.61, z: 202.15, yaw: -1.94, reward: 'scope' }, // inside the rib cage of the Blue region's dinosaur bones, facing out between two ribs; keeps the id of its first reward for older saves
+    {
+      id: 'blueGoldcap',
+      x: 81.61,
+      z: 202.15,
+      yaw: -1.94,
+      reward: 'scope',
+      sealed: BONKIES.isOn,
+    }, // inside the rib cage of the Blue region's dinosaur bones, facing out between two ribs; opens once both Bonkies there are beaten; keeps the id of its first reward for older saves
     {
       id: 'blueGlider',
       x: -167.4,
@@ -33,8 +41,7 @@ export const CHESTS: ChestsConfig = {
       z: 239,
       yaw: 1.46,
       reward: 'goldcap',
-      sealed: true,
-    }, // in the far east of the Blue region, facing the shrine; opens once both wolves beside it are beaten
+    }, // in the far east of the Blue region, facing the shrine, two wolves near it
     { id: 'redFood', x: -320.5, z: 26.5, yaw: 2.39, reward: 'fire' }, // in the open woods north-east of the Red Shrine, two wolves guard it; keeps the id of its first reward for older saves
     {
       id: 'redTrailriderOutfit',
@@ -42,14 +49,16 @@ export const CHESTS: ChestsConfig = {
       z: -209.25,
       yaw: Math.PI,
       reward: 'trailrider',
-    }, // inside the rib cage of the Red region's dinosaur bones, facing out between two ribs
+      sealed: BONKIES.isOn,
+    }, // inside the rib cage of the Red region's dinosaur bones, facing out between two ribs; opens once both Bonkies there are beaten
     {
       id: 'greenGoldcap',
-      x: 342,
-      z: -106,
-      yaw: -2.45,
+      x: 353.5,
+      z: -107.5,
+      yaw: Math.PI,
       reward: 'goldcap',
-    }, // in front of the Sea King remnant, facing the Green Shrine
+      sealed: BONKIES.isOn,
+    }, // inside the ribs of the Sea King remnant; opens once both Bonkies there are beaten
     { id: 'greenFood', x: 119, z: -308, yaw: 0.89, reward: 'frostcap' }, // in the south of the Green region, three wolves guard it
     {
       id: 'redHoro',
@@ -103,7 +112,7 @@ export const CHESTS: ChestsConfig = {
     sword: { kind: 'gear', gear: 'sword' }, // the Red Shrine's reward
     horo: {
       kind: 'horo',
-      at: { x: -266, z: -192, yaw: Math.PI / 2 }, // the dry bank west of the spire, facing it
+      at: { x: -272, z: -182, yaw: 1.73 }, // the dry bank west of the spire, facing it and clear of the Bonkies
     },
   },
   cards: {

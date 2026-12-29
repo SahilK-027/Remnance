@@ -62,6 +62,7 @@ export type ScopeSubjectId =
   | 'koi'
   | 'bat'
   | 'wolf'
+  | 'bonkie'
   | 'crab'
   | 'turtle'
   | 'beehive'
