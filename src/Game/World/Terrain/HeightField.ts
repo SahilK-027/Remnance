@@ -4,7 +4,7 @@ import { WATER } from '../../../Config/water';
 import type { RayHit } from '../../../Types/physics';
 
 export default class HeightField {
-  private static readonly MARCH_STEP = 1; // m, short enough not to skip a 2 to 4 m cliff lip
+  private static readonly MARCH_STEP = 1; // short enough not to skip a 2 to 4 m cliff lip
   private static readonly BISECT_STEPS = 8;
   private static readonly NORMAL_OFFSET = 0.5;
 

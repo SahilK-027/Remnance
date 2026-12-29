@@ -13,7 +13,7 @@ import type Calendar from '../../World/Seasons/Calendar';
 interface Watch {
   readonly entry: WitnessOutfit;
   active: number;
-  watched: number; // s of it seen outside a shrine
+  watched: number; // time it was seen outside a shrine
 }
 
 export default class Achievements {

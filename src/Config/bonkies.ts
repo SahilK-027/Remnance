@@ -65,13 +65,14 @@ export const BONKIES: BonkiesConfig = {
   digRest: 3,
   leash: 30,
   lostAfter: 5,
-  climbHeight: 1.3, // Inyo standing higher than this over the ground is out of reach
+  climbHeight: 3, // Inyo higher than this over the ground is out of reach, on Horo she is not
   returnHours: 24, // game hours, ten minutes
   returnBeyond: 70,
   alertTime: 0.9,
   speed: { run: 4.2, walk: 1.2, ease: 7, runFrom: 1.8 }, // run is a little faster than her walk, her sprint gets away
   clipSpeed: { walk: 0.945, run: 2.141 },
   turnRate: 5,
+  steady: { way: 9, spin: 14, forget: 0.2 }, // how fast his walk and his turning may change, per s; after `forget` without a step he sets off any way at once
   bodyGap: 0.85,
   matesGap: 1.6,
   ring: {
@@ -84,6 +85,7 @@ export const BONKIES: BonkiesConfig = {
     tauntChance: 0.5,
   },
   attackGap: { min: 0.4, range: 0.5 },
+  mateWait: 3.5, // while a pet holds one, the other leaves her alone this long between his turns
   turnDelay: 0.15, // longest wait before the one whose turn it is attacks
   smash: {
     clip: 'Attack',

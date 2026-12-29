@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import noise from '../../../Shaders/Chunks/planeNoise.glsl';
 import brothFragment from '../../../Shaders/CookPot/broth.frag';
 import brothVertex from '../../../Shaders/CookPot/broth.vert';
 import flameFragment from '../../../Shaders/CookPot/flame.frag';
@@ -9,7 +10,6 @@ import splashVertex from '../../../Shaders/CookPot/splash.vert';
 import steamFragment from '../../../Shaders/CookPot/steam.frag';
 import surfaceVertex from '../../../Shaders/CookPot/surface.vert';
 import emberFragment from '../../../Shaders/Shrine/ember.frag';
-import noise from '../../../Shaders/Shrine/noise.glsl';
 import emberVertex from '../../../Shaders/Shrine/particle.vert';
 import { isDebugMode } from '../../Utils/debugMode';
 import FoodModels from './FoodModels';
@@ -47,7 +47,7 @@ export default class CookPot {
   private static readonly SIMMER = 0.45;
   private static readonly HOP_TIME = 0.4;
   private static readonly HOP_HEIGHT = 0.26;
-  private static readonly HOP_LAG = 0.035; // s each ingredient trails the one before it
+  private static readonly HOP_LAG = 0.035; // time each ingredient trails the one before it
   private static readonly TOSS_START = 1.2;
   private static readonly TOSS_TIME = 0.75;
   private static readonly TOSS_HEIGHT = 0.85;
@@ -94,12 +94,12 @@ export default class CookPot {
   private camera: THREE.PerspectiveCamera | null;
   private fireLight: THREE.PointLight | null;
   private bowl: THREE.Object3D | null;
-  private readonly time: THREE.IUniform<number>; // s on the pot clock, drives the embers and steam
+  private readonly time: THREE.IUniform<number>; // time on the pot clock, drives the embers and steam
   private readonly flow: THREE.IUniform<number>; // eased clock that runs faster with heat, drives the fire and broth
   private readonly boil: THREE.IUniform<number>;
   private splashes: THREE.Mesh | null;
   private readonly splashPuffs: THREE.Sprite[];
-  private readonly bursts: THREE.IUniform<THREE.Vector4[]>; // x, z, s since landing (negative when idle), seed
+  private readonly bursts: THREE.IUniform<THREE.Vector4[]>; // x, z, time since landing (negative when idle), seed
   private readonly burstTimes: number[];
   private readonly foods: THREE.IUniform<THREE.Vector4[]>; // x, z, reach and strength of each floating food
   private readonly landings: Map<number, number>; // spot → s on the pot clock its food lands
@@ -109,8 +109,8 @@ export default class CookPot {
   private dish: THREE.Object3D | null;
   private readonly dishMaterials: Map<THREE.Material, THREE.Material>; // food material → owned copy sorted with the see-through effects, kept so its shader stays compiled
   private onDone: (() => void) | null;
-  private cookTime: number; // s since Cook, -1 when idle
-  private finishTime: number; // s since the dish came up, -1 when idle
+  private cookTime: number; // time since Cook, -1 when idle
+  private finishTime: number; // time since the dish came up, -1 when idle
   private nextBurst: number;
   private sunkCount: number;
   private lookY: number;

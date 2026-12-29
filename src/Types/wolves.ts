@@ -31,21 +31,27 @@ export interface WolfPawConfig {
   readonly minSpeed: number;
   readonly depthWalk: number;
   readonly depthRun: number;
-  readonly referenceLength: number; // m, the wolf length the metres above are for
+  readonly referenceLength: number; // the wolf length the metres above are for
 }
 
 export interface WolfPackConfig {
   readonly offset: number;
+  readonly notice: TimeRange & { readonly each: number };
   readonly join: TimeRange;
+  readonly look: number;
+  readonly approach: {
+    readonly leader: TimeRange;
+    readonly second: TimeRange;
+    readonly others: TimeRange;
+  };
   readonly attackers: readonly number[];
   readonly attackGap: { readonly onFoot: number; readonly onKuma: number };
   readonly spread: number;
-  readonly matesGap: number; // m packmates never stand inside
+  readonly matesGap: number; // distance packmates never stand inside
   readonly flee: number;
   readonly guardFlee: number;
   readonly guardCounts: readonly number[];
   readonly sentryRegion: number;
-  readonly kiroShare: number;
 }
 
 export interface WolfDenConfig {
@@ -82,6 +88,7 @@ export interface WildWolvesConfig {
   readonly sightBlocked: number;
   readonly night: { readonly sense: number; readonly gain: number };
   readonly boldRange: number;
+  readonly temper: { readonly speed: number; readonly ring: number };
   readonly slyFeint: number;
   readonly slyDodge: number;
   readonly repath: number;
@@ -148,7 +155,7 @@ export interface WildWolvesConfig {
   readonly hitReach: number;
   readonly damage: number; // hearts per bite
   readonly kiroDamage: number; // Kiro's hp per bite
-  readonly kiroReach: number; // m added to the bite reach on Kiro, a wolf is a longer mark
+  readonly kiroReach: number; // added to the bite reach on Kiro, a wolf is a longer mark
   readonly kiroGap: number;
   readonly kiroBites: number;
   readonly chips: {
@@ -184,7 +191,6 @@ export interface WildWolvesConfig {
     readonly breakBite: number;
     readonly struggle: number;
   };
-  readonly retarget: number;
   readonly backStep: number;
   readonly backStepTime: number;
   readonly minGap: number;
@@ -196,6 +202,13 @@ export interface WildWolvesConfig {
     readonly headingSmooth: number;
     readonly faceScale: number;
     readonly dodgeScale: number;
+  };
+  readonly scared: {
+    readonly tooClose: number;
+    readonly letGo: number;
+    readonly headStart: number;
+    readonly patience: number;
+    readonly leashShare: number;
   };
   readonly retreatHp: number;
   readonly retreatChance: number;
@@ -282,6 +295,8 @@ export interface WolfPlayOptions {
   readonly fade?: number;
   readonly timeScale?: number;
   readonly restart?: boolean;
+  readonly from?: number; // share of the clip it starts at
+  readonly isSilent?: boolean;
 }
 
 export interface WolfPawSink {
@@ -352,6 +367,8 @@ export interface WolfPack {
   startCount: number;
   attacker: Wolf | null;
   kiroAttacker: Wolf | null;
+  leader: Wolf | null; // the first to notice her, it does the howling
+  voiceTime: number; // left until another howl or roar, so only one is heard at a time
   attackGap: number;
   isBroken: boolean;
 }
@@ -395,7 +412,7 @@ export interface Wolf {
   aware: number; // 0 to 1.2
   angry: number;
   calm: number;
-  lostTime: number; // s without a route
+  lostTime: number; // time without a route
   holdTime: number;
   flank: number; // 1 or -1
   flankAngle: number;
@@ -448,7 +465,8 @@ export interface Wolf {
   hasStuckFlip: boolean;
   lastX: number;
   lastZ: number;
-  joinTime: number; // s before it joins the pack's hunt, below 0 when not waiting
+  noticeTime: number; // left before it looks up after the leader
+  joinTime: number; // time before it joins the pack's hunt, below 0 when not waiting
   fleeTime: number;
   isLooted: boolean;
   fadeDuration: number;
@@ -458,11 +476,9 @@ export interface Wolf {
   isSpawnHeld: boolean; // empty until Inyo walks off her start
   pool: BloodPool | null;
   downedAt: number;
-  isOnKiro: boolean;
-  targetTime: number;
+  isOnKiro: boolean; // or on Kuma, while he holds it
   kiroHits: number;
   pinTime: number;
-  kiroBitTime: number;
   chips: number;
   lastBlow: number; // id of the last attack that hit it
   shoveX: number;
@@ -505,7 +521,7 @@ export interface WolfQuarry {
   velocityX: number;
   velocityZ: number;
   facing: number;
-  facingSlow: number; // rad, eased copy for planning
+  facingSlow: number; // eased copy for planning
   facingX: number;
   facingZ: number;
 }
@@ -565,9 +581,9 @@ export interface FoeSpot {
 
 export interface FoeAim {
   readonly within: number;
-  readonly arc: number; // either side of the heading
-  readonly close: number; // nearer than this the arc does not count
-  readonly keep: number; // how much nearer the last foe counts, so attacks stay on it
+  readonly arc: number;
+  readonly close: number;
+  readonly keep: number;
   readonly heightGap: number;
 }
 
@@ -591,7 +607,8 @@ export interface WolfBlow {
   readonly yaw: number;
   readonly shove: number;
   readonly isToss: boolean;
-  readonly hits: number; // health it takes from a wolf, Kuma's blow is 1
+  readonly hits: number; // health it takes
+  readonly isHarmless?: boolean; // knocks an enemy back in full but takes no health
   readonly sound: SoundName; // heard when it lands
 }
 
@@ -640,8 +657,23 @@ export interface WolfCompanion {
   readonly body: Wolf; // moved by the same body code as the wild wolves
   readonly isOut: boolean;
   readonly isTargetable: boolean;
-  readonly fighting: Wolf | null;
-  takeHit(damage: number): boolean;
+  takeBite(damage: number): boolean;
+}
+
+export interface WolfHolder {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly facingX: number;
+  readonly facingZ: number;
+  readonly yaw: number;
+  readonly speed: number;
+  readonly shield: WolfShield;
+}
+
+export interface PetLure {
+  readonly kuma: WolfHolder | null; // while he is the one who holds a wolf
+  isPulled(foe: FoeSpot): boolean;
 }
 
 export interface WolvesEvents {

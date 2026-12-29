@@ -1,6 +1,6 @@
 uniform vec3 uBody; // linear, just under the surface
 uniform vec3 uDeep; // linear, further down
-uniform float uDepth; // m the camera is under the surface
+uniform float uDepth; // distance the camera is under the surface
 uniform float uStrength; // 0 to 1, eased in and out as the camera crosses the surface
 uniform float uOpacity;
 uniform float uLight; // 0 to 1, daylight reaching the water, 1 in shrine halls

@@ -21,7 +21,7 @@ export interface SpiresConfig {
   readonly visitGap: number;
   readonly footBand: number;
   readonly footCore: number; // share of that circle kept, the outer rubble stays walkable
-  readonly navReach: number; // m added around the low footprint where pets can't walk
+  readonly navReach: number; // added around the low footprint where pets can't walk
   readonly flightReach: number;
   readonly plants: SpirePlantsConfig;
   readonly surface: {
@@ -39,9 +39,9 @@ export interface SpirePlantsConfig {
   readonly flowerSpacing: number;
   readonly bushSpacing: number;
   readonly chestClear: number;
-  readonly bushBelowTop: number; // m under the crown bushes stay, so the landing stays open
+  readonly bushBelowTop: number; // under the crown bushes stay, so the landing stays open
   readonly waterClear: number;
-  readonly groundClear: number; // m over the terrain under it, so plants sit on the spire, not round its foot
+  readonly groundClear: number; // over the terrain under it, so plants sit on the spire, not round its foot
   readonly flowerLift: number;
   readonly flowerScale: readonly [number, number];
   readonly bushScale: readonly [number, number];

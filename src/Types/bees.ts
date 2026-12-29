@@ -99,7 +99,7 @@ export interface Hive {
   fallSpeed: number;
   mood: HiveMood;
   angerTime: number;
-  emptyTime: number; // s since it broke or its bees died, -1 while whole
+  emptyTime: number; // time since it broke or its bees died, -1 while whole
   isActive: boolean;
 }
 

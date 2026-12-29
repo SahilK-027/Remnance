@@ -8,9 +8,7 @@ const float SOFT_EDGE = 0.09;
 const float NEAR_LIMIT = 0.6; // the front blurs less than the back
 const float BRIGHTEST = 6.0; // keeps the sun and sparks from filling the whole blur
 
-float distanceAt(vec2 spot) {
-  return -getViewZ(readDepth(spot));
-}
+#include ../../Chunks/viewDistance.glsl;
 
 float blurAt(float span) {
   float away = max(abs(span - uFocus) - uKeep, 0.0) / max(span, 0.01);

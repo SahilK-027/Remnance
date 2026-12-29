@@ -26,7 +26,10 @@ export const MAIN_LOADER = {
     'With the bow out, press V to change arrows.',
     'Lightning arrows jump from one bat to the next.',
     'Complete the Red Shrine to get a sword, the Scarlet Saber.',
-    'With the sword out, hold Y and let go to spin.',
+    'With a stick or sword out, click or press Y to hit.',
+    'With the sword out, hold the click or Y and let go to spin.',
+    'Kiro and Kuma protect you from enemies, but only you can defeat them.',
+    'Reva can keep a group of bats busy for 20 seconds.',
   ],
 } as const;
 
@@ -74,7 +77,7 @@ export const SHRINE_LOADERS = {
 } as const satisfies ShrineLoaderEntries;
 
 export const SHRINE_LOADER = {
-  minShown: 1.2, // s after the reveal before the screen may lift, so a cached hall never flashes it
+  minShown: 1.2, // time after the reveal before the screen may lift, so a cached hall never flashes it
   leave: 0.45,
   tint: 0.6, // how much of the shrine's colour is painted over the watercolour
 } as const;

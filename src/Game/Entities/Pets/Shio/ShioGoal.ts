@@ -8,9 +8,9 @@ export default class ShioGoal {
   private readonly goal: NavPoint;
   private readonly hold: NavPoint; // spot he waits at while she is off the ground
   private readonly herLast: NavPoint; // last open spot she stood on, NaN until one
-  private holdFromX: number; // m, where she was when the hold spot was picked, NaN for none
+  private holdFromX: number; // where she was when the hold spot was picked, NaN for none
   private holdFromZ: number;
-  private settleX: number; // m, the goal he gave up on, NaN for none
+  private settleX: number; // the goal he gave up on, NaN for none
   private settleZ: number;
   private blockedTime: number;
   private offGridTime: number;

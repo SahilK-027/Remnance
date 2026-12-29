@@ -85,15 +85,6 @@ export default class MapView {
     await compiled;
   }
 
-  public setSize(width: number, height: number, dpr: number): void {
-    this.width = width;
-    this.height = height;
-    const uniforms = this.blueprint.material.uniforms;
-    if (uniforms.uDpr) uniforms.uDpr.value = dpr;
-    if (uniforms.uHeight) uniforms.uHeight.value = height;
-    this.place();
-  }
-
   public setBlueprint(
     cell: number,
     minor: THREE.Vector2Like,
@@ -156,6 +147,15 @@ export default class MapView {
     renderer.clear();
     renderer.render(this.scene, this.camera);
     renderer.setClearColor(this.savedClear, alpha);
+  }
+
+  public resize(width: number, height: number, dpr: number): void {
+    this.width = width;
+    this.height = height;
+    const uniforms = this.blueprint.material.uniforms;
+    if (uniforms.uDpr) uniforms.uDpr.value = dpr;
+    if (uniforms.uHeight) uniforms.uHeight.value = height;
+    this.place();
   }
 
   public destroy(): void {

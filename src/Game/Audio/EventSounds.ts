@@ -52,7 +52,7 @@ import type EventEmitter from '../Core/EventEmitter';
 import { rollRange } from '../Utils/random';
 
 export default class EventSounds {
-  private static readonly CLOSE_THUNDER = 70; // m, nearer strikes crack instead of rumble
+  private static readonly CLOSE_THUNDER = 70; // nearer strikes crack instead of rumble
   private static readonly RING_SCALE = [0, 2, 4, 7, 9]; // semitones, pentatonic, so the rings climb a tune
   private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
   private static readonly FAIL_NOTE = -17; // semitones, a low note when the hurdle run fails
@@ -240,9 +240,6 @@ export default class EventSounds {
     sources.kiro?.on('spooked', (at) => {
       sound.play('wolf_yelp', { position: at, volume: 0.8 });
     });
-    sources.kiro?.on('asked', () => {
-      sound.play('inyo_whistle_sharp', { position: this.inyo() });
-    });
     sources.loadout?.on('joined', () => {
       sound.play('sting_discovery', { volume: 0.7 });
     });
@@ -263,10 +260,6 @@ export default class EventSounds {
 
   public reva(events: EventEmitter<RevaEvents>): void {
     const { sound } = this;
-    events.on('asked', () => {
-      sound.play('owl_hoot', { position: this.inyo() });
-      sound.play('inyo_whistle_call', { position: this.inyo(), delay: 0.9 });
-    });
     events.on('dove', () => {
       sound.play('wing_flaps', { position: this.inyo() });
       sound.play('whoosh', { position: this.inyo(), pitch: 0.8, volume: 0.6 });

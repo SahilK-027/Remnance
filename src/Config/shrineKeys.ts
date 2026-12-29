@@ -34,7 +34,7 @@ export const SHRINE_KEYS = {
       route: 'sky',
       routeWords: 'in the sky above a spring pad',
       pad: [-24, 6.9, 39],
-      lift: 16, // m above the ground, 16 m over the pad that launches toward it
+      lift: 16, // above the ground, 16 m over the pad that launches toward it
     },
     {
       name: 'Bloom Key',
@@ -50,7 +50,7 @@ export const SHRINE_KEYS = {
       route: 'sky',
       routeWords: 'in the sky above a spring pad',
       pad: [-222, 5.5, -213],
-      lift: 21.4, // m above the ground, 18 m over the pad that launches toward it
+      lift: 21.4, // above the ground, 18 m over the pad that launches toward it
     },
     {
       name: 'Lily Pond Key',
@@ -66,7 +66,7 @@ export const SHRINE_KEYS = {
       route: 'sky',
       routeWords: 'in the sky above a spring pad',
       pad: [399, 5, 120],
-      lift: 22, // m above the ground, 20 m over the pad that launches toward it
+      lift: 22, // above the ground, 20 m over the pad that launches toward it
     },
   ],
   routeToasts: {

@@ -13,7 +13,7 @@ export type BirdState = 'following' | 'sprinting' | 'exploring' | 'diving';
 export interface BirdClip {
   readonly name: string;
   readonly speed: number;
-  readonly from?: number; // s into the clip where it starts
+  readonly from?: number; // time into the clip where it starts
 }
 
 export interface BirdStrike {
@@ -58,7 +58,7 @@ export interface WaypointRoamConfig {
   readonly slowFrom: number;
   readonly dwellSpeed: number;
   readonly legTimeout: number;
-  readonly dwell: TimeRange; // s looking round at a waypoint
+  readonly dwell: TimeRange; // time looking round at a waypoint
 }
 
 export interface HopRoamConfig {
@@ -80,7 +80,7 @@ export interface BirdTurnConfig {
   readonly damping: number; // 1 is critical
   readonly maxRate: number;
   readonly bankPerRate: number; // rad of roll per rad/s of turn
-  readonly bankPerSpeed: number; // added to bankPerRate for every m/s
+  readonly bankPerSpeed: number; // added to bankPerRate per unit of speed
   readonly bankEase: number;
   readonly maxBank: number;
   readonly pitchShare: number;
@@ -96,7 +96,7 @@ export interface BirdFlightConfig {
   readonly glideDecay: number;
   readonly followDistance: number;
   readonly followHeight: number;
-  readonly side: number; // m to Inyo's left at first, then the bird slowly crosses from side to side
+  readonly side: number; // to Inyo's left at first, then the bird slowly crosses from side to side
   readonly sway: {
     readonly sway: number;
     readonly weave: number;
@@ -104,10 +104,10 @@ export interface BirdFlightConfig {
   };
   readonly catchUpDistance: number;
   readonly leash: number;
-  readonly glideBehind: { readonly from: number; readonly until: number }; // m from Inyo where a glide starts and ends
+  readonly glideBehind: { readonly from: number; readonly until: number }; // from Inyo where a glide starts and ends
   readonly sink: {
-    readonly speed: number; // m/s, the fastest it comes down after Inyo
-    readonly from: number; // m above its place where the glide down starts and ends
+    readonly speed: number; // the fastest it comes down after Inyo
+    readonly from: number; // above its place where the glide down starts and ends
     readonly until: number;
     readonly circleSpeed: number;
     readonly circleRadius: number;
@@ -119,10 +119,10 @@ export interface BirdFlightConfig {
     readonly distance: number;
     readonly height: number;
     readonly side: number;
-  }; // m behind the aim camera
+  }; // behind the aim camera
   readonly bob: { readonly amplitude: number; readonly frequency: number };
   readonly clearance: number;
-  readonly cameraClearance: number; // m the bird keeps from the camera, so it never fills the view
+  readonly cameraClearance: number; // distance the bird keeps from the camera, so it never fills the view
   readonly roam: BirdRoamConfig;
   readonly turn: BirdTurnConfig;
 }
@@ -143,7 +143,7 @@ export interface BirdRoam {
     bird: THREE.Vector3,
     player: THREE.Vector3,
     heading: number,
-  ): number | null; // m/s, null once the roam hands back to following
+  ): number | null; // null once the roam hands back to following
 }
 
 export interface BoneSteeringConfig {
@@ -170,7 +170,7 @@ export interface ForagerConfig {
   readonly minDistance: number;
   readonly handedOver: number;
   readonly leash: number;
-  readonly perCarried: number; // m of score per item of that food she carries
+  readonly perCarried: number; // distance taken off per item of that food she carries
   readonly lowHearts: number;
   readonly mushroomBonus: number;
 }
@@ -216,16 +216,9 @@ export interface ForagerSetup {
   readonly isIndoors: () => boolean;
 }
 
-export type RevaOrder = 'hunt' | 'stay';
-
 export interface BatGuardConfig {
   readonly radius: number;
-  readonly askAt: number;
-  readonly answerTime: number;
-  readonly calm: number; // s without an attacking swarm before the next is a new encounter
-  readonly huntEvery: number;
-  readonly guardEvery: number;
-  readonly guardNear: number;
+  readonly calm: number; // time without an attacking swarm before the next is a new encounter
   readonly retryAfter: number;
   readonly diveSpeed: number;
   readonly diveAcceleration: number;
@@ -245,13 +238,23 @@ export interface BatGuardConfig {
   readonly recoverSlowFrom: number;
   readonly fightLeash: number;
   readonly fightMemory: number;
+  readonly lure: {
+    readonly near: number;
+    readonly time: number;
+    readonly radius: number;
+    readonly height: number;
+    readonly speed: number;
+    readonly ahead: number;
+    readonly acceleration: number;
+    readonly response: number;
+    readonly body: number;
+  };
 }
 
 export interface RevaEvents {
   flapped: THREE.Vector3;
-  asked: undefined;
   dove: undefined;
-  struck: boolean;
+  struck: boolean; // the whole group now hunts her
 }
 
 export interface RevaSetup {

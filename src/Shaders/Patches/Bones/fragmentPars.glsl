@@ -15,4 +15,4 @@ uniform vec3 uLeafBright;
 uniform vec3 uLeafSeasonMul;
 uniform float uLeafIce;
 
-#include ../RockMoss/noise.glsl;
+#include ../../Chunks/solidNoise.glsl;

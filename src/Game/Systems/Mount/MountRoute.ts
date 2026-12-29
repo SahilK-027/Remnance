@@ -6,7 +6,7 @@ import PathFinder from '../../Sim/Navigation/PathFinder';
 import type MountPath from './MountPath';
 
 export default class MountRoute {
-  private static readonly CHECK_STEP = 5; // m of a route checked at a time, so the rays follow the ground
+  private static readonly CHECK_STEP = 5; // a route checked at a time, so the rays follow the ground
 
   private readonly config: MountConfig;
   private readonly path: MountPath;

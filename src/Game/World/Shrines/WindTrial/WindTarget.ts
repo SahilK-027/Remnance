@@ -14,7 +14,7 @@ export default class WindTarget implements Huntable {
   private static readonly FACE_SEGMENTS = 64;
   private static readonly HIT_REACH = 1 + WIND_TRIAL.target.rim; // of the radius, rim included
   private static readonly AIM_REACH = 4.5; // radii around the face the crosshair still takes its plane
-  private static readonly HUNG = 0.05; // m above its rest the face starts taking arrows
+  private static readonly HUNG = 0.05; // above its rest the face starts taking arrows
 
   private readonly face: THREE.Mesh;
   private readonly rim: THREE.Mesh;

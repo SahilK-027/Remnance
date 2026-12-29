@@ -1,7 +1,7 @@
 uniform float uFlow; // eased clock, runs faster with heat
 uniform float uHeat; // 0 idle to 1 full boil
 uniform float uRadius;
-uniform vec4 uBursts[5]; // x, z, s since landing (negative when idle), seed
+uniform vec4 uBursts[5]; // x, z, time since landing (negative when idle), seed
 uniform vec4 uFoods[5]; // x, z, reach, strength
 uniform vec3 uDeep;
 uniform vec3 uShallow;
@@ -23,8 +23,8 @@ void main() {
   if (radius > 1.0) discard;
   float churn = 0.25 + uHeat * 0.75;
   vec2 warp = vec2(
-    shrineNoise(vPoint * 2.1 + vec2(uFlow * 0.31, -uFlow * 0.17)),
-    shrineNoise(vPoint * 2.1 + vec2(-uFlow * 0.23, uFlow * 0.27) + 13.0)
+    planeNoise(vPoint * 2.1 + vec2(uFlow * 0.31, -uFlow * 0.17)),
+    planeNoise(vPoint * 2.1 + vec2(-uFlow * 0.23, uFlow * 0.27) + 13.0)
   ) - 0.5;
   vec2 point = vPoint + warp * 0.34;
   vec2 slope = warp * (0.35 + uHeat * 0.45);
@@ -35,14 +35,14 @@ void main() {
     float order = index / float(BUBBLES);
     float share = smoothstep(order - 0.12, order + 0.12, 0.16 + uHeat * 0.95);
     if (share <= 0.0) continue;
-    float rate = 0.55 + shrineHash(vec2(index, 3.0)) * 0.6;
-    float clock = uFlow * rate + shrineHash(vec2(index, 5.0)) * 7.0;
+    float rate = 0.55 + planeHash(vec2(index, 3.0)) * 0.6;
+    float clock = uFlow * rate + planeHash(vec2(index, 5.0)) * 7.0;
     float turn = floor(clock);
     float life = fract(clock);
-    float angle = shrineHash(vec2(index, turn)) * 6.2832;
-    float away = sqrt(shrineHash(vec2(index + 40.0, turn))) * uRadius * 0.86;
+    float angle = planeHash(vec2(index, turn)) * 6.2832;
+    float away = sqrt(planeHash(vec2(index + 40.0, turn))) * uRadius * 0.86;
     vec2 offset = vPoint - vec2(cos(angle), sin(angle)) * away;
-    float full = mix(0.05, 0.14, shrineHash(vec2(index, 8.0))) * share;
+    float full = mix(0.05, 0.14, planeHash(vec2(index, 8.0))) * share;
     if (length(offset) > full * 2.9 + 0.07) continue;
     float size = full * smoothstep(0.0, 0.62, life);
     float alive = 1.0 - smoothstep(0.66, 0.72, life);
@@ -74,19 +74,19 @@ void main() {
   }
   vec3 normal = normalize(vec3(slope, 0.8));
   float lit = dot(normal, normalize(vec3(-0.42, -0.5, 0.76)));
-  float body = shrineFbm(point * 2.6 + 4.0);
+  float body = planeFbm(point * 2.6 + 4.0);
   vec3 color = mix(uDeep, uShallow, clamp(body * 0.9 + radius * radius * 0.35, 0.0, 1.0));
-  float froth = shrineFbm(point * 5.5 + vec2(uFlow * 0.12, 9.0));
+  float froth = planeFbm(point * 5.5 + vec2(uFlow * 0.12, 9.0));
   froth = smoothstep(0.42, 0.95, froth + radius * radius * 0.2 * churn);
   color = mix(color, uShallow * vec3(1.15, 1.25, 1.45), froth * 0.45 * churn);
-  float oil = smoothstep(0.5, 0.95, shrineNoise(point * 6.0 + 27.0));
+  float oil = smoothstep(0.5, 0.95, planeNoise(point * 6.0 + 27.0));
   color = mix(color, uOil, oil * 0.4 * (1.0 - dome));
   vec2 flake = point * 15.0;
   vec2 cell = floor(flake);
-  vec2 inside = fract(flake) - 0.5 - (vec2(shrineHash(cell + 3.0), shrineHash(cell + 7.0)) - 0.5) * 0.5;
-  float tilt = shrineHash(cell + 11.0) * 6.2832;
+  vec2 inside = fract(flake) - 0.5 - (vec2(planeHash(cell + 3.0), planeHash(cell + 7.0)) - 0.5) * 0.5;
+  float tilt = planeHash(cell + 11.0) * 6.2832;
   inside = vec2(inside.x * cos(tilt) + inside.y * sin(tilt), inside.y * cos(tilt) - inside.x * sin(tilt));
-  float herb = (1.0 - smoothstep(0.1, 0.17, length(inside * vec2(0.65, 1.5)))) * step(0.84, shrineHash(cell + 19.0));
+  float herb = (1.0 - smoothstep(0.1, 0.17, length(inside * vec2(0.65, 1.5)))) * step(0.84, planeHash(cell + 19.0));
   color = mix(color, uHerb, herb * 0.85 * (1.0 - dome));
   color *= 0.66 + 0.46 * smoothstep(0.1, 0.95, lit);
   color = mix(color, uShallow * 1.2, dome * 0.4 + rim * 0.35);

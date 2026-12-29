@@ -26,7 +26,7 @@ export default class CritterMotion {
   private static readonly BRAKE = 1.5;
   private static readonly MIN_SPEED = 0.005;
   private static readonly WATER_GUARD = 0.5; // of minAboveWater, the per-frame water check
-  private static readonly HEIGHT_GUARD = 0.5; // m over maxAboveWater the per-frame check allows
+  private static readonly HEIGHT_GUARD = 0.5; // over maxAboveWater the per-frame check allows
 
   private readonly heightField: HeightField;
   private readonly exclusions: Float32Array; // x, z, radius per circle the critters keep out of

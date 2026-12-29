@@ -213,7 +213,7 @@ export type PhotoPreviewName = Exclude<PhotoChoiceName, 'stamp'>;
 
 export interface PhotoSheetLayout {
   readonly columns: number;
-  readonly width: number; // px of the drawing
+  readonly width: number;
   readonly height: number;
 }
 

@@ -33,7 +33,7 @@ uniform vec4 uDirtScales; // blotch 1/m, mid 1/m, grain 1/m, grain amount
 uniform vec2 uStoneCluster; // cluster noise 1/m, threshold
 uniform vec3 uRockColor1;
 uniform vec3 uRockColor2;
-uniform float uShoreRockCut; // m above water where rock may start
+uniform float uShoreRockCut; // above water where rock may start
 uniform sampler2D uCliffColorMap;
 uniform sampler2D uCliffNormalMap;
 uniform sampler2D uCliffAoMap;
@@ -50,13 +50,13 @@ uniform float uSandTiling;
 uniform float uSandColorStrength;
 uniform float uSandNormalStrength;
 uniform float uSandAoStrength;
-uniform float uSandDepthFade; // m below water where sand grain is gone
+uniform float uSandDepthFade; // below water where sand grain is gone
 uniform sampler2D uShoreDistanceMap; // land metres to the waterline over uShoreDistanceRange
-uniform float uShoreDistanceRange; // m at texel value 1
+uniform float uShoreDistanceRange; // at texel value 1
 uniform vec3 uUnderwaterShallow;
 uniform vec3 uUnderwaterDeep;
 uniform float uUnderwaterDepthRange;
-uniform float uWaterlineBlend; // m either side of the waterline
+uniform float uWaterlineBlend; // either side of the waterline
 uniform float uBedTime;
 uniform vec4 uBedStone; // strength, cell m, fade start depth, fade end depth
 uniform float uBedRefract;
@@ -86,9 +86,7 @@ float gSandPaint = 0.0;
 #include "../../Chunks/creepingMoss.glsl"
 #endif
 
-float dirtHash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+#include ../../Chunks/planeNoise.glsl;
 
 vec3 triplanarBlend(vec3 n) {
   vec3 weights = pow(abs(n), vec3(4.0));
@@ -124,13 +122,13 @@ vec3 paintDirt(vec2 position, float bare) {
 
   float cell = uDirtParams.x;
   vec2 cellId = floor(position / cell);
-  float hash0 = dirtHash(cellId);
+  float hash0 = planeHash(cellId);
   float cluster = texture2D(uDisplacementMap, position * uStoneCluster.x + vec2(0.61, 0.33)).b;
   float inCluster = smoothstep(uStoneCluster.y, uStoneCluster.y + 0.04, cluster);
   if (hash0 < uDirtParams.y * inCluster * smoothstep(0.55, 0.95, bare)) {
-    float hash1 = dirtHash(cellId + 17.3);
-    float hash2 = dirtHash(cellId + 41.9);
-    float hash3 = dirtHash(cellId + 73.1);
+    float hash1 = planeHash(cellId + 17.3);
+    float hash2 = planeHash(cellId + 41.9);
+    float hash3 = planeHash(cellId + 73.1);
     float size = cell * mix(0.09, 0.2, hash1 * hash1) * (hash3 > 0.85 ? 1.5 : 1.0);
     vec2 extent = size * vec2(1.0, 0.6 + 0.35 * hash2);
     vec2 center = (cellId + 0.5) * cell + (vec2(hash1, hash2) - 0.5) * (cell - 3.2 * extent.x);
@@ -161,10 +159,10 @@ vec3 paintDirt(vec2 position, float bare) {
 
 vec2 bedStone(vec2 position, float cell, float seed, float density) {
   vec2 cellId = floor(position / cell);
-  float hash0 = dirtHash(cellId + seed);
+  float hash0 = planeHash(cellId + seed);
   if (hash0 > density) return vec2(0.0);
-  float hash1 = dirtHash(cellId + seed + 17.3);
-  float hash2 = dirtHash(cellId + seed + 41.9);
+  float hash1 = planeHash(cellId + seed + 17.3);
+  float hash2 = planeHash(cellId + seed + 41.9);
   float size = cell * mix(0.2, 0.36, hash1);
   vec2 extent = size * vec2(1.0, 0.62 + 0.33 * hash2);
   vec2 center = (cellId + 0.5) * cell + (vec2(hash1, hash2) - 0.5) * (cell - 2.4 * size);

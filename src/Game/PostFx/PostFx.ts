@@ -179,24 +179,6 @@ export default class PostFx {
     renderer.setViewport(full);
   }
 
-  public update(
-    delta: number,
-    skyColor: THREE.Color,
-    sprinting: boolean,
-  ): void {
-    const { stages } = this.params;
-    this.updateSprint(delta, sprinting && stages.sprint);
-    this.sunOnScreen = this.isSunOnScreen();
-    this.switchEffects(this.sunOnScreen);
-    this.applySettings();
-    this.updateGrade(skyColor);
-    this.heat.update(
-      delta,
-      PostFx.blendDay(this.params.heat.midtone, this.dayBlend),
-      this.indoors ? null : this.sun,
-    );
-  }
-
   public warmUp(): void {
     const { composer, renderer, effectPass, heat, focusPass, lookPass } = this;
     const { inputBuffer, outputBuffer } = composer;
@@ -227,10 +209,6 @@ export default class PostFx {
     this.renderer.render(this.scene, this.camera);
   }
 
-  public resize(width: number, height: number): void {
-    this.composer.setSize(width, height);
-  }
-
   public reset(): void {
     const { params } = this;
     params.exposure = POST_FX.exposure;
@@ -246,6 +224,28 @@ export default class PostFx {
     const { midtone, ...heat } = POST_FX.heat;
     Object.assign(params.heat, heat);
     Object.assign(params.heat.midtone, midtone);
+  }
+
+  public update(
+    delta: number,
+    skyColor: THREE.Color,
+    sprinting: boolean,
+  ): void {
+    const { stages } = this.params;
+    this.updateSprint(delta, sprinting && stages.sprint);
+    this.sunOnScreen = this.isSunOnScreen();
+    this.switchEffects(this.sunOnScreen);
+    this.applySettings();
+    this.updateGrade(skyColor);
+    this.heat.update(
+      delta,
+      PostFx.blendDay(this.params.heat.midtone, this.dayBlend),
+      this.indoors ? null : this.sun,
+    );
+  }
+
+  public resize(width: number, height: number): void {
+    this.composer.setSize(width, height);
   }
 
   public destroy(): void {

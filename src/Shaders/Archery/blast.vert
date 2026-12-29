@@ -25,7 +25,7 @@ void main() {
   vec3 outward = normalize(offset + vec3(0.0, 0.001, 0.0));
 
   vec3 direction = normalize(position);
-  float swell = fireNoise(direction * 1.9 + aLump.z * 37.0 + uSeed * 11.0);
+  float swell = sineNoise(direction * 1.9 + aLump.z * 37.0 + uSeed * 11.0);
   vec3 lump = direction * (0.82 + 0.36 * swell);
   float along = dot(lump, outward);
   vec3 across = lump - outward * along;

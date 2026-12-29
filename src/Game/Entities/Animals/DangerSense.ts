@@ -96,12 +96,7 @@ export default class DangerSense {
     this.startle(passing, feet, kind);
   }
 
-  public tick(delta: number): void {
-    this.quietFor += delta;
-    this.arrowLeft = Math.max(0, this.arrowLeft - delta);
-  }
-
-  public update(feet: THREE.Vector3Like): void {
+  public sense(feet: THREE.Vector3Like): void {
     const { flee, safe, wary, cryGap } = SCARE.pets;
     const wasFleeing = this.fleeing;
     this.fire.senseDanger(feet, wary, this.danger);
@@ -111,6 +106,11 @@ export default class DangerSense {
     if (!this.fleeing || wasFleeing || this.quietFor < cryGap) return;
     this.quietFor = 0;
     this.onFright();
+  }
+
+  public update(delta: number): void {
+    this.quietFor += delta;
+    this.arrowLeft = Math.max(0, this.arrowLeft - delta);
   }
 
   private shyFromArrow(feet: THREE.Vector3Like): void {

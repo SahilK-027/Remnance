@@ -41,7 +41,7 @@ export default class HurdleTrial {
   private fastest: number | null;
   private phase: HurdleTrialPhase;
   private time: number;
-  private phaseTime: number; // s since the countdown or the run began
+  private phaseTime: number; // time since the countdown or the run began
   private counted: number;
   private isReturned: boolean; // this countdown follows a retry, so the view comes back from dark
 

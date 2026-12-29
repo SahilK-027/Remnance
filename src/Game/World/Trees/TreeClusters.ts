@@ -4,7 +4,7 @@ import ClusterMembers from '../Placement/ClusterMembers';
 import type TreeModel from './TreeModel';
 
 export default class TreeClusters {
-  private static readonly SPHERE_MARGIN = 2; // m, so a cluster on the frustum edge never pops
+  private static readonly SPHERE_MARGIN = 2; // so a cluster on the frustum edge never pops
 
   private readonly members: ClusterMembers;
 
@@ -15,7 +15,7 @@ export default class TreeClusters {
   public readonly target: Int8Array; // detail level by distance
   public readonly shown: Int8Array; // detail level drawn, -1 when hidden
   public readonly fadeFrom: Int8Array; // level fading out, -1 when none
-  public readonly fadeEnd: Float32Array; // s on the grow clock when fadeFrom is dropped
+  public readonly fadeEnd: Float32Array; // time on the grow clock when fadeFrom is dropped
 
   public constructor(
     positions: Float32Array,

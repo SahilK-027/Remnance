@@ -2,7 +2,7 @@ uniform float uHeight;
 uniform float uWidth;
 
 varying vec2 vUv;
-varying float vRise; // m above the base
+varying float vRise; // above the base
 
 #include <common>
 #include <fog_pars_vertex>

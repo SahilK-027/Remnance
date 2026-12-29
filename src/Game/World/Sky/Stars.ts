@@ -19,15 +19,6 @@ export default class Stars {
     this.reset();
   }
 
-  public update(hour: number, timing: SunTiming, bloodMoon: boolean): void {
-    const { fade } = SKY.stars;
-    const fadeOutStart = timing.dawnStart - fade.outBeforeDawn;
-    const held = bloodMoon && (hour >= timing.duskEnd || hour < fadeOutStart);
-    this.uniforms.uStarsOpacity.value = held
-      ? 1
-      : nightFade(hour, timing, fade);
-  }
-
   public reset(): void {
     const { stars } = SKY;
     const uniforms = this.uniforms;
@@ -36,5 +27,14 @@ export default class Stars {
     uniforms.uStarsTwinkleSpeed.value = stars.twinkleSpeed;
     uniforms.uStarsTwinkleAmount.value = stars.twinkleAmount;
     uniforms.uStarsColor.value.setHex(stars.color);
+  }
+
+  public update(hour: number, timing: SunTiming, bloodMoon: boolean): void {
+    const { fade } = SKY.stars;
+    const fadeOutStart = timing.dawnStart - fade.outBeforeDawn;
+    const held = bloodMoon && (hour >= timing.duskEnd || hour < fadeOutStart);
+    this.uniforms.uStarsOpacity.value = held
+      ? 1
+      : nightFade(hour, timing, fade);
   }
 }

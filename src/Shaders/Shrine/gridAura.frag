@@ -1,6 +1,6 @@
 uniform float uTime;
 uniform float uSolved;
-uniform vec2 uHalf; // m half extents of the grid
+uniform vec2 uHalf; // half extents of the grid
 uniform float uMargin;
 uniform vec3 uDormant;
 uniform vec3 uCyan;

@@ -5,7 +5,7 @@ export const PLAYER = {
     freshAboveWater: 2,
     aboveWater: 1.2,
     lowland: 0.45,
-    dryRings: [5, 10], // m, rings round a fresh start with no water on them
+    dryRings: [5, 10], // rings round a fresh start with no water on them
     ringDirections: 8,
     ringAboveWater: 0.8,
     neighbourStep: 3,
@@ -16,11 +16,11 @@ export const PLAYER = {
     searchStep: 3,
     searchRings: 60,
     edgeMargin: 10,
-    safeMaxY: 500, // m, a saved spot above this is a stranded shrine hall position
-    safeMinY: -0.5, // m, a saved spot below this fell through the terrain
+    safeMaxY: 500, // a saved spot above this is a stranded shrine hall position
+    safeMinY: -0.5, // a saved spot below this fell through the terrain
     snapBelow: 0.5,
     snapAbove: 10,
-    perchReach: 1.5, // m above and below a saved spot searched for a spire or floating rock to stand back on
+    perchReach: 1.5, // above and below a saved spot searched for a spire or floating rock to stand back on
     perchLift: 0.3,
   },
   radius: 0.27,
@@ -64,7 +64,7 @@ export const PLAYER = {
   jumpBufferTime: 0.15,
   jumpAirControl: 4,
   airborneClearance: 0.12,
-  terrainBand: 0.3, // m between the ground ray's hit and the terrain for Inyo to count as on terrain, not on an object
+  terrainBand: 0.3, // between the ground ray's hit and the terrain for Inyo to count as on terrain, not on an object
   jumpLandingFadeTime: 1,
   groundDistance: 1.98,
   maxGroundingSpeed: 5,
@@ -99,7 +99,7 @@ export const PLAYER = {
     bonusRing: 0.4, // share of max one cooked bonus ring holds; spent first, never regenerates
     bonusRings: 1.5, // most bonus rings held at once
   },
-  hitKnockback: { speed: 4, time: 0.18, up: 0 }, // m/s away from the biter, s it eases out over, m/s up
+  hitKnockback: { speed: 4, time: 0.18, up: 0 }, // speed away from the biter, time it eases out over, speed up
   health: {
     max: 6, // hearts
     goldMax: 6, // hearts of damage the one golden heart soaks, lost first, refilled only by a Goldcap

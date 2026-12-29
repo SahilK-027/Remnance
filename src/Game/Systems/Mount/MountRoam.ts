@@ -8,7 +8,7 @@ import type MountPath from './MountPath';
 export default class MountRoam {
   private static readonly TRIES = 10;
   private static readonly ARRIVED = 0.35;
-  private static readonly BERTH = 1; // m past waitNear his own spots keep from Inyo
+  private static readonly BERTH = 1; // past waitNear his own spots keep from Inyo
   private static readonly FACING = 0.12;
 
   private readonly config: MountConfig;

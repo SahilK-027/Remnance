@@ -6,14 +6,14 @@ import { steerRound } from '../../Utils/steerRound';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class FlightBounds {
-  private static readonly AROUND = 0.8; // m of extra room when passing the camera
+  private static readonly AROUND = 0.8; // extra room when passing the camera
   private static readonly VIEW_SIDE = 0.5; // how far off the middle of the view a bird may fly, per metre of depth
   private static readonly VIEW_ABOVE = 0.3;
   private static readonly VIEW_BELOW = 0.3;
   private static readonly SEEN_SIDE = 1.2; // a little wider than the screen, per metre of depth
   private static readonly SEEN_UP = 0.7;
-  private static readonly ENTRY = 5; // m to the side of the camera where a returning bird appears
-  private static readonly SHIFT = 9; // m/s, the fastest a bird is moved out of the way
+  private static readonly ENTRY = 5; // to the side of the camera where a returning bird appears
+  private static readonly SHIFT = 9; // the fastest a bird is moved out of the way
   private static readonly GROUND_GAP = 0.2;
 
   private readonly heightField: HeightField;

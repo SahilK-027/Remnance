@@ -37,17 +37,17 @@ export default class Shio {
   private static readonly SENSE_EASE = 0.25;
   private static readonly SENSE_JUMP = 40;
   private static readonly TRAVEL_FACING = 1;
-  private static readonly SET_OFF_EXTRA = 1.5; // m past nearDistance he sets off even while she stands
+  private static readonly SET_OFF_EXTRA = 1.5; // past nearDistance he sets off even while she stands
   private static readonly SETTLE_SPEED = 0.6;
-  private static readonly PACE_RANGE = 10; // m, nearer and moving he paces her
+  private static readonly PACE_RANGE = 10; // nearer and moving he paces her
   private static readonly PACE_FROM = 1;
   private static readonly FAST_DIVE_SHARE = 0.4;
   private static readonly CATCH_UP_MIN = 1.4;
-  private static readonly CARROT_PER_SPEED = 0.7; // s of her pace he steers ahead of his slot
+  private static readonly CARROT_PER_SPEED = 0.7; // how long at her pace he steers ahead of his slot
   private static readonly CARROT_MIN = 3;
   private static readonly CARROT_MAX = 7;
   private static readonly PACE_LAG = 0.55;
-  private static readonly AHEAD_FROM = -0.2; // m along her line past which he is level with her
+  private static readonly AHEAD_FROM = -0.2; // along her line past which he is level with her
   private static readonly AHEAD_PACE = 0.5;
   private static readonly PIVOT_GAIN = 2.2;
   private static readonly PIVOT_DONE = 0.3;
@@ -84,9 +84,9 @@ export default class Shio {
   private lockTime: number;
   private idleTime: number;
   private errand: Errand | null;
-  private errandIn: number; // s until the next errand, NaN until first standing
-  private glideTime: number; // s left in which a far Shio is warped after her glide
-  private paceHeading: number; // rad, Inyo's smoothed travel line, NaN when not pacing
+  private errandIn: number; // time until the next errand, NaN until first standing
+  private glideTime: number; // time left in which a far Shio is warped after her glide
+  private paceHeading: number; // Inyo's smoothed travel line, NaN when not pacing
 
   public readonly events: EventEmitter<ShioEvents>;
   public isOut: boolean;
@@ -271,7 +271,7 @@ export default class Shio {
 
   public update(delta: number): void {
     if (!this.isOut || delta <= 0) return;
-    this.fear.tick(delta);
+    this.fear.update(delta);
     const inyo = this.sense(delta);
     const body = this.motion.body;
     const distance = Math.hypot(inyo.x - body.x, inyo.z - body.z);
@@ -399,7 +399,7 @@ export default class Shio {
     const { fear, inyo, motion, nav } = this;
     const { body } = motion;
     if (body.isInWater) return false;
-    fear.update(body);
+    fear.sense(body);
     if (fear.isFleeing) {
       if (this.standUp()) return true;
       this.errand = null;
@@ -507,9 +507,10 @@ export default class Shio {
     const { inyo, motion, nav, stepAside } = this;
     const { body } = motion;
     const { goal } = stepAside;
+    const { walk, hurry } = SHIO.aside;
     this.errand = null;
     this.isMoving =
-      stepAside.update(body.x, body.z) &&
+      stepAside.update(body.x, body.z, delta) &&
       nav.nearestOpen(goal.x, goal.z, FIGHT_VIEW.snap);
     if (!this.isMoving) {
       this.stand(delta);
@@ -531,7 +532,7 @@ export default class Shio {
       THREE.MathUtils.clamp(
         inyo.speed + left * SHIO.catchUp,
         Shio.CATCH_UP_MIN,
-        SHIO.maxSpeed,
+        stepAside.isFar(body.x, body.z) ? hurry : walk,
       ),
       delta,
     );

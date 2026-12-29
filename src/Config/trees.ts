@@ -106,7 +106,7 @@ export const TREES = {
     radiusPeak: 500,
     radiusFar: 1200, // every tree the boat opening can see, the ones out of view are not drawn
     revealHeight: [3, 18],
-    radiusStep: 20, // m, radius snaps to this and moves only after a full step of change
+    radiusStep: 20, // radius snaps to this and moves only after a full step of change
     unloadMargin: 20,
     minMove: 0.5,
     cellSize: 250,
@@ -115,7 +115,7 @@ export const TREES = {
     near: 90,
     far: 180,
     hysteresis: 12,
-    cullMargin: 8, // m a visible cluster's sphere grows by, so camera bob can't flicker it
+    cullMargin: 8, // distance a visible cluster's sphere grows by, so camera bob can't flicker it
   },
   wind: {
     speedToAngle: 0.025,
@@ -126,11 +126,11 @@ export const TREES = {
     footHeight: 0.1, // the lowest ring of the trunk is below this
   },
   grow: {
-    fadeDrop: 0.4, // s, the old level is removed once its 0.35 s fade ends
+    fadeDrop: 0.4, // the old level is removed once its 0.35 s fade ends
   },
   colliders: {
     fitHeight: 0.5, // up the trunk, where its thickness is taken from, above the roots, which feet may overlap
-    halfHeight: 1.2, // m, unscaled: only the trunk base blocks Inyo
+    halfHeight: 1.2, // unscaled: only the trunk base blocks Inyo
     nearRadius: 30,
     budget: 3, // clusters built per frame, so a glide can't build a ring at once
     friction: 1.2,
@@ -139,7 +139,7 @@ export const TREES = {
   levelRings: {
     colors: [0x33dd44, 0xffcc22, 0xff3322], // near, far, peak load radius
     halfWidth: 0.6,
-    height: 0.5, // m above sea level, not the ground
+    height: 0.5, // above sea level, not the ground
     opacity: 0.5,
   },
   leafAlphaTest: 0.4, // for leaf cards whose model sets none

@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { NAVIGATION } from '../../../Config/navigation';
+import { PET_DEFENCE } from '../../../Config/petDefence';
 import { WATER } from '../../../Config/water';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
   KiroEvents,
-  KiroOrder,
   KiroPreySource,
   KiroSave,
   KiroSetup,
 } from '../../../Types/kiro';
+import type { FoeHolder } from '../../../Types/petDefence';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
   Wolf,
@@ -21,7 +22,6 @@ import type {
 import EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
-import StepAside from '../../Systems/FightView/StepAside';
 import WarpEffect from '../../Systems/Warp/WarpEffect';
 import type HeightField from '../../World/Terrain/HeightField';
 import DangerSense from '../Animals/DangerSense';
@@ -41,14 +41,14 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private static readonly STUCK = 0.8;
   private static readonly DRY_STEP = 0.5;
   private static readonly WADE = 0.3;
-  private static readonly TRYING_FROM = 8; // m from her his getting nowhere counts as lost
-  private static readonly STALL_FROM = 16; // m from her not closing in counts as lost
-  private static readonly STALL = 5; // s without closing in before he warps
+  private static readonly TRYING_FROM = 8; // from her his getting nowhere counts as lost
+  private static readonly STALL_FROM = 16; // from her not closing in counts as lost
+  private static readonly STALL = 5; // time without closing in before he warps
   private static readonly PROGRESS = 1;
   private static readonly WORN_LIE_SPEED = 1.6;
-  private static readonly WARP_BACK = 3; // m behind her the landing spot is sought first
-  private static readonly WARP_SLOT = 6; // m round the slot, then round her, a landing spot is sought
-  private static readonly WARP_WIDE = 20; // m round her, the last try
+  private static readonly WARP_BACK = 3; // behind her the landing spot is sought first
+  private static readonly WARP_SLOT = 6; // round the slot, then round her, a landing spot is sought
+  private static readonly WARP_WIDE = 20; // round her, the last try
   private static readonly LEVEL_RINGS = [3, 5, 7]; // round her a landing spot level with her is sought
   private static readonly LEVEL_TURNS = [Math.PI, 2.2, -2.2, 1.2, -1.2, 0]; // off her heading, behind her first
   private static readonly LEVEL_SNAP = 2;
@@ -70,7 +70,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private readonly hunter: KiroHunter;
   private readonly idle: KiroIdle;
   private readonly following: KiroFollow;
-  private readonly stepAside: StepAside;
   private readonly crossing: KiroCross;
   private readonly fear: DangerSense;
   private readonly isBowOut: () => boolean;
@@ -97,6 +96,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private isAppearDue: boolean;
   private hasWaitedOnShore: boolean;
   private isAway: boolean; // tamed, but another companion is out
+  private bites: number;
   private isLent: boolean; // out for testing without being tamed, never saved
 
   public readonly body: Wolf;
@@ -137,8 +137,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.defence = new KiroDefence(
       this.motion,
       this.wolves,
-      this.target,
-      this.events,
+      setup.pulled,
+      this.createHolder(),
     );
     this.hunter = new KiroHunter(
       this.motion,
@@ -152,8 +152,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.target,
       Kiro.findRabbits(setup.prey),
     );
-    this.stepAside = new StepAside(setup.fightView);
-    this.following = new KiroFollow(this.motion, this.idle, this.stepAside);
+    this.following = new KiroFollow(this.motion, this.idle);
     this.crossing = new KiroCross(this.motion, this.heightField);
     this.fear = new DangerSense(setup.fire, () => {
       const { x, y, z } = this.body;
@@ -181,6 +180,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.isAppearDue = this.isTamed && this.isFar();
     this.hasWaitedOnShore = !!setup.save?.hasWaitedOnShore;
     this.isAway = false;
+    this.bites = 0;
     this.isLent = false;
     this.setStart(setup.save);
   }
@@ -199,18 +199,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public get canHunt(): boolean {
     return this.isOut && this.hunter.hasOffer;
-  }
-
-  public get isAwaitingOrder(): boolean {
-    return this.defence.isAwaitingOrder;
-  }
-
-  public get isAsking(): boolean {
-    return this.defence.isAsking;
-  }
-
-  public get fighting(): Wolf | null {
-    return this.defence.fight?.wolf ?? null;
   }
 
   public get health(): number {
@@ -247,10 +235,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     if (!this.nearDowned(feet)) return false;
     this.tame();
     return true;
-  }
-
-  public answer(order: KiroOrder): void {
-    if (this.isOut && this.wornTime <= 0) this.defence.answer(order);
   }
 
   public sendHunt(): boolean {
@@ -309,6 +293,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.events.emit('fed');
   }
 
+  public takeBite(damage: number): boolean {
+    if (!this.isTargetable) return false;
+    this.bites++;
+    return this.bites % PET_DEFENCE.hurtsEvery !== 0 || this.takeHit(damage);
+  }
+
   public takeHit(damage: number): boolean {
     if (!this.isTargetable || this.clock < this.immuneUntil) return false;
     this.immuneUntil = this.clock + KIRO.hitImmune;
@@ -339,8 +329,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       hp: this.hp,
       worn: Number(this.wornTime.toFixed(1)),
       watching: this.defence.threat?.index ?? null,
-      fight: fight ? `${fight.step}${fight.isGuard ? ' (guard)' : ''}` : null,
-      order: this.defence.orderName,
+      fight: fight?.step ?? null,
       hunt: this.hunter.label,
       errand: this.idle.errand?.kind ?? null,
       state: motion.isResting
@@ -413,6 +402,28 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     scene.add(this.root);
   }
 
+  private createHolder(): FoeHolder {
+    const isAble = (): boolean => this.isTargetable;
+    const body = (): Wolf => this.body;
+    return {
+      get isAble(): boolean {
+        return isAble();
+      },
+      get yaw(): number {
+        return body().agent.yaw;
+      },
+      get speed(): number {
+        return body().speed;
+      },
+      shield: null,
+      place: (into) => {
+        const { x, y, z } = this.body;
+        into.set(x, y, z);
+      },
+      takeBite: () => this.takeBite(1),
+    };
+  }
+
   private setBand(band: THREE.Object3D, texture: THREE.Texture): void {
     this.rig.attachBand(band, texture, KIRO.band.roughness);
   }
@@ -446,6 +457,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     wolves.isKiroTamed = true;
     wolves.kiroCoat = this.coat;
     wolves.recoat();
+    wolves.endWaiting();
     wolves.setCompanion(this);
     this.root.add(this.rig.holder);
   }
@@ -559,10 +571,9 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.growSize(delta);
 
     const isBusy = this.warp.isActive || this.wornTime > 0;
-    this.fear.tick(delta);
-    defence.sense(inyo, delta, !isBusy);
+    this.fear.update(delta);
+    defence.sense(delta);
     const threat = defence.threat;
-    this.idle.canWander = !this.isKeptOut;
     this.idle.beginFrame(threat, delta);
     if (
       hunter.hunt &&
@@ -580,7 +591,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.isOnGround(inyo) &&
       !defence.fight &&
       !threat &&
-      !defence.isAsking &&
       motion.standTime <= 0;
     const { range, nearRange } = KIRO.hunt;
     hunter.scan(
@@ -606,19 +616,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.act(inyo, delta);
     }
     this.idle.endFrame();
-    defence.glance(inyo);
 
     motion.applyTransform(delta);
     this.warp.updateSparks(delta, this.rig, this.body, this.body.agent.yaw);
     this.rig.update(delta, motion.look);
     this.mark.update(delta);
     hunter.showMark();
-  }
-
-  private get isKeptOut(): boolean {
-    return (
-      this.stepAside.isDue && !this.defence.threat && !this.wolves.isHuntingInyo
-    );
   }
 
   private tryWarp(inyo: Readonly<WolfSenses>, delta: number): boolean {
@@ -658,7 +661,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     if (this.fear.isStartled) this.defence.drop();
     else if (!target.isInBoat && this.defence.update(inyo, delta)) {
       this.hunter.end();
-      this.motion.fightBody(delta, this.defence.fight?.wolf ?? null);
+      this.motion.fightBody(delta, this.defence.fight?.foe ?? null);
       return;
     }
     if (this.avoidDanger(inyo, delta)) {
@@ -668,8 +671,6 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     }
     const isOnGround = this.isOnGround(inyo);
     if (this.hunter.hunt && isOnGround) this.hunter.update(inyo, delta);
-    else if (this.isKeptOut && isOnGround && !this.isCutOff)
-      this.following.keepOutOfFight(inyo, delta);
     else
       this.following.follow(inyo, isOnGround && !this.isCutOff, threat, delta);
     this.motion.moveBody(delta, threat, threat);
@@ -677,7 +678,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   private avoidDanger(inyo: Readonly<WolfSenses>, delta: number): boolean {
     const { body, fear, idle, motion } = this;
-    fear.update(body);
+    fear.sense(body);
     if (fear.isFleeing) {
       if (motion.getUp()) return true;
       motion.idleTime = 0;

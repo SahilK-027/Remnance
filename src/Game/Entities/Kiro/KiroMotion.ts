@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { WOLF_STATE } from '../../../Config/wolves';
 import type { KiroGait } from '../../../Types/kiro';
+import type { PetFoe } from '../../../Types/petDefence';
 import type { Wolf, WolfSenses } from '../../../Types/wolves';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
@@ -13,12 +14,12 @@ export default class KiroMotion {
   public static readonly OWN_CLIP = WOLF_STATE.circle; // the body leaves the clip to him in this state
   public static readonly FOLLOW = WOLF_STATE.wander; // the body picks the clip by speed
   private static readonly BRAKE = 6;
-  private static readonly SHARP_TURN = 1.2; // rad off the goal, more and he slows to turn
+  private static readonly SHARP_TURN = 1.2; // off the goal, more and he slows to turn
   private static readonly TURN_SHARE = 0.3; // of his speed kept through a sharp turn
   private static readonly SLOWEST = 1.4;
-  private static readonly STEER_NEAR = 14; // m, nearer in plain sight he steers straight
+  private static readonly STEER_NEAR = 14; // nearer in plain sight he steers straight
   private static readonly MOVING = 0.25;
-  private static readonly STALLED = 0.3; // s getting nowhere before he stands instead of running on the spot
+  private static readonly STALLED = 0.3; // time getting nowhere before he stands instead of running on the spot
 
   private readonly heightField: HeightField;
   private readonly point: { x: number; z: number };
@@ -275,8 +276,8 @@ export default class KiroMotion {
     if (own) this.applyGait();
   }
 
-  public fightBody(delta: number, wolf: Wolf | null): void {
-    this.brain.body(this.body, delta, wolf);
+  public fightBody(delta: number, foe: PetFoe | null): void {
+    this.brain.body(this.body, delta, foe);
     enterState(this.body.clock, KiroMotion.FOLLOW);
   }
 

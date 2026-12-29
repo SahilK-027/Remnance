@@ -4,7 +4,7 @@ import { elementFromTemplate } from '../../Utils/template';
 import template from './loaderTips.html?raw';
 
 export default class LoaderTips {
-  private static readonly MAX_DELTA = 0.1; // s, a frame back from a hidden tab does not skip the tip ahead
+  private static readonly MAX_DELTA = 0.1; // a frame back from a hidden tab does not skip the tip ahead
 
   private readonly text: HTMLElement;
   private readonly tips: readonly string[];

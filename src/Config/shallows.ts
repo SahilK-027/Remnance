@@ -8,7 +8,7 @@ export const SHALLOWS = {
     minMove: 0.5,
   },
   fadeEnd: 44,
-  colliderMinRadius: 0.3, // m; smaller stones stay walk-through unless they break the surface
+  colliderMinRadius: 0.3, // smaller stones stay walk-through unless they break the surface
   fadeStart: 0.7,
   stones: {
     color: 0xc9cdc6,

@@ -37,11 +37,11 @@ export interface IntroConfig {
   readonly volume: number;
   readonly scenes: readonly IntroScene[];
   readonly arrival: readonly (readonly string[])[]; // spoken over the boat ride, one group per shot
-  readonly clips: readonly (readonly [number, number])[]; // s in the soundtrack, one per line in order
+  readonly clips: readonly (readonly [number, number])[]; // time in the soundtrack, one per line in order
   readonly timing: IntroTimingConfig;
   readonly paletteFade: number;
   readonly endFade: number;
-  readonly startTimeout: number; // s before the picture runs without sound
+  readonly startTimeout: number; // time before the picture runs without sound
 }
 
 export interface TimedLine {

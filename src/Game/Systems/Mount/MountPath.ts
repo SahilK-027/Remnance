@@ -14,7 +14,7 @@ import PlayerSwim from '../../Entities/Player/PlayerSwim';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class MountPath {
-  private static readonly OBJECT_LIFT = 0.04; // m over the terrain a ray hit must be to count as an object
+  private static readonly OBJECT_LIFT = 0.04; // over the terrain a ray hit must be to count as an object
   private static readonly LEVEL_DIRECTIONS = 16;
   private static readonly LEVEL_SHARE = 0.75; // of the standing limit a level spot may use
   private static readonly LEVEL_STEP = 0.5;

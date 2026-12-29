@@ -1,4 +1,4 @@
-attribute float aGround; // m, terrain offset under each column, draped at spawn
+attribute float aGround; // terrain offset under each column, draped at spawn
 uniform float uProgress;
 uniform float uR0;
 uniform float uR1;

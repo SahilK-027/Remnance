@@ -207,7 +207,7 @@ export interface PlayerSetup {
   readonly model: GLTF;
   readonly faces: THREE.Texture;
   readonly spawn: THREE.Vector3;
-  readonly spawnYaw: number; // rad, 0 faces +z
+  readonly spawnYaw: number; // 0 faces +z
   readonly spawnSwimming: boolean;
   readonly vitals: { readonly hearts: number; readonly gold: number } | null;
 }

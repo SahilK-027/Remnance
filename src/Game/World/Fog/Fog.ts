@@ -157,6 +157,35 @@ export default class Fog {
     this.thinWithHeight(camera.matrixWorld.elements[13]);
   }
 
+  public seedOverride(current: DayPreset): void {
+    Object.assign(this.override, {
+      fogScatterDensity: current.fogScatterDensity,
+      fogExtinctionDensity: current.fogExtinctionDensity,
+      fogScatterFalloff: current.fogScatterFalloff,
+      fogExtinctionFalloff: current.fogExtinctionFalloff,
+      fogStartDistance: current.fogStartDistance,
+      fogInscatterStrength: current.fogInscatterStrength,
+      fogCeiling: current.fogCeiling,
+      fogCeilingFade: current.fogCeilingFade,
+    });
+  }
+
+  public resetLook(): void {
+    this.override.enabled = false;
+    this.setUniform('uFogAerialDesat', FOG.aerialDesat);
+    this.setUniform('uFogSkyMatch', FOG.skyMatch);
+    this.setUniform('uFogLuminance', FOG.luminance);
+    this.setUniform('uFogMilk', FOG.milk);
+    this.setUniform('uFogMax', FOG.max);
+    this.setUniform('uFogCeilingRay', FOG.ceilingRay);
+    this.setUniform('uFogAirDensity', FOG.airDensity);
+    this.setUniform('uFogAirStart', FOG.airStart);
+    this.setUniform('uFogAirMax', FOG.airMax);
+    this.setUniform('uCanopyShade', FOG.canopy.shade);
+    this.setUniform('uCanopyTop', FOG.canopy.top);
+    this.setUniform('uCanopyFleckScale', FOG.canopy.fleckScale);
+  }
+
   public update(input: FogUpdate): void {
     const { current, focus, delta } = input;
     const source = this.override.enabled ? this.override : current;
@@ -214,35 +243,6 @@ export default class Fog {
 
     this.canopyTime += delta;
     this.setUniform('uCanopyTime', this.canopyTime);
-  }
-
-  public seedOverride(current: DayPreset): void {
-    Object.assign(this.override, {
-      fogScatterDensity: current.fogScatterDensity,
-      fogExtinctionDensity: current.fogExtinctionDensity,
-      fogScatterFalloff: current.fogScatterFalloff,
-      fogExtinctionFalloff: current.fogExtinctionFalloff,
-      fogStartDistance: current.fogStartDistance,
-      fogInscatterStrength: current.fogInscatterStrength,
-      fogCeiling: current.fogCeiling,
-      fogCeilingFade: current.fogCeilingFade,
-    });
-  }
-
-  public resetLook(): void {
-    this.override.enabled = false;
-    this.setUniform('uFogAerialDesat', FOG.aerialDesat);
-    this.setUniform('uFogSkyMatch', FOG.skyMatch);
-    this.setUniform('uFogLuminance', FOG.luminance);
-    this.setUniform('uFogMilk', FOG.milk);
-    this.setUniform('uFogMax', FOG.max);
-    this.setUniform('uFogCeilingRay', FOG.ceilingRay);
-    this.setUniform('uFogAirDensity', FOG.airDensity);
-    this.setUniform('uFogAirStart', FOG.airStart);
-    this.setUniform('uFogAirMax', FOG.airMax);
-    this.setUniform('uCanopyShade', FOG.canopy.shade);
-    this.setUniform('uCanopyTop', FOG.canopy.top);
-    this.setUniform('uCanopyFleckScale', FOG.canopy.fleckScale);
   }
 
   private applyValues(cameraY: number): void {

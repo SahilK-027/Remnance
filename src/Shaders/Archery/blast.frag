@@ -15,18 +15,18 @@ varying float vAge;
 varying float vLumpSeed;
 
 #include ./noise3d.glsl;
-#include ./paint.glsl;
+#include ../Chunks/paint.glsl;
 
 // Every lump ends by opening in one wide hole on its inner side, in calm colours, so no scraps are left
 void main() {
   vec3 grain = vDirection * 2.4 + vLumpSeed * 23.0;
-  float billow = fireNoise(grain) * 0.65 + fireNoise(grain * 2.4) * 0.35;
+  float billow = sineNoise(grain) * 0.65 + sineNoise(grain * 2.4) * 0.35;
   vec3 fromCore = vPoint - vec3(0.0, 0.12, 0.0);
   float reach = length(fromCore);
   float outside = dot(normalize(vNormal), fromCore / max(reach, 0.001));
 
   float ending = smoothstep(mix(0.4, 0.6, vLumpSeed), 1.0, vAge);
-  float wave = fireNoise(vDirection * 1.2 + vLumpSeed * 31.0);
+  float wave = sineNoise(vDirection * 1.2 + vLumpSeed * 31.0);
   float burn = wave * 0.6 + outside * 0.5 + 0.5 - ending * 1.7;
   if (burn < 0.0) discard;
 

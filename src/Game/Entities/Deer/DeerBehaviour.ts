@@ -36,8 +36,8 @@ export default class DeerBehaviour {
   private static readonly PATH_CHECKS = [0.25, 0.5, 0.75, 1]; // shares of the way tested for open ground
   private static readonly FLEE_LEASH_WEIGHT = 0.5; // score lost per m past the leash
   private static readonly FLEE_TRAVEL_WEIGHT = 0.35; // score lost per m of running
-  private static readonly FLEE_LEAST = 14; // m a way out has to gain, else it runs past the threat
-  private static readonly WAY_POINT = 5; // m from a turning point where it heads for the next
+  private static readonly FLEE_LEAST = 14; // distance a way out has to gain, else it runs past the threat
+  private static readonly WAY_POINT = 5; // from a turning point where it heads for the next
   private static readonly WAY_SPREAD = 0.25; // share of its place in the herd it keeps at a turning point
   private static readonly FLEE_REPICK = 20;
   private static readonly ARRIVED_REPICK = 1.5;

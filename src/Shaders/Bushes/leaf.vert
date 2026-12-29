@@ -40,20 +40,7 @@ varying float vLight; // place on the shadow to highlight ramp
 varying float vBrightness;
 varying vec2 vBurnt; // how burnt, and how dark its brown is
 
-float hash(vec2 point) {
-  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 point) {
-  vec2 cell = floor(point);
-  vec2 local = fract(point);
-  local = local * local * (3.0 - 2.0 * local);
-  return mix(
-    mix(hash(cell), hash(cell + vec2(1.0, 0.0)), local.x),
-    mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), local.x),
-    local.y
-  );
-}
+#include ../Chunks/planeNoise.glsl;
 
 vec2 playerPush(vec3 center) {
   vec2 toPlayer = uPlayerPosition.xz - center.xz;
@@ -75,7 +62,7 @@ vec3 crownShake(vec3 center) {
   if (uCrownShake.w <= 0.0) return vec3(0.0);
   float reach = 1.0 - smoothstep(0.0, uCrownShakeShape.x, distance(center.xz, uCrownShake.xy));
   if (reach <= 0.0) return vec3(0.0);
-  float seed = hash(center.xz);
+  float seed = planeHash(center.xz);
   float age = uCrownShake.z;
   float swing = sin(age * uCrownShakeShape.z + seed * 6.2832) * exp(-age * uCrownShakeShape.w);
   float angle = seed * 6.2832;
@@ -106,8 +93,8 @@ void main() {
   float lift = clamp(position.y + 0.5, 0.0, 1.0);
   float heightMask = pow(lift, 1.5);
   vec2 windPosition = leaf.center.xz + position.xz;
-  float breeze = (noise(windPosition * uBreezeScale + uWindPhase * 0.2) - 0.5) * uWindSpeed / 10.0;
-  float squall = (noise(windPosition * uSquallScale + uWindPhase * 0.04) - 0.5) * uWindGust;
+  float breeze = (planeNoise(windPosition * uBreezeScale + uWindPhase * 0.2) - 0.5) * uWindSpeed / 10.0;
+  float squall = (planeNoise(windPosition * uSquallScale + uWindPhase * 0.04) - 0.5) * uWindGust;
   float sway = (breeze * 0.7 + squall * 0.3) * heightMask;
   #ifdef CROWN_LEAVES
     sway *= uCrownWind;

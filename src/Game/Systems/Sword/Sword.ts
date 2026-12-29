@@ -16,7 +16,6 @@ import type {
 } from '../../../Types/sword';
 import type { FoeSpot } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
-import type Input from '../../Core/Input';
 import type Player from '../../Entities/Player/Player';
 import { shortestAngle } from '../../Utils/angle';
 import { disposeModel } from '../../Utils/disposeModel';
@@ -60,7 +59,7 @@ export default class Sword {
   private static readonly LEAST_STEP = 0.1; // a step takes at least this, so it never jerks
 
   private readonly player: Player;
-  private readonly input: Input;
+  private readonly isPressHeld: () => boolean;
   private readonly findFoe: SwordSetup['findFoe'];
   private readonly forms: readonly SwordForm[];
   private current: SwordForm;
@@ -84,9 +83,9 @@ export default class Sword {
 
   public readonly events: EventEmitter<SwordEvents>;
 
-  public constructor({ player, input, forms, clips, findFoe }: SwordSetup) {
+  public constructor({ player, isHeld, forms, clips, findFoe }: SwordSetup) {
     this.player = player;
-    this.input = input;
+    this.isPressHeld = isHeld;
     this.findFoe = findFoe;
     this.forms = forms;
     [this.current] = forms;
@@ -270,7 +269,7 @@ export default class Sword {
   private updatePress(delta: number): void {
     if (this.pressTime === null) return;
     this.pressTime += delta;
-    const isHeld = this.current.wield.canSpin && this.input.isHeld('weapon');
+    const isHeld = this.current.wield.canSpin && this.isPressHeld();
     if (isHeld && this.pressTime < SWORD.tapTime) return;
     this.pressTime = null;
     const isSpin = isHeld && this.player.canSpend(SWORD.spin.cost);
@@ -323,7 +322,7 @@ export default class Sword {
   private updateCoil(): void {
     const { player, coil } = this;
     const ready = this.isAirCoil ? SWORD.spin.airCoil : SWORD.coilReady[coil];
-    const isLet = this.isAirCoil || !this.input.isHeld('weapon');
+    const isLet = this.isAirCoil || !this.isPressHeld();
     if (isLet && this.time >= ready) {
       const fits =
         !player.isAirborne || player.timeToLand >= SWORD.spin.airTime;

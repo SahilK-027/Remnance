@@ -23,7 +23,7 @@ interface Showing {
   readonly id: LessonId;
   step: number;
   reached: number; // the furthest step, taken up again once she is back where it works
-  okTime: number; // s since the current step finished, -1 while open
+  okTime: number; // time since the current step finished, -1 while open
 }
 
 export default class Lessons {
@@ -39,7 +39,7 @@ export default class Lessons {
   private kumaTipped: boolean;
 
   public readonly events: EventEmitter<LessonsEvents>;
-  public isEnabled: boolean;
+  public readonly isEnabled: boolean;
 
   public constructor(save: LessonsSave | undefined, isEnabled: boolean) {
     this.seen = new Set(save?.seen ?? []);
@@ -145,9 +145,12 @@ export default class Lessons {
 
   public signal(signal: LessonSignal): void {
     const showing = this.showing;
-    if (showing && this.isShown && showing.okTime < 0) {
-      const step = LESSONS.lessons[showing.id].steps[showing.step];
-      if (step?.doneOn === signal) {
+    if (showing && this.isShown) {
+      const { steps } = LESSONS.lessons[showing.id];
+      if (showing.okTime >= 0) {
+        const next = Lessons.stepAfter(showing);
+        if (steps[next]?.doneOn === signal) showing.reached = next + 1;
+      } else if (steps[showing.step]?.doneOn === signal) {
         showing.okTime = 0;
         this.emitView();
       }
@@ -156,7 +159,10 @@ export default class Lessons {
   }
 
   public skip(): boolean {
-    if (!this.showing || !this.isShown) return false;
+    const { showing } = this;
+    if (!showing || !this.isShown) return false;
+    const step = LESSONS.lessons[showing.id].steps[showing.step];
+    if (step && !Lessons.canSkip(step)) return false;
     this.end(true);
     return true;
   }
@@ -219,7 +225,7 @@ export default class Lessons {
     if (showing.okTime >= 0) {
       showing.okTime += delta;
       if (showing.okTime < LESSONS.okTime) return;
-      showing.step = Math.max(showing.step + 1, showing.reached);
+      showing.step = Lessons.stepAfter(showing);
       showing.reached = showing.step;
       showing.okTime = -1;
       if (showing.step >= lesson.steps.length) {
@@ -317,8 +323,18 @@ export default class Lessons {
       text: step.text,
       keys: step.keys.map((key) => Lessons.label(key)),
       isOk,
-      canSkip: !Lessons.isPutAway(step),
+      canSkip: Lessons.canSkip(step),
     };
+  }
+
+  private static stepAfter({ step, reached }: Showing): number {
+    return Math.max(step + 1, reached);
+  }
+
+  private static canSkip(step: LessonStep): boolean {
+    const isEscapeTaken =
+      step.needs === 'aimed' || step.needs === 'weaponDrawn';
+    return !isEscapeTaken && !Lessons.isPutAway(step);
   }
 
   private static isPutAway(step: LessonStep): boolean {

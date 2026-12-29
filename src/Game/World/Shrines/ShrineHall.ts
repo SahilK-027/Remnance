@@ -91,8 +91,8 @@ export default class ShrineHall implements ShrineTrialHost {
   private static readonly BAKED_SHADOW = {
     value: SHRINE_HALL.shadow.bakedStrength,
   };
-  private static readonly FLAT = 0.001; // m of height a lava triangle may span and still pool; the rest pour
-  private static readonly POUR_LIFT = 0.05; // m above the lowest pour vertex that still counts as where it lands
+  private static readonly FLAT = 0.001; // height a lava triangle may span and still pool; the rest pour
+  private static readonly POUR_LIFT = 0.05; // above the lowest pour vertex that still counts as where it lands
   private static readonly FLUID_TIME = { value: 0 };
   private static readonly EXIT_MARKER = 'exit_door';
   private static readonly REWARD_MARKER = 'prop_reward_sanctum';
@@ -431,35 +431,6 @@ export default class ShrineHall implements ShrineTrialHost {
     this.veil.update(isOver ? box.max.y - local.y : 0, delta);
   }
 
-  public update(delta: number, feet: THREE.Vector3 | null): void {
-    this.elapsed += delta;
-    ShrineHall.FLUID_TIME.value = this.elapsed;
-    if (feet) this.followShadow(feet);
-    if (this.isShieldBreaking) {
-      const amount = this.shieldBreak + delta / SHRINE_EFFECTS.shield.breakTime;
-      this.setShieldBreak(Math.min(amount, 1));
-      if (amount >= 1) this.isShieldBreaking = false;
-    }
-    if (this.isLeafLowering) this.lowerLeaf(delta);
-    this.trial?.update(feet ? this.toLocal(feet) : null, delta);
-    this.reward.update(delta);
-    this.effects.update(delta);
-    this.poison?.update(delta);
-    const { speed, depth } = SHRINE_EFFECTS.glyphPulse;
-    const glow =
-      SHRINE_HALL.trimGlow *
-      (1 - depth * 0.5 + depth * 0.5 * Math.sin(this.elapsed * speed));
-    for (const materials of [
-      this.materials,
-      this.propMaterials,
-      ...this.bakedMaterials.values(),
-    ]) {
-      const trim = materials.get('trim');
-      if (trim instanceof THREE.MeshStandardMaterial)
-        trim.emissiveIntensity = glow;
-    }
-  }
-
   public wake(): void {
     this.trial?.settle();
     this.breakShield(true);
@@ -599,6 +570,35 @@ export default class ShrineHall implements ShrineTrialHost {
 
   public shadeBakedLight(material: THREE.MeshStandardMaterial): void {
     ShrineHall.applyBakedShadow(material);
+  }
+
+  public update(delta: number, feet: THREE.Vector3 | null): void {
+    this.elapsed += delta;
+    ShrineHall.FLUID_TIME.value = this.elapsed;
+    if (feet) this.followShadow(feet);
+    if (this.isShieldBreaking) {
+      const amount = this.shieldBreak + delta / SHRINE_EFFECTS.shield.breakTime;
+      this.setShieldBreak(Math.min(amount, 1));
+      if (amount >= 1) this.isShieldBreaking = false;
+    }
+    if (this.isLeafLowering) this.lowerLeaf(delta);
+    this.trial?.update(feet ? this.toLocal(feet) : null, delta);
+    this.reward.update(delta);
+    this.effects.update(delta);
+    this.poison?.update(delta);
+    const { speed, depth } = SHRINE_EFFECTS.glyphPulse;
+    const glow =
+      SHRINE_HALL.trimGlow *
+      (1 - depth * 0.5 + depth * 0.5 * Math.sin(this.elapsed * speed));
+    for (const materials of [
+      this.materials,
+      this.propMaterials,
+      ...this.bakedMaterials.values(),
+    ]) {
+      const trim = materials.get('trim');
+      if (trim instanceof THREE.MeshStandardMaterial)
+        trim.emissiveIntensity = glow;
+    }
   }
 
   public destroy(): void {

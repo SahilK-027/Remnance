@@ -81,8 +81,8 @@ export default class CampKuma {
   public update(delta: number, inyo: THREE.Vector3): void {
     this.root.visible = this.root.position.distanceTo(inyo) < YUTA.shownWithin;
     if (!this.root.visible) return;
-    this.fear.tick(delta);
-    this.fear.update(this.root.position);
+    this.fear.update(delta);
+    this.fear.sense(this.root.position);
     if (this.state === 'startled') this.calmDown(delta);
     else if (this.state === 'rising') this.rise(delta);
     else if (this.state === 'walking') this.walkOn(delta);

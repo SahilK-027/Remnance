@@ -1,4 +1,4 @@
-attribute vec4 aLine; // metres travelled when laid, side -1 to 1, age 0 to 1, strength
+attribute vec4 aLine; // distance travelled when laid, side -1 to 1, age 0 to 1, strength
 
 varying vec4 vLine;
 varying float vWidth;

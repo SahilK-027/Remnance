@@ -161,17 +161,17 @@ export const TREE_CROWNS = {
   leavesPerCrown: 12,
   windMult: 2.2, // crown leaves sway this many times a ground bush
   levelShare: [1, 0.6, 0.35], // share of each tree's crowns kept at full, mid and far detail
-  repackGap: 0.12, // s between rebuilds of the drawn list while clusters keep changing
-  shadowSlack: 3, // m of extra crowns kept round the shadow box, so small steps need no rebuild
-  swayReach: 2.5, // m a leaf can leave its resting place in the strongest wind plus a hit
-  viewSlack: 6, // m of extra crowns kept round the view, so small turns need no rebuild
+  repackGap: 0.12, // time between rebuilds of the drawn list while clusters keep changing
+  shadowSlack: 3, // extra crowns kept round the shadow box, so small steps need no rebuild
+  swayReach: 2.5, // distance a leaf can leave its resting place in the strongest wind plus a hit
+  viewSlack: 6, // extra crowns kept round the view, so small turns need no rebuild
   shake: {
     radius: 3.5,
     amount: 0.32,
     rate: 26,
     decay: 4, // 1/s, how fast the swing dies down
     life: 1.4,
-    repeatGap: 0.3, // s: a second hit this soon nearby rustles nothing more
+    repeatGap: 0.3, // a second hit this soon nearby rustles nothing more
     repeatReach: 2,
   },
   dropAfter: 0.7,

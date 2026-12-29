@@ -39,7 +39,7 @@ export default class BeeSwarm implements Burnable {
   private readonly bees: Bee[];
   private readonly shown: boolean[];
   private readonly clouds: THREE.Vector3[];
-  private readonly cloudVelocities: THREE.Vector3[]; // per hive, m/s
+  private readonly cloudVelocities: THREE.Vector3[]; // per hive
   private readonly wasAngry: boolean[];
   private readonly material: THREE.MeshLambertMaterial;
   private readonly uniforms: { uTime: THREE.IUniform<number> } & Record<

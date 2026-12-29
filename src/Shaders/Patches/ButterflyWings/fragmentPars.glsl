@@ -8,9 +8,7 @@ float circle(vec2 point, vec2 center, float radius, float softness) {
   return 1.0 - smoothstep(radius - softness, radius + softness, length(point - center));
 }
 
-float hash(vec2 point) {
-  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
-}
+#include ../../Chunks/planeNoise.glsl;
 
 vec3 wingPattern(vec2 point) {
   float kind = vPattern.x;
@@ -32,10 +30,10 @@ vec3 wingPattern(vec2 point) {
     color = mix(color, mark, veins);
     for (int index = 0; index < 5; index++) {
       vec2 center = vec2(
-        0.3 + hash(vec2(float(index), seedA)) * 0.55,
-        0.15 + hash(vec2(float(index), seedB)) * 0.7
+        0.3 + planeHash(vec2(float(index), seedA)) * 0.55,
+        0.15 + planeHash(vec2(float(index), seedB)) * 0.7
       );
-      float radius = 0.03 + hash(vec2(float(index), seedC)) * 0.04;
+      float radius = 0.03 + planeHash(vec2(float(index), seedC)) * 0.04;
       color = mix(color, mark, circle(point, center, radius, 0.01));
     }
   } else if (kind < 2.5) {

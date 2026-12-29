@@ -14,5 +14,4 @@ uniform float uMossIce;
 uniform float uIslandRadius;
 uniform float uBeachRingWidth;
 
-#include ./noise.glsl;
 #include ../../Chunks/creepingMoss.glsl;

@@ -132,12 +132,12 @@ export const SWORD = {
     flier: { within: 1.6, margin: 0.15 }, // for bats and bees, margin is how far over or under the blade still counts
   }, // the red arrow
   aim: {
-    within: 8, // the nearest wolf this close is turned to and stepped at
+    within: 4.5, // the nearest wolf this close is turned to and stepped at
     arc: 1.9, // either side of where she runs, so running away from a wolf still works
     close: 2.2, // closer than this the arc does not count
     keep: 1.5, // how much nearer the wolf under attack counts, so a combo stays on it
     heightGap: 2.5,
-    flierWithin: 4, // for bats and bees
+    flierWithin: 3, // for bats and bees
     stop: 1.15, // from the wolf's middle she steps up to
     speed: 9,
     leastSpeed: 1, // slower than this she only turns

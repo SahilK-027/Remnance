@@ -13,9 +13,9 @@ import { createOverlayMaterial } from '../../Utils/overlayMaterial';
 export default class ToonRipples {
   private static readonly CACHE_KEY = 'toonRipple';
   private static readonly CAMERA_HEIGHT = 30; // above the surface, the slice sits around it
-  private static readonly SURFACE_LIFT = 0.12; // m above the water, over the shore rings
+  private static readonly SURFACE_LIFT = 0.12; // above the water, over the shore rings
   private static readonly OVERLAY_MARGIN = 0.75; // past the farthest ripple, covers how far pads drift
-  private static readonly MAX_DELTA = 0.05; // s of ageing per frame at most
+  private static readonly MAX_DELTA = 0.05; // ageing per frame at most
 
   private readonly scene: THREE.Scene;
   private readonly texelWorld: number;
@@ -107,6 +107,33 @@ export default class ToonRipples {
     this.masks.push(mask);
   }
 
+  public render(renderer: THREE.WebGLRenderer): void {
+    if (!this.started) return;
+    const isIdle = this.quietTime > this.params.rippleLife;
+    if (isIdle && this.cleared && this.region.w === 0) return;
+    const previousTarget = renderer.getRenderTarget();
+    const previousAlpha = renderer.getClearAlpha();
+    renderer.getClearColor(this.savedClearColor);
+    const previousShadowAuto = renderer.shadowMap.autoUpdate;
+    const previousAutoClear = renderer.autoClear;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.autoClear = false;
+    if (isIdle || !this.cleared) this.clearField(renderer);
+    if (!isIdle) this.drawField(renderer);
+
+    renderer.shadowMap.autoUpdate = previousShadowAuto;
+    renderer.autoClear = previousAutoClear;
+    renderer.setClearColor(this.savedClearColor, previousAlpha);
+    renderer.setRenderTarget(previousTarget);
+  }
+
+  public applyDefaults(): void {
+    const config = WATER.toonRipples;
+    Object.assign(this.params, ToonRipples.defaultParams());
+    (this.uniforms.uColor?.value as THREE.Color).setHex(config.color);
+    this.set('uOpacity', config.opacity);
+  }
+
   public update(focus: THREE.Vector3, delta: number): void {
     const { waveSpeed, rippleLife } = this.params;
     const { regionSize } = WATER.toonRipples;
@@ -141,33 +168,6 @@ export default class ToonRipples {
     );
     this.maskCamera.updateMatrixWorld();
     this.fitOverlay(delta);
-  }
-
-  public render(renderer: THREE.WebGLRenderer): void {
-    if (!this.started) return;
-    const isIdle = this.quietTime > this.params.rippleLife;
-    if (isIdle && this.cleared && this.region.w === 0) return;
-    const previousTarget = renderer.getRenderTarget();
-    const previousAlpha = renderer.getClearAlpha();
-    renderer.getClearColor(this.savedClearColor);
-    const previousShadowAuto = renderer.shadowMap.autoUpdate;
-    const previousAutoClear = renderer.autoClear;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.autoClear = false;
-    if (isIdle || !this.cleared) this.clearField(renderer);
-    if (!isIdle) this.drawField(renderer);
-
-    renderer.shadowMap.autoUpdate = previousShadowAuto;
-    renderer.autoClear = previousAutoClear;
-    renderer.setClearColor(this.savedClearColor, previousAlpha);
-    renderer.setRenderTarget(previousTarget);
-  }
-
-  public applyDefaults(): void {
-    const config = WATER.toonRipples;
-    Object.assign(this.params, ToonRipples.defaultParams());
-    (this.uniforms.uColor?.value as THREE.Color).setHex(config.color);
-    this.set('uOpacity', config.opacity);
   }
 
   public destroy(): void {

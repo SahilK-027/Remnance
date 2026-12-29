@@ -1,8 +1,8 @@
 varying vec3 vPoisonPosition;
 varying vec2 vPoisonEdge; // -1 to 1 across a pool plane, zero on the moat
 uniform float uPoisonTime;
-uniform float uPoisonCell; // m, size of the swirls and scum patches
-uniform float uPoisonFlow; // m/s the surface drifts
+uniform float uPoisonCell; // size of the swirls and scum patches
+uniform float uPoisonFlow; // speed the surface drifts
 uniform float uPoisonBoil; // rate the liquid churns
 uniform float uPoisonScum; // 0 to 1, higher leaves less scum floating on the liquid
 uniform float uPoisonRoughness; // the open liquid

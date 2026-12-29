@@ -46,16 +46,16 @@ export const SHRINE_COACH = {
     early: 'Wait until the path disappears, then start.',
     casual: 'Use the terminal first to see the safe path.',
     nudge: 'Press [E] at the terminal to see the safe path.',
-    nudgeEvery: 60, // s without a recall between two nudges
+    nudgeEvery: 60, // time without a recall between two nudges
   },
   maze: {
     title: 'Maze Trial',
     intro: 'Find your way to the glowing button in the middle.',
     find: 'Reach the middle of the maze and press the button',
     sunk: 'The walls are down. Activate the shrine.',
-    preview: 10, // s the map stays open from the first step in
+    preview: 10, // time the map stays open from the first step in
     peeks: 3,
-    peekTime: 6, // s each later look lasts
+    peekTime: 6, // time each later look lasts
     memorise: 'Remember the map. It closes in',
     closes: 'Closes in',
     faded: 'Map closed. Press [Z] to look again:',
@@ -77,7 +77,7 @@ export const SHRINE_COACH = {
     outOfArrows: 'Out of arrows at {score}. Use the terminal to retry.',
     tooClose: 'Too close. Shoot from the mark on the floor.',
     offMark: 'Shoot from the mark on the floor.',
-    gateEvery: 3, // s between two off-the-mark toasts
+    gateEvery: 3, // time between two off-the-mark toasts
     passHold: 2.6,
     rim: 'Rim',
     miss: 'Miss',

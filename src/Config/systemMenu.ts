@@ -130,10 +130,11 @@ export const SYSTEM_MENU = {
       ],
     },
     {
-      title: 'Stick and sword, once out',
+      title: 'Stick, bone and sword',
       binds: [
-        { label: 'Attack', action: 'weapon' },
-        { label: 'Spin, with the sword', keys: 'Hold Y, let go' },
+        { label: 'Look around', keys: 'Mouse' },
+        { label: 'Attack, or press Y', keys: 'Left-click' },
+        { label: 'Let go to spin the sword', keys: 'Hold' },
       ],
     },
     {
@@ -159,7 +160,7 @@ export const SYSTEM_MENU = {
       title: 'Companions',
       binds: [
         { label: 'Tame a hurt wolf, heal Kiro', action: 'interact' },
-        { label: 'Send your companion', action: 'hunt' },
+        { label: 'Send Kiro or Shio to hunt', action: 'hunt' },
       ],
     },
     {

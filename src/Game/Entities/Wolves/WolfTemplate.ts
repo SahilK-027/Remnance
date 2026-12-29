@@ -22,7 +22,7 @@ export default class WolfTemplate {
 
   public readonly scene: THREE.Object3D;
   public readonly clips: Map<string, THREE.AnimationClip>;
-  public readonly pivotYaw: number; // rad that turns the head toward +Z
+  public readonly pivotYaw: number; // angle that turns the head toward +Z
   public readonly offset: THREE.Vector3; // model units, feet on y = 0 and the body centred
   public readonly paws: readonly WolfPaw[] | null;
   public readonly bodyCentre: THREE.Vector3;

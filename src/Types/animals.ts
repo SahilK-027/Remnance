@@ -36,7 +36,7 @@ export interface AnimalBody {
 
 export interface TurnBendBone {
   readonly bone: RegExp;
-  readonly turn: number; // rad yawed at the full turn rate, negative swings out of the turn
+  readonly turn: number; // yaw at the full turn rate, negative swings out of the turn
   readonly look: number;
 }
 

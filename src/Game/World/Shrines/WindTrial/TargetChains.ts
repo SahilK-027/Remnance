@@ -11,7 +11,7 @@ interface Chain {
   readonly chain: THREE.Group;
   readonly pennant: THREE.Group;
   readonly bottom: number;
-  readonly axisZ: number; // m, the chain's hall-local z
+  readonly axisZ: number; // the chain's hall-local z
   readonly scale: THREE.Matrix4;
   readonly turn: THREE.Matrix4;
   readonly lift: THREE.Matrix4;

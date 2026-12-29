@@ -56,10 +56,10 @@ export default class TileGrid {
   private readonly geometry: THREE.BufferGeometry;
   private readonly mesh: THREE.InstancedMesh;
   private readonly depthMaterial: THREE.MeshDepthMaterial; // shadow pass, lifted like the drawn tiles
-  private states: TileState[];
+  private readonly states: TileState[];
   private current: number; // tile last stepped on correctly, -1 none
   private lastCell: number; // tile under the feet, -1 off the floor
-  private lockTime: number; // s steps stay ignored after a miss
+  private lockTime: number; // time steps stay ignored after a miss
   private isAnimating: boolean;
   private isPulsing: boolean;
   private beaconTarget: number;

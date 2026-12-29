@@ -94,7 +94,7 @@ export const FLOATING_ROCKS = {
     }, // smallest rock, about a metre short of the spire's crown
   ],
   friction: 0.6,
-  bobHeight: 0.2, // m each rock drifts up and down from its resting top
+  bobHeight: 0.2, // distance each rock drifts up and down from its resting top
   bobSway: 2.7, // a second, slower drift this many times each rock's period, so the motion never repeats in step
   stone: {
     lightMid: 0.5, // texture brightness that maps to the middle of the cliff's rock colours

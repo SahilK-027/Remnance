@@ -5,7 +5,7 @@ import lampHaloVertex from '../../../../Shaders/Shrine/lampHalo.vert';
 import lampPoolVertex from '../../../../Shaders/Shrine/lampPool.vert';
 
 export default class MazeLamps {
-  private static readonly PHASE_STEP = 2.4; // rad between neighbouring lanterns' flicker, so none beat in step
+  private static readonly PHASE_STEP = 2.4; // between neighbouring lanterns' flicker, so none beat in step
 
   private readonly time: THREE.IUniform<number>;
   private readonly quad: THREE.PlaneGeometry;

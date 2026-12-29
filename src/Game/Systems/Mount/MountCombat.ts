@@ -11,6 +11,7 @@ import HurtFlash from '../../Entities/HurtFlash';
 
 export default class MountCombat implements WolfShield {
   private readonly config: MountCombatConfig;
+  private readonly aims: Readonly<Record<MountAttack, FoeAim>>;
   private bites: number;
   private sinceBite: number;
   private healIn: number;
@@ -23,6 +24,12 @@ export default class MountCombat implements WolfShield {
 
   public constructor(config: MountCombatConfig) {
     this.config = config;
+    const { attackStand, attackTrot, attackGallop } = config.attacks;
+    this.aims = {
+      attackStand: { ...config.aim, within: attackStand.aimWithin },
+      attackTrot: { ...config.aim, within: attackTrot.aimWithin },
+      attackGallop: { ...config.aim, within: attackGallop.aimWithin },
+    };
     this.bites = 0;
     this.sinceBite = Infinity;
     this.healIn = 0;
@@ -61,12 +68,16 @@ export default class MountCombat implements WolfShield {
     return HurtFlash.strength(PLAYER.health.flashTime - this.sinceBite);
   }
 
-  public get aim(): FoeAim {
-    return this.config.aim;
+  public get arc(): number {
+    return this.config.aim.arc;
   }
 
   public get move(): MountAttackConfig | null {
     return this.attack && this.config.attacks[this.attack];
+  }
+
+  public aimFor(gait: MountGait): FoeAim {
+    return this.aims[this.attack ?? this.pick(gait, null)];
   }
 
   public start(gait: MountGait, distance: number | null): MountAttack {

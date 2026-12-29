@@ -38,7 +38,7 @@ export interface FogConfig {
   readonly airDensity: number;
   readonly airStart: number;
   readonly airMax: number;
-  readonly climbStart: number; // m camera height the layer starts stretching up
+  readonly climbStart: number; // camera height the layer starts stretching up
   readonly climbStretch: number; // falloff divisor growth per metre above climbStart
   readonly inscatterWhite: number;
   readonly inscatterSunTint: number;

@@ -5,8 +5,8 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class DeerWater {
   private static readonly TRIES = 160;
-  private static readonly STEP = 0.1; // m walked down the bank per try
-  private static readonly GRADIENT = 0.5; // m either side the bank's fall is read over
+  private static readonly STEP = 0.1; // distance walked down the bank per try
+  private static readonly GRADIENT = 0.5; // either side the bank's fall is read over
 
   private readonly heightField: HeightField;
   private readonly isOpen: DeerGround;

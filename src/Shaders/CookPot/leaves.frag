@@ -1,5 +1,5 @@
-uniform float uTime; // s since the burst
-uniform float uLength; // s until the last leaf is gone
+uniform float uTime; // time since the burst
+uniform float uLength; // time until the last leaf is gone
 uniform vec2 uSize; // card size in scene units
 uniform vec3 uGreen;
 uniform vec3 uGold;
@@ -21,8 +21,8 @@ void main() {
   vec4 result = vec4(0.0);
   for (int i = 0; i < LEAVES; i++) {
     float index = float(i);
-    float chance = shrineHash(vec2(index, 4.0));
-    float other = shrineHash(vec2(index, 9.0));
+    float chance = planeHash(vec2(index, 4.0));
+    float other = planeHash(vec2(index, 9.0));
     float life = clamp((uTime - chance * 0.3) / (uLength - 0.35 - other * 0.5), 0.0, 1.0);
     float rise = 1.0 - pow(1.0 - life, 2.2);
     float turn = index * 2.4 + rise * (2.6 + other * 1.4);
@@ -43,10 +43,10 @@ void main() {
   }
   for (int i = 0; i < GLINTS; i++) {
     float index = float(i);
-    float chance = shrineHash(vec2(index, 21.0));
+    float chance = planeHash(vec2(index, 21.0));
     float beat = fract(uTime * 0.75 + chance);
     float cycle = floor(uTime * 0.75 + chance);
-    vec2 centre = vec2(shrineHash(vec2(index, cycle + 2.0)) - 0.5, shrineHash(vec2(index, cycle + 6.0)) - 0.42) * vec2(2.5, 1.8);
+    vec2 centre = vec2(planeHash(vec2(index, cycle + 2.0)) - 0.5, planeHash(vec2(index, cycle + 6.0)) - 0.42) * vec2(2.5, 1.8);
     float size = (0.06 + chance * 0.05) * sin(beat * 3.1416);
     vec2 reach = pow(abs(point - centre) / max(size, 0.001), vec2(0.5));
     float shape = 1.0 - reach.x - reach.y;

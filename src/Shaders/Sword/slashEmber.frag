@@ -3,7 +3,7 @@ varying float vShown;
 varying vec2 vHeading;
 varying vec2 vStretch;
 
-#include ../Archery/paint.glsl;
+#include ../Chunks/paint.glsl;
 
 const float GLOW = 3.8;
 const vec3 SHINE = vec3(0.8069, 0.0116, 0.0395);

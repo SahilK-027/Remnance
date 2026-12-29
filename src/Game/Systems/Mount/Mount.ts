@@ -1,8 +1,10 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { PET_DEFENCE } from '../../../Config/petDefence';
 import { WATER } from '../../../Config/water';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
+  MountAttackConfig,
   MountClip,
   MountConfig,
   MountCourse,
@@ -13,6 +15,7 @@ import type {
   MountSetup,
   MountTrick,
 } from '../../../Types/mount';
+import type { FoeHolder } from '../../../Types/petDefence';
 import type { PlayerClip } from '../../../Types/player';
 import type { MountSave } from '../../../Types/save';
 import type { FoeSpot, WolfShield } from '../../../Types/wolves';
@@ -29,11 +32,13 @@ import PlayerSwim from '../../Entities/Player/PlayerSwim';
 import { shortestAngle } from '../../Utils/angle';
 import { convert, isLit } from '../../Utils/shading';
 import StepAside from '../FightView/StepAside';
+import type PulledFoe from '../PetDefence/PulledFoe';
 import ModelWarp from '../Warp/ModelWarp';
 import MountAnimation from './MountAnimation';
 import MountCall from './MountCall';
 import MountCombat from './MountCombat';
 import MountFollow from './MountFollow';
+import MountGuard from './MountGuard';
 import MountLegs from './MountLegs';
 import MountPath from './MountPath';
 import MountRoam from './MountRoam';
@@ -66,7 +71,6 @@ export default class Mount {
   private static readonly SIDE = Math.PI / 2;
   private static readonly BESIDE_TRIES = 12;
   private static readonly BESIDE_TURN = Math.PI / 6;
-  private static readonly ASIDE_WITHIN = 25; // from Inyo, farther and he follows her even in a fight
   private static readonly OPEN_ROOM = 4; // clear dry ground wanted ahead when he runs off scared or out of a fight
   private static readonly OPEN_TURNS = [0, 0.6, -0.6, 1.2, -1.2]; // off the wanted way, tried in turn
 
@@ -87,6 +91,8 @@ export default class Mount {
   private readonly warp: ModelWarp | null;
   private readonly hurtFlash: HurtFlash | null; // null for one who cannot be bitten
   private readonly stepAside: StepAside;
+  private readonly guard: MountGuard | null; // null for one who does not fight for her
+  private guardBites: number; // taken while he holds an enemy
   private readonly roam: MountRoam;
   private readonly shore: MountShore;
   private readonly fear: DangerSense;
@@ -125,7 +131,7 @@ export default class Mount {
   private isAvoidingDanger: boolean;
   private isSummoned: boolean; // whistled for in a fight, so he comes to her all the same
   private isPlacementDue: boolean; // brought out, not yet put near Inyo
-  private answerIn: number; // s until he answers the whistle, NaN when not called
+  private answerIn: number; // time until he answers the whistle, NaN when not called
 
   public readonly events: EventEmitter<MountEvents>;
   public readonly group: THREE.Group;
@@ -172,6 +178,8 @@ export default class Mount {
       camera: setup.camera,
     });
     this.stepAside = new StepAside(setup.fightView);
+    this.guardBites = 0;
+    this.guard = this.createGuard(setup.pulled);
     this.roam = new MountRoam(config, setup.player, this.path);
     this.shore = new MountShore(config, setup.player, this.path, setup.navGrid);
     this.fear = new DangerSense(setup.fire, () => {
@@ -309,11 +317,15 @@ export default class Mount {
   }
 
   public get canDismount(): boolean {
-    return this.isRiding && !this.trick && !this.combat?.attack;
+    return this.isRiding && !this.trick;
   }
 
   public get isPromptDue(): boolean {
-    return this.canDismount && this.stillFor >= this.config.promptAfter;
+    return (
+      this.canDismount &&
+      !this.combat?.attack &&
+      this.stillFor >= this.config.promptAfter
+    );
   }
 
   public get isGalloping(): boolean {
@@ -409,7 +421,12 @@ export default class Mount {
     this.events.emit('called');
   }
 
+  public noteHit(blow: number): void {
+    if (!this.isRiding) this.guard?.noteHit(blow);
+  }
+
   public suspend(): void {
+    this.guard?.stop();
     if (this.warp?.isActive) this.warp.stop();
     this.answerIn = NaN;
     this.call.stop();
@@ -474,12 +491,13 @@ export default class Mount {
 
   public update(delta: number, cameraYaw: number): void {
     if (!this.isOut) return;
-    this.fear.tick(delta);
+    this.fear.update(delta);
     if (this.isPlacementDue) this.placeNear();
     if (this.isMountPending) {
       this.isMountPending = false;
       this.mount();
     }
+    this.watchFoes(delta);
     if (!this.stepAside.isDue) this.isSummoned = false;
     this.answer(delta);
     this.keepUp(delta);
@@ -535,14 +553,82 @@ export default class Mount {
   }
 
   private get isKeptOut(): boolean {
+    const { aside } = this.config;
+    if (!aside) return this.isGuarding;
     return (
-      this.follow !== null &&
       this.stepAside.isDue &&
       !this.isRiding &&
       !this.isSummoned &&
       !this.isSwimming &&
-      this.group.position.distanceTo(this.player.position) < Mount.ASIDE_WITHIN
+      this.group.position.distanceTo(this.player.position) < aside.within
     );
+  }
+
+  private get canGuard(): boolean {
+    const { player } = this;
+    return (
+      this.isOut &&
+      !this.isRiding &&
+      !this.isDowned &&
+      !this.isSwimming &&
+      !this.isPlacementDue &&
+      !this.warp?.isActive &&
+      !player.isDowned &&
+      !player.isCarried
+    );
+  }
+
+  private get isGuarding(): boolean {
+    const { guard } = this;
+    if (!guard || !this.canGuard) return false;
+    return guard.isBusy || !!this.combat?.attack;
+  }
+
+  private watchFoes(delta: number): void {
+    if (this.canGuard) this.guard?.update(delta, !!this.combat?.attack);
+    else this.guard?.stop();
+  }
+
+  private createGuard(pulled: PulledFoe): MountGuard | null {
+    const { combat, config, player, group } = this;
+    if (!combat || !config.guard) return null;
+    return new MountGuard({
+      config: config.guard,
+      player,
+      pulled,
+      position: group.position,
+      holder: this.createHolder(combat),
+    });
+  }
+
+  private createHolder(combat: MountCombat): FoeHolder {
+    const isAble = (): boolean =>
+      this.isOut && !this.isRiding && !this.isDowned;
+    const yaw = (): number => this.yaw;
+    const speed = (): number => this.speed;
+    const takeBite = (): boolean => {
+      this.guardBites++;
+      return (
+        this.guardBites % PET_DEFENCE.hurtsEvery !== 0 || combat.takeBite()
+      );
+    };
+    const { halfLength, gap } = combat;
+    return {
+      get isAble(): boolean {
+        return isAble();
+      },
+      get yaw(): number {
+        return yaw();
+      },
+      get speed(): number {
+        return speed();
+      },
+      shield: { halfLength, gap, takeBite },
+      place: (into) => {
+        into.copy(this.group.position);
+      },
+      takeBite,
+    };
   }
 
   private answer(delta: number): void {
@@ -652,7 +738,7 @@ export default class Mount {
     const { fear } = this;
     const { x, z } = this.group.position;
     const { position } = this.player;
-    fear.update(this.group.position);
+    fear.sense(this.group.position);
     if (fear.isFleeing) {
       const slowing = Math.sqrt(2 * this.config.braking * fear.distanceLeft);
       const top = Math.min(this.topSpeed(true, false), slowing);
@@ -665,18 +751,70 @@ export default class Mount {
   }
 
   private keepOutOfFight(delta: number): void {
-    const { position } = this.group;
     this.call.stop();
     this.roam.stop();
-    if (!this.stepAside.update(position.x, position.z)) {
-      this.steer(this.yaw, 0, delta);
+    const { guard, combat } = this;
+    if (guard && combat) this.defend(guard, combat, delta);
+    else this.moveAside(delta);
+  }
+
+  private moveAside(delta: number): void {
+    const { stepAside } = this;
+    const { aside, roam } = this.config;
+    const { x, z } = this.group.position;
+    if (!aside || !stepAside.update(x, z, delta)) {
+      this.steer(this.yaw, 0, delta, roam.ease);
       return;
     }
-    const x = this.stepAside.goal.x - position.x;
-    const z = this.stepAside.goal.z - position.z;
-    const slowing = Math.sqrt(2 * this.config.braking * Math.hypot(x, z));
-    const top = Math.min(this.topSpeed(true, false), slowing);
-    this.steer(this.openYaw(Math.atan2(x, z)), top, delta);
+    const toX = stepAside.goal.x - x;
+    const toZ = stepAside.goal.z - z;
+    const slowing = Math.sqrt(2 * roam.ease * Math.hypot(toX, toZ));
+    const pace = stepAside.isFar(x, z) ? aside.hurry : aside.walk;
+    const yaw = this.openYaw(Math.atan2(toX, toZ));
+    this.steer(yaw, Math.min(pace, slowing), delta, roam.ease);
+  }
+
+  private defend(guard: MountGuard, combat: MountCombat, delta: number): void {
+    const { foe } = guard;
+    this.foe = foe;
+    if (combat.move) {
+      this.driveAt(foe, combat, combat.move, combat.move.speed, delta);
+      return;
+    }
+    if (!foe) {
+      const { held } = guard;
+      this.steer(held ? this.yawTo(held) : this.yaw, 0, delta);
+      return;
+    }
+    const distance = this.distanceTo(foe);
+    const toFoe = this.yawTo(foe);
+    const side = shortestAngle(this.yaw, toFoe);
+    if (combat.canLand(this.gait, distance, side, false)) {
+      this.startAttack(combat);
+      return;
+    }
+    const isFar = distance > guard.runFrom;
+    this.steer(toFoe, this.topSpeed(isFar, false), delta);
+  }
+
+  private driveAt(
+    foe: FoeSpot | null,
+    combat: MountCombat,
+    move: MountAttackConfig,
+    top: number,
+    delta: number,
+    pastYaw = this.yaw,
+  ): void {
+    const toFoe = foe ? this.yawTo(foe) : this.yaw;
+    const isPast =
+      move.isToss && Math.abs(shortestAngle(this.yaw, toFoe)) > combat.arc;
+    if (!foe || isPast) {
+      this.steer(pastYaw, top, delta);
+      return;
+    }
+    const gap = this.distanceTo(foe) - move.stop;
+    const speed = move.stop > 0 ? THREE.MathUtils.clamp(gap * 4, 0, top) : top;
+    this.steer(toFoe, speed, delta);
   }
 
   private openYaw(wanted: number): number {
@@ -798,26 +936,16 @@ export default class Mount {
   ): void {
     const { move } = combat;
     if (!move) return;
-    const { foe } = this;
     const top = Math.min(move.speed, this.topSpeed(true, false));
-    const { x, z } = this.group.position;
-    const toFoe = foe ? Math.atan2(foe.x - x, foe.z - z) : this.yaw;
-    const isPast =
-      move.isToss && Math.abs(shortestAngle(this.yaw, toFoe)) > combat.aim.arc;
-    if (!foe || isPast) {
-      this.steer(this.steeringYaw(cameraYaw) ?? this.yaw, top, delta);
-      return;
-    }
-    const gap = this.distanceTo(foe) - move.stop;
-    const speed = move.stop > 0 ? THREE.MathUtils.clamp(gap * 4, 0, top) : top;
-    this.steer(toFoe, speed, delta);
+    const pastYaw = this.steeringYaw(cameraYaw) ?? this.yaw;
+    this.driveAt(this.foe, combat, move, top, delta, pastYaw);
   }
 
   private lookForFoe(combat: MountCombat, cameraYaw: number): void {
     const { x, y, z } = this.group.position;
     this.foe = this.findFoe(
       { x, y, z, heading: this.steeringYaw(cameraYaw), last: this.foe },
-      combat.aim,
+      combat.aimFor(this.gait),
     );
     const { foe } = this;
     this.isLocked =
@@ -825,7 +953,7 @@ export default class Mount {
       combat.canLand(
         this.gait,
         this.distanceTo(foe),
-        shortestAngle(this.yaw, Math.atan2(foe.x - x, foe.z - z)),
+        shortestAngle(this.yaw, this.yawTo(foe)),
         this.isLocked,
       );
   }
@@ -833,6 +961,11 @@ export default class Mount {
   private distanceTo({ x, z }: FoeSpot): number {
     const { position } = this.group;
     return Math.hypot(x - position.x, z - position.z);
+  }
+
+  private yawTo({ x, z }: FoeSpot): number {
+    const { position } = this.group;
+    return Math.atan2(x - position.x, z - position.z);
   }
 
   private strike(combat: MountCombat): void {
@@ -851,6 +984,8 @@ export default class Mount {
       shove: move.shove,
       isToss: move.isToss,
       hits: 1,
+      wolfHits: this.isRiding ? config.combat.wolfHits : 1,
+      isHarmless: !this.isRiding,
       sound: 'hit_flesh',
     });
   }

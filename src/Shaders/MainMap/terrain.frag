@@ -28,20 +28,7 @@ varying vec2 vLocal;
 const float GRID = 512.0;
 const vec3 SUN = vec3(-0.272, 0.906, -0.323);
 
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float valueNoise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(cell), hash(cell + vec2(1.0, 0.0)), u.x),
-    mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
+#include ../Chunks/planeNoise.glsl;
 
 vec3 waterColor(float depth) {
   vec3 color = uWater[0];
@@ -70,7 +57,7 @@ float swirlField(vec2 q) {
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 neighbour = cell + vec2(float(i), float(j));
-      vec2 centre = neighbour + 0.125 + vec2(hash(neighbour), hash(neighbour + 17.1)) * 0.75;
+      vec2 centre = neighbour + 0.125 + vec2(planeHash(neighbour), planeHash(neighbour + 17.1)) * 0.75;
       vec2 offset = q - centre;
       float distanceSquared = dot(offset, offset);
       if (distanceSquared < best) {
@@ -81,7 +68,7 @@ float swirlField(vec2 q) {
   }
   float d = sqrt(best);
   float spiral = sin(d * 42.0 - atan(toCentre.y, toCentre.x) * 1.5);
-  float flow = sin(q.x * 9.0 + q.y * 13.0 + valueNoise(q * 1.7) * 8.0);
+  float flow = sin(q.x * 9.0 + q.y * 13.0 + planeNoise(q * 1.7) * 8.0);
   float field = mix(flow, spiral, smoothstep(0.78, 0.32, d));
   return 1.0 - smoothstep(0.25, 0.75, abs(field));
 }
@@ -89,7 +76,7 @@ float swirlField(vec2 q) {
 float swirl(vec2 p) {
   float line = swirlField(p * 0.014);
   line = max(line, swirlField(p * 0.031 + 31.7) * 0.5);
-  return line * (0.7 + 0.3 * valueNoise(p * 0.9));
+  return line * (0.7 + 0.3 * planeNoise(p * 0.9));
 }
 
 int regionAt(vec2 texel) {
@@ -130,7 +117,7 @@ void main() {
   } else {
     color = landColor(lifted);
     color = mix(color, uBeach, (1.0 - smoothstep(0.0, 0.045, height)) * 0.85);
-    color = clamp(color + valueNoise(vUv * 110.0) * 0.04 - 0.02, 0.0, 1.0);
+    color = clamp(color + planeNoise(vUv * 110.0) * 0.04 - 0.02, 0.0, 1.0);
     float light = max(dot(normalize(vNormal), SUN), 0.0);
     color *= clamp(0.55 + 0.45 * light, 0.5, 1.12);
     float contour = clamp(lifted, 0.01, 0.99);

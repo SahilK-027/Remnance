@@ -101,7 +101,7 @@ export interface RainbowConfig {
   readonly thickness: number;
   readonly drop: number;
   readonly renderOrder: number;
-  readonly depthDistance: number; // m, depth each vertex is pushed to along its view ray
+  readonly depthDistance: number; // depth each vertex is pushed to along its view ray
   readonly shimmerSpeed: number;
   readonly duration: RandomRange;
   readonly minDuration: number; // game h

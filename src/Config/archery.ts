@@ -35,10 +35,10 @@ export const ARCHERY = {
     launchSpeed: 38,
     gravity: 22,
     aimMoveSpeedMultiplier: 0.45,
-    aimYawOffset: -0.3, // rad, turns the body so the left-hand bow lines up with the crosshair
+    aimYawOffset: -0.3, // turns the body so the left-hand bow lines up with the crosshair
     aimBendStrength: 1,
     aimBendMaxAngle: 0.7,
-    aimPitchOffset: 0.5, // rad, cancels the draw pose's built-in downward tilt
+    aimPitchOffset: 0.5, // cancels the draw pose's built-in downward tilt
   },
   aimCamera: {
     distance: 1.6,
@@ -54,10 +54,10 @@ export const ARCHERY = {
   drawFadeTime: 0.1,
   recoilFadeTime: 0.05,
   nockShowDelay: 0.3,
-  shotFollow: 0.8, // s the aim camera stays over the shoulder after a shot, so the flight shows
+  shotFollow: 0.8, // time the aim camera stays over the shoulder after a shot, so the flight shows
   aimConvergeMaxRange: 250,
   playerClearance: 0.25,
-  minLaunchAhead: 0.5, // m, a crosshair point closer than this along the ray is pushed out
+  minLaunchAhead: 0.5, // a crosshair point closer than this along the ray is pushed out
   arrowForwardAxis: [0, 0, 1],
   arrowScale: 1,
   poolSize: 50,

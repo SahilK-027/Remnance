@@ -1,4 +1,4 @@
-uniform vec4 uBursts[5]; // x, z, s since landing (negative when idle), seed
+uniform vec4 uBursts[5]; // x, z, time since landing (negative when idle), seed
 uniform float uSurface; // broth height
 attribute vec4 aDrop; // burst index, angle, throw, size
 varying vec2 vUv;

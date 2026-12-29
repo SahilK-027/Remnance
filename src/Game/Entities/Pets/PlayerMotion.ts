@@ -19,6 +19,12 @@ export default class PlayerMotion {
     this.speed = 0;
   }
 
+  public reset(): void {
+    this.hasPrevious = false;
+    this.speed = 0;
+    this.velocity.set(0, 0, 0);
+  }
+
   public update(position: THREE.Vector3, delta: number): void {
     if (delta <= 0) return;
     if (!this.hasPrevious) {
@@ -34,11 +40,5 @@ export default class PlayerMotion {
     const share = Math.min(delta * PlayerMotion.SMOOTHING, 1);
     this.speed += (capped - this.speed) * share;
     this.velocity.lerp(this.step, share);
-  }
-
-  public reset(): void {
-    this.hasPrevious = false;
-    this.speed = 0;
-    this.velocity.set(0, 0, 0);
   }
 }

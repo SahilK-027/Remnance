@@ -11,10 +11,10 @@ import type TreeModel from './TreeModel';
 
 interface Trunk {
   readonly triangles: Float32Array; // xyz per corner, three corners per triangle, centred like the drawn model
-  readonly radius: number; // m at scale 1, widest horizontal reach
-  readonly bottom: number; // m at scale 1
-  readonly top: number; // m at scale 1
-  readonly halfHeight: number; // m at scale 1, of the drawn model
+  readonly radius: number; // at scale 1, widest horizontal reach
+  readonly bottom: number; // at scale 1
+  readonly top: number; // at scale 1
+  readonly halfHeight: number; // at scale 1, of the drawn model
 }
 
 export default class TreeTrunks {
@@ -35,7 +35,7 @@ export default class TreeTrunks {
   private readonly origin: THREE.Vector3; // world segment start of the current raycast
   private readonly direction: THREE.Vector3;
   private readonly crossings: number[]; // x, z where the trunk crosses the height asked for
-  private length: number; // m, of the current raycast
+  private length: number; // of the current raycast
   private result: RayHit | null; // written by visitTree during a raycast
 
   public constructor(

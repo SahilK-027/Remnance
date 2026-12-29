@@ -21,9 +21,9 @@ export default class ImpactCracks {
   private static readonly ANGLE_JITTER = 0.7;
   private static readonly LENGTH_MIN = 0.18;
   private static readonly LENGTH_RANGE = 0.3;
-  private static readonly ROUGH_MIN = 0.6; // rad of turn per step
+  private static readonly ROUGH_MIN = 0.6; // turn per step
   private static readonly ROUGH_RANGE = 0.35;
-  private static readonly START_MIN = 0.03; // m, rays start off-centre so the middle stays a clean flash
+  private static readonly START_MIN = 0.03; // rays start off-centre so the middle stays a clean flash
   private static readonly START_RANGE = 0.07;
   private static readonly STEPS_MIN = 4;
   private static readonly STEPS_RANGE = 4;
@@ -54,7 +54,7 @@ export default class ImpactCracks {
     [0.18, 0.56, 0.88],
     [0.05, 0.22, 0.75],
   ] as const;
-  private static readonly DISTANCE_SCALE = 0.4; // m where the far palette is reached
+  private static readonly DISTANCE_SCALE = 0.4; // where the far palette is reached
 
   private readonly root: THREE.Object3D;
   private readonly index: THREE.BufferAttribute;

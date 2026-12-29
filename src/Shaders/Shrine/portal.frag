@@ -8,7 +8,7 @@ float portalFbm(vec2 point) {
   float sum = 0.0;
   float amplitude = 0.5;
   for (int i = 0; i < 4; i++) {
-    sum += amplitude * shrineNoise(point);
+    sum += amplitude * planeNoise(point);
     point *= 2.03;
     amplitude *= 0.5;
   }
@@ -35,8 +35,8 @@ void main() {
   color += mix(uBlob, uRim, 0.6) * filament * 0.55;
   vec2 glint = vec2(point.x * 14.0, uv.y * 22.0 - uTime * 1.6);
   vec2 cell = floor(glint);
-  float pick = shrineHash(cell);
-  vec2 centre = fract(glint) - vec2(shrineHash(cell + 1.3), shrineHash(cell + 2.7));
+  float pick = planeHash(cell);
+  vec2 centre = fract(glint) - vec2(planeHash(cell + 1.3), planeHash(cell + 2.7));
   float mote = smoothstep(0.35, 0.0, length(centre)) * step(0.82, pick) * (0.5 + 0.5 * sin(uTime * 4.0 + pick * 40.0));
   color += uRim * mote * (0.3 + streams * 0.7);
   float box = max(edge.x, edge.y);

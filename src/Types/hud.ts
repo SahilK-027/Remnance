@@ -71,11 +71,8 @@ export interface TitleRequest {
 export interface FieldNoticesConfig {
   readonly kiroWorn: string;
   readonly kiroHealHint: string;
-  readonly kiroSenses: string;
-  readonly revaSenses: string;
   readonly kiroFinds: string;
   readonly shioFinds: string;
-  readonly sendToAttack: string;
   readonly sendToHunt: string;
   readonly kiroShore: string;
   readonly kiroLostTrail: string;
@@ -84,6 +81,7 @@ export interface FieldNoticesConfig {
   readonly glideRepeat: number;
   readonly mountUnreachable: string;
   readonly mountDowned: string; // {name}: the pet
+  readonly mountDownedRiding: string; // {name}: the pet, {ride}: key label
   readonly noWeapon: string;
   readonly wakeHold: number;
   readonly stickPicked: string; // {weapon}: key label
@@ -137,7 +135,7 @@ export interface FieldNoticesConfig {
   readonly sentryArmed: string;
   readonly sentryBeaten: string;
   readonly bonkiesBeaten: string;
-  readonly wolfNear: number; // m a hunting wolf must be within, and on screen, for the scent toast
+  readonly wolfNear: number; // a hunting wolf must be within this, and on screen, for the scent toast
 }
 
 export interface NoticesConfig {
@@ -191,7 +189,7 @@ export interface ObjectiveView {
   readonly count: string | null;
   readonly route: KeyRoute | null;
   readonly reason: string;
-  readonly angle: number | null; // rad clockwise from camera forward, null without a target
+  readonly angle: number | null; // clockwise from camera forward, null without a target
   readonly progress: number;
   readonly tint: number;
 }
@@ -241,7 +239,7 @@ export interface TrialResultView {
   readonly taken: number;
   readonly total: number;
   readonly time: number;
-  readonly best: number | null; // s, null before the first win
+  readonly best: number | null; // null before the first win
 }
 
 export interface TrialResultEvents {

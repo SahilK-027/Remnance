@@ -4,7 +4,7 @@ import { fitTarget, renderOffscreen } from '../../Utils/offscreen';
 import PlanarMirror from '../../Utils/PlanarMirror';
 
 export default class ShrineMirror {
-  private static readonly MIN_CAMERA_HEIGHT = 0.05; // m above the surface; lower, the mirror is degenerate
+  private static readonly MIN_CAMERA_HEIGHT = 0.05; // above the surface; lower, the mirror is degenerate
 
   private readonly mirror: PlanarMirror;
   private readonly cameraPosition: THREE.Vector3;

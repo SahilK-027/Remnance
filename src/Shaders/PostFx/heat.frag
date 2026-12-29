@@ -17,8 +17,8 @@ const float COLD_TOP = 0.5; // the land and sky never read warmer than this, pat
 const float BODY_EDGE = 0.56;
 const float SHARPEN = 0.9;
 const float PATCH_SIZE = 14.0;
-const float PATCH_FAR = 400.0; // m, patches have faded out
-const float DEPTH_SLACK = 0.02; // m, plus a share of the distance
+const float PATCH_FAR = 400.0; // patches have faded out
+const float DEPTH_SLACK = 0.02; // plus a share of the distance
 const float GLOW_NEAR = 0.006; // uv by height
 const float GLOW_MID = 0.016; // uv by height
 const float GLOW_FAR = 0.032; // uv by height
@@ -46,19 +46,7 @@ float crispShade(vec3 color, vec2 spot) {
   return clamp(own + (own - around * 0.25) * SHARPEN, 0.0, 1.0);
 }
 
-float hash(vec2 cell) {
-  vec3 mixed = fract(vec3(cell.xyx) * 0.1031);
-  mixed += dot(mixed, mixed.yzx + 33.33);
-  return fract((mixed.x + mixed.y) * mixed.z);
-}
-
-float softNoise(vec2 spot) {
-  vec2 cell = floor(spot);
-  vec2 blend = smoothstep(0.0, 1.0, fract(spot));
-  float near = mix(hash(cell), hash(cell + vec2(1.0, 0.0)), blend.x);
-  float far = mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), blend.x);
-  return mix(near, far, blend.y);
-}
+#include ../Chunks/cellNoise.glsl;
 
 float patchAt(vec2 spot, float depth) {
   if (depth >= 1.0) return 0.0;

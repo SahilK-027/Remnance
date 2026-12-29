@@ -36,7 +36,7 @@ export const WOLVES = {
     AttackLunge: 5,
     BackStep: 1,
   },
-  clipSpeedLength: 1.5, // m, strides grow with size
+  clipSpeedLength: 1.5, // strides grow with size
   bend: {
     fullRate: 2.5,
     ease: 7,
@@ -91,7 +91,8 @@ export const WOLVES = {
     baitRadius: 24,
     sightBlocked: 0.5,
     night: { sense: 1.25, gain: 1.4 },
-    boldRange: 0.5,
+    boldRange: 0.7,
+    temper: { speed: 0.3, ring: 1.4 }, // how far a bold wolf stalks faster and circles nearer than a shy one
     slyFeint: 0.2,
     slyDodge: 0.3,
     repath: 0.45,
@@ -137,7 +138,14 @@ export const WOLVES = {
     },
     pack: {
       offset: 3.2,
-      join: { min: 0.3, range: 0.9 },
+      notice: { min: 0.4, range: 0.8, each: 0.6 }, // after the leader, the next wolves look up one by one, each later than the last
+      join: { min: 0.3, range: 0.6 },
+      look: 0.3, // a follower looks at her at least this long before it moves
+      approach: {
+        leader: { min: 0.2, range: 0.5 },
+        second: { min: 2.3, range: 0.5 },
+        others: { min: 1.2, range: 0.7 },
+      }, // angle off her front each comes from, the second on the side the leader left free
       attackers: [1, 2, 2, 2], // at once, by how many wolves are left
       attackGap: { onFoot: 1.9, onKuma: 0.2 },
       spread: 2.1, // angle round her that two wolves keep apart, less in a bigger pack
@@ -146,7 +154,6 @@ export const WOLVES = {
       guardFlee: 0.25,
       guardCounts: [1, 3, 4], // by region: Blue, Red, Green
       sentryRegion: 0, // its guard keeps the bow chest shut until it is beaten once
-      kiroShare: 0.5,
     },
     sentry: {
       chest: 'blueBow',
@@ -220,7 +227,6 @@ export const WOLVES = {
       heavyHits: 1, // a blow this strong also stops a bite, a lighter one only wounds
     },
     kiroPin: { time: 2.5, breakBite: 1, struggle: 0.55 },
-    retarget: 2.5,
     backStep: 1.6,
     backStepTime: 0.8,
     minGap: 1.2,
@@ -232,6 +238,13 @@ export const WOLVES = {
       headingSmooth: 0.12,
       faceScale: 0.8,
       dodgeScale: 1.5,
+    },
+    scared: {
+      tooClose: 7, // she followed it this near
+      letGo: 11, // she backed off during its growl
+      headStart: 1.5, // it runs before it can turn on her
+      patience: 0.4, // she may stay that near
+      leashShare: 0.9,
     },
     retreatHp: 1,
     retreatChance: 0.2,

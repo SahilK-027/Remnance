@@ -1,22 +1,19 @@
 import * as THREE from 'three';
-import { FIGHT_VIEW } from '../../../Config/fightView';
 import { KIRO } from '../../../Config/kiro';
 import type { Wolf, WolfSenses } from '../../../Types/wolves';
-import type StepAside from '../../Systems/FightView/StepAside';
 import type KiroIdle from './KiroIdle';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroFollow {
-  private static readonly PACE_WITHIN = 10; // m from her he runs level with her
-  private static readonly HOLD_MOVED = 3; // m she moves off the ground before his hold spot is sought again
+  private static readonly PACE_WITHIN = 10; // from her he runs level with her
+  private static readonly HOLD_MOVED = 3; // distance she moves off the ground before his hold spot is sought again
   private static readonly SETTLE_BLOCKED = 1;
-  private static readonly SETTLE_MOVED = 3; // m the goal moves before a settled Kiro sets off again
+  private static readonly SETTLE_MOVED = 3; // distance the goal moves before a settled Kiro sets off again
   private static readonly SETTLE_WITHIN = 8;
   private static readonly CATCH_UP_MIN = 1.4;
 
   private readonly motion: KiroMotion;
   private readonly idle: KiroIdle;
-  private readonly stepAside: StepAside;
   private readonly hold: { x: number; z: number }; // walkable spot he waits at while she is off the ground
   private readonly herLast: { x: number; z: number }; // last walkable spot she stood on
   private heading: number;
@@ -26,10 +23,9 @@ export default class KiroFollow {
   private settleX: number;
   private settleZ: number;
 
-  public constructor(motion: KiroMotion, idle: KiroIdle, stepAside: StepAside) {
+  public constructor(motion: KiroMotion, idle: KiroIdle) {
     this.motion = motion;
     this.idle = idle;
-    this.stepAside = stepAside;
     this.hold = { x: 0, z: 0 };
     this.herLast = { x: Number.NaN, z: Number.NaN };
     this.heading = Number.NaN;
@@ -115,31 +111,6 @@ export default class KiroFollow {
     );
     motion.chase(goalX, goalZ, speed, delta);
     motion.pickGait(goalDistance, false, delta, herSpeed);
-  }
-
-  public keepOutOfFight(inyo: Readonly<WolfSenses>, delta: number): void {
-    const { motion, stepAside } = this;
-    const { body } = motion;
-    const { goal } = stepAside;
-    motion.isMoving =
-      stepAside.update(body.x, body.z) &&
-      motion.nearestOpen(goal.x, goal.z, FIGHT_VIEW.snap);
-    const { x, z } = motion.spot;
-    const left = motion.distanceTo(x, z);
-    if (!motion.isMoving || left < KIRO.stopDistance) {
-      this.stand(inyo, null, delta);
-      return;
-    }
-    if (motion.getUp()) return;
-    motion.idleTime = 0;
-    this.heading = Number.NaN;
-    const speed = THREE.MathUtils.clamp(
-      inyo.speed + left * KIRO.catchUp,
-      KiroFollow.CATCH_UP_MIN,
-      KIRO.maxSpeed,
-    );
-    motion.chase(x, z, speed, delta);
-    motion.pickGait(left, false, delta, inyo.speed);
   }
 
   private stand(

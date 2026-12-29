@@ -43,11 +43,11 @@ export default class WindTrial implements ShrineTrial {
   private arrowsLeft: number;
   private score: number;
   private shiftTo: number;
-  private windTo: number; // m/s along hall x, signed
+  private windTo: number; // along hall x, signed
   private isLastShotClose: boolean;
   private hasFeet: boolean;
   private readonly view: WindHudView;
-  private gaugeLeft: number; // s the gauge stays after a pass, -1 when not counting
+  private gaugeLeft: number; // time the gauge stays after a pass, -1 when not counting
   private gateLeft: number;
 
   public readonly events: EventEmitter<ShrineTrialEvents>;

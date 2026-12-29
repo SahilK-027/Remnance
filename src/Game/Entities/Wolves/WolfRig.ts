@@ -33,7 +33,7 @@ export default class WolfRig {
     ['Waist_020', 0.195],
     ['Arm_1_L_05', 0.099],
     ['Leg_1_L_021', 0.086],
-  ]; // bone, m down to the skin under it in Death's last frame
+  ]; // bone, distance down to the skin under it in Death's last frame
   private static readonly LIMB_CONTACTS: readonly (readonly [
     string,
     number,
@@ -49,7 +49,7 @@ export default class WolfRig {
     ['Toe_1_BR_029', 0.083],
   ];
   private static readonly HEAD_BONE = 'Head_013';
-  private static readonly TELEPORT_SPEED = 25; // m/s of the body that is a warp, not a stride
+  private static readonly TELEPORT_SPEED = 25; // the body that is a warp, not a stride
   private static readonly DETERMINANT_EPSILON = 1e-9;
   private static readonly TEMPO_SPREAD = 0.06; // ± share each wolf's clips run off normal speed
 
@@ -246,13 +246,20 @@ export default class WolfRig {
   public play(name: string, options: WolfPlayOptions = {}): number {
     const clip = this.template.clips.get(name);
     if (!clip) return 0;
-    const { loop = true, fade = 0.3, timeScale = 1, restart = false } = options;
+    const {
+      loop = true,
+      fade = 0.3,
+      timeScale = 1,
+      restart = false,
+      from = 0,
+      isSilent = false,
+    } = options;
     const action = this.mixer.clipAction(clip);
     action.timeScale = timeScale * this.tempo;
     if (this.current === action && !restart) return clip.duration;
     action.reset();
     action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
-    if (loop) action.time = Math.random() * clip.duration;
+    action.time = (loop ? Math.random() : from) * clip.duration;
     action.clampWhenFinished = !loop;
     action.enabled = true;
     action.setEffectiveWeight(1);
@@ -263,7 +270,7 @@ export default class WolfRig {
     }
     this.current = action;
     this.currentName = name;
-    this.voice(name);
+    if (!isSilent) this.voice(name);
     return clip.duration;
   }
 
@@ -299,12 +306,6 @@ export default class WolfRig {
     if (material.map === coat) return;
     material.map = coat;
     material.needsUpdate = true;
-  }
-
-  public update(delta: number, look = 0): void {
-    this.mixer.update(delta);
-    this.bend.update(delta, this.holder.rotation.y, look);
-    if (this.pawSink && this.hasFeet) this.updateFeet(delta, this.pawSink);
   }
 
   public resetBend(): void {
@@ -389,6 +390,12 @@ export default class WolfRig {
     this.hit.point.copy(origin).addScaledVector(direction, bestDistance);
     this.hit.bone = bone;
     return this.hit;
+  }
+
+  public update(delta: number, look = 0): void {
+    this.mixer.update(delta);
+    this.bend.update(delta, this.holder.rotation.y, look);
+    if (this.pawSink && this.hasFeet) this.updateFeet(delta, this.pawSink);
   }
 
   public destroy(): void {

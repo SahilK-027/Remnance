@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHRINE_EFFECTS, SHRINE_RENDER_ORDER } from '../../../Config/shrines';
+import noise from '../../../Shaders/Chunks/planeNoise.glsl';
 import bubbleFragment from '../../../Shaders/Shrine/bubble.frag';
 import bubbleVertex from '../../../Shaders/Shrine/bubble.vert';
 import dropletFragment from '../../../Shaders/Shrine/droplet.frag';
@@ -13,7 +14,6 @@ import haloVertex from '../../../Shaders/Shrine/halo.vert';
 import landingFragment from '../../../Shaders/Shrine/landing.frag';
 import moteFragment from '../../../Shaders/Shrine/mote.frag';
 import moteVertex from '../../../Shaders/Shrine/mote.vert';
-import noise from '../../../Shaders/Shrine/noise.glsl';
 import particleVertex from '../../../Shaders/Shrine/particle.vert';
 import poolFragment from '../../../Shaders/Shrine/pool.frag';
 import portalFragment from '../../../Shaders/Shrine/portal.frag';
@@ -43,7 +43,7 @@ export default class ShrineEffects {
 
   private readonly noise: THREE.Texture;
   private readonly time: THREE.IUniform<number>;
-  private readonly waveTime: THREE.IUniform<number>; // s, slowed so the pool stays calm
+  private readonly waveTime: THREE.IUniform<number>; // slowed so the pool stays calm
   private readonly theme: THREE.Color;
   private readonly shieldColors: ShrineTheme['shield'];
   private readonly landing: THREE.Color;

@@ -195,6 +195,11 @@ export default class Grass {
     this.cullChunks(focus, camera);
   }
 
+  public prepareRender(renderer: THREE.WebGLRenderer): void {
+    if (!this.group.visible) return;
+    this.bladePass.render(renderer, this.visibleChunks);
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,
@@ -208,11 +213,6 @@ export default class Grass {
     this.updateWind(wind);
     this.updateSprings(focus, delta);
     this.cullChunks(focus, camera);
-  }
-
-  public prepareRender(renderer: THREE.WebGLRenderer): void {
-    if (!this.group.visible) return;
-    this.bladePass.render(renderer, this.visibleChunks);
   }
 
   public destroy(): void {

@@ -10,7 +10,7 @@ import { fitTarget, renderOffscreen } from '../../Utils/offscreen';
 import PlanarMirror from '../../Utils/PlanarMirror';
 
 export default class WaterReflection {
-  private static readonly MIN_CAMERA_HEIGHT = 0.05; // m above the surface; lower, the mirror is degenerate
+  private static readonly MIN_CAMERA_HEIGHT = 0.05; // above the surface; lower, the mirror is degenerate
   private static readonly MIN_FORWARD = 0.2; // horizontal view length below which only the radius is tested
   private static readonly SAMPLE_STRIDE = 2; // height vertices skipped per mask sample
 

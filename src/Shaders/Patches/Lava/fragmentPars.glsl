@@ -1,10 +1,10 @@
 varying vec3 vLavaPosition;
 varying vec2 vLavaPour; // x across the pour, -1 to 1; y m along it from the mouth
 uniform float uLavaTime;
-uniform float uLavaCell; // m, size of the rock islands and melt swirls
+uniform float uLavaCell; // size of the rock islands and melt swirls
 uniform float uLavaCrust; // 0 to 1, higher leaves fewer rock islands
-uniform float uLavaFlow; // m/s the surface drifts
-uniform float uLavaFall; // m/s the pours fall
+uniform float uLavaFlow; // speed the surface drifts
+uniform float uLavaFall; // speed the pours fall
 uniform float uLavaRelief; // bump height of the rocks and ripples
 uniform float uLavaGlowCut; // glow layer: melt brightness below this adds nothing
 uniform float uLavaGlowGain; // glow layer: strength of what it adds

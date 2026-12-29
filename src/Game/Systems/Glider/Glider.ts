@@ -11,8 +11,8 @@ export default class Glider {
   private static readonly OVERSHOOT = 1.70158; // ease-out-back strength, the span whips about 10 % past full
   private static readonly FOLDED_BODY = 0.35; // chord and height share of the folded bundle
   private static readonly BODY_LEAD = 1.4; // chord and height open this much faster than the span
-  private static readonly OPEN_DROP = 0.25; // m below the grip where the canopy starts opening
-  private static readonly STOW_DROP = 0.15; // m the folding canopy dips
+  private static readonly OPEN_DROP = 0.25; // below the grip where the canopy starts opening
+  private static readonly STOW_DROP = 0.15; // distance the folding canopy dips
   private static readonly MIN_SCALE = 0.001;
   private static readonly TRAIL_OPEN = 0.6; // canopy progress before the wingtips trail
 
@@ -21,7 +21,7 @@ export default class Glider {
   private readonly camera: THREE.Camera;
   private readonly canopy: THREE.Object3D;
   private readonly hands: readonly [THREE.Object3D, THREE.Object3D];
-  private readonly fallVelocity: THREE.Vector3; // m/s when the canopy took over
+  private readonly fallVelocity: THREE.Vector3; // speed when the canopy took over
   private readonly target: THREE.Vector3;
   private readonly velocity: { x: number; y: number; z: number };
   private readonly grip: THREE.Vector3;
@@ -33,8 +33,8 @@ export default class Glider {
   private pitch: number;
   private launching: boolean;
   private launchTime: number;
-  private flightTime: number; // s since the canopy took over
-  private raiseHeight: number; // m the current updraft lifts in all
+  private flightTime: number; // time since the canopy took over
+  private raiseHeight: number; // distance the current updraft lifts in all
   private raiseTime: number;
   private landArmed: boolean;
   private blockedTime: number;

@@ -6,8 +6,8 @@ import { stampPaw } from './pawStamp';
 
 export default class TrailPatch {
   private static readonly FLAT = 128; // trail texel value for undisturbed ground
-  private static readonly RECENTER_STEP = 3; // m, the trail region moves on this lattice so restamps stay rare
-  private static readonly TELEPORT_DISTANCE = 5; // m, a jump longer than this prints nothing
+  private static readonly RECENTER_STEP = 3; // the trail region moves on this lattice so restamps stay rare
+  private static readonly TELEPORT_DISTANCE = 5; // a jump longer than this prints nothing
   private static readonly SPENT_STRENGTH = 0.02; // prints below this are not restamped
   private static readonly REACH_MARGIN = 1.15;
 
@@ -16,7 +16,7 @@ export default class TrailPatch {
   private readonly footprints: Footprint[];
   private readonly data: Uint8Array;
   private readonly texelSize: number;
-  private readonly vertexStep: number; // m, the mesh snaps to this lattice so the surface never crawls
+  private readonly vertexStep: number; // the mesh snaps to this lattice so the surface never crawls
   private readonly recenterStep: number;
   private readonly lastStep: THREE.Vector2;
   private readonly center: THREE.Vector2;

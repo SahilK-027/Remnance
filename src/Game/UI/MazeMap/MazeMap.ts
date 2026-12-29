@@ -3,12 +3,15 @@ import { MAZE } from '../../../Config/maze';
 import { SHRINE_HUD } from '../../../Config/shrineHud';
 import type { MazeLamp, MazeLayout } from '../../../Types/maze';
 import type { MazeMapView } from '../../../Types/shrineHud';
-import { elementFromTemplate, templatePart } from '../../Utils/template';
+import {
+  elementFromTemplate,
+  svgElement,
+  templatePart,
+} from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
 import template from './mazeMap.html?raw';
 
 export default class MazeMap {
-  private static readonly SVG = 'http://www.w3.org/2000/svg';
   private static readonly LAMP = 0.08;
   private static readonly LAMP_HALO = 0.2;
   private static readonly HEART = 0.5;
@@ -194,11 +197,11 @@ export default class MazeMap {
     radius: number,
     kind: string,
   ): SVGCircleElement {
-    const circle = document.createElementNS(MazeMap.SVG, 'circle');
-    circle.setAttribute('cx', x.toFixed(3));
-    circle.setAttribute('cy', y.toFixed(3));
-    circle.setAttribute('r', String(radius));
-    circle.classList.add(kind);
-    return circle;
+    return svgElement('circle', {
+      cx: x.toFixed(3),
+      cy: y.toFixed(3),
+      r: radius,
+      class: kind,
+    });
   }
 }

@@ -5,7 +5,7 @@ export interface KeyEntry {
   readonly hint: string;
   readonly route?: KeyRoute;
   readonly routeWords?: string; // lower case, follows a "·" on the objective
-  readonly pad?: readonly [number, number, number]; // m, x, top y, z of the launching spring pad
+  readonly pad?: readonly [number, number, number]; // x, top y, z of the launching spring pad
   readonly lift?: number;
 }
 
@@ -18,7 +18,7 @@ export interface ShrineKeysConfig {
   readonly skyPickupRadius: number;
   readonly bodyHeight: number;
   readonly hoverHeight: number;
-  readonly waterLift: number; // m added over water so the orbit rings clear the surface
+  readonly waterLift: number; // added over water so the orbit rings clear the surface
   readonly bob: number;
   readonly takeTime: number;
   readonly orbScale: number;

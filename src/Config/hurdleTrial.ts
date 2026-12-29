@@ -32,13 +32,13 @@ export const HURDLE_TRIAL = {
   post: { offset: 1.63, halfWidth: 0.24, halfHeight: 1, halfDepth: 0.24 },
   gatePost: { offset: 3.1, halfWidth: 0.34, halfHeight: 2.5, halfDepth: 0.34 },
   pole: { radius: 0.3, halfHeight: 2.4 },
-  sink: 0.04, // m into the ground so no foot floats on a bump
+  sink: 0.04, // into the ground so no foot floats on a bump
   gap: 1.5,
   navRadius: 1.1,
   clear: { flash: 1.6, hold: 0.32, ease: 3 }, // emissive as he clears it, emissive it keeps, 1/s between them
   clearColor: 0xffb52e,
   gilding: 0.85, // share of a cleared hurdle's paint that turns gold
-  wave: { size: 0.22, rate: 4.2, folds: 5.5 }, // m at the flag's tip, rad/s, rad along the cloth
+  wave: { size: 0.22, rate: 4.2, folds: 5.5 }, // swing at the flag's tip, its speed, angle along the cloth
   guideNear: 22,
   areaMargin: 14,
   cullDistance: 320,

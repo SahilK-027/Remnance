@@ -61,7 +61,7 @@ export const BUTTERFLY_FIELD = {
   y: 1, // flight centre height, not ground
   z: 2,
   flightPhase: 3,
-  flightSpeed: 4, // rad/s along the path
+  flightSpeed: 4, // along the path
   flightRadius: 5,
   verticalAmplitude: 6,
   flapPhase: 7,

@@ -19,10 +19,10 @@ export default class ShioNav {
   private static readonly ARRIVE = 2.5;
   private static readonly ARRIVE_FLOOR = 0.35;
   private static readonly REPATH = 0.45;
-  private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7]; // rad off the heading a blocked step slides along a rim
+  private static readonly GRAZE_ANGLES = [0.35, -0.35, 0.7, -0.7]; // off the heading a blocked step slides along a rim
   private static readonly OFF_GRID_ANGLES = [0, 0.35, 0.7, 1.2, 1.7, 2.1]; // off the step tried round a trunk, rock or prop
   private static readonly AXIS_SHARE = 0.2; // an axis part this small of the step is not tried alone
-  private static readonly CLEAR_RINGS = [0.5, 1, 1.5]; // m out a placed spot inside a trunk or rock is moved
+  private static readonly CLEAR_RINGS = [0.5, 1, 1.5]; // out a placed spot inside a trunk or rock is moved
   private static readonly CLEAR_HEADINGS = 8;
   private static readonly BRAKE = 6;
   private static readonly SLOWEST = 1.4;
@@ -34,7 +34,7 @@ export default class ShioNav {
   private readonly path: NavPath;
   private pathIndex: number;
   private pathTime: number;
-  private goalX: number; // m, the goal the path was found for
+  private goalX: number; // the goal the path was found for
   private goalZ: number;
   private frame: number;
   private slipSide: number; // 1 or -1, the way he last went round something off the grid

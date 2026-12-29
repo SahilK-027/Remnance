@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FIGHT_VIEW } from '../../../Config/fightView';
 import type {
   BirdDive,
   BirdFlightConfig,
@@ -20,14 +21,14 @@ export default class BirdFlight {
   private static readonly SWAY = 0.6;
   private static readonly WEAVE = 0.4;
   private static readonly SWOOP = 0.3;
-  private static readonly CROSSING = 0.3; // rad/s, how often the bird changes sides
+  private static readonly CROSSING = 0.3; // how often the bird changes sides
   private static readonly SIDE_HOLD = 3; // higher stays longer on a side and crosses quicker
-  private static readonly DRIFT = 0.9; // m it wanders forward and back
+  private static readonly DRIFT = 0.9; // distance it wanders forward and back
   private static readonly DRIFT_RATE = 0.43;
   private static readonly SETTLED = 0.05;
   private static readonly RESPONSE = 5; // per s, how promptly a bird matches the speed it wants beside Inyo
-  private static readonly CLOSING = 2.2; // m/s of closing speed per metre left
-  private static readonly LOST = 80; // m from Inyo, too far to fly back even in view
+  private static readonly CLOSING = 2.2; // closing speed per metre left
+  private static readonly LOST = 80; // from Inyo, too far to fly back even in view
   private static readonly GLIDE_BOB = 0.12; // share of the bob left while the wings are still
   private static readonly BOB_EASE = 3;
   private static readonly PITCH_FLOOR = 1.2;
@@ -172,8 +173,7 @@ export default class BirdFlight {
     if (this.isKeptOut) {
       this.fightView.perch(this.position, this.target);
       const left = this.position.distanceTo(this.target);
-      this.state =
-        left > this.config.catchUpDistance ? 'sprinting' : 'following';
+      this.state = left > FIGHT_VIEW.bird.near ? 'sprinting' : 'following';
       return;
     }
     const isSprinting =
@@ -254,7 +254,14 @@ export default class BirdFlight {
         speed = this.dive.speed;
         break;
     }
-    return Math.max(speed, this.motion.speed * config.chaseMargin);
+    const wanted = Math.max(speed, this.motion.speed * config.chaseMargin);
+    return this.isKeptOut && !this.dive ? this.calmed(wanted) : wanted;
+  }
+
+  private calmed(speed: number): number {
+    const { speed: calm, near } = FIGHT_VIEW.bird;
+    const left = this.position.distanceTo(this.target);
+    return Math.min(speed, calm + this.playerSpeed + Math.max(0, left - near));
   }
 
   private followTarget(): void {

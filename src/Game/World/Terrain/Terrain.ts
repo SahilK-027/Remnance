@@ -57,6 +57,12 @@ export default class Terrain {
     this.mirrorMesh.receiveShadow = false;
   }
 
+  public setDebugTint(enabled: boolean): void {
+    for (const tile of this.tiles) {
+      tile.mesh.material = enabled ? this.tintFor(tile.step) : this.material;
+    }
+  }
+
   public update(position: THREE.Vector3): void {
     const col = this.tileIndex(position.x, TERRAIN.width);
     const row = this.tileIndex(position.z, TERRAIN.depth);
@@ -67,12 +73,6 @@ export default class Terrain {
       this.queueSteps(col, row);
     }
     this.rebuildPending();
-  }
-
-  public setDebugTint(enabled: boolean): void {
-    for (const tile of this.tiles) {
-      tile.mesh.material = enabled ? this.tintFor(tile.step) : this.material;
-    }
   }
 
   public destroy(): void {

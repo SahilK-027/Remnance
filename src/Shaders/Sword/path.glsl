@@ -4,8 +4,8 @@ attribute float aRow;
 attribute float aAcross;
 
 varying float vAcross; // 0 at the guard, 1 at the blade's tip
-varying vec4 vTrace; // metres along the path, age 0 to 1, strength, metres since it began
-varying float vAhead; // metres the blade has moved on since it passed here
+varying vec4 vTrace; // along the path, age 0 to 1, strength, metres since it began
+varying float vAhead; // distance the blade has moved on since it passed here
 varying vec3 vNormal;
 varying vec3 vView;
 

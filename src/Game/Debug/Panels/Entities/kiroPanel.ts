@@ -14,12 +14,6 @@ export function addKiroPanel(parent: FolderApi, kiro: Kiro): void {
   folder.addButton({ title: 'Teleport to Inyo' }).on('click', () => {
     kiro.teleport();
   });
-  folder.addButton({ title: 'Sic' }).on('click', () => {
-    kiro.answer('sic');
-  });
-  folder.addButton({ title: 'Stay' }).on('click', () => {
-    kiro.answer('stay');
-  });
   folder.addButton({ title: 'Bite (1 hp)' }).on('click', () => {
     kiro.takeHit(1);
   });

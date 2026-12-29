@@ -23,7 +23,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'sword',
       steps: [
         {
-          text: 'Go to the stick and press {key} to pick it up',
+          text: 'You need a weapon to fight wolves. Go to the stick and press {key}',
           keys: ['interact'],
           doneOn: 'stickPicked',
         },
@@ -231,28 +231,28 @@ export const LESSONS: LessonsConfig = {
       isLive: false,
     },
     weapon: {
-      title: 'Stick and sword',
+      title: 'Fighting up close',
       icon: 'sword',
       steps: [
         {
-          text: 'Take out your weapon',
+          text: 'To fight, first press {key} to take out your weapon',
           keys: ['weapon'],
           doneOn: 'weaponDrawn',
         },
         {
-          text: 'Press {key} again to attack',
+          text: 'Click or press {key} to hit',
           keys: ['weapon'],
           doneOn: 'weaponSwung',
           needs: 'weaponDrawn',
         },
         {
-          text: 'Press {key} 3 times quickly for a combo',
+          text: 'Click or press {key} 3 times quickly for a combo',
           keys: ['weapon'],
           doneOn: 'comboDone',
           needs: 'weaponDrawn',
         },
         {
-          text: 'Press {key} to put the weapon away',
+          text: 'Press {key} to put the weapon away and free the mouse',
           keys: ['menu'],
           doneOn: 'putAway',
           needs: 'weaponDrawn',
@@ -270,7 +270,7 @@ export const LESSONS: LessonsConfig = {
           doneOn: 'weaponDrawn',
         },
         {
-          text: 'Hold {key}, then let go for a spin attack. It uses stamina',
+          text: 'Hold the click or {key}, then let go to spin. It uses stamina',
           keys: ['weapon'],
           doneOn: 'spun',
           needs: 'weaponDrawn',

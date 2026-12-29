@@ -9,7 +9,7 @@ export const PICKUP_DISSOLVE = {
   edgeColor: '#ffd98a',
   noiseScale: 18,
   ragged: 0.06,
-  edgeWidth: 0.04, // m of glowing edge above the cut
+  edgeWidth: 0.04, // glowing edge above the cut
   edgeGlow: 2.2,
   flashGlow: 0.35,
 } as const satisfies PickupDissolveConfig;

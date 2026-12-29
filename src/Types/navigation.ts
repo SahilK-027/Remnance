@@ -1,7 +1,7 @@
 export type HeightSampler = (x: number, z: number) => number;
 
 export interface NavObstacles {
-  readonly bucketSize: number; // m, at least the largest bound, so a point query reads 3 by 3 buckets
+  readonly bucketSize: number; // at least the largest bound, so a point query reads 3 by 3 buckets
   readonly bucketsPerSide: number;
   readonly bucketStart: Int32Array; // CSR offsets, buckets squared plus one
   readonly items: Int32Array;
@@ -10,7 +10,7 @@ export interface NavObstacles {
   readonly scale: Float32Array;
   readonly cos: Float32Array; // of the instance yaw
   readonly sin: Float32Array;
-  readonly bound: Float32Array; // m, footprint max plus agent radius
+  readonly bound: Float32Array; // footprint max plus agent radius
   readonly profileOffset: Int32Array;
   readonly profiles: Float32Array; // 16 footprint radii per shape, unit scale
 }

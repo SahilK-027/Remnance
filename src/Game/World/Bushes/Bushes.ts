@@ -17,7 +17,7 @@ import { createLeafTexture, LEAVES_PER_ROW } from './leafTexture';
 import { LEAF_ROW_FIELDS, unpackLeaves } from './packedLeaves';
 
 export default class Bushes {
-  private static readonly LONG_AGO = -1000; // s, spawn stamp for clusters that never grow in
+  private static readonly LONG_AGO = -1000; // spawn stamp for clusters that never grow in
 
   private readonly centers: Float32Array; // x, z per cluster
   private readonly leafStart: Uint32Array; // first leaf of each cluster, plus one end

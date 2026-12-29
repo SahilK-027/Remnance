@@ -93,6 +93,10 @@ export default class BloodDrips {
     this.mesh.count = this.live;
   }
 
+  public setWarmUp(isOn: boolean): void {
+    this.mesh.count = isOn ? Math.max(1, this.live) : this.live;
+  }
+
   public update(delta: number): void {
     this.time.value += delta;
     if (this.live === 0) return;
@@ -128,10 +132,6 @@ export default class BloodDrips {
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.drops.needsUpdate = true;
-  }
-
-  public setWarmUp(isOn: boolean): void {
-    this.mesh.count = isOn ? Math.max(1, this.live) : this.live;
   }
 
   public destroy(): void {

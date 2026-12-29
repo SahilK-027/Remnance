@@ -45,7 +45,7 @@ export interface WindConfig {
   readonly diurnal: readonly DiurnalKey[];
   readonly seasons: Readonly<Record<WindSeason, WindSeasonProfile>>;
   readonly cloudSpeedCoupling: number; // 0 clouds ignore wind speed, 1 fully follow
-  readonly timeWrap: number; // s, keeps sin() precise; a multiple of every sway wave
+  readonly timeWrap: number; // keeps sin() precise; a multiple of every sway wave
 }
 
 export interface WindParams {

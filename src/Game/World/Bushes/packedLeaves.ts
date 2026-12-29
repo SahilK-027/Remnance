@@ -6,7 +6,7 @@ const HEADER_BYTES = 12;
 const BYTES_PER_LEAF = 7; // point x, y, z, normal x, y, z as int8, size as uint8
 const SIGNED_STEPS = 127;
 const SIZE_STEPS = 255;
-const SIZE_RANGE = 0.5; // m of random size on top of the parent's smallest scale
+const SIZE_RANGE = 0.5; // random size on top of the parent's smallest scale
 export const LEAF_ROW_FIELDS = 8; // unpacked rows: x, y, z, normal x, y, z, unused roll, size
 
 export function parsePackedLeaves(buffer: ArrayBuffer): PackedLeaves {

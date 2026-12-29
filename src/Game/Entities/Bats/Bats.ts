@@ -371,20 +371,6 @@ export default class Bats implements Burnable, WarmUpTarget {
     return best;
   }
 
-  public liveCount(swarm: Swarm): number {
-    let count = 0;
-    for (const bat of swarm.members) if (Bats.canStrike(bat)) count++;
-    return count;
-  }
-
-  public isCharging(swarm: Swarm): boolean {
-    return (
-      swarm.clock.state === SWARM_STATE.attack &&
-      swarm.phase === PACK_PHASE.charge &&
-      !swarm.hasBitten
-    );
-  }
-
   public preyFor(swarm: Swarm, from: THREE.Vector3): Bat | null {
     let best: Bat | null = null;
     let bestDistance = Infinity;
@@ -402,19 +388,13 @@ export default class Bats implements Burnable, WarmUpTarget {
     return Bats.canStrike(bat);
   }
 
-  public strike(swarm: Swarm, bat: Bat): boolean {
+  public knock(swarm: Swarm, bat: Bat, way: THREE.Vector3): boolean {
     if (swarm.clock.state !== SWARM_STATE.attack) return false;
-    if (
-      swarm.phase === PACK_PHASE.windup ||
-      swarm.phase === PACK_PHASE.charge
-    ) {
-      swarm.phase = PACK_PHASE.gather;
-      swarm.nextHold = Bats.pick(BATS.diveEvery);
-    }
+    if (!Bats.canStrike(bat)) return false;
+    this.throwBack(bat, Math.atan2(way.x, way.z));
+    swarm.phase = PACK_PHASE.gather;
+    swarm.nextHold = BATS.diveEvery.min;
     swarm.hasBitten = false;
-    if (this.liveCount(swarm) <= 1 || !Bats.canStrike(bat)) return false;
-    this.die(bat, 'basic', 1);
-    if (!Bats.isWiped(swarm)) swarm.refill = BATS.respawnTime;
     return true;
   }
 
@@ -543,7 +523,7 @@ export default class Bats implements Burnable, WarmUpTarget {
         ) {
           enterState(swarm.clock, SWARM_STATE.roost);
         } else {
-          this.updatePack(swarm, delta, feet);
+          this.updatePack(swarm, delta, swarm.decoy ?? feet);
         }
         break;
       }
@@ -636,7 +616,7 @@ export default class Bats implements Burnable, WarmUpTarget {
         break;
       case PACK_PHASE.charge: {
         centre.addScaledVector(swarm.chargeDirection, BATS.diveSpeed * delta);
-        if (!swarm.hasBitten) this.tryBite(swarm, feet);
+        if (!swarm.hasBitten && !swarm.decoy) this.tryBite(swarm, feet);
         const direction = swarm.chargeDirection;
         const past =
           (centre.x - feet.x) * direction.x +
@@ -936,12 +916,12 @@ export default class Bats implements Burnable, WarmUpTarget {
       if (!Bats.isWiped(bat.swarm)) bat.swarm.refill = BATS.respawnTime;
       return;
     }
+    this.throwBack(bat, blow.yaw);
+  }
+
+  private throwBack(bat: Bat, yaw: number): void {
     const { speed, lift } = BATS.knock;
-    bat.velocity.set(
-      Math.sin(blow.yaw) * speed,
-      lift,
-      Math.cos(blow.yaw) * speed,
-    );
+    bat.velocity.set(Math.sin(yaw) * speed, lift, Math.cos(yaw) * speed);
     this.effects?.spawnBurstInAir(bat.position, 'basic', BATS.cutBurstScale);
   }
 
@@ -1235,6 +1215,7 @@ export default class Bats implements Burnable, WarmUpTarget {
         nextHold: 0,
         sway: 0,
         hasBitten: false,
+        decoy: null,
         isActive: false,
         timer: 0,
         refill: 0,

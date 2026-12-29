@@ -1,11 +1,11 @@
 uniform float uProgress; // 0 to 1 across the gather
-uniform float uTime; // s since the gather began
+uniform float uTime; // time since the gather began
 uniform float uSize;
 uniform float uScale; // half the drawing buffer height, px
 
 attribute vec4 aOrbit; // start angle, start radius, swirl, start height
 attribute vec4 aRise; // rise, delay, size scale, twinkle phase
-attribute vec2 aTwinkle; // rad/s, 1 for a hot core mote
+attribute vec2 aTwinkle; // 1 for a hot core mote
 
 varying float vTwinkle;
 varying float vAlive;

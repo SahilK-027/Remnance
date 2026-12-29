@@ -18,7 +18,7 @@ export const RING_TRIAL = {
     { x: -213.9, y: 16.1, z: -186.5, yaw: -1.43 },
     { x: -236.1, y: 16.1, z: -185.7, yaw: -1.54 },
   ],
-  lift: 2, // m each ring's updraft raises the glider, eased over GLIDER.raiseTime
+  lift: 2, // distance each ring's updraft raises the glider, eased over GLIDER.raiseTime
   updraft: {
     streaks: 14,
     width: 0.07,
@@ -33,13 +33,13 @@ export const RING_TRIAL = {
   catchMargin: 0.1,
   bodyLift: 0.9,
   bob: { height: 0.18, period: 5 },
-  take: { time: 0.6, spin: 5, swell: 1.12, glow: 0.9 }, // s, rad, scale, emissive
+  take: { time: 0.6, spin: 5, swell: 1.12, glow: 0.9 }, // spin in all, scale, emissive
   returnTime: 0.5,
   glowColor: 0xffc36a,
   cullDistance: 420,
-  greet: { near: 9, rearm: 45 }, // m from the start where the rules show, and how far away they may show again
-  goal: { radius: 5, below: 1.5 }, // m round the spire's top, and under it, that count as landing on it
+  greet: { near: 9, rearm: 45 }, // from the start where the rules show, and how far away they may show again
+  goal: { radius: 5, below: 1.5 }, // round the spire's top, and under it, that count as landing on it
   chest: 'redHoro',
-  callLessonDelay: 4, // s after the chest, so the reward cards show first
-  areaMargin: 30, // m round the course where the glider needs no repacking
+  callLessonDelay: 4, // time after the chest, so the reward cards show first
+  areaMargin: 30, // round the course where the glider needs no repacking
 } as const satisfies RingTrialConfig;

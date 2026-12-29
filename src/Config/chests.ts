@@ -197,7 +197,7 @@ export const CHESTS: ChestsConfig = {
       kicker: 'New weapon',
       name: 'Scarlet Saber',
       stat: 'Attack up close',
-      text: 'Press Y to take it out, Y again to attack. Hold Y to spin.',
+      text: 'Press Y to take it out. Click or press Y to attack, hold to spin.',
       art: `${ART}/reward_sword.webp`,
     },
   },

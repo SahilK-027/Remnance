@@ -63,15 +63,15 @@ export default class CorpseDissolve<Body> {
     }
   }
 
-  public update(delta: number): boolean {
-    return this.dissolve.update(delta);
-  }
-
   public stop(): void {
     for (const [mesh, material] of this.swapped) mesh.material = material;
     this.swapped.clear();
     this.dissolve.stop();
     this.owner = null;
+  }
+
+  public update(delta: number): boolean {
+    return this.dissolve.update(delta);
   }
 
   public destroy(): void {

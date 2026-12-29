@@ -14,7 +14,7 @@ import template from './intro.html?raw';
 
 export default class Intro {
   private static readonly MAX_DELTA = 0.05;
-  private static readonly CLOCK_LEAD = 0.25; // s the picture may run ahead of the track's last tick
+  private static readonly CLOCK_LEAD = 0.25; // time the picture may run ahead of the track's last tick
   private static readonly LINE_HOLD = 0.25;
   private static readonly CREEP_RATE = 6;
   private static readonly REMOVE_AFTER = 2300;

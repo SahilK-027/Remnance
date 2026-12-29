@@ -31,7 +31,7 @@ export interface ShioConfig {
   readonly maxTimeScale: Readonly<Record<ShioMovingClip, number>>; // past this the feet slide
   readonly wanderSpeed: number;
   readonly slotSide: number;
-  readonly slotBack: number; // m behind her, never ahead
+  readonly slotBack: number; // behind her, never ahead
   readonly headingFollow: number;
   readonly slotTurnRate: number;
   readonly startSpeed: number;
@@ -40,7 +40,8 @@ export interface ShioConfig {
   readonly nearDistance: number;
   readonly catchUp: number; // m/s extra per m off his slot
   readonly maxSpeed: number;
-  readonly minGap: number; // m, never closer to Inyo
+  readonly aside: { readonly walk: number; readonly hurry: number };
+  readonly minGap: number; // never closer to Inyo
   readonly headingSmooth: number;
   readonly turnGain: number;
   readonly turnRate: number;
@@ -88,7 +89,7 @@ export interface ShioConfig {
     readonly mouth: { readonly forward: number; readonly down: number };
     readonly dropDistance: number;
     readonly bringGiveUp: number;
-    readonly giveUp: number; // s without a catch
+    readonly giveUp: number; // time without a catch
     readonly dropGap: number;
     readonly backOff: number;
     readonly after: number;
@@ -159,7 +160,7 @@ export interface ShioBody {
   yaw: number;
   yawRate: number;
   speed: number;
-  pitch: number; // rad, nose down positive
+  pitch: number; // nose down positive
   isInWater: boolean;
   diveDepth: number;
   diveWanted: number;
@@ -179,7 +180,7 @@ export interface InyoSense {
   vz: number;
   speed: number;
   facing: number;
-  slowFacing: number; // rad, followed at slotTurnRate, NaN until first sensed
+  slowFacing: number; // followed at slotTurnRate, NaN until first sensed
   lastX: number;
   lastZ: number;
 }

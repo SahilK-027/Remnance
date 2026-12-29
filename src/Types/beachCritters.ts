@@ -75,7 +75,7 @@ export interface Critter extends AnimalBody {
   z: number;
   sink: number;
   yaw: number;
-  moveYaw: number; // rad of travel, crabs walk sideways to it
+  moveYaw: number; // direction of travel, crabs walk sideways to it
   speed: number;
   roll: number;
   timer: number;

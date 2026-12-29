@@ -21,7 +21,7 @@ vec3 echo(Page page) {
   for (int i = 5; i >= 1; i--) {
     vec2 spot = page.uv - vec2(uTrail * float(i), 0.0);
     if (spot.x < 0.0 || spot.x > 1.0) continue;
-    float span = spanAt(spot);
+    float span = distanceAt(spot);
     float ghost = subjectAt(spot, span) * step(span + 0.5, page.span);
     vec3 past = pictureAt(spot);
     float light = lightness(past);

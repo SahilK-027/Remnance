@@ -79,18 +79,6 @@ export default class WindLines {
     Object.assign(this.params, WindLines.defaultParams());
   }
 
-  public update(focus: THREE.Vector3, preset: DayPreset, delta: number): void {
-    if (delta <= 0) return;
-    this.time += delta;
-    this.focus.copy(focus);
-    this.untilNext -= delta;
-    if (this.untilNext <= 0) {
-      this.spawn();
-      this.untilNext = this.nextInterval();
-    }
-    this.advance(preset, delta);
-  }
-
   public spawn(): void {
     const focus = this.focus;
     const config = WIND_LINES;
@@ -171,6 +159,18 @@ export default class WindLines {
       line.duration =
         (this.duration * (0.92 + this.random() * 0.16)) / (1 + rough * 0.3);
     }
+  }
+
+  public update(focus: THREE.Vector3, preset: DayPreset, delta: number): void {
+    if (delta <= 0) return;
+    this.time += delta;
+    this.focus.copy(focus);
+    this.untilNext -= delta;
+    if (this.untilNext <= 0) {
+      this.spawn();
+      this.untilNext = this.nextInterval();
+    }
+    this.advance(preset, delta);
   }
 
   public destroy(): void {

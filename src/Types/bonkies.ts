@@ -147,6 +147,11 @@ export interface BonkiesConfig {
   };
   readonly clipSpeed: { readonly walk: number; readonly run: number };
   readonly turnRate: number;
+  readonly steady: {
+    readonly way: number;
+    readonly spin: number;
+    readonly forget: number;
+  };
   readonly bodyGap: number;
   readonly matesGap: number;
   readonly ring: {
@@ -162,6 +167,7 @@ export interface BonkiesConfig {
   readonly smash: BonkieAttack;
   readonly claw: BonkieAttack;
   readonly clawChance: number;
+  readonly mateWait: number;
   readonly turnDelay: number;
   readonly stagger: {
     readonly most: number;
@@ -238,6 +244,11 @@ export interface BoneDropsSetup {
   readonly model: GLTF;
   readonly isOwned: () => boolean;
   readonly snowLift: () => number;
+}
+
+export interface BonkieQuarry {
+  readonly target: WolfTarget;
+  readonly shield: () => WolfShield | null;
 }
 
 export interface BonkieStage {

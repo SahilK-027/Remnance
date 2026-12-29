@@ -10,7 +10,7 @@ import type { PickupDissolveUniforms } from '../../../Types/pickups';
 export default class PickupDissolve {
   private bottom: number;
   private top: number;
-  private elapsed: number; // s, below 0 while idle
+  private elapsed: number; // below 0 while idle
 
   public readonly uniforms: PickupDissolveUniforms;
 
@@ -56,17 +56,6 @@ export default class PickupDissolve {
     this.uniforms.uDissolveFlash.value = 0;
   }
 
-  public update(delta: number): boolean {
-    if (this.elapsed < 0) return false;
-    this.elapsed += delta;
-    if (this.elapsed < PICKUP_DISSOLVE.duration) {
-      this.apply();
-      return false;
-    }
-    this.stop();
-    return true;
-  }
-
   public patch(shader: THREE.WebGLProgramParametersWithUniforms): void {
     Object.assign(shader.uniforms, this.uniforms);
     shader.vertexShader = shader.vertexShader
@@ -85,6 +74,17 @@ export default class PickupDissolve {
         '#include <dithering_fragment>',
         `#include <dithering_fragment>\n${glow}`,
       );
+  }
+
+  public update(delta: number): boolean {
+    if (this.elapsed < 0) return false;
+    this.elapsed += delta;
+    if (this.elapsed < PICKUP_DISSOLVE.duration) {
+      this.apply();
+      return false;
+    }
+    this.stop();
+    return true;
   }
 
   private apply(): void {

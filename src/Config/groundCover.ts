@@ -16,7 +16,7 @@ export const GROUND_COVER = {
       zone: [0.0025, 0.52, 0.72], // meadow zone noise 1/m, threshold low, high
       patchOffset: [0.011704753155751329, 0.06195825758901384],
       colorNoise: 0.012,
-      sway: 0.06, // m of tip sway at full wind
+      sway: 0.06, // tip sway at full wind
       fitGrass: 1.05, // top height as a share of the local grass
       fitAdd: 0.04,
       petalMix: 0.12,

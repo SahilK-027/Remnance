@@ -37,25 +37,6 @@ export default class TerrainPatch {
     this.centreOn(target.x, target.z);
   }
 
-  public update(): void {
-    const { rebuildDistance, lookAhead } = PHYSICS.terrainPatch;
-    const offsetX = this.target.x - this.centreX;
-    const offsetZ = this.target.z - this.centreZ;
-    if (offsetX * offsetX + offsetZ * offsetZ <= rebuildDistance ** 2) return;
-
-    let centreX = this.target.x;
-    let centreZ = this.target.z;
-    const velocity = this.velocitySource?.linvel();
-    if (velocity) {
-      const speed = Math.hypot(velocity.x, velocity.z);
-      if (speed > 0.1) {
-        centreX += (velocity.x / speed) * lookAhead * rebuildDistance;
-        centreZ += (velocity.z / speed) * lookAhead * rebuildDistance;
-      }
-    }
-    this.centreOn(centreX, centreZ);
-  }
-
   public createView(material: THREE.Material): THREE.Mesh {
     if (this.view) return this.view;
 
@@ -76,6 +57,25 @@ export default class TerrainPatch {
     this.view.removeFromParent();
     this.view.geometry.dispose();
     this.view = null;
+  }
+
+  public update(): void {
+    const { rebuildDistance, lookAhead } = PHYSICS.terrainPatch;
+    const offsetX = this.target.x - this.centreX;
+    const offsetZ = this.target.z - this.centreZ;
+    if (offsetX * offsetX + offsetZ * offsetZ <= rebuildDistance ** 2) return;
+
+    let centreX = this.target.x;
+    let centreZ = this.target.z;
+    const velocity = this.velocitySource?.linvel();
+    if (velocity) {
+      const speed = Math.hypot(velocity.x, velocity.z);
+      if (speed > 0.1) {
+        centreX += (velocity.x / speed) * lookAhead * rebuildDistance;
+        centreZ += (velocity.z / speed) * lookAhead * rebuildDistance;
+      }
+    }
+    this.centreOn(centreX, centreZ);
   }
 
   public destroy(): void {

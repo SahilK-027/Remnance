@@ -8,7 +8,7 @@ import type {
 import EventEmitter from '../../Core/EventEmitter';
 
 export default class PlayerBuffs {
-  private readonly left: Map<BuffId, number>; // s left per active buff
+  private readonly left: Map<BuffId, number>; // time left per active buff
   private readonly using: Set<BuffId>; // active buffs changing a stat this frame
 
   public readonly events: EventEmitter<PlayerBuffsEvents>;

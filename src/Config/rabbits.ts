@@ -26,7 +26,7 @@ export const RABBITS = {
   },
   grazeTime: { min: 3, range: 5 },
   wanderSpeed: 0.9,
-  fleeSpeed: 3.8, // m/s, Inyo walks 4
+  fleeSpeed: 3.8, // Inyo walks 4
   hopRate: { wander: 1, flee: 1.7 },
   turnRate: 5,
   fearRadius: { still: 3.5, walk: 6, sprint: 11 },

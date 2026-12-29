@@ -50,17 +50,14 @@ export const KIRO = {
   regenDelay: 8,
   regenEvery: 6,
   wornTime: 30,
-  ask: {
-    glance: { min: 0.2, range: 0.4 },
-    at: 0.6,
-    answerTime: 7,
-    near: 28,
-    calm: 4,
+  guard: {
+    near: 6, // an enemy may come to Inyo or to him
+    charging: 8, // of Inyo, for a wolf already on its way to bite
+    leash: 12, // of Inyo, he goes no farther after one
+    cooldown: 2,
+    shove: 3, // speed a Bonkie is pushed back at
   },
-  guard: { near: 8, kiroNear: 6, leash: 12, cooldown: 2 },
   defend: {
-    radius: 30,
-    leash: 45,
     ring: 4.5,
     circleTime: { min: 1, range: 1.2 },
     circleSpeed: 4,

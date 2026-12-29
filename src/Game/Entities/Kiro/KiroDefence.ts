@@ -1,34 +1,27 @@
 import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
-import type {
-  KiroAsk,
-  KiroEvents,
-  KiroFight,
-  KiroFightStep,
-  KiroOrder,
-} from '../../../Types/kiro';
-import type { Wolf, WolfSenses, WolfTarget } from '../../../Types/wolves';
-import type EventEmitter from '../../Core/EventEmitter';
+import type { KiroFight, KiroFightStep } from '../../../Types/kiro';
+import type { FoeHolder, PetFoe } from '../../../Types/petDefence';
+import type { Wolf, WolfBlow, WolfSenses } from '../../../Types/wolves';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
+import type PulledFoe from '../../Systems/PetDefence/PulledFoe';
 import { rollRange } from '../../Utils/random';
+import Bonkie from '../Bonkies/Bonkie';
 import type WildWolves from '../Wolves/WildWolves';
 import KiroMotion from './KiroMotion';
 
 export default class KiroDefence {
   private static readonly PIN_HOLD = 8;
   private static readonly RUSH_TIME = 3;
-  private static readonly FLIP_CHANCE = 0.4;
+  private static readonly FIRST_BITE = -1e6; // far from the ids of Inyo's own blows
 
   private readonly motion: KiroMotion;
   private readonly wolves: WildWolves;
-  private readonly target: WolfTarget;
-  private readonly events: EventEmitter<KiroEvents>;
-  private ask: KiroAsk | null;
-  private order: KiroOrder | null;
-  private orderPack: object | null;
-  private calmTime: number;
+  private readonly pulled: PulledFoe;
+  private readonly holder: FoeHolder;
   private guardCooldown: number;
+  private bites: number;
 
   public threat: Wolf | null;
   public fight: KiroFight | null;
@@ -36,47 +29,20 @@ export default class KiroDefence {
   public constructor(
     motion: KiroMotion,
     wolves: WildWolves,
-    target: WolfTarget,
-    events: EventEmitter<KiroEvents>,
+    pulled: PulledFoe,
+    holder: FoeHolder,
   ) {
     this.motion = motion;
     this.wolves = wolves;
-    this.target = target;
-    this.events = events;
-    this.ask = null;
-    this.order = null;
-    this.orderPack = null;
-    this.calmTime = 0;
+    this.pulled = pulled;
+    this.holder = holder;
     this.guardCooldown = 0;
+    this.bites = 0;
     this.threat = null;
     this.fight = null;
   }
 
-  public get isAwaitingOrder(): boolean {
-    return this.ask?.isPut ?? false;
-  }
-
-  public get isAsking(): boolean {
-    return this.ask !== null;
-  }
-
-  public get orderName(): KiroOrder | null {
-    return this.order;
-  }
-
-  public answer(order: KiroOrder): void {
-    this.ask = null;
-    this.order = order;
-    if (!this.orderPack && this.threat) this.orderPack = this.threat.pack;
-    if (order === 'sic' && !this.fight)
-      this.motion.rig.play('Roar', { loop: false, fade: 0.15 });
-  }
-
-  public sense(
-    inyo: Readonly<WolfSenses>,
-    delta: number,
-    canAsk: boolean,
-  ): void {
+  public sense(delta: number): void {
     const body = this.motion.body;
     const threat = this.wolves.threat(body.x, body.z);
     this.threat =
@@ -84,19 +50,6 @@ export default class KiroDefence {
         ? threat
         : null;
     if (this.guardCooldown > 0) this.guardCooldown -= delta;
-    this.tickAsk(inyo, delta, canAsk);
-  }
-
-  public glance(inyo: Readonly<WolfSenses>): void {
-    const ask = this.ask;
-    const { glance } = KIRO.ask;
-    if (
-      ask &&
-      !this.fight &&
-      ask.time >= glance.min &&
-      ask.time < glance.min + glance.range
-    )
-      this.motion.look = this.motion.yawTo(inyo.x, inyo.z);
   }
 
   public drop(): void {
@@ -110,71 +63,69 @@ export default class KiroDefence {
   }
 
   public update(inyo: Readonly<WolfSenses>, delta: number): boolean {
-    const { defend, guard } = KIRO;
-    const wolves = this.wolves;
-    const motion = this.motion;
-    const isSic = this.order === 'sic' && !!this.orderPack;
-    let fight = this.fight;
+    this.leaveHers();
+    const isFighting = this.guard(inyo, delta);
+    if (this.fight) this.pulled.swap(this.holder, this.fight.foe);
+    return isFighting;
+  }
+
+  private static mayTurn(step: KiroFightStep): boolean {
+    return step === 'rush' || step === 'close' || step === 'circle';
+  }
+
+  private static isPinned(foe: PetFoe): boolean {
+    return !(foe instanceof Bonkie) && foe.pinTime > 0;
+  }
+
+  private leaveHers(): void {
+    const { fight } = this;
+    if (
+      fight &&
+      this.pulled.isHers(fight.foe) &&
+      KiroDefence.mayTurn(fight.step)
+    )
+      this.drop();
+  }
+
+  private guard(inyo: Readonly<WolfSenses>, delta: number): boolean {
+    const { motion, fight } = this;
     if (fight) {
-      if (fight.isGuard && isSic && fight.wolf.pack === this.orderPack)
-        fight.isGuard = false;
-      const wolf = fight.wolf;
-      const on = fight.isGuard ? wolves.isHunting(wolf) : wolves.isThreat(wolf);
-      const far = fight.isGuard
-        ? Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z) > guard.leash
-        : motion.distanceTo(inyo.x, inyo.z) > defend.leash;
-      if (!on || far) {
-        this.end(fight.isGuard);
+      const { foe } = fight;
+      const isFar =
+        Math.hypot(foe.x - inyo.x, foe.z - inyo.z) > KIRO.guard.leash;
+      if (isFar || !this.pulled.isFighting(foe)) {
+        this.end();
         return false;
       }
       this.tick(fight, delta);
       return true;
     }
     if (!inyo.isPresent || this.guardCooldown > 0) return false;
-    const sent = isSic ? this.nearestSent(inyo) : null;
-    const chosen = sent ?? this.committed(inyo);
-    if (!chosen) return false;
-    const isGuard = !sent;
-    fight = {
-      wolf: chosen,
-      step: isGuard ? 'rush' : 'close',
+    const foe = this.held() ?? this.charging(inyo) ?? this.nearest(inyo);
+    if (!foe) return false;
+    const next: KiroFight = {
+      foe,
+      step: 'rush',
       time: 0,
       duration: 0,
       direction: Math.random() < 0.5 ? -1 : 1,
       yaw: motion.body.agent.yaw,
-      isGuard,
       pinX: 0,
       pinZ: 0,
     };
-    this.fight = fight;
+    this.fight = next;
     motion.isMoving = false;
-    if (!motion.getUp()) this.tick(fight, delta);
+    if (!motion.getUp()) this.tick(next, delta);
     return true;
   }
 
-  private nearestSent(inyo: Readonly<WolfSenses>): Wolf | null {
-    const motion = this.motion;
-    let chosen: Wolf | null = null;
-    let best = Infinity;
-    for (const wolf of this.wolves.onScreen) {
-      if (
-        wolf.pack !== this.orderPack ||
-        !this.wolves.isThreat(wolf) ||
-        wolf.region !== motion.body.region ||
-        Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z) > KIRO.defend.radius
-      )
-        continue;
-      const distance = motion.distanceTo(wolf.x, wolf.z);
-      if (distance < best) {
-        best = distance;
-        chosen = wolf;
-      }
-    }
-    return chosen;
+  private held(): PetFoe | null {
+    const { current } = this.pulled;
+    return current && !KiroDefence.isPinned(current) ? current : null;
   }
 
-  private committed(inyo: Readonly<WolfSenses>): Wolf | null {
-    const { guard } = KIRO;
+  private charging(inyo: Readonly<WolfSenses>): Wolf | null {
+    const { near, charging } = KIRO.guard;
     const motion = this.motion;
     for (const wolf of this.wolves.onScreen) {
       if (!this.wolves.isHunting(wolf) || wolf.region !== motion.body.region)
@@ -186,55 +137,39 @@ export default class KiroDefence {
         state !== WOLF_STATE.lunge
       )
         continue;
-      const tooFar = wolf.isOnKiro
-        ? motion.distanceTo(wolf.x, wolf.z) > guard.kiroNear
-        : Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z) > guard.near;
-      if (!tooFar) return wolf;
+      const isFar = wolf.isOnKiro
+        ? motion.distanceTo(wolf.x, wolf.z) > near
+        : Math.hypot(wolf.x - inyo.x, wolf.z - inyo.z) > charging;
+      if (!isFar) return this.pulled.isHers(wolf) ? null : wolf;
     }
     return null;
   }
 
-  private end(isGuard: boolean): void {
-    this.fight = null;
-    this.motion.idleTime = 0;
-    if (isGuard) this.guardCooldown = KIRO.guard.cooldown;
-    this.motion.rig.play('Idle', { fade: 0.3 });
+  private nearest(inyo: Readonly<WolfSenses>): PetFoe | null {
+    const { motion, pulled } = this;
+    let best: PetFoe | null = null;
+    let least: number = KIRO.guard.near;
+    pulled.forEachFoe((foe) => {
+      const isElsewhere =
+        !(foe instanceof Bonkie) && foe.region !== motion.body.region;
+      if (isElsewhere || KiroDefence.isPinned(foe) || pulled.isHers(foe))
+        return;
+      const distance = Math.min(
+        Math.hypot(foe.x - inyo.x, foe.z - inyo.z),
+        motion.distanceTo(foe.x, foe.z),
+      );
+      if (distance >= least) return;
+      least = distance;
+      best = foe;
+    });
+    return best;
   }
 
-  private tickAsk(
-    inyo: Readonly<WolfSenses>,
-    delta: number,
-    canAsk: boolean,
-  ): void {
-    const config = KIRO.ask;
-    const threat = this.threat;
-    if (threat) this.calmTime = 0;
-    else if ((this.calmTime += delta) > config.calm) {
-      this.order = null;
-      this.orderPack = null;
-    }
-    const pack = threat?.pack ?? null;
-    if (this.ask && this.ask.pack !== pack) this.ask = null;
-    if (!threat || !pack) return;
-    if (!this.ask && this.orderPack !== pack) {
-      const can =
-        canAsk &&
-        inyo.isPresent &&
-        inyo.isReachable &&
-        !this.target.isInBoat &&
-        threat.region === inyo.region &&
-        this.motion.distanceTo(inyo.x, inyo.z) < config.near;
-      if (!can) return;
-      this.ask = { pack, time: 0, isPut: false };
-      this.orderPack = pack;
-      this.order = null;
-    }
-    const ask = this.ask;
-    if (!ask) return;
-    ask.time += delta;
-    if (ask.time < config.at || ask.isPut) return;
-    ask.isPut = true;
-    this.events.emit('asked', this.wolves.liveCount(threat.pack) > 1);
+  private end(): void {
+    this.fight = null;
+    this.motion.idleTime = 0;
+    this.guardCooldown = KIRO.guard.cooldown;
+    this.motion.rig.play('Idle', { fade: 0.3 });
   }
 
   private set(fight: KiroFight, step: KiroFightStep, duration = 0): void {
@@ -259,10 +194,10 @@ export default class KiroDefence {
     const config = KIRO.defend;
     const motion = this.motion;
     const { body, rig } = motion;
-    const wolf = fight.wolf;
+    const { foe } = fight;
     const { clamp } = THREE.MathUtils;
-    const distance = motion.distanceTo(wolf.x, wolf.z);
-    const toWolf = Math.atan2(wolf.x - body.x, wolf.z - body.z);
+    const distance = motion.distanceTo(foe.x, foe.z);
+    const toFoe = Math.atan2(foe.x - body.x, foe.z - body.z);
     fight.time += delta;
     body.desiredSpeed = 0;
     body.isFacing = false;
@@ -271,17 +206,17 @@ export default class KiroDefence {
     motion.idleTime = 0;
     switch (fight.step) {
       case 'close':
-        this.runAt(wolf, delta);
+        this.runAt(foe, delta);
         if (distance < config.ring + 1) this.circle(fight);
         break;
       case 'circle': {
         const angle =
-          Math.atan2(body.x - wolf.x, body.z - wolf.z) + fight.direction * 0.75;
+          Math.atan2(body.x - foe.x, body.z - foe.z) + fight.direction * 0.75;
         const radius = distance + clamp(config.ring - distance, -1.2, 1.2);
         motion.brain.steerTo(
           body,
-          wolf.x + Math.sin(angle) * radius,
-          wolf.z + Math.cos(angle) * radius,
+          foe.x + Math.sin(angle) * radius,
+          foe.z + Math.cos(angle) * radius,
           config.circleSpeed,
           false,
         );
@@ -294,10 +229,10 @@ export default class KiroDefence {
         break;
       }
       case 'rush':
-        this.runAt(wolf, delta);
+        this.runAt(foe, delta);
         if (distance <= config.lungeFrom) {
           body.speed = 0;
-          fight.yaw = toWolf;
+          fight.yaw = toFoe;
           const windup = rig.play('AttackStart', {
             loop: false,
             fade: 0.15,
@@ -309,7 +244,7 @@ export default class KiroDefence {
         }
         break;
       case 'windup':
-        if (fight.duration - fight.time > config.lock) fight.yaw = toWolf;
+        if (fight.duration - fight.time > config.lock) fight.yaw = toFoe;
         body.desiredYaw = fight.yaw;
         body.isFacing = true;
         enterState(body.clock, WOLF_STATE.windup);
@@ -325,32 +260,26 @@ export default class KiroDefence {
         break;
       case 'recover':
       case 'hurt':
-        body.desiredYaw = toWolf;
+        body.desiredYaw = toFoe;
         body.isFacing = true;
         enterState(body.clock, KiroMotion.FOLLOW);
         if (fight.time >= fight.duration) this.backOff(fight);
         break;
       case 'back':
-        body.desiredYaw = toWolf;
+        body.desiredYaw = toFoe;
         body.isFacing = true;
         enterState(body.clock, WOLF_STATE.backstep);
         if (fight.time < fight.duration) break;
         body.speed = 0;
-        if (fight.isGuard) {
-          this.end(true);
-          break;
-        }
-        if (Math.random() < KiroDefence.FLIP_CHANCE)
-          fight.direction = -fight.direction;
-        this.circle(fight);
+        this.end();
         break;
     }
   }
 
-  private runAt(wolf: Wolf, delta: number): void {
+  private runAt(foe: PetFoe, delta: number): void {
     const motion = this.motion;
     const { rig } = motion;
-    motion.chase(wolf.x, wolf.z, KIRO.defend.runSpeed, delta);
+    motion.chase(foe.x, foe.z, KIRO.defend.runSpeed, delta);
     rig.play('Run', { fade: 0.2 });
     motion.paceRun();
   }
@@ -374,17 +303,17 @@ export default class KiroDefence {
 
   private bite(fight: KiroFight): void {
     const { body, rig } = this.motion;
-    const wolf = fight.wolf;
+    const { foe } = fight;
     const head = rig.headForward;
     const muzzleX = body.x + Math.sin(body.agent.yaw) * head;
     const muzzleZ = body.z + Math.cos(body.agent.yaw) * head;
     const reach = KIRO.defend.reach;
-    const bit = (muzzleX - wolf.x) ** 2 + (muzzleZ - wolf.z) ** 2 < reach ** 2;
+    const bit = (muzzleX - foe.x) ** 2 + (muzzleZ - foe.z) ** 2 < reach ** 2;
     body.speed = 0;
-    if (bit && this.wolves.kiroBite(wolf)) {
+    if (bit && this.holdsDown(foe)) {
       const gap = head + KIRO.defend.pinGap;
-      fight.pinX = wolf.x - Math.sin(fight.yaw) * gap;
-      fight.pinZ = wolf.z - Math.cos(fight.yaw) * gap;
+      fight.pinX = foe.x - Math.sin(fight.yaw) * gap;
+      fight.pinZ = foe.z - Math.cos(fight.yaw) * gap;
       rig.play('Roar', { loop: true, fade: 0.1, timeScale: 0.8 });
       this.set(fight, 'pin', WOLVES.wild.kiroPin.time);
       return;
@@ -394,6 +323,31 @@ export default class KiroDefence {
       'recover',
       rig.play('AttackEnd', { loop: false, fade: 0.05 }) || 0.2,
     );
+  }
+
+  private holdsDown(foe: PetFoe): boolean {
+    let isPinned = false;
+    if (foe instanceof Bonkie) this.pulled.bite(foe, this.blowAt(foe));
+    else isPinned = this.wolves.kiroBite(foe);
+    this.pulled.pull(this.holder, foe);
+    return isPinned;
+  }
+
+  private blowAt({ x, y, z }: Bonkie): WolfBlow {
+    this.bites++;
+    return {
+      id: KiroDefence.FIRST_BITE - this.bites,
+      x,
+      y,
+      z,
+      radius: 1,
+      yaw: this.motion.body.agent.yaw,
+      shove: KIRO.guard.shove,
+      isToss: false,
+      hits: 0,
+      isHarmless: true,
+      sound: 'hit_flesh',
+    };
   }
 
   private hold(fight: KiroFight, delta: number): void {
@@ -408,6 +362,6 @@ export default class KiroDefence {
     body.speed = 0;
     body.desiredYaw = fight.yaw;
     body.isFacing = true;
-    if (!(fight.wolf.pinTime > 0)) this.backOff(fight);
+    if (!KiroDefence.isPinned(fight.foe)) this.backOff(fight);
   }
 }

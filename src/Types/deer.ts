@@ -301,20 +301,20 @@ export interface Deer extends AnimalBody, TurnState {
   weavePhase: number;
   limpPhase: number;
   dripDistance: number;
-  glance: number; // s left staring at Inyo while the herd watches, below 0 the time until the next stare
+  glance: number; // time left staring at Inyo while the herd watches, below 0 the time until the next stare
   look: number;
   pivotFrom: number;
   pivotBy: number;
   pivotTime: number;
-  pivotDuration: number; // s of the standing turn, 0 when standing still
+  pivotDuration: number; // time of the standing turn, 0 when standing still
   pivotState: DeerState;
   hasSensed: boolean; // has raised its head since the herd began watching Inyo
   isWary: boolean; // looks back at the threat before it grazes again
   hasTurned: boolean; // already whirled round once in this flight
-  travel: number; // m/s it really covered this frame
-  senseWait: number; // s before it searches again
-  senseTime: number; // s left of the alert clip, 0 when it is not playing
-  leapTime: number; // s left of a leap, 0 while running
+  travel: number; // speed it really covered this frame
+  senseWait: number; // time before it searches again
+  senseTime: number; // time left of the alert clip, 0 when it is not playing
+  leapTime: number; // time left of a leap, 0 while running
   leapWait: number;
 }
 

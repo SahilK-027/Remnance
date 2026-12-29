@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TORCH } from '../../../Config/torch';
-import noise from '../../../Shaders/Shrine/noise.glsl';
+import noise from '../../../Shaders/Chunks/planeNoise.glsl';
 import fragmentShader from '../../../Shaders/Torch/flame.frag';
 import vertexShader from '../../../Shaders/Torch/flame.vert';
 import type { FlameMesh, FlameShape } from '../../../Types/torch';

@@ -1,6 +1,5 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import type Input from '../Game/Core/Input';
 import type Player from '../Game/Entities/Player/Player';
 import type { AttachTransform } from './archery';
 import type { SoundName } from './audio';
@@ -203,10 +202,14 @@ export type SwordFoe =
 
 export interface SwordSetup {
   readonly player: Player;
-  readonly input: Input;
+  readonly isHeld: () => boolean; // the attack key or button is still down
   readonly forms: readonly [SwordForm, ...SwordForm[]]; // the looks it can take, one shown at a time
   readonly clips: readonly THREE.AnimationClip[];
   readonly findFoe: (look: FoeLook) => SwordFoe | null;
+}
+
+export interface SwordControlEvents {
+  escaped: undefined; // the player freed the pointer with Esc
 }
 
 export interface SwordSwung {

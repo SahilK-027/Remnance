@@ -1,11 +1,11 @@
 attribute vec3 aVelocity;
 attribute float aBirth;
 attribute float aLife;
-attribute float aSize; // metres from its middle to its edge
+attribute float aSize; // from its middle to its edge
 
 uniform float uTime;
 uniform float uPointScale;
-uniform float uUnit; // metres one unit of the pool's point size covers
+uniform float uUnit; // distance one unit of the pool's point size covers
 
 varying float vAge;
 varying float vShown; // fades out embers thinner than a screen pixel

@@ -15,7 +15,7 @@ import { LEAF_ROW_FIELDS, unpackLeaves } from '../Bushes/packedLeaves';
 import type InstanceView from '../Placement/InstanceView';
 
 export default class TreeCrowns {
-  private static readonly LONG_AGO = -1000; // s, a stamp that is grown, or not fading
+  private static readonly LONG_AGO = -1000; // a stamp that is grown, or not fading
   private static readonly HIDDEN = -1;
 
   private readonly leafMaterial: BushLeafMaterial;
@@ -24,7 +24,7 @@ export default class TreeCrowns {
   private readonly crownStart: Uint32Array; // first crown of each cluster, plus one end
   private readonly clusterLevel: Int8Array; // detail level the crowns were thinned to, -1 when unloaded
   private readonly visible: Uint8Array;
-  private readonly spawnTimes: Float32Array; // per crown, s on the bush grow clock
+  private readonly spawnTimes: Float32Array; // per crown, on the bush grow clock
   private readonly fadeOutTimes: Float32Array; // per crown, LONG_AGO when not fading
   private readonly slots: Int32Array; // first drawn slot of each crown, -1 when not drawn
   private readonly spheres: Float32Array; // x, y, z and leaf reach per crown

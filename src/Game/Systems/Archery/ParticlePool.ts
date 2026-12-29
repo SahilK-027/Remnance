@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export default class ParticlePool {
-  private static readonly UNBORN = -1e9; // s, slots born here read as dead in the shader
+  private static readonly UNBORN = -1e9; // slots born here read as dead in the shader
 
   public static readonly SIZE = 0.26; // what one unit of particle size measures
 

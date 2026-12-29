@@ -135,10 +135,6 @@ export default class MazeWalls {
     this.commit([this.pools], layout.pools.length);
   }
 
-  public update(delta: number): void {
-    this.lamps.update(delta);
-  }
-
   public setSunk(depth: number): void {
     this.sinker.position.y = -depth;
     for (const { handle, foot } of this.colliders)
@@ -148,6 +144,10 @@ export default class MazeWalls {
   public dropColliders(): void {
     for (const { handle } of this.colliders) this.host.removeCollider(handle);
     this.colliders.length = 0;
+  }
+
+  public update(delta: number): void {
+    this.lamps.update(delta);
   }
 
   public destroy(): void {

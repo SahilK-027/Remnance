@@ -17,8 +17,8 @@ export default class ShrineLoader {
   private readonly tips: LoaderTips;
   private frameId: number;
   private last: number;
-  private shownFor: number; // s since the reveal, -1 before it
-  private leftIn: number; // s left of the fade away, -1 while showing
+  private shownFor: number; // time since the reveal, -1 before it
+  private leftIn: number; // time left of the fade away, -1 while showing
   private onShown: (() => void) | null;
   private onLeft: (() => void) | null;
 

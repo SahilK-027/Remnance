@@ -82,7 +82,7 @@ export interface ForageSpot {
   readonly landX: number;
   readonly landZ: number;
   readonly growsHanging: boolean;
-  readonly groundY: number; // m, where a fallen apple rests
+  readonly groundY: number; // where a fallen apple rests
   readonly homeY: number;
   readonly yaw: number;
   readonly scale: number;

@@ -3,13 +3,13 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type WildWolves from '../Game/Entities/Wolves/WildWolves';
 import type WolfBrain from '../Game/Entities/Wolves/WolfBrain';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
-import type FightView from '../Game/Systems/FightView/FightView';
+import type PulledFoe from '../Game/Systems/PetDefence/PulledFoe';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange } from './animals';
-import type { Wolf, WolfCoat, WolfDownedSave, WolfTarget } from './wolves';
+import type { PetFoe } from './petDefence';
+import type { WolfCoat, WolfDownedSave, WolfTarget } from './wolves';
 
-export type KiroOrder = 'sic' | 'stay';
 export type KiroPreyKind = 'rabbit' | 'crab' | 'turtle' | 'deer';
 export type KiroGait = 'Walk' | 'Trot' | 'Run';
 export type KiroFightStep =
@@ -24,7 +24,7 @@ export type KiroFightStep =
   | 'back';
 
 export interface KiroConfig {
-  readonly slotBack: number; // m behind Inyo, level with her, never ahead
+  readonly slotBack: number; // behind Inyo, level with her, never ahead
   readonly slotSide: number;
   readonly headingFollow: number;
   readonly startDistance: number;
@@ -32,7 +32,7 @@ export interface KiroConfig {
   readonly nearDistance: number;
   readonly startSpeed: number;
   readonly catchUp: number; // m/s extra per m off his slot
-  readonly boost: number; // m/s² extra acceleration on top of the wild wolves' body
+  readonly boost: number; // extra acceleration on top of the wild wolves' body
   readonly maxSpeed: number;
   readonly teleportFar: number;
   readonly farPatience: number;
@@ -73,22 +73,14 @@ export interface KiroConfig {
   readonly regenDelay: number;
   readonly regenEvery: number;
   readonly wornTime: number;
-  readonly ask: {
-    readonly glance: TimeRange;
-    readonly at: number;
-    readonly answerTime: number;
-    readonly near: number;
-    readonly calm: number; // s without a threat before the next wolf is a new encounter
-  };
   readonly guard: {
     readonly near: number;
-    readonly kiroNear: number;
+    readonly charging: number;
     readonly leash: number;
     readonly cooldown: number;
+    readonly shove: number;
   };
   readonly defend: {
-    readonly radius: number;
-    readonly leash: number;
     readonly ring: number;
     readonly circleTime: TimeRange;
     readonly circleSpeed: number;
@@ -109,7 +101,7 @@ export interface KiroConfig {
     readonly catch: number;
     readonly fear: number;
     readonly giveUp: number;
-    readonly lostTime: number; // s without a route before the trail is lost
+    readonly lostTime: number; // time without a route before the trail is lost
     readonly dropAt: number;
     readonly carrySpeed: number;
     readonly carryRun: number;
@@ -132,12 +124,12 @@ export interface KiroConfig {
   readonly band: { readonly roughness: number };
   readonly shore: {
     readonly slotSnap: number;
-    readonly herSnap: number; // m round Inyo, when none is near the slot
+    readonly herSnap: number; // round Inyo, when none is near the slot
   };
   readonly herStand: number;
   readonly minIsland: number;
   readonly cross: {
-    readonly max: number; // m, an open border nearer than this he trots across instead of warping
+    readonly max: number; // an open border nearer than this he trots across instead of warping
     readonly minAboveWater: number;
     readonly maxSlope: number;
     readonly borderStrip: number;
@@ -175,27 +167,20 @@ export interface KiroQuarry {
 export interface KiroHunt {
   readonly quarry: KiroQuarry;
   time: number;
-  lostTime: number; // s without a route
+  lostTime: number; // time without a route
   doneTime: number;
   isCarrying: boolean;
 }
 
 export interface KiroFight {
-  readonly wolf: Wolf;
+  readonly foe: PetFoe;
   step: KiroFightStep;
   time: number;
   duration: number;
   direction: number; // 1 or -1 round the ring
   yaw: number;
-  isGuard: boolean; // one bite then back to her
   pinX: number;
   pinZ: number;
-}
-
-export interface KiroAsk {
-  readonly pack: object;
-  time: number;
-  isPut: boolean;
 }
 
 export interface KiroErrand {
@@ -227,7 +212,7 @@ export interface KiroSetup {
   readonly brain: WolfBrain;
   readonly fire: WildFire;
   readonly target: WolfTarget;
-  readonly fightView: FightView;
+  readonly pulled: PulledFoe;
   readonly band: GLTF;
   readonly bandTexture: THREE.Texture;
   readonly markSeenTexture: THREE.Texture;
@@ -247,6 +232,5 @@ export interface KiroEvents {
   health: number;
   waitsOnShore: undefined;
   spooked: THREE.Vector3Like;
-  asked: boolean;
   lostTrail: undefined;
 }

@@ -15,9 +15,7 @@ vec3 pictureAt(vec2 spot) {
   return toDisplay(texture2D(inputBuffer, spot).rgb);
 }
 
-float spanAt(vec2 spot) {
-  return -getViewZ(readDepth(spot));
-}
+#include ../../Chunks/viewDistance.glsl;
 
 float lightness(vec3 color) {
   return dot(color, LUMA);
@@ -27,19 +25,7 @@ vec3 saturated(vec3 color, float amount) {
   return max(mix(vec3(lightness(color)), color, amount), 0.0);
 }
 
-float hash(vec2 cell) {
-  vec3 mixed = fract(vec3(cell.xyx) * 0.1031);
-  mixed += dot(mixed, mixed.yzx + 33.33);
-  return fract((mixed.x + mixed.y) * mixed.z);
-}
-
-float softNoise(vec2 spot) {
-  vec2 cell = floor(spot);
-  vec2 blend = smoothstep(0.0, 1.0, fract(spot));
-  float near = mix(hash(cell), hash(cell + vec2(1.0, 0.0)), blend.x);
-  float far = mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), blend.x);
-  return mix(near, far, blend.y);
-}
+#include ../../Chunks/cellNoise.glsl;
 
 float speckle(vec2 sheet) {
   return hash(floor(sheet * uLines)) - 0.5;

@@ -254,18 +254,6 @@ export default class Forage implements Huntable {
     this.scanTime = 0;
   }
 
-  public update(delta: number, feet: THREE.Vector3): void {
-    for (const index of this.falling) this.fall(index, delta);
-    this.floatTime += delta;
-    for (const index of this.afloat) this.float(index, delta);
-    if (this.dissolve.update(delta)) this.hide(this.dissolving);
-    this.goldcap.update(delta, feet);
-    this.followSnow();
-    if ((this.scanTime -= delta) > 0) return;
-    this.scanTime = FORAGE.scanEvery;
-    this.scan(feet, FORAGE.showBudget);
-  }
-
   public raycast(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
@@ -306,6 +294,18 @@ export default class Forage implements Huntable {
 
   public getPose(): number {
     return -1;
+  }
+
+  public update(delta: number, feet: THREE.Vector3): void {
+    for (const index of this.falling) this.fall(index, delta);
+    this.floatTime += delta;
+    for (const index of this.afloat) this.float(index, delta);
+    if (this.dissolve.update(delta)) this.hide(this.dissolving);
+    this.goldcap.update(delta, feet);
+    this.followSnow();
+    if ((this.scanTime -= delta) > 0) return;
+    this.scanTime = FORAGE.scanEvery;
+    this.scan(feet, FORAGE.showBudget);
   }
 
   public destroy(): void {

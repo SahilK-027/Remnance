@@ -35,7 +35,7 @@ export interface MazeConfig {
   };
   readonly cells: number; // per side, as the hall's maze empty says
   readonly cell: number;
-  readonly wallThickness: number; // m, wall body depth, as the hall's maze empty says; walls stop half of it short of each node
+  readonly wallThickness: number; // wall body depth, as the hall's maze empty says; walls stop half of it short of each node
   readonly wallHeight: number;
   readonly wallFoot: number;
   readonly outerLoops: number; // extra openings in the outer band, so it is not a pure tree

@@ -6,7 +6,7 @@ import type {
 
 const TILE_PIXELS = 640;
 const TILES_PER_SIDE = 5;
-const PITCH = 256 / 639; // m, the patch spans 256 m over 639 pixel gaps
+const PITCH = 256 / 639; // the patch spans 256 m over 639 pixel gaps
 
 export const MINIMAP = {
   viewRadius: 80,

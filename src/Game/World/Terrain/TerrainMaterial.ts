@@ -64,14 +64,6 @@ export default class TerrainMaterial {
     this.meshMaterial = this.createMaterial(true);
   }
 
-  public update(delta: number): void {
-    const time = this.uniforms.uBedTime;
-    if (time) {
-      time.value =
-        ((time.value as number) + delta * TERRAIN.material.bed.timeRate) % 1000;
-    }
-  }
-
   public setRain(intensity: number): void {
     this.set('uRainIntensity', intensity);
   }
@@ -140,6 +132,14 @@ export default class TerrainMaterial {
     this.set('uWetnessShininess', wetness.shininess);
     this.set('uWetnessSaturation', wetness.saturation);
     this.set('uWetnessRimPower', wetness.rimPower);
+  }
+
+  public update(delta: number): void {
+    const time = this.uniforms.uBedTime;
+    if (time) {
+      time.value =
+        ((time.value as number) + delta * TERRAIN.material.bed.timeRate) % 1000;
+    }
   }
 
   public destroy(): void {

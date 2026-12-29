@@ -56,7 +56,7 @@ export interface SwarmAttribute {
 
 export interface SwarmPath {
   readonly phase: number;
-  readonly speed: number; // rad/s along the path
+  readonly speed: number; // along the path
   readonly radius: number;
   readonly vertical: number;
 }

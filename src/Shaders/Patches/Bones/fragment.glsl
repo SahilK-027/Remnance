@@ -1,15 +1,15 @@
 {
-  float stain = smoothstep(0.35, 0.75, mossFbm(vBoneWorldPos * uBoneGrainScale));
+  float stain = smoothstep(0.35, 0.75, solidFbm(vBoneWorldPos * uBoneGrainScale));
   vec3 bone = mix(diffuseColor.rgb, uBoneStain, stain * 0.5);
 
   float cavity = 1.0 - vBoneAo;
   bone = mix(bone, uBoneCavity, smoothstep(0.1, 0.8, cavity) * uBoneAoStrength);
 
-  float dirtEdge = uBoneDirtHeight * (0.6 + 0.8 * mossFbm(vBoneWorldPos * 0.8));
+  float dirtEdge = uBoneDirtHeight * (0.6 + 0.8 * solidFbm(vBoneWorldPos * 0.8));
   float dirt = 1.0 - smoothstep(0.0, dirtEdge, vBoneHeight);
   bone = mix(bone, uBoneDirt, dirt * 0.85);
 
-  float shade = mossFbm(vBoneWorldPos * 2.2);
+  float shade = solidFbm(vBoneWorldPos * 2.2);
   vec3 leaf = mix(uLeafMid, uLeafBright, smoothstep(0.4, 0.85, shade));
   leaf = mix(uLeafDeep, leaf, smoothstep(0.08, 0.42, shade));
   leaf *= uLeafSeasonMul;

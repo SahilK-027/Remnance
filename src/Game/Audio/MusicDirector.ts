@@ -6,7 +6,7 @@ export default class MusicDirector {
   private readonly music: Music;
   private dangerTime: number;
   private weaponTime: number;
-  private huntTime: number; // s of hunting left after the weapon went away
+  private huntTime: number; // time of hunting left after the weapon went away
   private sceneTime: number;
 
   public constructor(music: Music) {

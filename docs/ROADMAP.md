@@ -9,8 +9,8 @@ One player, always Inyo. One round island on a 1 km² map, with three shrines. W
 Inyo starts with nobody. She meets her companions on the island:
 
 - Mavi the macaw. Every two minutes she spots food and marks it on the map.
-- Reva the owl. Can be told to hunt or stay. Breaks a bat charge and kills one bat, never the last one.
-- Kiro, a wild wolf. Inyo knocks him down and tames him. After that he follows, and can be told to attack or stay. He never kills: his second bite pins a wolf so Inyo can finish it.
+- Reva the owl. When bats attack she flies into the group, and all of them chase her for 20 seconds, once in a fight. She never kills.
+- Kiro, a wild wolf. Inyo knocks him down and tames him. After that he follows, hunts when told to, and defends Inyo by himself: one wolf or Bonkie at a time turns on him. He never kills: his second bite pins a wolf so Inyo can finish it.
 
 Other wolves are hostile. Three bites and Inyo goes down.
 

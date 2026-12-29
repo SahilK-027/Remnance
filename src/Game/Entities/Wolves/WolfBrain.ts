@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
 import type { NavAvoid, NavPoint } from '../../../Types/navigation';
 import type {
+  PetLure,
   WildWolvesConfig,
   Wolf,
   WolfBlow,
@@ -36,9 +37,8 @@ export default class WolfBrain {
   private static readonly PANIC_RUN = 2.5; // how long a burning wolf runs before it minds Inyo again
   private static readonly FLEE_RUN = 6;
   private static readonly DOWNED_CALM = 40;
-  private static readonly KIRO_BIT = 5; // s a wolf Kiro hurt keeps that in mind
-  private static readonly TEAR_FREE_REACH = 3; // m, Kiro this near takes the bite when a pinned wolf tears free
-  private static readonly NEAR_SCORE = 14;
+  private static readonly TEAR_FREE_REACH = 3; // Kiro this near takes the bite when a pinned wolf tears free
+  private static readonly PASS_SPEED = 4; // how fast Kiro is eased out of Inyo's way when he runs past her
   private static readonly SHOVE_END = 0.2;
   private static readonly SPREAD_SLACK = 0.85; // of an even share of the ring, near enough to stand and watch
   private static readonly CREEP_UNTIL = 3; // past her walk a wolf keeps up instead
@@ -65,6 +65,7 @@ export default class WolfBrain {
 
   public frame: number;
   public companion: WolfCompanion | null;
+  public lure: PetLure | null; // the one enemy a pet holds off Inyo
 
   public constructor(
     heightField: HeightField,
@@ -96,6 +97,7 @@ export default class WolfBrain {
     this.bites = () => undefined;
     this.frame = 0;
     this.companion = null;
+    this.lure = null;
   }
 
   public set onBite(callback: () => void) {
@@ -170,6 +172,7 @@ export default class WolfBrain {
   public syncPack(pack: WolfPack, delta: number): void {
     const config = this.config;
     const inyo = this.senses;
+    if (pack.voiceTime > 0) pack.voiceTime -= delta;
     if (pack.members.length < 2) return;
     const hadAttacker = pack.attacker;
     const { attacker, kiroAttacker } = pack;
@@ -219,6 +222,8 @@ export default class WolfBrain {
     } else if (!hunter) {
       pack.isHunting = false;
     }
+    if (!pack.leader || !WolfBrain.canLead(pack.leader))
+      pack.leader = hunter ?? alert;
     for (const member of pack.members) {
       const { state } = member.clock;
       if (
@@ -231,7 +236,14 @@ export default class WolfBrain {
         member.joinTime = -1;
         continue;
       }
-      if (hunter && inyo.isReachable && inyo.region === member.region) {
+      if (!hunter && !alert) continue;
+      if (state !== WOLF_STATE.alert) {
+        member.noticeTime -= delta;
+        if (member.noticeTime > 0) continue;
+        member.prey = null;
+        member.aware = Math.max(member.aware, config.alertAt);
+        this.alert(member);
+      } else if (hunter && inyo.isReachable && inyo.region === member.region) {
         if (member.joinTime < 0) member.joinTime = rollRange(config.pack.join);
         member.joinTime -= delta;
         if (member.joinTime <= 0) {
@@ -239,8 +251,6 @@ export default class WolfBrain {
           member.prey = null;
           this.engage(member, Math.hypot(inyo.x - member.x, inyo.z - member.z));
         }
-      } else if (alert && state !== WOLF_STATE.alert) {
-        member.aware = Math.max(member.aware, config.alertAt);
       }
     }
   }
@@ -293,11 +303,9 @@ export default class WolfBrain {
     if (wolf.grazeTime > 0) wolf.grazeTime -= delta;
     if (wolf.staggerTime > 0) wolf.staggerTime -= delta;
     if (wolf.baitTime > 0) wolf.baitTime -= delta;
-    if (wolf.kiroBitTime > 0) wolf.kiroBitTime -= delta;
     if (wolf.hunger > 0) wolf.hunger -= delta;
 
-    if (WolfBrain.isHunting(wolf.clock.state))
-      this.pickTarget(wolf, delta, inyoDistance);
+    if (WolfBrain.isHunting(wolf.clock.state)) this.pickTarget(wolf);
     else wolf.isOnKiro = false;
     const target = wolf.isOnKiro ? this.kiro : inyo;
     this.quarry = target;
@@ -375,6 +383,7 @@ export default class WolfBrain {
         }
         if (
           reach &&
+          this.hasLooked(wolf) &&
           (wolf.aware >= config.engageAt - config.boldRange * 0.5 * wolf.bold ||
             distance < config.engageNear)
         ) {
@@ -660,7 +669,9 @@ export default class WolfBrain {
     const awayZ = wolf.z - core.z;
     const awaySquared = awayX * awayX + awayZ * awayZ;
     if (inyo.isReachable && awaySquared < gap * gap && awaySquared > 1e-6) {
-      const scale = gap / Math.sqrt(awaySquared);
+      const away = Math.sqrt(awaySquared);
+      const push = Math.min(gap - away, this.pushLimit(wolf, moved, delta));
+      const scale = 1 + push / away;
       const nextX = core.x + awayX * scale;
       const nextZ = core.z + awayZ * scale;
       if (this.grid.canStep(wolf.x, wolf.z, nextX, nextZ, wolf.region)) {
@@ -669,6 +680,13 @@ export default class WolfBrain {
       }
     }
     if (other) this.apart(wolf, other, this.config.kiroGap * rig.sizeScale);
+    const kuma = this.lure?.kuma;
+    if (kuma && this.lure?.isPulled(wolf))
+      this.apart(
+        wolf,
+        this.coreNear(wolf.x, wolf.z, kuma.shield, kuma),
+        config.minGap * rig.sizeScale + kuma.shield.gap,
+      );
     const pack = wolf.pack;
     if (pack.members.length > 1) {
       for (const member of pack.members) {
@@ -685,6 +703,24 @@ export default class WolfBrain {
     wolf.y = this.heightField.getHeight(wolf.x, wolf.z);
     wolf.agent.x = wolf.x;
     wolf.agent.z = wolf.z;
+  }
+
+  public coreNear(
+    x: number,
+    z: number,
+    shield: WolfShield | null,
+    middle: Pick<WolfQuarry, 'x' | 'z' | 'facingX' | 'facingZ'> = this.senses,
+  ): NavPoint {
+    const { core } = this;
+    const half = shield?.halfLength ?? 0;
+    const along = THREE.MathUtils.clamp(
+      (x - middle.x) * middle.facingX + (z - middle.z) * middle.facingZ,
+      -half,
+      half,
+    );
+    core.x = middle.x + middle.facingX * along;
+    core.z = middle.z + middle.facingZ * along;
+    return core;
   }
 
   public set(wolf: Wolf, state: WolfState): void {
@@ -713,11 +749,9 @@ export default class WolfBrain {
 
   public stalk(wolf: Wolf, roar = false): void {
     this.set(wolf, WOLF_STATE.stalk);
-    wolf.flank = Math.random() < 0.5 ? -1 : 1;
-    wolf.flankAngle = rollRange(this.config.stalkFlank);
-    wolf.holdTime = 0;
-    if (roar)
-      wolf.holdTime = this.play(wolf, 'Roar', { loop: false, fade: 0.15 }, 1);
+    this.followLead(wolf);
+    this.pickApproach(wolf);
+    wolf.holdTime = roar ? this.speak(wolf, 'Roar', 0.15) : 0;
   }
 
   public flinch(wolf: Wolf): void {
@@ -978,6 +1012,44 @@ export default class WolfBrain {
     wolf.desiredSpeed = speed;
   }
 
+  public engage(wolf: Wolf, distance: number): void {
+    wolf.lostTime = 0;
+    wolf.hasRetreated = false;
+    wolf.aware = 1;
+    wolf.attacks = 0;
+    wolf.isOnKiro = false;
+    this.followLead(wolf);
+    const { pack } = wolf;
+    const isLoud = this.leads(wolf) && pack.voiceTime <= 0;
+    const night = this.senses.night > 0.6;
+    this.stalk(
+      wolf,
+      isLoud &&
+        distance > 9 &&
+        (night ||
+          Math.random() < this.config.roarChance * (0.6 + 0.8 * wolf.bold)),
+    );
+    if (
+      isLoud &&
+      pack.members.length > 1 &&
+      !pack.isHunting &&
+      distance > this.config.howlFrom
+    )
+      wolf.holdTime = this.speak(wolf, 'Howl', 0.3);
+  }
+
+  public growl(wolf: Wolf): number {
+    this.set(wolf, WOLF_STATE.alert);
+    wolf.isWalking = false;
+    return this.speak(wolf, 'Roar', 0.2);
+  }
+
+  public rangeOf(
+    wolf: Wolf,
+  ): Pick<WildWolvesConfig, 'homeRadius' | 'leashRadius' | 'senseRadius'> {
+    return wolf.pack.isSentry ? this.config.sentry : this.config;
+  }
+
   public kiroBite(wolf: Wolf): boolean {
     const config = this.config;
     const rig = wolf.rig;
@@ -989,7 +1061,6 @@ export default class WolfBrain {
     )
       return false;
     wolf.kiroHits++;
-    wolf.kiroBitTime = WolfBrain.KIRO_BIT;
     wolf.lostTime = 0;
     wolf.calm = 0;
     wolf.aware = WolfBrain.AWARE_MAX;
@@ -1032,7 +1103,7 @@ export default class WolfBrain {
 
   private wander(wolf: Wolf, delta: number, distance: number): void {
     this.sense(wolf, delta, distance);
-    if (wolf.aware >= this.config.alertAt) {
+    if (wolf.aware >= this.config.alertAt && this.mayNotice(wolf)) {
       this.alert(wolf);
       return;
     }
@@ -1109,7 +1180,7 @@ export default class WolfBrain {
           ? rig.clipSpeed('Trot') * 0.8
           : this.isUnseen(wolf, distance)
             ? config.creepSpeed
-            : config.stalkSpeed;
+            : config.stalkSpeed * (1 + config.temper.speed * (wolf.bold - 0.5));
     const left = this.goTo(wolf, goalX, goalZ, speed, delta, distance < 18);
     if (
       distance < ring + 1.5 ||
@@ -1150,7 +1221,7 @@ export default class WolfBrain {
     }
     wolf.ringGoalTime -= delta;
     if (wolf.ringGoalTime <= 0) {
-      wolf.ringGoal = rollRange(config.circleRadius);
+      wolf.ringGoal = this.pickRing(wolf);
       wolf.ringGoalTime = THREE.MathUtils.randFloat(1.5, 3);
     }
     wolf.ringRadius +=
@@ -1191,10 +1262,12 @@ export default class WolfBrain {
       const pause = isPlaced ? config.watchChance : config.pauseChance;
       if (roll < pause) {
         wolf.holdTime = THREE.MathUtils.randFloat(0.7, 1.5);
-        rig.play(
-          wolf.holdTime > 1.2 && Math.random() < 0.35 ? 'Roar' : 'Idle',
-          { loop: false, fade: 0.2 },
-        );
+        const isLoud =
+          wolf.holdTime > 1.2 &&
+          Math.random() < 0.35 &&
+          wolf.pack.voiceTime <= 0;
+        rig.play(isLoud ? 'Roar' : 'Idle', { loop: false, fade: 0.2 });
+        if (isLoud) wolf.pack.voiceTime = wolf.holdTime;
       } else if (roll < pause + 0.12 && !(wolf.flipCooldown > 0)) {
         wolf.circleDirection *= -1;
         wolf.flipCooldown = 2;
@@ -1491,8 +1564,8 @@ export default class WolfBrain {
     if (left < 1.5 || wolf.stuckTime > 0.6 || wolf.shoreTime > 5) {
       wolf.stuckTime = 0;
       wolf.shoreHold = rollRange(config.shore.hold);
-      if (Math.random() < 0.3)
-        wolf.rig?.play('Roar', { loop: false, fade: 0.2 });
+      if (Math.random() < 0.3 && wolf.pack.voiceTime <= 0)
+        this.speak(wolf, 'Roar', 0.2);
       else wolf.rig?.play('Idle', { fade: 0.3 });
     }
   }
@@ -1599,12 +1672,13 @@ export default class WolfBrain {
     const pack = wolf.pack;
     if (pack.members.length < 2) return true;
     if (wolf.isOnKiro) return !pack.kiroAttacker || pack.kiroAttacker === wolf;
-    if (pack.attacker === wolf) return true;
     let alive = 0;
     let attacking = 0;
+    let isShared = false;
     for (const { clock, isShown, isOnKiro } of pack.members) {
       if (!isShown || !WolfBrain.isAlive(clock.state)) continue;
       alive++;
+      isShared ||= isOnKiro;
       if (
         WolfBrain.isAttacking(clock.state) &&
         !isOnKiro &&
@@ -1612,6 +1686,8 @@ export default class WolfBrain {
       )
         attacking++;
     }
+    if (isShared && attacking > 0) return false;
+    if (pack.attacker === wolf) return true;
     const isFull = attacking >= (this.config.pack.attackers[alive - 1] ?? 1);
     return !isFull && (attacking > 0 || pack.attackGap <= 0);
   }
@@ -1688,26 +1764,77 @@ export default class WolfBrain {
   private alert(wolf: Wolf): void {
     this.set(wolf, WOLF_STATE.alert);
     wolf.isWalking = false;
-    wolf.timer = this.play(wolf, 'Notice', { loop: false, fade: 0.2 }, 0.8);
+    this.followLead(wolf);
+    const clip = this.leads(wolf) ? 'Notice' : 'LookAround';
+    wolf.timer = this.play(wolf, clip, { loop: false, fade: 0.2 }, 0.8);
   }
 
-  private engage(wolf: Wolf, distance: number): void {
-    wolf.lostTime = 0;
-    wolf.hasRetreated = false;
-    wolf.aware = 1;
-    wolf.attacks = 0;
-    wolf.isOnKiro = false;
-    wolf.targetTime = 0;
-    const night = this.senses.night > 0.6;
-    this.stalk(
-      wolf,
-      distance > 9 &&
-        (night ||
-          Math.random() < this.config.roarChance * (0.6 + 0.8 * wolf.bold)),
+  private followLead(wolf: Wolf): void {
+    const { pack } = wolf;
+    if (pack.leader && WolfBrain.canLead(pack.leader)) return;
+    pack.leader = wolf;
+    const { notice } = this.config.pack;
+    for (const member of pack.members)
+      if (member !== wolf)
+        member.noticeTime =
+          rollRange(notice) + (this.placeOf(member) - 1) * notice.each;
+  }
+
+  private leads(wolf: Wolf): boolean {
+    return wolf.pack.leader === wolf;
+  }
+
+  private placeOf(wolf: Wolf): number {
+    const { leader, members } = wolf.pack;
+    if (wolf === leader) return 0;
+    const followers = members.filter(
+      (member) =>
+        member !== leader &&
+        member.isShown &&
+        WolfBrain.isAlive(member.clock.state),
     );
-    const { members, isHunting } = wolf.pack;
-    if (members.length > 1 && !isHunting && distance > this.config.howlFrom)
-      wolf.holdTime = this.play(wolf, 'Howl', { loop: false, fade: 0.3 }, 1);
+    return Math.max(0, followers.indexOf(wolf)) + 1;
+  }
+
+  private mayNotice(wolf: Wolf): boolean {
+    const { leader } = wolf.pack;
+    const hasLeader = leader !== null && WolfBrain.canLead(leader);
+    return !hasLeader || leader === wolf || wolf.noticeTime <= 0;
+  }
+
+  private hasLooked(wolf: Wolf): boolean {
+    return this.leads(wolf) || wolf.clock.elapsed >= this.config.pack.look;
+  }
+
+  private pickApproach(wolf: Wolf): void {
+    const { stalkFlank, pack } = this.config;
+    const { leader, members } = wolf.pack;
+    wolf.flank = Math.random() < 0.5 ? -1 : 1;
+    if (members.length < 2) {
+      wolf.flankAngle = rollRange(stalkFlank);
+      return;
+    }
+    const { approach } = pack;
+    const place = this.placeOf(wolf);
+    if (place === 0) wolf.flankAngle = rollRange(approach.leader);
+    else if (place === 1) {
+      wolf.flank = -(leader?.flank ?? wolf.flank);
+      wolf.flankAngle = rollRange(approach.second);
+    } else {
+      wolf.flank = place % 2 === 0 ? 1 : -1;
+      wolf.flankAngle = rollRange(approach.others);
+    }
+  }
+
+  private pickRing(wolf: Wolf): number {
+    const { circleRadius, temper } = this.config;
+    return rollRange(circleRadius) + temper.ring * (0.5 - wolf.bold);
+  }
+
+  private speak(wolf: Wolf, clip: 'Roar' | 'Howl', fade: number): number {
+    const time = this.play(wolf, clip, { loop: false, fade }, 1);
+    wolf.pack.voiceTime = time;
+    return time;
   }
 
   private circle(wolf: Wolf): void {
@@ -1730,10 +1857,17 @@ export default class WolfBrain {
       min,
       min + range,
     );
-    wolf.ringGoal = rollRange(config.circleRadius);
+    wolf.ringGoal = this.pickRing(wolf);
     wolf.isDoubled = false;
     wolf.ringGoalTime = THREE.MathUtils.randFloat(1.5, 3);
     if (Math.random() < 0.35) wolf.circleDirection *= -1;
+  }
+
+  private static canLead({ clock, isShown }: Wolf): boolean {
+    const { state } = clock;
+    return (
+      isShown && (state === WOLF_STATE.alert || WolfBrain.isHunting(state))
+    );
   }
 
   private static canCounter(state: WolfState): boolean {
@@ -1742,12 +1876,6 @@ export default class WolfBrain {
       state === WOLF_STATE.windup ||
       state === WOLF_STATE.lunge
     );
-  }
-
-  private rangeOf(
-    wolf: Wolf,
-  ): Pick<WildWolvesConfig, 'homeRadius' | 'leashRadius' | 'senseRadius'> {
-    return wolf.pack.isSentry ? this.config.sentry : this.config;
   }
 
   private rush(wolf: Wolf): void {
@@ -1852,12 +1980,18 @@ export default class WolfBrain {
     const head = rig.headForward;
     const muzzleX = wolf.x + Math.sin(wolf.agent.yaw) * head;
     const muzzleZ = wolf.z + Math.cos(wolf.agent.yaw) * head;
-    const reach = config.hitReach + (wolf.isOnKiro ? config.kiroReach : 0);
-    const shield = wolf.isOnKiro ? null : this.shield();
-    const { x, z } = shield ? this.coreNear(muzzleX, muzzleZ, shield) : target;
+    const holder = wolf.isOnKiro ? this.lure?.kuma : null;
+    const shield = holder?.shield ?? (wolf.isOnKiro ? null : this.shield());
+    const reach =
+      config.hitReach +
+      (wolf.isOnKiro ? config.kiroReach + (holder?.shield.gap ?? 0) : 0);
+    const { x, z } = shield
+      ? this.coreNear(muzzleX, muzzleZ, shield, holder ?? this.senses)
+      : target;
     if ((muzzleX - x) ** 2 + (muzzleZ - z) ** 2 > reach * reach) return false;
+    if (holder) return holder.shield.takeBite();
     if (wolf.isOnKiro)
-      return this.companion?.takeHit(config.kiroDamage) ?? false;
+      return this.companion?.takeBite(config.kiroDamage) ?? false;
     if (shield?.takeBite()) {
       this.bites();
       return true;
@@ -1927,19 +2061,6 @@ export default class WolfBrain {
     return duration > 0 ? duration : fallback;
   }
 
-  private coreNear(x: number, z: number, shield: WolfShield | null): NavPoint {
-    const { core, senses } = this;
-    const half = shield?.halfLength ?? 0;
-    const along = THREE.MathUtils.clamp(
-      (x - senses.x) * senses.facingX + (z - senses.z) * senses.facingZ,
-      -half,
-      half,
-    );
-    core.x = senses.x + senses.facingX * along;
-    core.z = senses.z + senses.facingZ * along;
-    return core;
-  }
-
   private slide(wolf: Wolf, delta: number): void {
     if (Math.hypot(wolf.shoveX, wolf.shoveZ) < WolfBrain.SHOVE_END) return;
     const nextX = wolf.x + wolf.shoveX * delta;
@@ -1952,6 +2073,11 @@ export default class WolfBrain {
     const share = Math.exp(-this.config.shoveEase * delta);
     wolf.shoveX *= share;
     wolf.shoveZ *= share;
+  }
+
+  private pushLimit(wolf: Wolf, moved: number, delta: number): number {
+    if (wolf !== this.companion?.body) return Infinity;
+    return Math.max(moved, WolfBrain.PASS_SPEED * delta);
   }
 
   private apart(
@@ -2092,66 +2218,16 @@ export default class WolfBrain {
       rig.play('Idle', { fade: 0.3 });
     }
   }
-  private pickTarget(wolf: Wolf, delta: number, inyoDistance: number): void {
-    const config = this.config;
-    const inyo = this.senses;
-    const kiro = this.kiro;
-    const companion = this.companion;
-    wolf.targetTime += delta;
-    if (
-      !companion ||
-      !kiro.isPresent ||
-      !kiro.isReachable ||
-      kiro.region !== wolf.region
-    ) {
-      if (wolf.isOnKiro) this.retarget(wolf, false);
-      return;
-    }
+
+  private pickTarget(wolf: Wolf): void {
+    const isPulled = this.lure?.isPulled(wolf) ?? false;
     const { state } = wolf.clock;
-    const busy =
-      state === WOLF_STATE.windup ||
-      state === WOLF_STATE.lunge ||
-      state === WOLF_STATE.recover ||
-      state === WOLF_STATE.backstep ||
-      state === WOLF_STATE.flinch;
-    if (busy || wolf.targetTime < config.retarget) return;
-    const { clamp } = THREE.MathUtils;
-    const near = WolfBrain.NEAR_SCORE;
-    const kiroDistance = Math.hypot(kiro.x - wolf.x, kiro.z - wolf.z);
-    const fighting = companion.fighting === wolf;
-    let kiroScore =
-      clamp(1 - kiroDistance / near, 0, 1) +
-      (wolf.kiroBitTime > 0 ? 1 : 0) +
-      (fighting ? 0.35 : 0);
-    if (!fighting) kiroScore *= 0.4;
-    if (
-      !fighting &&
-      wolf.pack.members.some(
-        (member) =>
-          member !== wolf &&
-          member.isShown &&
-          WolfBrain.isAlive(member.clock.state) &&
-          member.isOnKiro,
-      )
-    ) {
-      kiroScore *= config.pack.kiroShare;
-    }
-    const inyoOk = inyo.isReachable && inyo.region === wolf.region;
-    let inyoScore =
-      clamp(1 - inyoDistance / near, 0, 1) +
-      (wolf.angry > 0 ? 0.6 : 0) +
-      (inyoOk ? 0 : -1);
-    const behind =
-      -(inyo.facingX * (wolf.x - inyo.x) + inyo.facingZ * (wolf.z - inyo.z)) /
-      (inyoDistance || 1);
-    if (inyoOk && inyoDistance < 9 && behind > 0.35) inyoScore += 0.25;
-    const wantKiro = kiroScore > inyoScore + (wolf.isOnKiro ? -0.25 : 0.25);
-    if (wantKiro !== wolf.isOnKiro) this.retarget(wolf, wantKiro);
+    const isBiting = state === WOLF_STATE.windup || state === WOLF_STATE.lunge;
+    if (isPulled !== wolf.isOnKiro && !isBiting) this.retarget(wolf, isPulled);
   }
 
   private retarget(wolf: Wolf, onKiro: boolean): void {
     wolf.isOnKiro = onKiro;
-    wolf.targetTime = 0;
     wolf.lostTime = 0;
     const { state } = wolf.clock;
     if (
@@ -2192,17 +2268,15 @@ export default class WolfBrain {
       kiro.isPresent &&
       Math.hypot(kiro.x - wolf.x, kiro.z - wolf.z) < WolfBrain.TEAR_FREE_REACH
     ) {
-      companion.takeHit(config.kiroPin.breakBite);
+      companion.takeBite(config.kiroPin.breakBite);
     }
-    wolf.kiroBitTime = WolfBrain.KIRO_BIT;
     wolf.hasRetreated = true;
     if (companion && kiro.isReachable) {
       wolf.isOnKiro = true;
-      wolf.targetTime = 0;
       wolf.lostTime = 0;
       this.quarry = kiro;
     }
-    wolf.rig?.play('Roar', { loop: false, fade: 0.1 });
+    this.speak(wolf, 'Roar', 0.1);
     this.circle(wolf);
   }
 }

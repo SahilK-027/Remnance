@@ -38,24 +38,23 @@ export const NOTICES = {
 
 export const FIELD_NOTICES = {
   kiroWorn: 'Kiro is hurt. Press [E] next to him to heal him.',
-  kiroSenses: 'Wolves nearby',
-  revaSenses: 'Bats nearby',
   kiroFinds: 'Animal nearby',
   shioFinds: 'Koi nearby',
-  sendToAttack: 'Send to attack',
   sendToHunt: 'Send to hunt',
   kiroShore: 'Kiro cannot swim. He waits on the shore.',
   kiroLostTrail: 'The animal got away from Kiro.',
-  revaStruck: 'Reva stopped the bat attack.',
+  revaStruck: 'The bats chase Reva now. She keeps them busy for 20 seconds.',
   stuck: 'Stuck? Press [Esc] and choose I’m stuck.',
   glideRepeat: 20,
   mountUnreachable: '{name} cannot reach you here. Try open ground.',
   kiroHealHint: ' · press E next to him to heal',
-  mountDowned: '{name} needs a rest. Wolves can hurt you now.',
+  mountDowned: '{name} is hurt and has to rest. Enemies can hurt you now.',
+  mountDownedRiding:
+    '{name} is hurt and has to rest. Press [{ride}] to get off.',
   noWeapon: 'No weapon yet. Find a stick in Stillwater Vale.',
   wakeHold: 7, // the first two seconds pass while the screen is still black after a death
   stickPicked:
-    'Press [{weapon}] to take out the stick, [{weapon}] again to swing it.',
+    'Press [{weapon}] to take out the stick. Then click or press [{weapon}] to hit.',
   stickWaiting: 'Press [{switch}] to switch to the stick.',
   stickCount: 'Stick {found} of {all}.',
   stickNext: 'Find {left} more to improve it.',
@@ -112,9 +111,12 @@ export const FIELD_NOTICES = {
   revealedSub: '{region} is now open',
   finishTitle: 'All Shrines Complete',
   wolfScent: 'Wolf nearby. Get your bow out and press [{weapon}] to aim.',
-  kumaFights: 'Wolf nearby. Ride Kuma with [{ride}], attack with [{attack}].',
-  sentryTip: 'Wolf nearby. [{weapon}] takes out your weapon. Dodge its leap.',
-  sentryArmed: 'Wolf nearby. Dodge its leap, then hit it with [{weapon}].',
+  kumaFights:
+    'Wolf nearby. Kuma protects you. To defeat it, ride him with [{ride}] and attack with [{attack}].',
+  sentryTip:
+    'Wolf nearby. Press [{weapon}] to take out your weapon. Dodge its leap.',
+  sentryArmed:
+    'Wolf nearby. Dodge its leap, then click or press [{weapon}] to hit it.',
   sentryBeaten: 'You beat the wolf. You can open the chest now.',
   bonkiesBeaten: 'You beat both Bonkies. You can open the chest now.',
   wolfNear: 20,
@@ -135,7 +137,7 @@ export const OBJECTIVE = {
   tint: 0x9fd8ff,
   tick: 0.1,
   sealedNear: 30,
-  routeNear: 60, // m, the tip on how to reach a key waits until it is this close
+  routeNear: 60, // the tip on how to reach a key waits until it is this close
   compass: [
     'north',
     'north-east',
@@ -155,8 +157,8 @@ export const OBJECTIVE = {
 
 export const STAMINA_WHEEL = {
   chest: 0.75,
-  sliceLife: [0.35, 0.7], // s a spending slice gathers before it cuts
-  cutFade: 0.18, // s a cut slice keeps its red glow
+  sliceLife: [0.35, 0.7], // time a spending slice gathers before it cuts
+  cutFade: 0.18, // time a cut slice keeps its red glow
   burst: {
     least: 0.1, // share lost in one frame that counts as a big cost, like a sword spin
     hold: 0.4, // how long the lost part stays lit before it shrinks

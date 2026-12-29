@@ -35,7 +35,7 @@ export default class Scope {
   public readonly events: EventEmitter<ScopeEvents>;
   public readonly spotter: ScopeSpotter;
   public zoom: number;
-  public distance: number | null; // m to what the reticle rests on, null for open sky
+  public distance: number | null; // to what the reticle rests on, null for open sky
   public isHeatOn: boolean;
   public isViewing: boolean;
   public cover: number; // 0 clear to 1 black, hides the switch between views
@@ -142,21 +142,6 @@ export default class Scope {
     return nearest;
   }
 
-  public update(delta: number): void {
-    if (this.isWanted) this.watchDanger();
-    this.zoom +=
-      (this.wantedZoom - this.zoom) * frameShare(SCOPE.zoom.smoothing, delta);
-    if (this.isWanted === this.isViewing) {
-      this.cover = Math.max(0, this.cover - delta / SCOPE.coverOut);
-      return;
-    }
-    this.cover = Math.min(1, this.cover + delta / SCOPE.coverIn);
-    if (this.cover < 1) return;
-    this.isViewing = this.isWanted;
-    this.player.root.visible = !this.isViewing;
-    if (!this.isViewing) this.player.isControlLocked = false;
-  }
-
   public readRange(camera: THREE.Camera, delta: number): void {
     if (!this.isViewing) {
       this.sinceRange = Infinity;
@@ -170,6 +155,21 @@ export default class Scope {
     this.distance =
       spot?.distanceTo(camera.getWorldPosition(this.ahead)) ?? null;
     this.spotter.look(camera, this.zoom);
+  }
+
+  public update(delta: number): void {
+    if (this.isWanted) this.watchDanger();
+    this.zoom +=
+      (this.wantedZoom - this.zoom) * frameShare(SCOPE.zoom.smoothing, delta);
+    if (this.isWanted === this.isViewing) {
+      this.cover = Math.max(0, this.cover - delta / SCOPE.coverOut);
+      return;
+    }
+    this.cover = Math.min(1, this.cover + delta / SCOPE.coverIn);
+    if (this.cover < 1) return;
+    this.isViewing = this.isWanted;
+    this.player.root.visible = !this.isViewing;
+    if (!this.isViewing) this.player.isControlLocked = false;
   }
 
   public destroy(): void {

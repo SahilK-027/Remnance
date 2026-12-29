@@ -6,7 +6,7 @@ import { createFlameMesh } from './flameMesh';
 export default class TorchFlame {
   private static readonly FLICKER_BASE = 0.95;
   private static readonly MAX_SPEED = 20;
-  private static readonly MAX_STEP = 1 / 30; // s, keeps the spring stable on slow frames
+  private static readonly MAX_STEP = 1 / 30; // keeps the spring stable on slow frames
 
   private readonly mesh: FlameMesh;
   private readonly light: THREE.PointLight;

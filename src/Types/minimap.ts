@@ -5,12 +5,12 @@ import type { Season } from './seasons';
 import type { MinimapMode } from './systemMenu';
 
 export interface MinimapConfig {
-  readonly viewRadius: number; // m from Inyo to the rim
+  readonly viewRadius: number; // from Inyo to the rim
   readonly patchSize: number;
   readonly patchPixels: number;
   readonly tilePixels: number; // px per baked tile side
   readonly pitch: number;
-  readonly origin: number; // m, x of tile column 0 and -z of tile row 0
+  readonly origin: number; // x of tile column 0 and -z of tile row 0
   readonly rebake: number;
   readonly turnRate: number;
   readonly tickRate: number;

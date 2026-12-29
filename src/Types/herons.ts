@@ -21,7 +21,7 @@ export type HeronClipName =
   | 'death';
 
 export interface HeronSite {
-  readonly x: number; // m, a shore spot by inland water
+  readonly x: number; // a shore spot by inland water
   readonly z: number;
   readonly nearKoi: boolean;
 }
@@ -58,7 +58,7 @@ export interface Heron {
   fall: number;
   bled: boolean;
   hits: number; // taken since it came back
-  react: number; // s before it notices Inyo, below 0 when not counting
+  react: number; // time before it notices Inyo, below 0 when not counting
   readonly wariness: number;
   solo: boolean;
   haste: number;

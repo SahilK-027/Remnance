@@ -108,7 +108,7 @@ export interface LessonView {
   readonly text: string;
   readonly keys: readonly string[]; // labels, `W`, `Space`, `Mouse`
   readonly isOk: boolean;
-  readonly canSkip: boolean; // false while Esc is the key being taught
+  readonly canSkip: boolean; // false while Esc lowers the bow or puts the weapon away
 }
 
 export interface LessonGate {

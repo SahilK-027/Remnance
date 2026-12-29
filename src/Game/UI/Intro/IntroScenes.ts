@@ -7,7 +7,7 @@ export default class IntroScenes {
   ];
   private static readonly FLIPBOOK_FPS = 12;
   private static readonly LEAP_FRAMES = 16;
-  // s into the leap flipbook when the paws leave the ground, and how long the travel lasts; distance and height in scene units, the wolf faces left.
+  // time into the leap flipbook when the paws leave the ground, and how long the travel lasts; distance and height in scene units, the wolf faces left.
   private static readonly POUNCE = {
     launch: 0.7,
     flight: 0.45,

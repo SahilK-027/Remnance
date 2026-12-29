@@ -41,8 +41,8 @@ export const TRAVEL: TravelConfig = {
       card: {
         kicker: 'Companion',
         name: 'Reva the Owl',
-        stat: 'Stops bats',
-        text: 'When bats are near, press R to send her to attack.',
+        stat: 'Keeps bats busy',
+        text: 'When bats attack, they chase her for 20 seconds.',
         art: `${ART}/reward_reva.webp`,
       },
     },

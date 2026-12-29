@@ -97,7 +97,7 @@ export interface SaveSummary {
   readonly explored: number; // percent of the island
   readonly outfits: number;
   readonly outfitTotal: number;
-  readonly travelled: number; // m
+  readonly travelled: number;
   readonly season: string;
   readonly day: number;
   readonly canRescue: boolean;

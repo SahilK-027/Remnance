@@ -49,6 +49,7 @@ export const SHIO: ShioConfig = {
   nearDistance: 3.2,
   catchUp: 1.8,
   maxSpeed: 11,
+  aside: { walk: 2, hurry: 5 }, // out of a fight, hurrying only when left far behind
   minGap: 0.8,
   headingSmooth: 0.12,
   turnGain: 4,
@@ -64,8 +65,8 @@ export const SHIO: ShioConfig = {
   dive: { angle: 0.35, rate: 0.9, minSpeed: 0.8, pitchEase: 6 },
   fastSwim: { above: 3.6, boost: 1.15, depth: 0.3 }, // Inyo swims 2.8 m/s, sprint-swims about 4.9
   warpDistance: 45, // only just after a glide
-  farWarp: 150, // m, further and he reappears beside her whatever she did
-  afterGlide: 5, // s after landing a glide still counts for the warp
+  farWarp: 150, // further and he reappears beside her whatever she did
+  afterGlide: 5, // time after landing a glide still counts for the warp
   swimDepth: 0.35,
   surfaceSink: 0.18,
   errands: {
@@ -79,7 +80,7 @@ export const SHIO: ShioConfig = {
     nearRange: 18, // from Inyo, without the bow
     markLift: 0.3, // over the water
     scanEvery: 0.4,
-    speed: 5.5, // koi flee him at up to 3 times 1.25 m/s
+    speed: 5.5, // koi flee him at up to 3 times their speed of 1.25
     minDepth: 0.3,
     maxDepth: 2.5,
     catchDistance: 0.5,

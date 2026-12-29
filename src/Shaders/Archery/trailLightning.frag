@@ -8,14 +8,14 @@ varying float vSide;
 varying float vDistance; // 0 tail, 1 head
 varying float vFlow; // trail widths behind the front, as long as they look from the camera
 
-#include ./noise.glsl;
+#include ../Chunks/planeNoise.glsl;
 #include ./nose.glsl;
 
 // Height of a flowing stripe across the trail, -1 to 1 times its reach.
 float stripe(float along, float reach, float speed, float seed) {
-  float swell = 0.35 + 0.65 * trailNoise(vec2(along * 0.23 + seed * 1.7 - uTime * speed * 0.3, seed));
+  float swell = 0.35 + 0.65 * planeNoise(vec2(along * 0.23 + seed * 1.7 - uTime * speed * 0.3, seed));
   float spread = reach * swell * smoothstep(0.0, 1.4, vFlow);
-  return (trailNoise(vec2(along + seed - uTime * speed, uTime * speed * 0.43 + seed)) - 0.5) * 2.0 * spread;
+  return (planeNoise(vec2(along + seed - uTime * speed, uTime * speed * 0.43 + seed)) - 0.5) * 2.0 * spread;
 }
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
   float bolt = pow(max(0.0, 1.0 - mainGap * 5.5), 1.8);
   float arc = pow(max(0.0, 1.0 - arcGap / max(0.1, fwidth(arcGap) * 1.6)), 2.0) * 0.65;
   float hair = pow(max(0.0, 1.0 - hairGap / max(0.077, fwidth(hairGap) * 1.6)), 2.0) * 0.45;
-  float flicker = 0.7 + 0.3 * step(0.35, trailNoise(vec2(uTime * 22.0, vFlow * 1.3)));
+  float flicker = 0.7 + 0.3 * step(0.35, planeNoise(vec2(uTime * 22.0, vFlow * 1.3)));
   float energy = clamp(bolt + arc + hair, 0.0, 1.0) * flicker;
   float light = pow(max(0.0, 1.0 - mainGap * 2.2), 2.0) * 0.42;
   vec3 color = mix(uColor, uCoreColor, energy);

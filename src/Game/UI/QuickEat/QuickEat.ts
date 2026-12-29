@@ -49,6 +49,10 @@ export default class QuickEat {
     stack.add(this.wrap);
   }
 
+  public refreshIcon(): void {
+    if (this.current) this.drawFace();
+  }
+
   public update(view: QuickEatView): void {
     this.stack.setVisible(this.wrap, view.isShown);
     this.swap.hidden = view.foods.length < 2;
@@ -63,10 +67,6 @@ export default class QuickEat {
     if (shown === this.shown) return;
     this.shown = shown;
     this.drawFace();
-  }
-
-  public refreshIcon(): void {
-    if (this.current) this.drawFace();
   }
 
   public destroy(): void {

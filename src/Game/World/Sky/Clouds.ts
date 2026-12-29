@@ -77,6 +77,20 @@ export default class Clouds {
     this.reset();
   }
 
+  public applySeason({ coverage, scale, speed }: SeasonCloudsConfig): void {
+    this.coverage = coverage;
+    this.uniforms.uCloudScale.value = scale;
+    this.uniforms.uCloudSpeed.value = speed;
+  }
+
+  public reset(): void {
+    const { clouds } = SKY;
+    this.coverage = clouds.coverage;
+    this.uniforms.uCloudScale.value = clouds.scale;
+    this.uniforms.uCloudSpeed.value = clouds.speed;
+    this.uniforms.uCloudFloor.value = clouds.floor;
+  }
+
   public update(
     time: number,
     delta: number,
@@ -102,20 +116,6 @@ export default class Clouds {
     const wrap = SKY.clouds.noiseTile * Clouds.DRIFT_WRAP;
     uniforms.uCloudDrift.value.x %= wrap;
     uniforms.uCloudDrift.value.y %= wrap;
-  }
-
-  public applySeason({ coverage, scale, speed }: SeasonCloudsConfig): void {
-    this.coverage = coverage;
-    this.uniforms.uCloudScale.value = scale;
-    this.uniforms.uCloudSpeed.value = speed;
-  }
-
-  public reset(): void {
-    const { clouds } = SKY;
-    this.coverage = clouds.coverage;
-    this.uniforms.uCloudScale.value = clouds.scale;
-    this.uniforms.uCloudSpeed.value = clouds.speed;
-    this.uniforms.uCloudFloor.value = clouds.floor;
   }
 
   public destroy(): void {

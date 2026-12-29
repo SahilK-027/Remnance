@@ -18,7 +18,7 @@ void main() {
   float radius = length(offset) * 2.0;
   float angle = atan(offset.y, offset.x);
   vec2 drift = vec2(uTime * 0.03, -uTime * 0.02);
-  float mist = shrineFbm(vUv * 3.0 + drift + shrineFbm(vUv * 2.0 - drift) * 1.5);
+  float mist = planeFbm(vUv * 3.0 + drift + planeFbm(vUv * 2.0 - drift) * 1.5);
   float depth = mix(0.35, 0.06, smoothstep(0.0, 1.0, radius));
   vec3 glass = uColor * (0.05 + depth * 0.5 + mist * 0.18);
   float rim = smoothstep(0.08, 0.0, abs(radius - 0.95)) * 0.9;

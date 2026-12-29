@@ -5,9 +5,9 @@ export const GRASS = {
   tileSize: 34,
   chunksPerAxis: 12,
   maxBladesPerAxis: 900, // debug density and tile size never build more than this
-  fadeRadius: 16, // m, visible disc around the grass centre, at most tileSize * 0.48
+  fadeRadius: 16, // visible disc around the grass centre, at most tileSize * 0.48
   lodDistance: 12,
-  forwardBias: 20, // m the disc centre sits ahead along the view, at most fadeRadius * 0.6
+  forwardBias: 20, // distance the disc centre sits ahead along the view, at most fadeRadius * 0.6
   forwardBiasSmoothing: 0.6,
   aimBiasScale: 0.6,
   aimBiasTime: 0.35,
@@ -54,13 +54,13 @@ export const GRASS = {
     widthRange: [1.15, 0.8],
     densityRange: [0.92, 1],
     forestShade: 0.9,
-    altitude: [9, 30, 0.55], // m above water it starts and ends, share it shortens
+    altitude: [9, 30, 0.55], // above water it starts and ends, share it shortens
     slopeShort: 0.5,
     wetLush: 0,
     clump: [0.32, 0.35], // frequency, amount
     edgeShort: 0.5,
     openBoost: 0.5,
-    low: [0.5, 4], // share shorter, m above water it fades out
+    low: [0.5, 4], // share shorter, height above water it fades out at
     tuft: [0.9, 0.38, 0.07, 0.38], // tuft frequency, amount, patch frequency, amount
     lean: 0.3,
     tint: 0.55,

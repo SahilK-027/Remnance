@@ -35,7 +35,7 @@ export default class Notices {
   private quietLeft: number;
   private toastLeft: number;
   private candidate: number;
-  private settled: number; // s Inyo has stayed in the candidate region
+  private settled: number; // time Inyo has stayed in the candidate region
   private announced: number; // region the last card was for, -1 before any
 
   public readonly itemGet: ItemGet;

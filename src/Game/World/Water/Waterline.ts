@@ -12,7 +12,7 @@ import worldPosition from '../../../Shaders/Patches/Waterline/worldPosition.glsl
 import { extendShader, type ShaderSource } from '../../Utils/shaderPatch';
 
 export default class Waterline {
-  private static readonly CLOCK_WRAP = 1000; // s, keeps the wobble clock precise
+  private static readonly CLOCK_WRAP = 1000; // keeps the wobble clock precise
 
   private readonly patched: WeakSet<THREE.Material>;
 
@@ -62,11 +62,6 @@ export default class Waterline {
     this.set('uOutdoors', 1);
   }
 
-  public update(delta: number): void {
-    const clock = this.uniforms.uWaterlineTime as THREE.IUniform<number>;
-    clock.value = (clock.value + delta) % Waterline.CLOCK_WRAP;
-  }
-
   public applyDefaults(): void {
     const { waterline, underwater: below } = WATER;
     const uniforms = this.uniforms;
@@ -81,6 +76,11 @@ export default class Waterline {
     (uniforms.uUnderwaterTint?.value as THREE.Color).setHex(below.tint);
     this.set('uUnderwaterDarkness', below.darkness);
     this.set('uUnderwaterTransition', below.transition);
+  }
+
+  public update(delta: number): void {
+    const clock = this.uniforms.uWaterlineTime as THREE.IUniform<number>;
+    clock.value = (clock.value + delta) % Waterline.CLOCK_WRAP;
   }
 
   private readonly patchBand = (shader: ShaderSource): void => {

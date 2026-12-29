@@ -8,7 +8,7 @@ float flameFbm(vec2 point) {
   float sum = 0.0;
   float amplitude = 0.5;
   for (int i = 0; i < 3; i++) {
-    sum += amplitude * shrineNoise(point);
+    sum += amplitude * planeNoise(point);
     point = point * 2.07 + 11.3;
     amplitude *= 0.5;
   }

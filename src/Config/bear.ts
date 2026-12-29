@@ -76,6 +76,7 @@ export const BEAR = {
         strike: [0.4, 0.5],
         speed: 0,
         stop: 0,
+        aimWithin: 3.5,
         lock: { within: 2.2, keep: 0, arc: 1.2 }, // measured, like the two below: his first hit lands from here
         shove: 7,
         isToss: false,
@@ -89,6 +90,7 @@ export const BEAR = {
         strike: [0.46, 0.56],
         speed: 4,
         stop: 1.85,
+        aimWithin: 4.5,
         lock: { within: 3.4, keep: 0.2, arc: 0.7 },
         shove: 7,
         isToss: false,
@@ -102,13 +104,13 @@ export const BEAR = {
         strike: [0.44, 0.53],
         speed: 7,
         stop: 1.2, // slows beside a close wolf, or he would run past it before his paw comes down
+        aimWithin: 8,
         lock: { within: 5, keep: 0.2, arc: 0.4 },
         shove: 6,
         isToss: true, // throws the wolf into the air
       },
     },
     aim: {
-      within: 8,
       arc: 1.2,
       close: 2.5,
       keep: 1.5,
@@ -117,10 +119,21 @@ export const BEAR = {
     },
     blow: { ahead: 1, radius: 1.5 },
     body: { half: 0.8, gap: 0.35 }, // wolves stay this far outside him
+    wolfHits: 0.667, // three blows for a wolf
     immune: 1,
     knockDown: { bites: 6, time: 30, wakeHealth: 2, fade: 0.5 },
     heal: { after: 10, every: 6 }, // one bite at a time
   },
+  guard: {
+    nearHer: 7, // an enemy may come this close before he goes for it
+    nearHim: 4,
+    keep: 2, // farther before he lets one go
+    leash: 14, // of Inyo
+    rest: 2.5, // between his blows
+    runFrom: 5, // nearer than this he trots
+    patience: 4, // after one enemy without a blow
+  },
+  aside: null,
   legs: [
     {
       front: 1,

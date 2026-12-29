@@ -10,14 +10,12 @@ uniform float uTaperCurve;
 varying vec2 vUv;
 varying float vRise;
 
-float beaconHash(float n) {
-  return fract(sin(n) * 43758.5453);
-}
+#include ../Chunks/lineHash.glsl;
 
 float beaconNoise(float x) {
   float cell = floor(x);
   float blend = fract(x);
-  return mix(beaconHash(cell), beaconHash(cell + 1.0), blend * blend * (3.0 - 2.0 * blend));
+  return mix(lineHash(cell), lineHash(cell + 1.0), blend * blend * (3.0 - 2.0 * blend));
 }
 
 void main() {

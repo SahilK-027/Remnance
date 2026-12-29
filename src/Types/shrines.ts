@@ -173,7 +173,7 @@ export interface ShrineTheme {
 }
 
 export interface ShrineHallConfig {
-  readonly origin: readonly [number, number, number]; // m, hall floor centre, far above the island so nothing outside shows
+  readonly origin: readonly [number, number, number]; // hall floor centre, far above the island so nothing outside shows
   readonly solidSurfaces: readonly ShrineSurface[];
   readonly normalScale: number;
   readonly anisotropy: number;
@@ -461,7 +461,7 @@ export interface ShrineBeaconConfig {
   readonly nearHide: number;
   readonly nearFull: number;
   readonly height: number;
-  readonly width: number; // m billboard width, the hot core is about a twelfth
+  readonly width: number; // billboard width, the hot core is about a twelfth
   readonly topWidth: number;
   readonly taperCurve: number;
   readonly minPixelWidth: number; // px the core never drops below on screen
@@ -481,7 +481,7 @@ export interface ShrineBeaconConfig {
 }
 
 export interface ShrinesConfig {
-  readonly targetHeight: number; // m, each model is scaled so its bounds are this tall
+  readonly targetHeight: number; // each model is scaled so its bounds are this tall
   readonly maxTilt: number;
   readonly probeTilt: number;
   readonly fitSink: number;

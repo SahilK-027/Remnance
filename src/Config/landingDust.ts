@@ -13,7 +13,7 @@ export const LANDING_DUST = {
   shadeMul: 0.8, // cel body band over the albedo
   grassSuppress: 0.4, // puff count share grass holds down
   grassShrink: 0.2,
-  grassLift: 0.08, // m, puffs on full grass start this high, over the blades Inyo pushes aside
+  grassLift: 0.08, // puffs on full grass start this high, over the blades Inyo pushes aside
   turf: 0.5, // grass cover past which no ring, wisps or billow
   drag: 4, // 1/s, travel is about speed / drag
   rise: 0.4,
@@ -74,5 +74,5 @@ export const LANDING_DUST = {
   fallStrengthMin: 0.35,
   glideLandStrength: 0.3,
   burstGap: 0.4,
-  waterMargin: 0.05, // m, feet below water level + this splash instead
+  waterMargin: 0.05, // feet below water level + this splash instead
 } as const satisfies LandingDustConfig;

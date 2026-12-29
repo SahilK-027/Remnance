@@ -151,7 +151,7 @@ export default class Yuta {
     this.root.visible = distance < YUTA.shownWithin;
     if (!this.root.visible) return;
     if (this.isVanishing) this.fadeAway(delta);
-    this.fear.tick(delta);
+    this.fear.update(delta);
     this.frightLook = Math.max(0, this.frightLook - delta);
     if (!this.isTalking && !this.isVanishing) this.watchOut();
     if (!this.isTalking) this.notice(distance);
@@ -194,7 +194,7 @@ export default class Yuta {
 
   private watchOut(): void {
     const { fear } = this;
-    fear.update(this.place);
+    fear.sense(this.place);
     if (fear.isFleeing && !fear.isStartled) this.frightLook = YUTA.fright.look;
   }
 

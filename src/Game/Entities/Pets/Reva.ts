@@ -4,7 +4,6 @@ import type {
   BirdClip,
   BirdState,
   RevaEvents,
-  RevaOrder,
   RevaSetup,
 } from '../../../Types/pets';
 import EventEmitter from '../../Core/EventEmitter';
@@ -75,23 +74,12 @@ export default class Reva {
     return this.flight.state;
   }
 
-  public get order(): RevaOrder | null {
-    return this.guard.order;
-  }
-
-  public get isAsking(): boolean {
-    return this.guard.isAsking;
-  }
-
-  public answer(order: RevaOrder): void {
-    this.guard.answer(order);
-  }
-
   public setOut(isOut: boolean): void {
     if (isOut === this.isOut) return;
     this.isOut = isOut;
     this.root.visible = isOut;
     if (isOut) this.flight.placeBeside();
+    else this.guard.stop();
   }
 
   public update(delta: number): void {

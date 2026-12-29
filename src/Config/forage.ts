@@ -46,7 +46,7 @@ export const FORAGE = {
     coconut: 0.12,
   },
   respawn: {
-    mushroom: 600, // s, wall clock, survives a reload
+    mushroom: 600, // wall clock, survives a reload
     pineCone: 480,
     berries: 720,
     apple: 900,

@@ -6,16 +6,16 @@ export const SPRING_PADS = {
   cooldown: 1.2,
   scale: 1.6,
   entryHeight: 0.2, // the plate's low edge above the ground
-  tilt: 0.16, // rad, plate tip that opens the high edge over the coil
+  tilt: 0.16, // plate tip that opens the high edge over the coil
   padTurn: 0.2,
   plankThickness: 0.09, // model units
   slabPadding: 0.02,
   halfWidth: 0.525, // model units, plate half extent across the planks
   halfDepth: 0.55, // model units, plate half extent along the planks
   coilFoot: -0.3, // model units, buried below the ground
-  squashTime: 0.12, // s, plate dips before the throw
+  squashTime: 0.12, // plate dips before the throw
   sinkDepth: 0.14, // model units
-  releaseTime: 1.2, // s of damped wobble after the squash
+  releaseTime: 1.2, // time of damped wobble after the squash
   cullDistance: 260,
   animateDistance: 90,
   standDistance: 3.46,

@@ -79,6 +79,13 @@ export default class Analytics {
     }
   }
 
+  public destroy(): void {
+    window.removeEventListener('error', this.onError);
+    window.removeEventListener('unhandledrejection', this.onRejection);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('pagehide', this.endSession);
+  }
+
   private static flatten(
     props: AnalyticsProps,
   ): Record<string, AnalyticsValue> {

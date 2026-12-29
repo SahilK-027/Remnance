@@ -17,17 +17,15 @@ const vec3 HAZE = vec3(0.02, 0.0172, 0.016);
 const float HAZE_REACH = 0.06; // halo strength over which the haze builds up
 const float WARM_FROM = 0.09; // halo strength that is fully orange
 
-float flameNoise(vec2 point) {
-  return shrineNoise(point) * 0.68 + shrineNoise(point * 2.1 + 19.3) * 0.32;
-}
+#include ../Chunks/flameNoise.glsl;
 
 float sparkMask(vec2 uv) {
   float mask = 0.0;
   for (int i = 0; i < SPARKS; i++) {
     float seed = float(i);
-    float clock = uFlow * (0.4 + 0.35 * shrineHash(vec2(seed, 1.7))) + seed * 0.371;
+    float clock = uFlow * (0.4 + 0.35 * planeHash(vec2(seed, 1.7))) + seed * 0.371;
     float life = fract(clock);
-    vec2 roll = vec2(shrineHash(vec2(seed, floor(clock))), shrineHash(vec2(floor(clock), seed + 9.1)));
+    vec2 roll = vec2(planeHash(vec2(seed, floor(clock))), planeHash(vec2(floor(clock), seed + 9.1)));
     vec2 spot = vec2(0.5 + (roll.x - 0.5) * mix(0.2, 0.95, life), 0.3 + life * mix(0.3, 0.68, roll.y));
     spot.x += sin(uFlow * 3.0 + seed * 2.1) * 0.03 * life;
     vec2 gap = uv - spot;
@@ -42,7 +40,7 @@ float lickShape(vec2 point, float seed) {
   float isSide = mod(seed, 2.0);
   float clock = uFlow * mix(0.72, 0.95, isSide) + seed * 0.25;
   float life = fract(clock);
-  float roll = shrineHash(vec2(floor(clock), seed + 3.3));
+  float roll = planeHash(vec2(floor(clock), seed + 3.3));
   float reach = mix(0.92, 0.6, isSide) + roll * 0.24;
   float tip = mix(0.36, reach, sqrt(min(life / 0.6, 1.0))) + max(life - 0.6, 0.0) * 0.5;
   float free = smoothstep(0.5, 1.0, life);
@@ -73,16 +71,16 @@ void main() {
 
   vec2 spot = vec2(point.x * 0.3, height);
   float free = smoothstep(0.28, 1.0, height);
-  float sway = shrineNoise(vec2(3.1, height * 2.3 - uFlow * 2.4)) - 0.5;
-  float curl = shrineNoise(vec2(spot.x * 3.0 + 8.7, height * 4.6 - uFlow * 4.4)) - 0.5;
+  float sway = planeNoise(vec2(3.1, height * 2.3 - uFlow * 2.4)) - 0.5;
+  float curl = planeNoise(vec2(spot.x * 3.0 + 8.7, height * 4.6 - uFlow * 4.4)) - 0.5;
   spot.x += (sway * mix(0.62, 0.42, uGust) + curl * 0.3) * free;
-  spot.y += (shrineNoise(vec2(spot.x * 5.0 + 1.9, height * 2.6 - uFlow * 3.6)) - 0.5) * 0.26 * free;
+  spot.y += (planeNoise(vec2(spot.x * 5.0 + 1.9, height * 2.6 - uFlow * 3.6)) - 0.5) * 0.26 * free;
   float boil = flameNoise(vec2(spot.x * 5.5 + 4.0, height * 3.4 - uFlow * 3.4)) - 0.5;
   vec2 heart = (spot - vec2(0.0, 0.29)) * vec2(1.0, spot.y > 0.29 ? 0.82 : 1.0);
   float flame = 0.27 - length(heart);
   for (int i = 0; i < LICKS; i++) flame = blend(flame, lickShape(spot, float(i)), 0.07);
   flame += boil * mix(0.03, 0.09, smoothstep(0.2, 0.6, height));
-  float hole = shrineNoise(vec2(spot.x * 9.0 + 2.0, height * 6.5 - uFlow * 5.0));
+  float hole = planeNoise(vec2(spot.x * 9.0 + 2.0, height * 6.5 - uFlow * 5.0));
   flame -= smoothstep(0.8, 0.95, hole) * 0.14 * smoothstep(0.42, 0.62, height);
 
   float edge = mix(0.045, max(fwidth(flame), 0.002) * 2.0, smoothstep(0.15, 0.5, height));

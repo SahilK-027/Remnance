@@ -20,7 +20,7 @@ export type Quat = readonly [number, number, number, number]; // x, y, z, w
 
 export interface TorchSeat {
   readonly bone: string;
-  readonly position: readonly [number, number, number]; // m in the bone's frame
+  readonly position: readonly [number, number, number]; // in the bone's frame
   readonly quaternion: Quat;
 }
 
@@ -61,7 +61,7 @@ export interface TorchConfig {
     readonly maxLean: number;
     readonly spring: number; // 1/s², pulls the tip to where it trails
     readonly damping: number;
-    readonly gustSpeed: number; // m/s that whips the flame hardest
+    readonly gustSpeed: number; // speed that whips the flame hardest
     readonly gustRate: number;
     readonly flow: { readonly still: number; readonly moving: number };
     readonly stretch: readonly (readonly [number, number, number])[];

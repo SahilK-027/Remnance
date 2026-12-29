@@ -13,26 +13,13 @@ uniform float uCreep;
 const float DITHER = 0.006; // too fine to see, keeps the gradient free of bands
 const vec3 WINTER_MIST = vec3(0.92, 0.94, 0.97);
 
-float hash(vec2 point) {
-  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 point) {
-  vec2 cell = floor(point);
-  vec2 inside = fract(point);
-  inside = inside * inside * (3.0 - 2.0 * inside);
-  return mix(
-    mix(hash(cell), hash(cell + vec2(1.0, 0.0)), inside.x),
-    mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), inside.x),
-    inside.y
-  );
-}
+#include ../Chunks/planeNoise.glsl;
 
 float fbm(vec2 point) {
   float sum = 0.0;
   float amplitude = 0.5;
   for (int i = 0; i < 5; i++) {
-    sum += amplitude * noise(point);
+    sum += amplitude * planeNoise(point);
     point = point * 2.03 + 17.1;
     amplitude *= 0.5;
   }
@@ -79,7 +66,7 @@ void main() {
   color *= 0.97 + 0.06 * fbm(point * 1.8 + 3.0);
   color = mix(color, uFog, uFogAmount * band * (0.45 + 0.55 * fogNoise));
   color = mix(color, uFog * 0.62, uVeil * smoothstep(0.4, 0.8, veilNoise + uVeil * 0.2));
-  color += (hash(gl_FragCoord.xy) - 0.5) * DITHER;
+  color += (planeHash(gl_FragCoord.xy) - 0.5) * DITHER;
   color *= 1.0 - 0.38 * pow(length(uv - 0.5) * 1.35, 2.2);
   gl_FragColor = vec4(color, 1.0);
 }

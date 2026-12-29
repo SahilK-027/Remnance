@@ -1,6 +1,6 @@
 uniform float uTime;
 uniform float uSize;
-uniform float uHeight; // m above the floor, clear of it
+uniform float uHeight; // above the floor, clear of it
 attribute float aPhase;
 varying vec2 vUv;
 varying float vFlicker;

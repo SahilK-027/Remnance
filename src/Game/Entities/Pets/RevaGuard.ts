@@ -7,7 +7,6 @@ import type {
   BirdTarget,
   RevaEvents,
   RevaGuardSetup,
-  RevaOrder,
 } from '../../../Types/pets';
 import type EventEmitter from '../../Core/EventEmitter';
 import type Bats from '../Bats/Bats';
@@ -27,6 +26,7 @@ export default class RevaGuard {
   private readonly baseLeash: number;
   private readonly dive: BirdDive;
   private readonly talons: THREE.Vector3;
+  private readonly decoy: THREE.Vector3; // under her, so a charge aimed at a body meets her
   private swarm: Swarm | null;
   private prey: Bat | null;
   private phase: DivePhase | null;
@@ -35,13 +35,13 @@ export default class RevaGuard {
   private closest: number;
   private reach: number; // from her talons to the bat
   private cooldown: number;
-  private askTime: number;
-  private answerLeft: number;
   private calmTime: number;
   private sinceFight: number;
   private side: number; // 1 Inyo's right, -1 her left, kept through a pull-out
-
-  public order: RevaOrder | null;
+  private lured: Swarm | null; // hunts Reva in place of Inyo
+  private drawn: Swarm | null; // had its turn on her in this fight
+  private lureTime: number;
+  private turn: number; // 1 or -1 round Inyo
 
   public constructor(setup: RevaGuardSetup) {
     this.config = setup.config;
@@ -59,6 +59,7 @@ export default class RevaGuard {
       response: 0,
     };
     this.talons = new THREE.Vector3();
+    this.decoy = new THREE.Vector3();
     this.swarm = null;
     this.prey = null;
     this.phase = null;
@@ -67,16 +68,13 @@ export default class RevaGuard {
     this.closest = Infinity;
     this.reach = Infinity;
     this.cooldown = 0;
-    this.askTime = 0;
-    this.answerLeft = 0;
     this.calmTime = 0;
     this.sinceFight = Infinity;
     this.side = 1;
-    this.order = null;
-  }
-
-  public get isAsking(): boolean {
-    return this.answerLeft > 0;
+    this.lured = null;
+    this.drawn = null;
+    this.lureTime = 0;
+    this.turn = 1;
   }
 
   public get isStooping(): boolean {
@@ -90,18 +88,23 @@ export default class RevaGuard {
     return Math.max(0, this.reach - strikeAt) / speed;
   }
 
-  public answer(order: RevaOrder): void {
-    if (!this.swarm) return;
-    this.answerLeft = 0;
-    this.order = order;
+  public stop(): void {
+    this.letGo();
+    this.endEncounter();
+    this.drawn = null;
+    this.cooldown = 0;
+    this.flight.dive = null;
   }
 
   public update(delta: number): void {
     const config = this.config;
     const feet = this.player.position;
     this.cooldown -= delta;
-    const isCarried = this.player.isCarried || this.player.isGliding;
-    const swarm = isCarried ? null : this.bats.guardTarget(feet, config.radius);
+    if (this.drawn && this.drawn.clock.state !== SWARM_STATE.attack)
+      this.drawn = null;
+    const swarm = this.player.isGliding
+      ? null
+      : this.bats.guardTarget(feet, config.radius);
     this.sinceFight = swarm ? 0 : this.sinceFight + delta;
     if (swarm) this.calmTime = 0;
     else if ((this.calmTime += delta) > config.calm) this.endEncounter();
@@ -109,12 +112,12 @@ export default class RevaGuard {
       this.endEncounter();
       this.swarm = swarm;
     }
-    this.ask(delta, swarm);
 
     if (this.phase) this.updateDive(delta);
     else if (swarm && this.cooldown <= 0) this.tryDive(swarm, feet);
+    if (this.lured) this.lead(this.lured, delta);
 
-    this.flight.dive = this.phase ? this.dive : null;
+    this.flight.dive = this.phase || this.lured ? this.dive : null;
     const isFighting =
       this.phase !== null ||
       this.swarm !== null ||
@@ -123,25 +126,59 @@ export default class RevaGuard {
     this.flight.leash = isFighting ? config.fightLeash : this.baseLeash;
   }
 
-  private ask(delta: number, swarm: Swarm | null): void {
-    if (this.answerLeft > 0) {
-      this.answerLeft -= delta;
-      if (this.answerLeft <= 0) this.answer('stay');
+  private lure(swarm: Swarm): void {
+    const { speed, acceleration, response } = this.config.lure;
+    this.phase = null;
+    this.lured = swarm;
+    this.drawn = swarm;
+    this.lureTime = 0;
+    this.turn = Math.random() < 0.5 ? -1 : 1;
+    this.dive.speed = speed;
+    this.dive.acceleration = acceleration;
+    this.dive.response = response;
+    this.placeDecoy(swarm);
+  }
+
+  private lead(swarm: Swarm, delta: number): void {
+    const { time, radius, height, ahead } = this.config.lure;
+    this.lureTime += delta;
+    if (
+      swarm.clock.state !== SWARM_STATE.attack ||
+      this.player.isGliding ||
+      this.lureTime >= time
+    ) {
+      this.letGo();
       return;
     }
-    if (!swarm || this.order) return;
-    if ((this.askTime += delta) < this.config.askAt) return;
-    this.answerLeft = this.config.answerTime;
-    this.events.emit('asked');
+    const { x, y, z } = this.player.position;
+    const { position } = this.flight;
+    const angle =
+      Math.atan2(position.x - x, position.z - z) + this.turn * ahead;
+    this.dive.target.set(
+      x + Math.sin(angle) * radius,
+      y + height,
+      z + Math.cos(angle) * radius,
+    );
+    this.bounds.lift(this.dive.target);
+    this.placeDecoy(swarm);
+  }
+
+  private placeDecoy(swarm: Swarm): void {
+    this.decoy.copy(this.flight.position);
+    this.decoy.y -= this.config.lure.body;
+    swarm.decoy = this.decoy;
+  }
+
+  private letGo(): void {
+    if (this.lured) this.lured.decoy = null;
+    this.lured = null;
   }
 
   private tryDive(swarm: Swarm, feet: THREE.Vector3): void {
     const config = this.config;
-    const isGo =
-      this.order === 'hunt' ||
-      (this.bats.isCharging(swarm) &&
-        swarm.centre.distanceTo(feet) < config.guardNear);
-    const prey = isGo ? this.bats.preyFor(swarm, this.flight.position) : null;
+    if (swarm === this.drawn) return;
+    if (swarm.centre.distanceTo(feet) > config.lure.near) return;
+    const prey = this.bats.preyFor(swarm, this.flight.position);
     if (!prey) return;
     this.prey = prey;
     this.phase = 'stoop';
@@ -186,10 +223,10 @@ export default class RevaGuard {
       distance > this.closest + config.passMargin;
     this.closest = Math.min(this.closest, distance);
     if (distance < config.strikeAt || hasPassed) {
-      this.events.emit('struck', this.bats.strike(swarm, prey));
-      this.recover(
-        this.order === 'hunt' ? config.huntEvery : config.guardEvery,
-      );
+      const isLured = this.bats.knock(swarm, prey, this.flight.velocity);
+      if (isLured) this.lure(swarm);
+      else this.recover(config.retryAfter);
+      this.events.emit('struck', isLured);
       return;
     }
     if (this.phaseTime > this.diveLimit) this.recover(config.retryAfter);
@@ -243,9 +280,6 @@ export default class RevaGuard {
 
   private endEncounter(): void {
     this.swarm = null;
-    this.order = null;
-    this.askTime = 0;
-    this.answerLeft = 0;
     this.phase = null;
     this.prey = null;
   }

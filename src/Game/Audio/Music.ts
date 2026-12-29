@@ -9,7 +9,7 @@ export default class Music {
   private fading: MusicDeck | null;
   private sceneValue: MusicScene | null;
   private shrine: number;
-  private waitTime: number; // s until the next world or shrine track, -1 when none waits
+  private waitTime: number; // time until the next world or shrine track, -1 when none waits
   private bag: number[];
   private lastWorld: number;
   private isBagNight: boolean;

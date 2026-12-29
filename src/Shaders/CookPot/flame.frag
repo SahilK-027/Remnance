@@ -7,19 +7,17 @@ varying vec2 vPoint;
 varying vec2 vSize;
 varying float vSeed;
 
-float flameNoise(vec2 point) {
-  return shrineNoise(point) * 0.68 + shrineNoise(point * 2.1 + 19.3) * 0.32;
-}
+#include ../Chunks/flameNoise.glsl;
 
 void main() {
   float time = uFlow * 1.25;
   float height = vPoint.y / vSize.y;
   float across = abs(vPoint.x) / vSize.x * 2.0;
   vec2 point = vPoint;
-  point.x += (shrineNoise(vec2(point.x * 1.6 + vSeed, point.y * 2.2 - time * 1.5)) - 0.5) * 0.5 * smoothstep(0.0, 0.5, point.y);
+  point.x += (planeNoise(vec2(point.x * 1.6 + vSeed, point.y * 2.2 - time * 1.5)) - 0.5) * 0.5 * smoothstep(0.0, 0.5, point.y);
   float tongues = flameNoise(vec2(point.x * 4.6 + vSeed, point.y * 1.35 - time * 1.9));
   tongues = smoothstep(0.16, 0.84, tongues);
-  float swell = shrineNoise(vec2(vPoint.x * 1.9 - vSeed, time * 0.9)) - 0.5;
+  float swell = planeNoise(vec2(vPoint.x * 1.9 - vSeed, time * 0.9)) - 0.5;
   float need = mix(-0.5, 0.92, smoothstep(0.0, 0.95, height)) - swell * 0.22 - uHeat * 0.08;
   need += (across - 0.45) * 0.4;
   need += smoothstep(0.55, 1.0, across - (tongues - 0.5) * 0.2) * 1.1;

@@ -54,14 +54,14 @@ export interface WindTrialConfig {
     readonly marker: string;
     readonly radius: number;
   };
-  readonly minShotDistance: number; // m, shots loosed nearer than this to the target never score
+  readonly minShotDistance: number; // shots loosed nearer than this to the target never score
   readonly driftPerWind: number; // sideways arrow speed per m/s of wind
   readonly band: readonly [number, number];
   readonly rolls: number;
   readonly turnChance: number;
   readonly gustStep: number;
   readonly windEase: number;
-  readonly shotTimeout: number; // s, a shot that never lands is a miss
+  readonly shotTimeout: number; // a shot that never lands is a miss
   readonly rounds: readonly WindRoundConfig[];
   readonly target: {
     readonly bob: number;
@@ -75,7 +75,7 @@ export interface WindTrialConfig {
     };
   };
   readonly chains: {
-    readonly ceiling: number; // m, hall-local height the chains hang from
+    readonly ceiling: number; // hall-local height the chains hang from
     readonly lowerTime: number;
     readonly swing: number;
     readonly swingRate: number;

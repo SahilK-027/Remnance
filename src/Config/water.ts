@@ -2,21 +2,21 @@ import type { WaterConfig } from '../Types/water';
 
 export const WATER = {
   level: 3,
-  seaFloor: -4, // m, deepest bed; ring depth is normalised from the level down to here
+  seaFloor: -4, // deepest bed; ring depth is normalised from the level down to here
   color: 0x2fa8c6,
   opacity: 0.04,
   colorDeep: 0x2b657f,
   opacityDeep: 0.45,
-  colorDepthMax: 3.25, // m of depth where the deep colour is full; below river centre depth so rivers darken too
+  colorDepthMax: 3.25, // depth where the deep colour is full; below river centre depth so rivers darken too
   detail: {
-    size: 100, // m, dense patch side; fadeEnd stays under half of it
+    size: 100, // dense patch side; fadeEnd stays under half of it
     segments: 192,
     amplitude: 0.3,
     noiseScale: 0.3,
     speed: 7,
     fadeStart: 36,
     fadeEnd: 48,
-    forwardBias: 27, // m ahead along the view, capped at fadeStart × 0.75
+    forwardBias: 27, // ahead along the view, capped at fadeStart × 0.75
     forwardBiasSmoothing: 0.06,
   },
   surface: {
@@ -35,14 +35,14 @@ export const WATER = {
     samples: 4, // msaa; silhouettes shimmer without it
     updateEvery: 1,
     maxDistance: 320,
-    clipBias: 0.1, // m below the surface still mirrored, hides gaps at the bank
+    clipBias: 0.1, // below the surface still mirrored, hides gaps at the bank
     maskCells: 64, // water cells per side of the in-view test grid
-    viewMargin: 0.3, // rad added to the horizontal half fov for cells and overscan
+    viewMargin: 0.3, // added to the horizontal half fov for cells and overscan
     strength: 0.9, // reflectivity at grazing angles
     fresnelPower: 2.5,
     fresnelMin: 0.05, // reflectivity looking straight down
     distortion: 0.018, // screen uv
-    shoreFade: 0.35, // m of depth over which the mirror fades in at the bank
+    shoreFade: 0.35, // depth over which the mirror fades in at the bank
   },
   normals: {
     scale: 0.75, // noise uv per m; low values give big oily blobs
@@ -82,7 +82,7 @@ export const WATER = {
     contactLag: 0.014, // how far a ring bends offshore around an object
   },
   toonRipples: {
-    regionSize: 32, // m, square that follows the focus; texel size must stay well under a ripple's reach
+    regionSize: 32, // square that follows the focus; texel size must stay well under a ripple's reach
     targetSize: 512, // texels per side of the mask and the age field
     waveSpeed: 0.65,
     rippleLife: 1.4,
@@ -114,7 +114,7 @@ export const WATER = {
   underwater: {
     tint: 0x68c3ef,
     darkness: 0.4,
-    transition: 0.1, // m over which the tint fades in at the surface
+    transition: 0.1, // over which the tint fades in at the surface
     veil: { opacity: 0.35, ease: 10, renderOrder: 1000 },
     nightLight: 0.12, // veil brightness at the darkest night, as a share of midday
   },

@@ -78,8 +78,8 @@ float paperBand(vec2 uv) {
 }
 
 float paperAbove(Page page, float band, vec2 spot) {
-  float nearer = smoothstep(1.08, 1.4, page.span / spanAt(spot));
-  float farther = smoothstep(1.08, 1.4, spanAt(spot) / page.span);
+  float nearer = smoothstep(1.08, 1.4, page.span / distanceAt(spot));
+  float farther = smoothstep(1.08, 1.4, distanceAt(spot) / page.span);
   return nearer - farther + clamp(paperBand(spot) - band, -1.0, 1.0) * 0.3 * (1.0 - nearer) * (1.0 - farther);
 }
 

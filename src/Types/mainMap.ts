@@ -58,7 +58,7 @@ export interface MapPoint {
 export interface MapWaterName extends MapPoint {
   readonly name: string;
   readonly region: number;
-  readonly angle: number; // rad, channel axis in world x, z; 0 lies flat
+  readonly angle: number; // channel axis in world x, z; 0 lies flat
 }
 
 export type MapNameKind = 'region' | 'water' | 'place';
@@ -161,7 +161,7 @@ export interface MarkersConfig {
   readonly max: number;
   readonly pickRadius: number;
   readonly full: string; // shown when every marker is placed
-  readonly fullHold: number; // s
+  readonly fullHold: number;
   readonly looks: Readonly<Record<MarkerKind, MarkerLook>>;
   readonly order: readonly MarkerKind[]; // colours a new pin takes, first free wins
 }

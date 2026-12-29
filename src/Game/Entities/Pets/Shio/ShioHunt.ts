@@ -18,9 +18,9 @@ interface DroppedKoi {
 }
 
 export default class ShioHunt {
-  private static readonly DROP_REACH = 0.35; // m past the drop distance that still counts as there
-  private static readonly ON_LAND = 0.05; // m, ground this far under the water level still takes a dropped koi on land
-  private static readonly SURFACED = 0.01; // m of dive left that counts as up
+  private static readonly DROP_REACH = 0.35; // past the drop distance that still counts as there
+  private static readonly ON_LAND = 0.05; // ground this far under the water level still takes a dropped koi on land
+  private static readonly SURFACED = 0.01; // dive left that counts as up
   private static readonly SURFACE_RATE = 0.5;
 
   private readonly koi: Koi;
@@ -121,6 +121,37 @@ export default class ShioHunt {
     return 'started';
   }
 
+  public poseCarried(delta: number): void {
+    this.clock += delta;
+    if (this.carrying < 0) return;
+    this.rig.holder.updateMatrixWorld(true);
+    const { rate, roll, yaw } = SHIO.hunt.wriggle;
+    const wriggle = Math.sin(this.clock * rate) * roll;
+    this.koi.setCarriedPose(
+      this.carrying,
+      this.mouth(),
+      this.motion.body.yaw + Math.PI / 2 + wriggle * yaw,
+      wriggle,
+    );
+  }
+
+  public keepOff(delta: number): void {
+    const dropped = this.dropped;
+    if (!dropped) return;
+    if (!this.koi.isCollectable(dropped.index)) {
+      this.dropped = null;
+      return;
+    }
+    this.motion.keepOff(dropped.x, dropped.z, delta);
+  }
+
+  public end(): void {
+    this.drop();
+    this.phase = null;
+    this.target = -1;
+    this.motion.body.diveWanted = 0;
+  }
+
   public update(delta: number, inyo: Readonly<InyoSense>): number {
     this.time += delta;
     const body = this.motion.body;
@@ -172,37 +203,6 @@ export default class ShioHunt {
       this.time = 0;
     }
     return 0;
-  }
-
-  public poseCarried(delta: number): void {
-    this.clock += delta;
-    if (this.carrying < 0) return;
-    this.rig.holder.updateMatrixWorld(true);
-    const { rate, roll, yaw } = SHIO.hunt.wriggle;
-    const wriggle = Math.sin(this.clock * rate) * roll;
-    this.koi.setCarriedPose(
-      this.carrying,
-      this.mouth(),
-      this.motion.body.yaw + Math.PI / 2 + wriggle * yaw,
-      wriggle,
-    );
-  }
-
-  public keepOff(delta: number): void {
-    const dropped = this.dropped;
-    if (!dropped) return;
-    if (!this.koi.isCollectable(dropped.index)) {
-      this.dropped = null;
-      return;
-    }
-    this.motion.keepOff(dropped.x, dropped.z, delta);
-  }
-
-  public end(): void {
-    this.drop();
-    this.phase = null;
-    this.target = -1;
-    this.motion.body.diveWanted = 0;
   }
 
   private nearestKoi(x: number, z: number, radius: number): number {

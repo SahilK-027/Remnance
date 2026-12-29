@@ -7,7 +7,7 @@ import type {
   WindSide,
 } from '../../../../Types/windTrial';
 
-const SHOT_HEIGHT = 1.5; // m above the mark the bow looses from
+const SHOT_HEIGHT = 1.5; // above the mark the bow looses from
 
 export function between(range: readonly [number, number]): number {
   return range[0] + Math.random() * (range[1] - range[0]);

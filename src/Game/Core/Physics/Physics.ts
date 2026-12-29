@@ -11,7 +11,7 @@ export default class Physics {
   private static readonly STATIC_ONLY = (RAPIER.QueryFilterFlags
     .EXCLUDE_DYNAMIC |
     RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) as RAPIER.QueryFilterFlags;
-  private static readonly GROUND_RAY_LIFT = 5; // m, ground ray starts this far above the body so it never begins inside the ground
+  private static readonly GROUND_RAY_LIFT = 5; // ground ray starts this far above the body so it never begins inside the ground
   private static readonly DOWN = { x: 0, y: -1, z: 0 } as const;
   private static readonly SOLID_SHAPES: ReadonlySet<RAPIER.ShapeType> = new Set(
     [

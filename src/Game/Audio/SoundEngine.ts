@@ -185,6 +185,10 @@ export default class SoundEngine {
     this.voices.delete(voice);
   }
 
+  public stopAll(fade: number): void {
+    for (const voice of [...this.voices]) this.kill(voice, fade);
+  }
+
   public update(camera: THREE.Camera, delta: number): void {
     const matrix = camera.matrixWorld.elements;
     this.listener.x = matrix[12];
@@ -195,10 +199,6 @@ export default class SoundEngine {
     if (this.sinceEvict < SOUND_ENGINE.evictEvery) return;
     this.sinceEvict = 0;
     this.evict();
-  }
-
-  public stopAll(fade: number): void {
-    for (const voice of [...this.voices]) this.kill(voice, fade);
   }
 
   public destroy(): void {

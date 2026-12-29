@@ -29,7 +29,7 @@ export default class MazeTrial implements ShrineTrial {
   private peeksLeft: number;
   private peekLeft: number;
   private isSolved: boolean;
-  private sinking: number; // s the walls have been sinking, -1 when still or settled
+  private sinking: number; // time the walls have been sinking, -1 when still or settled
 
   public readonly events: EventEmitter<ShrineTrialEvents>;
   public readonly reflective: readonly THREE.MeshStandardMaterial[];

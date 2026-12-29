@@ -59,7 +59,7 @@ export interface MusicConfig {
   readonly nightFrom: number;
   readonly nightUntil: number;
   readonly dangerHold: number;
-  readonly huntEnter: number; // s a weapon must stay out before the hunting score starts
+  readonly huntEnter: number; // time a weapon must stay out before the hunting score starts
   readonly huntHold: number;
   readonly minScene: number;
 }
@@ -469,7 +469,7 @@ export interface MountSoundsConfig {
   readonly swimVolume: number;
   readonly swimPitch: number; // × playback rate
   readonly splashPitch: number; // × playback rate
-  readonly restSnortGap: GapRange; // s between snorts at rest without a rider
+  readonly restSnortGap: GapRange; // time between snorts at rest without a rider
   readonly rideSnortGap: GapRange;
   readonly restCallChance: number;
   readonly neighGap: GapRange;

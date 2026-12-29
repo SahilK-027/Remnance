@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BONKIES } from '../../../Config/bonkies';
 import type {
   BonkieAttack,
+  BonkieQuarry,
   BonkieSpot,
   BonkieStage,
   BonkieState,
@@ -34,6 +35,7 @@ export default class Bonkie {
   private static readonly RATTLE_CHANCE = 0.5;
 
   private readonly stage: BonkieStage;
+  private quarry: BonkieQuarry; // Inyo, or the pet that holds him
   private readonly paths: PathFinder;
   private readonly steering: Steering;
   private readonly agent: SteerAgent;
@@ -59,6 +61,10 @@ export default class Bonkie {
   private isCountering: boolean;
   private attackIn: number; // until he may attack
   private speed: number;
+  private way: number; // the way he walks
+  private sinceWay: number; // time since he last took a step
+  private spin: number;
+  private hasTurned: boolean; // in this frame
   private hasHadTurn: boolean; // struck or was cut out of it
   private shoveX: number;
   private shoveZ: number;
@@ -87,6 +93,7 @@ export default class Bonkie {
     this.index = index;
     this.home = home;
     this.stage = stage;
+    this.quarry = stage;
     this.onShatter = onShatter;
     this.paths = new PathFinder(stage.navGrid);
     this.steering = new Steering(stage.navGrid);
@@ -112,6 +119,10 @@ export default class Bonkie {
     this.isCountering = false;
     this.attackIn = 0;
     this.speed = 0;
+    this.way = 0;
+    this.sinceWay = Infinity;
+    this.spin = 0;
+    this.hasTurned = false;
     this.hasHadTurn = false;
     this.shoveX = 0;
     this.shoveZ = 0;
@@ -131,6 +142,10 @@ export default class Bonkie {
 
   public get state(): BonkieState {
     return this.stateValue;
+  }
+
+  public get health(): number {
+    return this.hp;
   }
 
   public get share(): number {
@@ -208,11 +223,16 @@ export default class Bonkie {
     this.enter('rising');
   }
 
-  public takeTurn(): void {
+  public goFor(quarry: BonkieQuarry | null): void {
+    this.quarry = quarry ?? this.stage;
+    if (!quarry) this.isAttacker = false;
+  }
+
+  public takeTurn(attackIn = Math.min(this.attackIn, BONKIES.turnDelay)): void {
     this.isAttacker = true;
     this.tauntTime = 0;
     this.hasHadTurn = false;
-    this.attackIn = Math.min(this.attackIn, BONKIES.turnDelay);
+    this.attackIn = attackIn;
   }
 
   public digIn(): void {
@@ -226,12 +246,18 @@ export default class Bonkie {
     this.enter('digging');
   }
 
+  public wasHitBy(blow: number): boolean {
+    return this.isUp && this.lastBlow === blow;
+  }
+
   public takeBlow(blow: WolfBlow | SwordBlow): boolean {
     if (!this.isUp || this.lastBlow === blow.id) return false;
     this.lastBlow = blow.id;
     const isSpin = 'isSpin' in blow && blow.isSpin;
     const hits = isSpin ? Math.max(blow.hits, BONKIES.spinHits) : blow.hits;
-    this.wound(hits, blow.isToss || hits >= BONKIES.stagger.heavyHits);
+    const isHarmless = 'isHarmless' in blow && blow.isHarmless;
+    const isHeavy = blow.isToss || hits >= BONKIES.stagger.heavyHits;
+    this.wound(isHarmless ? 0 : hits, isHeavy);
     this.shove(blow);
     return true;
   }
@@ -248,8 +274,11 @@ export default class Bonkie {
     if (this.staggerTime <= 0) this.staggers = 0;
     this.guardTime = Math.max(0, this.guardTime - delta);
     this.attackIn -= delta;
+    this.sinceWay += delta;
+    this.hasTurned = false;
     this.findCore();
     this.act(delta, rig);
+    this.stopSpin();
     if (this.isUp || this.stateValue === 'dying') this.settle(delta);
     if (!this.rig) return;
     if (!rig.isBroken) {
@@ -325,7 +354,7 @@ export default class Bonkie {
   }
 
   private fight(delta: number, rig: BonkieRig): void {
-    const { target } = this.stage;
+    const { target } = this.quarry;
     if (target.isDowned) {
       this.halt(delta);
       rig.play('Idle', { isLoop: true, fade: 0.25 });
@@ -430,7 +459,7 @@ export default class Bonkie {
   }
 
   private land(attack: BonkieAttack): boolean {
-    const { target, shield } = this.stage;
+    const { target, shield } = this.quarry;
     if (target.isDowned) return false;
     const x = this.x + Math.sin(this.agent.yaw) * attack.ahead;
     const z = this.z + Math.cos(this.agent.yaw) * attack.ahead;
@@ -597,7 +626,7 @@ export default class Bonkie {
     if (mate?.isUp)
       avoid.push({ x: mate.x, z: mate.z, radius: BONKIES.matesGap });
     const faced = agent.yaw;
-    const way = this.steering.steer(
+    const wanted = this.steering.steer(
       agent,
       next.x - this.x,
       next.z - this.z,
@@ -606,6 +635,7 @@ export default class Bonkie {
       avoid,
     );
     agent.yaw = faced;
+    const way = this.easeWay(wanted, delta);
     this.speed = THREE.MathUtils.damp(
       this.speed,
       pace,
@@ -627,6 +657,15 @@ export default class Bonkie {
       Bonkie.STRAFE_TURN,
     );
     this.turnBy(toInyo + aside, delta);
+  }
+
+  private easeWay(wanted: number, delta: number): number {
+    const { way: ease, forget } = BONKIES.steady;
+    const share =
+      this.sinceWay > forget + delta ? 1 : 1 - Math.exp(-ease * delta);
+    this.way += shortestAngle(this.way, wanted) * share;
+    this.sinceWay = 0;
+    return this.way;
   }
 
   private nextPoint(to: NavPoint, delta: number): NavPoint {
@@ -680,7 +719,7 @@ export default class Bonkie {
       this.shoveZ *= left;
     }
     this.findCore();
-    const gap = BONKIES.bodyGap + (this.stage.shield()?.gap ?? 0);
+    const gap = BONKIES.bodyGap + (this.quarry.shield()?.gap ?? 0);
     this.keepFrom(this.core, gap);
     const { mate } = this;
     if (mate?.isUp) this.keepFrom(mate, BONKIES.matesGap * 0.6);
@@ -725,9 +764,21 @@ export default class Bonkie {
     this.turnBy(this.angleTo(to), delta);
   }
 
+  private stopSpin(): void {
+    if (!this.hasTurned) this.spin = 0;
+  }
+
   private turnBy(angle: number, delta: number): void {
-    const most = BONKIES.turnRate * delta;
-    this.agent.yaw += THREE.MathUtils.clamp(angle, -most, most);
+    this.hasTurned = true;
+    if (delta <= 0) return;
+    const { turnRate, steady } = BONKIES;
+    const left = angle / delta;
+    const wanted = THREE.MathUtils.clamp(left, -turnRate, turnRate);
+    this.spin = THREE.MathUtils.damp(this.spin, wanted, steady.spin, delta);
+    const isPast =
+      this.spin * angle > 0 && Math.abs(this.spin) > Math.abs(left);
+    if (isPast) this.spin = left;
+    this.agent.yaw += this.spin * delta;
   }
 
   private angleTo(to: NavPoint): number {
@@ -742,7 +793,7 @@ export default class Bonkie {
   }
 
   private findCore(x = this.x, z = this.z): void {
-    const { target, shield } = this.stage;
+    const { target, shield } = this.quarry;
     const { position, facing } = target;
     const half = shield()?.halfLength ?? 0;
     const along = THREE.MathUtils.clamp(

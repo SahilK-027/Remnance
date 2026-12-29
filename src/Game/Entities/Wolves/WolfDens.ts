@@ -24,6 +24,8 @@ export default class WolfDens {
       attackGap: 0,
       isBroken: false,
       kiroAttacker: null,
+      leader: null,
+      voiceTime: 0,
     }));
   }
 

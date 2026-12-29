@@ -91,17 +91,6 @@ export default class DayNight {
     return this.dayCount * DayNight.HOURS_PER_DAY + this.hour;
   }
 
-  public update(delta: number): void {
-    const secondsPerHour =
-      (this.realMinutesPerCycle * 60) / DayNight.HOURS_PER_DAY;
-    this.hour += delta / secondsPerHour;
-    while (this.hour >= DayNight.HOURS_PER_DAY) {
-      this.hour -= DayNight.HOURS_PER_DAY;
-      this.dayCount++;
-    }
-    this.updateColors();
-  }
-
   public enableBloodMoon(): void {
     this.bloodMoon = true;
     this.bloodMoonFading = false;
@@ -137,6 +126,17 @@ export default class DayNight {
     );
     this.realMinutesPerCycle = DAY_NIGHT.realMinutesPerCycle;
     this.invalidate();
+  }
+
+  public update(delta: number): void {
+    const secondsPerHour =
+      (this.realMinutesPerCycle * 60) / DayNight.HOURS_PER_DAY;
+    this.hour += delta / secondsPerHour;
+    while (this.hour >= DayNight.HOURS_PER_DAY) {
+      this.hour -= DayNight.HOURS_PER_DAY;
+      this.dayCount++;
+    }
+    this.updateColors();
   }
 
   private updateColors(): void {

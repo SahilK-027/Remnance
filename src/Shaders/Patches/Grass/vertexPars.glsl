@@ -2,7 +2,7 @@
 
 attribute vec2 center;
 attribute float bladeHeight;
-attribute vec2 tuft; // blade offset from its tuft root, m
+attribute vec2 tuft; // blade offset from its tuft root
 attribute vec2 bladeCell; // this blade's texel in the blade pass targets
 
 uniform sampler2D uBladeOut0;

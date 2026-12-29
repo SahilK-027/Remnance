@@ -114,7 +114,7 @@ export const BATS = {
     eyeColor: 0xff4a26,
     eye: { day: 1.4, night: 6 }, // emissive strength of the eye texels
     eyeSprite: { day: 0.8, night: 3.5 },
-    eyeSpriteSize: 0.1, // m tall, twice as wide
+    eyeSpriteSize: 0.1, // height, twice as wide
     eyeOffset: { forward: 0.07, up: 0.02 },
     veinNight: 0,
     rimDay: 0x5a4a44,

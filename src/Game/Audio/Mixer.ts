@@ -16,7 +16,7 @@ export default class Mixer {
   private menuOpen: boolean;
   private worldMuted: boolean;
   private unlocked: boolean;
-  private suspendIn: number; // s until the faded-out context suspends, -1 when not waiting
+  private suspendIn: number; // time until the faded-out context suspends, -1 when not waiting
 
   public readonly context: AudioContext;
 

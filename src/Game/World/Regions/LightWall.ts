@@ -16,8 +16,8 @@ export default class LightWall {
   private static readonly VERTICES = 6; // two triangles per segment
   private static readonly ENDPOINT_SNAP = 4; // endpoint keys round to 1/4 m
   private static readonly GRID_CELL = 16;
-  private static readonly RIPPLE_SPEED = 9; // m/s a hit ring spreads, matches wall.frag
-  private static readonly FLASH_RADIUS = 1.4; // m, matches wall.frag
+  private static readonly RIPPLE_SPEED = 9; // speed a hit ring spreads, matches wall.frag
+  private static readonly FLASH_RADIUS = 1.4; // matches wall.frag
   private static readonly IDLE_HIT = -100; // hit slot time that never shows
 
   private readonly segments: Float32Array; // SEGMENT_FIELDS per chained segment

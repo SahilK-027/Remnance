@@ -155,7 +155,7 @@ export interface Fish {
   readonly patch: THREE.Color;
   yaw: number;
   pitch: number; // nose up is positive
-  roll: number; // rad about the body's length, π is belly-up
+  roll: number; // about the body's length, π is belly-up
   fade: number;
   stroke: number; // angle of the tail beat
   sway: number; // size of the tail beat, 1 while cruising
@@ -167,7 +167,7 @@ export interface Fish {
   leapTime: number; // since it set off to leap, -1 while it swims
   startY: number; // where a leap or a death began
   startRoll: number; // it lay at when it was shot
-  restY: number; // m ground height a koi dropped on land lies at, NaN on water
+  restY: number; // ground height a koi dropped on land lies at, NaN on water
   probeSlope: number;
   probeNormalX: number;
   probeNormalZ: number;

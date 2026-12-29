@@ -119,6 +119,15 @@ export default class WarpEffect {
     this.pool.setTime(on ? this.time : Number.POSITIVE_INFINITY);
   }
 
+  public updateSparks(
+    delta: number,
+    look: WarpLook,
+    at: WarpPlace,
+    yaw: number,
+  ): void {
+    this.emit(delta, look, at, yaw);
+  }
+
   public update(delta: number, look: WarpLook, at: WarpPlace): boolean {
     const warp = WARP;
     const uniforms = look.uniforms;
@@ -169,15 +178,6 @@ export default class WarpEffect {
         break;
     }
     return isDue;
-  }
-
-  public updateSparks(
-    delta: number,
-    look: WarpLook,
-    at: WarpPlace,
-    yaw: number,
-  ): void {
-    this.emit(delta, look, at, yaw);
   }
 
   public destroy(): void {

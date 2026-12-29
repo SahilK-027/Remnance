@@ -66,7 +66,7 @@ export const HERONS = {
   stay: { min: 70, range: 110 },
   hopRange: { min: 50, max: 260 },
   takeoff: {
-    liftAt: 0.37, // s into land_to_fly the feet leave the ground
+    liftAt: 0.37, // time into land_to_fly the feet leave the ground
     climb: 4,
     speed: 5,
   },
@@ -82,7 +82,7 @@ export const HERONS = {
     approachSpeed: 4,
     approachHeight: 2.5,
   },
-  landing: { touchdown: 1.23 }, // s into fly_to_land the feet are down
+  landing: { touchdown: 1.23 }, // time into fly_to_land the feet are down
   fade: 0.3,
   hitRadius: 0.3,
   bladeRadius: 0.2, // the sword has to come closer than an arrow

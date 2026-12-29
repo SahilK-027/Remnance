@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { IntroPalette, IntroScene } from '../../../Types/intro';
+import { svgElement } from '../../Utils/template';
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const MAP_COLORS: readonly (readonly [string, string, string])[] = [
   ['.cl', 'fill', '#efe2d6'],
   ['.veil', 'opacity', '0.55'],
@@ -112,7 +112,7 @@ export default class IntroArt {
       IntroArt.color(fog),
       fogAmount * 0.7,
     );
-    const gradient = IntroArt.shape('linearGradient', {
+    const gradient = svgElement('linearGradient', {
       id,
       gradientUnits: 'userSpaceOnUse',
       x1: '0',
@@ -121,13 +121,13 @@ export default class IntroArt {
       y2: '900',
     });
     gradient.append(
-      IntroArt.shape('stop', { offset: '0', 'stop-color': top }),
-      IntroArt.shape('stop', {
+      svgElement('stop', { offset: '0', 'stop-color': top }),
+      svgElement('stop', {
         offset: '1',
         'stop-color': IntroArt.css(ground),
       }),
     );
-    const sky = IntroArt.shape('rect', {
+    const sky = svgElement('rect', {
       class: 'backdrop',
       x: '-800',
       y: '-450',
@@ -136,16 +136,6 @@ export default class IntroArt {
       fill: `url(#${id})`,
     });
     return [gradient, sky];
-  }
-
-  private static shape(
-    name: string,
-    attributes: Readonly<Record<string, string>>,
-  ): SVGElement {
-    const element = document.createElementNS(SVG_NAMESPACE, name);
-    for (const [key, value] of Object.entries(attributes))
-      element.setAttribute(key, value);
-    return element;
   }
 
   private static wind(layer: SVGGElement, time: number, depth: number): string {
@@ -180,7 +170,7 @@ export default class IntroArt {
   }
 
   private build(scene: IntroScene, drawing: string): SVGGElement {
-    const root = document.createElementNS(SVG_NAMESPACE, 'g');
+    const root = svgElement('g', {});
     root.setAttribute('class', 'scene');
     root.style.opacity = '0';
     root.append(...IntroArt.backdrop(scene));

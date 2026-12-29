@@ -66,7 +66,7 @@ export interface MazeChipEvents {
 
 export interface ShrineHudConfig {
   readonly windEase: number;
-  readonly windDelay: number; // s the gauge waits after the score panel, so the hall's pennants are read first
+  readonly windDelay: number; // time the gauge waits after the score panel, so the hall's pennants are read first
   readonly windBars: number;
   readonly windPerBar: number;
   readonly lowArrows: number;

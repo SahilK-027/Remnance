@@ -3,7 +3,7 @@ uniform vec3 uBody;
 
 varying vec2 vUv;
 
-#include ./paint.glsl;
+#include ../Chunks/paint.glsl;
 
 void main() {
   float radius = length(vUv - 0.5) * 2.0;

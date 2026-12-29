@@ -7,7 +7,7 @@ export const BUSHES = {
   unloadMargin: 20,
   minMove: 0.5,
   gridCellSize: 40,
-  shadowRadius: 20, // m, bushes farther from Inyo never reach the 14 m shadow box (12 m ground reach at 45°, plus the 4 m step), so the shadow pass skips them
+  shadowRadius: 20, // bushes farther from Inyo never reach the 14 m shadow box (12 m ground reach at 45°, plus the 4 m step), so the shadow pass skips them
   shadowStep: 4,
   colors: {
     shadow: 0x011c01,

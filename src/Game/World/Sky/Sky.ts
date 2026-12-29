@@ -82,6 +82,15 @@ export default class Sky {
     this.rotationSpeed = SKY.rotationSpeed;
   }
 
+  public reset(): void {
+    this.rotationSpeed = SKY.rotationSpeed;
+    this.sun.uniforms.uSunRadius.value = SKY.sun.radius;
+    this.sun.uniforms.uSunGlowIntensity.value = SKY.sun.glowIntensity;
+    this.moon.uniforms.uMoonRadius.value = SKY.moon.radius;
+    this.stars.reset();
+    this.clouds.reset();
+  }
+
   public update(
     cameraPosition: THREE.Vector3,
     dayNight: DayNight,
@@ -126,15 +135,6 @@ export default class Sky {
       wind,
       celestial.bloodMoon,
     );
-  }
-
-  public reset(): void {
-    this.rotationSpeed = SKY.rotationSpeed;
-    this.sun.uniforms.uSunRadius.value = SKY.sun.radius;
-    this.sun.uniforms.uSunGlowIntensity.value = SKY.sun.glowIntensity;
-    this.moon.uniforms.uMoonRadius.value = SKY.moon.radius;
-    this.stars.reset();
-    this.clouds.reset();
   }
 
   public destroy(): void {

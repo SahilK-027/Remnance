@@ -24,8 +24,8 @@ export default class ItemGet {
   private readonly about: HTMLElement;
   private readonly close: HTMLElement;
   private readonly stack: HudStack;
-  private time: number; // s since shown, -1 while hidden
-  private fadeTime: number; // s since closing began, -1 while open
+  private time: number; // time since shown, -1 while hidden
+  private fadeTime: number; // time since closing began, -1 while open
 
   public readonly events: EventEmitter<ItemGetEvents>;
 

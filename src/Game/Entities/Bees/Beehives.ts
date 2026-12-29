@@ -108,15 +108,6 @@ export default class Beehives implements Huntable {
     return true;
   }
 
-  public update(delta: number): void {
-    if (this.dissolve.update(delta)) this.finishCollect();
-    for (const hive of this.hives) {
-      tickState(hive.clock, delta);
-      if (hive.clock.state === HIVE_STATE.falling) this.fall(hive, delta);
-    }
-    this.writeHives();
-  }
-
   public raycast(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
@@ -157,6 +148,15 @@ export default class Beehives implements Huntable {
     position.copy(hive.position);
     quaternion.copy(hive.quaternion);
     return 1;
+  }
+
+  public update(delta: number): void {
+    if (this.dissolve.update(delta)) this.finishCollect();
+    for (const hive of this.hives) {
+      tickState(hive.clock, delta);
+      if (hive.clock.state === HIVE_STATE.falling) this.fall(hive, delta);
+    }
+    this.writeHives();
   }
 
   public destroy(): void {

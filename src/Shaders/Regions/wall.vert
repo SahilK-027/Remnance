@@ -1,4 +1,4 @@
-attribute float aU; // m of arc length along the border run
+attribute float aU; // arc length along the border run
 
 varying vec3 vWorldPosition;
 varying float vU;

@@ -8,8 +8,8 @@ export default class DeerRoutes {
   private static readonly UNKNOWN = 0;
   private static readonly SHUT = 1;
   private static readonly OPEN = 2;
-  private static readonly SHORTER = 1e-3; // m a way must save to replace the known one
-  private static readonly SEE_STEP = 1; // m between the spots tested on a straight line
+  private static readonly SHORTER = 1e-3; // distance a way must save to replace the known one
+  private static readonly SEE_STEP = 1; // between the spots tested on a straight line
   private static readonly SIDES = [
     { colStep: 1, rowStep: 0, length: 1 },
     { colStep: -1, rowStep: 0, length: 1 },
@@ -23,7 +23,7 @@ export default class DeerRoutes {
 
   private readonly isOpen: DeerGround;
   private readonly known: Uint8Array;
-  private readonly travelled: Float32Array; // m from the start, Infinity where not reached
+  private readonly travelled: Float32Array; // from the start, Infinity where not reached
   private readonly parents: Int32Array;
   private readonly touched: number[];
 

@@ -3,7 +3,7 @@ uniform float uPower;
 varying vec3 vNormal;
 varying vec3 vView;
 
-#include ../Archery/paint.glsl;
+#include ../Chunks/paint.glsl;
 
 const vec3 OUTER = vec3(0.3663, 0.0070, 0.0284);
 const vec3 INNER = vec3(0.8550, 0.0176, 0.0578);

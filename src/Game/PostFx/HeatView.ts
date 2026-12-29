@@ -52,20 +52,6 @@ export default class HeatView {
     else this.target.setSize(1, 1);
   }
 
-  public update(delta: number, midtone: number, sun: Sun | null): void {
-    if (!this.isOn) return;
-    this.warmUp = Math.min(1, this.warmUp + delta / this.params.warmUp);
-    const { glow, patches } = this.params;
-    if (sun) this.effect.sunDirection.copy(sun.direction);
-    this.effect.setLook({
-      midtone,
-      glow,
-      patches,
-      warmUp: this.warmUp,
-      sunVisible: sun?.uniforms.uSunVisible.value ?? 0,
-    });
-  }
-
   public render(renderer: THREE.WebGLRenderer): void {
     for (const body of this.bodies) {
       body.traverse((part) => {
@@ -96,6 +82,20 @@ export default class HeatView {
     renderer.setClearColor(this.savedClearColor, previousAlpha);
     renderer.shadowMap.autoUpdate = previousShadowAuto;
     camera.layers.mask = previousLayers;
+  }
+
+  public update(delta: number, midtone: number, sun: Sun | null): void {
+    if (!this.isOn) return;
+    this.warmUp = Math.min(1, this.warmUp + delta / this.params.warmUp);
+    const { glow, patches } = this.params;
+    if (sun) this.effect.sunDirection.copy(sun.direction);
+    this.effect.setLook({
+      midtone,
+      glow,
+      patches,
+      warmUp: this.warmUp,
+      sunVisible: sun?.uniforms.uSunVisible.value ?? 0,
+    });
   }
 
   public destroy(): void {

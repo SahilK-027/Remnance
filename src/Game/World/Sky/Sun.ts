@@ -11,7 +11,7 @@ interface SunStop {
 
 export default class Sun {
   private static readonly DISC_BRIGHTNESS = 10; // HDR disc so it stays white-hot through tone mapping
-  private static readonly MESH_DISTANCE = 2040; // m from the camera, beyond the mountains and inside the far plane
+  private static readonly MESH_DISTANCE = 2040; // from the camera, beyond the mountains and inside the far plane
   private static readonly MESH_RADIUS_PER_UNIT = 0.0048 * 1.04; // rad per sun radius unit, the sky disc plus a cover margin
   private static readonly MESH_COLOR = new THREE.Color(1, 0.95, 0.85);
 

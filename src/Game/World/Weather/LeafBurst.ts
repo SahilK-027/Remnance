@@ -23,7 +23,7 @@ export default class LeafBurst {
   private readonly emitters: Float32Array;
   private readonly drift: Float32Array; // x, fall speed, z per leaf
   private readonly phase: Float32Array;
-  private readonly lying: Float32Array; // s on the ground, -1 while falling or free
+  private readonly lying: Float32Array; // time on the ground, -1 while falling or free
   private readonly geometry: THREE.BufferGeometry;
   private readonly positions: Float32Array;
   private readonly colors: Float32Array;

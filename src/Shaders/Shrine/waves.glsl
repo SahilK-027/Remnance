@@ -1,5 +1,5 @@
 uniform vec4 uWaves[WAVE_COUNT]; // x heading rad, y wavelength m, z amplitude m, w steepness 0 to 1
-uniform float uWaveTime; // s, scaled so the pool stays calm
+uniform float uWaveTime; // scaled so the pool stays calm
 
 vec3 waveOffset(vec2 point) {
   vec3 offset = vec3(0.0);

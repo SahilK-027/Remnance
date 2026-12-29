@@ -127,6 +127,11 @@ export default class BonkieShards {
     this.place();
   }
 
+  public hide(): void {
+    this.mesh.visible = false;
+    for (const shard of this.shards) shard.isGone = true;
+  }
+
   public update(
     delta: number,
     groundAt: (x: number, z: number) => number,
@@ -153,11 +158,6 @@ export default class BonkieShards {
       );
     }
     this.place();
-  }
-
-  public hide(): void {
-    this.mesh.visible = false;
-    for (const shard of this.shards) shard.isGone = true;
   }
 
   public destroy(): void {

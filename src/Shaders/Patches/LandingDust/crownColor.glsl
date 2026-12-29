@@ -9,8 +9,8 @@
   float top = 0.0;
   for (int k = -1; k <= 1; k++) {
     float id = mod(cellIndex + float(k), uLumps);
-    float h = 0.35 + 0.65 * crownHash(id * 7.31 + uSeed * 91.7);
-    float w = 0.6 + 0.6 * crownHash(id * 3.17 + uSeed * 13.3);
+    float h = 0.35 + 0.65 * lineHash(id * 7.31 + uSeed * 91.7);
+    float w = 0.6 + 0.6 * lineHash(id * 3.17 + uSeed * 13.3);
     float dx = (cell - (cellIndex + float(k) + 0.5)) / w;
     top = max(top, h * sqrt(max(0.0, 1.0 - dx * dx)));
   }

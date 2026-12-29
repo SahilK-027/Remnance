@@ -28,7 +28,7 @@ export interface QuickEatEvents {
 
 export interface Bite {
   readonly key: string;
-  left: number; // s until it is eaten
+  left: number; // time until it is eaten
   readonly hearts: number; // hers as it began, a hit since then stops it
 }
 

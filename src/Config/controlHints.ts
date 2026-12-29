@@ -9,16 +9,16 @@ export const CONTROL_HINTS = {
       { keys: ['menu'], label: 'Put bow away' },
     ],
     stick: [
-      { keys: ['weapon'], label: 'Attack' },
+      { keys: ['click', 'weapon'], label: 'Attack' },
       { keys: ['menu'], label: 'Put stick away' },
     ],
     bone: [
-      { keys: ['weapon'], label: 'Attack' },
+      { keys: ['click', 'weapon'], label: 'Attack' },
       { keys: ['menu'], label: 'Put bone away' },
     ],
     sword: [
-      { keys: ['weapon'], label: 'Attack' },
-      { keys: ['weapon'], label: 'Hold to spin' },
+      { keys: ['click', 'weapon'], label: 'Attack' },
+      { keys: ['click', 'weapon'], label: 'Hold to spin' },
       { keys: ['menu'], label: 'Put sword away' },
     ],
     aimKey: [

@@ -71,7 +71,7 @@ export default class MainMap {
   private shownChanges: number;
   private overlayChanges: number;
   private heading: number;
-  private noticeLeft: number; // s
+  private noticeLeft: number;
 
   public readonly events: EventEmitter<MainMapEvents>;
 
@@ -259,7 +259,7 @@ export default class MainMap {
     const dpr = Math.min(window.devicePixelRatio, MAIN_MAP.maxDpr);
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
-    view.setSize(window.innerWidth, window.innerHeight, dpr);
+    view.resize(window.innerWidth, window.innerHeight, dpr);
   }
 
   public destroy(): void {

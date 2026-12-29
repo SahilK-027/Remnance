@@ -2,13 +2,11 @@ import './windScore.scss';
 import { NOTICES } from '../../../Config/hud';
 import { SHRINE_HUD } from '../../../Config/shrineHud';
 import type { WindHudView } from '../../../Types/shrineHud';
-import { elementFromTemplate } from '../../Utils/template';
+import { elementFromTemplate, svgElement } from '../../Utils/template';
 import type HudStack from '../Hud/HudStack';
 import template from './windScore.html?raw';
 
 export default class WindScore {
-  private static readonly SVG = 'http://www.w3.org/2000/svg';
-
   private readonly element: HTMLElement;
   private readonly points: HTMLElement;
   private readonly bar: HTMLElement;
@@ -81,11 +79,8 @@ export default class WindScore {
   }
 
   private static pip(): SVGSVGElement {
-    const svg = document.createElementNS(WindScore.SVG, 'svg');
-    const use = document.createElementNS(WindScore.SVG, 'use');
-    use.setAttribute('href', `${NOTICES.iconSheet}#arrow-pip`);
-    svg.setAttribute('aria-hidden', 'true');
-    svg.append(use);
+    const svg = svgElement('svg', { 'aria-hidden': 'true' });
+    svg.append(svgElement('use', { href: `${NOTICES.iconSheet}#arrow-pip` }));
     return svg;
   }
 }

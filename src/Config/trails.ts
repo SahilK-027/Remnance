@@ -5,7 +5,7 @@ export const SAND_PRINTS = {
   patchSize: 36,
   segments: 96, // silhouette only, print rims come from fragment normals
   trailResolution: 2048, // 0.0176 m per texel, a boot spans about 20
-  lift: 0.015, // m, polygon offset does the real depth work
+  lift: 0.015, // polygon offset does the real depth work
   footprintLength: 0.17,
   footprintWidth: 0.075,
   footOffset: 0.12,
@@ -39,9 +39,9 @@ export const SNOW_COVER = {
   textureNormalStrength: 0.8,
   textureAoStrength: 0.5,
   fadeSpeed: 0.5,
-  forwardBias: 20, // m the patch sits ahead along the view, capped at 60% of half the patch
+  forwardBias: 20, // distance the patch sits ahead along the view, capped at 60% of half the patch
   forwardBiasEase: 0.06, // per 60 Hz frame
-  maxHeight: 0.12, // m, about boot height so dunes never swallow the legs
+  maxHeight: 0.12, // about boot height so dunes never swallow the legs
   geometryPrintMix: 0.3, // share of print depth moved into vertices, the rest is shading
   footprintLength: 0.085,
   footprintWidth: 0.042,

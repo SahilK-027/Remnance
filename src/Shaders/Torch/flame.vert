@@ -1,8 +1,8 @@
 uniform vec2 uSize;
-uniform float uFoot; // m from the cloth's middle down to the card's foot
-uniform float uClear; // m toward the camera, so the flame wraps the cloth's near side
+uniform float uFoot; // from the cloth's middle down to the card's foot
+uniform float uClear; // toward the camera, so the flame wraps the cloth's near side
 uniform vec2 uShare; // width and height left in rain or snowfall, 1 when dry
-uniform vec3 uLean; // m the tip trails behind
+uniform vec3 uLean; // distance the tip trails behind
 varying vec2 vUv;
 
 void main() {

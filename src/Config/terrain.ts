@@ -5,13 +5,13 @@ export const TERRAIN = {
   depth: 1024,
   resolution: 1024,
   segments: 1024,
-  maxHeight: 30, // m, forest cover alpha is ground height over this
+  maxHeight: 30, // forest cover alpha is ground height over this
   tilesPerAxis: 8,
   lod: {
     steps: [1, 2, 4, 8, 16], // use every Nth vertex; index = tiles away from the nearest full-detail tile
-    edgeBand: 40, // metres from a neighbour tile before it turns full-res
+    edgeBand: 40, // from a neighbour tile before it turns full-res
     edgeHysteresis: 12, // extra metres before it drops back
-    skirtDepth: 2, // metres the edge curtain hangs down to hide LOD cracks
+    skirtDepth: 2, // distance the edge curtain hangs down to hide LOD cracks
     reflectionStep: 4, // vertex step of the single whole-map mesh the water mirror draws
   },
   rockSlopeStart: 0.16, // 1 - normal.y
@@ -40,7 +40,7 @@ export const TERRAIN = {
     },
     rockColorDark: 0x6f675a,
     rockColorLight: 0xaa9d87,
-    shoreRockCut: 0.08, // m above water before rock may show
+    shoreRockCut: 0.08, // above water before rock may show
     cliff: {
       tiling: 0.11,
       colorStrength: 0.85,
@@ -56,7 +56,7 @@ export const TERRAIN = {
       aoStrength: 0.5,
       depthFade: 3,
     },
-    shoreDistanceRange: 25.5, // m at texel value 1
+    shoreDistanceRange: 25.5, // at texel value 1
     underwaterShallow: 0x5fc9bf,
     underwaterDeep: 0x14556e,
     underwaterDepthRange: 8,

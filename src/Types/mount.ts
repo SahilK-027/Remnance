@@ -8,12 +8,14 @@ import type FightView from '../Game/Systems/FightView/FightView';
 import type Mount from '../Game/Systems/Mount/Mount';
 import type MountFollow from '../Game/Systems/Mount/MountFollow';
 import type MountPath from '../Game/Systems/Mount/MountPath';
+import type PulledFoe from '../Game/Systems/PetDefence/PulledFoe';
 import type LandingDust from '../Game/World/Dust/LandingDust';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type WaterFoam from '../Game/World/Water/WaterFoam';
 import type { FootPrint, TimeRange, TurnBendConfig } from './animals';
 import type { FootSurface } from './audio';
+import type { FoeHolder } from './petDefence';
 import type { MountSave } from './save';
 import type { FoeAim, FoeLock, FoeLook, FoeSpot, WolfBlow } from './wolves';
 
@@ -34,7 +36,7 @@ export type MountAttack = 'attackStand' | 'attackTrot' | 'attackGallop';
 export type MountGait = 'walk' | 'trot' | 'gallop' | 'swim';
 
 export interface MountGaitConfig {
-  readonly stride: number; // m/s the hooves travel at normal playback, after scaling
+  readonly stride: number; // speed the hooves travel at normal playback, after scaling
   readonly minRate: number; // × slowest playback
   readonly maxRate: number; // × fastest playback, past it the hooves slide a little
   readonly beats: readonly number[];
@@ -69,6 +71,7 @@ export interface MountAttackConfig extends MountTrickConfig {
   readonly strike: readonly [number, number];
   readonly speed: number;
   readonly stop: number; // from the wolf's middle he slows down at
+  readonly aimWithin: number; // an enemy is picked from this far, by the attack his pace leads to
   readonly lock: FoeLock & { readonly arc: number }; // arc in rad either side of where he faces
   readonly shove: number;
   readonly isToss: boolean;
@@ -76,11 +79,12 @@ export interface MountAttackConfig extends MountTrickConfig {
 
 export interface MountCombatConfig {
   readonly attacks: Readonly<Record<MountAttack, MountAttackConfig>>;
-  readonly aim: FoeAim & {
+  readonly aim: Omit<FoeAim, 'within'> & {
     readonly reach: number; // a wolf farther than this is walked up to, even from a standstill
   };
   readonly blow: { readonly ahead: number; readonly radius: number };
   readonly body: { readonly half: number; readonly gap: number };
+  readonly wolfHits: number;
   readonly immune: number;
   readonly knockDown: {
     readonly bites: number;
@@ -89,6 +93,28 @@ export interface MountCombatConfig {
     readonly fade: number;
   };
   readonly heal: { readonly after: number; readonly every: number };
+}
+
+export interface MountGuardConfig {
+  readonly nearHer: number;
+  readonly nearHim: number;
+  readonly keep: number;
+  readonly leash: number;
+  readonly rest: number;
+  readonly runFrom: number;
+  readonly patience: number;
+}
+
+export interface MountGuardSetup {
+  readonly config: MountGuardConfig;
+  readonly player: Player;
+  readonly position: THREE.Vector3;
+  readonly pulled: PulledFoe;
+  readonly holder: FoeHolder;
+}
+
+export interface MountBlow extends WolfBlow {
+  readonly wolfHits: number; // health it takes from a wolf
 }
 
 export interface MountLegConfig {
@@ -156,6 +182,12 @@ export interface MountConfig {
   readonly gaits: Readonly<Record<MountGait, MountGaitConfig>>;
   readonly tricks: MountTricksConfig | null;
   readonly combat: MountCombatConfig | null;
+  readonly guard: MountGuardConfig | null; // null for one who does not fight for her
+  readonly aside: {
+    readonly walk: number;
+    readonly hurry: number; // only when left far behind
+    readonly within: number; // from Inyo, farther and he stays where he is
+  } | null; // null for one who never leaves her view in a fight
   readonly legs: readonly MountLegConfig[];
   readonly prints: {
     readonly shape: 'hoof' | 'paw';
@@ -360,7 +392,7 @@ export interface MountEvents {
   printed: FootPrint;
   plunged: number;
   attacked: undefined;
-  struck: WolfBlow;
+  struck: MountBlow;
   bitten: undefined;
   spooked: undefined;
   knockedDown: undefined;
@@ -387,6 +419,7 @@ export interface MountSetup {
   readonly input: Input;
   readonly player: Player;
   readonly fightView: FightView;
+  readonly pulled: PulledFoe;
   readonly heightField: HeightField;
   readonly keepOuts: readonly MountKeepOut[];
   readonly model: GLTF;

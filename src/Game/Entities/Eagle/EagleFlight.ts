@@ -18,7 +18,7 @@ export default class EagleFlight {
 
   public readonly position: THREE.Vector3;
   public readonly rotation: THREE.Euler;
-  public turnRate: number; // rad/s, to its left above 0
+  public turnRate: number; // to its left above 0
 
   public constructor(config: EagleFlightConfig, heightField: HeightField) {
     this.config = config;

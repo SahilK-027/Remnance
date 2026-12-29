@@ -46,6 +46,10 @@ export default class ProgressPanel {
     attach(this.element);
   }
 
+  public get isOpen(): boolean {
+    return this.open;
+  }
+
   public show(counts: CompletionCounts): void {
     if (this.open) return;
     this.open = true;

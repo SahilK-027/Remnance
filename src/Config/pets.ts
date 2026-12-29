@@ -178,12 +178,7 @@ export const REVA = {
   },
   guard: {
     radius: 30,
-    askAt: 0.8,
-    answerTime: 7,
     calm: 4,
-    huntEvery: 6,
-    guardEvery: 8,
-    guardNear: 9,
     retryAfter: 2,
     diveSpeed: 16,
     diveAcceleration: 45,
@@ -203,6 +198,17 @@ export const REVA = {
     recoverSlowFrom: 5,
     fightLeash: 60,
     fightMemory: 10,
+    lure: {
+      near: 14, // of Inyo, the bats come this close before she goes
+      time: 20, // the bats stay on her, once in a fight
+      radius: 5,
+      height: 2.6,
+      speed: 8,
+      ahead: 0.7, // round the circle she steers for
+      acceleration: 30,
+      response: 5,
+      body: 1.2, // under her, where the bats aim
+    },
   },
 } as const satisfies {
   readonly scale: number;

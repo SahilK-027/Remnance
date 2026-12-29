@@ -150,7 +150,7 @@ export interface Bat extends BatBody {
   readonly slot: THREE.Vector3;
   readonly flapMultiplier: number;
   yaw: number;
-  pitch: number; // rad, nose down is positive
+  pitch: number; // nose down is positive
   roll: number;
   spin: number;
   angle: number;
@@ -160,7 +160,7 @@ export interface Bat extends BatBody {
   bob: number;
   glide: number;
   glideIn: number;
-  dieIn: number; // s until a spreading arrow effect reaches it, below 0 when none is coming
+  dieIn: number; // time until a spreading arrow effect reaches it, below 0 when none is coming
   dieKind: ArrowKind;
   chainFrom: Bat | null;
   trail: number;
@@ -188,9 +188,10 @@ export interface Swarm {
   nextHold: number;
   sway: number;
   hasBitten: boolean;
+  decoy: THREE.Vector3 | null; // the feet it hunts in place of Inyo's
   isActive: boolean;
   timer: number;
-  refill: number; // s until shot-down bats come back, 0 when none are owed
+  refill: number; // time until shot-down bats come back, 0 when none are owed
 }
 
 export interface BatsEvents {

@@ -33,7 +33,7 @@ export default class Trees {
   private static readonly PINE = 0; // in TREES.types
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   public static readonly EMITTER_STRIDE = 5; // x, top, z, radius, crown palette (-1 for none)
-  private static readonly LONG_AGO = -1000; // s, grown and faded in at any grow time
+  private static readonly LONG_AGO = -1000; // grown and faded in at any grow time
   private static readonly ATTRIBUTES = ['aSpawnT', 'aFadeInT', 'aFadeOutT'];
   private static readonly BEND_ATTRIBUTES = [
     'aBendLean',
@@ -83,7 +83,7 @@ export default class Trees {
   private lastX: number;
   private lastZ: number;
   private hasUpdated: boolean;
-  private growTime: number; // s, never wrapped so spawn stamps stay valid
+  private growTime: number; // never wrapped so spawn stamps stay valid
   private windTime: number;
   private warm: boolean; // false while the first pass fills the world, so nothing grows in
 

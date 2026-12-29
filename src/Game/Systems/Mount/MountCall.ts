@@ -14,8 +14,8 @@ import MountRoute from './MountRoute';
 export default class MountCall {
   private static readonly DIRECTIONS = 16;
   private static readonly DIRECT_GAP = 1; // distance from Inyo to the goal within which he heads for her, not it
-  private static readonly UNSURE = 60; // s added to a route he may not manage, so any other is picked first
-  private static readonly VIEW_RADIUS = 3; // m round him that must be off screen
+  private static readonly UNSURE = 60; // time added to a route he may not manage, so any other is picked first
+  private static readonly VIEW_RADIUS = 3; // round him that must be off screen
   private static readonly VIEW_HEIGHT = 1.2;
 
   private readonly config: MountConfig;
@@ -35,7 +35,7 @@ export default class MountCall {
   private readonly viewMatrix: THREE.Matrix4;
   private readonly bounds: THREE.Sphere;
   private goalGap: number; // distance from Inyo to the goal when it was set
-  private planIn: number; // s until the route follows Inyo
+  private planIn: number; // time until the route follows Inyo
   private checkIn: number;
   private movesLeft: number;
   private hurriesLeft: number;

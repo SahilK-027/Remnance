@@ -37,10 +37,6 @@ export default class HuntMark {
     parent.add(this.sprite);
   }
 
-  public update(delta: number): void {
-    this.time = this.sprite.visible ? this.time + delta : 0;
-  }
-
   public show(
     x: number,
     y: number,
@@ -68,6 +64,10 @@ export default class HuntMark {
 
   public hide(): void {
     this.sprite.visible = false;
+  }
+
+  public update(delta: number): void {
+    this.time = this.sprite.visible ? this.time + delta : 0;
   }
 
   public destroy(): void {

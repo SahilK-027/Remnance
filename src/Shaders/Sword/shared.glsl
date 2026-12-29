@@ -18,7 +18,7 @@ const vec3 C_FA4A50 = vec3(0.9560, 0.0685, 0.0802);
 const vec3 C_FF7468 = vec3(1.0, 0.1746, 0.1384);
 const vec3 C_FFA48E = vec3(1.0, 0.3712, 0.2705);
 
-#include ../Archery/paint.glsl;
+#include ../Chunks/paint.glsl;
 
 // Runs 0 to 1 over the start of a slash, so it grows out of a fine point
 float grown(float run, float age) {

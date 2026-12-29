@@ -11,7 +11,7 @@ export const PHYSICS = {
     arrows: 0xfffffffd, // arrow rays: skip group 2, trunks are tested by their real meshes
   },
   colliderStreaming: {
-    radius: 100, // m around Inyo, past the longest arrow shot (about 66 m flat, 99 m from 50 m up)
+    radius: 100, // around Inyo, past the longest arrow shot (about 66 m flat, 99 m from 50 m up)
     unloadMargin: 20,
   },
   terrainPatch: {

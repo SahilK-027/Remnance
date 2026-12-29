@@ -3,7 +3,7 @@ import { PLAYER } from '../../../Config/player';
 
 export default class PlayerKnockback {
   private readonly shove: { x: number; z: number };
-  private readonly push: { x: number; z: number }; // m/s steady push, a fan's wind
+  private readonly push: { x: number; z: number }; // steady push, a fan's wind
   private readonly added: { x: number; z: number };
   private readonly velocity: { x: number; y: number; z: number };
   private timeLeft: number;

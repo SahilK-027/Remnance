@@ -8,9 +8,7 @@ uniform float uLitMul;
 uniform float uShadeMul;
 varying vec2 vDustUv;
 
-float crownHash(float n) {
-  return fract(sin(n) * 43758.5453);
-}
+#include ../../Chunks/lineHash.glsl;
 
 // x lattice wraps every period cells, seamless round the crown
 float crownNoise(vec2 p, float period) {

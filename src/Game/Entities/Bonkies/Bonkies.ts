@@ -6,6 +6,7 @@ import type { AimSight, Huntable, HuntHit } from '../../../Types/archery';
 import type {
   BonkieBeaten,
   BonkieNest,
+  BonkieQuarry,
   BonkieSpot,
   BonkiesEvents,
   BonkiesSave,
@@ -13,7 +14,13 @@ import type {
 } from '../../../Types/bonkies';
 import type { NavPoint } from '../../../Types/navigation';
 import type { SwordBlow } from '../../../Types/sword';
-import type { FoeAim, FoeLook, FoeSpot, WolfBlow } from '../../../Types/wolves';
+import type {
+  FoeAim,
+  FoeLook,
+  FoeSpot,
+  PetLure,
+  WolfBlow,
+} from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
 import { sightGap } from '../../Systems/Archery/sightGap';
 import { shortestAngle } from '../../Utils/angle';
@@ -58,6 +65,8 @@ export default class Bonkies implements Huntable {
   private readonly near: NavPoint;
   private readonly sightPoint: THREE.Vector3;
   private readonly scaleOut: THREE.Vector3;
+  private lure: PetLure | null;
+  private held: Bonkie | null; // by a pet, he fights it in place of Inyo
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
@@ -91,6 +100,8 @@ export default class Bonkies implements Huntable {
     this.near = { x: 0, z: 0 };
     this.sightPoint = new THREE.Vector3();
     this.scaleOut = new THREE.Vector3();
+    this.lure = null;
+    this.held = null;
     this.locked = null;
     this.sight = null;
     this.nests = BONKIES.nests.map((nest, i) => this.createNest(nest, i));
@@ -121,10 +132,17 @@ export default class Bonkies implements Huntable {
     );
   }
 
+  public get marked(): FoeSpot | null {
+    return this.locked ?? this.sighted();
+  }
+
   public get saveState(): BonkiesSave {
     return {
       beaten: [...this.beatenAt].map(
-        ([index, at]): BonkieBeaten => ({ index, at }),
+        ([index, at]): BonkieBeaten => ({
+          index,
+          at,
+        }),
       ),
     };
   }
@@ -133,27 +151,40 @@ export default class Bonkies implements Huntable {
     for (const { x, y, z, isUp } of this.bonkies) if (isUp) visit(x, y, z);
   }
 
-  public foeFor(
-    { x, y, z, heading, last }: FoeLook,
-    { within, arc, close, keep, heightGap }: FoeAim,
-  ): Bonkie | null {
-    let best: Bonkie | null = null;
-    let bestDistance = Infinity;
-    for (const bonkie of this.bonkies) {
-      if (!bonkie.isUp || Math.abs(bonkie.y - y) > heightGap) continue;
-      const distance = Math.hypot(bonkie.x - x, bonkie.z - z);
-      if (distance > within) continue;
-      const side =
-        heading === null
-          ? 0
-          : shortestAngle(heading, Math.atan2(bonkie.x - x, bonkie.z - z));
-      if (distance > close && Math.abs(side) > arc) continue;
-      const rank = distance - (last === bonkie ? keep : 0);
-      if (rank >= bestDistance) continue;
-      bestDistance = rank;
-      best = bonkie;
-    }
-    return best;
+  public setLure(lure: PetLure): void {
+    this.lure = lure;
+  }
+
+  public hold(bonkie: Bonkie | null, quarry: BonkieQuarry | null): void {
+    const { held } = this;
+    if (bonkie === held || held?.state === 'attacking') return;
+    held?.goFor(null);
+    this.held = null;
+    if (!bonkie || !quarry || bonkie.state === 'attacking') return;
+    bonkie.goFor(quarry);
+    this.held = bonkie;
+  }
+
+  public foeFor(look: FoeLook, aim: FoeAim): Bonkie | null {
+    const best = this.nearestFoe(look, aim, null);
+    if (!best || best === look.last || !this.lure?.isPulled(best)) return best;
+    return this.nearestFoe(look, aim, best) ?? best;
+  }
+
+  public find(spot: FoeSpot): Bonkie | null {
+    return this.bonkies.find((bonkie) => bonkie === spot) ?? null;
+  }
+
+  public hitBy(blow: number): readonly Bonkie[] {
+    return this.bonkies.filter((bonkie) => bonkie.wasHitBy(blow));
+  }
+
+  public forEachStanding(visit: (bonkie: Bonkie) => void): void {
+    for (const bonkie of this.bonkies) if (bonkie.isUp) visit(bonkie);
+  }
+
+  public bite(bonkie: Bonkie, blow: WolfBlow): void {
+    if (bonkie.takeBlow(blow)) this.noteHit(bonkie);
   }
 
   public strike(blow: WolfBlow | SwordBlow): void {
@@ -336,7 +367,46 @@ export default class Bonkies implements Huntable {
     return isNear && Math.hypot(near.x - x, near.z - z) < Bonkies.EDGE_REACH;
   }
 
-  private pickAttacker({ bonkies }: Nest): void {
+  private nearestFoe(
+    { x, y, z, heading, last }: FoeLook,
+    { within, arc, close, keep, heightGap }: FoeAim,
+    except: Bonkie | null,
+  ): Bonkie | null {
+    let best: Bonkie | null = null;
+    let bestDistance = Infinity;
+    for (const bonkie of this.bonkies) {
+      if (bonkie === except) continue;
+      if (!bonkie.isUp || Math.abs(bonkie.y - y) > heightGap) continue;
+      const distance = Math.hypot(bonkie.x - x, bonkie.z - z);
+      if (distance > within) continue;
+      const side =
+        heading === null
+          ? 0
+          : shortestAngle(heading, Math.atan2(bonkie.x - x, bonkie.z - z));
+      if (distance > close && Math.abs(side) > arc) continue;
+      const rank = distance - (last === bonkie ? keep : 0);
+      if (rank >= bestDistance) continue;
+      bestDistance = rank;
+      best = bonkie;
+    }
+    return best;
+  }
+
+  private takeTurns({ bonkies }: Nest): void {
+    for (const bonkie of bonkies) {
+      if (!bonkie.isUp || bonkie.state === 'attacking') continue;
+      if (bonkie.isAttacker && !bonkie.isTurnOver) continue;
+      if (bonkie === this.held) bonkie.takeTurn();
+      else bonkie.takeTurn(BONKIES.mateWait);
+    }
+  }
+
+  private pickAttacker(nest: Nest): void {
+    const { bonkies } = nest;
+    if (this.held && bonkies.includes(this.held)) {
+      this.takeTurns(nest);
+      return;
+    }
     const up = bonkies.filter((bonkie) => bonkie.isUp);
     if (up.some(({ state }) => state === 'attacking')) return;
     const current = up.find(({ isAttacker }) => isAttacker);
@@ -426,7 +496,7 @@ export default class Bonkies implements Huntable {
   }
 
   private updateHealthBars(delta: number): void {
-    const target = this.locked ?? this.sighted();
+    const target = this.marked;
     for (const bonkie of this.bonkies) {
       const { index, head, isUp, state, share } = bonkie;
       if (!head || (!isUp && state !== 'dying')) continue;

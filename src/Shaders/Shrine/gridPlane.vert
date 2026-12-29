@@ -1,5 +1,5 @@
 varying vec2 vUv;
-varying vec2 vPlane; // m from the plane centre
+varying vec2 vPlane; // from the plane centre
 
 void main() {
   vUv = uv;

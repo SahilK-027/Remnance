@@ -25,7 +25,7 @@ export default class PlayerSlide {
   private static readonly DRIFT_ENTER_SINK = -0.1;
   private static readonly DRIFT_HOLD_SINK = -0.05;
   private static readonly LIFT_LOOKAHEAD = 2; // radii ahead the climb lift reads the ground
-  private static readonly LIFT_REACH = 1.2; // m above the feet a climb lift still reaches
+  private static readonly LIFT_REACH = 1.2; // above the feet a climb lift still reaches
   private static readonly LIFT_MAX_SPEED = 6;
   private static readonly SETTLE_CLEARANCE = 0.1;
 

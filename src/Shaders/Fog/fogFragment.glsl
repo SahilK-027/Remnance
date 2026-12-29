@@ -21,8 +21,8 @@
       float above = vFogWorldPosition.y - cover.a * uCanopyMaxH;
       roof *= 1.0 - smoothstep(uCanopyTop * 0.5, uCanopyTop, above);
       vec2 q = vFogWorldPosition.xz * uCanopyFleckScale;
-      float noise = canopyNoise(q + vec2(uCanopyTime * 0.05, uCanopyTime * 0.03)) * 0.6
-                  + canopyNoise(q * 2.3 - vec2(uCanopyTime * 0.04, -uCanopyTime * 0.02)) * 0.4;
+      float noise = planeNoise(q + vec2(uCanopyTime * 0.05, uCanopyTime * 0.03)) * 0.6
+                  + planeNoise(q * 2.3 - vec2(uCanopyTime * 0.04, -uCanopyTime * 0.02)) * 0.4;
       float fleck = smoothstep(0.64, 0.72, noise);
       float fleckLight = min(1.0 + uCanopyFleck, 1.0 / max(uCanopyDim, 0.01));
       gl_FragColor.rgb *= mix(1.0, mix(1.0 - uCanopyShade, fleckLight, fleck), roof);

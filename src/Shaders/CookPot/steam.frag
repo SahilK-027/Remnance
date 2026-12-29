@@ -7,10 +7,10 @@ varying vec2 vUv;
 float steamDensity(vec2 point) {
   float time = uTime * 0.42;
   vec2 warp = vec2(
-    shrineFbm(point * 1.5 + vec2(3.7, -time * 1.6)),
-    shrineFbm(point * 1.5 + vec2(17.3, -time * 1.2))
+    planeFbm(point * 1.5 + vec2(3.7, -time * 1.6)),
+    planeFbm(point * 1.5 + vec2(17.3, -time * 1.2))
   ) - 0.47;
-  float billow = shrineFbm(point * vec2(3.0, 2.6) + warp * 1.3 + vec2(0.0, -time * 2.4));
+  float billow = planeFbm(point * vec2(3.0, 2.6) + warp * 1.3 + vec2(0.0, -time * 2.4));
   float x = abs(point.x + warp.x * (0.25 + point.y * 0.5));
   float column = 1.0 - smoothstep(0.1, 0.36 + point.y * 0.08, x);
   float height = smoothstep(0.02, 0.2, point.y) * (1.0 - smoothstep(0.3 + uAmount * 0.3, 0.98, point.y));

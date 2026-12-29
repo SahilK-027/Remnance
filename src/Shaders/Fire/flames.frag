@@ -13,8 +13,8 @@ varying vec2 vUv;
 varying vec3 vLook;
 varying vec2 vField;
 
-#include ../Archery/paint.glsl;
-#include ../Archery/noise.glsl;
+#include ../Chunks/paint.glsl;
+#include ../Chunks/planeNoise.glsl;
 
 // The noise picture is faint, this stretches it to about -0.5 to 0.5
 float grain(vec2 point) {
@@ -34,7 +34,7 @@ vec4 glowColor(vec2 point, float heat) {
 vec4 smokeColor(vec2 point, float seed, float left) {
   float life = 1.0 - left;
   vec2 space = point * 1.7 + seed * 37.0;
-  float billow = trailNoise(space + life * 0.8) * 0.6 + trailNoise(space * 2.4 - life) * 0.4;
+  float billow = planeNoise(space + life * 0.8) * 0.6 + planeNoise(space * 2.4 - life) * 0.4;
   float ragged = length(point * vec2(1.0, 1.12)) + (0.5 - billow) * 1.15;
   float body = 1.0 - smoothstep(0.3, 0.72, ragged + life * 0.22);
   float worn = smoothstep(life * 0.75 - 0.3, life * 0.75 + 0.1, billow);

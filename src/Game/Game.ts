@@ -221,6 +221,7 @@ import {
 } from './Systems/Notices/blockedText';
 import { lockedLandText } from './Systems/Notices/lockedLandText';
 import ObjectiveTracker from './Systems/Objective/ObjectiveTracker';
+import PulledFoe from './Systems/PetDefence/PulledFoe';
 import Album from './Systems/Photo/Album';
 import PhotoMode from './Systems/Photo/PhotoMode';
 import ItemTag from './Systems/Pickups/ItemTag';
@@ -238,6 +239,7 @@ import { isFoeNearer } from './Systems/Sword/isFoeNearer';
 import StickAir from './Systems/Sword/StickAir';
 import StickGuide from './Systems/Sword/StickGuide';
 import Sword from './Systems/Sword/Sword';
+import SwordControl from './Systems/Sword/SwordControl';
 import SwordSlash from './Systems/Sword/SwordSlash';
 import { firstStickText, stickCountText } from './Systems/Sword/stickTexts';
 import Trail from './Systems/Trail/Trail';
@@ -321,7 +323,7 @@ export default class Game {
   private static readonly HALL_NAMES: readonly ShrineHallName[] =
     Object.keys(SHRINE_HALLS).filter(isHallName);
   private static readonly WOLF_SEEN_LIFT = 0.6;
-  private static readonly DRY_LEVEL = -1e5; // m, waterline and arrow splash level in a hall without water
+  private static readonly DRY_LEVEL = -1e5; // waterline and arrow splash level in a hall without water
 
   private readonly time: Time;
   private readonly save: Save;
@@ -353,6 +355,7 @@ export default class Game {
   private player: Player | null;
   private archery: Archery | null;
   private aimControl: AimControl | null;
+  private readonly swordControl: SwordControl;
   private sword: Sword | null;
   private stick: Sword | null;
   private isWeaponWaiting: boolean; // back in hand once both hands are free
@@ -490,6 +493,7 @@ export default class Game {
   private readonly bearSounds: MountSounds;
   private readonly petSounds: PetSounds;
   private readonly fightView: FightView;
+  private readonly pulledFoe: PulledFoe;
   private readonly animalBreaths: AnimalBreaths;
   private readonly eventSounds: EventSounds;
   private readonly hallSounds: HallSounds;
@@ -571,6 +575,7 @@ export default class Game {
     this.horseSounds = this.createMountSounds(HORSE_SOUNDS);
     this.bearSounds = this.createMountSounds(BEAR_SOUNDS);
     this.petSounds = new PetSounds(this.soundEngine);
+    this.pulledFoe = new PulledFoe();
     this.fightView = new FightView(this.camera.instance.position);
     this.animalBreaths = new AnimalBreaths(this.soundEngine);
     this.hallSounds = new HallSounds(this.soundEngine);
@@ -594,6 +599,7 @@ export default class Game {
     this.player = null;
     this.archery = null;
     this.aimControl = null;
+    this.swordControl = this.createSwordControl();
     this.sword = null;
     this.stick = null;
     this.isWeaponWaiting = false;
@@ -850,6 +856,7 @@ export default class Game {
     this.pause.destroy();
     window.clearTimeout(this.lateTimer);
     this.aimControl?.destroy();
+    this.swordControl.destroy();
     this.sword?.destroy();
     this.groundSticks?.destroy();
     this.stickAir?.destroy();
@@ -1010,6 +1017,7 @@ export default class Game {
         !document.hidden,
     );
     if (this.mainLoader) return;
+    this.swordControl.update();
     if (this.mainMap.isOpen) {
       this.updateMainMap(timestamp);
       return;
@@ -1217,6 +1225,7 @@ export default class Game {
     if (
       this.input.wasPressed('menu') &&
       !this.aimControl?.tookEscape &&
+      !this.swordControl.tookEscape &&
       !this.calendarPopup.close() &&
       !this.progressPanel.close() &&
       !(this.lessons.isTeachingPutAway && this.putWeaponAway()) &&
@@ -1277,7 +1286,7 @@ export default class Game {
     if (this.input.wasPressed('glide')) this.toggleGlide();
     if (this.input.wasPressed('torch')) this.toggleTorch();
     if (this.input.wasPressed('scope')) this.toggleScope();
-    if (this.input.wasPressed('hunt') && !this.trySendPet()) {
+    if (this.input.wasPressed('hunt')) {
       if (this.kiro?.canHunt) this.lessons.signal('kiroSent');
       this.kiro?.sendHunt();
       if (this.shio?.canHunt) this.lessons.signal('shioSent');
@@ -1490,6 +1499,10 @@ export default class Game {
   private toggleRide(): void {
     if (this.shrineHall) return;
     const { boat, mount } = this;
+    if (mount?.isRiding && mount.isDowned) {
+      mount.release();
+      return;
+    }
     if (mount?.isDowned && !boat?.isRiding && !boat?.isPlayerNear) {
       this.warnMissing(callBlockText('recovering', mount.name));
       return;
@@ -2672,7 +2685,6 @@ export default class Game {
         !this.chests?.isOpening &&
         !this.bats?.isAttacking &&
         !this.areBeesAngry &&
-        !this.kiro?.isAsking &&
         !this.yutaVisit?.isTalking &&
         !this.hurdleTrial?.isOver &&
         !(this.mount?.isRiding && this.mount.isSwimming) &&
@@ -3113,8 +3125,8 @@ export default class Game {
   }
 
   private linkRevaNotices(reva: Reva): void {
-    reva.events.on('struck', (isKill) => {
-      if (!isKill) return;
+    reva.events.on('struck', (isLured) => {
+      if (!isLured) return;
       this.notices.showToast({
         text: FIELD_NOTICES.revaStruck,
         icon: 'feather',
@@ -3143,22 +3155,20 @@ export default class Game {
   }
 
   private updateOutsideAfterCamera(focus: THREE.Vector3, delta: number): void {
-    if (this.wolves) {
-      this.wolves.locked =
-        this.mount?.target ?? this.handWeapon?.target ?? null;
-      this.wolves.sight = this.archery?.sight ?? null;
-      this.wolves.update(delta);
+    const locked = this.mount?.target ?? this.handWeapon?.target ?? null;
+    const sight = this.archery?.sight ?? null;
+    for (const foes of [this.wolves, this.bonkies]) {
+      if (!foes) continue;
+      foes.locked = locked;
+      foes.sight = sight;
     }
+    this.pulledFoe.update(delta);
+    this.wolves?.update(delta);
     this.fightView.update(delta, this.isInyoHunted(), focus);
     this.kiro?.update(delta);
     const { hour, timing } = this.world.dayNight;
     const night = nightShare(hour, timing.sunrise, timing.sunset);
-    if (this.bonkies && this.hasPlayBegun) {
-      this.bonkies.locked =
-        this.mount?.target ?? this.handWeapon?.target ?? null;
-      this.bonkies.sight = this.archery?.sight ?? null;
-      this.bonkies.update(delta, night);
-    }
+    if (this.hasPlayBegun) this.bonkies?.update(delta, night);
     this.bearEyes.update(night);
     this.boat?.lightEyes(night);
     this.eagles?.update(delta, night);
@@ -3260,12 +3270,7 @@ export default class Game {
   }
 
   private orderPrompt(): PetCallView | null {
-    const { kiroSenses, revaSenses, kiroFinds, shioFinds } = FIELD_NOTICES;
-    const { sendToAttack, sendToHunt } = FIELD_NOTICES;
-    if (this.kiro?.isAwaitingOrder)
-      return { text: kiroSenses, icon: 'paw', action: sendToAttack };
-    if (this.reva?.isAsking)
-      return { text: revaSenses, icon: 'ability-bat', action: sendToAttack };
+    const { kiroFinds, shioFinds, sendToHunt } = FIELD_NOTICES;
     if (this.scope?.isActive) return null;
     if (this.shio?.canHunt)
       return { text: shioFinds, icon: 'paw', action: sendToHunt };
@@ -3274,22 +3279,11 @@ export default class Game {
     return null;
   }
 
-  private trySendPet(): boolean {
-    if (this.kiro?.isAwaitingOrder) {
-      this.kiro.answer('sic');
-      return true;
-    }
-    if (this.reva?.isAsking) {
-      this.reva.answer('hunt');
-      return true;
-    }
-    return false;
-  }
-
   private handleWeaponInput(): void {
     const archery = this.archery;
     if (!archery) return;
-    if (this.input.wasPressed('weapon')) this.useWeapon();
+    if (this.input.wasPressed('weapon') || this.swordControl.wasClicked)
+      this.useWeapon();
     this.aimControl?.update();
   }
 
@@ -4335,6 +4329,7 @@ export default class Game {
       radius: BONE.ground.glintRadius,
     });
     this.soundEngine.preload('bonkies', true).catch(console.error);
+    this.pulledFoe.setBonkies(bonkies);
     this.bonkies = bonkies;
     return [...this.bone.models, ...bonkies.roots];
   }
@@ -4344,18 +4339,30 @@ export default class Game {
     const isOnTrial =
       (ringTrial?.isRunning === true && !ringTrial.isDone) ||
       this.hurdleTrial?.isActive === true;
-    return (
-      !isOnTrial &&
-      !this.isOnHoro &&
-      !this.shrineTravel?.isBusy &&
-      !player?.isGliding
+    return !isOnTrial && !this.shrineTravel?.isBusy && !player?.isGliding;
+  }
+
+  private createSwordControl(): SwordControl {
+    const control = new SwordControl(
+      this.pointer,
+      () =>
+        this.hasPlayBegun &&
+        this.handWeapon?.isOut === true &&
+        !this.pause.isPaused &&
+        !this.calendarPopup.isOpen &&
+        !this.progressPanel.isOpen,
     );
+    control.events.on('escaped', () => {
+      this.putWeaponAway();
+      this.isWeaponWaiting = false;
+    });
+    return control;
   }
 
   private createHandWeapon(player: Player, forms: SwordSetup['forms']): Sword {
     const weapon = new Sword({
       player,
-      input: this.input,
+      isHeld: () => this.input.isHeld('weapon') || this.swordControl.isHeld,
       forms,
       clips: this.assets.get('swordClips').animations,
       findFoe: this.findSwordFoe,
@@ -5411,7 +5418,7 @@ export default class Game {
       kicker: 'Companion',
       name: 'Kuma',
       stat: 'Ride and fight',
-      text: 'Press F next to him to ride. Press Space to attack.',
+      text: 'Press F next to him to ride, Space to attack. On foot, he protects you.',
       art: '/assets/textures/icons/companions/kuma.webp',
     });
   }
@@ -5508,6 +5515,7 @@ export default class Game {
       input: this.input,
       player,
       fightView: this.fightView,
+      pulled: this.pulledFoe,
       heightField,
       navGrid: this.gridForMounts(),
       fire: wildFire,
@@ -5545,12 +5553,17 @@ export default class Game {
       sounds.onBitten(spot());
     });
     mount.events.on('struck', (blow) => {
-      this.wolves?.strike(blow);
+      this.wolves?.strike({ ...blow, hits: blow.wolfHits });
       this.bonkies?.strike(blow);
+      mount.noteHit(blow.id);
     });
     mount.events.on('knockedDown', () => {
+      const { mountDowned, mountDownedRiding } = FIELD_NOTICES;
+      const text = mount.isRiding ? mountDownedRiding : mountDowned;
       this.notices.showToast({
-        text: FIELD_NOTICES.mountDowned.replaceAll('{name}', mount.name),
+        text: text
+          .replace('{name}', mount.name)
+          .replace('{ride}', keyLabel(KEY_BINDINGS.ride[0])),
         kind: 'warn',
         icon: 'paw',
         hold: 5,
@@ -6082,6 +6095,7 @@ export default class Game {
       },
       pawSink: this.pawSink(player),
     });
+    this.pulledFoe.setWolves(wolves);
     archery.events.on('fired', () => {
       wolves.noteShot();
     });
@@ -6131,7 +6145,7 @@ export default class Game {
       brain: wolves.brain,
       fire: wildFire,
       target: player,
-      fightView: this.fightView,
+      pulled: this.pulledFoe,
       band: this.assets.get('kiroBandModel'),
       bandTexture: this.assets.get('kiroBandTexture'),
       markSeenTexture: this.assets.get('kiroHuntMarkSeenTexture'),

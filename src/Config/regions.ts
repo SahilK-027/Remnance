@@ -16,8 +16,8 @@ export const REGIONS: RegionsConfig = {
   shrineColors: [0x7adcfd, 0xf7746e, 0x8ef77e], // per region, tints the light wall once past the start region
   fences: {
     height: 2.2,
-    sink: 0.12, // m into the ground so bases don't float on bumps
-    waterClamp: 0.5, // m below the water level a base over water rides
+    sink: 0.12, // into the ground so bases don't float on bumps
+    waterClamp: 0.5, // below the water level a base over water rides
     minLength: 0.75,
     scatter: {
       activeRadius: 150,
@@ -34,9 +34,9 @@ export const REGIONS: RegionsConfig = {
     fadeFar: 45,
     gridScale: 0.75,
     scrollSpeed: 0.6,
-    waterSink: 3, // m below the water level the lattice is fully gone above
+    waterSink: 3, // below the water level the lattice is fully gone above
     colliderHalfThickness: 0.35,
-    colliderOverlap: 0.3, // m added to each half length so neighbours leave no seam
+    colliderOverlap: 0.3, // added to each half length so neighbours leave no seam
     minColliderLength: 0.5,
     hitSlots: 3,
     hitLife: 1.1,

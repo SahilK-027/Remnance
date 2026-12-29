@@ -36,7 +36,7 @@ export default class LandingDust {
   private airGlide: boolean;
   private lastBurst: number;
 
-  public enabled: boolean;
+  public readonly enabled: boolean;
 
   public readonly events: EventEmitter<LandingDustEvents>;
 

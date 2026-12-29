@@ -58,11 +58,11 @@ float edgeAt(vec2 uv, vec2 lineStep) {
 }
 
 float outlineAt(vec2 uv, vec2 lineStep) {
-  float own = 1.0 / spanAt(uv);
-  float left = 1.0 / spanAt(uv - vec2(lineStep.x, 0.0));
-  float right = 1.0 / spanAt(uv + vec2(lineStep.x, 0.0));
-  float below = 1.0 / spanAt(uv - vec2(0.0, lineStep.y));
-  float above = 1.0 / spanAt(uv + vec2(0.0, lineStep.y));
+  float own = 1.0 / distanceAt(uv);
+  float left = 1.0 / distanceAt(uv - vec2(lineStep.x, 0.0));
+  float right = 1.0 / distanceAt(uv + vec2(lineStep.x, 0.0));
+  float below = 1.0 / distanceAt(uv - vec2(0.0, lineStep.y));
+  float above = 1.0 / distanceAt(uv + vec2(0.0, lineStep.y));
   float bend = abs(left + right - 2.0 * own) + abs(below + above - 2.0 * own);
   float nearest = max(own, max(max(left, right), max(below, above)));
   return smoothstep(0.1, 0.3, bend / nearest) * smoothstep(0.004, 0.02, nearest);
@@ -107,7 +107,7 @@ float whiteRimAt(Page page, float radius) {
   for (int i = 0; i < 24; i++) {
     float turn = float(i) * GOLDEN_ANGLE;
     float reach = i % 2 == 0 ? radius : radius * 0.55;
-    float near = spanAt(page.uv + vec2(cos(turn) / aspect, sin(turn)) * reach);
+    float near = distanceAt(page.uv + vec2(cos(turn) / aspect, sin(turn)) * reach);
     float isSubject = 1.0 - step(1.6, abs(near - uFocus));
     found += isSubject * step(near * 1.2 + 0.6, page.span);
   }
@@ -120,7 +120,7 @@ float lightAtSameSpan(Page page, float radius) {
     float reach = sqrt((float(i) + 0.5) / float(uGlowSamples)) * radius;
     float turn = float(i) * GOLDEN_ANGLE;
     vec2 spot = page.uv + vec2(cos(turn) / aspect, sin(turn)) * reach;
-    float share = 0.08 + step(abs(spanAt(spot) - page.span), page.span * 0.2 + 0.3);
+    float share = 0.08 + step(abs(distanceAt(spot) - page.span), page.span * 0.2 + 0.3);
     sum += vec2(lightness(pictureAt(spot)), 1.0) * share;
   }
   return sum.x / sum.y;
@@ -210,7 +210,7 @@ Paint coated(Paint paint, Page page, float size, float seed, float leastDetail) 
       vec2 uv = middle / vec2(aspect, 1.0);
       vec2 reach = vec2(size / aspect, size) * 0.45;
       if (leastDetail > 0.0) {
-        float near = 1.0 - smoothstep(1.2, 3.0, abs(spanAt(uv) - uFocus));
+        float near = 1.0 - smoothstep(1.2, 3.0, abs(distanceAt(uv) - uFocus));
         if (edgeAt(uv, reach) < leastDetail * (1.0 - 0.6 * near)) continue;
       }
       vec2 way = strokeWay(uv, middle, reach);
@@ -253,10 +253,10 @@ float steadier(float before, float after) {
 }
 
 vec2 slopeAt(vec2 uv, float span, vec2 lineStep) {
-  float left = span - spanAt(uv - vec2(lineStep.x, 0.0));
-  float right = spanAt(uv + vec2(lineStep.x, 0.0)) - span;
-  float below = span - spanAt(uv - vec2(0.0, lineStep.y));
-  float above = spanAt(uv + vec2(0.0, lineStep.y)) - span;
+  float left = span - distanceAt(uv - vec2(lineStep.x, 0.0));
+  float right = distanceAt(uv + vec2(lineStep.x, 0.0)) - span;
+  float below = span - distanceAt(uv - vec2(0.0, lineStep.y));
+  float above = distanceAt(uv + vec2(0.0, lineStep.y)) - span;
   return vec2(steadier(left, right), steadier(below, above)) * uLines / (span * uView);
 }
 

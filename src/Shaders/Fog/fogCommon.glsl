@@ -4,9 +4,9 @@ uniform float fogScatterDensity; // haze colour added
 uniform float fogExtinctionDensity; // surface colour removed
 uniform float fogScatterFalloff; // 1/m, scatter thinning with height
 uniform float fogExtinctionFalloff;
-uniform float fogStartDistance; // m, clear radius around the camera
-uniform float fogCeiling; // m, fog gone above this world height
-uniform float fogCeilingFade; // m, band below the ceiling where it fades
+uniform float fogStartDistance; // clear radius around the camera
+uniform float fogCeiling; // fog gone above this world height
+uniform float fogCeilingFade; // band below the ceiling where it fades
 uniform vec3 uFogSunDirection;
 uniform vec3 uFogInscatterColor; // sun side glow, collapses to fog colour at night
 uniform float fogInscatterStrength;

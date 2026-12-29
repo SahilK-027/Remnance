@@ -13,16 +13,7 @@ uniform float uBreak; // 0 whole, 1 crumbled away
 varying vec3 vWorld;
 varying vec3 vNormal;
 
-vec3 hexCell(vec2 p) {
-  const vec2 lattice = vec2(1.0, 1.7320508);
-  vec2 a = mod(p, lattice) - lattice * 0.5;
-  vec2 b = mod(p - lattice * 0.5, lattice) - lattice * 0.5;
-  vec2 g = dot(a, a) < dot(b, b) ? a : b;
-  vec2 center = p - g;
-  g = abs(g);
-  float edge = max(dot(g, vec2(0.5, 0.8660254)), g.x);
-  return vec3(edge, center);
-}
+#include ../Chunks/hexCell.glsl;
 
 void main() {
   vec3 normal = normalize(vNormal);
@@ -31,8 +22,8 @@ void main() {
   float across = abs(normal.x) > abs(normal.z) ? vWorld.z : vWorld.x;
   vec3 hex = hexCell(vec2(across, y) / uGridScale);
   float edge = hex.x;
-  float cellRandom = shrineHash(hex.yz);
-  float crumble = shrineHash(hex.yz + 3.1) * 0.85 + clamp(y / uHeight, 0.0, 1.0) * 0.15;
+  float cellRandom = planeHash(hex.yz);
+  float crumble = planeHash(hex.yz + 3.1) * 0.85 + clamp(y / uHeight, 0.0, 1.0) * 0.15;
   float crumbleEdge = uBreak * 1.25 - 0.12;
   if (uBreak > 0.0 && crumble < crumbleEdge) discard;
   float crumbleRim = smoothstep(0.16, 0.0, abs(crumble - crumbleEdge)) * step(0.001, uBreak);
