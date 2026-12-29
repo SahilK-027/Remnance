@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { FORAGE_KIND, FORAGE_STATE } from '../Config/forage';
+import type WaterFoam from '../Game/World/Water/WaterFoam';
 import type { PlacementSet } from './placement';
 
 export type ForageKind = (typeof FORAGE_KIND)[keyof typeof FORAGE_KIND];
@@ -33,6 +34,26 @@ export interface ForageConfig {
   readonly coconutLieTilt: number;
   readonly gravity: number;
   readonly fallSpin: number;
+  readonly float: {
+    readonly draft: number;
+    readonly plunge: number;
+    readonly lift: number;
+    readonly drag: number;
+    readonly bob: number;
+    readonly bobRate: number;
+    readonly rock: number;
+    readonly splash: {
+      readonly size: readonly [number, number];
+      readonly speed: readonly [number, number];
+    };
+    readonly ring: {
+      readonly every: number;
+      readonly radius: number;
+      readonly speed: number;
+      readonly width: number;
+      readonly life: number;
+    };
+  };
   readonly castShadow: boolean;
   readonly goldcap: {
     readonly respawnDays: number;
@@ -70,6 +91,7 @@ export interface ForageSpot {
   tumble: number;
   state: ForageState;
   isHanging: boolean;
+  isAfloat: boolean;
   isNear: boolean;
   instance: number; // BatchedMesh instance id, -1 while not drawn
 }
@@ -92,6 +114,7 @@ export interface ForageEvents {
   goldcapPicked: number;
   shaken: THREE.Vector3;
   landed: { readonly item: ForageItem; readonly point: THREE.Vector3 };
+  splashed: THREE.Vector3;
 }
 
 export interface ForageSetup {
@@ -103,4 +126,5 @@ export interface ForageSetup {
   readonly day: () => number;
   readonly groundHeight: (x: number, z: number) => number;
   readonly snowLift: () => number;
+  readonly foam: WaterFoam | null;
 }

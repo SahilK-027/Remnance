@@ -16,6 +16,7 @@ import type {
   FoamRing,
   FoamUniforms,
   SplashLook,
+  SprayWall,
   TrailChurn,
   WaterFoamSetup,
 } from '../../../Types/waterFoam';
@@ -68,8 +69,9 @@ export default class WaterFoam {
   public createRibbonMaterial(
     fragmentShader: string,
     uniforms: Record<string, THREE.IUniform>,
+    vertexShader: string = ribbonVertex,
   ): THREE.ShaderMaterial {
-    return this.createMaterial(ribbonVertex, fragmentShader, uniforms);
+    return this.createMaterial(vertexShader, fragmentShader, uniforms);
   }
 
   public addContact(look: ContactLook): FoamContact {
@@ -109,6 +111,10 @@ export default class WaterFoam {
       width: look.width,
       life: WaterFoam.roll(look.life),
     });
+  }
+
+  public setWall(wall: SprayWall | null): void {
+    this.spray.wall = wall;
   }
 
   public throwDrops(drops: DropsThrow): void {

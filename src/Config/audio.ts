@@ -1,6 +1,7 @@
 import type {
   AmbienceConfig,
   AnimalBreathsConfig,
+  DeerCallsConfig,
   HallSoundsConfig,
   MixerConfig,
   MountSoundsConfig,
@@ -99,7 +100,7 @@ export const PLAYER_SOUNDS: PlayerSoundsConfig = {
   loopFadeOut: 0.5,
   loopRamp: 0.2,
   swimMin: 0.3,
-  boatPaddleMin: 0.3,
+  boatWheels: { from: 0.3, volume: [0.25, 1], pitch: [0.7, 1.05] }, // silent below from, then volume and pitch rise up to full speed
   waterMargin: 0.25,
   bareCanopy: 0.85,
   deepGrass: 0.4,
@@ -177,6 +178,12 @@ export const PET_SOUNDS: PetSoundsConfig = {
     mavi: { volume: 1, pitch: 1.2 },
     reva: { volume: 0.95, pitch: 0.85 },
   },
+};
+
+export const DEER_CALLS: DeerCallsConfig = {
+  calm: { volume: 0.5, pitch: 0.9 },
+  alarm: { volume: 1, pitch: 1 },
+  hurt: { volume: 1.1, pitch: 1.12 },
 };
 
 export const HALL_SOUNDS: HallSoundsConfig = {

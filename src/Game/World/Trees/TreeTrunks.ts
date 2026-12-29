@@ -5,6 +5,7 @@ import type { RayHit } from '../../../Types/physics';
 import type { PlacementSet } from '../../../Types/placement';
 import type { TrunkRing } from '../../../Types/trees';
 import { collectMeshes } from '../Placement/modelGeometry';
+import type TreeBends from './TreeBends';
 import type TreeClusters from './TreeClusters';
 import type TreeModel from './TreeModel';
 
@@ -22,6 +23,7 @@ export default class TreeTrunks {
   private readonly trunks: readonly (Trunk | null)[];
   private readonly placement: PlacementSet;
   private readonly clusters: TreeClusters;
+  private readonly bends: readonly (TreeBends | null)[];
   private readonly ray: THREE.Ray;
   private readonly corners: readonly [
     THREE.Vector3,
@@ -41,6 +43,7 @@ export default class TreeTrunks {
     models: readonly TreeModel[],
     placement: PlacementSet,
     clusters: TreeClusters,
+    bends: readonly (TreeBends | null)[],
   ) {
     this.trunks = sources.map((source, type) => {
       const model = models[type];
@@ -48,6 +51,7 @@ export default class TreeTrunks {
     });
     this.placement = placement;
     this.clusters = clusters;
+    this.bends = bends;
     this.ray = new THREE.Ray();
     this.corners = [
       new THREE.Vector3(),
@@ -165,7 +169,9 @@ export default class TreeTrunks {
     const z = rows[row + PLACEMENT_FIELD.z] ?? 0;
     const centreY =
       (rows[row + PLACEMENT_FIELD.groundY] ?? 0) + trunk.halfHeight * scale;
-    const reach = trunk.radius * scale;
+    const bends = this.bends[type];
+    const bend = bends?.isBent(instance) ? bends : null;
+    const reach = (trunk.radius + (bend?.reach ?? 0)) * scale;
     const dx = this.origin.x - x;
     const dz = this.origin.z - z;
     const flat = Math.hypot(this.direction.x, this.direction.z);
@@ -212,7 +218,19 @@ export default class TreeTrunks {
       this.direction.y,
       sin * this.direction.x + cos * this.direction.z,
     );
-    this.hitTriangles(trunk, result.distance / scale, scale, cos, sin, result);
+    this.hitTriangles(
+      trunk,
+      result.distance / scale,
+      scale,
+      cos,
+      sin,
+      result,
+      (corner) => {
+        if (!bend) return;
+        corner.y += trunk.halfHeight;
+        bend.apply(instance, corner).y -= trunk.halfHeight;
+      },
+    );
   };
 
   private hitTriangles(
@@ -222,6 +240,7 @@ export default class TreeTrunks {
     cos: number,
     sin: number,
     result: RayHit,
+    place: (corner: THREE.Vector3) => void,
   ): void {
     const [a, b, c] = this.corners;
     const { triangles } = trunk;
@@ -231,6 +250,7 @@ export default class TreeTrunks {
       a.fromArray(triangles, i);
       b.fromArray(triangles, i + 3);
       c.fromArray(triangles, i + 6);
+      this.corners.forEach(place);
       if (!this.ray.intersectTriangle(a, b, c, false, this.point)) continue;
       const distance = this.point.distanceTo(this.ray.origin);
       if (distance >= nearest) continue;

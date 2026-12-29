@@ -8,6 +8,12 @@ export const PLACEMENT_FIELD = {
   leafVariant: 6, // trees only
 } as const;
 
+export const BEND_FIELD = {
+  lean: 0, // from upright, at the ground
+  top: 1, // from upright, where the crown starts
+  way: 2, // before the tree's own turn
+} as const;
+
 export const BUSH_FIELD = {
   x: 0,
   groundY: 1,

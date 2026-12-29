@@ -73,7 +73,7 @@ export default class TreeClusters {
         const dz = (rows[row + PLACEMENT_FIELD.z] ?? 0) - centerZ;
         bottom = Math.min(bottom, ground);
         top = Math.max(top, ground + model.halfHeight * scale * 2);
-        reach = Math.max(reach, Math.hypot(dx, dz) + model.radius * scale);
+        reach = Math.max(reach, Math.hypot(dx, dz) + model.reach * scale);
       });
       const halfSpan = (top - bottom) / 2;
       this.sphereY[cluster] = (bottom + top) / 2;

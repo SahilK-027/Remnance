@@ -505,11 +505,13 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'Use a boat to cross lakes and rivers.',
         keys: [
           ['F', 'Get in or out'],
-          ['W A S D', 'Paddle'],
+          ['W S', 'Forward and back'],
+          ['A D', 'Steer'],
         ],
         steps: [
           'Stand next to the boat and press F.',
           'Press F again at any shore to leave.',
+          'You can shoot the bow from the boat. It slows to a stop while you stand up to aim.',
         ],
       },
       {

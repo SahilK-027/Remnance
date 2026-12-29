@@ -137,7 +137,8 @@ export const STICK = {
     glintsAlong: [0.1, 0.5, 0.9], // shares of its length that sparkle
   },
   guide: {
-    leaveAfter: 40, // further from the stick than she has been, then the lesson is gone for good
+    near: { from: 20, until: 26 }, // the arrow and lesson start this near a stick and go away again past the second
+    edge: 0.85, // the lesson waits until the stick is this far inside the screen, 1 is the very edge
     arrow: {
       lift: 0.55,
       within: 260,
@@ -145,5 +146,5 @@ export const STICK = {
       grow: { from: 9, most: 4 },
     },
     bob: { rise: 0.28, time: 1.1 },
-  }, // to the first stick of a new game
+  }, // to any stick near her until she has a weapon
 } as const satisfies StickConfig;

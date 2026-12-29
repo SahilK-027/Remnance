@@ -18,7 +18,6 @@ export default class PlayerAnimation {
     slipping: 'slipping',
     swim: 'swim',
     swimSprint: 'swim_sprint',
-    paddle: 'paddle',
     sittingIdle: 'sitting_idle',
     hanging: 'hanging',
     arrowIdle: 'arrow_idle',
@@ -87,7 +86,6 @@ export default class PlayerAnimation {
   public stride: number; // leg speed on top of the pace, the sword sets it
   public current: PlayerClip | null;
   public canFidget: boolean;
-  public isFrozen: boolean; // debug: the mixer holds the pose so it can be scrubbed
 
   public constructor(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(model);
@@ -102,7 +100,6 @@ export default class PlayerAnimation {
     this.tired = new PlayerTired(model);
     this.stride = 1;
     this.current = null;
-    this.isFrozen = false;
     this.pace = 1;
     this.targetPace = 1;
     this.active = null;
@@ -112,6 +109,10 @@ export default class PlayerAnimation {
     this.setActions(PlayerAnimation.CLIP_NAMES, clips);
     this.idleActions = this.createIdleActions(clips);
     this.setStart();
+  }
+
+  public get time(): number {
+    return this.active?.time ?? 0;
   }
 
   public learnRiding(clips: readonly THREE.AnimationClip[]): void {
@@ -134,6 +135,11 @@ export default class PlayerAnimation {
 
     this.change(next, fadeTime);
     this.current = name;
+  }
+
+  public playAt(name: PlayerClip, time: number): void {
+    this.play(name, 0);
+    if (this.active) this.active.time = time;
   }
 
   public follow(name: PlayerClip, phase: number): void {
@@ -168,23 +174,11 @@ export default class PlayerAnimation {
     );
   }
 
-  public scrub(phase: number): void {
-    const action = this.active;
-    if (!action) return;
-    action.time =
-      THREE.MathUtils.clamp(phase, 0, 1) * action.getClip().duration;
-    this.restorePose();
-    this.mixer.update(0);
-    this.applyPose(0);
-  }
-
   public update(delta: number): void {
     this.updatePace(delta);
     this.restorePose();
-    if (!this.isFrozen) {
-      this.mixer.update(delta);
-      this.updateIdle(delta);
-    }
+    this.mixer.update(delta);
+    this.updateIdle(delta);
     this.applyPose(delta);
   }
 

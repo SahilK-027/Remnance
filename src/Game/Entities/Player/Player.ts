@@ -1,9 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
+import { BOAT } from '../../../Config/boat';
 import { PHYSICS } from '../../../Config/physics';
 import { PLAYER } from '../../../Config/player';
 import type { ArcheryParams } from '../../../Types/archery';
+import type { BoatRide } from '../../../Types/boat';
 import type { BuffFit } from '../../../Types/buffs';
 import type { Action } from '../../../Types/input';
 import type { FoodEffect } from '../../../Types/inventory';
@@ -27,6 +29,7 @@ import { lerpAngle, shortestAngle } from '../../Utils/angle';
 import type HeightField from '../../World/Terrain/HeightField';
 import HurtFlash from '../HurtFlash';
 import PlayerAnimation from './PlayerAnimation';
+import PlayerBoatStance from './PlayerBoatStance';
 import PlayerBuffs from './PlayerBuffs';
 import PlayerColliderView from './PlayerColliderView';
 import PlayerDissolve from './PlayerDissolve';
@@ -36,6 +39,7 @@ import PlayerGround from './PlayerGround';
 import PlayerHair from './PlayerHair';
 import PlayerHealth from './PlayerHealth';
 import PlayerKnockback from './PlayerKnockback';
+import type PlayerMap from './PlayerMap';
 import PlayerSlide from './PlayerSlide';
 import PlayerStairs from './PlayerStairs';
 import PlayerStamina from './PlayerStamina';
@@ -44,6 +48,7 @@ import type PlayerSword from './PlayerSword';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
+  private static readonly BOAT_THRILL = { from: 0.92, over: 0.5 } as const; // shares of the boat's top speed, she smiles once in between
   private static readonly FREE_GAIT: PlayerGait = {
     pace: 1,
     stride: 1,
@@ -54,6 +59,7 @@ export default class Player {
   private readonly physics: Physics;
   private readonly heightField: HeightField;
   private readonly input: Input;
+  private readonly boatStance: PlayerBoatStance;
   private readonly animation: PlayerAnimation;
   private readonly ground: PlayerGround;
   private readonly slide: PlayerSlide;
@@ -92,6 +98,7 @@ export default class Player {
   private drive: PlayerDrive | null; // an attack turns her and may step her in place of her own steering
   private aimFacingLock: boolean; // aiming turns the body to the crosshair
   private inBoat: boolean; // passenger: the boat places the body and picks the clip
+  private isThrilled: boolean;
   private riding: boolean; // passenger: the horse places the body and picks the clip
   private gliding: boolean; // the glider owns velocity and heading
 
@@ -109,7 +116,7 @@ export default class Player {
   public readonly buffs: PlayerBuffs;
   public isSwordOut: boolean;
   public isControlLocked: boolean;
-  public talkFace: FaceName | null; // her face while she talks to Yuta
+  public talkFace: FaceName | null; // her face while she talks to Yuta, and in the boat opening
   public isCollapsing: boolean; // plays the fall of a death without being one
   public steering: number | null; // where the player steers her, null with no key held
   public isMoving: boolean;
@@ -134,6 +141,7 @@ export default class Player {
     this.heightField = heightField;
     this.input = input;
     this.root = model.scene;
+    this.boatStance = new PlayerBoatStance(this.root);
     this.animation = new PlayerAnimation(this.root, model.animations);
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
@@ -161,7 +169,6 @@ export default class Player {
       climbing: false,
       swimming: false,
       swimSprinting: false,
-      paddling: false,
       gliding: false,
       treading: false,
     };
@@ -188,6 +195,7 @@ export default class Player {
     this.steering = null;
     this.aimFacingLock = true;
     this.inBoat = false;
+    this.isThrilled = false;
     this.riding = false;
     this.gliding = false;
     this.isMoving = false;
@@ -300,6 +308,20 @@ export default class Player {
     return this.archeryParams !== null;
   }
 
+  public get isAtLever(): boolean {
+    return this.inBoat && !this.isBowOut && this.boatStance.isSeated;
+  }
+
+  public get canAim(): boolean {
+    if (this.inBoat) return this.boatStance.isStanding;
+    return !this.isJumping;
+  }
+
+  public get isBowInHand(): boolean {
+    if (this.inBoat) return this.boatStance.isBowInHand;
+    return this.isBowOut;
+  }
+
   public get swordPose(): PlayerSword {
     return this.animation.sword;
   }
@@ -335,14 +357,6 @@ export default class Player {
 
   public get clipName(): PlayerClip | null {
     return this.animation.current;
-  }
-
-  public get isAnimationFrozen(): boolean {
-    return this.animation.isFrozen;
-  }
-
-  public set isAnimationFrozen(frozen: boolean) {
-    this.animation.isFrozen = frozen;
   }
 
   public set isIndoors(indoors: boolean) {
@@ -513,9 +527,10 @@ export default class Player {
     cameraPitch: number,
   ): void {
     const params = this.archeryParams;
-    if (this.isJumping || !params || !this.isFacingAim()) return;
+    if (this.isJumping || !params) return;
+    if (!this.inBoat && !this.isFacingAim()) return;
 
-    let aimYaw = cameraYaw + params.aimYawOffset;
+    let aimYaw = cameraYaw;
     let aimPitch = cameraPitch;
     if (point) {
       const chest = this.chestPosition.set(
@@ -525,20 +540,46 @@ export default class Player {
       );
       const dx = point.x - chest.x;
       const dz = point.z - chest.z;
-      aimYaw = Math.atan2(dx, dz) + params.aimYawOffset;
+      aimYaw = Math.atan2(dx, dz);
       aimPitch = Math.atan2(point.y - chest.y, Math.hypot(dx, dz));
     }
 
+    if (this.inBoat) {
+      this.boatStance.aimAt(aimYaw, aimPitch);
+      return;
+    }
+    aimYaw += params.aimYawOffset;
     this.root.rotation.y = aimYaw;
     this.yaw = aimYaw;
     this.previousYaw = aimYaw;
     this.bendSpine(aimPitch + params.aimPitchOffset, aimYaw, params);
   }
 
-  public enterBoat(): void {
+  public enterBoat(boatYaw: number): void {
     this.inBoat = true;
+    this.isThrilled = false;
     this.beginCarry();
-    this.animation.play('sittingIdle');
+    this.boatStance.enter(this.animation, boatYaw);
+  }
+
+  public holdMap(map: PlayerMap | null): void {
+    this.boatStance.holdMap(map);
+  }
+
+  public rideBoat(ride: BoatRide, delta: number): void {
+    const { boatStance, root } = this;
+    this.animation.tired.isTired = false;
+    boatStance.update(
+      ride,
+      this.animation,
+      delta,
+      this.isBowOut,
+      this.isAiming,
+    );
+    this.yaw = boatStance.yaw;
+    this.previousYaw = this.yaw;
+    this.carryTo(root.position);
+    this.enjoySpeed(ride.speed / BOAT.maxSpeed);
   }
 
   public mount(): void {
@@ -557,7 +598,8 @@ export default class Player {
     phase: number,
     pose: RiderPoseConfig | null,
   ): void {
-    this.sit(seat, yaw);
+    this.root.position.copy(seat);
+    this.carryTo(seat);
     this.root.quaternion.copy(rotation);
     this.yaw = yaw;
     this.previousYaw = yaw;
@@ -565,40 +607,14 @@ export default class Player {
     this.animation.seat.pose = pose;
   }
 
-  public dismount(
-    feet: THREE.Vector3,
-    yaw: number,
-    intoDeepWater: boolean,
-  ): void {
+  public dismount(feet: THREE.Vector3, yaw: number): void {
     this.riding = false;
     this.animation.seat.pose = null;
     this.root.rotation.set(0, yaw, 0);
     this.endCarry(feet);
-    if (intoDeepWater) this.swim.expectSplashEntry();
-  }
-
-  public sit(feet: THREE.Vector3, yaw: number): void {
-    this.position.copy(feet);
-    this.root.position.copy(feet);
-    this.root.rotation.y = yaw;
-    this.centre.set(feet.x, feet.y + PLAYER.height / 2, feet.z);
-    this.body.body.setTranslation(this.centre, true);
-    this.colliderView.update(this.centre);
-  }
-
-  public playSeated(clip: 'paddle' | 'sittingIdle'): void {
-    this.animation.play(clip);
-  }
-
-  public scrubAnimation(phase: number): void {
-    this.animation.scrub(phase);
   }
 
   public restStamina(delta: number): void {
-    this.stepPaddleStamina(delta, false);
-  }
-
-  public stepPaddleStamina(delta: number, paddling: boolean): boolean {
     const use = this.staminaUse;
     use.sprinting = false;
     use.climbing = false;
@@ -606,16 +622,14 @@ export default class Player {
     use.swimSprinting = false;
     use.treading = false;
     use.gliding = false;
-    use.paddling = paddling;
     this.stamina.update(delta, use, this.buffs.scale('steady'));
-    use.paddling = false;
-    return this.stamina.isExhausted;
   }
 
-  public leaveBoat(feet: THREE.Vector3, intoDeepWater: boolean): void {
+  public leaveBoat(feet: THREE.Vector3): void {
     this.inBoat = false;
+    this.boatStance.leave();
+    this.root.rotation.set(0, this.yaw, 0);
     this.endCarry(feet);
-    if (intoDeepWater) this.swim.expectSplashEntry();
   }
 
   public launch(velocity: { x: number; y: number; z: number }): void {
@@ -704,7 +718,8 @@ export default class Player {
     this.updateBuffUse();
     this.hurtFlash.set(this.health.flash);
     this.face.update(this.expression, delta);
-    if (this.isCarried) {
+    if (this.inBoat) return;
+    if (this.riding) {
       this.animation.tired.isTired = false;
       this.animation.update(delta);
       return;
@@ -775,6 +790,21 @@ export default class Player {
     );
   }
 
+  private carryTo(feet: THREE.Vector3): void {
+    this.position.copy(feet);
+    this.centre.set(feet.x, feet.y + PLAYER.height / 2, feet.z);
+    this.body.body.setTranslation(this.centre, true);
+    this.colliderView.update(this.centre);
+  }
+
+  private enjoySpeed(share: number): void {
+    const { from, over } = Player.BOAT_THRILL;
+    if (share > from && !this.isThrilled) {
+      this.isThrilled = true;
+      this.face.cheer();
+    } else if (share < over) this.isThrilled = false;
+  }
+
   private endCarry(feet: THREE.Vector3): void {
     this.animation.play('idle');
     this.yaw = this.root.rotation.y;
@@ -796,6 +826,7 @@ export default class Player {
     this.ground.sense(this.body.body);
     this.swim.update(this.body.body, this.ground.hit, fixedDelta);
     this.ground.updateGrounded(this.swim.isSwimming);
+    if (this.swim.isSwimming) this.isJumping = false;
     this.health.trackFall(
       this.position.y,
       this.ground.isGrounded,
@@ -992,7 +1023,6 @@ export default class Player {
         staminaUse.climbing ||
         staminaUse.swimming ||
         staminaUse.swimSprinting ||
-        staminaUse.paddling ||
         staminaUse.gliding,
     );
     buffs.use('soar', this.gliding);

@@ -3,6 +3,7 @@ import type { BushesConfig } from '../Types/bushes';
 export const BUSHES = {
   lift: 0.1,
   activeRadius: 70,
+  farRadius: 240, // seen from high up in the boat opening
   unloadMargin: 20,
   minMove: 0.5,
   gridCellSize: 40,

@@ -23,7 +23,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'sword',
       steps: [
         {
-          text: 'Press {key} to pick up the stick and defend yourself',
+          text: 'Go to the stick and press {key} to pick it up',
           keys: ['interact'],
           doneOn: 'stickPicked',
         },

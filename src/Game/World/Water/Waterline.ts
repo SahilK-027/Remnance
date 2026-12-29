@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
 import band from '../../../Shaders/Patches/Waterline/band.glsl';
 import bandPars from '../../../Shaders/Patches/Waterline/bandPars.glsl';
+import blend from '../../../Shaders/Patches/Waterline/blend.glsl';
 import foam from '../../../Shaders/Patches/Waterline/foam.glsl';
 import normal from '../../../Shaders/Patches/Waterline/normal.glsl';
 import underwater from '../../../Shaders/Patches/Waterline/underwater.glsl';
@@ -91,7 +92,7 @@ export default class Waterline {
       )
       .replace(
         '#include <color_fragment>',
-        `#include <color_fragment>\n${band}`,
+        `#include <color_fragment>\n${band}\n${blend}`,
       )
       .replace(
         '#include <normal_fragment_maps>',

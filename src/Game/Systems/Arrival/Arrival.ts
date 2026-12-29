@@ -4,18 +4,26 @@ import { BOAT } from '../../../Config/boat';
 import { WATER } from '../../../Config/water';
 import type {
   ArrivalEvents,
+  ArrivalKey,
   ArrivalPhase,
   ArrivalSetup,
-  ArrivalShot,
+  ArrivalTake,
+  ShotAnchor,
+  ShotPoint,
 } from '../../../Types/arrival';
 import type { BoatCourse } from '../../../Types/boat';
+import type { FaceName } from '../../../Types/player';
 import type Camera from '../../Core/Camera';
 import EventEmitter from '../../Core/EventEmitter';
 import type Player from '../../Entities/Player/Player';
+import PlayerMap from '../../Entities/Player/PlayerMap';
 import { stepToward } from '../../Utils/smoothing';
+import { smoothTrack } from '../../Utils/smoothTrack';
 import type Boat from '../Boat/Boat';
 
 export default class Arrival {
+  private static readonly UP = new THREE.Vector3(0, 1, 0);
+
   private readonly boat: Boat;
   private readonly player: Player;
   private readonly camera: Camera;
@@ -29,15 +37,15 @@ export default class Arrival {
   private readonly heading: THREE.Vector3;
   private readonly pose: THREE.Vector3;
   private readonly look: THREE.Vector3;
-  private readonly last: THREE.Vector3;
   private phase: ArrivalPhase;
   private darkness: number;
   private holdLeft: number; // the screen stays black
   private time: number; // into the boat ride
+  private heldMap: PlayerMap | null; // null once she has put it away
 
   public readonly events: EventEmitter<ArrivalEvents>;
 
-  public constructor({ boat, player, camera }: ArrivalSetup) {
+  public constructor({ boat, player, camera, mapPicture }: ArrivalSetup) {
     this.boat = boat;
     this.player = player;
     this.camera = camera;
@@ -45,7 +53,7 @@ export default class Arrival {
       ARRIVAL.route.map(([x, z]) => new THREE.Vector3(x, WATER.level, z)),
     );
     this.length = this.route.getLength();
-    this.course = { x: 0, z: 0, yaw: 0, speed: 0, isPaddling: true };
+    this.course = { x: 0, z: 0, yaw: 0, speed: 0, isDriving: true };
     const [x, z] = BOAT.position;
     this.beach = new THREE.Vector3(x, WATER.level, z);
     this.stand = player.position.clone();
@@ -54,11 +62,12 @@ export default class Arrival {
     this.heading = new THREE.Vector3();
     this.pose = new THREE.Vector3();
     this.look = new THREE.Vector3();
-    this.last = new THREE.Vector3();
     this.phase = 'waiting';
     this.darkness = 1;
     this.holdLeft = 0;
     this.time = 0;
+    this.heldMap = new PlayerMap(player.root, mapPicture);
+    player.holdMap(this.heldMap);
     this.events = new EventEmitter();
   }
 
@@ -70,13 +79,35 @@ export default class Arrival {
     return this.phase === 'done';
   }
 
+  public get map(): PlayerMap | null {
+    return this.heldMap;
+  }
+
+  public rehearse(draw: () => void): void {
+    if (this.phase !== 'waiting') return;
+    this.boat.course = this.course;
+    this.sail(0);
+    this.course.speed = 0;
+    this.course.isDriving = false;
+    this.boat.embark();
+    for (const take of ARRIVAL.takes)
+      for (const { at } of take.keys) {
+        this.frame(take, at);
+        draw();
+      }
+    this.film();
+    draw();
+  }
+
   public setSail(): void {
     if (this.phase !== 'waiting') return;
     this.phase = 'sailing';
     this.darkness = 0;
     this.boat.course = this.course;
     this.sail(0);
-    this.boat.embark();
+    if (!this.boat.isRiding) this.boat.embark();
+    this.boat.takeLever();
+    this.player.fade.isOff = true;
   }
 
   public land(): void {
@@ -104,6 +135,7 @@ export default class Arrival {
   }
 
   public destroy(): void {
+    this.putMapAway();
     this.events.destroy();
   }
 
@@ -126,6 +158,9 @@ export default class Arrival {
   private goAshore(): void {
     this.phase = 'ashore';
     this.holdLeft = ARRIVAL.fade.hold;
+    this.putMapAway();
+    this.player.fade.isOff = false;
+    this.player.talkFace = null;
     this.boat.moor(this.stand);
     this.player.teleport(this.stand, this.standYaw);
     this.camera.releaseShot(true);
@@ -158,29 +193,67 @@ export default class Arrival {
     course.z = at.z;
     course.yaw = Math.atan2(heading.x, heading.z);
     course.speed = topSpeed * slowed;
-    course.isPaddling = left > rest;
+    course.isDriving = left > rest;
+    this.lowerMap();
+    this.player.talkFace = Arrival.faceAt(this.time);
     this.film();
   }
 
-  private film(): void {
-    let from = 0;
-    for (const shot of ARRIVAL.shots) {
-      if (this.time <= shot.until) {
-        const share = (this.time - from) / (shot.until - from);
-        this.frame(shot, THREE.MathUtils.smoothstep(share, 0, 1));
-        return;
-      }
-      from = shot.until;
-    }
+  private lowerMap(): void {
+    const { heldMap, time } = this;
+    if (!heldMap) return;
+    const { smoothstep } = THREE.MathUtils;
+    const { lookDown, lookUp, lower, gone } = ARRIVAL.map;
+    heldMap.gaze = smoothstep(time, ...lookDown) - smoothstep(time, ...lookUp);
+    heldMap.raise = 1 - smoothstep(time, ...lower);
+    if (time > gone) this.putMapAway();
   }
 
-  private frame({ anchor, pose, look }: ArrivalShot, share: number): void {
-    const { at, beach, last } = this;
-    this.pose
-      .fromArray(pose[0])
-      .lerp(last.fromArray(pose[1]), share)
-      .add(anchor === 'boat' ? at : beach);
-    this.look.fromArray(look[0]).lerp(last.fromArray(look[1]), share).add(at);
+  private putMapAway(): void {
+    this.player.holdMap(null);
+    this.heldMap?.destroy();
+    this.heldMap = null;
+  }
+
+  private film(): void {
+    const take = ARRIVAL.takes.find(({ until }) => this.time <= until);
+    if (take) this.frame(take, this.time);
+  }
+
+  private frame({ keys }: ArrivalTake, time: number): void {
+    const times = keys.map(({ at }) => at);
+    const poses = keys.map((key) => this.place(key));
+    const looks = keys.map(({ look, anchor }) => this.fromBoat(look, anchor));
+    smoothTrack(times, poses, time, this.pose);
+    smoothTrack(times, looks, time, this.look);
+    this.sway(time);
     this.camera.holdShot(this.pose, this.look);
+  }
+
+  private sway(time: number): void {
+    const { move, turn, rate } = ARRIVAL.sway;
+    const beat = time * rate;
+    const across = Math.sin(beat) + 0.5 * Math.sin(beat * 2.3 + 1);
+    const up = Math.sin(beat * 1.4 + 2) + 0.5 * Math.sin(beat * 2.9);
+    const reach = this.pose.distanceTo(this.look) * turn;
+    this.pose.x += across * move;
+    this.pose.y += up * move;
+    this.look.x += up * reach;
+    this.look.y += across * reach;
+  }
+
+  private place({ pose, anchor }: ArrivalKey): THREE.Vector3 {
+    if (anchor !== 'beach') return this.fromBoat(pose, anchor);
+    return new THREE.Vector3().fromArray(pose).add(this.beach);
+  }
+
+  private fromBoat(point: ShotPoint, anchor: ShotAnchor): THREE.Vector3 {
+    const out = new THREE.Vector3().fromArray(point);
+    if (anchor === 'deck') out.applyAxisAngle(Arrival.UP, this.course.yaw);
+    return out.add(this.at);
+  }
+
+  private static faceAt(time: number): FaceName {
+    return ARRIVAL.faces.find(({ until }) => time < until)?.face ?? 'calm';
   }
 }

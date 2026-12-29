@@ -64,6 +64,7 @@ export default class Archery {
   private firePending: boolean; // shot queued for launch()
   private endAimAfterFire: boolean;
   private followTimer: number;
+  private isCarried: boolean; // the bow and quiver are on her, in the boat only once she stands
 
   public readonly events: EventEmitter<ArcheryEvents>;
   public readonly params: ArcheryParams;
@@ -142,6 +143,7 @@ export default class Archery {
     this.firePending = false;
     this.endAimAfterFire = false;
     this.followTimer = 0;
+    this.isCarried = false;
     this.kind = ARCHERY.defaultKind;
     this.unlockedKinds = new Set(ARCHERY.kinds);
     this.events = new EventEmitter();
@@ -230,7 +232,7 @@ export default class Archery {
       return;
     }
     if (held && !this.isAiming) {
-      if (this.player.isJumping) return;
+      if (!this.player.canAim) return;
       this.beginAim();
     } else if (!held && this.isAiming) {
       if (this.isAimReady && this.fire(false)) this.endAimAfterFire = true;
@@ -377,6 +379,7 @@ export default class Archery {
     preset: DayPreset | null, // null in a shrine hall
     wetness: number,
   ): void {
+    this.carryProps();
     this.props.update(delta);
     this.followTimer = Math.max(0, this.followTimer - delta);
     if (
@@ -416,18 +419,30 @@ export default class Archery {
   }
 
   private enter(): void {
-    this.props.attach();
     this.isActive = true;
     this.player.setArcheryMode(this.params);
+    this.carryProps();
   }
 
   private exit(): void {
     this.setPoseLock(false);
     if (this.isAiming) this.endAim();
-    this.props.detach(this.scene);
     this.resetTimers();
     this.isActive = false;
     this.player.setArcheryMode(null);
+    this.carryProps();
+  }
+
+  private carryProps(): void {
+    const isCarried = this.player.isBowInHand;
+    if (isCarried === this.isCarried) return;
+    this.isCarried = isCarried;
+    if (!isCarried) {
+      this.props.detach(this.scene);
+      return;
+    }
+    this.props.attach();
+    this.props.seatBow(this.isAiming);
   }
 
   private beginAim(): void {

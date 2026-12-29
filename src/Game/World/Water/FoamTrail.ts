@@ -35,12 +35,19 @@ export default class FoamTrail {
     return this.samples[slot] ?? this.head;
   }
 
+  public hurry(age: number): void {
+    if (age <= 0) return;
+    for (let row = 1; row < this.length; row++) this.at(row).hurry += age;
+  }
+
   public step(
     time: number,
     x: number,
     z: number,
     yaw: number,
     strength: number,
+    left = strength,
+    right = strength,
   ): boolean {
     const { jump } = WATER_FOAM.trail;
     const { head } = this;
@@ -54,6 +61,8 @@ export default class FoamTrail {
     head.time = time;
     head.distance += Math.min(moved, jump);
     head.strength = strength;
+    head.left = left;
+    head.right = right;
     const isShown = time - this.seenAt < this.life;
     if (!isShown) this.laid = 0;
     while (this.laid > 0 && time - this.at(this.laid).time >= this.life)
@@ -80,6 +89,9 @@ export default class FoamTrail {
       time: 0,
       distance: 0,
       strength: 0,
+      left: 0,
+      right: 0,
+      hurry: 0,
     };
   }
 }

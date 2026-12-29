@@ -73,7 +73,6 @@ export default class PlayerStamina {
     if (use.climbing) drain += stamina.climbDrain;
     if (use.swimSprinting) drain += stamina.swimSprintDrain;
     else if (use.swimming) drain += stamina.swimDrain;
-    if (use.paddling) drain += stamina.paddleDrain;
     if (use.gliding) drain += stamina.glideDrain;
 
     if (drain > 0) {

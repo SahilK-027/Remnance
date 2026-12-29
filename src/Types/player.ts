@@ -8,15 +8,13 @@ export interface SwimConfig {
   readonly chestOffset: number;
   readonly minDepth: number;
   readonly hysteresis: number;
-  readonly switchDelay: number;
+  readonly leaveDelay: number;
   readonly speedMultiplier: number;
   readonly pitch: number;
-  readonly buoyancyTargetDepth: number;
-  readonly buoyancyStrength: number;
-  readonly buoyancyDamping: number;
-  readonly buoyancyForceMin: number;
-  readonly buoyancyForceMax: number;
-  readonly splashEntryDamping: number;
+  readonly floatDepth: number;
+  readonly floatRate: number;
+  readonly maxRiseSpeed: number;
+  readonly maxSettleSpeed: number;
 }
 
 export interface StairsConfig {
@@ -62,8 +60,6 @@ export interface StaminaConfig {
   readonly treadRegenScale: number;
   readonly tiredSpeed: number;
   readonly swimTiredSpeed: number;
-  readonly paddleDrain: number;
-  readonly paddleTiredSpeed: number;
   readonly glideDrain: number;
   readonly regenDelay: number;
   readonly regenRate: number;
@@ -105,7 +101,6 @@ export interface StaminaUse {
   climbing: boolean;
   swimming: boolean;
   swimSprinting: boolean;
-  paddling: boolean;
   gliding: boolean;
   treading: boolean;
 }
@@ -242,7 +237,6 @@ export type PlayerClip =
   | 'slipping'
   | 'swim'
   | 'swimSprint'
-  | 'paddle'
   | 'sittingIdle'
   | 'hanging'
   | 'rideIdle'

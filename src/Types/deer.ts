@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { DEER_ROLE, DEER_STATE, REST_PHASE } from '../Config/deer';
+import type ClipBeats from '../Game/Entities/Animals/ClipBeats';
 import type TurnBend from '../Game/Entities/Animals/TurnBend';
 import type DeerBreed from '../Game/Entities/Deer/DeerBreed';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
@@ -13,6 +14,7 @@ import type {
   TimeRange,
   TurnBendConfig,
 } from './animals';
+import type { SoundPosition } from './audio';
 import type { BloodPoolSpawner } from './blood';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
@@ -97,6 +99,9 @@ export interface DeerGaitConfig {
   readonly turnScale: WalkAndRun;
   readonly minRate: number;
   readonly fade: number;
+  readonly beats: Readonly<
+    Record<'trot' | 'sprint' | 'leap', readonly number[]>
+  >;
 }
 
 export interface DeerConfig {
@@ -134,6 +139,7 @@ export interface DeerConfig {
   };
   readonly arrive: number;
   readonly grazeTime: TimeRange;
+  readonly callGap: TimeRange;
   readonly lookChance: number;
   readonly headDown: {
     readonly graze: TimeSpan;
@@ -257,6 +263,7 @@ export interface DeerHerd {
   calmTimer: number;
   route: readonly DeerPoint[]; // turning points on the way to where it goes, empty when it can go straight
   drinkTimer: number;
+  callTimer: number;
 }
 
 export interface Deer extends AnimalBody, TurnState {
@@ -269,6 +276,7 @@ export interface Deer extends AnimalBody, TurnState {
   readonly actions: Readonly<Record<DeerClipName, THREE.AnimationAction>>;
   readonly clock: StateClock<DeerState>;
   readonly bend: TurnBend;
+  readonly beats: ClipBeats;
   mother: Deer | null;
   current: THREE.AnimationAction | null;
   x: number;
@@ -310,8 +318,18 @@ export interface Deer extends AnimalBody, TurnState {
   leapWait: number;
 }
 
+export type DeerMood = 'calm' | 'alarm' | 'hurt';
+
+export interface DeerCall {
+  readonly at: SoundPosition;
+  readonly role: DeerRole;
+  readonly mood: DeerMood;
+}
+
 export interface DeerEvents {
   caught: DeerRole;
+  called: DeerCall;
+  stepped: SoundPosition;
 }
 
 export interface DeerSetup {

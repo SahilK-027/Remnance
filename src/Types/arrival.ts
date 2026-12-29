@@ -1,6 +1,8 @@
+import type * as THREE from 'three';
 import type Camera from '../Game/Core/Camera';
 import type Player from '../Game/Entities/Player/Player';
 import type Boat from '../Game/Systems/Boat/Boat';
+import type { FaceName } from './player';
 
 export type ArrivalPhase =
   | 'waiting'
@@ -9,13 +11,24 @@ export type ArrivalPhase =
   | 'ashore'
   | 'done';
 
-type ShotPoint = readonly [number, number, number];
+export type StoryPine = readonly [x: number, z: number, size: number];
 
-export interface ArrivalShot {
-  readonly until: number; // after the boat ride starts
-  readonly anchor: 'boat' | 'beach'; // what the camera place is measured from
-  readonly pose: readonly [ShotPoint, ShotPoint]; // east, up from the water, south; first and last frame
-  readonly look: readonly [ShotPoint, ShotPoint]; // the same, always from the boat
+export type ShotPoint = readonly [number, number, number];
+
+// deck turns with the boat: her left, up from the water, ahead
+// boat and beach do not turn: east, up from the water, south
+export type ShotAnchor = 'deck' | 'boat' | 'beach';
+
+export interface ArrivalKey {
+  readonly at: number; // after the boat ride starts
+  readonly anchor: ShotAnchor; // what the camera place is measured from
+  readonly pose: ShotPoint;
+  readonly look: ShotPoint; // always from the boat, in the axes of the anchor
+}
+
+export interface ArrivalTake {
+  readonly until: number;
+  readonly keys: readonly ArrivalKey[]; // one move without a stop
 }
 
 export interface ArrivalConfig {
@@ -30,13 +43,29 @@ export interface ArrivalConfig {
     readonly hold: number;
     readonly in: number;
   };
-  readonly shots: readonly ArrivalShot[];
+  readonly map: {
+    readonly lookDown: readonly [from: number, to: number];
+    readonly lookUp: readonly [from: number, to: number];
+    readonly lower: readonly [from: number, to: number];
+    readonly gone: number;
+  };
+  readonly faces: readonly {
+    readonly until: number;
+    readonly face: FaceName;
+  }[]; // calm after the last
+  readonly sway: {
+    readonly move: number;
+    readonly turn: number;
+    readonly rate: number;
+  };
+  readonly takes: readonly ArrivalTake[];
 }
 
 export interface ArrivalSetup {
   readonly boat: Boat;
   readonly player: Player;
   readonly camera: Camera;
+  readonly mapPicture: THREE.Texture;
 }
 
 export interface ArrivalEvents {

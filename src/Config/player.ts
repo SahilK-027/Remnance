@@ -75,15 +75,13 @@ export const PLAYER = {
     chestOffset: -0.1,
     minDepth: 0.8,
     hysteresis: 0.15,
-    switchDelay: 0.25,
+    leaveDelay: 0.25, // out of the water this long before she stops swimming, entering is at once
     speedMultiplier: 0.7,
     pitch: -0.3,
-    buoyancyTargetDepth: -0.12,
-    buoyancyStrength: 25,
-    buoyancyDamping: 8,
-    buoyancyForceMin: -15,
-    buoyancyForceMax: 25,
-    splashEntryDamping: 0.3, // share of fall speed kept when stepping off the boat into deep water
+    floatDepth: 0.68, // her feet hang below the surface, she never goes deeper
+    floatRate: 8, // how fast she settles at that depth
+    maxRiseSpeed: 1.5,
+    maxSettleSpeed: 6,
   },
   stamina: {
     max: 100,
@@ -94,8 +92,6 @@ export const PLAYER = {
     treadRegenScale: 0.5, // floating still
     tiredSpeed: 0.5, // land speed while exhausted
     swimTiredSpeed: 0.6,
-    paddleDrain: 3,
-    paddleTiredSpeed: 0.6, // boat thrust and top speed while exhausted
     glideDrain: 2.8, // about 36 s of flight from full
     regenDelay: 0.5,
     regenRate: 20,

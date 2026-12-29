@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FORAGE, FORAGE_KIND, FORAGE_STATE } from '../../../Config/forage';
 import { TERRAIN } from '../../../Config/terrain';
+import { WATER } from '../../../Config/water';
 import type { Huntable, HuntHit } from '../../../Types/archery';
 import type {
   ForageEvents,
@@ -16,6 +17,7 @@ import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
 import { extendShader } from '../../Utils/shaderPatch';
 import PointGrid from '../../World/Placement/PointGrid';
+import type WaterFoam from '../../World/Water/WaterFoam';
 import Goldcap from './Goldcap';
 import { useVertexRoughness } from './vertexRoughness';
 
@@ -51,12 +53,15 @@ export default class Forage implements Huntable {
   private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
   private static readonly SNOW_STEP = 0.01;
   private static readonly DISSOLVE_MARGIN = 0.05;
+  private static readonly MAX_FLOAT_STEP = 1 / 30;
 
   private readonly spots: ForageSpot[];
   private readonly grid: PointGrid;
   private readonly cooldownUntil: Map<number, number>; // spot → epoch ms it grows back
   private readonly drawn: Set<number>;
   private readonly falling: Set<number>;
+  private readonly afloat: Set<number>;
+  private readonly foam: WaterFoam | null;
   private readonly material: THREE.MeshStandardMaterial;
   private readonly matrix: THREE.Matrix4;
   private readonly position: THREE.Vector3;
@@ -68,6 +73,7 @@ export default class Forage implements Huntable {
   private readonly dissolve: PickupDissolve;
   private dissolving: number;
   private scanTime: number;
+  private floatTime: number;
   private readonly snowLift: () => number;
   private snowShown: number;
 
@@ -104,6 +110,8 @@ export default class Forage implements Huntable {
     this.cooldownUntil = new Map();
     this.drawn = new Set();
     this.falling = new Set();
+    this.afloat = new Set();
+    this.foam = setup.foam;
     this.matrix = new THREE.Matrix4();
     this.position = new THREE.Vector3();
     this.rotation = new THREE.Quaternion();
@@ -111,6 +119,7 @@ export default class Forage implements Huntable {
     this.size = new THREE.Vector3();
     this.centre = new THREE.Vector3();
     this.scanTime = 0;
+    this.floatTime = 0;
     this.events = new EventEmitter();
     const goldGeometry = geometries.get(Forage.GOLDCAP_MODEL);
     if (!goldGeometry) throw new Error('Forage model has no Goldcap');
@@ -247,6 +256,8 @@ export default class Forage implements Huntable {
 
   public update(delta: number, feet: THREE.Vector3): void {
     for (const index of this.falling) this.fall(index, delta);
+    this.floatTime += delta;
+    for (const index of this.afloat) this.float(index, delta);
     if (this.dissolve.update(delta)) this.hide(this.dissolving);
     this.goldcap.update(delta, feet);
     this.followSnow();
@@ -529,6 +540,7 @@ export default class Forage implements Huntable {
       tumble: 0,
       state: FORAGE_STATE.ready,
       isHanging: place.growsHanging,
+      isAfloat: false,
       isNear: false,
       instance: -1,
     };
@@ -584,6 +596,7 @@ export default class Forage implements Huntable {
   private regrow(spot: ForageSpot): void {
     spot.state = FORAGE_STATE.ready;
     spot.isHanging = spot.growsHanging;
+    spot.isAfloat = false;
     spot.x = spot.hangX;
     spot.z = spot.hangZ;
     spot.y = spot.homeY;
@@ -601,6 +614,7 @@ export default class Forage implements Huntable {
     );
     spot.tumble = 0;
     this.drawn.add(index);
+    if (spot.isAfloat) this.afloat.add(index);
     this.write(spot);
     return true;
   }
@@ -628,6 +642,7 @@ export default class Forage implements Huntable {
     spot.instance = -1;
     this.drawn.delete(index);
     this.falling.delete(index);
+    this.afloat.delete(index);
   }
 
   private startDissolve(index: number, spot: ForageSpot): void {
@@ -656,6 +671,10 @@ export default class Forage implements Huntable {
     const share = THREE.MathUtils.clamp((spot.homeY - spot.y) / drop, 0, 1);
     spot.x = spot.hangX + (spot.landX - spot.hangX) * share;
     spot.z = spot.hangZ + (spot.landZ - spot.hangZ) * share;
+    if (this.hasReachedWater(spot)) {
+      this.splash(index, spot);
+      return;
+    }
     if (spot.y <= spot.groundY + this.snowShown) {
       spot.y = spot.groundY;
       spot.state = FORAGE_STATE.ready;
@@ -666,6 +685,52 @@ export default class Forage implements Huntable {
       return;
     }
     this.write(spot);
+  }
+
+  private hasReachedWater({ y, groundY }: ForageSpot): boolean {
+    const floatY = WATER.level - FORAGE.float.draft;
+    return groundY < floatY && y <= floatY;
+  }
+
+  private splash(index: number, spot: ForageSpot): void {
+    const { plunge, splash } = FORAGE.float;
+    const [slow, fast] = splash.speed;
+    const [small, big] = splash.size;
+    const size = THREE.MathUtils.mapLinear(
+      THREE.MathUtils.clamp(spot.fallSpeed, slow, fast),
+      slow,
+      fast,
+      small,
+      big,
+    );
+    this.foam?.splash(spot.x, spot.z, size);
+    spot.state = FORAGE_STATE.ready;
+    spot.isHanging = false;
+    spot.isAfloat = true;
+    spot.fallSpeed *= plunge;
+    this.falling.delete(index);
+    this.afloat.add(index);
+    this.write(spot);
+    this.events.emit(
+      'splashed',
+      this.position.set(spot.x, WATER.level, spot.z),
+    );
+  }
+
+  private float(index: number, delta: number): void {
+    const spot = this.spots[index];
+    if (spot?.state !== FORAGE_STATE.ready) return;
+    const { draft, lift, drag, bob, bobRate, ring } = FORAGE.float;
+    const step = Math.min(delta, Forage.MAX_FLOAT_STEP);
+    const wave = Math.sin(this.floatTime * bobRate + spot.yaw) * bob;
+    const target = WATER.level - draft + wave;
+    spot.fallSpeed -= ((target - spot.y) * lift + spot.fallSpeed * drag) * step;
+    spot.y = Math.max(spot.groundY, spot.y - spot.fallSpeed * step);
+    this.write(spot);
+    const turn = this.floatTime / ring.every + spot.yaw;
+    const isRingDue = Math.floor(turn) > Math.floor(turn - delta / ring.every);
+    if (isRingDue && spot.isNear)
+      this.foam?.ring({ ...ring, x: spot.x, z: spot.z });
   }
 
   private followSnow(): void {
@@ -684,7 +749,9 @@ export default class Forage implements Huntable {
     const lift = spot.isHanging
       ? 0
       : FORAGE.lift[spot.item] +
-        (spot.state === FORAGE_STATE.falling ? 0 : this.snowShown);
+        (spot.state === FORAGE_STATE.falling || spot.isAfloat
+          ? 0
+          : this.snowShown);
     this.position.set(spot.x, spot.y + lift, spot.z);
     const lying =
       spot.item === 'coconut' &&
@@ -692,7 +759,12 @@ export default class Forage implements Huntable {
       spot.state !== FORAGE_STATE.falling;
     this.rotation.setFromEuler(
       lying
-        ? this.euler.set(FORAGE.coconutLieTilt, spot.yaw, 0, 'YXZ')
+        ? this.euler.set(
+            FORAGE.coconutLieTilt + this.rockOf(spot),
+            spot.yaw,
+            0,
+            'YXZ',
+          )
         : this.euler.set(spot.tumble, spot.yaw, 0, 'XYZ'),
     );
     this.size.setScalar(spot.scale);
@@ -700,6 +772,12 @@ export default class Forage implements Huntable {
       spot.instance,
       this.matrix.compose(this.position, this.rotation, this.size),
     );
+  }
+
+  private rockOf({ isAfloat, yaw }: ForageSpot): number {
+    if (!isAfloat) return 0;
+    const { rock, bobRate } = FORAGE.float;
+    return Math.sin(this.floatTime * bobRate * 0.8 + yaw * 2) * rock;
   }
 
   private nearestPickable(feet: THREE.Vector3): number {

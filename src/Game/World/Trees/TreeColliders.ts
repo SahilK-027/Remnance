@@ -7,6 +7,7 @@ import type { PlacementSet } from '../../../Types/placement';
 import type { TreeCollidersSetup } from '../../../Types/trees';
 import { createColliderViewMaterial } from '../../Core/Physics/colliderViewMaterial';
 import type Physics from '../../Core/Physics/Physics';
+import type TreeBends from './TreeBends';
 import type TreeClusters from './TreeClusters';
 import type TreeTrunks from './TreeTrunks';
 
@@ -15,8 +16,13 @@ export default class TreeColliders {
   private readonly placement: PlacementSet;
   private readonly clusters: TreeClusters;
   private readonly trunks: TreeTrunks;
+  private readonly bends: readonly (TreeBends | null)[];
   private readonly byCluster: RAPIER.Collider[][]; // empty while a cluster has none
   private readonly matrix: THREE.Matrix4;
+  private readonly middle: THREE.Vector3; // of the solid part of a trunk
+  private readonly rotation: THREE.Quaternion;
+  private readonly axis: THREE.Vector3;
+  private readonly size: THREE.Vector3;
   private view: THREE.InstancedMesh<
     THREE.CylinderGeometry,
     THREE.MeshBasicMaterial
@@ -30,16 +36,22 @@ export default class TreeColliders {
     placement,
     clusters,
     trunks,
+    bends,
   }: TreeCollidersSetup) {
     this.physics = physics;
     this.placement = placement;
     this.clusters = clusters;
     this.trunks = trunks;
+    this.bends = bends;
     this.byCluster = Array.from(
       { length: clusters.loaded.length },
       (): RAPIER.Collider[] => [],
     );
     this.matrix = new THREE.Matrix4();
+    this.middle = new THREE.Vector3();
+    this.rotation = new THREE.Quaternion();
+    this.axis = new THREE.Vector3();
+    this.size = new THREE.Vector3();
     this.view = null;
     this.viewDirty = false;
     this.group = new THREE.Group();
@@ -123,12 +135,25 @@ export default class TreeColliders {
       if (!ring) return;
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
+      const { middle, rotation } = this;
+      middle.set(ring.x, halfHeight, ring.z);
+      rotation.identity();
+      const bends = this.bends[type];
+      if (bends) {
+        middle.divideScalar(scale);
+        const tilt = bends.tiltAt(instance, middle.y);
+        const way = bends.way(instance) + yaw;
+        bends.apply(instance, middle).multiplyScalar(scale);
+        this.axis.set(Math.cos(way), 0, -Math.sin(way));
+        rotation.setFromAxisAngle(this.axis, tilt);
+      }
       const description = RAPIER.ColliderDesc.cylinder(halfHeight, ring.radius)
         .setTranslation(
-          x + cos * ring.x + sin * ring.z,
-          groundY + halfHeight,
-          z - sin * ring.x + cos * ring.z,
+          x + cos * middle.x + sin * middle.z,
+          groundY + middle.y,
+          z - sin * middle.x + cos * middle.z,
         )
+        .setRotation(rotation)
         .setCollisionGroups(PHYSICS.groups.noArrows)
         .setFriction(friction)
         .setRestitution(restitution);
@@ -164,10 +189,12 @@ export default class TreeColliders {
     let count = 0;
     for (const colliders of this.byCluster) {
       for (const collider of colliders) {
-        const { x, y, z } = collider.translation();
         const radius = collider.radius();
-        this.matrix.makeScale(radius, collider.halfHeight() * 2, radius);
-        this.matrix.setPosition(x, y, z);
+        this.matrix.compose(
+          this.middle.copy(collider.translation()),
+          this.rotation.copy(collider.rotation()),
+          this.size.set(radius, collider.halfHeight() * 2, radius),
+        );
         view.setMatrixAt(count++, this.matrix);
       }
     }

@@ -33,6 +33,7 @@ export default class Bushes {
   private readonly leafSpawnTimes: THREE.InstancedBufferAttribute;
   private readonly geometry: THREE.InstancedBufferGeometry;
   private readonly material: BushLeafMaterial;
+  private isShowingFar: boolean; // in the boat opening
   private warm: boolean; // false until the first streaming pass, which skips the grow-in
 
   public readonly params: BushesParams;
@@ -86,6 +87,7 @@ export default class Bushes {
       leavesPerRow: LEAVES_PER_ROW,
     });
     this.mesh = this.createMesh();
+    this.isShowingFar = false;
     this.warm = false;
   }
 
@@ -130,12 +132,20 @@ export default class Bushes {
           crown: 'bush',
           x: bushX,
           z: bushZ,
+          leanX: 0,
+          leanZ: 0,
           ground: rows[row + BUSH_FIELD.groundY] ?? 0,
           height: BUSHES.lift + scaleY + leaf,
           radius: Math.max(scaleX, scaleZ) + leaf,
         });
       }
     }
+  }
+
+  public showFar(isShowingFar: boolean): void {
+    this.isShowingFar = isShowingFar;
+    this.warm = false;
+    this.streaming.refresh();
   }
 
   public applyParams(): void {
@@ -163,8 +173,10 @@ export default class Bushes {
 
   public update(focus: THREE.Vector3, delta: number, wind: WindState): void {
     this.material.update(focus, delta, wind);
-    const { activeRadius } = this.params;
-    const streamed = this.streaming.update(focus.x, focus.z, activeRadius);
+    const reach = this.isShowingFar
+      ? BUSHES.farRadius
+      : this.params.activeRadius;
+    const streamed = this.streaming.update(focus.x, focus.z, reach);
     const movedX = focus.x - this.shadowFocus.x;
     const movedZ = focus.z - this.shadowFocus.y;
     const movedFar =

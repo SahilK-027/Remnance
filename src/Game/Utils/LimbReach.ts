@@ -66,6 +66,13 @@ export default class LimbReach {
     bone.updateWorldMatrix(false, true);
   }
 
+  public turnTo(bone: THREE.Object3D, world: THREE.Quaternion): void {
+    if (!bone.parent) return;
+    bone.parent.getWorldQuaternion(this.parent);
+    bone.quaternion.copy(this.parent.invert()).multiply(world);
+    bone.updateWorldMatrix(false, true);
+  }
+
   private static angle(first: number, second: number, reach: number): number {
     const cosine =
       (first * first + second * second - reach * reach) / (2 * first * second);

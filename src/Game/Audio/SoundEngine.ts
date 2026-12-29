@@ -167,6 +167,14 @@ export default class SoundEngine {
     );
   }
 
+  public setVoicePitch(voice: SoundVoice, pitch: number, ramp: number): void {
+    voice.source.playbackRate.setTargetAtTime(
+      pitch,
+      this.context.currentTime,
+      ramp,
+    );
+  }
+
   public kill(voice: SoundVoice, fade: number): void {
     const now = this.context.currentTime;
     const { gain } = voice.gain;
@@ -204,7 +212,7 @@ export default class SoundEngine {
     const file =
       entry.group === 'ambience'
         ? `ambience/amb_${name}`
-        : `sfx/${entry.group}/sfx_${name}`;
+        : `sfx/${entry.file ?? `${entry.group}/sfx_${name}`}`;
     if ((entry.takes ?? 1) === 1) return `${file}.ogg`;
     return `${file}_${String(take + 1)}.ogg`;
   }

@@ -6,12 +6,14 @@ import type { TimeRange } from '../../../Types/animals';
 import type {
   Deer,
   DeerClipName,
+  DeerEvents,
   DeerGait,
   DeerHerd,
   DeerPlay,
   DeerPoint,
   DeerReach,
 } from '../../../Types/deer';
+import type EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import { smoothHeading, turnToward } from '../../Sim/Movement/turning';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
@@ -63,6 +65,7 @@ export default class DeerBehaviour {
   private readonly heightField: HeightField;
   private readonly navGrid: NavGrid;
   private readonly regions: Regions;
+  private readonly events: EventEmitter<DeerEvents>;
   private readonly landRadius: number;
   private readonly routes: DeerRoutes;
   private readonly water: DeerWater;
@@ -72,10 +75,12 @@ export default class DeerBehaviour {
     heightField: HeightField,
     navGrid: NavGrid,
     regions: Regions,
+    events: EventEmitter<DeerEvents>,
   ) {
     this.heightField = heightField;
     this.navGrid = navGrid;
     this.regions = regions;
+    this.events = events;
     this.alive = [];
     this.landRadius =
       TERRAIN.islandRadius - TERRAIN.beachWidth - DEER.coastMargin;
@@ -103,6 +108,7 @@ export default class DeerBehaviour {
       herd.isResting = false;
       herd.calmTimer = 0;
       this.pickFleePoint(herd, threatX, threatZ);
+      this.warn(herd);
     }
     for (const animal of herd.members) {
       if (!DeerBehaviour.isAlive(animal)) continue;
@@ -263,6 +269,7 @@ export default class DeerBehaviour {
     }
     herd.isWatching = nearest < fearRadius * DEER.watchShare;
     if (herd.isWatching) return;
+    this.updateCall(herd, alive, delta);
     this.updateDrift(herd, delta);
     this.updateRest(herd, alive, delta, isNight);
     if (!isNight && !herd.isResting) this.updateThirst(herd, alive, delta);
@@ -549,6 +556,33 @@ export default class DeerBehaviour {
     if (herd.fleeTimer <= 0 || cornered) {
       this.pickFleePoint(herd, threatX, threatZ);
     }
+  }
+
+  private warn(herd: DeerHerd): void {
+    const { lookout } = herd;
+    const caller =
+      lookout && DeerBehaviour.isAlive(lookout)
+        ? lookout
+        : herd.members.find((animal) => DeerBehaviour.isAlive(animal));
+    if (!caller) return;
+    const { role } = caller;
+    this.events.emit('called', { at: caller, role, mood: 'alarm' });
+  }
+
+  private updateCall(
+    herd: DeerHerd,
+    alive: readonly Deer[],
+    delta: number,
+  ): void {
+    herd.callTimer -= delta;
+    if (herd.callTimer > 0) return;
+    herd.callTimer = rollRange(DEER.callGap);
+    const stag = alive.find(
+      ({ role, clock }) =>
+        role === DEER_ROLE.stag && clock.state !== DEER_STATE.rest,
+    );
+    if (!stag) return;
+    this.events.emit('called', { at: stag, role: stag.role, mood: 'calm' });
   }
 
   private updateDrift(herd: DeerHerd, delta: number): void {

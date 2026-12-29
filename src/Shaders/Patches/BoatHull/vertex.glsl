@@ -1,0 +1,2 @@
+vHullPoint = position;
+vHullNormal = normal;

@@ -54,6 +54,7 @@ export const TREES = {
       models: ['pineTreeModel', 'pineTreeLod1Model', 'pineTreeLod2Model'],
       textures: null,
       tone: { texture: 'pineTreeToneTexture', seasons: PINE_TONES }, // one grey texture, coloured per season
+      bends: null,
       leafEmitter: false,
       crown: 'cone',
       windStrengthMult: 0.25,
@@ -67,6 +68,7 @@ export const TREES = {
         winter: 'palmTreeWinterTexture',
       },
       tone: null,
+      bends: 'palmBends',
       leafEmitter: false,
       crown: 'tuft',
       windStrengthMult: 0.25,
@@ -75,6 +77,7 @@ export const TREES = {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
       textures: null,
       tone: null,
+      bends: null,
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
@@ -83,6 +86,7 @@ export const TREES = {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
       textures: null,
       tone: null,
+      bends: null,
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
@@ -91,6 +95,7 @@ export const TREES = {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
       textures: null,
       tone: null,
+      bends: null,
       leafEmitter: true,
       crown: 'round',
       windStrengthMult: 0.35,
@@ -99,6 +104,7 @@ export const TREES = {
   streaming: {
     radiusGround: 240,
     radiusPeak: 500,
+    radiusFar: 1200, // every tree the boat opening can see, the ones out of view are not drawn
     revealHeight: [3, 18],
     radiusStep: 20, // m, radius snaps to this and moves only after a full step of change
     unloadMargin: 20,
@@ -113,6 +119,11 @@ export const TREES = {
   },
   wind: {
     speedToAngle: 0.025,
+  },
+  bend: {
+    crownFrom: 8.9, // up the straight trunk; from here on the tree moves as one piece
+    root: 0.9, // trunk pushed into the ground, so a bent one comes out already leaning
+    footHeight: 0.1, // the lowest ring of the trunk is below this
   },
   grow: {
     fadeDrop: 0.4, // s, the old level is removed once its 0.35 s fade ends

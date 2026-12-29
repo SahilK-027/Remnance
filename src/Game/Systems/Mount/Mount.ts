@@ -1,6 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { PLAYER } from '../../../Config/player';
 import { WATER } from '../../../Config/water';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
@@ -779,10 +778,7 @@ export default class Mount {
     this.trick = null;
     if (this.combat) this.combat.attack = null;
     this.speed = 0;
-    const isDeep =
-      this.isSwimming &&
-      this.path.depth(spot.x, spot.z) >= PLAYER.swim.minDepth;
-    this.player.dismount(spot, this.yaw, isDeep);
+    this.player.dismount(spot, this.yaw);
     this.events.emit('dismounted');
   }
 

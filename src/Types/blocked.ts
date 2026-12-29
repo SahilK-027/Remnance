@@ -20,6 +20,7 @@ export interface BlockState {
   readonly isInBoat: boolean;
   readonly isGliding: boolean;
   readonly isSwimming: boolean;
+  readonly isBow: boolean; // the bow is the chosen weapon, it works from the boat
   readonly isAiming: boolean;
   readonly isInHurdles: boolean;
   readonly isInShrine: boolean;

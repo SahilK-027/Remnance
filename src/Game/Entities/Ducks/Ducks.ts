@@ -14,6 +14,7 @@ import type {
   DuckHome,
   DuckPlace,
   DuckState,
+  DucksConfig,
   DucksSetup,
 } from '../../../Types/ducks';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
@@ -31,6 +32,7 @@ import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import { rollRange, seededRandom } from '../../Utils/random';
 import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
+import ClipBeats from '../Animals/ClipBeats';
 import CorpseDissolve from '../Animals/CorpseDissolve';
 import PlayerFear from '../Animals/PlayerFear';
 import DuckFall from './DuckFall';
@@ -376,6 +378,8 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
       isActive: false,
       alert: 0,
       quiet: rollRange(DUCKS.callGap, this.random),
+      alarm: 0,
+      cry: 0,
       stay: rollRange(DUCKS.stay, this.random),
       drift: rollRange(DUCKS.drift, this.random),
       retry: 0,
@@ -403,6 +407,7 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
       actions,
       bodyBone: body.model.getObjectByName('body') ?? null,
       clock: createStateClock<DuckState>(DUCK_STATE.float),
+      beats: new ClipBeats(),
       wariness: rollRange(DUCKS.wariness, this.random),
       phase: this.random() * Math.PI * 2,
       current: 'float',
@@ -466,6 +471,7 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
   private setFlockActive(flock: DuckFlock, isActive: boolean): void {
     flock.isActive = isActive;
     flock.alert = 0;
+    flock.alarm = 0;
     flock.chase = 0;
     for (const duck of flock.members) {
       if (Ducks.isAlive(duck) && !isActive) this.settle(duck);
@@ -486,6 +492,7 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
     flock.quiet -= delta;
     flock.retry -= delta;
     this.updateThreat(flock, delta, feet);
+    this.updateAlarm(flock, delta);
     for (const duck of flock.members) {
       if (!Ducks.isAlive(duck)) continue;
       tickState(duck.clock, delta);
@@ -501,7 +508,15 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
         this.frame + duck.index,
         DUCKS.streaming,
       );
+      this.beatWings(duck);
     }
+  }
+
+  private beatWings(duck: Duck): void {
+    const { wingBeats }: DucksConfig = DUCKS;
+    const beats = wingBeats[duck.current] ?? [];
+    if (duck.beats.hasPassed(duck.actions[duck.current], beats))
+      this.events.emit('beat', duck);
   }
 
   private arrive(duck: Duck): void {
@@ -571,9 +586,12 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
         this.swim.watch(duck);
         this.retreat(flock, feet);
       }
-      this.call(duck);
+      Ducks.raiseAlarm(flock, DUCKS.alarm.notice);
     }
-    if (isChased) flock.chase += delta;
+    if (isChased) {
+      flock.chase += delta;
+      Ducks.raiseAlarm(flock, DUCKS.alarm.notice);
+    }
     if (flock.chase > DUCKS.flee.patience) this.scatter(flock, feet);
   }
 
@@ -679,8 +697,7 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
   private scatter(flock: DuckFlock, threat: THREE.Vector3): void {
     flock.alert = DUCKS.calmTime;
     flock.chase = 0;
-    const [first] = flock.members.filter((duck) => Ducks.isOnWater(duck));
-    if (first) this.call(first);
+    Ducks.raiseAlarm(flock, DUCKS.alarm.scatter);
     if (flock.retry <= 0) {
       if (this.flyAway(flock, threat)) return;
       flock.retry = DUCKS.retry;
@@ -735,7 +752,19 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
     this.events.emit('called', duck);
   }
 
+  private updateAlarm(flock: DuckFlock, delta: number): void {
+    if (flock.alarm <= 0) return;
+    flock.alarm -= delta;
+    flock.cry -= delta;
+    if (flock.cry > 0) return;
+    flock.cry = rollRange(DUCKS.alarm.gap, this.random);
+    const alive = flock.members.filter((duck) => Ducks.isAlive(duck));
+    const duck = alive[Math.floor(this.random() * alive.length)];
+    if (duck) this.events.emit('alarmed', duck);
+  }
+
   private die(duck: Duck): void {
+    this.events.emit('shot', duck);
     this.fall.start(duck);
     this.dead.add(duck);
     this.setCooldown(
@@ -850,6 +879,11 @@ export default class Ducks implements Burnable, GlintSource, WarmUpTarget {
       duck.timer = (until - now) / 1000;
       this.dead.add(duck);
     }
+  }
+
+  private static raiseAlarm(flock: DuckFlock, time: number): void {
+    if (flock.alarm <= 0) flock.cry = 0;
+    flock.alarm = Math.max(flock.alarm, time);
   }
 
   private static flockDistance(flock: DuckFlock, feet: THREE.Vector3): number {

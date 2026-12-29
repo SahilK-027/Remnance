@@ -1,0 +1,445 @@
+@use "sass:list";
+
+$letters:
+  (6.958%, 17.112%, 13.889%, 23.323%, 596.698%, 112.360%, 0.000%),
+  (21.240%, 17.112%, 8.451%, 22.013%, 980.620%, 119.048%, 18.662%),
+  (30.084%, 18.422%, 11.072%, 19.392%, 748.521%, 135.135%, 31.113%),
+  (41.614%, 12.526%, 10.155%, 26.205%, 816.129%, 100.000%, 45.946%),
+  (52.424%, 18.947%, 10.417%, 20.309%, 795.597%, 129.032%, 60.127%),
+  (63.561%, 13.705%, 10.155%, 26.205%, 816.129%, 100.000%, 74.234%),
+  (74.109%, 18.947%, 9.631%, 20.833%, 860.544%, 125.786%, 87.567%),
+  (83.936%, 17.112%, 9.106%, 23.323%, 910.072%, 112.360%, 100.000%); // left, top, width, height in the title box, then sheet width, sheet height and place in the sheet
+$sprites:
+  (2, 2, 111, 115),
+  (117, 2, 91, 49),
+  (212, 2, 84, 88),
+  (300, 2, 71, 43),
+  (375, 2, 47, 35); // left, top, width, height in the leaf atlas, px
+$leaves:
+  (1, 7%, 0.8, 46s, -3s, 7s, 9s, "1, 0.4, 0.3"),
+  (2, 19%, 0.55, 58s, -31s, 8.6s, 11.3s, "0.3, 1, 0.5"),
+  (3, 31%, 0.42, 66s, -12s, 10.2s, 13.6s, "0.6, -0.7, 0.4"),
+  (4, 43%, 0.6, 52s, -40s, 11.8s, 15.9s, "1, 0.4, 0.3"),
+  (5, 55%, 0.7, 62s, -22s, 7s, 18.2s, "0.3, 1, 0.5"),
+  (1, 64%, 0.4, 70s, -55s, 8.6s, 9s, "0.6, -0.7, 0.4"),
+  (3, 73%, 0.62, 50s, -8s, 10.2s, 11.3s, "1, 0.4, 0.3"),
+  (2, 82%, 0.8, 44s, -27s, 11.8s, 13.6s, "0.3, 1, 0.5"),
+  (4, 90%, 0.7, 56s, -47s, 7s, 15.9s, "0.6, -0.7, 0.4"),
+  (3, 97%, 0.85, 48s, -18s, 8.6s, 18.2s, "1, 0.4, 0.3"),
+  (5, 12%, 0.8, 54s, -44s, 10.2s, 9s, "0.3, 1, 0.5"),
+  (2, 87%, 0.45, 68s, -60s, 11.8s, 11.3s, "0.6, -0.7, 0.4"); // sprite, left, size, fall time, start, sway time, turn time, turn axis
+$near-flock:
+  (14.7, 15.1, 44.5, 11.36s, -0s),
+  (-49.6, -37, 44.5, 11.09s, -3.7s),
+  (-61.3, 10.5, 44.5, 10.83s, -7.4s); // left, top, width in art px, time for six flaps and a glide, start
+$far-flock: (-8.4, 8.6, 25.4, 9.33s, -2.3s), (28.3, -21.1, 25.4, 9.15s, -6s);
+
+@mixin flock($birds) {
+  @for $i from 1 through list.length($birds) {
+    $bird: list.nth($birds, $i);
+
+    .loader-bird:nth-child(#{$i}) {
+      left: calc(var(--bird-px) * #{list.nth($bird, 1)});
+      top: calc(var(--bird-px) * #{list.nth($bird, 2)});
+      width: calc(var(--bird-px) * #{list.nth($bird, 3)});
+      animation-delay: list.nth($bird, 5);
+
+      .loader-bird-wings {
+        animation-duration: list.nth($bird, 4);
+        animation-delay: list.nth($bird, 5);
+      }
+    }
+  }
+}
+
+.loader-scene {
+  --art-px: max(100vw / 1672, 100vh / 941);
+  --bird-px: clamp(0.55px, var(--art-px), 1.3px);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+
+  .shown & {
+    opacity: 1;
+  }
+
+  > * {
+    position: absolute;
+  }
+
+  .leaving & * {
+    animation-play-state: paused !important;
+  }
+}
+
+.loader-plate {
+  inset: 0;
+  background: var(--plate) 50% 100% / cover;
+}
+
+.loader-fog {
+  left: 0;
+  width: 307vw;
+  background: var(--fog) 0 0 / 50% 100%;
+  will-change: transform;
+  animation: loader-fog linear infinite;
+
+  &.far {
+    top: 41%;
+    height: 42%;
+    opacity: 0.62;
+    animation-duration: 130s;
+  }
+
+  &.middle {
+    top: 61%;
+    height: 46%;
+    opacity: 0.7;
+    animation-duration: 95s;
+    animation-direction: reverse;
+  }
+
+  &.near {
+    top: 82%;
+    height: 40%;
+    opacity: 0.42;
+    animation-duration: 66s;
+  }
+}
+
+.loader-flock {
+  left: 0;
+  will-change: transform;
+  animation: loader-flock linear infinite;
+
+  &.near {
+    top: 14%;
+    opacity: 0.9;
+    animation-duration: 52s;
+    animation-delay: -13.8s;
+
+    @include flock($near-flock);
+  }
+
+  &.far {
+    top: 10%;
+    opacity: 0.55;
+    animation-duration: 91s;
+    animation-delay: -25s;
+    animation-direction: reverse;
+
+    @include flock($far-flock);
+  }
+}
+
+.loader-bird {
+  position: absolute;
+  animation: loader-bird 6.3s ease-in-out infinite alternate;
+}
+
+.loader-bird-frame {
+  aspect-ratio: 128 / 110;
+  overflow: hidden;
+}
+
+.loader-bird-wings {
+  width: 3200%;
+  height: 100%;
+  background: var(--bird) 0 0 / 100% 100%;
+  will-change: transform;
+  animation: loader-wings infinite;
+}
+
+.loader-title {
+  left: 50%;
+  top: 50%;
+  width: min(96vw, 106vh);
+  aspect-ratio: 2 / 1;
+  transform: translate(-50%, -50%);
+}
+
+.loader-letter {
+  position: absolute;
+  background-image: var(--title);
+  background-repeat: no-repeat;
+  will-change: transform;
+  animation: loader-letter 5.7s ease-in-out infinite alternate;
+
+  @for $i from 1 through list.length($letters) {
+    $letter: list.nth($letters, $i);
+
+    &:nth-child(#{$i}) {
+      left: list.nth($letter, 1);
+      top: list.nth($letter, 2);
+      width: list.nth($letter, 3);
+      height: list.nth($letter, 4);
+      background-size: list.nth($letter, 5) list.nth($letter, 6);
+      background-position: list.nth($letter, 7) 0;
+      animation-delay: -1.3s * ($i - 1);
+    }
+  }
+}
+
+.loader-foliage {
+  bottom: -10px;
+  background: 0 0 / 100% 100% no-repeat;
+  will-change: transform;
+  animation: loader-foliage 6.4s ease-in-out infinite alternate;
+
+  &.left {
+    left: -14px;
+    width: calc(var(--art-px) * 656);
+    height: calc(var(--art-px) * 708);
+    background-image: var(--foliage-left);
+    transform-origin: 0 100%;
+  }
+
+  &.right {
+    right: -14px;
+    width: calc(var(--art-px) * 422);
+    height: calc(var(--art-px) * 555);
+    background-image: var(--foliage-right);
+    transform-origin: 100% 100%;
+    animation-duration: 7.9s;
+    animation-delay: -3s;
+  }
+}
+
+.loader-leaves {
+  inset: 0;
+  perspective: 900px;
+}
+
+.loader-leaf {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+  animation: loader-leaf-fall linear infinite;
+
+  @for $i from 1 through list.length($leaves) {
+    $leaf: list.nth($leaves, $i);
+    $sprite: list.nth($sprites, list.nth($leaf, 1));
+    $size: list.nth($leaf, 3);
+
+    &:nth-child(#{$i}) {
+      left: list.nth($leaf, 2);
+      animation-duration: list.nth($leaf, 4);
+      animation-delay: list.nth($leaf, 5);
+
+      .loader-leaf-sway {
+        animation-duration: list.nth($leaf, 6);
+        animation-delay: list.nth($leaf, 5);
+      }
+
+      .loader-leaf-turn {
+        --axis: #{list.nth($leaf, 8)};
+
+        width: calc(var(--art-px) * #{list.nth($sprite, 3) * $size});
+        height: calc(var(--art-px) * #{list.nth($sprite, 4) * $size});
+        background-size: calc(var(--art-px) * #{424 * $size})
+          calc(var(--art-px) * #{119 * $size});
+        background-position: calc(
+            var(--art-px) * #{-1 * list.nth($sprite, 1) * $size}
+          )
+          calc(var(--art-px) * #{-1 * list.nth($sprite, 2) * $size});
+        animation-duration: list.nth($leaf, 7);
+        animation-delay: list.nth($leaf, 5);
+      }
+    }
+  }
+}
+
+.loader-leaf-sway {
+  will-change: transform;
+  animation: loader-leaf-sway ease-in-out infinite alternate;
+}
+
+.loader-leaf-turn {
+  background-image: var(--leaves);
+  will-change: transform;
+  animation: loader-leaf-turn ease-in-out infinite alternate;
+}
+
+.loader-gloom {
+  inset: 0;
+  display: none;
+  background: linear-gradient(
+    rgba(64, 71, 87, 0.22),
+    rgba(64, 71, 87, 0.09) 80%
+  );
+
+  [data-season="rain"] > & {
+    display: block;
+  }
+}
+
+.loader-weather {
+  inset: -512px 0 0; // the pictures repeat every 512px
+  display: none;
+  background-image: var(--weather);
+  will-change: transform;
+  animation: loader-weather linear infinite;
+
+  [data-season="rain"] > & {
+    display: block;
+
+    &.near {
+      opacity: 0.7;
+      animation-duration: 0.62s;
+    }
+
+    &.far {
+      opacity: 0.4;
+      background-position: 190px 260px;
+      animation-duration: 0.85s;
+    }
+  }
+
+  [data-season="winter"] > & {
+    display: block;
+
+    &.near {
+      animation-duration: 11s;
+    }
+
+    &.far {
+      opacity: 0.55;
+      background-position: 230px 140px;
+      animation-duration: 19s;
+    }
+  }
+}
+
+@keyframes loader-fog {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes loader-flock {
+  from {
+    transform: translateX(-18vw);
+  }
+  to {
+    transform: translateX(118vw);
+  }
+}
+
+@keyframes loader-bird {
+  from {
+    transform: translateY(-22%) rotate(-4deg);
+  }
+  to {
+    transform: translateY(22%) rotate(4deg);
+  }
+}
+
+@keyframes loader-wings {
+  0.000% {
+    transform: translateX(0);
+    animation-timing-function: steps(32);
+  }
+  11.110% {
+    transform: translateX(-100%);
+  }
+  11.111% {
+    transform: translateX(0);
+    animation-timing-function: steps(32);
+  }
+  22.221% {
+    transform: translateX(-100%);
+  }
+  22.222% {
+    transform: translateX(0);
+    animation-timing-function: steps(32);
+  }
+  33.332% {
+    transform: translateX(-100%);
+  }
+  33.333% {
+    transform: translateX(0);
+    animation-timing-function: steps(32);
+  }
+  44.443% {
+    transform: translateX(-100%);
+  }
+  44.444% {
+    transform: translateX(0);
+    animation-timing-function: steps(32);
+  }
+  55.555% {
+    transform: translateX(-100%);
+  }
+  55.556% {
+    transform: translateX(0);
+    animation-timing-function: steps(32);
+  }
+  66.666% {
+    transform: translateX(-100%);
+  }
+  66.667%,
+  100% {
+    transform: translateX(-3.125%);
+  }
+}
+
+@keyframes loader-letter {
+  from {
+    transform: translateY(-2.4%) rotate(-1.1deg);
+  }
+  to {
+    transform: translateY(2.4%) rotate(1.1deg);
+  }
+}
+
+@keyframes loader-foliage {
+  from {
+    transform: rotate(-0.5deg) skewX(-0.5deg);
+  }
+  to {
+    transform: rotate(0.6deg) skewX(0.7deg);
+  }
+}
+
+@keyframes loader-leaf-fall {
+  from {
+    transform: translate(0, -16vh);
+  }
+  to {
+    transform: translate(9vw, 116vh);
+  }
+}
+
+@keyframes loader-leaf-sway {
+  from {
+    transform: translateX(-2.6vw);
+  }
+  to {
+    transform: translateX(2.6vw);
+  }
+}
+
+@keyframes loader-leaf-turn {
+  from {
+    transform: rotate3d(var(--axis), -60deg);
+  }
+  to {
+    transform: rotate3d(var(--axis), 55deg);
+  }
+}
+
+@keyframes loader-weather {
+  to {
+    transform: translateY(512px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-scene * {
+    animation-play-state: paused !important;
+  }
+}

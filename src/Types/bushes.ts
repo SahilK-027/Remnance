@@ -11,6 +11,7 @@ export interface BushColorsConfig {
 export interface BushesConfig {
   readonly lift: number;
   readonly activeRadius: number;
+  readonly farRadius: number;
   readonly unloadMargin: number;
   readonly minMove: number;
   readonly gridCellSize: number;

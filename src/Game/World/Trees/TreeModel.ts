@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { TREES } from '../../../Config/trees';
 import leafCardNormal from '../../../Shaders/Patches/LeafCard/normal.glsl';
+import bendNormal from '../../../Shaders/Patches/TreeBend/normal.glsl';
+import bendVertex from '../../../Shaders/Patches/TreeBend/vertex.glsl';
+import bendVertexPars from '../../../Shaders/Patches/TreeBend/vertexPars.glsl';
 import growFragment from '../../../Shaders/Patches/TreeGrow/fragment.glsl';
 import growFragmentPars from '../../../Shaders/Patches/TreeGrow/fragmentPars.glsl';
 import growVertex from '../../../Shaders/Patches/TreeGrow/vertex.glsl';
@@ -22,6 +25,7 @@ import type {
   TreeToneSetup,
   TreeToneUniforms,
 } from '../../../Types/trees';
+import { extendShader } from '../../Utils/shaderPatch';
 import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 
 export default class TreeModel {
@@ -31,6 +35,7 @@ export default class TreeModel {
 
   private readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
   private readonly tone: TreeToneSetup | null;
+  private readonly bendShape: THREE.IUniform<THREE.Vector4>;
   private readonly toneUniforms: Readonly<
     Record<keyof SeasonTones, TreeToneUniforms>
   >;
@@ -43,6 +48,8 @@ export default class TreeModel {
   public readonly materials: THREE.MeshLambertMaterial[];
   public readonly halfHeight: number;
   public readonly radius: number;
+  public readonly reach: number; // widest reach from the foot, a leaning crown included
+  public readonly depthMaterial: THREE.MeshDepthMaterial | null; // bends the shadow, null when the tree stands straight
   public readonly shift: THREE.Vector3; // added to the source model to centre it
 
   public constructor(
@@ -77,6 +84,13 @@ export default class TreeModel {
     this.geometry.boundingBox?.getSize(size);
     this.halfHeight = size.y / 2;
     this.radius = Math.max(size.x, size.z) / 2;
+    this.reach = this.radius + (shader.bends?.reach ?? 0);
+    if (shader.bends) this.widenBounds(shader.bends.reach);
+    const { crownFrom, root, footHeight } = TREES.bend;
+    this.bendShape = {
+      value: new THREE.Vector4(this.halfHeight, crownFrom, root, footHeight),
+    };
+    this.depthMaterial = shader.bends ? this.createDepthMaterial() : null;
 
     this.materials = sources.map((source) =>
       this.createMaterial(source, sources.length === 1, shader),
@@ -97,6 +111,7 @@ export default class TreeModel {
   public destroy(): void {
     this.geometry.dispose();
     for (const material of this.materials) material.dispose();
+    this.depthMaterial?.dispose();
   }
 
   private static createToneUniforms(part: keyof SeasonTones): TreeToneUniforms {
@@ -148,6 +163,26 @@ export default class TreeModel {
     return `${texture}_${String(source.alphaTest)}_${String(transparent)}_${String(source.side)}`;
   }
 
+  private widenBounds(reach: number): void {
+    this.geometry.computeBoundingSphere();
+    if (this.geometry.boundingSphere)
+      this.geometry.boundingSphere.radius += reach;
+  }
+
+  private createDepthMaterial(): THREE.MeshDepthMaterial {
+    const material = new THREE.MeshDepthMaterial();
+    extendShader(material, 'treeBend', (shader) => {
+      shader.uniforms.uBendShape = this.bendShape;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${bendVertexPars}`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n${bendVertex}`,
+        );
+    });
+    return material;
+  }
+
   private setToneAttribute(): void {
     this.geometry.setAttribute(
       'aTone',
@@ -197,11 +232,12 @@ export default class TreeModel {
     material: THREE.Material,
     leafCard: boolean,
     isWholeTree: boolean,
-    { uniforms, windStrengthMult }: TreeShaderSetup,
+    { uniforms, windStrengthMult, bends }: TreeShaderSetup,
   ): void {
     const wind = windStrengthMult !== null;
     const seasonal = this.textures !== null;
     const toned = this.tone !== null;
+    const bent = bends !== null;
     const toneUniforms = this.toneUniforms[leafCard ? 'leaves' : 'bark'];
     material.onBeforeCompile = (shader) => {
       Object.assign(
@@ -210,6 +246,7 @@ export default class TreeModel {
         this.seasonUniforms,
         toneUniforms,
         {
+          uBendShape: this.bendShape,
           uTreeHalfHeight: { value: this.halfHeight },
           uWindStrengthMult: { value: windStrengthMult ?? 0 },
           uLeavesFrom: {
@@ -220,12 +257,18 @@ export default class TreeModel {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\n${growVertexPars}\n${wind ? windVertexPars : ''}\n${toned ? toneVertexPars : ''}`,
+          `#include <common>\n${growVertexPars}\n${wind ? windVertexPars : ''}\n${bent ? bendVertexPars : ''}\n${toned ? toneVertexPars : ''}`,
         )
         .replace(
           '#include <begin_vertex>',
-          `#include <begin_vertex>\n${growVertex}\n${wind ? windVertex : ''}\n${toned ? toneVertex : ''}`,
+          `#include <begin_vertex>\n${growVertex}\n${wind ? windVertex : ''}\n${bent ? bendVertex : ''}\n${toned ? toneVertex : ''}`,
         );
+      if (bent) {
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>\n${bendNormal}`,
+        );
+      }
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -249,6 +292,6 @@ export default class TreeModel {
       }
     };
     material.customProgramCacheKey = () =>
-      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}_${String(toned)}`;
+      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}_${String(toned)}_${String(bent)}`;
   }
 }

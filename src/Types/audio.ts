@@ -1,3 +1,5 @@
+import type { DeerMood } from './deer';
+
 export type MusicScene =
   | 'title'
   | 'credits'
@@ -102,6 +104,7 @@ export interface SoundSettings {
 
 export interface SoundEntry extends Partial<SoundSettings> {
   readonly group: SoundGroup;
+  readonly file?: string; // plays the files of another sound, path under sfx
   readonly takes?: number; // files name_1 to name_N, one file when absent
   readonly level: number; // dB the sound plays at, at refDist with every slider at full
 }
@@ -149,6 +152,11 @@ export type SoundName =
   | 'bee_swarm'
   | 'glider_flutter'
   | 'rabbit_squeal'
+  | 'duck_quack'
+  | 'duck_flap'
+  | 'stag_call'
+  | 'doe_call'
+  | 'deer_hoof'
   | 'heron_call'
   | 'eagle_call'
   | 'heron_takeoff'
@@ -291,11 +299,12 @@ export type SoundName =
   | 'ui_menu_open'
   | 'ui_zoom'
   | 'boat_hull'
+  | 'boat_lever'
+  | 'boat_wheels'
   | 'bush_rustle'
   | 'creak'
   | 'dock_lap'
   | 'energy_wall_hum'
-  | 'paddle'
   | 'pebbles_tumble'
   | 'pluck'
   | 'pot_boil'
@@ -383,6 +392,7 @@ export interface SoundPlayer {
 export interface SoundHandle {
   setPosition(position: SoundPosition): void;
   setVolume(volume: number, ramp: number): void;
+  setPitch(pitch: number, ramp: number): void;
   stop(fade: number): void;
 }
 
@@ -444,6 +454,10 @@ export interface PetSoundsConfig {
   >;
 }
 
+export type DeerCallsConfig = Readonly<
+  Record<DeerMood, { readonly volume: number; readonly pitch: number }>
+>;
+
 export interface MountSoundsConfig {
   readonly voice: MountVoice | null;
   readonly fight: MountFightVoice | null;
@@ -488,7 +502,11 @@ export interface PlayerSoundsConfig {
   readonly loopFadeOut: number;
   readonly loopRamp: number;
   readonly swimMin: number;
-  readonly boatPaddleMin: number;
+  readonly boatWheels: {
+    readonly from: number;
+    readonly volume: readonly [number, number];
+    readonly pitch: readonly [number, number]; // × playback rate
+  };
   readonly waterMargin: number;
   readonly bareCanopy: number;
   readonly deepGrass: number;

@@ -1,38 +1,10 @@
 import type { AssetId, AssetSource, LateGroup } from '../Types/assets';
 
 export const ASSETS = {
-  loaderPlate: {
-    kind: 'texture',
-    path: '/assets/textures/loader/loader_plate_albedo.webp',
-    flipY: true,
-  },
-  loaderFoliageLeft: {
-    kind: 'texture',
-    path: '/assets/textures/loader/loader_foliage_left_albedo.webp',
-    flipY: true,
-  },
-  loaderFoliageRight: {
-    kind: 'texture',
-    path: '/assets/textures/loader/loader_foliage_right_albedo.webp',
-    flipY: true,
-  },
-  loaderLeaves: {
-    kind: 'texture',
-    path: '/assets/textures/loader/loader_leaves_albedo.webp',
-    flipY: true,
-  },
-  loaderNoise: {
-    kind: 'texture',
-    path: '/assets/textures/loader/loader_noise.webp',
-    flipY: true,
-    repeat: true,
-  },
   shrineLoaderWatercolor: {
     kind: 'texture',
     path: '/assets/textures/loader/shrine_loader_watercolor_albedo.webp',
   },
-  remnantFont: { kind: 'font', path: '/assets/fonts/remnant_typeface.json' },
-  loaderBird: { kind: 'binary', path: '/assets/data/loader_bird.pack' },
   inyoModel: {
     kind: 'model',
     path: '/assets/models/player/inyo.glb',
@@ -45,6 +17,12 @@ export const ASSETS = {
     kind: 'texture',
     path: '/assets/textures/player/inyo_faces.webp',
     colorSpace: 'srgb',
+  },
+  unknownIslandsMap: {
+    kind: 'texture',
+    path: '/assets/textures/player/unknown_islands_map.webp',
+    colorSpace: 'srgb',
+    flipY: true,
   },
   inyoOutfitAurora: {
     kind: 'texture',
@@ -114,8 +92,7 @@ export const ASSETS = {
   bowModel: { kind: 'model', path: '/assets/models/archery/bow.glb' },
   arrowModel: { kind: 'model', path: '/assets/models/archery/arrow.glb' },
   quiverModel: { kind: 'model', path: '/assets/models/archery/quiver.glb' },
-  boatModel: { kind: 'model', path: '/assets/models/boat/boat.glb' },
-  oarModel: { kind: 'model', path: '/assets/models/boat/oar.glb' },
+  boatModel: { kind: 'model', path: '/assets/models/boat/dragon_boat.glb' },
   gliderModel: { kind: 'model', path: '/assets/models/glider/glider.glb' },
   chestModel: { kind: 'model', path: '/assets/models/chest/chest.glb' },
   trialRingModel: { kind: 'model', path: '/assets/models/ringTrial/ring.glb' },
@@ -312,6 +289,7 @@ export const ASSETS = {
     colorSpace: 'srgb',
   },
   treePlacement: { kind: 'binary', path: '/assets/data/trees_placement.pack' },
+  palmBends: { kind: 'binary', path: '/assets/data/palm_bends.pack' },
   treeClusters: { kind: 'binary', path: '/assets/data/trees_clusters.pack' },
   treeCrowns: { kind: 'binary', path: '/assets/data/trees_crowns.pack' },
   treeCrownLeaves: {
@@ -1046,11 +1024,11 @@ export const START_ASSETS: readonly AssetId[] = [
   'shrinePlacement',
   'inyoModel',
   'inyoFaces',
+  'unknownIslandsMap',
   'bowModel',
   'arrowModel',
   'quiverModel',
   'boatModel',
-  'oarModel',
   'gliderModel',
   'chestModel',
   'arrowGlowLightning',
@@ -1112,6 +1090,7 @@ export const START_ASSETS: readonly AssetId[] = [
   'palmTreeAutumnTexture',
   'palmTreeWinterTexture',
   'treePlacement',
+  'palmBends',
   'treeClusters',
   'treeCrowns',
   'treeCrownLeaves',
@@ -1254,13 +1233,3 @@ export const MAZE_TRIAL_ASSETS: readonly AssetId[] = [
   'mazeScreenReady',
   'mazeScreenSolved',
 ];
-
-export const MAIN_LOADER_ASSETS = [
-  'loaderPlate',
-  'loaderFoliageLeft',
-  'loaderFoliageRight',
-  'loaderLeaves',
-  'loaderNoise',
-  'loaderBird',
-  'remnantFont',
-] as const satisfies readonly AssetId[];

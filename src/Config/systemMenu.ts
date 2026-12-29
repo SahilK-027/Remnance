@@ -107,7 +107,7 @@ export const SYSTEM_MENU = {
       binds: [
         { label: 'Attack while riding Kuma', action: 'jump' },
         { label: 'Steer the paraglider', keys: 'AD' },
-        { label: 'Paddle the boat', keys: 'WASD' },
+        { label: 'Drive the boat', keys: 'WASD' },
       ],
     },
     {

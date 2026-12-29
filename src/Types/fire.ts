@@ -161,6 +161,8 @@ export interface PlantSpot {
   readonly crown: CrownShape;
   readonly x: number;
   readonly z: number;
+  readonly leanX: number; // its crown stands this far off its foot
+  readonly leanZ: number;
   readonly ground: number;
   readonly height: number;
   readonly radius: number;

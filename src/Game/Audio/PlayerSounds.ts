@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PLAYER_SOUNDS } from '../../Config/audio';
+import { BOAT } from '../../Config/boat';
 import { TERRAIN } from '../../Config/terrain';
 import { WATER } from '../../Config/water';
 import type {
@@ -37,7 +38,7 @@ type PlayerLoop =
   | 'glide_wind'
   | 'glider_flutter'
   | 'boat_hull'
-  | 'paddle'
+  | 'boat_wheels'
   | 'dock_lap';
 
 export default class PlayerSounds {
@@ -353,16 +354,24 @@ export default class PlayerSounds {
     );
     this.setLoop(
       'dock_lap',
-      player.isInBoat && boatSpeed <= config.boatPaddleMin,
+      player.isInBoat && boatSpeed <= config.boatWheels.from,
       0.8,
       at,
     );
+    const { from, volume, pitch } = config.boatWheels;
+    const pace = Math.min(1, boatSpeed / BOAT.maxSpeed);
     this.setLoop(
-      'paddle',
-      player.isInBoat && boatSpeed > config.boatPaddleMin,
-      Math.min(1, 0.4 + boatSpeed / 5),
+      'boat_wheels',
+      player.isInBoat && boatSpeed > from,
+      THREE.MathUtils.lerp(volume[0], volume[1], pace),
       at,
     );
+    this.loops
+      .get('boat_wheels')
+      ?.setPitch(
+        THREE.MathUtils.lerp(pitch[0], pitch[1], pace),
+        config.loopRamp,
+      );
   }
 
   private setLoop(

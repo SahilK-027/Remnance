@@ -94,6 +94,7 @@ export default class World {
   private viewDpr: number;
   private boneCells: Uint32Array; // nav cells under the skeletons
   private springPads: readonly NavPoint[];
+  private overlook: THREE.Vector3 | null; // while set, scenery loads around this spot instead of the player
   private readonly celestial: {
     moonNight: number;
     bloodMoon: boolean;
@@ -190,6 +191,7 @@ export default class World {
     this.sandPrints = null;
     this.snowCover = null;
     this.trees = null;
+    this.overlook = null;
     this.wildFire = null;
     this.forestCover = null;
     this.heightField = null;
@@ -547,6 +549,7 @@ export default class World {
             : null,
           leafEmitter: type.leafEmitter,
         })),
+        bends: type.bends ? parsePlacement(assets.get(type.bends)) : null,
         windStrengthMult: type.windStrengthMult,
       })),
       placement: parsePlacement(assets.get('treePlacement')),
@@ -777,14 +780,23 @@ export default class World {
     this.water?.prepareRender(renderer, camera, this.isFrozen);
   }
 
+  public watchFrom(overlook: THREE.Vector3 | null): void {
+    this.overlook = overlook;
+    this.trees?.showFar(overlook ? this.heightField : null);
+    this.rocks?.showFar(overlook !== null);
+    this.bushes?.showFar(overlook !== null);
+    this.flowers?.showFar(overlook !== null);
+  }
+
   public update(
     focus: THREE.Vector3,
     camera: THREE.Camera,
     delta: number,
   ): void {
+    const scenery = this.overlook ?? focus;
     this.borders?.update(focus, delta);
     this.updateAtmosphere(focus, camera, delta);
-    this.terrain?.update(focus);
+    this.terrain?.update(scenery);
     this.terrainMaterial?.update(delta);
     this.seaWaves?.update(delta);
     if (this.sky) {
@@ -801,10 +813,10 @@ export default class World {
         bloodMoon: this.dayNight.bloodMoon,
       });
     }
-    this.rocks?.update(focus);
-    this.bones?.update(focus);
+    this.rocks?.update(scenery);
+    this.bones?.update(scenery);
     this.yutaCamp?.update(
-      focus,
+      scenery,
       camera,
       delta,
       this.wind,
@@ -813,8 +825,8 @@ export default class World {
     this.spires?.update();
     this.floatingRocks?.update(delta);
     const wind = this.wind;
-    this.bushes?.update(focus, delta, wind);
-    this.flowers?.update(focus, delta, wind);
+    this.bushes?.update(scenery, delta, wind);
+    this.flowers?.update(scenery, delta, wind);
     this.butterflies?.update(
       focus,
       delta,
@@ -827,10 +839,10 @@ export default class World {
       this.dayNight.hour,
       this.calendar.season,
     );
-    this.lilies?.update(focus, delta);
-    this.shallows?.update(focus);
+    this.lilies?.update(scenery, delta);
+    this.shallows?.update(scenery);
     this.windLines?.update(focus, this.dayNight.current, delta);
-    this.trees?.update(focus, camera, delta, wind);
+    this.trees?.update(scenery, camera, delta, wind);
     this.grass?.update(focus, camera, delta, wind);
     if (this.grass)
       this.groundCover?.update(delta, this.grass.params.useForestCover, wind);

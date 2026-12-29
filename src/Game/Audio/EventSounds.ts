@@ -1,4 +1,5 @@
-import { PLAYER_SOUNDS } from '../../Config/audio';
+import { DEER_CALLS, PLAYER_SOUNDS } from '../../Config/audio';
+import { DEER_ROLE } from '../../Config/deer';
 import { WATER } from '../../Config/water';
 import type { AchievementsEvents } from '../../Types/achievements';
 import type { ArcheryEvents, LandingSurface } from '../../Types/archery';
@@ -48,6 +49,7 @@ import type { TravelEvents } from '../../Types/travel';
 import type { LightningEvents } from '../../Types/weather';
 import type { WolvesEvents } from '../../Types/wolves';
 import type EventEmitter from '../Core/EventEmitter';
+import { rollRange } from '../Utils/random';
 
 export default class EventSounds {
   private static readonly CLOSE_THUNDER = 70; // m, nearer strikes crack instead of rumble
@@ -55,6 +57,8 @@ export default class EventSounds {
   private static readonly RING_BASE = 12; // semitones the first ring sits below the recording
   private static readonly FAIL_NOTE = -17; // semitones, a low note when the hurdle run fails
   private static readonly THUNDER_DELAY_MAX = 6;
+  private static readonly QUACK_GAP = { min: 0.36, range: 0.12 };
+  private static readonly QUACK_DROP = 0.03; // each quack of a call is this much lower than the one before
   private static readonly EAGLE_BEAK = 0.38; // into its call clip, where the beak opens
 
   private static readonly LANDINGS: Readonly<
@@ -139,6 +143,18 @@ export default class EventSounds {
     };
     sources.rabbits?.on('caught', pluck);
     sources.deer?.on('caught', pluck);
+    sources.deer?.on('called', ({ at, role, mood }) => {
+      const { volume, pitch } = DEER_CALLS[mood];
+      const isStag = role === DEER_ROLE.stag;
+      sound.play(isStag ? 'stag_call' : 'doe_call', {
+        position: at,
+        volume,
+        pitch,
+      });
+    });
+    sources.deer?.on('stepped', (at) => {
+      sound.play('deer_hoof', { position: at, pitch: 1.12 });
+    });
     sources.critters?.on('caught', pluck);
     sources.critters?.on('scuttled', (at) => {
       sound.play('crab_scuttle', { position: at });
@@ -164,6 +180,22 @@ export default class EventSounds {
       sound.play('heron_death', { position: at });
     });
     sources.ducks?.on('caught', pluck);
+    sources.ducks?.on('called', (at) => {
+      this.quack(at);
+    });
+    sources.ducks?.on('alarmed', (at) => {
+      sound.play('duck_quack', {
+        position: at,
+        volume: 0.75 + Math.random() * 0.4,
+        pitch: 1.02 + Math.random() * 0.14,
+      });
+    });
+    sources.ducks?.on('beat', (at) => {
+      sound.play('duck_flap', { position: at });
+    });
+    sources.ducks?.on('shot', (at) => {
+      sound.play('duck_quack', { position: at, volume: 1.2, pitch: 1.15 });
+    });
     sources.ducks?.on('tookOff', (at) => {
       sound.play('heron_takeoff', { position: at, volume: 0.7, pitch: 1.35 });
     });
@@ -274,6 +306,9 @@ export default class EventSounds {
       const name = item === 'coconut' ? 'coconut_land' : 'fruit_land';
       sound.play(name, { position: point });
     });
+    sources.forage?.on('splashed', (point) => {
+      sound.play('splash_big', { position: point, volume: 0.5, pitch: 1.3 });
+    });
     sources.chests?.on('opening', ({ x, z }) => {
       const y = this.inyo()?.y ?? 0;
       sound.play('chest_open', { position: { x, y, z } });
@@ -286,6 +321,9 @@ export default class EventSounds {
     });
     sources.boat?.on('boarded', () => {
       sound.play('creak', { position: this.inyo() });
+    });
+    sources.boat?.on('leverMoved', () => {
+      sound.play('boat_lever', { position: this.inyo() });
     });
   }
 
@@ -506,6 +544,17 @@ export default class EventSounds {
     events.on('missed', () => {
       sound.play('ui_denied');
     });
+  }
+
+  private quack(at: SoundPosition): void {
+    const position = { x: at.x, y: at.y, z: at.z };
+    const count = 1 + Math.floor(Math.random() * 3);
+    let delay = 0;
+    for (let quack = 0; quack < count; quack++) {
+      const pitch = 1 - quack * EventSounds.QUACK_DROP;
+      this.sound.play('duck_quack', { position, delay, pitch });
+      delay += rollRange(EventSounds.QUACK_GAP);
+    }
   }
 
   private chimeCount(taken: number): void {

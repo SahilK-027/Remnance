@@ -13,6 +13,7 @@ export const ROCKS = {
     unloadMargin: 15,
     minMove: 0.5,
   },
+  farRadius: 240, // seen from high up in the boat opening
   colliders: {
     cellSize: 20,
     nearRadius: 15,

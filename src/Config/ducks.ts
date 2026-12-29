@@ -58,8 +58,14 @@ export const DUCKS = {
     reach: [0.7, 1.5, 3.5, 6],
     patience: 5,
   }, // patience: chased for longer, they fly
-  callChance: 0.12,
-  callGap: { min: 9, range: 14 },
+  callChance: 0.4,
+  callGap: { min: 5, range: 8 },
+  alarm: {
+    gap: { min: 0.2, range: 0.4 }, // between two ducks crying out
+    notice: 1.6,
+    scatter: 6, // long enough to go on once they are in the air
+  },
+  wingBeats: { takeoff: [0.45, 0.93], fly: [0.1], land: [0.1, 0.63] }, // into each clip, where the wings push down
   alertRadius: { still: 7, walk: 15, sprint: 26 },
   fleeRadius: { still: 4, walk: 10, sprint: 18 },
   flyRadius: { still: 1.8, walk: 5, sprint: 11 },

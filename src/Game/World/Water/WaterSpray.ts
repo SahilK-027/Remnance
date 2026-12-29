@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WATER } from '../../../Config/water';
 import { WATER_FOAM } from '../../../Config/waterFoam';
-import type { DropsThrow, Span } from '../../../Types/waterFoam';
+import type { DropsThrow, Span, SprayWall } from '../../../Types/waterFoam';
 
 interface Drop {
   readonly position: THREE.Vector3;
@@ -23,6 +23,7 @@ export default class WaterSpray {
   private live: number; // drops in the air, kept at the front of the list
 
   public readonly mesh: THREE.InstancedMesh;
+  public wall: SprayWall | null; // a hull the drops stay out of
 
   public constructor() {
     const { maxDrops, color } = WATER.spray;
@@ -43,6 +44,7 @@ export default class WaterSpray {
     });
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, maxDrops);
     this.live = 0;
+    this.wall = null;
     this.setMesh();
   }
 
@@ -96,6 +98,7 @@ export default class WaterSpray {
       const drop = this.drops[i];
       if (!drop) continue;
       const { position, velocity } = drop;
+      this.wall?.turnBack(position, velocity);
       const size = drop.wait > 0 ? 0 : drop.size;
       const length = size * (1 + streak * velocity.length());
       this.turn.setFromUnitVectors(

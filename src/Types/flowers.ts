@@ -12,6 +12,7 @@ export interface FlowerTypeConfig {
 export interface FlowersConfig {
   readonly types: readonly FlowerTypeConfig[];
   readonly activeRadius: number;
+  readonly farRadius: number;
   readonly unloadMargin: number;
   readonly minMove: number;
   readonly gridCellSize: number;

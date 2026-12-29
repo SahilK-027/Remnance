@@ -17,7 +17,7 @@ export function itemBlock(
     case 'weapon':
       if (state.isOnKuma) return 'ridingKuma';
       if (state.ridden) return 'riding';
-      if (state.isInBoat) return 'boat';
+      if (state.isInBoat && !state.isBow) return 'boat';
       if (state.isGliding) return 'gliding';
       return state.isSwimming ? 'swimming' : null;
     case 'glider':

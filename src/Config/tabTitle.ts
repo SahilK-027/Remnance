@@ -21,7 +21,7 @@ export const TAB_TITLE: TabTitleConfig = {
   },
   activities: {
     swimming: { mover: '🏊‍♀️', props: ['🌊', '🌊'] },
-    boating: { mover: '🛶', props: ['🌊', '🪷'] },
+    boating: { mover: '🐉', props: ['🌊', '🪷'] },
     riding: { mover: '🏇', props: ['🌳', '🌾'] },
     gliding: { mover: '🪂', props: ['☁️', '🦅'] },
   },

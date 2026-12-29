@@ -125,6 +125,14 @@ export default class Intro {
     this.frame = requestAnimationFrame(this.update);
   }
 
+  public jumpToArrival(): void {
+    const island = this.timeline.scenes.find(({ scene }) => scene === null);
+    const ahead = (island?.start ?? 0) - this.time;
+    if (!this.isStarted || this.isFinished || ahead <= 0) return;
+    if (this.isAudioClock) this.track.currentTime += ahead;
+    else this.startedAt -= ahead;
+  }
+
   public setAway(away: boolean): void {
     if (away === this.isAway || this.isFinished) return;
     this.isAway = away;

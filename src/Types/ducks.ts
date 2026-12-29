@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { DUCK_STATE } from '../Config/ducks';
 import type EventEmitter from '../Game/Core/EventEmitter';
+import type ClipBeats from '../Game/Entities/Animals/ClipBeats';
 import type DuckWaters from '../Game/Entities/Ducks/DuckWaters';
 import type Regions from '../Game/Sim/Regions/Regions';
 import type HeightField from '../Game/World/Terrain/HeightField';
@@ -54,6 +55,7 @@ export interface Duck {
   readonly actions: Record<DuckClipName, THREE.AnimationAction>;
   readonly bodyBone: THREE.Object3D | null;
   readonly clock: StateClock<DuckState>;
+  readonly beats: ClipBeats;
   readonly wariness: number;
   readonly phase: number; // sets its sway apart from the others
   current: DuckClipName;
@@ -93,7 +95,9 @@ export interface DuckFlock {
   z: number;
   isActive: boolean;
   alert: number;
-  quiet: number;
+  quiet: number; // until a calm duck may call
+  alarm: number; // they go on crying out for this long
+  cry: number; // until the next of them cries out
   stay: number;
   drift: number;
   retry: number; // until it may look for another place to fly to
@@ -215,6 +219,14 @@ export interface DucksConfig {
   };
   readonly callChance: number;
   readonly callGap: TimeRange;
+  readonly alarm: {
+    readonly gap: TimeRange;
+    readonly notice: number;
+    readonly scatter: number;
+  };
+  readonly wingBeats: Readonly<
+    Partial<Record<DuckClipName, readonly number[]>>
+  >;
   readonly alertRadius: FearRadius;
   readonly fleeRadius: FearRadius;
   readonly flyRadius: FearRadius;
@@ -307,6 +319,9 @@ export interface DucksConfig {
 export interface DuckEvents {
   caught: number;
   called: SoundPosition;
+  alarmed: SoundPosition;
+  beat: SoundPosition;
+  shot: SoundPosition;
   tookOff: SoundPosition;
   landed: SoundPosition;
   flapped: SoundPosition;

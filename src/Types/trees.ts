@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type Physics from '../Game/Core/Physics/Physics';
+import type TreeBends from '../Game/World/Trees/TreeBends';
 import type TreeClusters from '../Game/World/Trees/TreeClusters';
 import type TreeCrowns from '../Game/World/Trees/TreeCrowns';
 import type TreeTrunks from '../Game/World/Trees/TreeTrunks';
@@ -35,6 +36,7 @@ export interface TreeTypeConfig {
   readonly models: readonly [AssetId, AssetId, AssetId];
   readonly textures: Readonly<Record<Season, AssetId>> | null;
   readonly tone: TreeToneConfig | null;
+  readonly bends: AssetId | null; // how each tree of this type leans
   readonly leafEmitter: boolean;
   readonly crown: CrownShape; // how its leaves catch and carry fire
   readonly windStrengthMult: number;
@@ -43,6 +45,7 @@ export interface TreeTypeConfig {
 export interface TreeStreamingConfig {
   readonly radiusGround: number;
   readonly radiusPeak: number;
+  readonly radiusFar: number;
   readonly revealHeight: readonly [number, number];
   readonly radiusStep: number;
   readonly unloadMargin: number;
@@ -59,6 +62,12 @@ export interface TreeLevelsConfig {
 
 export interface TreeWindConfig {
   readonly speedToAngle: number;
+}
+
+export interface TreeBendConfig {
+  readonly crownFrom: number;
+  readonly root: number;
+  readonly footHeight: number;
 }
 
 export interface TreeGrowConfig {
@@ -89,6 +98,7 @@ export interface TreesConfig {
   readonly streaming: TreeStreamingConfig;
   readonly levels: TreeLevelsConfig;
   readonly wind: TreeWindConfig;
+  readonly bend: TreeBendConfig;
   readonly grow: TreeGrowConfig;
   readonly colliders: TreeCollidersConfig;
   readonly levelRings: TreeLevelRingsConfig;
@@ -115,6 +125,7 @@ export interface TreeSharedUniforms extends BurnUniforms {
 export interface TreeShaderSetup {
   readonly uniforms: TreeSharedUniforms;
   readonly windStrengthMult: number | null; // null on levels that don't sway
+  readonly bends: TreeBends | null;
 }
 
 export interface TreeToneSetup {
@@ -139,6 +150,7 @@ export interface TreeModelSetup {
 
 export interface TreeTypeSetup {
   readonly levels: readonly TreeModelSetup[]; // full, mid, far detail
+  readonly bends: PlacementSet | null; // one row per tree
   readonly windStrengthMult: number;
 }
 
@@ -162,4 +174,5 @@ export interface TreeCollidersSetup {
   readonly placement: PlacementSet;
   readonly clusters: TreeClusters;
   readonly trunks: TreeTrunks;
+  readonly bends: readonly (TreeBends | null)[]; // per tree type
 }

@@ -6,6 +6,7 @@ export const FLOWERS = {
     { model: 'yellowFlowerModel', windStrengthMult: 2.5 },
   ],
   activeRadius: 80,
+  farRadius: 240, // seen from high up in the boat opening
   unloadMargin: 15,
   minMove: 0.5,
   gridCellSize: 30,

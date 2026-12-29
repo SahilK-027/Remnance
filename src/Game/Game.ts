@@ -33,7 +33,7 @@ import {
   INVENTORY_OUTFITS,
 } from '../Config/inventoryMenu';
 import { LESSONS } from '../Config/lessons';
-import { LOADER, LOADER_QUALITY } from '../Config/loader';
+import { LOADER } from '../Config/loader';
 import { NAVIGATION } from '../Config/navigation';
 import {
   KIRO_OUTFIT_TEXTURES,
@@ -333,6 +333,7 @@ export default class Game {
   private readonly pause: Pause;
   private readonly assets: Assets;
   private mainLoader: MainLoader | null;
+  private qualityPicker: QualityPicker | null; // built while loading, until the player has chosen
   private intro: Intro | null;
   private ending: Ending | null;
   private readonly tabTitle: TabTitle;
@@ -549,9 +550,8 @@ export default class Game {
     this.ending = null;
     this.tabTitle = new TabTitle();
     this.hazardSound = new THREE.Vector3();
+    this.qualityPicker = null;
     this.mainLoader = new MainLoader(
-      this.assets,
-      LOADER_QUALITY,
       this.savedSeason(),
       this.save.get('settings').audio.isMuted,
     );
@@ -898,6 +898,7 @@ export default class Game {
     this.talkBox.destroy();
     this.wildFireSound?.destroy();
     this.mainLoader?.destroy();
+    this.qualityPicker?.destroy();
     this.titleScreen.destroy();
     this.achievements.destroy();
     this.menuButton.destroy();
@@ -1019,6 +1020,7 @@ export default class Game {
       this.pointer.clear();
       return;
     }
+    if (this.pause.has('intro')) this.unseenDraws.drawNext();
     if (!this.time.update(timestamp) || this.isWarming) return;
     this.perfSampler.update(
       timestamp,
@@ -1625,6 +1627,7 @@ export default class Game {
       isInBoat: player?.isInBoat ?? false,
       isGliding: player?.isGliding ?? false,
       isSwimming: player?.isSwimming ?? false,
+      isBow: this.loadout?.weapon === 'bow',
       isAiming: this.archery?.isAiming ?? false,
       isInHurdles: this.hurdleTrial?.isActive ?? false,
       isInShrine: this.shrineHall !== null,
@@ -1681,7 +1684,7 @@ export default class Game {
 
   private get canToggleBow(): boolean {
     const archery = this.archery;
-    if (!archery || this.player?.isCarried || this.glider?.isGliding)
+    if (!archery || this.player?.isRiding || this.glider?.isGliding)
       return false;
     return archery.isActive || (this.hasBow && !this.player?.isSwimming);
   }
@@ -1734,6 +1737,7 @@ export default class Game {
     if (
       !player ||
       player.isDowned ||
+      player.isInBoat ||
       player.isSwimming ||
       player.isLaunched ||
       player.isControlLocked ||
@@ -3156,6 +3160,7 @@ export default class Game {
       this.bonkies.update(delta, night);
     }
     this.bearEyes.update(night);
+    this.boat?.lightEyes(night);
     this.eagles?.update(delta, night);
     this.mavi?.update(delta);
     this.yutaVisit?.update(delta, this.world.weather?.fireDamp ?? 0);
@@ -3547,8 +3552,14 @@ export default class Game {
   }
 
   private createArrival(boat: Boat, player: Player): Arrival {
-    const arrival = new Arrival({ boat, player, camera: this.camera });
+    const arrival = new Arrival({
+      boat,
+      player,
+      camera: this.camera,
+      mapPicture: this.assets.get('unknownIslandsMap'),
+    });
     arrival.events.on('ashore', () => {
+      this.world.watchFrom(null);
       this.showBorders(true);
     });
     arrival.events.on('finished', this.endArrival);
@@ -3931,8 +3942,27 @@ export default class Game {
       this.input.clear();
       this.showTitle();
     });
+    if (this.arrival && this.player)
+      this.world.watchFrom(this.player.position.clone());
+    this.arrival?.rehearse(this.drawArrival);
     intro.play();
   }
+
+  private readonly jumpToBoatScene = (): void => {
+    this.intro?.jumpToArrival();
+  };
+
+  private readonly drawArrival = (): void => {
+    const { boat, camera, world } = this;
+    if (!boat) return;
+    boat.update(0);
+    const focus = this.cameraFocus();
+    camera.update(0, focus, world.heightField, this.physics);
+    this.viewWater(0);
+    world.update(focus, camera.instance, 0);
+    world.shrines?.update(focus, camera.instance, 0, world.dayNight.hour);
+    this.render();
+  };
 
   private readonly tabState = (): TabState => {
     const { player, shrineHall, world } = this;
@@ -4030,18 +4060,25 @@ export default class Game {
   }
 
   private pickQuality(): void {
-    if (this.save.get('settings').qualityPicked) {
+    const picker = this.qualityPicker;
+    if (!picker) {
       this.openGame();
       return;
     }
-    const picker = new QualityPicker(this.quality.guess);
     this.pause.add('quality');
     picker.events.on('chosen', (tier) => {
+      this.qualityPicker = null;
       this.pause.remove('quality');
       this.quality.choice = tier === this.quality.guess ? 'auto' : tier;
       this.save.set('settings', { qualityPicked: true });
       this.openGame();
     });
+    picker.open();
+  }
+
+  private setQualityPicker(): void {
+    if (this.save.get('settings').qualityPicked) return;
+    this.qualityPicker = new QualityPicker(this.quality.guess);
   }
 
   private openGame(): void {
@@ -4229,6 +4266,7 @@ export default class Game {
     this.stickAir = new StickAir(this.world.scene);
     this.stickGuide = new StickGuide({
       scene: this.world.scene,
+      camera: this.camera.instance,
       player,
       lessons: this.lessons,
       sticks: groundSticks,
@@ -4643,6 +4681,7 @@ export default class Game {
       if (this.mainLoader) this.mainLoader.progress = progress;
     });
     steps.report('shaders', 0);
+    this.setQualityPicker();
     await Promise.all([
       this.warmUp((share) => {
         steps.report('shaders', share);
@@ -5265,8 +5304,8 @@ export default class Game {
       player,
       heightField,
       foam: this.world.water?.foam ?? null,
+      waterline: this.world.water?.waterline ?? null,
       boat: this.assets.get('boatModel'),
-      oar: this.assets.get('oarModel'),
       save: this.save.get('boat'),
       regionAt: (x, z) => navGrid.regionAt(x, z),
       isRegionUnlocked: (region) => regionUnlock.isUnlocked(region),
@@ -5862,6 +5901,7 @@ export default class Game {
       day: () => this.world.dayNight.dayCount,
       groundHeight: (x, z) => heightField.getHeight(x, z),
       snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      foam: this.world.water?.foam ?? null,
     });
     forage.fill(player.position);
     forage.events.on('shaken', this.rustleTree);
@@ -6666,6 +6706,8 @@ export default class Game {
         stick: this.stick,
         groundSticks: this.groundSticks,
         boat: this.boat,
+        storyMap: this.arrival?.map?.sheet ?? null,
+        jumpToBoatScene: this.jumpToBoatScene,
         horse: this.horse,
         bear: this.bear,
         glider: this.glider,

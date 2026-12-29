@@ -534,6 +534,10 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       wolf.chips++;
       wolf.hasRetreated = true;
     }
+    if (this.target.isInBoat) {
+      this.brain.panic(wolf);
+      return;
+    }
     wolf.lostTime = 0;
     wolf.angry = isFight ? 10 : config.grazeAngry;
     wolf.aware = 1.2;

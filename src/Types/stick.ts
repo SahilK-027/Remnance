@@ -57,7 +57,8 @@ export interface StickConfig {
     readonly glintsAlong: readonly number[];
   };
   readonly guide: {
-    readonly leaveAfter: number;
+    readonly near: { readonly from: number; readonly until: number };
+    readonly edge: number;
     readonly arrow: Pick<
       HealthBarConfig,
       'lift' | 'within' | 'markSize' | 'grow'
@@ -75,6 +76,7 @@ export interface GroundSticksSetup {
 
 export interface StickGuideSetup {
   readonly scene: THREE.Scene;
+  readonly camera: THREE.Camera;
   readonly player: Player;
   readonly lessons: Lessons;
   readonly sticks: GroundSticks;

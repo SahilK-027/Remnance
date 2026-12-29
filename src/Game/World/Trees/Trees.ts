@@ -18,6 +18,9 @@ import InstanceBatch from '../Placement/InstanceBatch';
 import type InstanceView from '../Placement/InstanceView';
 import PointGrid from '../Placement/PointGrid';
 import { placementMatrices } from '../Placement/placementMatrices';
+import type HeightField from '../Terrain/HeightField';
+import StoryPines from './StoryPines';
+import TreeBends from './TreeBends';
 import TreeClusters from './TreeClusters';
 import TreeColliders from './TreeColliders';
 import type TreeCrowns from './TreeCrowns';
@@ -27,14 +30,25 @@ import TreeTrunks from './TreeTrunks';
 
 export default class Trees {
   private static readonly HIDDEN = -1;
+  private static readonly PINE = 0; // in TREES.types
+  private static readonly UP = new THREE.Vector3(0, 1, 0);
   public static readonly EMITTER_STRIDE = 5; // x, top, z, radius, crown palette (-1 for none)
   private static readonly LONG_AGO = -1000; // s, grown and faded in at any grow time
   private static readonly ATTRIBUTES = ['aSpawnT', 'aFadeInT', 'aFadeOutT'];
+  private static readonly BEND_ATTRIBUTES = [
+    'aBendLean',
+    'aBendTop',
+    'aBendWay',
+  ];
   private static readonly SPAWN = 0;
   private static readonly FADE_IN = 1;
   private static readonly FADE_OUT = 2;
+  private static readonly BEND_LEAN = 3;
+  private static readonly BEND_TOP = 4;
+  private static readonly BEND_WAY = 5;
 
   private readonly uniforms: TreeSharedUniforms;
+  private readonly bends: readonly (TreeBends | null)[]; // per tree type
   private readonly models: TreeModel[][];
   private readonly batches: InstanceBatch[][];
   private readonly clusters: TreeClusters;
@@ -62,7 +76,10 @@ export default class Trees {
   private readonly frustum: THREE.Frustum;
   private readonly viewProjection: THREE.Matrix4;
   private readonly sphere: THREE.Sphere;
+  private readonly lean: THREE.Vector3;
   private radius: number;
+  private isShowingFar: boolean; // for the boat opening
+  private storyPines: StoryPines | null; // only while showing far
   private lastX: number;
   private lastZ: number;
   private hasUpdated: boolean;
@@ -87,7 +104,10 @@ export default class Trees {
 
     this.params = Trees.defaultParams();
     this.uniforms = Trees.createUniforms(burn);
-    this.models = Trees.createModels(types, this.uniforms);
+    this.bends = types.map(({ bends }) =>
+      bends ? new TreeBends(bends) : null,
+    );
+    this.models = Trees.createModels(types, this.uniforms, this.bends);
     this.batches = Trees.createBatches(this.models, placement);
     this.clusters = new TreeClusters(
       clusters.types[0] ?? new Float32Array(),
@@ -103,12 +123,14 @@ export default class Trees {
       this.models.map((levels) => Trees.firstLevel(levels)),
       placement,
       this.clusters,
+      this.bends,
     );
     this.colliders = new TreeColliders({
       physics,
       placement,
       clusters: this.clusters,
       trunks: this.trunks,
+      bends: this.bends,
     });
     this.levelRings = new TreeLevelRings();
     this.crowns = crowns;
@@ -139,7 +161,10 @@ export default class Trees {
     this.frustum = new THREE.Frustum();
     this.viewProjection = new THREE.Matrix4();
     this.sphere = new THREE.Sphere();
+    this.lean = new THREE.Vector3();
     this.radius = this.params.radiusGround;
+    this.isShowingFar = false;
+    this.storyPines = null;
     this.lastX = 0;
     this.lastZ = 0;
     this.hasUpdated = false;
@@ -206,6 +231,24 @@ export default class Trees {
 
   public showLevelRings(show: boolean): void {
     this.levelRings.show(show);
+  }
+
+  public showFar(heightField: HeightField | null): void {
+    this.isShowingFar = heightField !== null;
+    this.storyPines?.destroy();
+    this.storyPines = null;
+    const farthest = this.models[Trees.PINE]?.at(-1);
+    if (heightField && farthest) {
+      this.storyPines = new StoryPines(
+        farthest,
+        heightField,
+        Trees.ATTRIBUTES,
+        Trees.LONG_AGO,
+      );
+      this.group.add(this.storyPines.mesh);
+    }
+    this.hasUpdated = false;
+    this.warm = false;
   }
 
   public applyParams(): void {
@@ -317,10 +360,14 @@ export default class Trees {
         const treeZ = rows[row + PLACEMENT_FIELD.z] ?? 0;
         if (Math.hypot(treeX - x, treeZ - z) > reach) return;
         const scale = rows[row + PLACEMENT_FIELD.scale] ?? 1;
+        const yaw = rows[row + PLACEMENT_FIELD.yaw] ?? 0;
+        const lean = this.leanOf(type, instance, scale, yaw);
         visit({
           crown: TREES.types[type]?.crown ?? 'round',
           x: treeX,
           z: treeZ,
+          leanX: lean.x,
+          leanZ: lean.z,
           ground: rows[row + PLACEMENT_FIELD.groundY] ?? 0,
           height: model.halfHeight * scale * 2,
           radius: model.radius * scale,
@@ -375,6 +422,7 @@ export default class Trees {
     this.colliders.destroy();
     this.crowns.destroy();
     this.levelRings.destroy();
+    this.storyPines?.destroy();
     for (const levels of this.batches) {
       for (const batch of levels) batch.destroy();
     }
@@ -431,6 +479,17 @@ export default class Trees {
     search.count++;
   };
 
+  private leanOf(
+    type: number,
+    instance: number,
+    scale: number,
+    yaw: number,
+  ): THREE.Vector3 {
+    const lean = this.lean.set(0, TREES.bend.crownFrom, 0);
+    this.bends[type]?.apply(instance, lean);
+    return lean.multiplyScalar(scale).applyAxisAngle(Trees.UP, yaw);
+  }
+
   private setMeshes(): void {
     for (const levels of this.batches) {
       levels.forEach((batch, level) => {
@@ -461,13 +520,15 @@ export default class Trees {
 
   private updateRadius(height: number): void {
     const { radiusGround, radiusPeak } = this.params;
-    const { revealHeight, radiusStep } = TREES.streaming;
+    const { radiusFar, revealHeight, radiusStep } = TREES.streaming;
     const share = THREE.MathUtils.clamp(
       (height - revealHeight[0]) / (revealHeight[1] - revealHeight[0]),
       0,
       1,
     );
-    const wanted = THREE.MathUtils.lerp(radiusGround, radiusPeak, share);
+    const wanted = this.isShowingFar
+      ? radiusFar
+      : THREE.MathUtils.lerp(radiusGround, radiusPeak, share);
     if (Math.abs(wanted - this.radius) < radiusStep) return;
 
     const snapped = Math.round(wanted / radiusStep) * radiusStep;
@@ -600,6 +661,11 @@ export default class Trees {
     );
     batch.setValue(instance, Trees.FADE_IN, Trees.LONG_AGO);
     batch.setValue(instance, Trees.FADE_OUT, Trees.LONG_AGO);
+    const bends = this.bends[type];
+    if (!bends) return;
+    batch.setValue(instance, Trees.BEND_LEAN, bends.lean(instance));
+    batch.setValue(instance, Trees.BEND_TOP, bends.top(instance));
+    batch.setValue(instance, Trees.BEND_WAY, bends.way(instance));
   }
 
   private finishFade(cluster: number): void {
@@ -631,13 +697,15 @@ export default class Trees {
   private static createModels(
     types: TreesSetup['types'],
     uniforms: TreeSharedUniforms,
+    bends: readonly (TreeBends | null)[],
   ): TreeModel[][] {
-    return types.map((type) =>
+    return types.map((type, typeIndex) =>
       type.levels.map(
         (level, index) =>
           new TreeModel(level, {
             uniforms,
             windStrengthMult: index === 0 ? type.windStrengthMult : null,
+            bends: bends[typeIndex] ?? null,
           }),
       ),
     );
@@ -659,15 +727,19 @@ export default class Trees {
         placement.fieldCount,
         Trees.firstLevel(levels).halfHeight,
       );
-      return levels.map(
-        (model) =>
-          new InstanceBatch(
-            model.geometry,
-            model.materials,
-            matrices,
-            Trees.ATTRIBUTES,
-          ),
-      );
+      return levels.map((model) => {
+        const batch = new InstanceBatch(
+          model.geometry,
+          model.materials,
+          matrices,
+          model.depthMaterial
+            ? [...Trees.ATTRIBUTES, ...Trees.BEND_ATTRIBUTES]
+            : Trees.ATTRIBUTES,
+        );
+        if (model.depthMaterial)
+          batch.mesh.customDepthMaterial = model.depthMaterial;
+        return batch;
+      });
     });
   }
 

@@ -105,22 +105,6 @@ export default class IntroArt {
     }
   }
 
-  public sway(
-    root: SVGGElement,
-    time: number,
-    reach: number,
-    every: number,
-  ): void {
-    const drift = Math.sin((time / every) * Math.PI * 2) * reach;
-    for (const layer of root.querySelectorAll<SVGGElement>('.layer')) {
-      const depth = Number(layer.dataset.depth ?? 0);
-      layer.setAttribute(
-        'transform',
-        `translate(${(drift * (0.15 + depth)).toFixed(2)} 0)${IntroArt.wind(layer, time, depth)}`,
-      );
-    }
-  }
-
   private static backdrop(scene: IntroScene): SVGElement[] {
     const { top, bottom, fog, fogAmount } = scene.palette;
     const id = `in-sky-${scene.art.replace(/\W/g, '-')}`;

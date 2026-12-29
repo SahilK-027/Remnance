@@ -7,7 +7,7 @@ export default class FoamRibbon {
   private readonly strips: number;
   private readonly places: THREE.BufferAttribute; // x, z, foam width
   private readonly lines: THREE.BufferAttribute; // metres travelled, side, age, strength
-  private readonly geometry: THREE.BufferGeometry;
+  private readonly geometry: THREE.BufferGeometry; // its sphere stays at the origin, or it is sorted under the water
 
   public readonly mesh: THREE.Mesh;
 
@@ -76,6 +76,7 @@ export default class FoamRibbon {
     geometry.setAttribute('position', this.places);
     geometry.setAttribute('aLine', this.lines);
     geometry.setDrawRange(0, 0);
+    geometry.boundingSphere = new THREE.Sphere();
     return geometry;
   }
 

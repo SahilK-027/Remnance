@@ -27,6 +27,7 @@ export default class Flowers {
   private readonly members: ClusterMembers;
   private readonly streaming: ClusterStreaming;
   private windTime: number;
+  private isShowingFar: boolean; // in the boat opening
 
   public readonly params: FlowersParams;
   public readonly group: THREE.Group;
@@ -54,6 +55,7 @@ export default class Flowers {
       onUnload: this.unloadCluster,
     });
     this.windTime = 0;
+    this.isShowingFar = false;
     this.group = new THREE.Group();
     for (const batch of this.batches) this.group.add(batch.mesh);
     this.applyParams();
@@ -73,6 +75,11 @@ export default class Flowers {
 
   public get drawnCount(): number {
     return this.batches.reduce((sum, batch) => sum + batch.activeCount, 0);
+  }
+
+  public showFar(isShowingFar: boolean): void {
+    this.isShowingFar = isShowingFar;
+    this.streaming.refresh();
   }
 
   public applyParams(): void {
@@ -106,8 +113,10 @@ export default class Flowers {
     this.uniforms.uWindStrength.value = wind.speed * FLOWERS.speedToAngle;
     this.uniforms.uWindDirection.value.copy(wind.direction);
 
-    const { activeRadius } = this.params;
-    if (!this.streaming.update(focus.x, focus.z, activeRadius)) return;
+    const reach = this.isShowingFar
+      ? FLOWERS.farRadius
+      : this.params.activeRadius;
+    if (!this.streaming.update(focus.x, focus.z, reach)) return;
     for (const batch of this.batches) batch.flush();
   }
 

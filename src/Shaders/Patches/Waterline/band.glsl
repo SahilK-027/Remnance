@@ -6,4 +6,3 @@ float waterlineToon = 1.0 - smoothstep(uWaterlineWidth - waterlineEdge, uWaterli
 float waterlineCore = mix(waterlineSoft, waterlineToon, uFoamSharpness);
 float waterlineHalo = smoothstep(uWaterlineWidth + uWaterlineGlow, 0.0, waterlineGap);
 float waterlineAmount = clamp(waterlineCore * uWaterlineIntensity + waterlineHalo * 0.5, 0.0, 1.0);
-diffuseColor.rgb = mix(diffuseColor.rgb, uWaterlineColor, waterlineAmount);

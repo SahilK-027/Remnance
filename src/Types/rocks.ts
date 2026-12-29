@@ -25,6 +25,7 @@ export interface MossSeasonConfig {
 export interface RocksConfig {
   readonly models: readonly AssetId[];
   readonly scatter: ScatterConfig;
+  readonly farRadius: number;
   readonly colliders: RockCollidersConfig;
   readonly moss: MossConfig;
 }

@@ -59,6 +59,12 @@ export default class Rocks {
     return this.colliders.count;
   }
 
+  public showFar(isShowingFar: boolean): void {
+    this.scatter.setActiveRadius(
+      isShowingFar ? ROCKS.farRadius : this.params.activeRadius,
+    );
+  }
+
   public applyParams(): void {
     this.scatter.setActiveRadius(this.params.activeRadius);
     this.moss.setParams(this.params.moss);

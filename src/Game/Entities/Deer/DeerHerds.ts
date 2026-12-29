@@ -27,6 +27,7 @@ import { rollRange } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
 import BloodDrips from '../Animals/BloodDrips';
+import ClipBeats from '../Animals/ClipBeats';
 import CorpseDissolve from '../Animals/CorpseDissolve';
 import HealthBars from '../Animals/HealthBars';
 import PlayerFear from '../Animals/PlayerFear';
@@ -49,6 +50,7 @@ export default class DeerHerds
     herd: 5,
     graze: 6,
   };
+  private static readonly RUNS = ['trot', 'sprint', 'leap'] as const;
   private static readonly SAVE_PREFIX = 'deer:';
   private static readonly MAX_DELTA = 0.1;
   private static readonly HOME_TRIES = 12;
@@ -98,10 +100,12 @@ export default class DeerHerds
       stag: new DeerBreed(setup.stag, DEER.breeds.stag),
       doe: new DeerBreed(setup.doe, DEER.breeds.doe),
     };
+    this.events = new EventEmitter();
     this.behaviour = new DeerBehaviour(
       setup.heightField,
       setup.navGrid,
       setup.regions,
+      this.events,
     );
     this.root = new THREE.Group();
     this.root.name = 'Deer';
@@ -111,7 +115,6 @@ export default class DeerHerds
     this.cooldownUntil = new Map();
     this.fear = new PlayerFear();
     this.dissolve = new CorpseDissolve();
-    this.events = new EventEmitter();
     this.healthBars = new HealthBars(setup.scene, HEALTH_BAR);
     this.drips = new BloodDrips(
       setup.scene,
@@ -324,6 +327,7 @@ export default class DeerHerds
     if (!animal || animal.clock.state > DEER_STATE.flee) return;
     animal.woundTime = 0;
     animal.hits = DEER.hitsToKill;
+    this.cryOut(animal);
     this.die(animal);
   }
 
@@ -465,6 +469,7 @@ export default class DeerHerds
           this.frame + animal.index,
           streaming,
         );
+        this.beatHooves(animal);
         if (animal.animationTime === 0) this.place(animal);
         this.updateWound(animal, state, step);
         if (animal.animationTime === 0 && state <= DEER_STATE.flee) {
@@ -506,7 +511,21 @@ export default class DeerHerds
     );
   }
 
+  private beatHooves(animal: Deer): void {
+    const { current, actions } = animal;
+    const gait = DeerHerds.RUNS.find((name) => current === actions[name]);
+    if (!current) return;
+    if (animal.beats.hasPassed(current, gait ? DEER.gait.beats[gait] : []))
+      this.events.emit('stepped', animal);
+  }
+
+  private cryOut(animal: Deer): void {
+    const { role } = animal;
+    this.events.emit('called', { at: animal, role, mood: 'hurt' });
+  }
+
   private wound(animal: Deer, hits: number): void {
+    this.cryOut(animal);
     animal.woundTime = 0;
     animal.hits = Math.min(DEER.hitsToKill, animal.hits + hits);
     if (animal.hits < DEER.hitsToKill) {
@@ -876,6 +895,7 @@ export default class DeerHerds
         calmTimer: 0,
         route: [],
         drinkTimer: rollRange(DEER.drink.every),
+        callTimer: rollRange(DEER.callGap),
       });
     }
     const fields = DeerHerds.ANIMAL_FIELDS;
@@ -922,6 +942,7 @@ export default class DeerHerds
       actions,
       clock: createStateClock<DeerState>(DEER_STATE.graze),
       bend: new TurnBend(body.model, DEER.bend),
+      beats: new ClipBeats(),
       mother: null,
       current: null,
       x: row[fields.x] ?? 0,

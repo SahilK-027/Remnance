@@ -24,6 +24,8 @@ export function addSystemsPanels(
     stick,
     groundSticks,
     boat,
+    storyMap,
+    jumpToBoatScene,
     horse,
     bear,
     glider,
@@ -53,7 +55,7 @@ export function addSystemsPanels(
       ...stick.models,
       groundSticks.group,
     ]);
-  addBoatPanel(folder, boat, player);
+  addBoatPanel(folder, boat, storyMap, jumpToBoatScene);
   addMountPanel(folder, horse);
   addMountPanel(folder, bear);
   addGliderPanel(folder, glider);

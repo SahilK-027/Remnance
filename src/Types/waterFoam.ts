@@ -73,16 +73,63 @@ export interface WakeLook {
   readonly head: number;
   readonly torn?: number; // 1 ragged, 0 smooth edges
   readonly opacity?: number;
+  readonly isSoftStart?: boolean; // grows from a hair instead of a blunt end
 }
 
-export interface BandLook {
+export interface RoadsConfig {
+  readonly behind: number;
+  readonly side: number;
   readonly half: number;
   readonly grow: number;
   readonly life: number;
   readonly cell: number;
-  readonly edge: number;
-  readonly fill: number;
-  readonly wander: number;
+}
+
+export interface RoadsLook extends RoadsConfig {
+  readonly bladeStep: number; // travel between two blades
+}
+
+export interface BowWaveLook {
+  readonly half: number;
+  readonly long: number;
+  readonly width: number;
+}
+
+export interface SprayWall {
+  readonly turnBack: (position: THREE.Vector3, velocity: THREE.Vector3) => void;
+}
+
+export interface BoatWakeConfig {
+  readonly fullSpeed: number;
+  readonly hullAhead: number;
+  readonly rest: ContactLook;
+  readonly lines: readonly (WakeLook & { readonly ahead: number })[];
+  readonly roads: RoadsConfig;
+  readonly bowWave: BowWaveLook;
+  readonly bowDrops: {
+    readonly from: number;
+    readonly rate: number;
+    readonly ahead: number;
+    readonly side: number;
+    readonly carry: number;
+    readonly away: number;
+    readonly drops: DropsConfig;
+  };
+  readonly stop: { readonly sooner: number; readonly slowing: number };
+  readonly blades: number;
+  readonly entry: DropsConfig & { readonly every: number };
+  readonly lift: DropsConfig & { readonly back: number };
+  readonly patch: {
+    readonly radius: Span;
+    readonly width: number;
+    readonly life: Span;
+  };
+  readonly drip: {
+    readonly time: number;
+    readonly every: number;
+    readonly drop: DropsConfig;
+    readonly ring: RingConfig;
+  };
 }
 
 export interface TrailChurn {
@@ -168,15 +215,7 @@ export interface WaterFoamConfig {
     readonly foot: DropsConfig & { readonly carry: number };
   };
   readonly wade: Readonly<Record<'inyo' | 'horo' | 'kuma', WadeLook>>;
-  readonly boat: {
-    readonly speed: number;
-    readonly contact: ContactLook;
-    readonly lines: readonly (WakeLook & { readonly ahead: number })[];
-    readonly band: BandLook & { readonly behind: number };
-    readonly oar: SplashSize & {
-      readonly size: number;
-    };
-  };
+  readonly boat: BoatWakeConfig;
 }
 
 export interface FoamUniforms {
@@ -203,6 +242,9 @@ export interface TrailSample {
   time: number;
   distance: number;
   strength: number;
+  left: number; // strength of each side, the same without two sources
+  right: number;
+  hurry: number; // extra age, for foam that has to fade sooner
 }
 
 export interface FoamContact {

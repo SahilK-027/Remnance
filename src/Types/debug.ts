@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type Assets from '../Game/Core/Assets';
 import type GpuTimer from '../Game/Core/GpuTimer';
 import type Input from '../Game/Core/Input';
@@ -78,6 +79,8 @@ export interface PlayerDebugTargets {
   stick: Sword | null;
   groundSticks: GroundSticks | null;
   boat: Boat;
+  storyMap: THREE.Object3D | null; // the map she reads in the opening story
+  jumpToBoatScene: () => void; // skips the painted part of the opening story
   horse: Mount;
   bear: Mount;
   glider: Glider;

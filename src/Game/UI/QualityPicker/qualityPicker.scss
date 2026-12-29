@@ -1,15 +1,18 @@
 @use "../tokens" as *;
 
 $u: 1vh;
+$paper: #e8dfcc;
+$black: #121014;
+$red: #a8281f;
+$pale: #efe6d4; // text on the black water
 
 .quality-picker {
   position: fixed;
   inset: 0;
   z-index: 160;
   font-family: $text;
-  color: $cream;
-  background: $ink;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  color: $black;
+  background: $paper;
   user-select: none;
   -webkit-user-select: none;
   opacity: 0;
@@ -26,43 +29,15 @@ $u: 1vh;
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible; // the water runs past the picture on wide screens
   pointer-events: none;
-
-  .scene {
-    transition: opacity 0.6s ease;
-  }
-
-  .cutl {
-    fill: none;
-    stroke-width: 3;
-    stroke-linecap: round;
-  }
-
-  .line {
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-  }
-}
-
-.quality-picker-shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(transparent 76%, rgba($ink, 0.6) 90%),
-    radial-gradient(
-      ellipse 62% 58% at 50% 46%,
-      rgba($ink, 0.75) 35%,
-      rgba($ink, 0.56)
-    );
 }
 
 .quality-picker-head {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% - #{$u} * 32);
+  top: calc(50% - #{$u} * 31);
   text-align: center;
 
   small {
@@ -70,15 +45,13 @@ $u: 1vh;
     font-weight: 600;
     letter-spacing: 0.4em;
     text-transform: uppercase;
-    color: $brass;
+    color: $red;
   }
 
   h2 {
     margin-top: calc(#{$u} * 1.2);
     font: 400 calc(#{$u} * 6) / 1 $display;
     letter-spacing: 0.1em;
-    color: #f3e6c4;
-    text-shadow: 0 calc(#{$u} * 0.4) calc(#{$u} * 2) rgba(0, 0, 0, 0.8);
   }
 }
 
@@ -86,7 +59,7 @@ $u: 1vh;
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% - #{$u} * 6);
+  top: calc(50% - #{$u} * 9);
   display: flex;
   justify-content: center;
   gap: calc(#{$u} * 18);
@@ -107,28 +80,27 @@ $u: 1vh;
     display: block;
     font: 400 calc(#{$u} * 4.4) / 1 $display;
     letter-spacing: 0.08em;
-    color: $muted;
+    color: rgba($black, 0.48);
     transition:
       color 0.2s,
-      text-shadow 0.2s,
       transform 0.25s $ease;
   }
 
   &::after {
     content: "";
     position: absolute;
-    left: 20%;
-    right: 20%;
+    left: 26%;
+    right: 26%;
     bottom: 0;
-    height: calc(#{$u} * 0.25);
-    background: linear-gradient(90deg, transparent, $gold, transparent);
+    height: calc(#{$u} * 0.4);
+    background: $red;
+    clip-path: polygon(0 40%, 12% 0, 60% 20%, 100% 45%, 88% 100%, 30% 80%);
     transform: scaleX(0);
     transition: transform 0.3s $ease;
   }
 
   &.selected b {
-    color: $gold;
-    text-shadow: 0 0 calc(#{$u} * 2) rgba($gold, 0.35);
+    color: $black;
     transform: scale(1.06);
   }
 
@@ -140,22 +112,22 @@ $u: 1vh;
 .quality-picker-recommended {
   position: absolute;
   left: 50%;
-  top: calc(100% + #{$u} * 2);
+  top: calc(100% + #{$u} * 1.1);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(#{$u} * 1);
-  font-size: calc(#{$u} * 1.7);
+  gap: calc(#{$u} * 0.6);
+  font-size: calc(#{$u} * 1.6);
   font-style: italic;
-  color: $cream;
+  opacity: 0.8;
   white-space: nowrap;
 
   i {
     width: 0;
     height: 0;
     border: calc(#{$u} * 0.8) solid transparent;
-    border-bottom: calc(#{$u} * 1.2) solid $gold;
+    border-bottom: calc(#{$u} * 1.2) solid $red;
     border-top: 0;
   }
 }
@@ -164,27 +136,27 @@ $u: 1vh;
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% + #{$u} * 16);
+  top: calc(50% + #{$u} * 6.4);
   margin: 0;
   text-align: center;
   font-size: calc(#{$u} * 1.9);
-  color: $muted;
+  opacity: 0.85;
 }
 
 .quality-picker-foot {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(#{$u} * 6);
+  bottom: calc(#{$u} * 1.9);
   display: flex;
   justify-content: center;
   align-items: center;
   gap: calc(#{$u} * 1);
   font-size: calc(#{$u} * 1.6);
-  color: $muted;
+  color: rgba($pale, 0.6);
 
   b {
-    color: $gold;
+    color: $pale;
     font-weight: 500;
   }
 }
@@ -195,12 +167,11 @@ $u: 1vh;
   min-width: calc(#{$u} * 3);
   height: calc(#{$u} * 3);
   padding: 0 calc(#{$u} * 0.6);
-  border: calc(#{$u} * 0.15) solid rgba($brass, 0.45);
+  border: calc(#{$u} * 0.15) solid rgba($pale, 0.6);
   border-radius: calc(#{$u} * 0.5);
-  color: $gold;
+  color: $pale;
   font-size: calc(#{$u} * 1.4);
   font-weight: 700;
-  text-shadow: none;
 }
 
 .quality-picker-dot {
@@ -208,5 +179,166 @@ $u: 1vh;
   height: calc(#{$u} * 0.5);
   margin: 0 calc(#{$u} * 1.6);
   border-radius: 50%;
-  background: rgba($brass, 0.45);
+  background: $red;
+}
+
+.quality-halo {
+  fill: #d39a84;
+}
+
+.quality-moon,
+.quality-glints,
+.quality-wash {
+  fill: $red;
+}
+
+.quality-mark {
+  fill: #7f1c17;
+}
+
+.quality-water,
+.quality-boat,
+.quality-drop,
+.quality-plume {
+  fill: $black;
+}
+
+.quality-cut {
+  fill: none;
+  stroke: $red;
+  stroke-linecap: round;
+}
+
+.quality-boat {
+  transform-origin: 235px 180px;
+  animation: quality-boat 4.2s ease-in-out infinite alternate;
+}
+
+.quality-wheel {
+  transform-origin: 0 0;
+  animation: quality-wheel 1.9s linear infinite;
+}
+
+.quality-drop {
+  animation: quality-drop-out var(--time) linear var(--start) infinite;
+
+  g {
+    animation: quality-drop-up calc(var(--time) / 2)
+      cubic-bezier(0.2, 0.65, 0.5, 1) var(--start) infinite alternate;
+  }
+
+  ellipse {
+    animation: quality-drop-lean var(--time) linear var(--start) infinite;
+  }
+}
+
+.quality-plume {
+  transform-origin: 0 0;
+  animation:
+    quality-plume-blink 0.22s steps(1) infinite,
+    quality-plume-size 0.31s ease-in-out infinite alternate;
+
+  &.late {
+    animation-delay: -0.11s, -0.2s;
+  }
+}
+
+.quality-wash {
+  animation: quality-wash 1.2s linear var(--start) infinite;
+}
+
+.quality-glints path {
+  animation: quality-glint 2.4s ease-in-out infinite alternate;
+
+  &:nth-child(2) {
+    animation-duration: 1.9s;
+    animation-direction: alternate-reverse;
+  }
+}
+
+@keyframes quality-boat {
+  from {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+  to {
+    transform: translateY(3px) rotate(1deg);
+  }
+}
+
+@keyframes quality-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes quality-drop-out {
+  to {
+    transform: translateX(var(--far));
+  }
+}
+
+@keyframes quality-drop-up {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(var(--high));
+  }
+}
+
+@keyframes quality-drop-lean {
+  from {
+    transform: rotate(var(--lean));
+  }
+  to {
+    transform: rotate(calc(var(--lean) * -1));
+  }
+}
+
+@keyframes quality-plume-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes quality-plume-size {
+  from {
+    transform: scale(0.5, 0.4);
+  }
+  to {
+    transform: scale(0.68, 0.6);
+  }
+}
+
+@keyframes quality-wash {
+  from {
+    translate: 0 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    translate: -150px 0;
+    opacity: 0;
+  }
+}
+
+@keyframes quality-glint {
+  from {
+    transform: translateX(7px);
+  }
+  to {
+    transform: translateX(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quality-picker-art * {
+    animation-play-state: paused !important;
+  }
 }

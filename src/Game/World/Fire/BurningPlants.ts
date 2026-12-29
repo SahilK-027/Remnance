@@ -111,16 +111,16 @@ export default class BurningPlants {
 
   private addTrunk(flames: FlameCards, plant: BurningPlant): void {
     const { climbTime, trunkFlames, trunkFlameSize } = this.config;
-    const { x, z, ground, height } = plant.spot;
+    const { x, z, leanX, leanZ, ground, height } = plant.spot;
     const heat = this.heatOf(plant);
     const front = Math.min(1, plant.age / climbTime);
     for (let index = 0; index < trunkFlames; index++) {
       const share = (index + 0.3) / trunkFlames;
       const seed = (plant.seed + index * 0.37) % 1;
       flames.addFlame(
-        x + Math.sin(index * 2.4) * 0.12,
+        x + leanX * 0.6 * share + Math.sin(index * 2.4) * 0.12,
         ground + height * 0.6 * share,
-        z + Math.cos(index * 2.4) * 0.12,
+        z + leanZ * 0.6 * share + Math.cos(index * 2.4) * 0.12,
         trunkFlameSize * (1.15 - share * 0.4) * (0.8 + seed * 0.4),
         seed,
         heat * THREE.MathUtils.smoothstep(front, share * 0.6, share),
@@ -170,7 +170,7 @@ export default class BurningPlants {
   }
 
   private placeFlame(
-    { crown, x, z, ground, height, radius }: PlantSpot,
+    { crown, x, z, leanX, leanZ, ground, height, radius }: PlantSpot,
     lift: number,
     angle: number,
   ): THREE.Vector3 {
@@ -197,9 +197,9 @@ export default class BurningPlants {
         break;
     }
     return this.flamePoint.set(
-      x + Math.cos(angle) * ring,
+      x + leanX + Math.cos(angle) * ring,
       ground + y,
-      z + Math.sin(angle) * ring,
+      z + leanZ + Math.sin(angle) * ring,
     );
   }
 }

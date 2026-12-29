@@ -73,9 +73,15 @@ export const DEER = {
     turnScale: { walk: 0.42, run: 1.4 },
     minRate: 0.3,
     fade: 0.2,
+    beats: {
+      trot: [0.02, 0.31],
+      sprint: [0.03, 0.33, 0.38, 0.55],
+      leap: [0.72, 0.77, 0.94],
+    }, // into each clip, where a hoof comes down
   },
   clear: { reach: 2.4, time: 0.25, most: 1.2 }, // m round a deer others steer past, s of their speed added, rad they bend
   grazeTime: { min: 4, range: 8 },
+  callGap: { min: 25, range: 35 }, // between the calls of a stag in a calm herd
   lookChance: 0.35, // of a graze choice that is a look round instead
   headDown: { graze: { from: 0.1, to: 8.7 }, alert: { to: 1.3 } }, // s into each clip the head is low, no other clip starts then
   sense: {

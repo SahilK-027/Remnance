@@ -69,7 +69,10 @@ export default class WildFire {
   public igniteCrown(point: THREE.Vector3): void {
     const inReach: PlantSpot[] = [];
     this.setup.forEachTree(point.x, point.z, 6, (tree) => {
-      const distance = Math.hypot(tree.x - point.x, tree.z - point.z);
+      const distance = Math.hypot(
+        tree.x + tree.leanX - point.x,
+        tree.z + tree.leanZ - point.z,
+      );
       if (distance > tree.radius) return;
       if (point.y > tree.ground + tree.height + 1) return;
       inReach.push(tree);
@@ -183,10 +186,12 @@ export default class WildFire {
   }
 
   private isCrossed(
-    { crown, x, z, ground, height, radius }: PlantSpot,
+    { crown, ground, height, radius, ...foot }: PlantSpot,
     from: THREE.Vector3,
     to: THREE.Vector3,
   ): boolean {
+    const x = foot.x + foot.leanX;
+    const z = foot.z + foot.leanZ;
     const stepX = to.x - from.x;
     const stepZ = to.z - from.z;
     const flat = stepX * stepX + stepZ * stepZ;
@@ -223,7 +228,7 @@ export default class WildFire {
     trees: readonly PlantSpot[],
   ): PlantSpot | null {
     const distance = (tree: PlantSpot): number =>
-      Math.hypot(tree.x - x, tree.z - z);
+      Math.hypot(tree.x + tree.leanX - x, tree.z + tree.leanZ - z);
     return trees.reduce<PlantSpot | null>(
       (best, tree) => (best && distance(best) <= distance(tree) ? best : tree),
       null,

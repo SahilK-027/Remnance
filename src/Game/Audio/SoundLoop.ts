@@ -51,6 +51,10 @@ export default class SoundLoop implements SoundHandle {
     if (this.voice) this.engine.setVoiceVolume(this.voice, volume, ramp);
   }
 
+  public setPitch(pitch: number, ramp: number): void {
+    if (this.voice) this.engine.setVoicePitch(this.voice, pitch, ramp);
+  }
+
   public stop(fade: number): void {
     this.stopped = true;
     if (this.voice) this.engine.kill(this.voice, fade);

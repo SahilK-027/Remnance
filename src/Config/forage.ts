@@ -70,6 +70,17 @@ export const FORAGE = {
   coconutLieTilt: Math.PI / 2 - 0.15,
   gravity: 14,
   fallSpin: 5,
+  float: {
+    draft: 0.14, // the bottom of a floating coconut sits under the surface
+    plunge: 0.4, // share of its fall speed kept as it hits the water
+    lift: 30, // pull back up to the surface
+    drag: 3.2,
+    bob: 0.025,
+    bobRate: 1.7,
+    rock: 0.14,
+    splash: { size: [0.3, 0.6], speed: [3, 12] }, // from a short and a long fall
+    ring: { every: 2.6, radius: 0.16, speed: 0.3, width: 0.05, life: 1.8 },
+  },
   castShadow: true,
   goldcap: {
     respawnDays: CALENDAR.daysPerSeason * CALENDAR.seasons.length,

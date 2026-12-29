@@ -10,10 +10,13 @@ export default class PlayerFade {
   private readonly covered: WeakSet<THREE.Material>;
   private readonly nearest: THREE.Vector3; // the point of the body closest to the camera
 
+  public isOff: boolean; // a film shot may come close to her
+
   public constructor(root: THREE.Object3D) {
     this.solid = { value: 1 };
     this.covered = new WeakSet();
     this.nearest = new THREE.Vector3();
+    this.isOff = false;
     this.cover(root);
   }
 
@@ -40,7 +43,7 @@ export default class PlayerFade {
     const distance = this.nearest
       .set(feet.x, height, feet.z)
       .distanceTo(camera);
-    const target = smoothstep(distance, gone, solid);
+    const target = this.isOff ? 1 : smoothstep(distance, gone, solid);
     this.solid.value +=
       (target - this.solid.value) * (1 - Math.exp(-ease * delta));
   }
