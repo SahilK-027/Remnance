@@ -1,6 +1,13 @@
 import * as THREE from 'three';
+import { FIRE } from '../../../Config/fire';
 import { VILLAGES } from '../../../Config/villages';
+import noise from '../../../Shaders/Chunks/planeNoise.glsl';
+import scorchFragment from '../../../Shaders/Patches/VillageScorch/fragment.glsl';
+import scorchFragmentPars from '../../../Shaders/Patches/VillageScorch/fragmentPars.glsl';
+import scorchVertex from '../../../Shaders/Patches/VillageScorch/vertex.glsl';
+import scorchVertexPars from '../../../Shaders/Patches/VillageScorch/vertexPars.glsl';
 import type { SunTiming } from '../../../Types/dayNight';
+import type { ScorchUniforms } from '../../../Types/fire';
 import type { Season } from '../../../Types/seasons';
 import type {
   VillageId,
@@ -12,6 +19,9 @@ import type {
 import type { WindState } from '../../../Types/wind';
 import EventEmitter from '../../Core/EventEmitter';
 import { nightShare } from '../../Utils/nightShare';
+import { extendShader, insertSurface } from '../../Utils/shaderPatch';
+import type BurnableThing from '../Fire/BurnableThing';
+import { findThings } from '../Fire/findThings';
 import type HeightField from '../Terrain/HeightField';
 import BrokenMill from './BrokenMill';
 import LanternCrystal from './LanternCrystal';
@@ -41,6 +51,8 @@ export default class Villages {
   private readonly materials: Map<string, THREE.Material>;
   private readonly villages: Village[];
   private readonly timing: SunTiming;
+  private readonly scorch: ScorchUniforms;
+  private readonly burnables: BurnableThing[];
   private wheel: THREE.Object3D | null;
   private mill: BrokenMill | null;
   private crystal: LanternCrystal | null;
@@ -55,11 +67,14 @@ export default class Villages {
     physics,
     ground,
     timing,
+    scorch,
   }: VillagesSetup) {
     this.floors = floors;
     this.heightField = heightField;
     this.ground = ground;
     this.timing = timing;
+    this.scorch = scorch;
+    this.burnables = [];
     this.solids = new VillageSolids(physics);
     this.green = new VillageGreen();
     this.materials = new Map();
@@ -76,6 +91,10 @@ export default class Villages {
     return this.villages.length > 0;
   }
 
+  public get things(): readonly BurnableThing[] {
+    return this.burnables;
+  }
+
   public isUnderArch(x: number, z: number): boolean {
     const { arch } = VILLAGES;
     const awayX = x - arch.x;
@@ -88,12 +107,16 @@ export default class Villages {
     );
   }
 
-  public furnish({ models, textures }: VillageModels): void {
+  public furnish({ models, textures, burnt }: VillageModels): void {
     if (this.isFurnished) return;
     for (const site of VILLAGES.sites) {
       const root = models[site.id].scene;
       root.position.set(site.x, 0, site.z);
       this.solids.take(root);
+      const things = findThings(root, site.id);
+      for (const thing of things)
+        if (burnt[site.id].includes(thing.id)) thing.blacken();
+      this.burnables.push(...things);
       this.dress(root, textures);
       this.wheel ??= root.getObjectByName(Villages.WHEEL) ?? null;
       if (site.id === 'river') this.setMill(root);
@@ -129,6 +152,11 @@ export default class Villages {
 
   public applySeason(from: Season, to: Season, progress: number): void {
     this.green.applySeason(from, to, progress);
+  }
+
+  public mend(): void {
+    for (const thing of this.burnables) if (thing.isBurnt) thing.mend();
+    this.events.emit('mended');
   }
 
   public pushMill(): void {
@@ -215,9 +243,28 @@ export default class Villages {
             alphaTest: isCutOut ? VILLAGES.alphaTest : 0,
             side: isCutOut ? THREE.DoubleSide : THREE.FrontSide,
           });
-    if (name !== Villages.CRYSTAL) this.green.apply(material);
+    if (name !== Villages.CRYSTAL) {
+      this.green.apply(material);
+      this.addScorch(material);
+    }
     this.materials.set(name, material);
     return material;
+  }
+
+  private addScorch(material: THREE.Material): void {
+    material.defines = {
+      ...material.defines,
+      SCORCH_SLOTS: FIRE.scorch.slots,
+    };
+    extendShader(material, 'villageScorch', (shader) => {
+      Object.assign(shader.uniforms, this.scorch);
+      insertSurface(shader, {
+        vertexPars: scorchVertexPars,
+        vertex: scorchVertex,
+        fragmentPars: `${noise}\n${scorchFragmentPars}`,
+        fragment: scorchFragment,
+      });
+    });
   }
 
   private setMill(root: THREE.Object3D): void {

@@ -1,5 +1,7 @@
 import type * as THREE from 'three';
+import type BurnableThing from '../Game/World/Fire/BurnableThing';
 import type { Huntable } from './archery';
+import type { VillageId } from './villages';
 import type { WindState } from './wind';
 
 export type FlameKind =
@@ -86,7 +88,69 @@ export interface PlantFireConfig {
   readonly smokeSize: number;
 }
 
+export type ThingKind =
+  | 'banner'
+  | 'barrel'
+  | 'bed'
+  | 'bench'
+  | 'boat'
+  | 'cart'
+  | 'counter'
+  | 'crate'
+  | 'curtain'
+  | 'fence'
+  | 'hammock'
+  | 'herbs'
+  | 'leaves'
+  | 'log'
+  | 'logs'
+  | 'net'
+  | 'paddle'
+  | 'planks'
+  | 'pots'
+  | 'rack'
+  | 'rug'
+  | 'sack'
+  | 'sail'
+  | 'shelf'
+  | 'signpost'
+  | 'stool'
+  | 'table';
+
+export type ThingStuff = 'dry' | 'cloth' | 'wood' | 'timber';
+
+export interface ThingFireLook {
+  readonly burnTime: number;
+  readonly flames: number; // most on one thing
+  readonly spacing: number; // between two flames
+  readonly flameSize: readonly [number, number];
+  readonly smokeSize: number;
+}
+
+export interface ThingFireConfig {
+  readonly stuffs: Readonly<Record<ThingStuff, ThingFireLook>>;
+  readonly kinds: Readonly<Record<ThingKind, ThingStuff>>;
+  readonly arrowReach: number;
+  readonly grassReach: number;
+  readonly reach: number; // from one thing to the next
+  readonly links: number; // things the fire can pass on to in a row
+  readonly spreadAfter: number;
+  readonly maxBurning: number; // past this the fire stops passing on, arrows still light things
+  readonly runTime: number; // for the flames to run 1 m along a thing
+  readonly char: readonly [number, number, number];
+}
+
+export interface ScorchConfig {
+  readonly slots: number; // the oldest mark goes when all are used
+  readonly radius: number;
+  readonly burnTime: number;
+  readonly flameSize: number;
+  readonly smokeSize: number;
+}
+
 export interface FireConfig {
+  readonly things: ThingFireConfig;
+  readonly scorch: ScorchConfig;
   readonly flames: {
     readonly kinds: Readonly<Record<FlameKind, FlameKindConfig>>; // drawn in this order
     readonly pale: number;
@@ -197,12 +261,44 @@ export interface WildFireSetup {
   readonly ground: FireGround;
   readonly forEachTree: PlantSearch;
   readonly forEachBush: PlantSearch;
+  readonly things: () => readonly BurnableThing[];
+  readonly isWalled: (from: THREE.Vector3, to: THREE.Vector3) => boolean;
+  readonly isBuilding: (point: THREE.Vector3, normal: THREE.Vector3) => boolean;
 }
 
 export interface FireDanger {
   distance: number; // to the nearest flame, Infinity with none in reach
   awayX: number; // sums over the flames in reach, the nearest count most
   awayZ: number;
+}
+
+export interface ScorchUniforms {
+  readonly [name: string]: THREE.IUniform;
+  readonly uScorches: THREE.IUniform<THREE.Vector4[]>; // x, y, z, radius
+  readonly uScorchCount: THREE.IUniform<number>;
+}
+
+export interface ThingPart {
+  readonly mesh: THREE.Mesh;
+  readonly vertices: readonly number[];
+  readonly faces: readonly number[]; // three vertices each
+}
+
+export interface ThingInfo {
+  readonly village: VillageId;
+  readonly id: number;
+  readonly kind: ThingKind;
+  readonly isRoofed: boolean;
+}
+
+export interface ThingFlame {
+  readonly point: THREE.Vector3;
+  readonly seed: number;
+  readonly delay: number;
+}
+
+export interface BurningThingsEvents {
+  burnt: ThingInfo;
 }
 
 export type FlameVisit = (x: number, y: number, z: number) => void;

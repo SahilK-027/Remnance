@@ -17,6 +17,7 @@ export default class Physics {
   private static readonly SURFACE_LIFT = 0.6;
   private static readonly SURFACE_REACH = 1.2;
   private static readonly DOWN = { x: 0, y: -1, z: 0 } as const;
+  private static readonly TOUCH_GAP = 0.05; // off a surface, so a ray along or into it is not blocked at once
   private static readonly UP = { x: 0, y: 1, z: 0 } as const;
   private static readonly UNTURNED = { x: 0, y: 0, z: 0, w: 1 } as const;
   private static readonly SOLID_SHAPES: ReadonlySet<RAPIER.ShapeType> = new Set(
@@ -33,6 +34,9 @@ export default class Physics {
 
   private readonly bodies: Set<InterpolatedBody>;
   private readonly patches: Map<InterpolatedBody, TerrainPatch>;
+  private readonly way: THREE.Vector3;
+  private readonly touch: THREE.Vector3;
+  private readonly touchHit: RayHit;
   private ray: RAPIER.Ray | null;
   private physicsDestroyed: boolean;
   private patchViewMaterial: THREE.MeshBasicMaterial | null;
@@ -58,6 +62,9 @@ export default class Physics {
   public constructor() {
     this.bodies = new Set();
     this.patches = new Map();
+    this.way = new THREE.Vector3();
+    this.touch = new THREE.Vector3();
+    this.touchHit = Physics.createRayHit();
     this.ray = null;
     this.physicsDestroyed = false;
     this.patchViewMaterial = null;
@@ -372,6 +379,22 @@ export default class Physics {
       this.isCameraBlocker,
     );
     return hit ? hit.timeOfImpact : maxDistance;
+  }
+
+  public isWalled(from: THREE.Vector3, to: THREE.Vector3): boolean {
+    const length = from.distanceTo(to) - Physics.TOUCH_GAP;
+    if (length <= 0) return false;
+    const way = this.way.subVectors(to, from).normalize();
+    return this.castCameraBlock(from, way, length) < length;
+  }
+
+  public isBuilding(point: THREE.Vector3, normal: THREE.Vector3): boolean {
+    const { way, touch, touchHit } = this;
+    touch.copy(point).addScaledVector(normal, Physics.TOUCH_GAP);
+    way.copy(normal).negate();
+    this.castRay(touch, way, Physics.TOUCH_GAP * 2, touchHit);
+    const { colliderHandle } = touchHit;
+    return colliderHandle !== null && this.roofed.has(colliderHandle);
   }
 
   public castGround(

@@ -6,6 +6,7 @@ import type VillageFloors from '../Game/World/Villages/VillageFloors';
 import type { AssetId } from './assets';
 import type { FootSurface } from './audio';
 import type { SunTiming } from './dayNight';
+import type { ScorchUniforms } from './fire';
 import type { Season } from './seasons';
 
 export type VillageId = 'river' | 'ruins' | 'beach';
@@ -153,6 +154,7 @@ export interface VillageFloorUniforms {
 export interface VillageModels {
   readonly models: Readonly<Record<VillageId, GLTF>>;
   readonly textures: Readonly<Record<string, THREE.Texture>>;
+  readonly burnt: BurntThings;
 }
 
 export interface VillagesSetup {
@@ -160,12 +162,14 @@ export interface VillagesSetup {
   readonly heightField: HeightField;
   readonly physics: Physics;
   readonly timing: SunTiming;
+  readonly scorch: ScorchUniforms;
   readonly ground: THREE.Material; // the terrain's own paint, for sand blown against the walls
 }
 
 export interface VillagesEvents {
   visit: THREE.Vector3;
   creaked: MillCreak;
+  mended: undefined;
 }
 
 export interface VillageTitlesEvents {
@@ -174,7 +178,10 @@ export interface VillageTitlesEvents {
 
 export interface VillageSave {
   readonly seen: readonly VillageId[];
+  readonly burnt: BurntThings;
 }
+
+export type BurntThings = Readonly<Record<VillageId, readonly number[]>>; // numbers from the village models
 
 export type VillageSurface = Extract<
   FootSurface,

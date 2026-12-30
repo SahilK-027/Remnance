@@ -277,6 +277,7 @@ export interface ArrowBrush {
 export interface ElementBurst {
   readonly point: THREE.Vector3;
   readonly kind: GlowingArrowKind;
+  readonly direction: THREE.Vector3; // away from the surface, up in the air
 }
 
 export interface ArrowVfxEvents {

@@ -38,7 +38,7 @@ import type {
 } from '../../Types/save';
 import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
-import type { VillageSave } from '../../Types/villages';
+import type { BurntThings, VillageSave } from '../../Types/villages';
 import type {
   WolfDownedSave,
   WolfFightSave,
@@ -255,9 +255,23 @@ export default class Save {
     const seen: readonly unknown[] = Array.isArray(villages?.seen)
       ? villages.seen
       : [];
+    const burnt: Partial<BurntThings> | undefined = villages?.burnt;
     return {
       seen: VILLAGES.sites.flatMap(({ id }) => (seen.includes(id) ? [id] : [])),
+      burnt: {
+        river: Save.validThings(burnt?.river),
+        ruins: Save.validThings(burnt?.ruins),
+        beach: Save.validThings(burnt?.beach),
+      },
     };
+  }
+
+  private static validThings(things: unknown): readonly number[] {
+    const ids: readonly unknown[] = Array.isArray(things) ? things : [];
+    return [...new Set(ids)].filter(
+      (id): id is number =>
+        typeof id === 'number' && Number.isInteger(id) && id > 0,
+    );
   }
 
   private static validRegionCards(

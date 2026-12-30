@@ -403,7 +403,8 @@ export default class ArrowVfx {
     kind: ArrowKind,
     scale: number,
   ): void {
-    if (kind !== 'basic') this.events.emit('burst', { point, kind });
+    if (kind !== 'basic')
+      this.events.emit('burst', { point, kind, direction: ArrowVfx.UP });
     const config = ARCHERY.vfx;
     const up = ArrowVfx.UP;
     const size = Math.max(0.3, scale);
@@ -605,7 +606,7 @@ export default class ArrowVfx {
     direction: THREE.Vector3,
     kind: Exclude<ArrowKind, 'basic'>,
   ): void {
-    this.events.emit('burst', { point, kind });
+    this.events.emit('burst', { point, kind, direction });
     if (kind === 'fire') this.fireImpact(point, direction);
     else if (kind === 'lightning') this.lightningImpact(point, direction);
     else this.poisonImpact(point, direction);

@@ -14,6 +14,9 @@ export function addVillagesPanel(parent: FolderApi, villages: Villages): void {
   folder.addButton({ title: 'Push the broken windmill' }).on('click', () => {
     villages.pushMill();
   });
+  folder.addButton({ title: 'Mend everything burnt' }).on('click', () => {
+    villages.mend();
+  });
   VILLAGES.sites.forEach(({ name }, index) => {
     folder.addButton({ title: `Go to ${name}` }).on('click', () => {
       villages.visit(index);

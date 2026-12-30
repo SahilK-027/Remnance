@@ -9,6 +9,7 @@ import { GROUND_COVER } from '../../Config/groundCover';
 import { MASKS } from '../../Config/masks';
 import { PLAYER } from '../../Config/player';
 import { ROCKS } from '../../Config/rocks';
+import { SAVE_DEFAULTS } from '../../Config/save';
 import { SHALLOWS } from '../../Config/shallows';
 import { SHRINES } from '../../Config/shrines';
 import { SPRING_PADS } from '../../Config/springPads';
@@ -23,7 +24,7 @@ import type { FoliageReachConfig } from '../../Types/quality';
 import type { TimeSave } from '../../Types/save';
 import type { SeasonLook } from '../../Types/seasons';
 import type { ShrineHaze } from '../../Types/shrines';
-import type { VillageModels, Walker } from '../../Types/villages';
+import type { BurntThings, VillageModels, Walker } from '../../Types/villages';
 import type {
   RainbowSave,
   WeatherFrame,
@@ -40,6 +41,7 @@ import Bones from './Bones/Bones';
 import Bushes from './Bushes/Bushes';
 import { parsePackedLeaves } from './Bushes/packedLeaves';
 import BurnMap from './Fire/BurnMap';
+import Scorches from './Fire/Scorches';
 import WildFire from './Fire/WildFire';
 import FloatingRocks from './FloatingRocks/FloatingRocks';
 import Flowers from './Flowers/Flowers';
@@ -100,6 +102,8 @@ export default class World {
     -readonly [Key in keyof WeatherFrame]: WeatherFrame[Key];
   };
   private readonly burnMap: BurnMap;
+  private readonly scorches: Scorches;
+  private burnt: BurntThings; // from the save, the villages may load later
   private savedRainbows: RainbowSave | null;
   private viewHeight: number;
   private viewDpr: number;
@@ -167,6 +171,8 @@ export default class World {
     this.outside = [];
     this.instanceView = new InstanceView();
     this.burnMap = new BurnMap();
+    this.scorches = new Scorches();
+    this.burnt = SAVE_DEFAULTS.villages.burnt;
     this.scene = new THREE.Scene();
     this.lighting = new Lighting(this.scene);
     this.dayNight = new DayNight();
@@ -458,6 +464,7 @@ export default class World {
       physics,
       ground: this.terrainMaterial.material,
       timing: this.dayNight.timing,
+      scorch: this.scorches.uniforms,
     });
     this.addOutside(this.villages.group);
     const [{ model }] = VILLAGES.sites;
@@ -639,7 +646,7 @@ export default class World {
       physics,
     });
     this.addOutside(this.trees.group);
-    this.setWildFire(assets, this.grass, this.trees, heightField);
+    this.setWildFire(assets, this.grass, this.trees, heightField, physics);
     this.water.reflection.tag(this.trees.group);
     this.addOutside(this.grass.group);
 
@@ -695,9 +702,13 @@ export default class World {
         assets.get(texture),
       ]),
     );
-    villages.furnish({ models, textures });
+    villages.furnish({ models, textures, burnt: this.burnt });
     this.water?.reflection.tag(villages.group);
     return villages.group;
+  }
+
+  public restoreBurnt(burnt: BurntThings): void {
+    this.burnt = burnt;
   }
 
   public restoreTime(saved: TimeSave | null): void {
@@ -1020,9 +1031,10 @@ export default class World {
     grass: Grass,
     trees: Trees,
     heightField: HeightField,
+    physics: Physics,
   ): void {
     const lowest = WATER.level + FIRE.ground.aboveWater;
-    this.wildFire = new WildFire(this.burnMap, {
+    this.wildFire = new WildFire(this.burnMap, this.scorches, {
       noise: assets.get('perlinNoise'),
       ground: {
         height: (x, z) => heightField.getHeight(x, z),
@@ -1037,6 +1049,9 @@ export default class World {
       forEachBush: (x, z, reach, visit) => {
         this.bushes?.forEachBush(x, z, reach, visit);
       },
+      things: () => this.villages?.things ?? [],
+      isWalled: (from, to) => physics.isWalled(from, to),
+      isBuilding: (point, normal) => physics.isBuilding(point, normal),
     });
     this.scene.add(this.wildFire.flames.mesh);
   }

@@ -49,6 +49,7 @@ import { POOL_WATER } from '../Config/poolWater';
 import { QUALITY_OPTIONS } from '../Config/quality';
 import { REGION_NAG, REGIONS } from '../Config/regions';
 import { RING_TRIAL } from '../Config/ringTrial';
+import { SAVE_DEFAULTS } from '../Config/save';
 import { SCARE } from '../Config/scare';
 import { SCOPE } from '../Config/scope';
 import { SHRINE_COACH, TRIAL_COACH } from '../Config/shrineHud';
@@ -1241,6 +1242,7 @@ export default class Game {
 
   private setTime(): void {
     this.world.restoreTime(this.save.get('time'));
+    this.world.restoreBurnt(this.save.get('villages').burnt);
   }
 
   private setLoop(): void {
@@ -4902,6 +4904,16 @@ export default class Game {
       this.playerBurn?.putOut();
     });
     this.animalFires = new AnimalFires(wildFire.flames);
+    wildFire.things.events.on('burnt', ({ village, id }) => {
+      const { burnt } = this.save.get('villages');
+      this.save.set('villages', {
+        burnt: { ...burnt, [village]: [...burnt[village], id] },
+      });
+    });
+    this.world.villages?.events.on('mended', () => {
+      wildFire.things.putOut();
+      this.save.set('villages', { burnt: SAVE_DEFAULTS.villages.burnt });
+    });
     return new PlayerBurn(player, wildFire.flames);
   }
 
@@ -5526,9 +5538,9 @@ export default class Game {
       const isPool = this.shrineHall ?? poolWater?.covers(point.x, point.z);
       (isPool ? poolWater : water)?.foam.arrow(point, velocity);
     });
-    archery.events.on('burst', ({ point, kind }) => {
+    archery.events.on('burst', ({ point, kind, direction }) => {
       if (kind === 'fire' && !this.shrineHall)
-        this.world.wildFire?.ignite(point);
+        this.world.wildFire?.ignite(point, direction);
     });
     return archery;
   }

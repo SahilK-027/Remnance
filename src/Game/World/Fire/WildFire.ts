@@ -4,18 +4,23 @@ import type {
   FireAir,
   FireDanger,
   PlantSpot,
+  ThingFlame,
   WildFireSetup,
 } from '../../../Types/fire';
 import BurningPlants from './BurningPlants';
+import BurningThings from './BurningThings';
 import type BurnMap from './BurnMap';
 import FlameCards from './FlameCards';
+import type Scorches from './Scorches';
 
 export default class WildFire {
   private static readonly WIDEST_CROWN = 8; // past any leaves an arrow could fly through
   private static readonly DANGER_HEIGHT = 4; // above or below, a fire past this frightens no one
+  private static readonly TOUCHING = 0.1; // a thing this near took the arrow, not the building behind it
 
   private readonly setup: WildFireSetup;
   private readonly map: BurnMap;
+  private readonly scorches: Scorches;
   private readonly trees: BurningPlants;
   private readonly bushes: BurningPlants;
   private readonly nearTrees: PlantSpot[]; // trees and bushes the present fire could reach
@@ -24,10 +29,13 @@ export default class WildFire {
   private isDamp: boolean; // rain, falling snow or snow on the ground
 
   public readonly flames: FlameCards;
+  public readonly things: BurningThings;
 
-  public constructor(map: BurnMap, setup: WildFireSetup) {
+  public constructor(map: BurnMap, scorches: Scorches, setup: WildFireSetup) {
     this.setup = setup;
     this.map = map;
+    this.scorches = scorches;
+    this.things = new BurningThings(setup);
     this.trees = new BurningPlants(FIRE.trees);
     this.bushes = new BurningPlants(FIRE.bushes);
     this.nearTrees = [];
@@ -38,21 +46,35 @@ export default class WildFire {
   }
 
   public get isBurning(): boolean {
-    return this.map.isBurning || this.trees.isBurning || this.bushes.isBurning;
+    return (
+      this.map.isBurning ||
+      this.trees.isBurning ||
+      this.bushes.isBurning ||
+      this.things.isBurning ||
+      this.scorches.isBurning
+    );
   }
 
   public get center(): THREE.Vector3 {
     const plant = this.trees.first ?? this.bushes.first;
-    if (!this.map.isBurning && plant)
-      this.map.center.set(plant.x, plant.ground, plant.z);
+    const spot = this.things.first ?? this.scorches.first;
+    if (this.map.isBurning) return this.map.center;
+    if (plant) this.map.center.set(plant.x, plant.ground, plant.z);
+    else if (spot) this.map.center.copy(spot);
     return this.map.center;
   }
 
-  public ignite(point: THREE.Vector3): void {
+  public ignite(point: THREE.Vector3, normal: THREE.Vector3): void {
     const { ground } = this.setup;
     const { reach, wetReach, heightReach } = FIRE.ground;
     const { x, y, z } = point;
     if (!this.isBurning) this.flames.setOrigin(point);
+    const thingDistance = this.things.strike(point, normal);
+    if (
+      thingDistance > WildFire.TOUCHING &&
+      this.setup.isBuilding(point, normal)
+    )
+      this.scorches.ignite(point, normal);
     this.findNearby(x, z, reach);
     const trunk = this.nearTrees.find(
       (tree) =>
@@ -82,6 +104,8 @@ export default class WildFire {
   }
 
   public sweep(from: THREE.Vector3, to: THREE.Vector3): void {
+    const wasBurning = this.isBurning;
+    if (this.things.sweep(from, to) && !wasBurning) this.flames.setOrigin(to);
     const x = (from.x + to.x) / 2;
     const z = (from.z + to.z) / 2;
     const reach = from.distanceTo(to) / 2 + WildFire.WIDEST_CROWN;
@@ -97,6 +121,7 @@ export default class WildFire {
   }
 
   public isInFire(feet: THREE.Vector3Like): boolean {
+    if (this.things.isInFire(feet)) return true;
     if (!this.map.isBurning && !this.bushes.isBurning) return false;
     const { x, y, z } = feet;
     const heat = Math.max(this.map.heatAt(x, z), this.bushes.heatAt(x, z));
@@ -127,6 +152,7 @@ export default class WildFire {
     this.map.forEachFlame(visit);
     this.trees.forEachFlame(visit);
     this.bushes.forEachFlame(visit);
+    this.things.forEachFlame(visit);
   }
 
   public draw(delta: number, air: FireAir): void {
@@ -140,6 +166,8 @@ export default class WildFire {
     const wetRate = isRaining ? FIRE.ground.wetRate : 1;
     this.trees.update(delta, wetRate);
     this.bushes.update(delta, wetRate);
+    this.things.update(delta, wetRate, this.lightGrass);
+    this.scorches.update(delta);
     if (!this.map.isBurning) {
       this.nearTrees.length = 0;
       this.nearBushes.length = 0;
@@ -148,10 +176,13 @@ export default class WildFire {
     this.map.addFlames(this.flames);
     this.trees.addFlames(this.flames);
     this.bushes.addFlames(this.flames);
+    this.things.addFlames(this.flames);
+    this.scorches.addFlames(this.flames);
   }
 
   public destroy(): void {
     this.flames.destroy();
+    this.things.destroy();
   }
 
   private readonly catchPlants = (x: number, z: number): void => {
@@ -159,6 +190,17 @@ export default class WildFire {
       if (Math.hypot(tree.x - x, tree.z - z) < FIRE.trees.catchReach)
         this.trees.ignite(tree);
     for (const bush of this.nearBushes) this.catchBush(bush, x, z);
+    this.things.catchFromGrass(x, this.setup.ground.height(x, z), z);
+  };
+
+  private readonly lightGrass = (flames: readonly ThingFlame[]): void => {
+    const { ground } = this.setup;
+    const { heightReach, wetReach } = FIRE.ground;
+    for (const { x, y, z } of flames.map(({ point }) => point)) {
+      if (Math.abs(y - ground.height(x, z)) > heightReach) continue;
+      this.findNearby(x, z, wetReach);
+      this.map.ignite(x, z, wetReach, ground, 1);
+    }
   };
 
   private lightTree(tree: PlantSpot): void {

@@ -16,14 +16,14 @@ export default class VillageTitles {
 
   public readonly events: EventEmitter<VillageTitlesEvents>;
 
-  public constructor(save: VillageSave) {
+  public constructor(save: Pick<VillageSave, 'seen'>) {
     this.seen = new Set(save.seen);
     this.announced = null;
     this.settled = 0;
     this.events = new EventEmitter();
   }
 
-  public get saveState(): VillageSave {
+  public get saveState(): Pick<VillageSave, 'seen'> {
     return { seen: [...this.seen] };
   }
 
