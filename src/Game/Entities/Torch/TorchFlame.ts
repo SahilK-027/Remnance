@@ -13,7 +13,6 @@ export default class TorchFlame {
   private readonly uniforms: {
     readonly uFlow: THREE.IUniform<number>;
     readonly uGust: THREE.IUniform<number>;
-    readonly uStretch: THREE.IUniform<number>;
     readonly uGlow: THREE.IUniform<number>;
     readonly uLean: THREE.IUniform<THREE.Vector3>;
     readonly uShare: THREE.IUniform<THREE.Vector2>;
@@ -31,7 +30,6 @@ export default class TorchFlame {
     this.uniforms = {
       uFlow: { value: 0 },
       uGust: { value: 0 },
-      uStretch: { value: 1 },
       uGlow: { value: 0 },
       uLean: { value: new THREE.Vector3() },
       uShare: { value: new THREE.Vector2(1, 1) },
@@ -73,8 +71,8 @@ export default class TorchFlame {
     }
     this.updateFlow(delta);
     this.flicker = TorchFlame.FLICKER_BASE;
-    this.flicker +=
-      (this.uniforms.uStretch.value - 1) * TORCH.flame.stretchLight;
+    for (const [amplitude, rate, phase] of TORCH.flame.flicker)
+      this.flicker += Math.sin(this.time * rate + phase) * amplitude;
     this.flicker *= THREE.MathUtils.lerp(1, rain.light, wetness);
     this.uniforms.uShare.value.set(
       THREE.MathUtils.lerp(1, rain.torch[0], wetness),
@@ -96,15 +94,12 @@ export default class TorchFlame {
   }
 
   private updateFlow(delta: number): void {
-    const { uFlow, uGust, uStretch, uGlow } = this.uniforms;
-    const { flow, stretch } = TORCH.flame;
+    const { uFlow, uGust, uGlow } = this.uniforms;
+    const { flow } = TORCH.flame;
     this.time += delta;
     uFlow.value +=
       delta * THREE.MathUtils.lerp(flow.still, flow.moving, uGust.value);
     uGlow.value = this.glow;
-    uStretch.value = 1;
-    for (const [amplitude, rate, phase] of stretch)
-      uStretch.value += Math.sin(this.time * rate + phase) * amplitude;
   }
 
   private updateSwing(delta: number, spot: THREE.Vector3): void {
@@ -121,6 +116,7 @@ export default class TorchFlame {
     uGust.value = THREE.MathUtils.damp(uGust.value, gust, gustRate, delta);
     this.pull
       .copy(this.speed)
+      .setY(0)
       .multiplyScalar(-trail)
       .clampLength(0, maxLean)
       .sub(uLean.value);

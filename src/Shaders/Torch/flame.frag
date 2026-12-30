@@ -1,6 +1,5 @@
 uniform float uFlow; // clock that runs faster as the torch moves
 uniform float uGust; // 0 still to 1 full gallop
-uniform float uStretch; // flame height over its usual one
 uniform float uGlow; // 0 out to 1 burning
 uniform vec3 uCore;
 uniform vec3 uBody;
@@ -61,7 +60,7 @@ float blend(float a, float b, float reach) {
 }
 
 void main() {
-  float height = (vUv.y - FOOT) * SPREAD.y / (mix(0.4, 1.0, uGlow) * uStretch);
+  float height = (vUv.y - FOOT) * SPREAD.y / mix(0.4, 1.0, uGlow);
   vec2 point = vec2((vUv.x - 0.5) * 2.0 * SPREAD.x, height);
   vec2 ball = vec2(point.x * 0.86, (height - 0.3) * 1.55);
   float halo = exp(-dot(ball, ball) * 3.6) * 0.42;

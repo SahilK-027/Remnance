@@ -7,7 +7,7 @@ export const PHYSICS = {
     opacity: 0.7,
   },
   groups: {
-    noArrows: 0x0002ffff, // tree trunk boxes, Yuta and Kuma at their camp: in group 2, touch everything
+    noArrows: 0x0002ffff, // tree trunk boxes, Yuta, Kuma and the fire at their camp: in group 2, touch everything
     arrows: 0xfffffffd, // arrow rays: skip group 2, trunks are tested by their real meshes
   },
   colliderStreaming: {

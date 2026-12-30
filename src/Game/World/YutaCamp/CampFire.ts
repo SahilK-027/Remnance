@@ -7,7 +7,6 @@ import { createFlameMesh } from '../../Entities/Torch/flameMesh';
 export default class CampFire {
   private readonly uniforms: {
     readonly uFlow: THREE.IUniform<number>;
-    readonly uStretch: THREE.IUniform<number>;
     readonly uShare: THREE.IUniform<THREE.Vector2>;
   };
   private readonly light: THREE.PointLight; // stays in the scene unlit, since a change in the light count recompiles every shader
@@ -19,7 +18,6 @@ export default class CampFire {
     this.time = 0;
     this.uniforms = {
       uFlow: { value: 0 },
-      uStretch: { value: 1 },
       uShare: { value: new THREE.Vector2(1, 1) },
     };
     this.mesh = createFlameMesh(YUTA_CAMP.fire, {
@@ -48,20 +46,19 @@ export default class CampFire {
 
   public update(delta: number, wetness: number): void {
     const { rain } = TORCH;
-    const { flow, stretch, stretchLight } = TORCH.flame;
+    const { flow, flicker } = TORCH.flame;
     this.time += delta;
     this.uniforms.uFlow.value += delta * flow.still;
-    let height = 1;
-    for (const [amplitude, rate, phase] of stretch)
-      height += Math.sin(this.time * rate + phase) * amplitude;
-    this.uniforms.uStretch.value = height;
+    let brightness = 1;
+    for (const [amplitude, rate, phase] of flicker)
+      brightness += Math.sin(this.time * rate + phase) * amplitude;
     this.uniforms.uShare.value.set(
       THREE.MathUtils.lerp(1, rain.campFire[0], wetness),
       THREE.MathUtils.lerp(1, rain.campFire[1], wetness),
     );
     this.light.intensity =
       TORCH.light.intensity *
-      (1 + (height - 1) * stretchLight) *
+      brightness *
       THREE.MathUtils.lerp(1, rain.light, wetness);
   }
 

@@ -217,9 +217,7 @@ export default class YutaCamp {
     const { world } = this.physics;
     if (!world) return null;
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this.addPost(body, place, size)?.setCollisionGroups(
-      PHYSICS.groups.noArrows,
-    );
+    this.addPost(body, place, size);
     return body;
   }
 
@@ -227,13 +225,11 @@ export default class YutaCamp {
     body: RAPIER.RigidBody,
     { x, y, z }: { x: number; y: number; z: number },
     { radius, height }: BodySize,
-  ): RAPIER.Collider | undefined {
-    return this.physics.world?.createCollider(
-      RAPIER.ColliderDesc.cylinder(height / 2, radius).setTranslation(
-        x,
-        y + height / 2,
-        z,
-      ),
+  ): void {
+    this.physics.world?.createCollider(
+      RAPIER.ColliderDesc.cylinder(height / 2, radius)
+        .setTranslation(x, y + height / 2, z)
+        .setCollisionGroups(PHYSICS.groups.noArrows),
       body,
     );
   }

@@ -97,12 +97,11 @@ export const TORCH = {
     gustSpeed: 7,
     gustRate: 5,
     flow: { still: 1.3, moving: 2.1 },
-    stretch: [
-      [0.07, 9.1, 0],
-      [0.06, 14.7, 1.3],
-      [0.05, 23.3, 4.1],
+    flicker: [
+      [0.063, 9.1, 0],
+      [0.054, 14.7, 1.3],
+      [0.045, 23.3, 4.1],
     ],
-    stretchLight: 0.9,
   },
   rain: {
     torch: [0.5, 0.46],

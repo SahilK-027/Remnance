@@ -57,15 +57,14 @@ export interface TorchConfig {
     readonly core: readonly [number, number, number];
     readonly body: readonly [number, number, number];
     readonly rim: readonly [number, number, number];
-    readonly trail: number;
+    readonly trail: number; // sideways only, so a bobbing hand never pumps the flame
     readonly maxLean: number;
     readonly spring: number; // 1/s², pulls the tip to where it trails
     readonly damping: number;
     readonly gustSpeed: number; // speed that whips the flame hardest
     readonly gustRate: number;
     readonly flow: { readonly still: number; readonly moving: number };
-    readonly stretch: readonly (readonly [number, number, number])[];
-    readonly stretchLight: number;
+    readonly flicker: readonly (readonly [number, number, number])[]; // share of the light, rate, phase per wave
   };
   readonly rain: {
     readonly torch: readonly [number, number]; // flame width, height
