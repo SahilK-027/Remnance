@@ -38,16 +38,14 @@ export default class TerrainMaterial {
     'uBurn',
   ] as const;
 
-  private readonly shoreDistance: THREE.DataTexture;
+  private readonly shoreMap: THREE.DataTexture;
 
   public readonly uniforms: Record<string, THREE.IUniform>;
   public readonly material: THREE.MeshLambertMaterial;
   public readonly meshMaterial: THREE.MeshLambertMaterial; // the same ground paint on free-standing meshes, sloped by their own normals
 
   public constructor(setup: TerrainMaterialSetup) {
-    this.shoreDistance = TerrainMaterial.createShoreDistance(
-      setup.shoreDistance,
-    );
+    this.shoreMap = TerrainMaterial.createShoreMap(setup);
     for (const texture of [
       setup.cliffAlbedo,
       setup.cliffNormal,
@@ -145,7 +143,7 @@ export default class TerrainMaterial {
   public destroy(): void {
     this.material.dispose();
     this.meshMaterial.dispose();
-    this.shoreDistance.dispose();
+    this.shoreMap.dispose();
   }
 
   private createUniforms(
@@ -180,7 +178,7 @@ export default class TerrainMaterial {
       uSandNormalStrength: { value: 0 },
       uSandAoStrength: { value: 0 },
       uSandDepthFade: { value: 0 },
-      uShoreDistanceMap: { value: this.shoreDistance },
+      uShoreMap: { value: this.shoreMap },
       uShoreDistanceRange: { value: TERRAIN.material.shoreDistanceRange },
       uUnderwaterShallow: { value: new THREE.Color() },
       uUnderwaterDeep: { value: new THREE.Color() },
@@ -248,14 +246,27 @@ export default class TerrainMaterial {
     (this.uniforms[name]?.value as THREE.Color).setHex(hex);
   }
 
-  private static createShoreDistance(buffer: ArrayBuffer): THREE.DataTexture {
+  private static createShoreMap({
+    shoreDistance,
+    cliffs,
+    mounds,
+  }: TerrainMaterialSetup): THREE.DataTexture {
     const size = TERRAIN.resolution;
-    const texture = new THREE.DataTexture(
-      new Uint8Array(buffer),
-      size,
-      size,
-      THREE.RedFormat,
-    );
+    const cliffSize = Math.sqrt(cliffs.length);
+    const step = cliffSize / size;
+    const distances = new Uint8Array(shoreDistance);
+    const data = new Uint8Array(size * size * 4);
+    for (let row = 0; row < size; row++) {
+      const cliffRow = Math.floor(row * step) * cliffSize;
+      for (let column = 0; column < size; column++) {
+        const texel = row * size + column;
+        data[texel * 4] = distances[texel] ?? 0;
+        data[texel * 4 + 1] = cliffs[cliffRow + Math.floor(column * step)] ?? 0;
+        data[texel * 4 + 2] = mounds[texel * 2] ?? 0;
+        data[texel * 4 + 3] = mounds[texel * 2 + 1] ?? 0;
+      }
+    }
+    const texture = new THREE.DataTexture(data, size, size);
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.needsUpdate = true;

@@ -1,17 +1,8 @@
+varying vec2 vPaintUv;
 varying vec3 vMossWorldPos;
-varying vec3 vMossNormal;
-uniform float uMossAmount;
-uniform float uMossSharpness;
-uniform float uMossNoiseScale;
-uniform float uMossDetailScale;
+uniform sampler2D uMossPaint; // r how deep inside the moss, g light on it, b brush strokes of the bare stone
 uniform vec3 uPaintColor1;
 uniform vec3 uPaintColor2;
-uniform float uMossCreepScale;
-uniform float uMossCreep;
-uniform float uMossGrainScale;
-uniform float uMossGrainLight;
 uniform float uMossIce;
 uniform float uIslandRadius;
 uniform float uBeachRingWidth;
-
-#include ../../Chunks/creepingMoss.glsl;

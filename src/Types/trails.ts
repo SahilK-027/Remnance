@@ -26,6 +26,21 @@ export interface SandPrintsConfig extends TrailPatchConfig {
   readonly maxHeightAboveWater: number;
 }
 
+export interface SnowMoundsConfig {
+  readonly size: number;
+  readonly heightSteps: number;
+  readonly steepest: number;
+  readonly strength: number;
+  readonly reach: readonly [number, number];
+}
+
+export type SnowSurface = 'ground' | 'cover' | 'grass';
+
+export interface SnowLightSetup {
+  readonly shoreMap: THREE.IUniform<THREE.Texture>; // carries the slopes of the mounds
+  readonly winter: THREE.IUniform<number>;
+}
+
 export interface SnowCoverConfig extends TrailPatchConfig {
   readonly maxSlope: number;
   readonly baseThickness: number;

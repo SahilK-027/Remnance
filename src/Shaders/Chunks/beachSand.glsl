@@ -24,15 +24,24 @@ float sandClimb(float shoreDistance, float aboveWater) {
   return max(shoreDistance, aboveWater * 2.0);
 }
 
-// x = foam, y = shadow under its lip, z = wetness
-vec3 sandWaves(vec2 worldXZ, vec4 worldStep, float climb, float climbStep, float aboveWater) {
-  float damp = 1.0 - smoothstep(0.0, 3.0, climb);
-  float sea = seaShare(worldXZ);
-  if (sea < 0.01 || climb > 4.0 || aboveWater < -0.02) return vec3(0.0, 0.0, damp);
-  vec3 foam = seaSandFoam(seaPoint(worldXZ, worldStep.xy, worldStep.zw, climb, climbStep));
-  return vec3(foam.xy * sea, mix(damp, max(foam.z * 0.85, damp * 0.5), sea));
+const float WAVE_REACH = 6.3; // climb no wave gets past
+
+vec3 underFilm(vec3 wetSand) {
+  return wetSand * vec3(0.94, 1.0, 0.98) + vec3(0.025, 0.035, 0.03);
 }
 
-vec3 sandFoamColor(vec3 color, vec3 waves) {
-  return mix(color * (1.0 - waves.y * 0.35), vec3(1.0), waves.x);
+vec3 strandColor(vec3 dry, SeaPaint sea, float climb) {
+  float damp = 0.62 * max(sea.wet, 1.0 - smoothstep(0.0, 1.2, climb));
+  vec3 color = sandWetColor(dry, damp);
+  color = mix(color, underFilm(color), max(sea.film, 1.0 - smoothstep(0.0, 0.8, climb)));
+  return color * mix(vec3(1.0), vec3(0.55, 0.58, 0.86), sea.lip * smoothstep(0.0, 0.5, climb));
+}
+
+float riverDamp(float climb, float sea) {
+  return (1.0 - smoothstep(0.0, 3.0, climb)) * (1.0 - sea);
+}
+
+vec3 seaBedColor(vec3 sand, float depth) {
+  vec3 bed = mix(underFilm(sandWetColor(sand, 0.62)), vec3(0.216, 0.252, 0.150), smoothstep(0.1, 1.2, depth));
+  return mix(bed, vec3(0.042, 0.180, 0.168), smoothstep(0.8, 3.6, depth));
 }

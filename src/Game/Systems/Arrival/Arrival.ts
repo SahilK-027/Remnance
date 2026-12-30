@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { ARRIVAL } from '../../../Config/arrival';
-import { BOAT } from '../../../Config/boat';
 import { WATER } from '../../../Config/water';
 import type {
   ArrivalEvents,
@@ -30,7 +29,7 @@ export default class Arrival {
   private readonly route: THREE.CatmullRomCurve3;
   private readonly length: number;
   private readonly course: BoatCourse;
-  private readonly beach: THREE.Vector3; // the boat's place on the sand, at water height
+  private readonly beach: THREE.Vector3; // the last shot is filmed from round here, at water height
   private readonly stand: THREE.Vector3;
   private readonly standYaw: number;
   private readonly at: THREE.Vector3;
@@ -54,7 +53,7 @@ export default class Arrival {
     );
     this.length = this.route.getLength();
     this.course = { x: 0, z: 0, yaw: 0, speed: 0, isDriving: true };
-    const [x, z] = BOAT.position;
+    const { x, z } = ARRIVAL.camera;
     this.beach = new THREE.Vector3(x, WATER.level, z);
     this.stand = player.position.clone();
     this.standYaw = player.facing;

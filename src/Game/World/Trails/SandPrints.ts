@@ -26,7 +26,7 @@ export default class SandPrints {
     'uSandTiling',
     'uSandColorStrength',
     'uSandAoStrength',
-    'uShoreDistanceMap',
+    'uShoreMap',
     'uShoreDistanceRange',
     'uIslandRadius',
     'uBeachRingWidth',
@@ -34,7 +34,6 @@ export default class SandPrints {
     'uFoamWeb',
     'uWaveNoise',
     'uShoreSeconds',
-    'uWaveTime',
     'uSeaEdge',
   ] as const;
   private static readonly BEACH_INNER_SHARE = 1.5; // beach widths inside the island radius where prints may start

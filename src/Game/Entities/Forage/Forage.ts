@@ -10,8 +10,10 @@ import type {
   ForageSave,
   ForageSetup,
   ForageSpot,
+  PalmHold,
 } from '../../../Types/forage';
 import type { ItemSpot } from '../../../Types/pickups';
+import type { PlacementSet } from '../../../Types/placement';
 import EventEmitter from '../../Core/EventEmitter';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
@@ -49,6 +51,7 @@ export default class Forage implements Huntable {
     landZ: 6,
     yaw: 7,
   };
+  private static readonly HOLD = { palm: 0, x: 1, y: 2, z: 3 };
   private static readonly SAVE_PREFIX = 'forage:';
   private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
   private static readonly SNOW_STEP = 0.01;
@@ -75,6 +78,7 @@ export default class Forage implements Huntable {
   private scanTime: number;
   private floatTime: number;
   private readonly snowLift: () => number;
+  private readonly carryPalm: ForageSetup['carryPalm'];
   private snowShown: number;
 
   public readonly hitEffect = 'none';
@@ -96,6 +100,7 @@ export default class Forage implements Huntable {
     this.dissolve = new PickupDissolve();
     this.dissolving = -1;
     this.snowLift = setup.snowLift;
+    this.carryPalm = setup.carryPalm;
     this.snowShown = 0;
     this.bounds = new THREE.Box3();
     this.material = Forage.createMaterial(this.dissolve);
@@ -104,7 +109,7 @@ export default class Forage implements Huntable {
     this.spots = [
       ...Forage.createGroundSpots(ground, fieldCount, ids),
       ...Forage.createApples(apples, fieldCount, ids),
-      ...Forage.createCoconuts(coconuts, fieldCount, ids),
+      ...Forage.createCoconuts(coconuts, fieldCount, ids, setup.coconutHolds),
     ];
     this.grid = Forage.createGrid(this.spots);
     this.cooldownUntil = new Map();
@@ -286,6 +291,9 @@ export default class Forage implements Huntable {
     const spot = this.spots[index];
     if (!spot?.isHanging || spot.state !== FORAGE_STATE.ready) return;
     spot.state = FORAGE_STATE.falling;
+    spot.fallX = spot.x;
+    spot.fallY = spot.y;
+    spot.fallZ = spot.z;
     spot.fallSpeed = 0;
     this.falling.add(index);
     if (spot.item === 'coconut') return;
@@ -297,6 +305,7 @@ export default class Forage implements Huntable {
   }
 
   public update(delta: number, feet: THREE.Vector3): void {
+    this.swayCoconuts();
     for (const index of this.falling) this.fall(index, delta);
     this.floatTime += delta;
     for (const index of this.afloat) this.float(index, delta);
@@ -411,6 +420,7 @@ export default class Forage implements Huntable {
             landX: rows[row + fields.x] ?? 0,
             landZ: rows[row + fields.z] ?? 0,
             growsHanging: false,
+            hold: null,
             groundY: y,
             homeY: y,
             yaw: rows[row + fields.yaw] ?? 0,
@@ -439,6 +449,7 @@ export default class Forage implements Huntable {
           landX: rows[row + fields.x] ?? 0,
           landZ: rows[row + fields.z] ?? 0,
           growsHanging: true,
+          hold: null,
           groundY: rows[row + fields.groundY] ?? 0,
           homeY: rows[row + fields.hangY] ?? 0,
           yaw: rows[row + fields.yaw] ?? 0,
@@ -453,6 +464,7 @@ export default class Forage implements Huntable {
     rows: Float32Array,
     fieldCount: number,
     ids: Map<string, number>,
+    holds: PlacementSet,
   ): ForageSpot[] {
     const fields = Forage.COCONUT;
     const geometry = Forage.geometryId(ids, 'coconut');
@@ -472,12 +484,32 @@ export default class Forage implements Huntable {
           groundY: onSand ? y : (rows[row + fields.landY] ?? 0),
           homeY: y,
           growsHanging: !onSand,
+          hold: Forage.createHold(holds, row / fieldCount),
           yaw: rows[row + fields.yaw] ?? 0,
           scale: FORAGE.scale.coconut,
         }),
       );
     }
     return spots;
+  }
+
+  private static createHold(
+    { types, fieldCount }: PlacementSet,
+    coconut: number,
+  ): PalmHold | null {
+    const fields = Forage.HOLD;
+    const rows = types[0] ?? new Float32Array();
+    const row = coconut * fieldCount;
+    const palm = rows[row + fields.palm] ?? -1;
+    if (palm < 0) return null;
+    return {
+      palm,
+      rest: new THREE.Vector3(
+        rows[row + fields.x],
+        rows[row + fields.y],
+        rows[row + fields.z],
+      ),
+    };
   }
 
   private static describe(
@@ -521,6 +553,7 @@ export default class Forage implements Huntable {
       | 'landX'
       | 'landZ'
       | 'growsHanging'
+      | 'hold'
       | 'groundY'
       | 'homeY'
       | 'yaw'
@@ -536,6 +569,9 @@ export default class Forage implements Huntable {
       hangX: place.x,
       hangZ: place.z,
       y: place.homeY,
+      fallX: place.x,
+      fallY: place.homeY,
+      fallZ: place.z,
       fallSpeed: 0,
       tumble: 0,
       state: FORAGE_STATE.ready,
@@ -613,6 +649,7 @@ export default class Forage implements Huntable {
       spot.isNear ? spot.geometry : spot.farGeometry,
     );
     spot.tumble = 0;
+    this.sway(spot);
     this.drawn.add(index);
     if (spot.isAfloat) this.afloat.add(index);
     this.write(spot);
@@ -661,16 +698,33 @@ export default class Forage implements Huntable {
     this.dissolve.start(base - reach, base + reach);
   }
 
+  private swayCoconuts(): void {
+    for (const index of this.drawn) {
+      const spot = this.spots[index];
+      if (spot && this.sway(spot)) this.write(spot);
+    }
+  }
+
+  private sway(spot: ForageSpot): boolean {
+    const { hold, isHanging, state } = spot;
+    if (!hold || !isHanging || state !== FORAGE_STATE.ready) return false;
+    this.carryPalm(hold.palm, this.centre.copy(hold.rest));
+    spot.x = this.centre.x;
+    spot.y = this.centre.y;
+    spot.z = this.centre.z;
+    return true;
+  }
+
   private fall(index: number, delta: number): void {
     const spot = this.spots[index];
     if (!spot) return;
     spot.fallSpeed += FORAGE.gravity * delta;
     spot.y -= spot.fallSpeed * delta;
     spot.tumble += FORAGE.fallSpin * delta;
-    const drop = Math.max(0.1, spot.homeY - spot.groundY);
-    const share = THREE.MathUtils.clamp((spot.homeY - spot.y) / drop, 0, 1);
-    spot.x = spot.hangX + (spot.landX - spot.hangX) * share;
-    spot.z = spot.hangZ + (spot.landZ - spot.hangZ) * share;
+    const drop = Math.max(0.1, spot.fallY - spot.groundY);
+    const share = THREE.MathUtils.clamp((spot.fallY - spot.y) / drop, 0, 1);
+    spot.x = THREE.MathUtils.lerp(spot.fallX, spot.landX, share);
+    spot.z = THREE.MathUtils.lerp(spot.fallZ, spot.landZ, share);
     if (this.hasReachedWater(spot)) {
       this.splash(index, spot);
       return;

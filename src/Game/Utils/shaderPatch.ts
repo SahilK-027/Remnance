@@ -2,6 +2,9 @@ import * as THREE from 'three';
 
 export type ShaderSource = Parameters<THREE.Material['onBeforeCompile']>[0];
 
+export const LIGHTS =
+  /#include <lights_fragment_begin>\s*#include <lights_fragment_maps>\s*#include <lights_fragment_end>/;
+
 export interface SurfaceCode {
   readonly vertexPars: string;
   readonly vertex: string;

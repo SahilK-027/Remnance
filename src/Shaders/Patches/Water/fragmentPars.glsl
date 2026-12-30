@@ -15,6 +15,9 @@ uniform float uWaterOpacityDeep;
 uniform float uColorDepthMax;
 
 uniform float uWaterTime;
+#ifdef SEA
+uniform sampler2D uSeaMap; // r distance to the shore, below 0 on land, g share of cliff on it, b room for waves
+#endif
 
 uniform float uRipplesRatio;
 uniform float uNoiseScale1;
@@ -78,6 +81,8 @@ varying vec4 vReflectionCoord;
 
 vec2 gWaterSlope = vec2(0.0);
 float gWaterMirror = 0.0;
+float seaFlag = 0.0; // share of the painted sea in this pixel
+float seaCalm = 1.0; // how much of the mirror it keeps
 vec2 gGlitterUv = vec2(0.0);
 vec2 gGlitterDx = vec2(0.0);
 vec2 gGlitterDy = vec2(0.0);

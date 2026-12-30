@@ -22,11 +22,8 @@ export const ROCKS = {
     restitution: 0.05,
     fallbackRadius: 0.5,
   },
+  mossAnisotropy: 4,
   moss: {
-    amount: 0.15, // 0 to 1, how far down from the top the cap reaches
-    sharpness: 0.5,
-    noiseScale: 2.4, // patch frequency, lower is bigger patches
-    detailScale: 2.2,
     colorDeep: 0x47661f,
     colorMid: 0x76a234,
     colorBright: 0xafcd55,

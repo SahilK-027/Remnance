@@ -17,8 +17,6 @@ import type Waterline from './Waterline';
 import WaterSpray from './WaterSpray';
 
 export default class PoolWater {
-  private static readonly NO_SEA = 1e6; // m from the middle of the island where sea foam would begin
-
   private readonly bed: PoolBed;
   private readonly forward: THREE.Vector3;
   private hall: PoolShape | null;
@@ -129,27 +127,27 @@ export default class PoolWater {
     const { ruins, rings, surface, depthColumn } = POOL_WATER;
     const { ripples } = WATER;
     const noiseShare = (bed.size / TERRAIN.width) * rings.noiseScale;
-    const material = water.createMaterial({
-      uHeightMap: { value: bed.texture },
-      uHeightSize: { value: bed.texels },
-      uHeightUv: { value: new THREE.Vector2(1 / bed.size, 0.5) },
-      uHeightCentre: { value: new THREE.Vector2(bed.x, bed.z) },
-      uWaterLevel: { value: 0 },
-      uSeaFloor: { value: -depthColumn },
-      uSeaEdge: {
-        value: new THREE.Vector2(PoolWater.NO_SEA, PoolWater.NO_SEA * 2),
+    const material = water.createMaterial(
+      {
+        uHeightMap: { value: bed.texture },
+        uHeightSize: { value: bed.texels },
+        uHeightUv: { value: new THREE.Vector2(1 / bed.size, 0.5) },
+        uHeightCentre: { value: new THREE.Vector2(bed.x, bed.z) },
+        uWaterLevel: { value: 0 },
+        uSeaFloor: { value: -depthColumn },
+        uNoiseScale1: { value: ripples.noiseScale1 * noiseShare },
+        uNoiseScale2: { value: ripples.noiseScale2 * noiseShare },
+        uNoiseDepthInfluence: { value: rings.bend },
+        uBreakupMin: { value: rings.breakup[0] },
+        uBreakupMax: { value: rings.breakup[1] },
+        uDetailAmplitude: { value: surface.waveHeight },
+        uColorDepthMax: { value: surface.deepAt },
+        uReflectionValid: { value: 0 },
+        uReflectionShoreFade: { value: surface.mirrorFade },
+        uIceShape: { value: new THREE.Vector4(...surface.ice) },
       },
-      uNoiseScale1: { value: ripples.noiseScale1 * noiseShare },
-      uNoiseScale2: { value: ripples.noiseScale2 * noiseShare },
-      uNoiseDepthInfluence: { value: rings.bend },
-      uBreakupMin: { value: rings.breakup[0] },
-      uBreakupMax: { value: rings.breakup[1] },
-      uDetailAmplitude: { value: surface.waveHeight },
-      uColorDepthMax: { value: surface.deepAt },
-      uReflectionValid: { value: 0 },
-      uReflectionShoreFade: { value: surface.mirrorFade },
-      uIceShape: { value: new THREE.Vector4(...surface.ice) },
-    });
+      false,
+    );
     const [round, across] = surface.segments;
     const mesh = new THREE.Mesh(
       new THREE.RingGeometry(0, ruins.brim, round, across),

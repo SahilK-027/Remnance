@@ -6,7 +6,7 @@ uniform float uRockNoiseUvScale;
 uniform float uRockBreakup;
 uniform sampler2D uSandColorMap;
 uniform sampler2D uSandAoMap;
-uniform sampler2D uShoreDistanceMap;
+uniform sampler2D uShoreMap;
 uniform float uShoreDistanceRange;
 uniform vec3 uSandColor1;
 uniform vec3 uSandColor2;

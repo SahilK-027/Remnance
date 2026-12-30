@@ -26,11 +26,13 @@ import TreeColliders from './TreeColliders';
 import type TreeCrowns from './TreeCrowns';
 import TreeLevelRings from './TreeLevelRings';
 import TreeModel from './TreeModel';
+import TreeSway from './TreeSway';
 import TreeTrunks from './TreeTrunks';
 
 export default class Trees {
   private static readonly HIDDEN = -1;
   private static readonly PINE = 0; // in TREES.types
+  private static readonly PALM = 1;
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   public static readonly EMITTER_STRIDE = 5; // x, top, z, radius, crown palette (-1 for none)
   private static readonly LONG_AGO = -1000; // grown and faded in at any grow time
@@ -56,6 +58,7 @@ export default class Trees {
   private readonly trunks: TreeTrunks;
   private readonly levelRings: TreeLevelRings;
   private readonly crowns: TreeCrowns;
+  private readonly palmSway: TreeSway;
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
   private readonly spawnTimes: Float32Array[];
@@ -132,6 +135,7 @@ export default class Trees {
       trunks: this.trunks,
       bends: this.bends,
     });
+    this.palmSway = this.createPalmSway(types, placement);
     this.levelRings = new TreeLevelRings();
     this.crowns = crowns;
     this.grid = new PointGrid(
@@ -206,6 +210,10 @@ export default class Trees {
 
   public get loadRadius(): number {
     return this.radius;
+  }
+
+  public carryPalm(palm: number, point: THREE.Vector3): THREE.Vector3 {
+    return this.palmSway.carry(palm, point);
   }
 
   public writeCrownRamp(
@@ -503,6 +511,20 @@ export default class Trees {
       this.colliders.group,
       this.levelRings.group,
     );
+  }
+
+  private createPalmSway(
+    types: TreesSetup['types'],
+    { types: placed, fieldCount }: PlacementSet,
+  ): TreeSway {
+    return new TreeSway({
+      rows: placed[Trees.PALM] ?? new Float32Array(),
+      fieldCount,
+      bends: this.bends[Trees.PALM] ?? null,
+      height: Trees.firstLevel(this.models[Trees.PALM] ?? []).halfHeight * 2,
+      strength: types[Trees.PALM]?.windStrengthMult ?? 0,
+      uniforms: this.uniforms,
+    });
   }
 
   private updateClocks(delta: number, wind: WindState): void {

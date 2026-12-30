@@ -84,6 +84,10 @@ export default class Grass {
     this.aiming = false;
   }
 
+  public get material(): THREE.Material {
+    return this.grassMaterial.material;
+  }
+
   public get uniforms(): GrassUniforms {
     return this.grassMaterial.uniforms;
   }

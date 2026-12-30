@@ -35,6 +35,7 @@ export interface TreeToneConfig {
 export interface TreeTypeConfig {
   readonly models: readonly [AssetId, AssetId, AssetId];
   readonly textures: Readonly<Record<Season, AssetId>> | null;
+  readonly bark: Readonly<Record<Season, AssetId>> | null; // a trunk with its own sheets, told from leaves by texture coordinate
   readonly tone: TreeToneConfig | null;
   readonly bends: AssetId | null; // how each tree of this type leans
   readonly leafEmitter: boolean;
@@ -103,6 +104,7 @@ export interface TreesConfig {
   readonly colliders: TreeCollidersConfig;
   readonly levelRings: TreeLevelRingsConfig;
   readonly leafAlphaTest: number;
+  readonly barkAnisotropy: number;
   readonly toneDetail: Readonly<Record<keyof SeasonTones, ToneDetail>>;
 }
 
@@ -144,6 +146,7 @@ export interface TreeToneUniforms {
 export interface TreeModelSetup {
   readonly model: GLTF;
   readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
+  readonly bark: Readonly<Record<Season, THREE.Texture>> | null;
   readonly tone: TreeToneSetup | null;
   readonly leafEmitter: boolean;
 }
@@ -161,6 +164,15 @@ export interface TreesSetup {
   readonly crowns: TreeCrowns;
   readonly burn: BurnUniforms;
   readonly physics: Physics;
+}
+
+export interface TreeSwaySetup {
+  readonly rows: Float32Array; // one tree type of the placement
+  readonly fieldCount: number;
+  readonly bends: TreeBends | null;
+  readonly height: number; // of the whole model
+  readonly strength: number;
+  readonly uniforms: TreeSharedUniforms;
 }
 
 export interface TrunkRing {

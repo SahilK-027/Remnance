@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { TREES } from '../../../Config/trees';
 import leafCardNormal from '../../../Shaders/Patches/LeafCard/normal.glsl';
+import barkFragmentPars from '../../../Shaders/Patches/TreeBark/fragmentPars.glsl';
+import barkLight from '../../../Shaders/Patches/TreeBark/light.glsl';
+import barkMap from '../../../Shaders/Patches/TreeBark/map.glsl';
+import barkNormal from '../../../Shaders/Patches/TreeBark/normal.glsl';
 import bendNormal from '../../../Shaders/Patches/TreeBend/normal.glsl';
 import bendVertex from '../../../Shaders/Patches/TreeBend/vertex.glsl';
 import bendVertexPars from '../../../Shaders/Patches/TreeBend/vertexPars.glsl';
@@ -25,7 +29,11 @@ import type {
   TreeToneSetup,
   TreeToneUniforms,
 } from '../../../Types/trees';
-import { extendShader } from '../../Utils/shaderPatch';
+import {
+  extendShader,
+  LIGHTS,
+  type ShaderSource,
+} from '../../Utils/shaderPatch';
 import { collectMeshes, mergeCentered } from '../Placement/modelGeometry';
 
 export default class TreeModel {
@@ -34,6 +42,7 @@ export default class TreeModel {
   private static readonly TONE_SOURCE = 'uv1'; // the model carries its baked light in the second uv set
 
   private readonly textures: Readonly<Record<Season, THREE.Texture>> | null;
+  private readonly bark: Readonly<Record<Season, THREE.Texture>> | null;
   private readonly tone: TreeToneSetup | null;
   private readonly bendShape: THREE.IUniform<THREE.Vector4>;
   private readonly toneUniforms: Readonly<
@@ -42,6 +51,8 @@ export default class TreeModel {
   private readonly seasonUniforms: {
     readonly uSeasonFrom: THREE.IUniform<THREE.Texture | null>;
     readonly uSeasonTo: THREE.IUniform<THREE.Texture | null>;
+    readonly uBarkFrom: THREE.IUniform<THREE.Texture | null>;
+    readonly uBarkTo: THREE.IUniform<THREE.Texture | null>;
   };
 
   public readonly geometry: THREE.BufferGeometry;
@@ -53,10 +64,11 @@ export default class TreeModel {
   public readonly shift: THREE.Vector3; // added to the source model to centre it
 
   public constructor(
-    { model, textures, tone, leafEmitter }: TreeModelSetup,
+    { model, textures, bark, tone, leafEmitter }: TreeModelSetup,
     shader: TreeShaderSetup,
   ) {
     this.textures = textures;
+    this.bark = bark;
     this.tone = tone;
     this.toneUniforms = {
       leaves: TreeModel.createToneUniforms('leaves'),
@@ -65,7 +77,13 @@ export default class TreeModel {
     this.seasonUniforms = {
       uSeasonFrom: { value: textures?.spring ?? null },
       uSeasonTo: { value: textures?.spring ?? null },
+      uBarkFrom: { value: bark?.spring ?? null },
+      uBarkTo: { value: bark?.spring ?? null },
     };
+    if (bark) {
+      for (const texture of Object.values(bark))
+        texture.anisotropy = TREES.barkAnisotropy;
+    }
     const meshes = collectMeshes(
       model,
       leafEmitter ? TreeModel.LEAF_EMITTER_NAME : undefined,
@@ -99,8 +117,12 @@ export default class TreeModel {
   }
 
   public applySeason(from: Season, to: Season, progress: number): void {
-    const { textures, tone } = this;
+    const { textures, bark, tone } = this;
     if (tone) this.applyTones(tone.seasons[from], tone.seasons[to]);
+    if (bark) {
+      this.seasonUniforms.uBarkFrom.value = bark[from];
+      this.seasonUniforms.uBarkTo.value = bark[to];
+    }
     if (!textures) return;
     this.seasonUniforms.uSeasonFrom.value = textures[from];
     this.seasonUniforms.uSeasonTo.value = textures[to];
@@ -155,6 +177,19 @@ export default class TreeModel {
       return index;
     });
     return { sources, indices };
+  }
+
+  private static patchBark(shader: ShaderSource): void {
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <lights_pars_begin>',
+        `#include <lights_pars_begin>\n${barkFragmentPars}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>\n${barkNormal}`,
+      )
+      .replace(LIGHTS, barkLight);
   }
 
   private static materialKey(source: THREE.MeshStandardMaterial): string {
@@ -236,6 +271,7 @@ export default class TreeModel {
   ): void {
     const wind = windStrengthMult !== null;
     const seasonal = this.textures !== null;
+    const barked = this.bark !== null;
     const toned = this.tone !== null;
     const bent = bends !== null;
     const toneUniforms = this.toneUniforms[leafCard ? 'leaves' : 'bark'];
@@ -281,7 +317,7 @@ export default class TreeModel {
       if (seasonal || toned) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
-          toned ? toneMap : seasonMap,
+          toned ? toneMap : barked ? barkMap : seasonMap,
         );
       }
       if (leafCard) {
@@ -290,8 +326,9 @@ export default class TreeModel {
           `#include <normal_fragment_begin>\n${leafCardNormal}`,
         );
       }
+      if (barked) TreeModel.patchBark(shader);
     };
     material.customProgramCacheKey = () =>
-      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}_${String(toned)}_${String(bent)}`;
+      `tree_${String(leafCard)}_${String(wind)}_${String(seasonal)}_${String(barked)}_${String(toned)}_${String(bent)}`;
   }
 }

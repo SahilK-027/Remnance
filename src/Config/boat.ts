@@ -3,7 +3,8 @@ import type { BoatConfig } from '../Types/boat';
 const DEGREE = Math.PI / 180;
 
 export const BOAT = {
-  position: [-67.5, 442.8], // on the beach where a new game lands
+  position: [-67.26, 443.77], // in the shallows off the beach where a new game lands
+  formerSpawns: ['-67.5,442.8'], // earlier places it was moored, so boats saved then stay where they were left
   startYaw: -2.9,
   scale: 1.55,
   modelYawOffset: Math.PI / 2, // hull length runs along model x, this turns +z to the bow

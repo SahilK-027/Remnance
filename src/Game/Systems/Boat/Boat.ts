@@ -422,7 +422,7 @@ export default class Boat {
     save: BoatSave | null,
     isRegionUnlocked: BoatSetup['isRegionUnlocked'],
   ): void {
-    const isCurrentSpawn = save?.spawn === Boat.spawnKey();
+    const isCurrentSpawn = save !== null && Boat.isKnownSpawn(save.spawn);
     const isReachable =
       save !== null && isRegionUnlocked(this.regionAt(save.x, save.z));
     const saved = isCurrentSpawn && isReachable ? save : null;
@@ -476,6 +476,11 @@ export default class Boat {
 
   private static spawnKey(): string {
     return BOAT.position.join(',');
+  }
+
+  private static isKnownSpawn(spawn: string): boolean {
+    const former: readonly string[] = BOAT.formerSpawns;
+    return spawn === Boat.spawnKey() || former.includes(spawn);
   }
 
   private static defaultParams(): BoatParams {

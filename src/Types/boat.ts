@@ -34,6 +34,7 @@ export interface BoatWheelsConfig {
 
 export interface BoatConfig {
   readonly position: readonly [number, number];
+  readonly formerSpawns: readonly string[];
   readonly startYaw: number;
   readonly scale: number;
   readonly modelYawOffset: number;

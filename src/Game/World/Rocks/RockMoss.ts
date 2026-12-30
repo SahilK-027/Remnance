@@ -1,12 +1,10 @@
 import * as THREE from 'three';
-import { MOSS } from '../../../Config/moss';
 import { ROCKS } from '../../../Config/rocks';
 import { TERRAIN } from '../../../Config/terrain';
 import fragment from '../../../Shaders/Patches/RockMoss/fragment.glsl';
 import fragmentPars from '../../../Shaders/Patches/RockMoss/fragmentPars.glsl';
 import vertex from '../../../Shaders/Patches/RockMoss/vertex.glsl';
 import vertexPars from '../../../Shaders/Patches/RockMoss/vertexPars.glsl';
-import type { MossParams } from '../../../Types/rocks';
 import type { Season } from '../../../Types/seasons';
 import { insertSurface } from '../../Utils/shaderPatch';
 
@@ -14,45 +12,28 @@ export default class RockMoss {
   private static readonly CACHE_KEY = 'rock-moss';
 
   private readonly uniforms: {
-    readonly uMossAmount: THREE.IUniform<number>;
-    readonly uMossSharpness: THREE.IUniform<number>;
-    readonly uMossNoiseScale: THREE.IUniform<number>;
-    readonly uMossDetailScale: THREE.IUniform<number>;
+    readonly uMossPaint: THREE.IUniform<THREE.Texture>;
     readonly uPaintColor1: THREE.IUniform;
     readonly uPaintColor2: THREE.IUniform;
-    readonly uMossCreepScale: THREE.IUniform<number>;
-    readonly uMossCreep: THREE.IUniform<number>;
-    readonly uMossGrainScale: THREE.IUniform<number>;
-    readonly uMossGrainLight: THREE.IUniform<number>;
     readonly uMossIce: THREE.IUniform<number>;
     readonly uIslandRadius: THREE.IUniform<number>;
     readonly uBeachRingWidth: THREE.IUniform<number>;
   };
 
-  public constructor(paintDark: THREE.IUniform, paintLight: THREE.IUniform) {
-    const { moss } = ROCKS;
+  public constructor(
+    paint: THREE.Texture,
+    paintDark: THREE.IUniform,
+    paintLight: THREE.IUniform,
+  ) {
+    paint.anisotropy = ROCKS.mossAnisotropy;
     this.uniforms = {
-      uMossAmount: { value: moss.amount },
-      uMossSharpness: { value: moss.sharpness },
-      uMossNoiseScale: { value: moss.noiseScale },
-      uMossDetailScale: { value: moss.detailScale },
+      uMossPaint: { value: paint },
       uPaintColor1: paintDark,
       uPaintColor2: paintLight,
-      uMossCreepScale: { value: MOSS.creepScale },
-      uMossCreep: { value: MOSS.creep },
-      uMossGrainScale: { value: MOSS.grainScale },
-      uMossGrainLight: { value: MOSS.grainLight },
       uMossIce: { value: 0 },
       uIslandRadius: { value: TERRAIN.islandRadius },
       uBeachRingWidth: { value: TERRAIN.beachWidth },
     };
-  }
-
-  public setParams(params: MossParams): void {
-    this.uniforms.uMossAmount.value = params.amount;
-    this.uniforms.uMossSharpness.value = params.sharpness;
-    this.uniforms.uMossNoiseScale.value = params.noiseScale;
-    this.uniforms.uMossDetailScale.value = params.detailScale;
   }
 
   public applySeason(from: Season, to: Season, progress: number): void {

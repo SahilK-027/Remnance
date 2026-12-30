@@ -6203,11 +6203,14 @@ export default class Game {
   }
 
   private createForage(player: Player, archery: Archery): Forage {
-    const { heightField } = this.world;
-    if (!heightField) throw new Error('Forage needs the loaded terrain');
+    const { heightField, trees } = this.world;
+    if (!heightField || !trees)
+      throw new Error('Forage needs the loaded terrain and trees');
     const forage = new Forage({
       scene: this.world.scene,
       placement: parsePlacement(this.assets.get('foragePlacement')),
+      coconutHolds: parsePlacement(this.assets.get('coconutHolds')),
+      carryPalm: (palm, point) => trees.carryPalm(palm, point),
       model: this.assets.get('forageModel'),
       cooldowns: this.save.get('hunts'),
       saved: this.save.get('forage'),

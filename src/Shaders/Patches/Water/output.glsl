@@ -1,3 +1,6 @@
+#ifdef SEA
+outgoingLight = mix(outgoingLight, diffuseColor.rgb * flatLight(1.0, vec3(1.0)), seaFlag);
+#endif
 if (gWaterMirror > 0.001) {
   vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
   vec3 flatNormal = normalize(vec3(-gWaterSlope.x * 0.12, 1.0, -gWaterSlope.y * 0.12));

@@ -1,36 +1,22 @@
 {
-  float topness = smoothstep(0.2, 0.72, vMossNormal.y);
+  vec3 paint = texture2D(uMossPaint, vPaintUv).rgb;
+  float depth = paint.x - 0.5 + 0.05 * sin(vMossWorldPos.x * 0.7) * sin(vMossWorldPos.z * 0.8) + uMossIce * 0.04;
+  float inland = 1.0 - smoothstep(uIslandRadius - uBeachRingWidth * 1.6, uIslandRadius - uBeachRingWidth, length(vMossWorldPos.xz));
+  float edge = max(fwidth(depth) * 0.8, 0.010);
+  float coverage = smoothstep(-edge, edge, depth) * inland;
 
-  float macro = solidFbm(vMossWorldPos * uMossNoiseScale);
-  float micro = solidFbm(vMossWorldPos * uMossNoiseScale * 2.6);
-  float breakup = macro * 0.6 + micro * 0.4;
+  float darkest = min(1.5, 0.20 / max(uPaintColor1.r, uPaintColor1.g));
+  float lightest = min(2.5, 0.42 / max(uPaintColor2.r, uPaintColor2.g));
+  vec3 mossCol = mix(uPaintColor1 * darkest, (uPaintColor2 + uPaintColor2.g * 0.05) * lightest, paint.y);
+  vec3 iceCol = mix(vec3(0.60, 0.72, 0.85), vec3(0.86, 0.92, 0.97), smoothstep(0.08, 0.40, paint.y));
+  iceCol = mix(iceCol, vec3(1.0), smoothstep(0.38, 0.65, paint.y));
 
-  float signal = topness - (1.0 - breakup) * (0.2 + uMossSharpness * 0.6);
-  signal += creepEdge(vMossWorldPos, uMossCreepScale) * uMossCreep;
+  float grain = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 cream = mix(vec3(0.600, 0.490, 0.330), vec3(0.580, 0.520, 0.435), uMossIce);
+  diffuseColor.rgb = cream * mix(0.86, 1.04, smoothstep(0.05, 0.40, grain));
+  diffuseColor.rgb *= 1.0 + (paint.z * 2.0 - 1.0) * 0.34;
 
-  float thresh = mix(0.78, 0.16, uMossAmount);
-  float coverage = smoothstep(thresh - 0.06, thresh + 0.06, signal);
-
-  float centreDistance = length(vMossWorldPos.xz);
-  float nearRim = smoothstep(uIslandRadius - uBeachRingWidth * 1.6,
-                             uIslandRadius - uBeachRingWidth, centreDistance);
-  coverage *= 1.0 - nearRim;
-
-  float shade = solidFbm(vMossWorldPos * uMossDetailScale);
-  vec3 mossCol = mix(uPaintColor1, uPaintColor2, smoothstep(0.2, 0.85, shade));
-  mossCol = mix(mossCol, uPaintColor2, topness * 0.22);
-  mossCol = mix(mossCol, uPaintColor2 * 1.15, creepGrain(vMossWorldPos, uMossGrainScale) * uMossGrainLight);
-
-  float speckle = solidNoise(vMossWorldPos * (uMossDetailScale * 3.5));
-  mossCol *= 0.94 + 0.12 * speckle;
-
-  vec3 iceCol = mix(vec3(0.74, 0.82, 0.9), vec3(0.95, 0.98, 1.0), shade);
-  iceCol = mix(iceCol, vec3(1.0), topness * 0.3);
-  mossCol = mix(mossCol, iceCol, uMossIce);
-
-  diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, coverage);
-
-  float fringe = smoothstep(0.25, 0.5, coverage) *
-                 (1.0 - smoothstep(0.5, 0.8, coverage));
-  diffuseColor.rgb += fringe * uPaintColor2 * (1.0 - uMossIce) * 0.12;
+  float stain = smoothstep(-0.05, 0.0, depth) * inland * (1.0 - coverage);
+  diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.74, 0.78, 0.58), vec3(0.80), uMossIce), stain);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(mossCol, iceCol, uMossIce), coverage);
 }

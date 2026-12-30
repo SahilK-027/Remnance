@@ -63,6 +63,8 @@ import Shallows from './Shallows/Shallows';
 import Shrines from './Shrines/Shrines';
 import DayNight from './Sky/DayNight';
 import Sky from './Sky/Sky';
+import SnowLight from './Snow/SnowLight';
+import SnowMounds from './Snow/SnowMounds';
 import Spires from './Spires/Spires';
 import { addSpireBushes, addSpireFlowers } from './Spires/spirePlants';
 import HeightField from './Terrain/HeightField';
@@ -77,6 +79,7 @@ import { houseKeepOuts } from './Villages/houseKeepOuts';
 import VillageFloors from './Villages/VillageFloors';
 import Villages from './Villages/Villages';
 import PoolWater from './Water/PoolWater';
+import SeaMap from './Water/SeaMap';
 import SeaWaves from './Water/SeaWaves';
 import Water from './Water/Water';
 import Weather from './Weather/Weather';
@@ -102,6 +105,7 @@ export default class World {
   private viewDpr: number;
   private boneCells: Uint32Array; // nav cells under the skeletons
   private floors: VillageFloors | null;
+  private seaMap: SeaMap | null;
   private ground: PetGround | null;
   private springPads: readonly NavPoint[];
   private overlook: THREE.Vector3 | null; // while set, scenery loads around this spot instead of the player
@@ -213,6 +217,7 @@ export default class World {
     this.regions = null;
     this.borders = null;
     this.seaWaves = null;
+    this.seaMap = null;
     this.water = null;
     this.poolWater = null;
     this.weather = null;
@@ -323,6 +328,7 @@ export default class World {
       reach: foliage,
     });
 
+    this.seaMap = new SeaMap(assets.get('seaMap'));
     this.seaWaves = new SeaWaves({
       foamWeb: assets.get('foamWeb'),
       noise: assets.get('perlinNoise'),
@@ -337,12 +343,15 @@ export default class World {
       sandNormal: assets.get('sandNormal'),
       sandAo: assets.get('sandAo'),
       shoreDistance: assets.get('terrainShoreDistance'),
+      cliffs: this.seaMap.cliffs,
+      mounds: new SnowMounds(assets.get('snowMounds')).slopes,
     });
     this.terrain = new Terrain(this.heightField, this.terrainMaterial.material);
     this.addOutside(this.terrain.group);
 
     this.water = new Water({
       sea: this.seaWaves.uniforms,
+      seaMap: this.seaMap.texture,
       noise: assets.get('perlinNoise'),
       foamNoise: assets.get('foamNoise'),
       foamWeb: assets.get('foamWeb'),
@@ -401,6 +410,7 @@ export default class World {
     this.rocks = new Rocks({
       models: ROCKS.models.map((id) => assets.get(id)),
       texture: assets.get('rockTexture'),
+      mossPaint: assets.get('rockMossPaint'),
       paintDark: this.terrainMaterial.uniforms
         .uPaintColor1 as THREE.IUniform<THREE.Color>,
       paintLight: this.terrainMaterial.uniforms
@@ -574,6 +584,15 @@ export default class World {
     });
     this.addOutside(this.sandPrints.mesh, this.snowCover.mesh);
 
+    const snowLight = new SnowLight({
+      shoreMap: this.terrainMaterial.uniforms
+        .uShoreMap as THREE.IUniform<THREE.Texture>,
+      winter: this.grass.uniforms.uSnowGrass as THREE.IUniform<number>,
+    });
+    snowLight.attach(this.terrainMaterial.material, 'ground');
+    snowLight.attach(this.snowCover.material, 'cover');
+    snowLight.attach(this.grass.material, 'grass');
+
     const treeClusters = parsePlacement(assets.get('treeClusters'));
     const crowns = new TreeCrowns({
       crowns: parsePlacement(assets.get('treeCrowns')),
@@ -592,6 +611,14 @@ export default class World {
                 rain: assets.get(type.textures.rain),
                 autumn: assets.get(type.textures.autumn),
                 winter: assets.get(type.textures.winter),
+              }
+            : null,
+          bark: type.bark
+            ? {
+                spring: assets.get(type.bark.spring),
+                rain: assets.get(type.bark.rain),
+                autumn: assets.get(type.bark.autumn),
+                winter: assets.get(type.bark.winter),
               }
             : null,
           tone: type.tone
@@ -939,6 +966,7 @@ export default class World {
     this.sky?.destroy();
     this.terrain?.destroy();
     this.terrainMaterial?.destroy();
+    this.seaMap?.destroy();
     this.water?.destroy();
     this.poolWater?.destroy();
     this.rocks?.destroy();

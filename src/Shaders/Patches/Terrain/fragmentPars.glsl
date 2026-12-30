@@ -51,7 +51,7 @@ uniform float uSandColorStrength;
 uniform float uSandNormalStrength;
 uniform float uSandAoStrength;
 uniform float uSandDepthFade; // below water where sand grain is gone
-uniform sampler2D uShoreDistanceMap; // land metres to the waterline over uShoreDistanceRange
+uniform sampler2D uShoreMap; // r distance to the waterline over uShoreDistanceRange, g share of cliff on the shore nearby
 uniform float uShoreDistanceRange; // at texel value 1
 uniform vec3 uUnderwaterShallow;
 uniform vec3 uUnderwaterDeep;

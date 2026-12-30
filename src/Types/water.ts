@@ -93,7 +93,12 @@ export interface WaterToonRipplesConfig {
 }
 
 export interface SeaWavesConfig {
-  readonly waveTime: number;
+  readonly mapSize: number;
+  readonly mapSteps: {
+    readonly distance: number;
+    readonly cliff: number;
+    readonly room: number;
+  };
   readonly blendWidth: number;
 }
 
@@ -206,12 +211,12 @@ export interface SeaWavesUniforms {
   readonly uFoamWeb: THREE.IUniform<THREE.Texture>;
   readonly uWaveNoise: THREE.IUniform<THREE.Texture>;
   readonly uShoreSeconds: THREE.IUniform<number>;
-  readonly uWaveTime: THREE.IUniform<number>;
   readonly uSeaEdge: THREE.IUniform<THREE.Vector2>;
 }
 
 export interface WaterSetup {
   readonly sea: SeaWavesUniforms;
+  readonly seaMap: THREE.Texture;
   readonly noise: THREE.Texture;
   readonly foamNoise: THREE.Texture;
   readonly foamWeb: THREE.Texture;

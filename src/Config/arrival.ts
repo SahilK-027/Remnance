@@ -2,6 +2,7 @@ import type { ArrivalConfig } from '../Types/arrival';
 import { BOAT } from './boat';
 
 export const ARRIVAL = {
+  camera: { x: -67.5, z: 442.8 }, // the last shot is filmed from round here, a metre nearer the sand than the boat stops
   stand: { x: -64, z: 434 }, // where a new game starts, on the sand beside the boat
   route: [[-50, 498], [-56, 480], [-63, 461], BOAT.position], // the world ends at z 512, so the camera has to stay north of it
   duration: 21.9, // she reaches the sand as the story says "Not yet."

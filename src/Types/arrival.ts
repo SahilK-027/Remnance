@@ -32,6 +32,7 @@ export interface ArrivalTake {
 }
 
 export interface ArrivalConfig {
+  readonly camera: { readonly x: number; readonly z: number };
   readonly stand: { readonly x: number; readonly z: number };
   readonly route: readonly (readonly [number, number])[];
   readonly duration: number;

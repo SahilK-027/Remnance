@@ -8,13 +8,12 @@ export default class SeaWaves {
 
   public constructor(setup: SeaWavesSetup) {
     const { islandRadius, beachWidth } = TERRAIN;
-    const { waveTime, blendWidth } = WATER.sea;
+    const { blendWidth } = WATER.sea;
     const inner = islandRadius - beachWidth;
     this.uniforms = {
       uFoamWeb: { value: setup.foamWeb },
       uWaveNoise: { value: setup.noise },
       uShoreSeconds: { value: 0 },
-      uWaveTime: { value: waveTime },
       uSeaEdge: {
         value: new THREE.Vector2(inner - beachWidth * blendWidth, inner),
       },

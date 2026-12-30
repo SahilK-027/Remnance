@@ -4,10 +4,12 @@ import { BLOOD_MOON } from '../../../Config/bloodMoon';
 import { DAY_NIGHT } from '../../../Config/dayNight';
 import { TERRAIN } from '../../../Config/terrain';
 import { WATER } from '../../../Config/water';
+import flatLight from '../../../Shaders/Chunks/flatLight.glsl';
 import begin from '../../../Shaders/Patches/Water/begin.glsl';
 import beginNormal from '../../../Shaders/Patches/Water/beginNormal.glsl';
 import color from '../../../Shaders/Patches/Water/color.glsl';
 import fragmentPars from '../../../Shaders/Patches/Water/fragmentPars.glsl';
+import lights from '../../../Shaders/Patches/Water/lights.glsl';
 import output from '../../../Shaders/Patches/Water/output.glsl';
 import vertexPars from '../../../Shaders/Patches/Water/vertexPars.glsl';
 import worldPosition from '../../../Shaders/Patches/Water/worldPosition.glsl';
@@ -17,6 +19,7 @@ import type {
   WaterSetup,
   WaterUpdate,
 } from '../../../Types/water';
+import { LIGHTS } from '../../Utils/shaderPatch';
 import { frameShare } from '../../Utils/smoothing';
 import FluidVeil from '../FluidVeil';
 import ToonRipples from './ToonRipples';
@@ -82,18 +85,20 @@ export default class Water {
     );
     this.uniforms = this.createUniforms(setup);
     this.applyDefaults();
-    this.material = this.createMaterial({});
+    this.material = this.createMaterial({}, true);
     this.mesh = this.createMesh();
   }
 
   public createMaterial(
     own: Record<string, THREE.IUniform>,
+    isSea: boolean,
   ): THREE.MeshLambertMaterial {
     const material = new THREE.MeshLambertMaterial({
       transparent: true,
       depthWrite: false,
       side: THREE.FrontSide,
     });
+    if (isSea) material.defines = { SEA: '' };
     material.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, this.uniforms, own);
       shader.vertexShader = shader.vertexShader
@@ -110,6 +115,11 @@ export default class Water {
           '#include <color_fragment>',
           `#include <color_fragment>\n${color}`,
         )
+        .replace(
+          '#include <lights_pars_begin>',
+          `#include <lights_pars_begin>\n${flatLight}`,
+        )
+        .replace(LIGHTS, lights)
         .replace('#include <opaque_fragment>', output);
     };
     material.customProgramCacheKey = (): string => Water.CACHE_KEY;
@@ -279,6 +289,7 @@ export default class Water {
     const scale = segments / (TERRAIN.width * size);
     return {
       ...setup.sea,
+      uSeaMap: { value: setup.seaMap },
       uHeightMap: { value: setup.heights },
       uHeightSize: { value: size },
       uHeightUv: {

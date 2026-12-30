@@ -7,10 +7,6 @@ import type { PlacementSet, ScatterConfig } from './placement';
 import type { Season } from './seasons';
 
 export interface MossConfig {
-  readonly amount: number;
-  readonly sharpness: number;
-  readonly noiseScale: number;
-  readonly detailScale: number;
   readonly colorDeep: number;
   readonly colorMid: number;
   readonly colorBright: number;
@@ -27,7 +23,8 @@ export interface RocksConfig {
   readonly scatter: ScatterConfig;
   readonly farRadius: number;
   readonly colliders: RockCollidersConfig;
-  readonly moss: MossConfig;
+  readonly mossAnisotropy: number;
+  readonly moss: MossConfig; // the bones wear it; stones only take its ice
 }
 
 export interface RockCollidersConfig {
@@ -39,21 +36,14 @@ export interface RockCollidersConfig {
   readonly fallbackRadius: number;
 }
 
-export interface MossParams {
-  amount: number;
-  sharpness: number;
-  noiseScale: number;
-  detailScale: number;
-}
-
 export interface RocksParams {
   activeRadius: number;
-  readonly moss: MossParams;
 }
 
 export interface RocksSetup {
   readonly models: readonly GLTF[];
   readonly texture: THREE.Texture;
+  readonly mossPaint: THREE.Texture; // data, not a picture: where moss grows on each stone model
   readonly paintDark: THREE.IUniform; // the ground paint, shared so the moss follows the seasons
   readonly paintLight: THREE.IUniform;
   readonly placement: PlacementSet;

@@ -79,6 +79,8 @@ export interface TerrainMaterialSetup {
   readonly sandNormal: THREE.Texture;
   readonly sandAo: THREE.Texture;
   readonly shoreDistance: ArrayBuffer; // r8, one texel per height cell
+  readonly cliffs: Uint8Array; // of the sea map: share of cliff on the shore nearby
+  readonly mounds: Uint8Array; // slopes of the snow mounds along x and z
 }
 
 export interface TerrainConfig {

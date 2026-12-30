@@ -35,7 +35,7 @@ export const FORAGE = {
     pineCone: 0.35,
     berries: 0.2,
     apple: 0.19,
-    coconut: 0.26,
+    coconut: 0.43,
     goldcap: 0.5,
   },
   lift: {
@@ -43,7 +43,7 @@ export const FORAGE = {
     pineCone: 0.12,
     berries: 0,
     apple: 0.06,
-    coconut: 0.12,
+    coconut: 0.2,
   },
   respawn: {
     mushroom: 600, // wall clock, survives a reload
@@ -65,13 +65,13 @@ export const FORAGE = {
   reachHeight: 2.5,
   hitRadius: {
     apple: 0.45,
-    coconut: 0.32,
+    coconut: 0.53,
   },
   coconutLieTilt: Math.PI / 2 - 0.15,
   gravity: 14,
   fallSpin: 5,
   float: {
-    draft: 0.14, // the bottom of a floating coconut sits under the surface
+    draft: 0.23, // the bottom of a floating coconut sits under the surface
     plunge: 0.4, // share of its fall speed kept as it hits the water
     lift: 30, // pull back up to the surface
     drag: 3.2,
@@ -79,7 +79,7 @@ export const FORAGE = {
     bobRate: 1.7,
     rock: 0.14,
     splash: { size: [0.3, 0.6], speed: [3, 12] }, // from a short and a long fall
-    ring: { every: 2.6, radius: 0.16, speed: 0.3, width: 0.05, life: 1.8 },
+    ring: { every: 2.6, radius: 0.26, speed: 0.3, width: 0.05, life: 1.8 },
   },
   castShadow: true,
   goldcap: {

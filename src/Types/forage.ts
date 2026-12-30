@@ -70,6 +70,11 @@ export interface ForageConfig {
   };
 }
 
+export interface PalmHold {
+  readonly palm: number; // row in the tree placement
+  readonly rest: THREE.Vector3; // on that palm while it stands straight and still
+}
+
 export interface ForageSpot {
   readonly item: ForageItem;
   readonly food: string; // inventory food id, `mushroom_hearthcap`, `berries_red`, `pineCone`, `apple`
@@ -82,11 +87,15 @@ export interface ForageSpot {
   readonly landX: number;
   readonly landZ: number;
   readonly growsHanging: boolean;
+  readonly hold: PalmHold | null; // coconuts on a palm sway with it
   readonly groundY: number; // where a fallen apple rests
   readonly homeY: number;
   readonly yaw: number;
   readonly scale: number;
   y: number;
+  fallX: number; // where it let go
+  fallY: number;
+  fallZ: number;
   fallSpeed: number;
   tumble: number;
   state: ForageState;
@@ -120,6 +129,8 @@ export interface ForageEvents {
 export interface ForageSetup {
   readonly scene: THREE.Scene;
   readonly placement: PlacementSet;
+  readonly coconutHolds: PlacementSet; // one row per coconut: palm or -1, then its rest place
+  readonly carryPalm: (palm: number, point: THREE.Vector3) => THREE.Vector3;
   readonly model: GLTF;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the spot grows back
   readonly saved: ForageSave | null;

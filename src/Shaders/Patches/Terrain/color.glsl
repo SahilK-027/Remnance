@@ -2,6 +2,7 @@
 {
   vec3 position = vTerrainWorldPosition;
   float aboveWater = position.y - uWaterLevel;
+  float sea = seaShare(position.xz);
   vec2 terrainUV = position.xz / uTerrainSize + 0.5;
   vec4 distribution = texture2D(uGrassDistributionMap, terrainUV);
   float presence = distribution.r * 0.7 + distribution.g * 0.3;
@@ -36,7 +37,7 @@
   vec3 surface = mix(grassColor, groundColor, dirtAmount);
 
   float rockBlend = smoothstep(0.35, 0.65, smoothstep(uRockSlopeStart, uRockSlopeEnd, rockSlope));
-  rockBlend *= smoothstep(0.0, uShoreRockCut, aboveWater);
+  rockBlend *= max(smoothstep(0.0, uShoreRockCut, aboveWater), sea);
   if (rockBlend > 0.001) {
     vec4 rockMap = texture2D(uDisplacementMap, position.xz * 0.045);
     float rockShade = rockMap.r * 0.7 + rockMap.g * 0.3;
@@ -74,17 +75,26 @@
     );
     gSandAmount = sandBand;
   }
-  float shoreDistance = texture2D(uShoreDistanceMap, terrainUV).r * uShoreDistanceRange;
-  float climb = sandClimb(shoreDistance, aboveWater);
+  vec2 shore = texture2D(uShoreMap, terrainUV).rg;
+  float climb = sandClimb(shore.r * uShoreDistanceRange, aboveWater);
   vec4 worldStep = vec4(dFdx(position.xz), dFdy(position.xz));
-  float climbStep = fwidth(climb);
   gSandPaint = smoothstep(uBeachGrassCut - 0.30, uBeachGrassCut + 0.30, sandBand);
-  if (gSandPaint > 0.001) {
-    vec3 waves = sandWaves(position.xz, worldStep, climb, climbStep, aboveWater);
-    waves.xy *= smoothstep(0.5, 0.8, gSandPaint);
-    sandColor = sandFoamColor(sandWetColor(sandColor, waves.z), waves);
+  float strandShare = aboveWater > 0.0 && climb < WAVE_REACH && gSandPaint > 0.001 ? sea : 0.0;
+  SeaPaint strand;
+  if (gSandPaint > 0.001) sandColor = sandWetColor(sandColor, riverDamp(climb, sea));
+  if (strandShare > 0.01) {
+    strand = paintSea(position.xz, worldStep.xy, worldStep.zw, climb, shore.g);
+    sandColor = mix(sandColor, strandColor(sandColor, strand, climb), strandShare);
   }
   surface = mix(surface, sandColor, gSandPaint);
+  if (sea > 0.01 && aboveWater > 0.0 && climb < 3.0) {
+    float bareFoot = (1.0 - gSandPaint) * (1.0 - rockBlend) * sea;
+    surface = mix(surface, sandWetColor(surface, 0.62 * (1.0 - smoothstep(0.0, 3.0, climb))), bareFoot);
+  }
+  if (strandShare > 0.01) {
+    vec3 foamColor = seaFoamColor(position.xz, seaBlur(worldStep.xy, worldStep.zw), strand.thick);
+    surface = mix(surface, foamColor, strand.foam * strandShare * smoothstep(0.45, 0.6, gSandPaint));
+  }
 
   vec3 ground;
   if (aboveWater < -uWaterlineBlend) {
@@ -94,7 +104,8 @@
   } else {
     ground = mix(uUnderwaterShallow, surface, (aboveWater + uWaterlineBlend) / (2.0 * uWaterlineBlend));
   }
-  if (aboveWater > 0.0) ground = mix(ground, surface, gSandPaint);
+  if (aboveWater > 0.0) ground = mix(ground, surface, max(gSandPaint, sea));
+  else if (sea > 0.01) ground = mix(ground, seaBedColor(sandColor, -aboveWater), sea);
 
   if (aboveWater < 0.0) {
     float bedDepth = -aboveWater;

@@ -92,7 +92,8 @@ export const WATER = {
     color: 0xffffff,
   },
   sea: {
-    waveTime: 8.4,
+    mapSize: 512, // texels per side of the sea map
+    mapSteps: { distance: 64, cliff: 255, room: 4 }, // stored steps per metre or per whole share, as in sea_map.pack
     blendWidth: 0.6, // beach widths over which river shore turns into sea shore
   },
   waterline: {

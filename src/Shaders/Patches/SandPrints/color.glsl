@@ -12,12 +12,16 @@ printMask *= smoothstep(0.25, 0.6, nearRim * beachFlat * heightBand);
 if (uDebugPatch < 0.5 && printMask < 0.004) discard;
 
 vec3 sandColor = sandPhotoColor(sandBaseColor(vTrailWorld), sandTextureUv(vTrailWorld));
-float shoreDistance = texture2D(uShoreDistanceMap, vTrailWorld / uTerrainSize + 0.5).r * uShoreDistanceRange;
-float climb = sandClimb(shoreDistance, aboveWater);
-vec3 waves = sandWaves(vTrailWorld, worldStep, climb, abs(worldStep.x) + abs(worldStep.y) + abs(worldStep.z) + abs(worldStep.w), aboveWater);
-sandColor = sandWetColor(sandColor, waves.z);
+vec2 shore = texture2D(uShoreMap, vTrailWorld / uTerrainSize + 0.5).rg;
+float climb = sandClimb(shore.r * uShoreDistanceRange, aboveWater);
+float sea = seaShare(vTrailWorld);
+sandColor = sandWetColor(sandColor, riverDamp(climb, sea));
 sandColor *= mix(1.0, uPrintDarken, smoothstep(0.1, 0.9, clamp(trail, 0.0, 1.0)));
-sandColor = sandFoamColor(sandColor, waves);
+if (sea > 0.01 && climb < WAVE_REACH) {
+  SeaPaint strand = paintSea(vTrailWorld, worldStep.xy, worldStep.zw, climb, shore.g);
+  vec3 foamColor = seaFoamColor(vTrailWorld, seaBlur(worldStep.xy, worldStep.zw), strand.thick);
+  sandColor = mix(sandColor, mix(strandColor(sandColor, strand, climb), foamColor, strand.foam), sea);
+}
 diffuseColor.rgb = sandColor;
 diffuseColor.a = printMask;
 

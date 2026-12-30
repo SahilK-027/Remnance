@@ -53,6 +53,7 @@ export const TREES = {
     {
       models: ['pineTreeModel', 'pineTreeLod1Model', 'pineTreeLod2Model'],
       textures: null,
+      bark: null,
       tone: { texture: 'pineTreeToneTexture', seasons: PINE_TONES }, // one grey texture, coloured per season
       bends: null,
       leafEmitter: false,
@@ -67,6 +68,12 @@ export const TREES = {
         autumn: 'palmTreeAutumnTexture',
         winter: 'palmTreeWinterTexture',
       },
+      bark: {
+        spring: 'palmBarkDryTexture',
+        rain: 'palmBarkWetTexture',
+        autumn: 'palmBarkDryTexture',
+        winter: 'palmBarkSnowTexture',
+      },
       tone: null,
       bends: 'palmBends',
       leafEmitter: false,
@@ -76,6 +83,7 @@ export const TREES = {
     {
       models: ['birchTreeModel', 'birchTreeLod1Model', 'birchTreeLod2Model'],
       textures: null,
+      bark: null,
       tone: null,
       bends: null,
       leafEmitter: true,
@@ -85,6 +93,7 @@ export const TREES = {
     {
       models: ['appleTreeModel', 'appleTreeLod1Model', 'appleTreeLod2Model'],
       textures: null,
+      bark: null,
       tone: null,
       bends: null,
       leafEmitter: true,
@@ -94,6 +103,7 @@ export const TREES = {
     {
       models: ['cherryTreeModel', 'cherryTreeLod1Model', 'cherryTreeLod2Model'],
       textures: null,
+      bark: null,
       tone: null,
       bends: null,
       leafEmitter: true,
@@ -143,6 +153,7 @@ export const TREES = {
     opacity: 0.5,
   },
   leafAlphaTest: 0.4, // for leaf cards whose model sets none
+  barkAnisotropy: 4,
   toneDetail: {
     leaves: { middle: 0.44, strength: 0.5 },
     bark: { middle: 0.5, strength: 1.25 },

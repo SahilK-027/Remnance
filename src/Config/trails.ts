@@ -1,4 +1,8 @@
-import type { SandPrintsConfig, SnowCoverConfig } from '../Types/trails';
+import type {
+  SandPrintsConfig,
+  SnowCoverConfig,
+  SnowMoundsConfig,
+} from '../Types/trails';
 
 export const SAND_PRINTS = {
   enabled: true,
@@ -21,6 +25,14 @@ export const SAND_PRINTS = {
   fadeTickInterval: 0.5, // s per full fade sweep
   maxHeightAboveWater: 2.5,
 } as const satisfies SandPrintsConfig;
+
+export const SNOW_MOUNDS = {
+  size: 512, // texels per side of the height file
+  heightSteps: 120, // stored steps per metre, as in snow_mounds.pack
+  steepest: 0.2, // steeper slopes than this barely get darker
+  strength: 1.5, // how strongly the light sees them; the ground keeps its shape
+  reach: [45, 110],
+} as const satisfies SnowMoundsConfig;
 
 export const SNOW_COVER = {
   patchSize: 72,

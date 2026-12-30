@@ -20,21 +20,6 @@ export function addRocksPanel(parent: FolderApi, rocks: Rocks): void {
   folder.addBinding(rocks, 'activeCount', { readonly: true, format });
   folder.addBinding(rocks, 'colliderCount', { readonly: true, format });
 
-  const moss = folder.addFolder({ title: 'Moss', expanded: false });
-  const { params } = rocks;
-  moss
-    .addBinding(params.moss, 'amount', { min: 0, max: 1, step: 0.01 })
-    .on('change', apply);
-  moss
-    .addBinding(params.moss, 'sharpness', { min: 0, max: 1, step: 0.01 })
-    .on('change', apply);
-  moss
-    .addBinding(params.moss, 'noiseScale', { min: 0.5, max: 8, step: 0.1 })
-    .on('change', apply);
-  moss
-    .addBinding(params.moss, 'detailScale', { min: 0.5, max: 6, step: 0.1 })
-    .on('change', apply);
-
   const resetMaterial = addMaterialBinding(folder, rocks.group);
 
   folder.addButton({ title: 'Reset' }).on('click', () => {

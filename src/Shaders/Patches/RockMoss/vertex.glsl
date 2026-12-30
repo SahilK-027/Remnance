@@ -1,4 +1,4 @@
-vMossNormal = normalize(normal);
+vPaintUv = uv1;
 #ifdef USE_INSTANCING
   vMossWorldPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 #else

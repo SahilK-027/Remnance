@@ -24,6 +24,7 @@ export default class Rocks {
   public constructor({
     models,
     texture,
+    mossPaint,
     paintDark,
     paintLight,
     placement,
@@ -34,7 +35,7 @@ export default class Rocks {
       throw new Error('Rock placement and models have different type counts');
     }
 
-    this.moss = new RockMoss(paintDark, paintLight);
+    this.moss = new RockMoss(mossPaint, paintDark, paintLight);
     this.params = Rocks.defaultParams();
     this.types = models.map((model, i) =>
       Rocks.createType(model, texture, placement, i),
@@ -67,13 +68,10 @@ export default class Rocks {
 
   public applyParams(): void {
     this.scatter.setActiveRadius(this.params.activeRadius);
-    this.moss.setParams(this.params.moss);
   }
 
   public resetParams(): void {
-    const defaults = Rocks.defaultParams();
-    this.params.activeRadius = defaults.activeRadius;
-    Object.assign(this.params.moss, defaults.moss);
+    Object.assign(this.params, Rocks.defaultParams());
     this.applyParams();
   }
 
@@ -114,16 +112,7 @@ export default class Rocks {
   }
 
   private static defaultParams(): RocksParams {
-    const { scatter, moss } = ROCKS;
-    return {
-      activeRadius: scatter.activeRadius,
-      moss: {
-        amount: moss.amount,
-        sharpness: moss.sharpness,
-        noiseScale: moss.noiseScale,
-        detailScale: moss.detailScale,
-      },
-    };
+    return { activeRadius: ROCKS.scatter.activeRadius };
   }
 
   private static createType(
