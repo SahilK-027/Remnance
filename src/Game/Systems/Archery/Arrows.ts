@@ -15,6 +15,7 @@ import windWispsVertexShader from '../../../Shaders/Archery/windWisps.vert';
 import type {
   ArcheryEvents,
   ArcheryParams,
+  ArrowBasin,
   ArrowKind,
   ArrowPreviewKit,
   ArrowsSetup,
@@ -75,7 +76,6 @@ export default class Arrows {
     THREE.SpriteMaterial
   >;
   private readonly arrows: Arrow[];
-  private readonly drawn: THREE.InstancedMesh; // every live arrow in one draw
   private readonly partMatrix: THREE.Matrix4;
   private readonly instanceMatrix: THREE.Matrix4;
   private readonly axis: THREE.Vector3;
@@ -99,7 +99,9 @@ export default class Arrows {
   private time: number;
 
   public waterLevel: number; // y where arrows splash, the sea outside or a shrine pool
+  public basin: ArrowBasin | null; // water that lies above the sea, the ruins pool
 
+  public readonly drawn: THREE.InstancedMesh; // every live arrow in one draw
   public readonly events: EventEmitter<
     Pick<
       ArcheryEvents,
@@ -128,6 +130,7 @@ export default class Arrows {
     this.axis = new THREE.Vector3(...ARCHERY.arrowForwardAxis).normalize();
     this.model = setup.model;
     this.waterLevel = WATER.level;
+    this.basin = null;
     this.tipDistance =
       Arrows.measureTip(setup.model, this.axis) * ARCHERY.arrowScale;
     this.materials = Arrows.createMaterials();
@@ -515,7 +518,7 @@ export default class Arrows {
       this.vfx.spawnImpact(
         this.hitPoint,
         this.hitNormal,
-        this.hitPoint.y < this.waterLevel,
+        this.hitPoint.y < this.levelAt(this.hitPoint),
         deflected ? 'basic' : arrow.kind,
       );
     }
@@ -566,11 +569,12 @@ export default class Arrows {
       this.vfx.spawnBurstInAir(this.hitPoint, kind, 1);
       return;
     }
-    if (kind !== 'basic' && this.hitPoint.y >= this.waterLevel) {
+    if (kind !== 'basic' && this.hitPoint.y >= this.levelAt(this.hitPoint)) {
       this.vfx.spawnBodyImpact(this.hitPoint, kind);
     }
     if (huntable.hitEffect === 'none') return;
-    const inWater = this.hitPoint.y < this.waterLevel + BLOOD.wound.waterDepth;
+    const inWater =
+      this.hitPoint.y < this.levelAt(this.hitPoint) + BLOOD.wound.waterDepth;
     this.vfx.spawnWound(
       this.hitPoint,
       inWater,
@@ -580,6 +584,11 @@ export default class Arrows {
     this.events.emit('bled', this.bloodHit);
   }
 
+  private levelAt({ x, z }: THREE.Vector3): number {
+    const { basin } = this;
+    return basin?.covers(x, z) ? basin.level : this.waterLevel;
+  }
+
   private splashIfEntering(
     arrow: Arrow,
     previous: THREE.Vector3,
@@ -587,13 +596,20 @@ export default class Arrows {
     length: number,
     hitDistance: number,
   ): void {
-    const level = this.waterLevel;
-    const current = arrow.mesh.position;
-    if (previous.y <= level || current.y > level) return;
-    const crossing = ((previous.y - level) / (previous.y - current.y)) * length;
-    if (crossing >= hitDistance) return;
-    this.splashPoint.copy(previous).addScaledVector(segment, crossing);
-    this.splashPoint.y = level;
+    const { basin, splashPoint } = this;
+    const enters = (level: number): boolean => {
+      const { y } = arrow.mesh.position;
+      if (previous.y <= level || y > level) return false;
+      const crossing = ((previous.y - level) / (previous.y - y)) * length;
+      if (crossing >= hitDistance) return false;
+      splashPoint.copy(previous).addScaledVector(segment, crossing).setY(level);
+      return true;
+    };
+    const isInBasin =
+      basin !== null &&
+      enters(basin.level) &&
+      basin.covers(splashPoint.x, splashPoint.z);
+    if (!isInBasin && !enters(this.waterLevel)) return;
     this.events.emit('splashed', {
       point: this.splashPoint,
       velocity: arrow.velocity,

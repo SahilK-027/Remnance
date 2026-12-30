@@ -20,6 +20,19 @@ export const CAMERA = {
   waterClearance: 0.35, // over the still level, clear of the moving surface so a fall never takes the view under
   blockMargin: 0.3,
   shotReturn: 0.9, // from a talk shot back behind Inyo
+  room: {
+    distance: 3.6, // farthest from her inside a house
+    halfWidth: 0.13,
+    margin: 0.12, // kept free before a wall
+    near: 2.1, // walls to the side never bring the camera closer than this
+    enough: 1.9, // free distance behind her that needs no lift
+    lifts: [0, 0.25, 0.5, 0.75, 1], // rad, tried in turn to look over her in a tight spot
+    turns: [0.2, 0.45, 0.8], // rad to each side looked at, so the camera moves in before a wall comes
+    slack: 3.2, // distance a wall may be nearer per rad it is to the side
+    easeIn: 11,
+    easeOut: 4.5,
+    liftEase: 9,
+  }, // inside the village houses
   playerFade: {
     gone: 0.5, // from the camera to her body, no longer drawn
     solid: 1.1, // fully drawn, nearer than the aim camera ever sits

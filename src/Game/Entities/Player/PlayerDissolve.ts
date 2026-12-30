@@ -61,14 +61,7 @@ export default class PlayerDissolve {
     this.motes.visible = false;
     this.motes.renderOrder = SHRINE_RENDER_ORDER.dissolveMotes;
     root.add(this.motes);
-    root.traverse((child) => {
-      if (
-        child instanceof THREE.Mesh &&
-        child.material instanceof THREE.Material
-      ) {
-        this.patch(child.material);
-      }
-    });
+    this.cover(root);
   }
 
   public get amount(): number {
@@ -77,6 +70,17 @@ export default class PlayerDissolve {
 
   public set amount(burn: number) {
     this.burn.value = burn;
+  }
+
+  public cover(root: THREE.Object3D): void {
+    root.traverse((child) => {
+      if (
+        child instanceof THREE.Mesh &&
+        child.material instanceof THREE.Material
+      ) {
+        this.patch(child.material);
+      }
+    });
   }
 
   public setColor(color: number): void {

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { WATER } from '../../../Config/water';
 import type {
   FoamContact,
   WadeFoamSetup,
@@ -31,9 +30,11 @@ export default class WadeFoam {
     this.calm = 0;
   }
 
-  public plant({ x, z, yaw, speed, isFront }: WadeStep): void {
+  public plant(step: WadeStep): void {
     const { foam, look } = this;
-    const { size, width } = look;
+    const { x, z, yaw, speed, isFront, scale = 1 } = step;
+    const size = look.size * scale;
+    const width = look.width * Math.sqrt(scale);
     const share = Math.min(1.3, speed / look.speed);
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
@@ -80,7 +81,7 @@ export default class WadeFoam {
       life: 1.15,
       arc: 2.1,
     });
-    this.lift(x, z, sin * speed, cos * speed, share);
+    this.lift(step, size, share);
   }
 
   public update(delta: number, speed: number, isWading: boolean): void {
@@ -96,7 +97,7 @@ export default class WadeFoam {
         continue;
       }
       const { x, y, z } = bone.getWorldPosition(this.place);
-      contact.set(x, z, 0, y < WATER.level ? this.calm : 0);
+      contact.set(x, z, 0, y < this.foam.level ? this.calm : 0);
     }
   }
 
@@ -105,12 +106,12 @@ export default class WadeFoam {
   }
 
   private lift(
-    x: number,
-    z: number,
-    speedX: number,
-    speedZ: number,
+    { x, z, yaw, speed }: WadeStep,
+    size: number,
     share: number,
   ): void {
+    const speedX = Math.sin(yaw) * speed;
+    const speedZ = Math.cos(yaw) * speed;
     const delay = THREE.MathUtils.lerp(0.5, 0.2, Math.min(1, share));
     this.foam.throwDrops({
       x,
@@ -128,7 +129,7 @@ export default class WadeFoam {
       x,
       z,
       delay,
-      radius: this.look.size * 0.42,
+      radius: size * 0.42,
       width: 0.03,
       life: 0.5,
     });

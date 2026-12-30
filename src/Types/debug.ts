@@ -52,6 +52,7 @@ import type ShrineHall from '../Game/World/Shrines/ShrineHall';
 import type World from '../Game/World/World';
 import type YutaCamp from '../Game/World/YutaCamp/YutaCamp';
 import type { RewardId } from './chests';
+import type { MaskId } from './masks';
 import type { YutaTestVisit } from './yuta';
 
 export interface DebugTargets {
@@ -118,6 +119,7 @@ export interface PlayerDebugTargets {
   handTorch: HandTorch;
   torchSwitch: TorchSwitch;
   toggleScope: () => void;
+  goToMask: (id: MaskId) => void;
   yutaCamp: YutaCamp;
   testYuta: (visit: YutaTestVisit) => void; // changes the save, and reloads when he or Kuma has to come back
 }

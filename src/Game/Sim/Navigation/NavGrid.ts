@@ -33,7 +33,7 @@ export default class NavGrid {
     isSwimmer = false,
     costs: Uint8Array | null = null,
   ) {
-    const grid = NavGrid.parse(buffer, isSwimmer);
+    const grid = NavGrid.parse(buffer);
     this.buffer = buffer;
     this.size = grid.size;
     this.half = grid.half;
@@ -448,10 +448,7 @@ export default class NavGrid {
     return islands;
   }
 
-  private static parse(
-    buffer: ArrayBuffer,
-    isSwimmer: boolean,
-  ): {
+  private static parse(buffer: ArrayBuffer): {
     size: number;
     half: number;
     costs: Uint8Array;
@@ -486,7 +483,7 @@ export default class NavGrid {
     return {
       size: size ?? 0,
       half: half ?? 0,
-      costs: isSwimmer ? bytes(cells).slice() : bytes(cells),
+      costs: bytes(cells).slice(),
       regions: bytes(cells),
       obstacles: {
         x: floats(obstacleCount),

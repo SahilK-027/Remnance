@@ -10,10 +10,15 @@ import type { Season } from '../../../Types/seasons';
 import EventEmitter from '../../Core/EventEmitter';
 import { placementMatrices } from '../Placement/placementMatrices';
 import BoneColliders from './BoneColliders';
+import BoneIvy from './BoneIvy';
 import BoneMaterial from './BoneMaterial';
 
 export default class Bones {
-  private readonly meshes: THREE.Mesh[];
+  private static readonly IVY = 'ivy';
+
+  private readonly ivy: BoneIvy;
+  private readonly meshes: THREE.Mesh[]; // one skeleton each
+  private readonly leaves: THREE.Mesh[];
   private readonly colliders: BoneColliders;
 
   public readonly look: BoneMaterial;
@@ -21,12 +26,13 @@ export default class Bones {
   public readonly visitSpots: THREE.Vector3[];
   public readonly group: THREE.Group;
 
-  public constructor({ skeletons, placement, physics }: BonesSetup) {
+  public constructor({ skeletons, placement, physics, ivy }: BonesSetup) {
     if (placement.types.length !== skeletons.length) {
       throw new Error('Bone placement and skeletons have different counts');
     }
 
     this.look = new BoneMaterial();
+    this.ivy = new BoneIvy(ivy, this.look.uniforms);
     const matrices = placement.types.map((rows) =>
       Bones.firstMatrix(placementMatrices(rows, placement.fieldCount, 0)),
     );
@@ -35,6 +41,14 @@ export default class Bones {
         skeleton.model,
         this.look.material,
         matrices[i] ?? new THREE.Matrix4(),
+      ),
+    );
+    this.leaves = skeletons.map((skeleton, i) =>
+      Bones.createMesh(
+        skeleton.model,
+        this.ivy.material,
+        matrices[i] ?? new THREE.Matrix4(),
+        Bones.IVY,
       ),
     );
     this.colliders = new BoneColliders(
@@ -76,13 +90,15 @@ export default class Bones {
 
   public destroy(): void {
     this.colliders.destroy();
-    for (const mesh of this.meshes) mesh.geometry.dispose();
+    for (const mesh of [...this.meshes, ...this.leaves])
+      mesh.geometry.dispose();
+    this.ivy.destroy();
     this.look.destroy();
     this.group.removeFromParent();
   }
 
   private setMeshes(): void {
-    for (const mesh of this.meshes) this.group.add(mesh);
+    this.group.add(...this.meshes, ...this.leaves);
     this.group.add(this.colliders.group);
   }
 
@@ -100,8 +116,9 @@ export default class Bones {
     model: GLTF,
     material: THREE.Material,
     matrix: THREE.Matrix4,
+    part?: string,
   ): THREE.Mesh {
-    const geometry = Bones.bakedGeometry(model);
+    const geometry = Bones.bakedGeometry(model, part);
     if (!geometry.hasAttribute('normal')) geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.matrixAutoUpdate = false;
@@ -127,14 +144,19 @@ export default class Bones {
     return { vertices, indices, matrix: unscaled };
   }
 
-  private static bakedGeometry(model: GLTF): THREE.BufferGeometry {
+  private static bakedGeometry(
+    model: GLTF,
+    part?: string,
+  ): THREE.BufferGeometry {
     let found: THREE.Mesh | null = null;
     model.scene.updateWorldMatrix(true, true);
     model.scene.traverse((child) => {
-      if (child instanceof THREE.Mesh) found = child;
+      if (!(child instanceof THREE.Mesh)) return;
+      const isWanted = part ? child.name === part : child.name !== Bones.IVY;
+      if (isWanted) found = child;
     });
     const mesh = found as THREE.Mesh | null;
-    if (!mesh) throw new Error('Bone model has no mesh');
+    if (!mesh) throw new Error(`Bone model has no ${part ?? 'mesh'}`);
     const geometry = mesh.geometry.clone();
     geometry.applyMatrix4(mesh.matrixWorld);
     return geometry;

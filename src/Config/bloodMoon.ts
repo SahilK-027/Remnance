@@ -24,12 +24,14 @@ export const BLOOD_MOON = {
     mistColor: 0x1a0f1c,
   },
   moon: {
+    brightness: 0.5,
     color: 0xe03a30,
     glowColor: 0xff5a4a,
     glowSize: 40,
     glowIntensity: 0.9,
   },
   clouds: {
+    discShare: 1, // cloud left over the moon itself
     coverage: 0.35, // share of the season's cover kept, so the moon shows through
   },
   water: {

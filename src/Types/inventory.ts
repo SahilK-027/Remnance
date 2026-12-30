@@ -22,6 +22,7 @@ import type {
   OutfitId,
   WeaponId,
 } from './loadout';
+import type { MaskId, MaskShape } from './masks';
 import type { TravelField } from './travel';
 import type { WolfCoat } from './wolves';
 
@@ -238,6 +239,7 @@ export interface PreviewSources {
   readonly horo: GLTF | null;
   readonly kuma: GLTF | null;
   readonly coat: THREE.Texture | null;
+  readonly mask: (id: MaskId) => MaskShape | null; // null while loading
   readonly arrowKit: ArrowPreviewKit | null;
   readonly bow: GLTF | null;
   readonly weapon: (id: HandWeaponId, level: number) => THREE.Object3D | null; // null while loading

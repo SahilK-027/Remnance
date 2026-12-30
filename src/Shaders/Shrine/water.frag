@@ -12,6 +12,8 @@ uniform vec4 uGlintShape; // sharp power, sharp strength, soft power, soft stren
 uniform sampler2D uRefractionMap; // the hall drawn without the pool
 uniform float uRefraction; // screen uv the ripples bend the floor by
 uniform vec2 uAbsorb; // basin depth m, absorption per m of view path
+uniform float uRingRate; // ring clock per second
+#include "../Chunks/shoreRings.glsl"
 varying vec3 vWorld;
 varying vec3 vRest;
 varying vec3 vView;
@@ -47,6 +49,8 @@ void main() {
   float facing = max(dot(reflect(-viewDirection, surfaceNormal), normalize(uGlint.xyz)), 0.0);
   float glint = pow(facing, uGlintShape.x) * uGlintShape.y + pow(facing, uGlintShape.z) * uGlintShape.w;
   color += vec3(glint * uGlint.w);
+
+  color = mix(color, uRingColor, shoreRings(uPerlinNoise, vRest.xz, uTime * uRingRate) * 0.85);
 
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>

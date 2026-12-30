@@ -44,6 +44,7 @@ export default class Boat {
   private readonly heightField: HeightField;
   private readonly regionAt: BoatSetup['regionAt'];
   private readonly isBorderOpen: BoatSetup['isBorderOpen'];
+  private readonly isUnderArch: BoatSetup['isUnderArch'];
   private readonly seatAnchor: THREE.Object3D;
   private readonly lever: BoatLever;
   private readonly wheels: BoatWheels;
@@ -83,6 +84,7 @@ export default class Boat {
     this.heightField = setup.heightField;
     this.regionAt = setup.regionAt;
     this.isBorderOpen = setup.isBorderOpen;
+    this.isUnderArch = setup.isUnderArch;
     this.events = new EventEmitter();
     this.params = Boat.defaultParams();
     this.group = new THREE.Object3D();
@@ -384,6 +386,8 @@ export default class Boat {
   }
 
   private depthAt(point: THREE.Vector3): number {
+    if (this.isUnderArch(point.x, point.z))
+      return WATER.level - this.heightField.getHeight(point.x, point.z);
     const { hit, point: bed } = this.physics.castGround(
       point,
       Boat.GROUND_RAY_REACH,

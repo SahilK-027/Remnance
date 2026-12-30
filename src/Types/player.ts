@@ -15,6 +15,24 @@ export interface SwimConfig {
   readonly floatRate: number;
   readonly maxRiseSpeed: number;
   readonly maxSettleSpeed: number;
+  readonly plunge: {
+    readonly from: number;
+    readonly max: number;
+    readonly drag: number;
+  };
+}
+
+export interface UntangleConfig {
+  readonly still: number;
+  readonly minSpeed: number;
+  readonly turn: number;
+  readonly slipTime: number;
+  readonly slipReach: number;
+  readonly holdTime: number;
+  readonly gap: number;
+  readonly spots: number;
+  readonly minBack: number;
+  readonly maxBack: number;
 }
 
 export interface StairsConfig {
@@ -152,6 +170,7 @@ export interface PlayerConfig {
   readonly density: number;
   readonly maxStepHeight: number;
   readonly stairs: StairsConfig;
+  readonly untangle: UntangleConfig;
   readonly crossfadeTime: number;
   readonly jumpFadeTime: number;
   readonly jumpHeight: number;

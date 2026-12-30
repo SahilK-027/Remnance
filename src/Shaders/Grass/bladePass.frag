@@ -1,4 +1,5 @@
 
+#include "../Chunks/villageFloors.glsl"
 uniform sampler2D uBladeInA; // xy blade centre in tile space, zw tuft offset
 uniform sampler2D uBladeInB; // r blade geometry height
 
@@ -26,6 +27,7 @@ void main() {
   float discDistance = length(centerWorld.xz - uGrassCenter);
   float discScale = pow(1.0 - smoothstep(uGrassFadeRadius * 0.6, uGrassFadeRadius, discDistance), 0.5);
   if (discScale < 0.01) visible = 0.0;
+  if (visible > 0.5 && floorAt(centerWorld.xz) > 0.5) visible = 0.0;
 
   if (visible > 0.5) terrainHeight = bakedMeshHeight(terrainUV);
   if (terrainHeight <= uBeachLevel) visible = 0.0;

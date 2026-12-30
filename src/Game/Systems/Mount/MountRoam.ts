@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { MountConfig, MountCourse } from '../../../Types/mount';
-import type Player from '../../Entities/Player/Player';
+import type { PetLead } from '../../../Types/pets';
 import { shortestAngle } from '../../Utils/angle';
 import { rollRange } from '../../Utils/random';
 import type MountPath from './MountPath';
@@ -12,7 +12,7 @@ export default class MountRoam {
   private static readonly FACING = 0.12;
 
   private readonly config: MountConfig;
-  private readonly player: Player;
+  private readonly leader: PetLead;
   private readonly path: MountPath;
   private readonly course: MountCourse;
   private readonly home: THREE.Vector3;
@@ -22,9 +22,9 @@ export default class MountRoam {
   private restFor: number;
   private walkFor: number;
 
-  public constructor(config: MountConfig, player: Player, path: MountPath) {
+  public constructor(config: MountConfig, leader: PetLead, path: MountPath) {
     this.config = config;
-    this.player = player;
+    this.leader = leader;
     this.path = path;
     this.course = { yaw: 0, distance: 0 };
     this.home = new THREE.Vector3();
@@ -133,12 +133,12 @@ export default class MountRoam {
   }
 
   private playerDistance({ x, z }: THREE.Vector3): number {
-    const { position } = this.player;
+    const { position } = this.leader;
     return Math.hypot(position.x - x, position.z - z);
   }
 
   private playerHeading({ x, z }: THREE.Vector3): number {
-    const { position } = this.player;
+    const { position } = this.leader;
     return Math.atan2(position.x - x, position.z - z);
   }
 }

@@ -87,6 +87,7 @@ export const PLAYER_SOUNDS: PlayerSoundsConfig = {
   lowCreep: 0.08,
   stepMinSpeed: 0.4,
   stepVolume: [0.45, 1 / 9],
+  creak: { every: [9, 18], volume: 0.3 },
   jumpVoiceEvery: 3,
   sighAfter: 60,
   surprisedGap: 90,

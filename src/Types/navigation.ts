@@ -1,5 +1,9 @@
 export type HeightSampler = (x: number, z: number) => number;
 
+export interface HeightSource {
+  getHeight(x: number, z: number): number;
+}
+
 export interface NavObstacles {
   readonly bucketSize: number; // at least the largest bound, so a point query reads 3 by 3 buckets
   readonly bucketsPerSide: number;

@@ -15,6 +15,7 @@ export interface BonesConfig {
   readonly colliders: BoneCollidersConfig;
   readonly look: BoneLookConfig;
   readonly visitGap: number;
+  readonly ivyAlphaTest: number;
 }
 
 export interface BoneLookConfig {
@@ -43,6 +44,7 @@ export interface BonesSetup {
   readonly skeletons: readonly SkeletonSetup[];
   readonly placement: PlacementSet;
   readonly physics: Physics;
+  readonly ivy: THREE.Texture;
 }
 
 export interface BonesEvents {

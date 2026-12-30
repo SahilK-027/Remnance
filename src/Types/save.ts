@@ -15,6 +15,7 @@ import type { RegionsSave } from './regions';
 import type { ShrineKeysSave } from './shrineKeys';
 import type { AudioSave, LookSave, MinimapMode } from './systemMenu';
 import type { TravelSave } from './travel';
+import type { VillageSave } from './villages';
 import type { RainbowSave } from './weather';
 import type { WolvesSave } from './wolves';
 import type { YutaSave } from './yuta';
@@ -107,6 +108,7 @@ export interface SaveData {
   readonly lessons: LessonsSave;
   readonly travel: TravelSave;
   readonly regionCards: RegionCardSave;
+  readonly villages: VillageSave;
   readonly shrineKeys: ShrineKeysSave;
   readonly objective: ObjectiveSave;
   readonly markers: MarkersSave;

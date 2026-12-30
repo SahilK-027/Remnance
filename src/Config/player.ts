@@ -55,6 +55,18 @@ export const PLAYER = {
     followRate: 14, // higher follows the slope closer, lower is smoother
     freeSpeed: 0.5, // upward, a lift too small to see that frees her
   },
+  untangle: {
+    still: 0.04, // moving less than this counts as not moving
+    minSpeed: 1, // slower steps, as in a sword swing, are not a push
+    turn: 1.75, // she must have tried two ways this far apart, wider than a room corner
+    slipTime: 0.05, // held this long against a house, stair or step, she lets go of what grips her
+    slipReach: 0.3, // and stays so until this far away
+    holdTime: 0.15, // each way
+    gap: 0.15, // between remembered spots
+    spots: 10,
+    minBack: 0.2,
+    maxBack: 2, // a remembered spot farther off is from before a jump or a ride
+  },
   crossfadeTime: 0.2,
   jumpFadeTime: 0.1,
   idleAction: { wait: [7, 14], fadeTime: 0.15 }, // looking around or tapping her boot
@@ -78,10 +90,15 @@ export const PLAYER = {
     leaveDelay: 0.25, // out of the water this long before she stops swimming, entering is at once
     speedMultiplier: 0.7,
     pitch: -0.3,
-    floatDepth: 0.68, // her feet hang below the surface, she never goes deeper
+    floatDepth: 0.68, // her feet hang below the surface, only a fall takes her deeper
     floatRate: 8, // how fast she settles at that depth
     maxRiseSpeed: 1.5,
     maxSettleSpeed: 6,
+    plunge: {
+      from: 4, // m/s, walking in or a small hop is slower and never sinks her
+      max: 8.5, // m/s, the highest falls take her about a metre under
+      drag: 3, // how fast the water slows her
+    },
   },
   stamina: {
     max: 100,

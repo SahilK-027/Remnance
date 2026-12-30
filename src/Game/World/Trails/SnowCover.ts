@@ -229,6 +229,7 @@ export default class SnowCover {
       texture.wrapT = THREE.RepeatWrapping;
     }
     return {
+      ...setup.floors,
       uBakedHeightMap: { value: setup.heights },
       uBakedHeightSize: { value: setup.heightSize },
       uTerrainSize: { value: setup.terrainSize },

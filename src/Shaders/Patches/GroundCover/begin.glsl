@@ -50,6 +50,7 @@ if (instanceSeed.x < keep) {
                                uIslandRadius - uBeachRingWidth, length(world));
     float shelf = 1.0 - smoothstep(uBeachSandHeight - 0.6, uBeachSandHeight + 0.6, aboveWater);
     if (nearRim * shelf > 0.02) grows = false;
+    if (floorAt(world) > 0.5) grows = false;
     if (grows) {
       float slopeStep = 1.0 / 512.0;
       float heightPX = texture2D(uBakedHeightMap, terrainUV + vec2(slopeStep, 0.0)).r;

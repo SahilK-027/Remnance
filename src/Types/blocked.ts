@@ -9,7 +9,6 @@ export type BlockReason =
   | 'aiming'
   | 'hurdles'
   | 'shrine'
-  | 'maze'
   | 'cooling';
 
 export type CallBlockReason = 'boat' | 'gliding' | 'shrine' | 'recovering';
@@ -24,7 +23,6 @@ export interface BlockState {
   readonly isAiming: boolean;
   readonly isInHurdles: boolean;
   readonly isInShrine: boolean;
-  readonly canGlideHere: boolean;
   readonly gliderWait: number;
 }
 

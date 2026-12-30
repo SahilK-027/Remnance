@@ -29,6 +29,7 @@ export const BONES = {
     dirtHeight: 1.4,
   },
   visitGap: 4,
+  ivyAlphaTest: 0.5,
   colliders: {
     minMove: 0.5,
     friction: 1,

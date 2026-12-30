@@ -28,6 +28,7 @@ export type CompletionId =
   | 'weapons'
   | 'arrows'
   | 'outfits'
+  | 'masks'
   | 'recipes'
   | 'explored';
 

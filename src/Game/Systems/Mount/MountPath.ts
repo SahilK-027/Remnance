@@ -7,6 +7,7 @@ import type {
   MountKeepOut,
   MountPathSetup,
 } from '../../../Types/mount';
+import type { PetSurface } from '../../../Types/pets';
 import type { RayHit } from '../../../Types/physics';
 import Physics from '../../Core/Physics/Physics';
 import type Player from '../../Entities/Player/Player';
@@ -15,6 +16,7 @@ import type HeightField from '../../World/Terrain/HeightField';
 
 export default class MountPath {
   private static readonly OBJECT_LIFT = 0.04; // over the terrain a ray hit must be to count as an object
+  private static readonly STAIR_LOOK = 0.4; // past a hit the floor on top of the stairs is read
   private static readonly LEVEL_DIRECTIONS = 16;
   private static readonly LEVEL_SHARE = 0.75; // of the standing limit a level spot may use
   private static readonly LEVEL_STEP = 0.5;
@@ -27,6 +29,7 @@ export default class MountPath {
   private readonly config: MountConfig;
   private readonly physics: Physics;
   private readonly heightField: HeightField;
+  private readonly petGround: PetSurface;
   private readonly player: Player;
   private readonly keepOuts: readonly MountKeepOut[];
   private readonly hit: RayHit;
@@ -44,6 +47,7 @@ export default class MountPath {
     this.config = setup.config;
     this.physics = setup.physics;
     this.heightField = setup.heightField;
+    this.petGround = setup.petGround;
     this.player = setup.player;
     this.keepOuts = setup.keepOuts;
     this.hit = Physics.createRayHit();
@@ -68,8 +72,11 @@ export default class MountPath {
 
   public ground(x: number, z: number, feetY: number): number {
     const terrain = this.heightField.getHeight(x, z);
-    const hit = this.physics.castGround(
-      this.probe.set(x, feetY, z),
+    const floor = this.petGround.getHeight(x, z);
+    const isOnFloor = floor > terrain + MountPath.OBJECT_LIFT;
+    const top = isOnFloor ? Math.max(floor, feetY) : feetY;
+    const hit = this.physics.castFloor(
+      this.probe.set(x, top, z),
       MountPath.GROUND_REACH,
       this.hit,
     );
@@ -77,12 +84,17 @@ export default class MountPath {
     const isStep =
       hit.hit &&
       y > terrain + MountPath.OBJECT_LIFT &&
-      y <= feetY + this.config.path.stepUp;
+      y <= top + this.config.path.stepUp;
     return isStep ? y : terrain;
   }
 
   public depth(x: number, z: number): number {
     return WATER.level - this.heightField.getHeight(x, z);
+  }
+
+  public wading(position: THREE.Vector3): number {
+    const { x, y, z } = position;
+    return WATER.level - this.ground(x, z, y);
   }
 
   public clearance(
@@ -96,6 +108,10 @@ export default class MountPath {
       this.bodyDistance(position, yaw, distance),
     );
     return Math.min(reach, this.slopeDistance(position, yaw, reach));
+  }
+
+  public isWall(x: number, z: number): boolean {
+    return this.petGround.isWall(x, z, 'mount');
   }
 
   public fits(position: THREE.Vector3, yaw: number): boolean {
@@ -145,7 +161,7 @@ export default class MountPath {
   }
 
   public stand(x: number, z: number, target: THREE.Vector3): void {
-    target.set(x, this.heightField.getHeight(x, z), z);
+    target.set(x, this.petGround.getHeight(x, z), z);
   }
 
   public isOpen(position: THREE.Vector3, yaw: number): boolean {
@@ -196,7 +212,7 @@ export default class MountPath {
     return (
       this.keepOutDistance(position, yaw, distance) >= distance - slack &&
       Math.abs(landing.y - position.y) <= maxStep &&
-      this.depth(landing.x, landing.z) <= this.config.wadeDepth &&
+      WATER.level - landing.y <= this.config.wadeDepth &&
       Math.hypot(landing.x, landing.z) < seaRadius &&
       !this.isSlide(landing.x, landing.z, landing.y) &&
       this.clearance(landing, yaw, runUp) >= runUp - slack
@@ -356,7 +372,8 @@ export default class MountPath {
       hit.hit &&
       !isLeaving &&
       Math.abs(hit.normal.y) < this.config.path.floorNormal &&
-      !this.isTerrain(hit.point);
+      !this.isTerrain(hit.point) &&
+      !this.isStair(hit.point, sin, cos);
     return isWall ? Math.min(distance, hit.distance) : distance;
   }
 
@@ -372,6 +389,18 @@ export default class MountPath {
     return (
       point.y <=
       this.heightField.getHeight(point.x, point.z) + MountPath.OBJECT_LIFT
+    );
+  }
+
+  private isStair(point: THREE.Vector3, sin: number, cos: number): boolean {
+    const x = point.x + sin * MountPath.STAIR_LOOK;
+    const z = point.z + cos * MountPath.STAIR_LOOK;
+    const floor = this.petGround.getHeight(x, z);
+    const { OBJECT_LIFT } = MountPath;
+    return (
+      floor > this.heightField.getHeight(x, z) + OBJECT_LIFT &&
+      point.y <= floor + OBJECT_LIFT &&
+      !this.isWall(x, z)
     );
   }
 

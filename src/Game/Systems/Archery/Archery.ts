@@ -6,6 +6,7 @@ import type {
   ArcheryEvents,
   ArcheryParams,
   ArcherySetup,
+  ArrowBasin,
   ArrowBrush,
   ArrowKind,
   ArrowLanding,
@@ -188,6 +189,10 @@ export default class Archery {
     return this.arrows.previewKit;
   }
 
+  public get gear(): readonly THREE.Object3D[] {
+    return [...this.props.props, this.arrows.drawn];
+  }
+
   public get flyingCount(): number {
     return this.arrows.flying;
   }
@@ -202,12 +207,12 @@ export default class Archery {
     );
   }
 
-  public splashPool(point: THREE.Vector3): void {
-    this.vfx.spawnSplash(point);
-  }
-
   public setWaterLevel(level: number): void {
     this.arrows.waterLevel = level;
+  }
+
+  public setBasin(basin: ArrowBasin): void {
+    this.arrows.basin = basin;
   }
 
   public setKind(kind: ArrowKind): void {

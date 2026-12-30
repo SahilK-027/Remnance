@@ -14,8 +14,10 @@ export default class MountTracks {
   private readonly prints: MountTracksSetup['prints'];
   private readonly dust: MountTracksSetup['dust'];
   private readonly foam: MountTracksSetup['foam'];
+  private readonly pool: MountTracksSetup['pool'];
   private readonly swim: SwimFoam | null;
   private readonly wade: WadeFoam | null;
+  private readonly poolWade: WadeFoam | null;
   private readonly surfaceAt: MountTracksSetup['surfaceAt'];
 
   public constructor(setup: MountTracksSetup) {
@@ -24,8 +26,10 @@ export default class MountTracks {
     this.prints = setup.prints;
     this.dust = setup.dust;
     this.foam = setup.foam;
+    this.pool = setup.pool;
     this.swim = this.createSwim();
-    this.wade = this.createWade();
+    this.wade = this.createWade(this.foam);
+    this.poolWade = this.createWade(this.pool?.foam ?? null);
     this.surfaceAt = setup.surfaceAt;
     this.setEvents();
   }
@@ -43,11 +47,15 @@ export default class MountTracks {
     });
     const isWading = group.visible && !isSwimming && y < WATER.level;
     this.wade?.update(delta, speed, isWading);
+    const isInPool =
+      group.visible && (this.pool?.isIn(group.position) ?? false);
+    this.poolWade?.update(delta, speed, isInPool);
   }
 
   public destroy(): void {
     this.swim?.destroy();
     this.wade?.destroy();
+    this.poolWade?.destroy();
     this.mount.events.off('printed', this.onPrint);
     this.mount.events.off('plunged', this.onPlunge);
   }
@@ -60,7 +68,11 @@ export default class MountTracks {
       if (shape === 'paw')
         patch?.addPaw(x, z, heading, length, width, gait, depth);
       else patch?.addHoof(x, z, heading, length, width, depth);
-    if (print.y < WATER.level - this.config.spray.minDepth) this.splash(print);
+    const { pool } = this;
+    if (pool?.isIn(print))
+      this.splash(print, this.poolWade, pool.stepScale(print.y));
+    else if (print.y < WATER.level - this.config.spray.minDepth)
+      this.splash(print, this.wade);
     else this.kick(print);
   };
 
@@ -89,26 +101,31 @@ export default class MountTracks {
     return this.foam ? new SwimFoam(this.foam, look) : null;
   }
 
-  private createWade(): WadeFoam | null {
-    if (!this.foam) return null;
+  private createWade(foam: MountTracksSetup['foam']): WadeFoam | null {
+    if (!foam) return null;
     const feet = this.config.legs.flatMap(({ sole }) => {
       const bone = this.mount.group.getObjectByName(sole[0] ?? '');
       return bone ? [bone] : [];
     });
     const look = WATER_FOAM.wade[this.config.foam];
-    return new WadeFoam({ foam: this.foam, look, feet });
+    return new WadeFoam({ foam, look, feet });
   }
 
-  private splash({ x, z, heading, speed }: FootPrint): void {
+  private splash(
+    { x, z, heading, speed }: FootPrint,
+    wade: WadeFoam | null,
+    scale = 1,
+  ): void {
     const { position } = this.mount.group;
     const aheadX = Math.cos(heading);
     const aheadZ = Math.sin(heading);
-    this.wade?.plant({
+    wade?.plant({
       x,
       z,
       yaw: Math.atan2(aheadX, aheadZ),
       speed,
       isFront: (x - position.x) * aheadX + (z - position.z) * aheadZ > 0,
+      scale,
     });
   }
 

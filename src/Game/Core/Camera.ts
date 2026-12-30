@@ -9,10 +9,12 @@ import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
 import type Physics from './Physics/Physics';
 import type Pointer from './Pointer';
+import RoomView from './RoomView';
 
 export default class Camera {
   private static readonly WHEEL_STEP = 100; // px
   private static readonly ZOOM_PER_NOTCH = 0.95;
+  private static readonly ORBIT_BELOW = 0.01; // share of the aim view under which the orbit has the camera
   private static readonly FOV_EPSILON = 0.001; // deg
 
   private readonly pointer: Pointer;
@@ -28,6 +30,7 @@ export default class Camera {
   private readonly aimLook: THREE.Vector3;
   private readonly viewDirection: THREE.Vector3;
   private readonly blockDirection: THREE.Vector3;
+  private readonly roomView: RoomView;
   private viewportHeight: number; // px
   private hasTarget: boolean;
   private aimTarget: number; // 1 while aiming, else 0
@@ -64,6 +67,7 @@ export default class Camera {
     this.aimLook = new THREE.Vector3();
     this.viewDirection = new THREE.Vector3();
     this.blockDirection = new THREE.Vector3();
+    this.roomView = new RoomView();
     this.viewportHeight = 1;
     this.hasTarget = false;
     this.aimTarget = 0;
@@ -112,6 +116,7 @@ export default class Camera {
 
   public snap(): void {
     this.hasTarget = false;
+    this.roomView.snap();
   }
 
   public setAiming(aiming: boolean): void {
@@ -184,7 +189,7 @@ export default class Camera {
 
     this.instance.position.setFromSpherical(this.offset).add(this.target);
     const look = this.aimOverShoulder(focus);
-    if (physics) this.pullInFrontOfBlockers(physics);
+    if (physics) this.keepInView(delta, physics);
     if (heightField) this.liftAboveGround(heightField);
     this.instance.lookAt(this.blendShot(delta, look));
     this.instance.updateMatrixWorld();
@@ -302,6 +307,15 @@ export default class Camera {
     const notches = dolly / Camera.WHEEL_STEP;
     const scale = Camera.ZOOM_PER_NOTCH ** (-notches * CAMERA.zoomSpeed);
     this.offset.radius *= scale;
+  }
+
+  private keepInView(delta: number, physics: Physics): void {
+    const isOrbiting =
+      this.aimAmount <= Camera.ORBIT_BELOW && this.shotShare <= 0;
+    const { position } = this.instance;
+    if (!isOrbiting) this.roomView.snap();
+    else if (this.roomView.place(delta, this.target, position, physics)) return;
+    this.pullInFrontOfBlockers(physics);
   }
 
   private pullInFrontOfBlockers(physics: Physics): void {

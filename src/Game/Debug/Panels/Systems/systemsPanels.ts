@@ -6,6 +6,7 @@ import { addDiscoveryPanel } from './discoveryPanel';
 import { addGliderPanel } from './gliderPanel';
 import { addHurdleTrialPanel } from './hurdleTrialPanel';
 import { addLoadoutPanel } from './loadoutPanel';
+import { addMasksPanel } from './masksPanel';
 import { addMountPanel } from './mountPanel';
 import { addRegionBordersPanel } from './regionBordersPanel';
 import { addRegionUnlockPanel } from './regionUnlockPanel';
@@ -43,6 +44,7 @@ export function addSystemsPanels(
     playEnding,
     shrineKeys,
     toggleScope,
+    goToMask,
   }: PlayerDebugTargets,
 ): void {
   const folder = pane.addFolder({ title: 'Systems', expanded: false });
@@ -63,6 +65,7 @@ export function addSystemsPanels(
   addRingTrialPanel(folder, ringTrial);
   addHurdleTrialPanel(folder, hurdleTrial);
   addLoadoutPanel(folder, loadout);
+  addMasksPanel(folder, loadout, goToMask);
   addRegionUnlockPanel(folder, regionUnlock, playEnding);
   addRegionBordersPanel(folder, borders);
   addShrineTrialPanel(folder, shrineHall);

@@ -142,6 +142,7 @@ export default class GrassMaterial {
     }
     return {
       ...setup.burn,
+      ...setup.floors.uniforms,
       uPlayerPosition: { value: new THREE.Vector3() },
       uGrassCenter: { value: new THREE.Vector2() },
       uGrassDistance: { value: 0 },

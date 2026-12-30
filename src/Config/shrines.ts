@@ -9,6 +9,7 @@ import type {
 } from '../Types/shrines';
 
 export const SHRINE_HALL = {
+  greensAlphaTest: 0.5,
   origin: [0, 1000, 0],
   solidSurfaces: [
     'floor',
@@ -82,7 +83,7 @@ export const SHRINE_HALLS = {
     lightmap: 'blueShrineLightmap',
     lightmapScale: 3.85,
     fluid: 'water',
-    canGlide: true,
+    isOvergrown: false,
     needsBow: false,
     shafts: {
       model: 'shrineLightShaftsModel',
@@ -124,7 +125,7 @@ export const SHRINE_HALLS = {
     lightmap: 'redShrineLightmap',
     lightmapScale: 8.0944,
     fluid: 'lava',
-    canGlide: true,
+    isOvergrown: false,
     needsBow: true,
     shafts: null,
     reward: 'sword',
@@ -177,7 +178,7 @@ export const SHRINE_HALLS = {
     lightmap: 'greenShrineLightmap',
     lightmapScale: 1.8973,
     fluid: 'poison',
-    canGlide: false, // she could look over the maze walls
+    isOvergrown: true,
     needsBow: false,
     shafts: null,
     reward: null, // the Venom Arrow comes from the hurdle trial
@@ -334,7 +335,7 @@ export const SHRINE_EFFECTS = {
   },
   water: {
     cullMargin: 0.5,
-    color: 0x1f5560,
+    color: 0x2b657f, // the deep colour of the island lakes
     opacity: 0.2,
     depth: 0.9,
     absorption: 0.9,
@@ -496,7 +497,7 @@ export const SHRINES = {
   seatPercentile: 0.3,
   lift: 0.12,
   activateRadius: 2,
-  preloadWithin: 60, // from a shrine, its hall starts loading
+  preloadWithin: 100, // from a shrine, its hall starts loading and its shaders are made ready
   keepOut: 4.2,
   routeMargin: 1, // wider still for the routes of Horo and Kuma, so they do not catch on the edge
   navMargin: 0.7, // past its stones Shio keeps
@@ -553,6 +554,13 @@ export const SHRINES = {
   ],
 } as const satisfies ShrinesConfig;
 
+export const SHRINE_WARM_UP = {
+  sliceMs: 8, // work done in one frame before the loader gets the next one
+  rehearsedAtOnce: 2, // shaders the driver works on at a time while she still walks up, so play stays smooth
+  partsPerFrame: 3,
+  shares: { shaders: 0.45, textures: 0.15, draw: 0.25, reflection: 0.15 }, // of the loader's last stretch, 1 in all
+} as const;
+
 export const SHRINE_TRAVEL = {
   dissolveOut: 1.2,
   dissolveIn: 1.0,
@@ -578,6 +586,7 @@ export const SHRINE_TRAVEL = {
 } as const satisfies ShrineTravelConfig;
 
 export const SHRINE_RENDER_ORDER = {
+  pool: -1, // before everything see-through, it leaves no depth so foam can lie on its waves
   gridSeams: 1, // the dark sheet between the tiles, before them so it can never cover a sunk one
   gridTiles: 2,
   glow: 2, // flame cards, halos, glow pools and light shafts, after the opaque hall

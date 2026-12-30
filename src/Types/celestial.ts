@@ -3,12 +3,14 @@ import type { DayPresetConfig } from './dayNight';
 export interface BloodMoonConfig {
   readonly atmosphere: DayPresetConfig;
   readonly moon: {
+    readonly brightness: number;
     readonly color: number;
     readonly glowColor: number;
     readonly glowSize: number;
     readonly glowIntensity: number;
   };
   readonly clouds: {
+    readonly discShare: number;
     readonly coverage: number;
   };
   readonly water: {

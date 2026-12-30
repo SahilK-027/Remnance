@@ -45,6 +45,7 @@ export const SAVE_DEFAULTS = {
   travel: { total: 0, onFoot: 0, swum: 0 },
   achievements: null,
   regionCards: { seen: [] },
+  villages: { seen: [] },
   shrineKeys: { found: [], routesSeen: [] },
   objective: { pinnedKey: null },
   markers: { pins: [] },

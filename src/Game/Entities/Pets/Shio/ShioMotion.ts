@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { SHIO } from '../../../../Config/shio';
 import { WATER } from '../../../../Config/water';
+import type { PetSurface } from '../../../../Types/pets';
 import type { InyoSense, ShioBody, ShioSlope } from '../../../../Types/shio';
 import { shortestAngle } from '../../../Utils/angle';
-import type HeightField from '../../../World/Terrain/HeightField';
 import type ShioNav from './ShioNav';
 
 export default class ShioMotion {
@@ -19,14 +19,14 @@ export default class ShioMotion {
   private static readonly STUCK_SHARE = 0.25; // of the wanted step, less counts as stuck
   private static readonly FLIP_AFTER = 0.8;
 
-  private readonly heightField: HeightField;
+  private readonly surface: PetSurface;
   private hasFlipped: boolean;
 
   public readonly body: ShioBody;
   public readonly nav: ShioNav;
 
-  public constructor(heightField: HeightField, nav: ShioNav) {
-    this.heightField = heightField;
+  public constructor(surface: PetSurface, nav: ShioNav) {
+    this.surface = surface;
     this.nav = nav;
     this.hasFlipped = false;
     this.body = {
@@ -54,7 +54,7 @@ export default class ShioMotion {
   }
 
   public depth(x: number, z: number): number {
-    return WATER.level - this.heightField.getHeight(x, z);
+    return WATER.level - this.surface.getHeight(x, z);
   }
 
   public yawTo(x: number, z: number): number {
@@ -91,7 +91,7 @@ export default class ShioMotion {
     this.hasFlipped = false;
     this.nav.reset();
     this.nav.region = this.nav.regionAt(x, z);
-    const bed = this.heightField.getHeight(x, z);
+    const bed = this.surface.getHeight(x, z);
     body.isInWater = WATER.level - bed > SHIO.swimDepth;
     body.y = body.isInWater
       ? WATER.level - SHIO.surfaceSink - height * 0.5
@@ -122,7 +122,7 @@ export default class ShioMotion {
   ): void {
     const body = this.body;
     const dive = SHIO.dive;
-    const field = this.heightField;
+    const field = this.surface;
     const bed = field.getHeight(body.x, body.z);
     const wasInWater = body.isInWater;
     body.isInWater = WATER.level - bed > SHIO.swimDepth;

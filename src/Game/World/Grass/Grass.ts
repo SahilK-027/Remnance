@@ -11,6 +11,7 @@ import type { FoliageReachConfig } from '../../../Types/quality';
 import type { GrassPaint, SeasonGrassConfig } from '../../../Types/seasons';
 import type { WindState } from '../../../Types/wind';
 import { frameShare } from '../../Utils/smoothing';
+import type VillageFloors from '../Villages/VillageFloors';
 import GrassBladePass from './GrassBladePass';
 import GrassBlades from './GrassBlades';
 import GrassMaterial from './GrassMaterial';
@@ -38,10 +39,11 @@ export default class Grass {
   private chunkAtStart: Map<number, GrassChunk>;
   private readonly springSlotDistances: Float32Array;
   private readonly springSlotIndices: Int32Array;
+  private readonly floors: VillageFloors;
   private readonly distribution: Float32Array; // r, g presence noise, b meadow, a drift per texel
   private shrines: Float32Array; // x, z per shrine
-  private springs: Float32Array; // x, z per spring pad and camp clearing
-  private camp: Float32Array; // x, z per clearing at Yuta's home
+  private springs: Float32Array; // x, z per spring pad and clearing
+  private clearings: Float32Array; // x, z where the grass is kept low
   private springPickTimer: number;
   private hasFocus: boolean;
   private aiming: boolean;
@@ -73,9 +75,10 @@ export default class Grass {
     this.springSlotDistances = new Float32Array(Grass.SPRING_SLOTS);
     this.springSlotIndices = new Int32Array(Grass.SPRING_SLOTS);
     this.distribution = setup.distribution;
+    this.floors = setup.floors;
     this.shrines = new Float32Array();
     this.springs = new Float32Array();
-    this.camp = new Float32Array();
+    this.clearings = new Float32Array();
     this.springPickTimer = 0;
     this.hasFocus = false;
     this.aiming = false;
@@ -111,6 +114,7 @@ export default class Grass {
     const presence =
       (distribution[texel] ?? 0) * 0.7 + (distribution[texel + 1] ?? 0) * 0.3;
     if (presence < this.params.presenceThreshold) return false;
+    if (this.floors.covers(x, z)) return false;
     const { shrineRadius, springRadius } = GRASS.clearings;
     return !(
       this.isCleared(this.shrines, shrineRadius, x, z) ||
@@ -130,12 +134,12 @@ export default class Grass {
   }
 
   public setSprings(positions: Float32Array): void {
-    this.springs = new Float32Array([...this.camp, ...positions]);
+    this.springs = new Float32Array([...this.clearings, ...positions]);
     this.springPickTimer = 0;
   }
 
-  public setCamp(positions: Float32Array): void {
-    this.camp = positions;
+  public setClearings(positions: Float32Array): void {
+    this.clearings = positions;
     this.setSprings(new Float32Array());
   }
 

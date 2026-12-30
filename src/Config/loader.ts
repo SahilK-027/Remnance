@@ -3,6 +3,7 @@ import type { LoaderArt, ShrineLoaderEntries } from '../Types/loader';
 export const LOADER = {
   reveal: 0.9,
   readyDelay: 0.4,
+  calm: { frame: 0.05, frames: 4, longest: 1.5 }, // it fades after this many frames in a row under this time, or after the longest wait
   tipEvery: 6.5,
   tipFade: 0.6,
   assetShare: 0.8, // of the bar, the rest is building the world and compiling shaders

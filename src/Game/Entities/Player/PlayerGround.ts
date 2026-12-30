@@ -69,7 +69,7 @@ export default class PlayerGround {
     this.centre.set(translation.x, translation.y, translation.z);
     const feetY = translation.y - PLAYER.height / 2;
 
-    this.physics.castGround(this.centre, PlayerGround.RAY_LENGTH, this.hit);
+    this.physics.castFloor(this.centre, PlayerGround.RAY_LENGTH, this.hit);
     this.distance = this.hit.hit
       ? feetY - this.hit.point.y
       : Number.POSITIVE_INFINITY;

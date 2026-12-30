@@ -23,7 +23,7 @@ import { ENDING } from '../Config/ending';
 import { FIRE } from '../Config/fire';
 import { FORAGE } from '../Config/forage';
 import { HORSE } from '../Config/horse';
-import { FIELD_NOTICES, OBJECTIVE } from '../Config/hud';
+import { FIELD_NOTICES, OBJECTIVE, REGION_CARD } from '../Config/hud';
 import { HURDLE_TRIAL } from '../Config/hurdleTrial';
 import { KEY_BINDINGS } from '../Config/input';
 import { FOOD } from '../Config/inventory';
@@ -34,6 +34,7 @@ import {
 } from '../Config/inventoryMenu';
 import { LESSONS } from '../Config/lessons';
 import { LOADER } from '../Config/loader';
+import { MASKS } from '../Config/masks';
 import { NAVIGATION } from '../Config/navigation';
 import {
   KIRO_OUTFIT_TEXTURES,
@@ -44,6 +45,7 @@ import { MAVI, MAVI_FLIGHT, REVA_FLIGHT } from '../Config/pets';
 import { PHOTO } from '../Config/photo';
 import { ITEM_TAG, PICKUP_GLINT } from '../Config/pickups';
 import { PLAYER } from '../Config/player';
+import { POOL_WATER } from '../Config/poolWater';
 import { QUALITY_OPTIONS } from '../Config/quality';
 import { REGION_NAG, REGIONS } from '../Config/regions';
 import { RING_TRIAL } from '../Config/ringTrial';
@@ -63,6 +65,7 @@ import { SWORD } from '../Config/sword';
 import { TITLE_SCREEN } from '../Config/titleScreen';
 import { TOOL_WHEEL } from '../Config/toolWheel';
 import { TREE_CROWNS } from '../Config/treeCrowns';
+import { VILLAGES } from '../Config/villages';
 import { WATER } from '../Config/water';
 import { WIND_TRIAL } from '../Config/windTrial';
 import { WOLVES } from '../Config/wolves';
@@ -92,6 +95,7 @@ import type {
 } from '../Types/inventory';
 import type { CompletionCounts, QuestId } from '../Types/journey';
 import type { OutfitAsset, OutfitId, WeaponId } from '../Types/loadout';
+import type { MaskId, MaskInfo } from '../Types/masks';
 import type { MountConfig, MountSetup } from '../Types/mount';
 import type { BirdFlightConfig } from '../Types/pets';
 import type { PhotoCaption, PhotoDetail } from '../Types/photo';
@@ -174,13 +178,16 @@ import Forage from './Entities/Forage/Forage';
 import Herons from './Entities/Herons/Herons';
 import Kiro from './Entities/Kiro/Kiro';
 import Koi from './Entities/Koi/Koi';
+import BirdWalls from './Entities/Pets/BirdWalls';
 import FlightBounds from './Entities/Pets/FlightBounds';
 import Mavi from './Entities/Pets/Mavi';
+import PetLeader from './Entities/Pets/PetLeader';
 import Reva from './Entities/Pets/Reva';
 import Shio from './Entities/Pets/Shio/Shio';
 import { findSafeSpawn } from './Entities/Player/findSafeSpawn';
 import Player from './Entities/Player/Player';
 import PlayerBurn from './Entities/Player/PlayerBurn';
+import PlayerMask from './Entities/Player/PlayerMask';
 import PlayerSwim from './Entities/Player/PlayerSwim';
 import Rabbits from './Entities/Rabbits/Rabbits';
 import HandTorch from './Entities/Torch/HandTorch';
@@ -211,6 +218,7 @@ import LevelTracker from './Systems/Levels/LevelTracker';
 import Loadout from './Systems/Loadout/Loadout';
 import { giveReward, takeReward } from './Systems/Loadout/rewards';
 import Markers from './Systems/Markers/Markers';
+import GroundMasks from './Systems/Masks/GroundMasks';
 import Mount from './Systems/Mount/Mount';
 import MountTracks from './Systems/Mount/MountTracks';
 import {
@@ -244,6 +252,7 @@ import SwordSlash from './Systems/Sword/SwordSlash';
 import { firstStickText, stickCountText } from './Systems/Sword/stickTexts';
 import Trail from './Systems/Trail/Trail';
 import TravelTracker from './Systems/Travel/TravelTracker';
+import VillageTitles from './Systems/VillageTitles/VillageTitles';
 import YutaVisit from './Systems/YutaTalk/YutaVisit';
 import { yutaStage } from './Systems/YutaTalk/yutaStage';
 import ArrowChip from './UI/ArrowChip/ArrowChip';
@@ -300,18 +309,22 @@ import { gameLevel } from './Utils/gameProgress';
 import { firstGeometry } from './Utils/gltf';
 import { gpuTier } from './Utils/gpuTier';
 import { keyLabel } from './Utils/keyLabel';
+import { nearestVillage } from './Utils/nearestVillage';
+import { nextFrame } from './Utils/nextFrame';
 import { nightShare } from './Utils/nightShare';
 import { seasonOfDay } from './Utils/season';
 import { shrineName } from './Utils/shrineName';
-import { visibleMeshes } from './Utils/visibleMeshes';
 import Chests from './World/Chests/Chests';
 import LandingDust from './World/Dust/LandingDust';
 import AnimalFires from './World/Fire/AnimalFires';
 import { parsePlacement } from './World/Placement/parsePlacement';
 import { isHallName } from './World/Shrines/isHallName';
 import MazeTrial from './World/Shrines/Maze/MazeTrial';
+import { placeShapes } from './World/Shrines/placeShapes';
 import PathTrial from './World/Shrines/RememberedPath/PathTrial';
 import ShrineHall from './World/Shrines/ShrineHall';
+import ShrineRehearsal from './World/Shrines/ShrineRehearsal';
+import ShrineWarmUp from './World/Shrines/ShrineWarmUp';
 import WindTrial from './World/Shrines/WindTrial/WindTrial';
 import type HeightField from './World/Terrain/HeightField';
 import PlayerSplashes from './World/Water/PlayerSplashes';
@@ -335,6 +348,7 @@ export default class Game {
   private readonly pause: Pause;
   private readonly assets: Assets;
   private mainLoader: MainLoader | null;
+  private loaderFade: Promise<void> | null; // done once the loader is off the screen
   private qualityPicker: QualityPicker | null; // built while loading, until the player has chosen
   private intro: Intro | null;
   private ending: Ending | null;
@@ -360,6 +374,8 @@ export default class Game {
   private stick: Sword | null;
   private isWeaponWaiting: boolean; // back in hand once both hands are free
   private groundSticks: GroundSticks | null;
+  private groundMasks: GroundMasks | null;
+  private playerMask: PlayerMask | null;
   private stickAir: StickAir | null;
   private stickGuide: StickGuide | null;
   private swordSlash: SwordSlash | null;
@@ -390,6 +406,7 @@ export default class Game {
   private blood: Blood | null;
   private landingDust: LandingDust | null;
   private playerSplashes: PlayerSplashes | null;
+  private poolSplashes: PlayerSplashes | null; // in the ruins basin and the Blue Shrine
   private glints: PickupGlints | null;
   private readonly lastRustle: THREE.Vector3; // where a tree last shook, so one hit rustles once
   private lastRustleTime: number;
@@ -401,11 +418,13 @@ export default class Game {
   private readonly bearEyes: BearEyes;
   private readonly mountTracks: MountTracks[];
   private swimGrid: NavGrid | null;
+  private kiroGrid: NavGrid | null; // like the wild animals' grid, with houses closed and the ruins hall open
   private mountGrid: NavGrid | null; // the swimmers' grid with spring pads and chests closed for Horo and Kuma
   private glider: Glider | null;
   private springPads: SpringPads | null;
   private ringTrial: RingTrial | null;
   private hurdleTrial: HurdleTrial | null;
+  private leader: PetLeader | null; // Inyo as her pets see her
   private yutaVisit: YutaVisit | null; // null when he left the forest on an earlier day
   private wildFireSound: FireSound | null;
   private playerBurn: PlayerBurn | null;
@@ -427,6 +446,7 @@ export default class Game {
   private readonly ringCount: TrialCount;
   private readonly hurdleHud: HurdleHud;
   private readonly preloadedHalls: Set<ShrineHallName>;
+  private readonly rehearsals: Map<ShrineHallName, ShrineRehearsal>;
   private isOpeningShrine: boolean; // hall assets loading, so a second press waits
   private readonly wolfSeen: THREE.Vector3;
   private readonly maulPoint: THREE.Vector3;
@@ -450,6 +470,7 @@ export default class Game {
   private foodModelsValue: FoodModels | null;
   private readonly lessonTab: LessonTab;
   private readonly notices: Notices;
+  private readonly villageTitles: VillageTitles;
   private readonly statusBar: StatusBar;
   private readonly levelBadge: LevelBadge;
   private readonly levelTracker: LevelTracker;
@@ -555,6 +576,7 @@ export default class Game {
     this.tabTitle = new TabTitle();
     this.hazardSound = new THREE.Vector3();
     this.qualityPicker = null;
+    this.loaderFade = null;
     this.mainLoader = new MainLoader(
       this.savedSeason(),
       this.save.get('settings').audio.isMuted,
@@ -567,6 +589,7 @@ export default class Game {
     this.playerSounds = new PlayerSounds({
       sound: this.soundEngine,
       world: this.world,
+      physics: this.physics,
       isInHall: () => this.shrineHall !== null,
       hallWaterLevel: () => this.shrineHall?.waterLevel ?? null,
       boatSpeed: () => this.boat?.speed ?? 0,
@@ -604,6 +627,8 @@ export default class Game {
     this.stick = null;
     this.isWeaponWaiting = false;
     this.groundSticks = null;
+    this.groundMasks = null;
+    this.playerMask = null;
     this.stickAir = null;
     this.stickGuide = null;
     this.swordSlash = null;
@@ -642,6 +667,7 @@ export default class Game {
     this.blood = null;
     this.landingDust = null;
     this.playerSplashes = null;
+    this.poolSplashes = null;
     this.isWarming = false;
     this.boat = null;
     this.arrival = null;
@@ -650,6 +676,7 @@ export default class Game {
     this.bearEyes = new BearEyes();
     this.mountTracks = [];
     this.swimGrid = null;
+    this.kiroGrid = null;
     this.mountGrid = null;
     this.glider = null;
     this.springPads = null;
@@ -658,6 +685,7 @@ export default class Game {
     this.ringTrial = null;
     this.hurdleTrial = null;
     this.yutaVisit = null;
+    this.leader = null;
     this.wildFireSound = null;
     this.playerBurn = null;
     this.animalFires = null;
@@ -678,6 +706,7 @@ export default class Game {
     this.ringCount = new TrialCount(this.hud.stack('map'), 'trial-ring');
     this.hurdleHud = new HurdleHud(this.hud.stack('race'));
     this.preloadedHalls = new Set();
+    this.rehearsals = new Map();
     this.isOpeningShrine = false;
     this.missingAt = new Map();
     this.wolfSeen = new THREE.Vector3();
@@ -797,6 +826,7 @@ export default class Game {
     });
     this.objectiveTracker = null;
     this.shrineKeys = null;
+    this.villageTitles = new VillageTitles(this.save.get('villages'));
     this.notices = new Notices(
       this.hud.stack('notice'),
       this.save.get('regionCards').seen,
@@ -859,6 +889,8 @@ export default class Game {
     this.swordControl.destroy();
     this.sword?.destroy();
     this.groundSticks?.destroy();
+    this.groundMasks?.destroy();
+    this.playerMask?.destroy();
     this.stickAir?.destroy();
     this.stickGuide?.destroy();
     this.swordSlash?.destroy();
@@ -886,11 +918,13 @@ export default class Game {
     this.blood?.destroy();
     this.landingDust?.destroy();
     this.playerSplashes?.destroy();
+    this.poolSplashes?.destroy();
     this.glider?.destroy();
     this.springPads?.destroy();
     this.ringTrial?.destroy();
     this.hurdleTrial?.destroy();
     this.shrineHall?.destroy();
+    this.endRehearsals();
     this.arrival?.destroy();
     this.boat?.destroy();
     for (const tracks of this.mountTracks) tracks.destroy();
@@ -936,6 +970,7 @@ export default class Game {
     this.lessons.destroy();
     this.lessonTab.destroy();
     this.notices.destroy();
+    this.villageTitles.destroy();
     this.shrineKeys?.destroy();
     this.progressPanel.destroy();
     this.levelUp.destroy();
@@ -1054,6 +1089,7 @@ export default class Game {
     if (!this.shrineHall)
       for (const tracks of this.mountTracks) tracks.update(delta);
     this.player?.update(this.time.alpha, delta);
+    this.leader?.update();
     this.arrival?.update(delta, this.intro?.arrivalTime ?? 0);
     this.boat?.update(delta);
     this.springPads?.update(delta);
@@ -1072,9 +1108,11 @@ export default class Game {
       this.scope?.zoom ?? SCOPE.zoom.start,
     );
     if (!this.shrineHall) this.updateOutside(delta);
+    if (this.player) this.glints?.update(delta, this.player.position);
     this.blood?.update(delta);
     this.landingDust?.update(delta);
     if (!this.shrineHall) this.playerSplashes?.update(delta);
+    this.updatePool(delta);
     const focus = this.cameraFocus();
     this.camera.update(delta, focus, this.world.heightField, this.physics);
     this.player?.viewFrom(
@@ -1099,9 +1137,7 @@ export default class Game {
           this.isReadyToEnd(this.player, delta))
       )
         this.leaveShrine();
-      this.shrinePrompt.show(
-        this.trialPrompt() ?? (this.canClaim() ? 'Activate the shrine' : null),
-      );
+      this.shrinePrompt.show(this.trialPrompt() ?? this.hallPrompt());
     } else this.updateOutsideAfterCamera(focus, delta);
     this.updateFire(delta);
     this.updateTorch(delta);
@@ -1170,6 +1206,14 @@ export default class Game {
     this.shrineHud.chipEvents.on('pressed', this.toggleMazeMap);
     this.regionNag.events.on('pressed', () => {
       this.remindClaim();
+    });
+    this.villageTitles.events.on('arrived', ({ village, isFirst }) => {
+      this.notices.showTitle({
+        title: village.name,
+        sub: village.kind,
+        hold: isFirst ? REGION_CARD.firstHold : REGION_CARD.revisitHold,
+      });
+      this.save.set('villages', this.villageTitles.saveState);
     });
     this.notices.events.on('regionSeen', (seen) => {
       this.save.set('regionCards', { seen });
@@ -1267,6 +1311,7 @@ export default class Game {
       !this.tryTalkToYuta() &&
       !this.tryPickUpStick() &&
       !this.tryPickUpBone() &&
+      !this.tryPickUpMask() &&
       !this.bees?.tryPickUp() &&
       !(this.player && this.kiro?.tryInteract(this.player.position)) &&
       !(this.player && this.koi?.tryCollect(this.player.position)) &&
@@ -1465,10 +1510,10 @@ export default class Game {
       this.deer?.update(delta, this.player.position);
       this.beachCritters?.update(delta, this.player.position);
       this.bats?.update(delta, this.player.position);
-      this.glints?.update(delta, this.player.position);
     }
     if (this.player) this.chests?.update(delta, this.player.position);
     this.groundSticks?.update();
+    this.groundMasks?.update();
   }
 
   private callMount(): void {
@@ -1574,6 +1619,7 @@ export default class Game {
     if (this.stickInReach)
       return this.loadout?.sticks.size ? 'Pick up the stick' : 'Pick up';
     if (this.boneInReach) return 'Pick up';
+    if (this.maskInReach) return 'Pick up the mask';
     if (this.bees?.canPickUp) return 'Pick up';
     if (player && this.forage?.canCollect(player.position)) return 'Pick up';
     if (player && this.canCollectCatch(player.position)) return 'Pick up';
@@ -1627,10 +1673,6 @@ export default class Game {
     );
   }
 
-  private get canGlideHere(): boolean {
-    return this.hallLayout?.canGlide ?? true;
-  }
-
   private get blockState(): BlockState {
     const { mount, player } = this;
     const isRiding = mount?.isRiding ?? false;
@@ -1644,7 +1686,6 @@ export default class Game {
       isAiming: this.archery?.isAiming ?? false,
       isInHurdles: this.hurdleTrial?.isActive ?? false,
       isInShrine: this.shrineHall !== null,
-      canGlideHere: this.canGlideHere,
       gliderWait: this.glider?.cooldownLeft ?? 0,
     };
   }
@@ -1666,7 +1707,7 @@ export default class Game {
   }
 
   private get hasGlider(): boolean {
-    return this.canGlideHere && (this.loadout?.gear.has('glider') ?? false);
+    return !this.shrineHall && (this.loadout?.gear.has('glider') ?? false);
   }
 
   private get hasBow(): boolean {
@@ -1856,6 +1897,7 @@ export default class Game {
     if (loadout.weapon !== 'bow') this.archery?.putAway();
     this.stick?.setForm(Math.max(0, loadout.stickLevel));
     this.groundSticks?.hide(loadout.sticks);
+    this.groundMasks?.hide(loadout.masks);
   };
 
   private get stickInReach(): string | null {
@@ -1882,6 +1924,33 @@ export default class Game {
         hold: 5.2,
       });
     else this.showStickCard(loadout);
+    return true;
+  }
+
+  private get maskInReach(): MaskInfo | null {
+    const { player } = this;
+    if (!player || this.shrineTravel?.isBusy) return null;
+    return this.groundMasks?.inReach(player.position) ?? null;
+  }
+
+  private hallPrompt(): string | null {
+    if (this.canClaim()) return 'Activate the shrine';
+    return this.maskInReach ? 'Pick up the mask' : null;
+  }
+
+  private tryPickUpMask(): boolean {
+    const { loadout, maskInReach } = this;
+    if (!loadout || !maskInReach) return false;
+    const { id, name } = maskInReach;
+    if (!loadout.earnMask(id)) return false;
+    this.save.set('loadout', loadout.saveState);
+    this.soundEngine.play('stick_pickup', { position: this.player?.position });
+    this.notices.showCard({
+      ...MASKS.card,
+      name,
+      stat: null,
+      art: MASKS.art.replace('{id}', id),
+    });
     return true;
   }
 
@@ -2317,6 +2386,7 @@ export default class Game {
           cover: forestCover,
           unlock,
           calendar,
+          isVillageSeen: (id) => this.villageTitles.hasSeen(id),
         }),
       );
       this.linkMap(unlock);
@@ -2439,17 +2509,23 @@ export default class Game {
         !(this.chests?.isRewardComing ?? false),
     );
     const navGrid = this.world.navGrid;
+    const isBlocked =
+      isAway ||
+      this.arrival !== null ||
+      (player?.isDowned ?? false) ||
+      (this.ringTrial?.isRunning ?? false) ||
+      (this.hurdleTrial?.isActive ?? false);
+    this.villageTitles.update(
+      delta,
+      isAway ? null : (player?.position ?? null),
+      isBlocked || !this.notices.isClear || this.isInyoThreatened(),
+    );
     this.notices.update(delta, {
       region:
         player && navGrid && !isAway
           ? navGrid.regionAt(player.position.x, player.position.z)
           : -1,
-      isBlocked:
-        isAway ||
-        this.arrival !== null ||
-        (player?.isDowned ?? false) ||
-        (this.ringTrial?.isRunning ?? false) ||
-        (this.hurdleTrial?.isActive ?? false),
+      isBlocked,
       isHeld: isTopClear && this.levelUp.isPlaying,
     });
   }
@@ -2816,6 +2892,7 @@ export default class Game {
       });
       playerSounds.events.on('stepped', (at) => {
         if (!this.shrineHall) this.playerSplashes?.step(at);
+        this.poolSplashes?.step(at);
       });
     }
     landingDust?.events.on('landed', (strength) => {
@@ -2850,12 +2927,13 @@ export default class Game {
       achievements: this.achievements.events,
       travel: this.travel.events,
     });
+    if (this.world.villages) eventSounds.villages(this.world.villages.events);
     if (this.world.weather)
       eventSounds.weather(this.world.weather.lightning.events);
     if (this.bats) eventSounds.bats(this.bats.events);
     if (this.springPads) eventSounds.springPads(this.springPads.events);
     eventSounds.shrines({
-      shrines: this.world.shrines?.events ?? null,
+      travel: this.shrineTravel?.events ?? null,
       regionUnlock: this.regionUnlock?.events ?? null,
     });
   }
@@ -3216,8 +3294,14 @@ export default class Game {
       return this.loadout?.sticks.size ? ITEM_TAG.stick : null;
     if (kind === 'bone')
       return this.loadout?.gear.has('bone') ? ITEM_TAG.bone : null;
+    if (kind === 'mask') return this.maskName(id);
     if (!this.inventory.hasFound(id)) return null;
     return FOOD.find((food) => food.id === id)?.name ?? null;
+  }
+
+  private maskName(id: string): string | null {
+    if (!this.loadout?.masks.size) return null;
+    return MASKS.list.find((mask) => mask.id === id)?.name ?? null;
   }
 
   private nearestItem(): ItemSpot | null {
@@ -3239,6 +3323,7 @@ export default class Game {
     for (const spot of [
       this.groundSticks?.nearestItem(feet, within),
       this.bonkies?.weapons.nearestItem(feet, within),
+      this.groundMasks?.nearestItem(feet, within),
       this.bees?.nearestItem(within),
       this.forage?.nearestItem(feet, within),
       this.forage?.goldcap.nearestItem(feet, within),
@@ -3901,7 +3986,7 @@ export default class Game {
 
   private readonly onBegin = (): void => {
     this.mixer.unlock();
-    this.mainLoader?.close();
+    this.loaderFade = this.mainLoader?.close() ?? null;
     this.mainLoader = null;
     this.debug?.removeLoader();
     this.pickQuality();
@@ -4148,13 +4233,16 @@ export default class Game {
   private findFirstGroups(): readonly LateGroup[] {
     const groups = Object.keys(LATE_ASSETS) as LateGroup[];
     if (isDebugMode()) return groups;
-    if (this.save.get('player') === null) return [];
+    const at = this.save.get('player');
+    if (at === null) return [];
     const loadout = this.save.get('loadout');
     const owned = new Set<string>(loadout?.companions);
     for (const gear of loadout?.gear ?? []) owned.add(gear);
+    if (loadout?.mask) owned.add('masks');
     if (owned.has('bone')) owned.add('bonkies');
     if (this.save.get('horse')?.isUnlocked) owned.add('horo');
     if (this.save.get('yuta').hasMet) owned.add('kuma');
+    if (nearestVillage(at.x, at.z, VILLAGES.shownWithin)) owned.add('villages');
     return groups.filter(
       (group) => group === 'camp' || group === 'rings' || owned.has(group),
     );
@@ -4175,6 +4263,7 @@ export default class Game {
         failed.push(group);
         continue;
       }
+      await this.loaderFade;
       if (this.gameDestroyed) return;
       if (group === 'food') await this.inventoryMenu.warmUpFood();
       else await this.warmLate(this.addLate(group));
@@ -4199,8 +4288,12 @@ export default class Game {
         return [];
       case 'camp':
         return this.addCamp(player);
+      case 'villages':
+        return [this.world.furnishVillages(this.assets)];
       case 'stick':
         return this.addStick(player);
+      case 'masks':
+        return this.addMasks(player, loadout);
       case 'sword':
         return this.addSword(player);
       case 'mavi':
@@ -4273,6 +4366,32 @@ export default class Game {
     });
     this.settleWeapons();
     return [...stick.models, groundSticks.group, this.stickAir.mesh];
+  }
+
+  private addMasks(
+    player: Player,
+    loadout: Loadout,
+  ): readonly THREE.Object3D[] {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Masks need the loaded terrain');
+    const masks = new GroundMasks({
+      scene: this.world.scene,
+      heightField,
+      model: this.assets.get('masksModel'),
+      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+    });
+    const worn = new PlayerMask(player, masks.shapes);
+    this.groundMasks = masks;
+    this.playerMask = worn;
+    masks.hide(loadout.masks);
+    if (this.shrineHall)
+      masks.enterHall(this.shrineHall.region, this.shrineHall.group);
+    worn.wear(loadout.mask);
+    loadout.events.on('masked', (id) => {
+      worn.wear(id);
+    });
+    this.glints?.add({ source: masks, radius: MASKS.glintRadius });
+    return [masks.group, worn.mesh];
   }
 
   private addSword(player: Player): readonly THREE.Object3D[] {
@@ -4603,6 +4722,7 @@ export default class Game {
         this.ducks = this.createDucks(this.archery, this.blood);
         this.landingDust = this.createLandingDust(this.player);
         this.playerSplashes = this.createPlayerSplashes(this.player);
+        this.poolSplashes = this.createPoolSplashes(this.player);
         this.rabbits = this.createRabbits(this.archery, this.blood);
         this.deer = this.createDeer(this.archery, this.blood);
         this.wolves = this.createWolves(
@@ -4658,7 +4778,7 @@ export default class Game {
           { source: this.forage, radius: FORAGE.glintRadius },
         ]);
         this.world.water?.reflection.tag(this.player.root);
-        this.world.water?.waterline.attach(this.player.root);
+        this.world.poolWater?.waterline.attach(this.player.root);
         const roots = this.firstGroups.flatMap((group) => this.addLate(group));
         this.world.attachFog([
           ...roots,
@@ -4720,7 +4840,7 @@ export default class Game {
     this.travelToShrine(testShrine);
   }
 
-  private travelToShrine(name: ShrineHallName): void {
+  private travelToShrine(name: ShrineHallName, onOpen?: () => void): void {
     const travel = this.shrineTravel;
     const site = SHRINES.sites[SHRINE_HALLS[name].region];
     if (!travel || this.shrineHall) return;
@@ -4735,13 +4855,18 @@ export default class Game {
         const loader = new ShrineLoader(name);
         this.shrineLoader = loader;
         try {
+          await loader.shown;
           await this.openShrine(name, (share) => {
             loader.progress = share * LOADER.assetShare;
           });
-          loader.progress = LOADER.assetShare + LOADER.buildShare;
-          await this.compileShrineHall();
-          loader.progress = 1;
+          onOpen?.();
+          const built = LOADER.assetShare + LOADER.buildShare;
+          loader.progress = built;
+          await this.warmUpHall((share) => {
+            loader.progress = built + share * (1 - built);
+          });
         } finally {
+          this.endRehearsals();
           await loader.close();
           this.shrineLoader = null;
         }
@@ -4908,12 +5033,14 @@ export default class Game {
     this.releaseWindTrial();
     this.mazeTrial = null;
     this.hallIntro = null;
+    this.groundMasks?.leaveHall();
     this.shrineHall?.destroy();
     this.shrineHall = null;
     this.hallLayout = null;
     this.world.setIndoors(null);
     this.postFx.isIndoors = false;
     this.world.water?.waterline.leaveHall();
+    this.world.poolWater?.leaveHall();
     this.archery?.setWaterLevel(WATER.level);
     if (!this.player || !point) return;
     this.player.isIndoors = false;
@@ -4923,21 +5050,25 @@ export default class Game {
     this.camera.snap();
   }
 
-  private async compileShrineHall(): Promise<void> {
-    if (!this.shrineHall) return;
-    const renderer = this.renderer.instance;
-    const previous = renderer.getRenderTarget();
-    renderer.setRenderTarget(null);
-    const compiled = visibleMeshes(this.world.scene).map((mesh) =>
-      renderer.compileAsync(mesh, this.camera.instance, this.world.scene),
-    );
-    renderer.setRenderTarget(previous);
-    await Promise.all(compiled);
-    if (this.gameDestroyed) return;
-    this.shrineHall.captureReflection(renderer, this.world.scene);
-    renderer.setRenderTarget(null);
-    renderer.render(this.world.scene, this.camera.instance);
-    renderer.setRenderTarget(previous);
+  private async warmUpHall(onProgress: (share: number) => void): Promise<void> {
+    const { shrineHall } = this;
+    if (!shrineHall) return;
+    await new ShrineWarmUp({
+      renderer: this.renderer.instance,
+      scene: this.world.scene,
+      camera: this.camera.instance,
+      hall: shrineHall,
+      guests: this.shrineGuests(),
+      onProgress,
+      isStopped: () => this.gameDestroyed,
+    }).run();
+  }
+
+  private shrineGuests(): readonly THREE.Object3D[] {
+    return [
+      ...(this.player ? [this.player.root] : []),
+      ...(this.archery?.gear ?? []),
+    ];
   }
 
   private hallAssets(name: ShrineHallName): readonly AssetId[] {
@@ -4948,6 +5079,7 @@ export default class Game {
       layout.lightmap,
       ...(layout.shafts ? [layout.shafts.model] : []),
       ...(layout.fluid === 'water' ? (['shrinePoolModel'] as const) : []),
+      ...(layout.isOvergrown ? (['villageIvy', 'villageWorn'] as const) : []),
       ...(layout.fluid === 'lava' ? (['shrineLavaSplashModel'] as const) : []),
       ...(this.trialFor(name)?.assets ?? []),
     ];
@@ -4966,13 +5098,111 @@ export default class Game {
       const distance = Math.hypot(player.position.x - x, player.position.z - z);
       if (distance > SHRINES.preloadWithin) continue;
       this.preloadedHalls.add(name);
-      this.assets.load(this.hallAssets(name)).catch(console.error);
+      this.rehearseHall(name).catch(console.error);
       this.preloadHallSounds();
     }
   }
 
   private preloadHallSounds(): void {
     this.soundEngine.preload('shrine', true).catch(console.error);
+  }
+
+  private async buildHall(
+    name: ShrineHallName,
+    scene: THREE.Scene,
+    physics: Physics,
+    trial: ShrineTrialSource['create'] | null,
+    isStopped: () => boolean,
+  ): Promise<ShrineHall | null> {
+    const layout = SHRINE_HALLS[name];
+    const props = {
+      terminal: this.assets.get('shrineTerminalModel'),
+      reward_sanctum: this.assets.get('shrineRewardSanctumModel'),
+      exit_portal: this.assets.get('shrineExitPortalModel'),
+      brazier: this.assets.get('shrineBrazierModel'),
+      fire_stand: this.assets.get('shrineFireStandModel'),
+      lantern: this.assets.get('shrineLanternModel'),
+    };
+    const shapes = await placeShapes(
+      [this.assets.get(layout.model), ...Object.values(props)],
+      isStopped,
+    );
+    if (isStopped()) return null;
+    return new ShrineHall({
+      scene,
+      physics,
+      layout,
+      hall: this.assets.get(layout.model),
+      props,
+      shapes,
+      textures: {
+        slabAlbedo: this.assets.get('shrineSlabAlbedo'),
+        slabNormal: this.assets.get('shrineSlabNormal'),
+        wallAlbedo: this.assets.get('shrineWallAlbedo'),
+        trimAlbedo: this.assets.get('shrineTrimAlbedo'),
+        trimEmissive: this.assets.get('shrineTrimEmissive'),
+        reliefAlbedo: this.assets.get('shrineReliefAlbedo'),
+        reliefNormal: this.assets.get('shrineReliefNormal'),
+        runnerAlbedo: this.assets.get('shrineRunnerAlbedo'),
+        runnerNormal: this.assets.get('shrineRunnerNormal'),
+        lightmap: this.assets.get(layout.lightmap),
+      },
+      pool:
+        layout.fluid === 'water' ? this.assets.get('shrinePoolModel') : null,
+      lavaSplash:
+        layout.fluid === 'lava'
+          ? this.assets.get('shrineLavaSplashModel')
+          : null,
+      lightShafts: layout.shafts ? this.assets.get(layout.shafts.model) : null,
+      rewardScreens: {
+        locked: this.assets.get('rewardScreenLocked'),
+        active: this.assets.get('rewardScreenActive'),
+        done: this.assets.get('rewardScreenDone'),
+        complete: this.assets.get('rewardScreenComplete'),
+        spent: this.assets.get('rewardScreenSpent'),
+      },
+      noise: this.assets.get('perlinNoise'),
+      theme: SHRINE_THEMES[name],
+      greens: layout.isOvergrown
+        ? {
+            ivy: this.assets.get('villageIvy'),
+            mould: this.assets.get('villageWorn'),
+          }
+        : null,
+      trial,
+    });
+  }
+
+  private async rehearseHall(name: ShrineHallName): Promise<void> {
+    await this.assets.load(this.hallAssets(name));
+    const isStopped = (): boolean =>
+      this.gameDestroyed || this.isOpeningShrine || this.shrineHall !== null;
+    if (isStopped()) return;
+    const trial = this.trialFor(name)?.rehearse ?? null;
+    const rehearsal = new ShrineRehearsal({
+      renderer: this.renderer.instance,
+      world: this.world.scene,
+      camera: this.camera.instance,
+      createHall: (stage, isOver) =>
+        this.buildHall(name, stage, new Physics(), trial, isOver),
+      guests: this.shrineGuests(),
+      prepare: (hall) => {
+        this.world.attachFog([hall.group]);
+        hall.pretendReflection();
+      },
+      isStopped,
+    });
+    this.rehearsals.set(name, rehearsal);
+    await rehearsal.run();
+  }
+
+  private endRehearsals(): void {
+    for (const [name, rehearsal] of this.rehearsals) {
+      rehearsal.destroy();
+      if (SHRINE_HALLS[name] !== this.hallLayout)
+        this.preloadedHalls.delete(name);
+    }
+    this.rehearsals.clear();
   }
 
   private async openShrine(
@@ -5001,58 +5231,38 @@ export default class Game {
     if (this.gameDestroyed) return;
     this.shrinePrompt.show(null);
     this.ridePrompt.show(null, 'ride');
-    this.shrineHall = new ShrineHall({
-      scene: this.world.scene,
-      physics: this.physics,
-      layout,
-      hall: this.assets.get(layout.model),
-      props: {
-        terminal: this.assets.get('shrineTerminalModel'),
-        reward_sanctum: this.assets.get('shrineRewardSanctumModel'),
-        exit_portal: this.assets.get('shrineExitPortalModel'),
-        brazier: this.assets.get('shrineBrazierModel'),
-        fire_stand: this.assets.get('shrineFireStandModel'),
-        lantern: this.assets.get('shrineLanternModel'),
-      },
-      textures: {
-        slabAlbedo: this.assets.get('shrineSlabAlbedo'),
-        slabNormal: this.assets.get('shrineSlabNormal'),
-        wallAlbedo: this.assets.get('shrineWallAlbedo'),
-        trimAlbedo: this.assets.get('shrineTrimAlbedo'),
-        trimEmissive: this.assets.get('shrineTrimEmissive'),
-        reliefAlbedo: this.assets.get('shrineReliefAlbedo'),
-        reliefNormal: this.assets.get('shrineReliefNormal'),
-        runnerAlbedo: this.assets.get('shrineRunnerAlbedo'),
-        runnerNormal: this.assets.get('shrineRunnerNormal'),
-        lightmap: this.assets.get(layout.lightmap),
-      },
-      pool:
-        layout.fluid === 'water' ? this.assets.get('shrinePoolModel') : null,
-      lavaSplash:
-        layout.fluid === 'lava'
-          ? this.assets.get('shrineLavaSplashModel')
-          : null,
-      lightShafts: layout.shafts ? this.assets.get(layout.shafts.model) : null,
-      rewardScreens: {
-        locked: this.assets.get('rewardScreenLocked'),
-        active: this.assets.get('rewardScreenActive'),
-        done: this.assets.get('rewardScreenDone'),
-        complete: this.assets.get('rewardScreenComplete'),
-        spent: this.assets.get('rewardScreenSpent'),
-      },
-      noise: this.assets.get('perlinNoise'),
-      theme,
-      trial: trial?.create ?? null,
-    });
+    const isStopped = (): boolean => this.gameDestroyed;
+    const hall = await this.buildHall(
+      name,
+      this.world.scene,
+      this.physics,
+      trial?.create ?? null,
+      isStopped,
+    );
+    if (!hall) return;
+    await nextFrame();
+    if (isStopped()) {
+      hall.destroy();
+      return;
+    }
+    hall.setSolid();
+    await nextFrame();
+    if (isStopped()) {
+      hall.destroy();
+      return;
+    }
+    this.shrineHall = hall;
     this.hallLayout = layout;
     if (this.regionUnlock?.isWoken(layout.region)) this.shrineHall.wake();
     this.linkTrial(name);
+    this.groundMasks?.enterHall(this.shrineHall.region, this.shrineHall.group);
     this.world.attachFog([this.shrineHall.group]);
     this.world.setIndoors({ ...SHRINE_HALL.haze, color: theme.haze });
     this.postFx.isIndoors = true;
     this.shrineHall.blankReflection(this.renderer.instance);
     const level = this.shrineHall.waterLevel ?? Game.DRY_LEVEL;
     this.world.water?.waterline.enterHall(level);
+    this.enterHallPool(name, this.shrineHall);
     this.archery?.setWaterLevel(level);
     const entry = new THREE.Vector3();
     const yaw = this.shrineHall.marker('entry', entry);
@@ -5064,36 +5274,58 @@ export default class Game {
     this.camera.snap();
   }
 
+  private enterHallPool(name: ShrineHallName, hall: ShrineHall): void {
+    const { poolWater } = this.world;
+    if (!poolWater) return;
+    poolWater.enterHall(name, hall.waterLevel);
+    poolWater.waterline.level = hall.waterLevel ?? Game.DRY_LEVEL;
+    hall.keepOffPool(poolWater.foam.group);
+  }
+
+  private createPath(host: ShrineTrialHost): PathTrial {
+    return new PathTrial(host, {
+      geometry: firstGeometry(this.assets.get('trialTileModel')),
+      marble: this.assets.get('trialTileMarble'),
+      normal: this.assets.get('trialTileNormal'),
+      surface: this.assets.get('trialTileSurface'),
+      lamp: firstGeometry(this.assets.get('trialGridLampModel')),
+    });
+  }
+
+  private createMaze(host: ShrineTrialHost): MazeTrial {
+    return new MazeTrial(host, {
+      pieces: this.assets.get('greenMazePiecesModel'),
+      lightmap: this.assets.get('greenMazeLightmap'),
+      screens: {
+        ready: this.assets.get('mazeScreenReady'),
+        solved: this.assets.get('mazeScreenSolved'),
+      },
+    });
+  }
+
   private trialFor(name: ShrineHallName): ShrineTrialSource | null {
     switch (name) {
       case 'blue':
         return {
           assets: PATH_TRIAL_ASSETS,
-          create: (host) =>
-            new PathTrial(host, {
-              geometry: firstGeometry(this.assets.get('trialTileModel')),
-              marble: this.assets.get('trialTileMarble'),
-              normal: this.assets.get('trialTileNormal'),
-              surface: this.assets.get('trialTileSurface'),
-              lamp: firstGeometry(this.assets.get('trialGridLampModel')),
-            }),
+          create: (host) => this.createPath(host),
+          rehearse: (host) => this.createPath(host),
         };
       case 'red':
-        return { assets: [], create: this.openWindTrial };
+        return {
+          assets: [],
+          create: this.openWindTrial,
+          rehearse: (host) =>
+            new WindTrial(host, this.assets.get('arrowModel')),
+        };
       case 'green':
         return {
           assets: MAZE_TRIAL_ASSETS,
           create: (host) => {
-            this.mazeTrial = new MazeTrial(host, {
-              pieces: this.assets.get('greenMazePiecesModel'),
-              lightmap: this.assets.get('greenMazeLightmap'),
-              screens: {
-                ready: this.assets.get('mazeScreenReady'),
-                solved: this.assets.get('mazeScreenSolved'),
-              },
-            });
+            this.mazeTrial = this.createMaze(host);
             return this.mazeTrial;
           },
+          rehearse: (host) => this.createMaze(host),
         };
     }
   }
@@ -5275,6 +5507,7 @@ export default class Game {
       },
       skullTexture: this.assets.get('poisonSkull'),
     });
+    if (this.world.poolWater) archery.setBasin(this.world.poolWater);
     archery.events.on('brushed', ({ point, kind }) => {
       this.rustleTree(point);
       if (kind === 'fire') this.world.wildFire?.igniteCrown(point);
@@ -5289,8 +5522,9 @@ export default class Game {
       this.yutaVisit?.feel(path);
     });
     archery.events.on('splashed', ({ point, velocity }) => {
-      if (this.shrineHall) archery.splashPool(point);
-      else this.world.water?.foam.arrow(point, velocity);
+      const { water, poolWater } = this.world;
+      const isPool = this.shrineHall ?? poolWater?.covers(point.x, point.z);
+      (isPool ? poolWater : water)?.foam.arrow(point, velocity);
     });
     archery.events.on('burst', ({ point, kind }) => {
       if (kind === 'fire' && !this.shrineHall)
@@ -5318,11 +5552,19 @@ export default class Game {
       isRegionUnlocked: (region) => regionUnlock.isUnlocked(region),
       isBorderOpen: (from, to) =>
         regionUnlock.openPairKeys.has(Regions.pairKey(from, to)),
+      isUnderArch: (x, z) => this.world.villages?.isUnderArch(x, z) ?? false,
     });
     boat.events.on('boarded', () => {
       this.pauseWeapon();
     });
     return boat;
+  }
+
+  private petLeader(player: Player): PetLeader {
+    if (this.leader) return this.leader;
+    this.leader = new PetLeader(player, this.world.petGround);
+    this.leader.update();
+    return this.leader;
   }
 
   private swimmerGrid(): NavGrid {
@@ -5335,8 +5577,21 @@ export default class Game {
       true,
     );
     grid.regionMask = NAVIGATION.companionAllowed;
-    this.world.blockProps(grid, true);
+    this.world.blockProps(grid, 'pet', true);
     this.swimGrid = grid;
+    return grid;
+  }
+
+  private gridForKiro(): NavGrid {
+    const { heightField } = this.world;
+    if (!heightField) throw new Error('Kiro needs the loaded terrain');
+    if (this.kiroGrid) return this.kiroGrid;
+    const grid = new NavGrid(this.assets.get('navGrid'), (x, z) =>
+      heightField.getHeight(x, z),
+    );
+    grid.regionMask = NAVIGATION.companionAllowed;
+    this.world.blockProps(grid, 'pet');
+    this.kiroGrid = grid;
     return grid;
   }
 
@@ -5514,9 +5769,11 @@ export default class Game {
       physics: this.physics,
       input: this.input,
       player,
+      leader: this.petLeader(player),
       fightView: this.fightView,
       pulled: this.pulledFoe,
       heightField,
+      petGround: this.world.petGround,
       navGrid: this.gridForMounts(),
       fire: wildFire,
       keepOuts: this.world.mountKeepOuts,
@@ -5603,6 +5860,7 @@ export default class Game {
       prints: [this.world.sandPrints, this.world.snowCover],
       dust: this.landingDust,
       foam: this.world.water?.foam ?? null,
+      pool: this.world.poolWater,
       surfaceAt: (x, y, z) => this.playerSounds.surfaceAt(x, y, z),
     });
   }
@@ -5697,7 +5955,12 @@ export default class Game {
       horse,
       isHorseEarned: () => this.loadout?.hasCompanion('horo') ?? false,
       heightField,
-      navGrids: [navGrid, this.swimmerGrid(), this.gridForMounts()],
+      navGrids: [
+        navGrid,
+        this.swimmerGrid(),
+        this.gridForMounts(),
+        this.gridForKiro(),
+      ],
       model: this.assets.get('trialHurdleModel'),
     });
     trial.events.on('visit', ({ spot, yaw }) => {
@@ -5718,6 +5981,42 @@ export default class Game {
     this.hurdleHud.link(trial, this.notices);
     return trial;
   }
+
+  private readonly goToMask = (id: MaskId): void => {
+    const { player, shrineTravel, shrineHall } = this;
+    const mask = MASKS.list.find((one) => one.id === id);
+    const point = this.groundMasks?.standBy(id);
+    if (!player || !mask || !point || !shrineTravel || shrineTravel.isBusy)
+      return;
+    const isInHall = mask.spot.place === 'hall';
+    if (shrineHall && isInHall && shrineHall.region === mask.region) {
+      player.teleport(point);
+      return;
+    }
+    if (shrineHall) {
+      shrineTravel
+        .leave(SHRINES.sites[mask.region].color, () => {
+          this.closeShrineHall(
+            isInHall ? shrineTravel.returnPoint : point,
+            player.facing,
+          );
+          return Promise.resolve();
+        })
+        .then(() => {
+          if (isInHall) this.goToMask(id);
+        })
+        .catch(console.error);
+      return;
+    }
+    const hall = Game.HALL_NAMES.find(
+      (name) => SHRINE_HALLS[name].region === mask.region,
+    );
+    if (!isInHall) this.jumpTo(player, point);
+    else if (hall)
+      this.travelToShrine(hall, () => {
+        player.teleport(point);
+      });
+  };
 
   private jumpTo(player: Player, spot: THREE.Vector3, yaw?: number): void {
     this.mount?.release();
@@ -5781,6 +6080,7 @@ export default class Game {
     };
     this.world.spires?.events.on('visit', visit);
     this.world.floatingRocks?.events.on('visit', visit);
+    this.world.villages?.events.on('visit', visit);
   }
 
   private createSpringPads(player: Player): SpringPads {
@@ -5942,7 +6242,36 @@ export default class Game {
 
   private createPlayerSplashes(player: Player): PlayerSplashes | null {
     const { water } = this.world;
-    return water ? new PlayerSplashes({ player, foam: water.foam }) : null;
+    if (!water) return null;
+    return new PlayerSplashes({
+      player,
+      foam: water.foam,
+      covers: () => true,
+      stepScale: () => 1,
+    });
+  }
+
+  private createPoolSplashes(player: Player): PlayerSplashes | null {
+    const { poolWater } = this.world;
+    if (!poolWater) return null;
+    return new PlayerSplashes({
+      player,
+      foam: poolWater.foam,
+      covers: (x, z) => poolWater.covers(x, z),
+      stepScale: (feetY) => poolWater.stepScale(feetY),
+      wakeFrom: POOL_WATER.wakeFrom,
+    });
+  }
+
+  private updatePool(delta: number): void {
+    if (!this.player) return;
+    this.poolSplashes?.update(delta);
+    this.world.poolWater?.update(
+      this.player.position,
+      this.camera.instance,
+      this.world.dayNight.current,
+      delta,
+    );
   }
 
   private createLandingDust(player: Player): LandingDust {
@@ -5962,6 +6291,7 @@ export default class Game {
       snowMask: snowMask as THREE.IUniform<THREE.Vector2>,
       noise: this.assets.get('perlinNoise'),
       isInHall: () => this.shrineHall !== null,
+      isInPool: (feet) => this.world.poolWater?.isIn(feet) ?? false,
     });
     player.events.on('jumpLanded', ({ moving }) => {
       dust.onJumpLanded(moving);
@@ -6029,6 +6359,12 @@ export default class Game {
         (player.position.x - x) ** 2 + (player.position.z - z) ** 2 <
         radius * radius,
       paw: (x, z, heading, length, width, gait, depth) => {
+        const { poolWater } = this.world;
+        if (poolWater?.covers(x, z)) {
+          const yaw = Math.atan2(Math.cos(heading), Math.sin(heading));
+          poolWater.paw(x, z, yaw);
+          return;
+        }
         this.world.sandPrints?.addPaw(
           x,
           z,
@@ -6137,14 +6473,17 @@ export default class Game {
     if (!heightField || !navGrid || !wildFire)
       throw new Error('Kiro needs the loaded terrain');
 
+    const { petGround } = this.world;
+    const grid = this.gridForKiro();
     return new Kiro({
       scene: this.world.scene,
-      heightField,
-      navGrid,
+      ground: petGround,
+      navGrid: grid,
       wolves,
-      brain: wolves.brain,
+      brain: wolves.createKiroBrain(grid, petGround),
       fire: wildFire,
       target: player,
+      leader: this.petLeader(player),
       pulled: this.pulledFoe,
       band: this.assets.get('kiroBandModel'),
       bandTexture: this.assets.get('kiroBandTexture'),
@@ -6248,6 +6587,7 @@ export default class Game {
         horo: model('horoModel'),
         kuma: model('kumaModel'),
         coat: assets.has(coatId) ? assets.get(coatId) : null,
+        mask: (id) => this.groundMasks?.shapes.get(id) ?? null,
         arrowKit: this.archery?.previewKit ?? null,
         bow: assets.has('bowModel') ? assets.get('bowModel') : null,
         weapon: (id, level) =>
@@ -6462,9 +6802,9 @@ export default class Game {
     return new Shio({
       scene: this.world.scene,
       model: this.assets.get('shioModel'),
-      heightField,
+      ground: this.world.petGround,
       navGrid: this.swimmerGrid(),
-      player,
+      player: this.petLeader(player),
       fightView: this.fightView,
       koi,
       fire: wildFire,
@@ -6605,8 +6945,8 @@ export default class Game {
     return new Mavi({
       scene: this.world.scene,
       model: this.assets.get('maviModel'),
-      player,
-      bounds: this.flightBounds(heightField, MAVI_FLIGHT),
+      player: this.petLeader(player),
+      bounds: this.petBounds(heightField, MAVI_FLIGHT),
       fightView: this.fightView,
       forage,
       healthShare: () => player.hearts / PLAYER.health.max,
@@ -6634,6 +6974,15 @@ export default class Game {
     return bounds;
   }
 
+  private petBounds(
+    heightField: HeightField,
+    config: BirdFlightConfig,
+  ): FlightBounds {
+    const bounds = this.flightBounds(heightField, config);
+    bounds.walls = new BirdWalls(this.physics);
+    return bounds;
+  }
+
   private createReva(player: Player, bats: Bats): Reva {
     const { heightField } = this.world;
     if (!heightField) throw new Error('Reva needs the loaded terrain');
@@ -6641,8 +6990,8 @@ export default class Game {
     return new Reva({
       scene: this.world.scene,
       model: this.assets.get('revaModel'),
-      player,
-      bounds: this.flightBounds(heightField, REVA_FLIGHT),
+      player: this.petLeader(player),
+      bounds: this.petBounds(heightField, REVA_FLIGHT),
       fightView: this.fightView,
       bats,
     });
@@ -6759,6 +7108,7 @@ export default class Game {
         handTorch: this.handTorch,
         torchSwitch: this.torchSwitch,
         toggleScope: this.toggleScope,
+        goToMask: this.goToMask,
         yutaCamp: this.world.yutaCamp,
         testYuta: this.testYuta,
       });

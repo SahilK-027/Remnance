@@ -79,13 +79,12 @@ void main() {
 
   MoonSample moon = sampleMoon(viewDir);
   float discRadius = uMoonRadius * 0.00465;
-  float disc = 1.0 - smoothstep(discRadius * 0.98, discRadius, moon.distance);
-  disc *= moonTerminator(moon.disc.x, moon.disc.y, uMoonPhase, 0.1, 0.0);
+  float disc = moonDisc(moon);
   vec4 surface = texture2D(uMoonTexture, moon.disc * 0.5 + 0.5) * step(moon.distance, discRadius * 3.0);
   disc *= surface.a;
   color = addMoonGlow(color, moon);
   float visibility = smoothstep(-0.2, 0.1, uMoonDirection.y);
-  vec3 surfaceColor = surface.rgb * mix(vec3(1.0), uMoonColor, uIsBloodMoon) * 0.5;
+  vec3 surfaceColor = surface.rgb * mix(vec3(1.0), uMoonColor, uIsBloodMoon) * uMoonBrightness;
   color = mix(color, surfaceColor, disc * uMoonOpacity * visibility);
 
   if (uAuroraIntensity > 0.0 && viewDir.y > 0.0) {

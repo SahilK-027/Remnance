@@ -12,6 +12,7 @@ import {
   INVENTORY_OUTFITS,
   INVENTORY_WEAPONS,
 } from '../../../Config/inventoryMenu';
+import { MASKS } from '../../../Config/masks';
 import { OUTFITS } from '../../../Config/outfits';
 import { REGIONS } from '../../../Config/regions';
 import { STICK } from '../../../Config/stick';
@@ -27,6 +28,7 @@ import type {
   PreviewItem,
 } from '../../../Types/inventory';
 import type { OutfitId } from '../../../Types/loadout';
+import type { MaskId } from '../../../Types/masks';
 import type { StickLevel } from '../../../Types/stick';
 import type { SwordWield } from '../../../Types/sword';
 import { keyLabel } from '../../Utils/keyLabel';
@@ -59,9 +61,11 @@ export default class LoadoutTabs {
   private readonly parts: MenuParts;
   private readonly preview: ItemPreview;
   private readonly models: PreviewModels;
+  private readonly maskViews: Set<string>; // previews of Inyo in a mask, kept until another is shown
   private tileKeys: string;
   private isFetching: boolean;
-  private wanted: OutfitId | null; // selected outfit, its texture may still be loading
+  private wanted: string | null; // preview waiting for its outfit texture
+  private tried: OutfitId | null; // outfit selected last, masks are shown on it
   private variant: number | null; // stick shape or arrow picked under the weapon, null shows the weapon as it is
 
   public constructor(
@@ -72,9 +76,11 @@ export default class LoadoutTabs {
     this.parts = parts;
     this.preview = preview;
     this.models = models;
+    this.maskViews = new Set();
     this.tileKeys = '';
     this.isFetching = false;
     this.wanted = null;
+    this.tried = null;
     this.variant = null;
     this.setIcons();
   }
@@ -82,7 +88,13 @@ export default class LoadoutTabs {
   public count(category: PickCategory): number {
     if (category === 'weapons') return INVENTORY_WEAPONS.length;
     if (category === 'companions') return INVENTORY_COMPANIONS.length;
-    return INVENTORY_OUTFITS.length;
+    return INVENTORY_OUTFITS.length + MASKS.list.length;
+  }
+
+  public groups(category: PickCategory): readonly number[] {
+    return category === 'outfits'
+      ? [INVENTORY_OUTFITS.length, MASKS.list.length]
+      : [this.count(category)];
   }
 
   public forget(): void {
@@ -119,7 +131,7 @@ export default class LoadoutTabs {
   public close(world: InventoryWorld): void {
     this.wanted = null;
     this.variant = null;
-    this.releaseOutfits(world, null);
+    this.releaseOutfits(world, this.tried);
   }
 
   public prebake(world: InventoryWorld): void {
@@ -143,7 +155,7 @@ export default class LoadoutTabs {
       this.preview.bakeNow({ key, make });
       this.refreshIcons();
       this.preview.drop(key);
-      world.preview.releaseOutfit(outfit.id);
+      if (outfit.id !== this.tried) world.preview.releaseOutfit(outfit.id);
     }
     this.isFetching = false;
   }
@@ -159,7 +171,7 @@ export default class LoadoutTabs {
     const make = this.outfitMaker(id, world);
     const icon = make ? this.preview.bakeNow({ key, make }) : '';
     this.preview.drop(key);
-    world.preview.releaseOutfit(id);
+    if (id !== this.tried) world.preview.releaseOutfit(id);
     return icon;
   }
 
@@ -172,7 +184,7 @@ export default class LoadoutTabs {
     const row = rows[selected];
     this.preview.enqueue(this.bakeEntries(category, world), row?.key ?? null);
     if (category === 'outfits') void this.bakeOutfits(world);
-    this.tiles(rows, selected, category === 'weapons');
+    this.tiles(rows, selected, category);
     this.parts.setTotal(
       '',
       rows.filter((entry) => entry.isOwned).length,
@@ -184,11 +196,16 @@ export default class LoadoutTabs {
     if (category === 'weapons') this.renderWeapon(row, world);
     else if (category === 'companions')
       this.card(this.companionCard(row, world));
+    else if (row.key.startsWith('masks-')) this.renderMask(row, world);
     else {
-      this.card(this.outfitCard(row, world));
       const id = row.id as OutfitId;
-      this.wanted = id;
-      if (!row.make) void this.showWhenLoaded(id, world);
+      this.tried = id;
+      this.card(this.outfitCard(row, world));
+      this.dropMaskViews(null);
+      if (!row.make)
+        void this.showWhenLoaded(row.key, id, world, () =>
+          this.outfitMaker(id, world),
+        );
       this.releaseOutfits(world, id);
     }
   }
@@ -212,7 +229,10 @@ export default class LoadoutTabs {
       else loadout.choose(companion.id);
     } else {
       const outfit = INVENTORY_OUTFITS[selected];
+      const mask = MASKS.list[selected - INVENTORY_OUTFITS.length];
       if (outfit) loadout.wear(outfit.id);
+      else if (mask)
+        loadout.wearMask(loadout.mask === mask.id ? null : mask.id);
     }
     return null;
   }
@@ -230,6 +250,8 @@ export default class LoadoutTabs {
     });
     for (const companion of INVENTORY_COMPANIONS)
       this.preview.setIcon(`companions-${companion.id}`, companion.icon);
+    for (const { id } of MASKS.list)
+      this.preview.setIcon(`masks-${id}`, MASKS.art.replace('{id}', id));
     this.preview.onBaked(this.refreshIcons);
   }
 
@@ -246,6 +268,23 @@ export default class LoadoutTabs {
         make: this.companionMaker(id, world),
       }));
     }
+    return [...this.outfitRows(world), ...this.maskRows(world)];
+  }
+
+  private maskRows(world: InventoryWorld): PickRow[] {
+    const { loadout } = world;
+    return MASKS.list.map(({ id }) => ({
+      key: `masks-${id}`,
+      id,
+      isOwned: loadout?.masks.has(id) ?? false,
+      isActive: loadout?.mask === id,
+      isNew: loadout?.isFresh('masks', id) ?? false,
+      make: this.maskMaker(id, world),
+    }));
+  }
+
+  private outfitRows(world: InventoryWorld): PickRow[] {
+    const { loadout } = world;
     return INVENTORY_OUTFITS.map((outfit) => {
       const isOwned = loadout?.hasOutfit(outfit.id) ?? false;
       const isActive = loadout?.outfit === outfit.id;
@@ -335,25 +374,48 @@ export default class LoadoutTabs {
       );
   }
 
+  private maskMaker(
+    id: MaskId,
+    world: InventoryWorld,
+  ): (() => PreviewItem) | null {
+    const { inyo, faces, baseMaps } = world.preview;
+    const outfit = this.outfitUnderMask(world);
+    const mask = world.preview.mask(id);
+    if (!inyo || !faces || !mask || !world.preview.hasOutfitTexture(outfit))
+      return null;
+    return () =>
+      this.models.masked(
+        inyo,
+        faces,
+        baseMaps,
+        world.preview.outfitAsset(outfit),
+        world.preview.outfitTexture(outfit),
+        mask,
+      );
+  }
+
   private bakeEntries(
     category: PickCategory,
     world: InventoryWorld,
   ): BakeEntry[] {
-    if (category === 'companions' || category === 'weapons') return [];
+    if (category !== 'outfits') return [];
     const entries: BakeEntry[] = [];
-    for (const row of this.rows(category, world))
+    for (const row of this.outfitRows(world))
       if (row.make) entries.push({ key: row.key, make: row.make });
     return entries;
   }
 
   private async showWhenLoaded(
-    id: OutfitId,
+    key: string,
+    outfit: OutfitId,
     world: InventoryWorld,
+    maker: () => (() => PreviewItem) | null,
   ): Promise<void> {
-    await world.preview.loadOutfit(id);
-    if (this.wanted !== id) return;
-    const make = this.outfitMaker(id, world);
-    if (make) this.preview.show(`outfits-${id}`, make);
+    this.wanted = key;
+    await world.preview.loadOutfit(outfit);
+    if (this.wanted !== key) return;
+    const make = maker();
+    if (make) this.preview.show(key, make);
     this.parts.view.classList.remove('loading');
   }
 
@@ -369,9 +431,10 @@ export default class LoadoutTabs {
   private tiles(
     rows: readonly PickRow[],
     selected: number,
-    isWeapons: boolean,
+    category: PickCategory,
   ): void {
     const { parts } = this;
+    const isWeapons = category === 'weapons';
     const keys = rows
       .map(
         (row) =>
@@ -383,13 +446,19 @@ export default class LoadoutTabs {
       return;
     }
     this.tileKeys = keys;
+    const masksFrom = INVENTORY_OUTFITS.length;
     parts.list.className = 'inventory-list';
     const grid = parts.clone('grid');
     grid.classList.toggle('weapon-list', isWeapons);
+    grid.classList.toggle('outfit-list', category === 'outfits');
     rows.forEach((row, index) => {
       const range = INVENTORY_WEAPONS[index]?.range;
       if (isWeapons && range !== INVENTORY_WEAPONS[index - 1]?.range)
         grid.append(this.rangeTitle(range === 'long'));
+      if (category === 'outfits' && index === 0)
+        grid.append(this.wearTitle('Outfits', rows.slice(0, masksFrom)));
+      if (category === 'outfits' && index === masksFrom)
+        grid.append(this.wearTitle('Masks', rows.slice(masksFrom)));
       grid.append(this.pick(row, index, isWeapons));
     });
     parts.list.replaceChildren(grid);
@@ -409,7 +478,9 @@ export default class LoadoutTabs {
     }
     if (row.isActive) {
       const mark = parts.clone('equipped');
-      mark.textContent = row.key.startsWith('outfits-')
+      const isWorn =
+        row.key.startsWith('outfits-') || row.key.startsWith('masks-');
+      mark.textContent = isWorn
         ? 'Wearing'
         : row.key.startsWith('companions-')
           ? 'With you'
@@ -428,13 +499,33 @@ export default class LoadoutTabs {
     return title;
   }
 
+  private wearTitle(name: string, rows: readonly PickRow[]): HTMLElement {
+    const title = this.parts.clone('wear-title');
+    const found = rows.filter(({ isOwned }) => isOwned).length;
+    this.parts.text(title, 'b', name);
+    this.parts.text(
+      title,
+      'small',
+      `${String(found)} / ${String(rows.length)}`,
+    );
+    return title;
+  }
+
   private select(selected: number): void {
+    const isMask =
+      this.parts.list
+        .querySelector<HTMLElement>(`[data-index="${String(selected)}"]`)
+        ?.dataset.key?.startsWith('masks-') ?? false;
     for (const tile of this.parts.list.querySelectorAll<HTMLElement>(
       '[data-index]',
     )) {
       tile.classList.toggle(
         'selected',
         Number(tile.dataset.index) === selected,
+      );
+      tile.classList.toggle(
+        'viewed',
+        isMask && tile.dataset.key === `outfits-${String(this.tried)}`,
       );
     }
   }
@@ -968,6 +1059,44 @@ export default class LoadoutTabs {
           ),
       actions,
     };
+  }
+
+  private renderMask(row: PickRow, world: InventoryWorld): void {
+    const mask = LoadoutTabs.need(MASKS.list.find(({ id }) => id === row.id));
+    const { parts } = this;
+    const outfit = this.outfitUnderMask(world);
+    const viewKey = `worn-${row.id}-${outfit}`;
+    this.card({
+      row: { ...row, key: viewKey },
+      name: mask.name,
+      kind: `Mask, shown on ${OUTFITS[outfit].name}`,
+      body: [this.paragraph(mask.text)],
+      earn: row.isOwned ? [] : this.earnLine('How to find', mask.earn),
+      actions: [
+        row.isOwned
+          ? parts.button(row.isActive ? 'Take off' : 'Wear', 'wear', 'Enter')
+          : parts.button('Locked', 'wear', null, true),
+      ],
+    });
+    this.dropMaskViews(viewKey);
+    this.maskViews.add(viewKey);
+    if (!row.make)
+      void this.showWhenLoaded(viewKey, outfit, world, () =>
+        this.maskMaker(mask.id, world),
+      );
+    this.releaseOutfits(world, outfit);
+  }
+
+  private outfitUnderMask({ loadout }: InventoryWorld): OutfitId {
+    return this.tried ?? loadout?.outfit ?? 'sunny';
+  }
+
+  private dropMaskViews(keep: string | null): void {
+    for (const old of this.maskViews) {
+      if (old === keep || this.preview.isShowing(old)) continue;
+      this.preview.drop(old);
+      this.maskViews.delete(old);
+    }
   }
 
   private travelNote(id: string, world: InventoryWorld): HTMLElement[] {

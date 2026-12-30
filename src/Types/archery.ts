@@ -80,6 +80,11 @@ export interface ArcheryAimCamera {
   readonly distanceMargin: number;
 }
 
+export interface ArrowBasin {
+  readonly level: number;
+  covers(x: number, z: number): boolean;
+}
+
 export interface ArrowTrailStyle {
   readonly color: number;
   readonly coreColor: number;
@@ -156,15 +161,6 @@ export interface ArrowVfxConfig {
   readonly bubbleSpeed: number;
   readonly bubbleLife: number;
   readonly bubbleSize: number;
-  readonly splashCount: number;
-  readonly splashColor: number;
-  readonly splashSpeed: number;
-  readonly splashLife: number;
-  readonly splashSize: number;
-  readonly splashRingColor: number;
-  readonly splashRingDuration: number;
-  readonly splashRingSize: number;
-  readonly splashRingOpacity: number;
 }
 
 export interface ArcheryConfig {

@@ -8,12 +8,14 @@ import type { RayHit } from '../../../Types/physics';
 export default class PlayerSwim {
   private readonly velocity: { x: number; y: number; z: number };
   private switchTimer: number;
+  private plungeSpeed: number;
 
   public isSwimming: boolean;
 
   public constructor() {
     this.velocity = { x: 0, y: 0, z: 0 };
     this.switchTimer = 0;
+    this.plungeSpeed = 0;
     this.isSwimming = false;
   }
 
@@ -39,6 +41,7 @@ export default class PlayerSwim {
       this.switchTimer += fixedDelta;
       if (wantSwim || this.switchTimer >= swim.leaveDelay) {
         this.isSwimming = wantSwim;
+        this.plungeSpeed = wantSwim ? this.entrySpeed(body) : 0;
         this.switchTimer = 0;
       }
     } else {
@@ -48,17 +51,30 @@ export default class PlayerSwim {
     if (this.isSwimming) this.float(body, feetY, fixedDelta);
   }
 
+  private entrySpeed(body: RAPIER.RigidBody): number {
+    const { from, max } = PLAYER.swim.plunge;
+    return THREE.MathUtils.clamp(-body.linvel().y - from, 0, max);
+  }
+
   private float(
     body: RAPIER.RigidBody,
     feetY: number,
     fixedDelta: number,
   ): void {
-    const { floatRate, maxRiseSpeed, maxSettleSpeed } = PLAYER.swim;
+    const { floatRate, maxRiseSpeed, maxSettleSpeed, plunge } = PLAYER.swim;
     const current = body.linvel();
-    const speed = THREE.MathUtils.clamp(
+    const settle = THREE.MathUtils.clamp(
       (PlayerSwim.restFeetY() - feetY) * floatRate,
       -maxSettleSpeed,
       maxRiseSpeed,
+    );
+    const hasStopped = current.y >= 0;
+    this.plungeSpeed = hasStopped
+      ? 0
+      : this.plungeSpeed * Math.exp(-plunge.drag * fixedDelta);
+    const speed = Math.max(
+      settle - this.plungeSpeed,
+      Math.min(current.y, settle),
     );
 
     this.velocity.x = current.x;

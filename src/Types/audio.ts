@@ -272,6 +272,7 @@ export type SoundName =
   | 'glide_wind'
   | 'land'
   | 'land_gravel'
+  | 'land_wood'
   | 'ledge_grab'
   | 'slide_rock'
   | 'slide_snow'
@@ -303,6 +304,7 @@ export type SoundName =
   | 'boat_wheels'
   | 'bush_rustle'
   | 'creak'
+  | 'mill_creak'
   | 'dock_lap'
   | 'energy_wall_hum'
   | 'pebbles_tumble'
@@ -492,6 +494,10 @@ export interface PlayerSoundsConfig {
   readonly lowCreep: number;
   readonly stepMinSpeed: number;
   readonly stepVolume: readonly [number, number]; // base, gain per m/s
+  readonly creak: {
+    readonly every: readonly [number, number];
+    readonly volume: number;
+  }; // steps between two creaks of an old floor
   readonly jumpVoiceEvery: number;
   readonly sighAfter: number;
   readonly heartbeatGap: number;

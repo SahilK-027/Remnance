@@ -35,7 +35,7 @@ export default class MazeWalls {
   private readonly centre: THREE.Vector3;
   private readonly origin: THREE.Vector3; // the hall's world position, colliders sit on the hall body in world space
   private readonly walls: THREE.InstancedMesh[];
-  private readonly posts: THREE.InstancedMesh[]; // one per node block material, on every inner grid node a wall reaches
+  private readonly posts: THREE.InstancedMesh[]; // one per node block material, on every inner grid node a wall reaches and as both jambs of every gate
   private readonly lampStones: THREE.InstancedMesh[]; // one per lantern material
   private readonly lamps: MazeLamps;
   private readonly lampFeet: THREE.Matrix4[];
@@ -111,14 +111,16 @@ export default class MazeWalls {
       const row = node % nodes;
       const onBoundary =
         column === 0 || row === 0 || column === nodes - 1 || row === nodes - 1;
+      const isJamb = onBoundary && MazeWalls.isGateJamb(column, row);
       const x = alongX[node] ?? 0;
       const z = alongZ[node] ?? 0;
-      if (onBoundary || x + z === 0) continue;
-      this.matrix.compose(
-        this.local(column, row),
-        MazeWalls.ALONG,
-        MazeWalls.SCALE,
-      );
+      if (onBoundary ? !isJamb : x + z === 0) continue;
+      const position = this.local(column, row);
+      this.matrix.compose(position, MazeWalls.ALONG, MazeWalls.SCALE);
+      if (isJamb) {
+        const half = MAZE.wallFoot / 2;
+        this.addBox(position, half, MAZE.wallHeight, half);
+      }
       for (const mesh of this.posts) mesh.setMatrixAt(postCount, this.matrix);
       postCount++;
     }
@@ -168,6 +170,13 @@ export default class MazeWalls {
 
   private static count(list: number[], index: number): void {
     list[index] = (list[index] ?? 0) + 1;
+  }
+
+  private static isGateJamb(column: number, row: number): boolean {
+    const middle = Math.floor(MAZE.cells / 2);
+    return [column, row].some(
+      (along) => along === middle || along === middle + 1,
+    );
   }
 
   private static lampCore(pieces: GLTF): THREE.BufferGeometry {

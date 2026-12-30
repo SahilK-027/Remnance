@@ -4,7 +4,8 @@ varying float vDetailFade;
 varying vec4 vReflectionCoord;
 
 uniform mat4 uReflectionMatrix; // world to mirror uv
-uniform vec2 uHeightUv; // world xz × x + y = height texture uv
+uniform vec2 uHeightCentre; // world xz, 0 for the island
+uniform vec2 uHeightUv; // xz from the centre × x + y = height texture uv
 uniform sampler2D uPerlinNoise;
 uniform float uWaterTime;
 uniform float uDetailAmplitude;

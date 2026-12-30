@@ -32,6 +32,10 @@ $u: calc(min(96vw, 106vh) / 1000);
   &.leaving {
     opacity: 0;
   }
+
+  .loader-bar-fill {
+    transition: width 0.4s ease;
+  }
 }
 
 .shrine-loader-back {
@@ -52,6 +56,7 @@ $u: calc(min(96vw, 106vh) / 1000);
   width: 116%;
   height: 116%;
   object-fit: cover;
+  will-change: transform;
 
   .shown & {
     animation: shrine-loader-drift 14s ease-in-out infinite alternate;
@@ -76,6 +81,7 @@ $u: calc(min(96vw, 106vh) / 1000);
 
 .shrine-loader-mist {
   position: absolute;
+  will-change: transform, opacity;
   inset: 0 -40%;
   background:
     radial-gradient(

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { VillageFloorUniforms } from './villages';
 
 export interface TrailPatchConfig {
   readonly patchSize: number;
@@ -80,6 +81,7 @@ export interface SnowCoverSetup {
   readonly normal: THREE.Texture;
   readonly ao: THREE.Texture;
   readonly snowMask: THREE.IUniform<THREE.Vector2>; // shared with the grass so both see one coverage
+  readonly floors: VillageFloorUniforms;
 }
 
 export interface TrailPatchSetup {

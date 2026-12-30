@@ -16,6 +16,7 @@ import type {
   MountTrick,
 } from '../../../Types/mount';
 import type { FoeHolder } from '../../../Types/petDefence';
+import type { PetLead } from '../../../Types/pets';
 import type { PlayerClip } from '../../../Types/player';
 import type { MountSave } from '../../../Types/save';
 import type { FoeSpot, WolfShield } from '../../../Types/wolves';
@@ -31,6 +32,7 @@ import type Player from '../../Entities/Player/Player';
 import PlayerSwim from '../../Entities/Player/PlayerSwim';
 import { shortestAngle } from '../../Utils/angle';
 import { convert, isLit } from '../../Utils/shading';
+import { houseAt } from '../../World/Villages/houseAt';
 import StepAside from '../FightView/StepAside';
 import type PulledFoe from '../PetDefence/PulledFoe';
 import ModelWarp from '../Warp/ModelWarp';
@@ -65,6 +67,7 @@ export default class Mount {
   } as const satisfies Record<MountClip, PlayerClip>;
   private static readonly LEVEL = 3; // above or below her a spot beside her is sought first
   private static readonly START_DIRECTIONS = 12;
+  private static readonly START_RINGS = { near: 4, wide: 10 }; // start distances out from her a spot is sought
   private static readonly FACING_SPOT = 0.5;
   private static readonly ARRIVED = 0.25;
   private static readonly STOP_SPEED = 0.15;
@@ -78,6 +81,7 @@ export default class Mount {
   private readonly physics: Physics;
   private readonly input: Input;
   private readonly player: Player;
+  private readonly leader: PetLead;
   private readonly path: MountPath;
   private readonly animation: MountAnimation;
   private readonly stamina: MountStamina;
@@ -100,6 +104,7 @@ export default class Mount {
   private readonly prints: FootPrints;
   private readonly feet: readonly MountFoot[];
   private readonly body: InterpolatedBody;
+  private solid: RAPIER.Collider | null; // removed while he is put away, a body only switched off can stay solid
   private readonly model: THREE.Object3D;
   private readonly materials: Map<THREE.Material, THREE.Material>; // model material → its Standard copy
   private readonly seatBone: THREE.Object3D;
@@ -147,6 +152,7 @@ export default class Mount {
     this.physics = setup.physics;
     this.input = setup.input;
     this.player = setup.player;
+    this.leader = setup.leader;
     this.path = new MountPath(setup);
     this.events = new EventEmitter();
     this.group = new THREE.Group();
@@ -168,11 +174,11 @@ export default class Mount {
     this.prints = new FootPrints(config, this.group, this.model);
     this.follow =
       config.follow &&
-      new MountFollow(config.follow, setup.player, setup.navGrid);
+      new MountFollow(config.follow, setup.leader, setup.navGrid);
     this.call = new MountCall({
       follow: this.follow,
       config,
-      player: setup.player,
+      leader: setup.leader,
       path: this.path,
       navGrid: setup.navGrid,
       camera: setup.camera,
@@ -180,7 +186,7 @@ export default class Mount {
     this.stepAside = new StepAside(setup.fightView);
     this.guardBites = 0;
     this.guard = this.createGuard(setup.pulled);
-    this.roam = new MountRoam(config, setup.player, this.path);
+    this.roam = new MountRoam(config, setup.leader, this.path);
     this.shore = new MountShore(config, setup.player, this.path, setup.navGrid);
     this.fear = new DangerSense(setup.fire, () => {
       this.events.emit('spooked');
@@ -242,6 +248,7 @@ export default class Mount {
     this.setSeat();
     this.setPlacement(setup.save, setup.isOpen);
     this.body = this.createBody();
+    this.solid = null;
     this.showOut();
   }
 
@@ -664,10 +671,10 @@ export default class Mount {
   }
 
   private appearBeside(): void {
-    const { player, spot } = this;
-    const distance = this.group.position.distanceTo(player.position);
+    const { leader, spot } = this;
+    const distance = this.group.position.distanceTo(leader.position);
     if (!this.findStart(spot, Mount.LEVEL) && !this.findStart(spot)) return;
-    if (spot.distanceTo(player.position) >= distance) return;
+    if (spot.distanceTo(leader.position) >= distance) return;
     this.call.stop();
     this.roam.stop();
     this.shore.stop();
@@ -737,7 +744,7 @@ export default class Mount {
   private avoidDanger(delta: number): boolean {
     const { fear } = this;
     const { x, z } = this.group.position;
-    const { position } = this.player;
+    const { position } = this.leader;
     fear.sense(this.group.position);
     if (fear.isFleeing) {
       const slowing = Math.sqrt(2 * this.config.braking * fear.distanceLeft);
@@ -1128,9 +1135,8 @@ export default class Mount {
   private topSpeed(isSprinting: boolean, isTired: boolean): number {
     const { trot, gallop, swim, wade } = this.config.speed;
     if (this.isSwimming) return swim;
-    const { x, z } = this.group.position;
     const top = isSprinting && !isTired ? gallop : trot;
-    return this.path.depth(x, z) > this.config.wadeDepth
+    return this.path.wading(this.group.position) > this.config.wadeDepth
       ? Math.min(top, wade)
       : top;
   }
@@ -1303,8 +1309,10 @@ export default class Mount {
   }
 
   private get isOnFooting(): boolean {
-    const { x, z } = this.group.position;
-    return !this.isSwimming && this.path.depth(x, z) <= this.config.wadeDepth;
+    return (
+      !this.isSwimming &&
+      this.path.wading(this.group.position) <= this.config.wadeDepth
+    );
   }
 
   private lookAngle(): number {
@@ -1428,19 +1436,37 @@ export default class Mount {
   private showOut(): void {
     const isShown = this.isOut && !this.isPlacementDue;
     this.group.visible = isShown;
-    this.body.body.setEnabled(isShown);
+    this.setSolid(isShown);
+  }
+
+  private setSolid(isSolid: boolean): void {
+    const { world } = this.physics;
+    if (!world || isSolid === (this.solid !== null)) return;
+    if (this.solid) {
+      world.removeCollider(this.solid, true);
+      this.solid = null;
+      return;
+    }
+    const { width, height, length } = this.config.body;
+    this.solid = world.createCollider(
+      RAPIER.ColliderDesc.cuboid(width / 2, height / 2, length / 2),
+      this.body.body,
+    );
   }
 
   private placeNear(): void {
-    const { group, player, spot } = this;
+    const { group, leader, path, spot } = this;
     const { hintPast, reach } = this.config.call;
     this.isPlacementDue = false;
-    const distance = group.position.distanceTo(player.position);
-    const rise = Math.abs(group.position.y - player.position.y);
+    const isInWall = path.isWall(group.position.x, group.position.z);
+    const distance = isInWall
+      ? Infinity
+      : group.position.distanceTo(leader.position);
+    const rise = Math.abs(group.position.y - leader.position.y);
     if (distance > hintPast || rise > Mount.LEVEL) {
       const hasSpot = this.findStart(spot, Mount.LEVEL) || this.findStart(spot);
-      if (hasSpot && spot.distanceTo(player.position) < distance) {
-        this.yaw = player.facing;
+      if (hasSpot && spot.distanceTo(leader.position) < distance) {
+        this.yaw = leader.facing;
         group.rotation.y = this.yaw;
         group.position.copy(spot);
       } else if (distance > reach) this.setStart();
@@ -1454,7 +1480,7 @@ export default class Mount {
     save: MountSave | null,
     isOpen: MountSetup['isOpen'],
   ): void {
-    if (!save || !isOpen(save.x, save.z)) {
+    if (!save || !isOpen(save.x, save.z) || houseAt(save.x, save.z)) {
       this.setStart();
       return;
     }
@@ -1465,11 +1491,16 @@ export default class Mount {
   }
 
   private setStart(): void {
-    const { position } = this.player;
+    const { position } = this.leader;
     const { startDistance } = this.config;
-    this.yaw = this.player.facing;
+    const { wide } = Mount.START_RINGS;
+    this.yaw = this.leader.facing;
     this.group.rotation.y = this.yaw;
-    if (this.findStart(this.group.position)) return;
+    if (
+      this.findStart(this.group.position) ||
+      this.findStart(this.group.position, Infinity, wide)
+    )
+      return;
     const x = position.x + Math.sin(this.yaw + Mount.SIDE) * startDistance;
     const z = position.z + Math.cos(this.yaw + Mount.SIDE) * startDistance;
     if (this.path.depth(x, z) > this.config.floatDepth)
@@ -1477,15 +1508,20 @@ export default class Mount {
     else this.group.position.copy(position);
   }
 
-  private findStart(out: THREE.Vector3, maxRise = Infinity): boolean {
-    const { facing, position } = this.player;
+  private findStart(
+    out: THREE.Vector3,
+    maxRise = Infinity,
+    rings = Mount.START_RINGS.near,
+  ): boolean {
+    const { facing, position } = this.leader;
     const { startDistance } = this.config;
-    for (let ring = 1; ring <= 4; ring++) {
+    for (let ring = 1; ring <= rings; ring++) {
       for (let i = 0; i < Mount.START_DIRECTIONS; i++) {
         const angle =
           facing + Mount.SIDE + (i / Mount.START_DIRECTIONS) * Math.PI * 2;
         const x = position.x + Math.sin(angle) * startDistance * ring;
         const z = position.z + Math.cos(angle) * startDistance * ring;
+        if (this.path.isWall(x, z)) continue;
         const y = this.path.ground(x, z, position.y);
         if (y < WATER.level + 0.1 || Math.abs(y - position.y) > maxRise)
           continue;
@@ -1525,11 +1561,6 @@ export default class Mount {
     if (!body || !this.physics.world) {
       throw new Error(`${this.config.name} needs a loaded physics world`);
     }
-    const { width, height, length } = this.config.body;
-    this.physics.world.createCollider(
-      RAPIER.ColliderDesc.cuboid(width / 2, height / 2, length / 2),
-      body.body,
-    );
     return body;
   }
 

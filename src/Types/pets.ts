@@ -7,6 +7,8 @@ import type BirdFlight from '../Game/Entities/Pets/BirdFlight';
 import type FlightBounds from '../Game/Entities/Pets/FlightBounds';
 import type FightView from '../Game/Systems/FightView/FightView';
 import type { TimeRange } from './animals';
+import type { HeightSource } from './navigation';
+import type { Walker } from './villages';
 
 export type BirdState = 'following' | 'sprinting' | 'exploring' | 'diving';
 
@@ -25,12 +27,24 @@ export interface BirdStrike {
 export interface BirdTarget {
   readonly position: THREE.Vector3;
   readonly facing: number;
+  readonly isIndoors: boolean; // the camera is in there too
   readonly isMoving: boolean;
   readonly isSprinting: boolean;
   readonly isAiming: boolean;
   readonly isInBoat: boolean;
   readonly isCarried: boolean;
   readonly isGliding: boolean;
+}
+
+/** Inyo as her pets see her, waiting outside a house she is in. */
+export interface PetLead extends BirdTarget {
+  readonly isSwimming: boolean;
+  readonly isBowOut: boolean;
+  readonly isGrounded: boolean;
+}
+
+export interface PetSurface extends HeightSource {
+  isWall(x: number, z: number, walker?: Walker): boolean; // a house or a wall no pet goes into
 }
 
 export interface FlightObstacle {

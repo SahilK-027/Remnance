@@ -1,5 +1,6 @@
 import type { KIRO_OUTFIT_TEXTURES, OUTFIT_TEXTURES } from '../Config/outfits';
 import type { ArrowKind } from './archery';
+import type { MaskId } from './masks';
 
 export type CompanionId = 'mavi' | 'reva' | 'shio' | 'kiro' | 'horo' | 'kuma';
 export type CompanionChoice = 'ok' | 'same' | 'locked' | 'unavailable';
@@ -35,6 +36,8 @@ export interface LoadoutSave {
   readonly gear?: readonly GearId[]; // missing in saves from before chests
   readonly outfits?: readonly OutfitId[]; // missing in saves from before chests
   readonly outfit?: OutfitId; // worn, missing in saves from before outfits could be worn
+  readonly masks?: readonly MaskId[]; // missing in saves from before masks
+  readonly mask?: MaskId | null; // worn
   readonly sticks?: readonly string[]; // spots picked up, missing in saves from before sticks
   readonly weapon?: WeaponId | null; // equipped, missing in saves from before weapons could be chosen
   readonly fresh?: readonly FreshKey[];
@@ -42,7 +45,12 @@ export interface LoadoutSave {
   readonly untried?: readonly CompanionId[]; // missing in saves from before new companions skipped the wait
 }
 
-export type FreshCategory = 'weapons' | 'arrows' | 'companions' | 'outfits';
+export type FreshCategory =
+  | 'weapons'
+  | 'arrows'
+  | 'companions'
+  | 'outfits'
+  | 'masks';
 
 export type FreshKey = `${FreshCategory}:${string}`;
 
@@ -51,6 +59,7 @@ export interface LoadoutEvents {
   joined: CompanionId;
   outfit: OutfitId;
   worn: OutfitId;
+  masked: MaskId | null;
 }
 
 export interface LoadoutConfig {

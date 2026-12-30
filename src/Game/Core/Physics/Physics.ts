@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { PHYSICS } from '../../../Config/physics';
+import type { FootSurface } from '../../../Types/audio';
 import type { RayHit } from '../../../Types/physics';
 import type HeightField from '../../World/Terrain/HeightField';
 import { createColliderViewMaterial } from './colliderViewMaterial';
@@ -12,7 +13,12 @@ export default class Physics {
     .EXCLUDE_DYNAMIC |
     RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) as RAPIER.QueryFilterFlags;
   private static readonly GROUND_RAY_LIFT = 5; // ground ray starts this far above the body so it never begins inside the ground
+  private static readonly FLOOR_RAY_LIFT = 1; // under a roof the ground ray starts this low instead
+  private static readonly SURFACE_LIFT = 0.6;
+  private static readonly SURFACE_REACH = 1.2;
   private static readonly DOWN = { x: 0, y: -1, z: 0 } as const;
+  private static readonly UP = { x: 0, y: 1, z: 0 } as const;
+  private static readonly UNTURNED = { x: 0, y: 0, z: 0, w: 1 } as const;
   private static readonly SOLID_SHAPES: ReadonlySet<RAPIER.ShapeType> = new Set(
     [
       RAPIER.ShapeType.Ball,
@@ -37,6 +43,8 @@ export default class Physics {
   private readonly isCameraBlocker: (collider: RAPIER.Collider) => boolean;
   private readonly isGround: (collider: RAPIER.Collider) => boolean; // fixed colliders plus the moving ground
   private readonly isSolid: (collider: RAPIER.Collider) => boolean;
+  private readonly isObject: (collider: RAPIER.Collider) => boolean; // anything built or grown, not the ground or a region border
+  private readonly isRoofed: (collider: RAPIER.Collider) => boolean;
 
   public world: RAPIER.World | null;
   public readonly group: THREE.Group;
@@ -44,6 +52,8 @@ export default class Physics {
   public readonly movingGround: Set<number>; // handles of moving, kinematic colliders Inyo can stand on, which the ground ray must see
   public readonly stepUps: Map<number, number>; // by handle, the height Inyo steps up at once onto a spring pad or small stone outdoors
   public readonly cameraBlockers: Set<number>; // handles the orbit camera pulls in front of
+  public readonly roofed: Set<number>; // handles of buildings with room to walk under their roofs
+  public readonly surfaces: Map<number, FootSurface>; // by handle, what steps on it sound like
 
   public constructor() {
     this.bodies = new Set();
@@ -66,10 +76,17 @@ export default class Physics {
     this.movingGround = new Set();
     this.stepUps = new Map();
     this.cameraBlockers = new Set();
+    this.roofed = new Set();
+    this.surfaces = new Map();
     this.isCameraBlocker = (collider) =>
       this.cameraBlockers.has(collider.handle);
     this.isSolid = (collider) =>
       !collider.isSensor() && Physics.SOLID_SHAPES.has(collider.shapeType());
+    this.isObject = (collider) =>
+      !collider.isSensor() &&
+      !this.deflectingColliders.has(collider.handle) &&
+      !this.isTerrainPatch(collider);
+    this.isRoofed = (collider) => this.roofed.has(collider.handle);
     this.isGround = (collider) =>
       collider.parent()?.isFixed() === true ||
       this.movingGround.has(collider.handle);
@@ -252,6 +269,54 @@ export default class Physics {
     return hit ? Math.min(distance, hit.time_of_impact) : distance;
   }
 
+  public sweepBall(
+    position: THREE.Vector3,
+    direction: THREE.Vector3,
+    distance: number,
+    radius: number,
+    normal: THREE.Vector3,
+  ): number {
+    const hit = this.world?.castShape(
+      position,
+      Physics.UNTURNED,
+      direction,
+      new RAPIER.Ball(radius),
+      0,
+      distance,
+      false,
+      Physics.STATIC_ONLY,
+      undefined,
+      undefined,
+      undefined,
+      this.isObject,
+    );
+    if (!hit) return distance;
+    const run = Math.min(distance, hit.time_of_impact);
+    normal.copy(direction).multiplyScalar(run).add(position);
+    const near = hit.collider.projectPoint(normal, false)?.point;
+    if (near) normal.sub(near);
+    if (!near || normal.lengthSq() < 1e-8) normal.copy(direction).negate();
+    normal.normalize();
+    return run;
+  }
+
+  public isUnderRoof(spot: THREE.Vector3, reach: number): boolean {
+    if (!this.world || !this.ray) return false;
+    this.setRay(spot.x, spot.y, spot.z, Physics.UP);
+    return (
+      this.world.castRay(
+        this.ray,
+        reach,
+        true,
+        Physics.STATIC_ONLY,
+        undefined,
+        undefined,
+        undefined,
+        this.isRoofed,
+      ) !== null
+    );
+  }
+
   public pushOut(
     shape: RAPIER.Shape,
     position: THREE.Vector3,
@@ -313,8 +378,8 @@ export default class Physics {
     position: THREE.Vector3,
     maxDistance: number,
     result: RayHit,
+    lift = Physics.GROUND_RAY_LIFT,
   ): RayHit {
-    const lift = Physics.GROUND_RAY_LIFT;
     result.hit = false;
     result.distance = 0;
     result.colliderHandle = null;
@@ -345,6 +410,38 @@ export default class Physics {
     return result;
   }
 
+  public castFloor(
+    position: THREE.Vector3,
+    maxDistance: number,
+    result: RayHit,
+  ): RayHit {
+    const lift = Physics.FLOOR_RAY_LIFT;
+    const { colliderHandle, point } = this.castGround(
+      position,
+      maxDistance,
+      result,
+    );
+    const isRoof =
+      colliderHandle !== null &&
+      this.roofed.has(colliderHandle) &&
+      point.y > position.y + lift;
+    return isRoof
+      ? this.castGround(position, maxDistance, result, lift)
+      : result;
+  }
+
+  public surfaceUnder(x: number, y: number, z: number): FootSurface | null {
+    if (!this.world || !this.ray || this.surfaces.size === 0) return null;
+    this.setRay(x, y + Physics.SURFACE_LIFT, z, Physics.DOWN);
+    const hit = this.world.castRay(
+      this.ray,
+      Physics.SURFACE_REACH,
+      true,
+      Physics.STATIC_ONLY,
+    );
+    return hit ? (this.surfaces.get(hit.collider.handle) ?? null) : null;
+  }
+
   public destroy(): void {
     this.physicsDestroyed = true;
     this.showTerrainPatches(false);
@@ -357,10 +454,19 @@ export default class Physics {
     this.movingGround.clear();
     this.stepUps.clear();
     this.cameraBlockers.clear();
+    this.roofed.clear();
+    this.surfaces.clear();
     this.viewTags.clear();
     this.ray = null;
     this.world?.free();
     this.world = null;
+  }
+
+  private isTerrainPatch(collider: RAPIER.Collider): boolean {
+    const handle = collider.parent()?.handle;
+    for (const { body } of this.patches.values())
+      if (body?.handle === handle) return true;
+    return false;
   }
 
   private syncColliderLines(): void {

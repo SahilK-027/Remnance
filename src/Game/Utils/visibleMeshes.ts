@@ -1,15 +1,11 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import type { Drawable } from '../../Types/warmUp';
+import { isDrawable } from './isDrawable';
 
-export function visibleMeshes(root: THREE.Object3D): THREE.Object3D[] {
-  const meshes: THREE.Object3D[] = [];
+export function visibleMeshes(root: THREE.Object3D): Drawable[] {
+  const meshes: Drawable[] = [];
   root.traverseVisible((object) => {
-    if (
-      object instanceof THREE.Mesh ||
-      object instanceof THREE.Points ||
-      object instanceof THREE.Line ||
-      object instanceof THREE.Sprite
-    )
-      meshes.push(object);
+    if (isDrawable(object)) meshes.push(object);
   });
   return meshes;
 }

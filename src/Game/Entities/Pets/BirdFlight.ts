@@ -45,6 +45,7 @@ export default class BirdFlight {
   private readonly steer: THREE.Vector3;
   private readonly acceleration: THREE.Vector3;
   private readonly behind: THREE.Vector3;
+  private readonly from: THREE.Vector3; // where it was before this frame's step
   private clock: number;
   private bobPhase: number;
   private bobShare: number;
@@ -80,6 +81,7 @@ export default class BirdFlight {
     this.steer = new THREE.Vector3();
     this.acceleration = new THREE.Vector3();
     this.behind = new THREE.Vector3();
+    this.from = new THREE.Vector3();
     this.position = new THREE.Vector3();
     this.velocity = new THREE.Vector3();
     this.pose = {
@@ -148,6 +150,7 @@ export default class BirdFlight {
       player.y + followHeight,
       player.z + (viewX / length) * followDistance,
     );
+    this.bounds.reach(player, this.position);
     this.velocity.set(0, 0, 0);
     this.motion.reset();
     this.pose.position.copy(this.position);
@@ -210,6 +213,7 @@ export default class BirdFlight {
       return;
     }
     this.bounds.enterFromSide(this.position, player);
+    this.bounds.reach(player, this.position);
     this.velocity.copy(this.motion.velocity);
     this.velocity.y = Math.max(this.velocity.y, -this.config.sink.speed);
   }
@@ -244,7 +248,7 @@ export default class BirdFlight {
           return this.chooseSpeed(delta, distance);
         }
         this.target.copy(this.roam.target);
-        this.bounds.keepInView(this.target, this.player.position);
+        this.keepInView();
         this.bounds.lift(this.target);
         return roamSpeed;
       }
@@ -308,12 +312,17 @@ export default class BirdFlight {
         Math.sin(time * config.sway.swoop) * BirdFlight.SWOOP,
       player.z + this.behind.z,
     );
-    this.bounds.keepInView(this.target, player);
+    this.keepInView();
     const drift =
       (0.5 + 0.5 * Math.sin(time * BirdFlight.DRIFT_RATE)) * BirdFlight.DRIFT;
     this.target.x += Math.sin(facing) * drift;
     this.target.z += Math.cos(facing) * drift;
     this.bounds.lift(this.target);
+  }
+
+  private keepInView(): void {
+    if (!this.player.isIndoors)
+      this.bounds.keepInView(this.target, this.player.position);
   }
 
   private closingSpeed(speed: number, distance: number): number {
@@ -354,6 +363,8 @@ export default class BirdFlight {
       this.inyoSpace.goAround(this.position, this.steer);
     }
     this.bounds.goAround(this.position, this.steer);
+    if (!this.dive) this.bounds.reach(this.player.position, this.steer);
+    this.bounds.walls?.goAround(this.position, this.steer);
     this.steer.sub(this.position);
     const distance = this.steer.length();
     if (distance > BirdFlight.SETTLED) {
@@ -371,6 +382,7 @@ export default class BirdFlight {
       this.acceleration.set(0, 0, 0);
       this.velocity.multiplyScalar(config.glideDecay ** (delta * 60));
     }
+    this.from.copy(this.position);
     this.position.addScaledVector(this.velocity, delta);
     if (!this.dive)
       this.inyoSpace.keepOut(
@@ -380,6 +392,7 @@ export default class BirdFlight {
         delta,
       );
     this.bounds.clamp(this.position, this.velocity, delta);
+    this.bounds.walls?.slide(this.from, this.position, this.velocity);
 
     const speedShare = Math.min(this.velocity.length() / config.followSpeed, 2);
     this.bobPhase += delta * config.bob.frequency * (0.5 + speedShare * 0.5);

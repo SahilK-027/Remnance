@@ -4,8 +4,8 @@ import type Koi from '../Game/Entities/Koi/Koi';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
 import type FightView from '../Game/Systems/FightView/FightView';
 import type WildFire from '../Game/World/Fire/WildFire';
-import type HeightField from '../Game/World/Terrain/HeightField';
 import type { FootPrintsConfig, TimeRange, TurnBendConfig } from './animals';
+import type { PetLead, PetSurface } from './pets';
 import type { WolfPawSink } from './wolves';
 
 export type ShioClip =
@@ -125,14 +125,6 @@ export interface ShioSlope {
 
 export type ShioHuntPhase = 'chase' | 'bring' | 'surface';
 
-export interface ShioTarget {
-  readonly position: THREE.Vector3;
-  readonly facing: number;
-  readonly isSwimming: boolean;
-  readonly isGliding: boolean;
-  readonly isBowOut: boolean;
-}
-
 export interface ShioEvents {
   spooked: THREE.Vector3Like;
 }
@@ -140,9 +132,9 @@ export interface ShioEvents {
 export interface ShioSetup {
   readonly scene: THREE.Scene;
   readonly model: GLTF;
-  readonly heightField: HeightField;
+  readonly ground: PetSurface;
   readonly navGrid: NavGrid;
-  readonly player: ShioTarget;
+  readonly player: PetLead;
   readonly fightView: FightView;
   readonly koi: Koi;
   readonly fire: WildFire;

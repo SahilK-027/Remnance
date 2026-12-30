@@ -70,10 +70,6 @@ $far-flock: (-8.4, 8.6, 25.4, 9.33s, -2.3s), (28.3, -21.1, 25.4, 9.15s, -6s);
   > * {
     position: absolute;
   }
-
-  .leaving & * {
-    animation-play-state: paused !important;
-  }
 }
 
 .loader-plate {

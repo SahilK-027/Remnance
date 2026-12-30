@@ -6,6 +6,7 @@ import { FLOWERS } from '../../Config/flowers';
 import { FOG } from '../../Config/fog';
 import { GRASS } from '../../Config/grass';
 import { GROUND_COVER } from '../../Config/groundCover';
+import { MASKS } from '../../Config/masks';
 import { PLAYER } from '../../Config/player';
 import { ROCKS } from '../../Config/rocks';
 import { SHALLOWS } from '../../Config/shallows';
@@ -13,6 +14,7 @@ import { SHRINES } from '../../Config/shrines';
 import { SPRING_PADS } from '../../Config/springPads';
 import { TERRAIN } from '../../Config/terrain';
 import { TREES } from '../../Config/trees';
+import { VILLAGES } from '../../Config/villages';
 import { WATER } from '../../Config/water';
 import type { NavAvoid, NavPoint } from '../../Types/navigation';
 import type { RayHit } from '../../Types/physics';
@@ -21,6 +23,7 @@ import type { FoliageReachConfig } from '../../Types/quality';
 import type { TimeSave } from '../../Types/save';
 import type { SeasonLook } from '../../Types/seasons';
 import type { ShrineHaze } from '../../Types/shrines';
+import type { VillageModels, Walker } from '../../Types/villages';
 import type {
   RainbowSave,
   WeatherFrame,
@@ -30,6 +33,7 @@ import type { WorldEvents } from '../../Types/world';
 import type Assets from '../Core/Assets';
 import EventEmitter from '../Core/EventEmitter';
 import Physics from '../Core/Physics/Physics';
+import PetGround from '../Entities/Pets/PetGround';
 import NavGrid from '../Sim/Navigation/NavGrid';
 import Regions from '../Sim/Regions/Regions';
 import Bones from './Bones/Bones';
@@ -69,6 +73,10 @@ import SnowCover from './Trails/SnowCover';
 import ForestCover from './Trees/ForestCover';
 import TreeCrowns from './Trees/TreeCrowns';
 import Trees from './Trees/Trees';
+import { houseKeepOuts } from './Villages/houseKeepOuts';
+import VillageFloors from './Villages/VillageFloors';
+import Villages from './Villages/Villages';
+import PoolWater from './Water/PoolWater';
 import SeaWaves from './Water/SeaWaves';
 import Water from './Water/Water';
 import Weather from './Weather/Weather';
@@ -93,6 +101,8 @@ export default class World {
   private viewHeight: number;
   private viewDpr: number;
   private boneCells: Uint32Array; // nav cells under the skeletons
+  private floors: VillageFloors | null;
+  private ground: PetGround | null;
   private springPads: readonly NavPoint[];
   private overlook: THREE.Vector3 | null; // while set, scenery loads around this spot instead of the player
   private readonly celestial: {
@@ -118,6 +128,7 @@ export default class World {
   public rocks: Rocks | null;
   public bones: Bones | null;
   public yutaCamp: YutaCamp | null;
+  public villages: Villages | null;
   public spires: Spires | null;
   public floatingRocks: FloatingRocks | null;
   public mountains: Mountains | null;
@@ -141,6 +152,7 @@ export default class World {
   public borders: RegionBorders | null;
   public seaWaves: SeaWaves | null;
   public water: Water | null;
+  public poolWater: PoolWater | null; // the ruins basin, or a shrine's pool while she is inside
   public shrines: Shrines | null;
   public weather: Weather | null;
   public isFrozen: boolean; // photo mode holds time still, so ripples must not age
@@ -202,9 +214,13 @@ export default class World {
     this.borders = null;
     this.seaWaves = null;
     this.water = null;
+    this.poolWater = null;
     this.weather = null;
     this.shrines = null;
     this.yutaCamp = null;
+    this.villages = null;
+    this.floors = null;
+    this.ground = null;
     this.savedRainbows = null;
     this.isFrozen = false;
     this.isClockHeld = true;
@@ -220,22 +236,34 @@ export default class World {
     };
   }
 
+  public get petGround(): PetGround {
+    const { floors, heightField } = this;
+    if (!floors || !heightField) throw new Error('Pets need the loaded floors');
+    this.ground ??= new PetGround(heightField, floors);
+    return this.ground;
+  }
+
   public get mountKeepOuts(): readonly NavAvoid[] {
     const radius = SPRING_PADS.mountRadius;
     return [
       ...(this.shrines?.obstacles ?? []),
       ...this.springPads.map(({ x, z }) => ({ x, z, radius })),
+      ...houseKeepOuts(),
     ];
   }
 
-  public blockProps(grid: NavGrid, isCloseToShrines = false): void {
+  public blockProps(
+    grid: NavGrid,
+    walker: Walker,
+    isCloseToShrines = false,
+  ): void {
     if (this.spires) grid.block(this.spires.navCells(grid));
     grid.block(this.boneCells);
+    if (this.floors) grid.block(this.floors.navCells(grid, walker));
     if (this.shrines && isCloseToShrines)
       grid.block(this.shrines.navCells(grid));
-    else
-      for (const { x, z, radius } of this.shrines?.obstacles ?? [])
-        grid.blockRound(x, z, radius);
+    for (const { x, z, radius } of this.shrines?.obstacles ?? [])
+      grid.blockRound(x, z, radius);
     for (const { x, z } of this.springPads)
       grid.addProp(x, z, SPRING_PADS.navRadius);
     for (const { x, z, radius } of this.yutaCamp?.obstacles ?? [])
@@ -245,6 +273,7 @@ export default class World {
   }
 
   public blockForMounts(grid: NavGrid): void {
+    if (this.floors) grid.block(this.floors.navCells(grid, 'mount'));
     const margin = SPRING_PADS.mountMargin;
     for (const { x, z, radius } of this.shrines?.obstacles ?? [])
       grid.blockRound(x, z, radius + SHRINES.routeMargin);
@@ -252,6 +281,8 @@ export default class World {
       grid.blockRound(x, z, SPRING_PADS.navRadius + margin);
     for (const { x, z, perched } of CHESTS.spots)
       if (!perched) grid.blockRound(x, z, CHESTS.navRadius + margin);
+    for (const { x, z, radius } of houseKeepOuts())
+      grid.blockRound(x, z, radius);
   }
 
   public load(
@@ -276,6 +307,7 @@ export default class World {
     });
     this.addOutside(this.sky.group);
 
+    this.floors = new VillageFloors(assets.get('villageFloors'));
     this.grass = new Grass({
       distribution:
         parsePlacement(assets.get('grassDistribution')).types[0] ??
@@ -287,6 +319,7 @@ export default class World {
       forestCover: this.forestCover.texture,
       snowNoise: assets.get('perlinNoise'),
       burn: this.burnMap.uniforms,
+      floors: this.floors,
       reach: foliage,
     });
 
@@ -328,6 +361,12 @@ export default class World {
         horizonColor: this.fog.uniforms.uFogHorizonColor?.value as THREE.Color,
       },
     });
+    this.poolWater = new PoolWater(this.water, {
+      noise: assets.get('foamNoise'),
+      web: assets.get('foamWeb'),
+    });
+    this.addOutside(this.poolWater.mesh);
+    this.scene.add(this.poolWater.foam.group, this.poolWater.spray.mesh);
     this.addOutside(
       this.water.mesh,
       this.water.toonRipples.mesh,
@@ -379,6 +418,7 @@ export default class World {
       })),
       placement: parsePlacement(assets.get('bonesPlacement')),
       physics,
+      ivy: assets.get('villageIvy'),
     });
     this.addOutside(this.bones.group);
     this.boneCells = new Uint32Array(assets.get('bonesNavCells'));
@@ -402,11 +442,23 @@ export default class World {
       physics,
     });
     this.addOutside(this.yutaCamp.group);
+    this.villages = new Villages({
+      floors: this.floors,
+      heightField: this.heightField,
+      physics,
+      ground: this.terrainMaterial.material,
+      timing: this.dayNight.timing,
+    });
+    this.addOutside(this.villages.group);
+    const [{ model }] = VILLAGES.sites;
+    if (assets.has(model)) this.furnishVillages(assets);
     this.springPads = World.padSpots(
       parsePlacement(assets.get('springPadPlacement')),
     );
-    this.blockProps(this.navGrid);
-    this.grass.setCamp(this.yutaCamp.clearings);
+    this.blockProps(this.navGrid, 'wild');
+    this.grass.setClearings(
+      new Float32Array([...this.yutaCamp.clearings, ...World.maskSpots()]),
+    );
     this.water.reflection.tag(this.rocks.group);
 
     this.mountains = new Mountains({
@@ -518,6 +570,7 @@ export default class World {
       normal: assets.get('snowNormal'),
       ao: assets.get('snowAo'),
       snowMask: this.grass.uniforms.uSnowMask as THREE.IUniform<THREE.Vector2>,
+      floors: this.floors.uniforms,
     });
     this.addOutside(this.sandPrints.mesh, this.snowCover.mesh);
 
@@ -601,6 +654,23 @@ export default class World {
     this.addOutside(this.weather.group);
     this.seasons.invalidate();
     this.events.emit('loaded');
+  }
+
+  public furnishVillages(assets: Assets): THREE.Object3D {
+    const { villages } = this;
+    if (!villages) throw new Error('The villages need the loaded terrain');
+    const models = Object.fromEntries(
+      VILLAGES.sites.map(({ id, model }) => [id, assets.get(model)]),
+    ) as VillageModels['models'];
+    const textures = Object.fromEntries(
+      Object.entries(VILLAGES.textures).map(([name, { texture }]) => [
+        name,
+        assets.get(texture),
+      ]),
+    );
+    villages.furnish({ models, textures });
+    this.water?.reflection.tag(villages.group);
+    return villages.group;
   }
 
   public restoreTime(saved: TimeSave | null): void {
@@ -748,8 +818,10 @@ export default class World {
     walking: boolean,
     delta: number,
   ): void {
-    this.sandPrints?.update(position, walking, delta);
-    this.snowCover?.update(position, camera, walking, delta);
+    const isOnGround =
+      walking && !(this.floors?.covers(position.x, position.z) ?? false);
+    this.sandPrints?.update(position, isOnGround, delta);
+    this.snowCover?.update(position, camera, isOnGround, delta);
   }
 
   public viewFrom(
@@ -822,6 +894,13 @@ export default class World {
       this.wind,
       this.weather?.fireDamp ?? 0,
     );
+    this.villages?.update(
+      scenery,
+      camera,
+      delta,
+      this.wind,
+      this.dayNight.hour,
+    );
     this.spires?.update();
     this.floatingRocks?.update(delta);
     const wind = this.wind;
@@ -861,12 +940,14 @@ export default class World {
     this.terrain?.destroy();
     this.terrainMaterial?.destroy();
     this.water?.destroy();
+    this.poolWater?.destroy();
     this.rocks?.destroy();
     this.bones?.destroy();
     this.spires?.destroy();
     this.floatingRocks?.destroy();
     this.shrines?.destroy();
     this.yutaCamp?.destroy();
+    this.villages?.destroy();
     this.borders?.destroy();
     this.mountains?.destroy();
     this.bushes?.destroy();
@@ -890,6 +971,12 @@ export default class World {
     this.seasons.destroy();
     this.calendar.destroy();
     this.events.destroy();
+  }
+
+  private static maskSpots(): number[] {
+    return MASKS.list.flatMap(({ spot }) =>
+      spot.place === 'ground' ? [spot.x, spot.z] : [],
+    );
   }
 
   private static padSpots(placement: PlacementSet): NavPoint[] {
@@ -942,9 +1029,11 @@ export default class World {
   }
 
   private get perches(): THREE.Object3D[] {
-    return [this.spires?.group, this.floatingRocks?.group].filter(
-      (group) => group !== undefined,
-    );
+    return [
+      this.spires?.group,
+      this.floatingRocks?.group,
+      this.villages?.group,
+    ].filter((group) => group !== undefined);
   }
 
   private nearestOnRay(
@@ -982,6 +1071,7 @@ export default class World {
     const { blendFrom, blendTo, progress } = seasons;
     this.rocks?.moss.applySeason(blendFrom, blendTo, progress);
     this.bones?.applySeason(blendFrom, blendTo, progress);
+    this.villages?.applySeason(blendFrom, blendTo, progress);
     this.shallows?.applySeason(blendFrom, blendTo, progress);
     this.trees?.applySeason(blendFrom, blendTo, progress);
   }

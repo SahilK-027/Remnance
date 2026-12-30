@@ -40,12 +40,16 @@ import type { RingTrialEvents } from '../../Types/ringTrial';
 import type { ScopeEvents } from '../../Types/scope';
 import type { ShioEvents } from '../../Types/shio';
 import type { ShrineKeysEvents } from '../../Types/shrineKeys';
-import type { ShrinesEvents, ShrineTrialEvents } from '../../Types/shrines';
+import type {
+  ShrineTravelEvents,
+  ShrineTrialEvents,
+} from '../../Types/shrines';
 import type { SpringPadsEvents } from '../../Types/springPads';
 import type { SwitcherEvents } from '../../Types/switcher';
 import type { SwordEvents } from '../../Types/sword';
 import type { ToolWheelEvents } from '../../Types/toolWheel';
 import type { TravelEvents } from '../../Types/travel';
+import type { VillagesEvents } from '../../Types/villages';
 import type { LightningEvents } from '../../Types/weather';
 import type { WolvesEvents } from '../../Types/wolves';
 import type EventEmitter from '../Core/EventEmitter';
@@ -59,6 +63,7 @@ export default class EventSounds {
   private static readonly THUNDER_DELAY_MAX = 6;
   private static readonly QUACK_GAP = { min: 0.36, range: 0.12 };
   private static readonly QUACK_DROP = 0.03; // each quack of a call is this much lower than the one before
+  private static readonly MILL_PITCH = 0.62; // the floorboard creak, slowed to a heavy beam
   private static readonly EAGLE_BEAK = 0.38; // into its call clip, where the beak opens
 
   private static readonly LANDINGS: Readonly<
@@ -341,6 +346,16 @@ export default class EventSounds {
     });
   }
 
+  public villages(events: EventEmitter<VillagesEvents>): void {
+    events.on('creaked', ({ point, volume }) => {
+      this.sound.play('mill_creak', {
+        position: point,
+        volume,
+        pitch: EventSounds.MILL_PITCH,
+      });
+    });
+  }
+
   public weather(lightning: EventEmitter<LightningEvents>): void {
     lightning.on('struck', (distance) => {
       const isClose = distance < EventSounds.CLOSE_THUNDER;
@@ -393,11 +408,11 @@ export default class EventSounds {
   }
 
   public shrines(sources: {
-    readonly shrines: EventEmitter<ShrinesEvents> | null;
+    readonly travel: EventEmitter<ShrineTravelEvents> | null;
     readonly regionUnlock: EventEmitter<RegionUnlockEvents> | null;
   }): void {
     const { sound } = this;
-    sources.shrines?.on('enter', () => {
+    sources.travel?.on('entering', () => {
       sound.play('teleport');
     });
     sources.regionUnlock?.on('unlock', () => {

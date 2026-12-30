@@ -1,5 +1,6 @@
 import { ARCHERY } from '../../../Config/archery';
 import { LOADOUT } from '../../../Config/loadout';
+import { MASKS } from '../../../Config/masks';
 import { STICK } from '../../../Config/stick';
 import type { ArrowKind } from '../../../Types/archery';
 import type {
@@ -13,6 +14,7 @@ import type {
   OutfitId,
   WeaponId,
 } from '../../../Types/loadout';
+import type { MaskId } from '../../../Types/masks';
 import EventEmitter from '../../Core/EventEmitter';
 import { isDebugMode } from '../../Utils/debugMode';
 
@@ -31,11 +33,13 @@ export default class Loadout {
   public readonly arrows: Set<ArrowKind>;
   public readonly gear: Set<GearId>;
   public readonly outfits: Set<OutfitId>;
+  public readonly masks: Set<MaskId>;
   public readonly sticks: Set<string>; // ground spots picked up
   public readonly events: EventEmitter<LoadoutEvents>;
   public readonly isTesting: boolean; // ?mode=debug with testingUnlocked
   public companion: CompanionId | null;
   public outfit: OutfitId;
+  public mask: MaskId | null; // worn
 
   public constructor(save: LoadoutSave | null, day: () => number) {
     this.day = day;
@@ -60,6 +64,12 @@ export default class Loadout {
     this.gear = new Set(save?.gear ?? LOADOUT.startGear);
     this.outfits = new Set(save?.outfits ?? []);
     this.sticks = new Set(save?.sticks ?? []);
+    const masks = save?.masks ?? [];
+    this.masks = new Set(
+      MASKS.list.flatMap(({ id }) => (masks.includes(id) ? [id] : [])),
+    );
+    const mask = save?.mask ?? null;
+    this.mask = mask && this.masks.has(mask) ? mask : null;
     this.chosen = save?.weapon ?? null;
     const saved = save?.companion ?? null;
     const resting = save?.resting ?? null;
@@ -113,6 +123,8 @@ export default class Loadout {
       arrows: [...this.arrows].filter((kind) => !this.testArrows.has(kind)),
       gear: [...this.gear],
       outfits: [...this.outfits],
+      masks: [...this.masks],
+      mask: this.mask,
       sticks: [...this.sticks],
       weapon: this.chosen,
       outfit: this.outfit,
@@ -249,6 +261,28 @@ export default class Loadout {
     this.events.emit('worn', id);
     this.events.emit('changed');
     return true;
+  }
+
+  public earnMask(id: MaskId): boolean {
+    if (this.masks.has(id)) return false;
+    this.masks.add(id);
+    this.fresh.add(`masks:${id}`);
+    this.events.emit('changed');
+    return true;
+  }
+
+  public loseMasks(): void {
+    for (const { id } of MASKS.list) this.fresh.delete(`masks:${id}`);
+    this.masks.clear();
+    this.wearMask(null);
+    this.events.emit('changed');
+  }
+
+  public wearMask(id: MaskId | null): void {
+    if (this.mask === id || (id && !this.masks.has(id))) return;
+    this.mask = id;
+    this.events.emit('masked', id);
+    this.events.emit('changed');
   }
 
   public canChoose(id: CompanionId): boolean {

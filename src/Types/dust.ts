@@ -88,6 +88,7 @@ export interface LandingDustSetup {
   readonly snowMask: THREE.IUniform<THREE.Vector2>;
   readonly noise: THREE.Texture;
   readonly isInHall: () => boolean;
+  readonly isInPool: (feet: THREE.Vector3) => boolean; // in the ruins basin, water throws no dust
 }
 
 export interface DustKick {

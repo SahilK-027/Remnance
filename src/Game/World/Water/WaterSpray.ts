@@ -23,6 +23,7 @@ export default class WaterSpray {
   private live: number; // drops in the air, kept at the front of the list
 
   public readonly mesh: THREE.InstancedMesh;
+  public level: number; // y where drops start and end
   public wall: SprayWall | null; // a hull the drops stay out of
 
   public constructor() {
@@ -44,6 +45,7 @@ export default class WaterSpray {
     });
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, maxDrops);
     this.live = 0;
+    this.level = WATER.level;
     this.wall = null;
     this.setMesh();
   }
@@ -51,7 +53,7 @@ export default class WaterSpray {
   public throw(drops: DropsThrow): void {
     const { x, z, out, up, size, ring } = drops;
     const {
-      y = WATER.level,
+      y = this.level,
       carryX = 0,
       carryZ = 0,
       scale = 1,
@@ -92,7 +94,7 @@ export default class WaterSpray {
       }
       drop.velocity.y -= gravity * delta;
       drop.position.addScaledVector(drop.velocity, delta);
-      if (drop.position.y < WATER.level) this.drop(i);
+      if (drop.position.y < this.level) this.drop(i);
     }
     for (let i = 0; i < this.live; i++) {
       const drop = this.drops[i];

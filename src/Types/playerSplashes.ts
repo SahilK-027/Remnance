@@ -19,6 +19,9 @@ export interface PlayerSplashesConfig {
 export interface PlayerSplashesSetup {
   readonly player: Player;
   readonly foam: WaterFoam;
+  readonly covers: (x: number, z: number) => boolean; // whether that water lies there
+  readonly stepScale: (feetY: number) => number; // how much larger a step splashes than in a lake
+  readonly wakeFrom?: number; // m of water in which she leaves a wake on foot, left out where she never does
 }
 
 export interface SwimLimb {

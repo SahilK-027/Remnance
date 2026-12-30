@@ -52,6 +52,7 @@ void main() {
   background = mix(background, sun.target, sun.amount);
   MoonSample moon = sampleMoon(viewDir);
   background = addMoonGlow(background, moon);
+  alpha *= mix(1.0, uMoonCloudShare, moonDisc(moon) * uMoonOpacity);
 
   vec2 radial = normalize(cloudUv + vec2(1e-4));
   float shadeSample = fbm5(q - radial * 0.16);
@@ -63,6 +64,7 @@ void main() {
   cloudColor = mix(cloudColor, mix(background, uCloudsColor, 0.5), (1.0 - core) * 0.3);
 
   float moonProximity = exp(-clamp(moon.distance / (uMoonGlowSize * 0.01), 0.0, 1.0) * 5.0);
+  moonProximity = mix(moonProximity, max(moon.glow, moon.halo) * 0.6, uIsBloodMoon);
   float moonLight = moonProximity * moon.glowScale * uMoonGlowIntensity;
   cloudColor *= 1.0 + moonLight * 0.5;
   cloudColor = mix(cloudColor, uMoonGlowColor, moonLight * (0.2 + 0.4 * (1.0 - core)));

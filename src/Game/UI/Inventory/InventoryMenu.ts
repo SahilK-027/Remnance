@@ -18,6 +18,7 @@ import type Cooking from '../../Systems/Inventory/Cooking';
 import type Inventory from '../../Systems/Inventory/Inventory';
 import type Album from '../../Systems/Photo/Album';
 import { linkIcons } from '../../Utils/icons';
+import { stepRow } from '../../Utils/stepRow';
 import { elementFromTemplate } from '../../Utils/template';
 import AlbumTab from './AlbumTab';
 import FoodTab from './FoodTab';
@@ -195,8 +196,9 @@ export default class InventoryMenu {
         return INVENTORY_MENU.albumColumns;
       case 'food':
       case 'companions':
-      case 'outfits':
         return INVENTORY_MENU.gridColumns;
+      case 'outfits':
+        return INVENTORY_MENU.outfitColumns;
     }
   }
 
@@ -293,6 +295,7 @@ export default class InventoryMenu {
     if (this.viewed && this.viewed !== next) {
       loadout?.markSeen(this.viewed);
       if (this.viewed === 'weapons') loadout?.markSeen('arrows');
+      if (this.viewed === 'outfits') loadout?.markSeen('masks');
       this.loadout.forget();
     }
     this.viewed = next;
@@ -486,6 +489,14 @@ export default class InventoryMenu {
           Math.max(0, Math.min(count - 1, this.selection(world) + step)),
         );
     };
+    const moveRow = (step: 1 | -1): void => {
+      const id = this.categoryId;
+      const groups = InventoryMenu.isPick(id)
+        ? this.loadout.groups(id)
+        : [count];
+      if (count > 0)
+        this.select(stepRow(this.selection(world), step, columns, groups));
+    };
     switch (event.code) {
       case 'Escape':
       case 'KeyI':
@@ -512,11 +523,11 @@ export default class InventoryMenu {
         break;
       case 'ArrowDown':
       case 'KeyS':
-        move(columns);
+        moveRow(1);
         break;
       case 'ArrowUp':
       case 'KeyW':
-        move(-columns);
+        moveRow(-1);
         break;
       case 'Enter':
       case 'Space':
@@ -539,7 +550,8 @@ export default class InventoryMenu {
     if (!loadout) return false;
     return (
       loadout.hasFresh(category) ||
-      (category === 'weapons' && loadout.hasFresh('arrows'))
+      (category === 'weapons' && loadout.hasFresh('arrows')) ||
+      (category === 'outfits' && loadout.hasFresh('masks'))
     );
   }
 }

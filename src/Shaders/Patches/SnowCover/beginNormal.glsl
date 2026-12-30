@@ -1,6 +1,6 @@
 #include "../Trail/ground.glsl"
 float groundRise = length(vec2(heightEast - groundHeight, heightSouth - groundHeight)) / normalStep;
-float cover = snowCoverage(patchWorld) * (1.0 - smoothstep(uMaxSlope * 0.7, uMaxSlope * 1.2, groundRise));
+float cover = snowCoverage(patchWorld) * (1.0 - smoothstep(uMaxSlope * 0.7, uMaxSlope * 1.2, groundRise)) * (1.0 - floorAt(patchWorld));
 vSnowCover = cover;
 float thickness = 0.0;
 if (cover > 0.001) {

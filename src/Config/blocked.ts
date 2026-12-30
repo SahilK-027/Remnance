@@ -11,7 +11,6 @@ export const BLOCKED = {
     aiming: 'Lower the bow to use the {item}.',
     hurdles: 'Finish the trial to use the {item}.',
     shrine: 'Leave the shrine to use the {item}.',
-    maze: 'You cannot use the {item} in the Green Shrine.',
     cooling: 'Paraglider ready in {left} s.',
   },
   calls: {

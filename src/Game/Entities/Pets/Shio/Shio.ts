@@ -3,12 +3,8 @@ import { FIGHT_VIEW } from '../../../../Config/fightView';
 import { SHIO } from '../../../../Config/shio';
 import { WATER } from '../../../../Config/water';
 import type { ArrowKind } from '../../../../Types/archery';
-import type {
-  InyoSense,
-  ShioEvents,
-  ShioSetup,
-  ShioTarget,
-} from '../../../../Types/shio';
+import type { PetLead } from '../../../../Types/pets';
+import type { InyoSense, ShioEvents, ShioSetup } from '../../../../Types/shio';
 import EventEmitter from '../../../Core/EventEmitter';
 import StepAside from '../../../Systems/FightView/StepAside';
 import ModelWarp from '../../../Systems/Warp/ModelWarp';
@@ -63,7 +59,7 @@ export default class Shio {
   private static readonly ESCAPE_SNAP = 4; // round the point he runs to when scared
 
   private readonly scene: THREE.Scene;
-  private readonly player: ShioTarget;
+  private readonly player: PetLead;
   private readonly rig: ShioRig;
   private readonly prints: ShioPrints;
   private readonly warp: ModelWarp;
@@ -109,8 +105,8 @@ export default class Shio {
       length: SHIO.length,
       pixelHeight: setup.pixelHeight,
     });
-    this.nav = new ShioNav(setup.navGrid);
-    this.motion = new ShioMotion(setup.heightField, this.nav);
+    this.nav = new ShioNav(setup.navGrid, setup.ground);
+    this.motion = new ShioMotion(setup.ground, this.nav);
     this.goal = new ShioGoal(this.nav);
     this.stepAside = new StepAside(setup.fightView);
     this.koi = setup.koi;

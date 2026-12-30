@@ -25,8 +25,10 @@ export type AssetId = keyof typeof ASSETS;
 
 export type LateGroup =
   | 'stick'
+  | 'masks'
   | 'food'
   | 'camp'
+  | 'villages'
   | 'sword'
   | 'mavi'
   | 'shio'

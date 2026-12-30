@@ -2,6 +2,7 @@ import './shrineLoader.scss';
 import { ASSETS } from '../../../Config/assets';
 import { SHRINE_LOADER, SHRINE_LOADERS } from '../../../Config/loader';
 import type { ShrineHallName } from '../../../Types/shrines';
+import { nextFrame } from '../../Utils/nextFrame';
 import { elementFromTemplate } from '../../Utils/template';
 import LoaderBar from '../LoaderBar/LoaderBar';
 import LoaderTips from '../LoaderTips/LoaderTips';
@@ -9,6 +10,8 @@ import template from './shrineLoader.html?raw';
 
 export default class ShrineLoader {
   private static readonly FONTS = ['100px Remnant', '600 16px "Fira Sans"'];
+
+  private static readonly MAX_DELTA = 0.1; // so one long freeze does not use up the wait or the fade
 
   private readonly element: HTMLElement;
   private readonly wash: HTMLCanvasElement;
@@ -21,6 +24,8 @@ export default class ShrineLoader {
   private leftIn: number; // time left of the fade away, -1 while showing
   private onShown: (() => void) | null;
   private onLeft: (() => void) | null;
+
+  public readonly shown: Promise<void>; // the screen is painted and moving, heavy work may start
 
   public constructor(name: ShrineHallName) {
     const entry = SHRINE_LOADERS[name];
@@ -46,7 +51,7 @@ export default class ShrineLoader {
     this.onShown = null;
     this.onLeft = null;
     document.body.appendChild(this.element);
-    this.load().catch(console.error);
+    this.shown = this.load().catch(console.error);
   }
 
   public get isCovering(): boolean {
@@ -90,6 +95,8 @@ export default class ShrineLoader {
     this.shownFor = 0;
     this.element.classList.add('shown');
     this.frameId = requestAnimationFrame(this.frame);
+    await nextFrame();
+    await nextFrame();
   }
 
   private paintWash(image: HTMLImageElement): void {
@@ -105,7 +112,8 @@ export default class ShrineLoader {
   }
 
   private readonly frame = (timestamp: number): void => {
-    const delta = this.last === 0 ? 0 : (timestamp - this.last) / 1000;
+    const passed = this.last === 0 ? 0 : (timestamp - this.last) / 1000;
+    const delta = Math.min(ShrineLoader.MAX_DELTA, passed);
     this.last = timestamp;
     this.frameId = requestAnimationFrame(this.frame);
     this.tips.update(delta);

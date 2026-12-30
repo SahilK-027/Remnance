@@ -13,6 +13,7 @@ import template from './mainLoader.html?raw';
 export default class MainLoader {
   private static readonly FONTS = ['100px Remnant', '500 16px "Fira Sans"'];
   private static readonly LEAVE = 800; // ms, the fade in mainLoader.scss
+  private static readonly MAX_DELTA = 0.1; // so one long freeze does not use up the wait
 
   private readonly element: HTMLElement;
   private readonly sound: HTMLButtonElement;
@@ -30,6 +31,9 @@ export default class MainLoader {
   private hasBegun: boolean;
   private isLeaving: boolean;
   private leaveTimer: number;
+  private calmFrames: number; // in a row since the player began
+  private waited: number;
+  private onGone: (() => void) | null;
   private isMuted: boolean;
 
   public readonly events: EventEmitter<LoaderEvents>;
@@ -72,10 +76,14 @@ export default class MainLoader {
     this.hasBegun = false;
     this.isLeaving = false;
     this.leaveTimer = 0;
+    this.calmFrames = 0;
+    this.waited = 0;
+    this.onGone = null;
     this.isMuted = isMuted;
     this.showSound();
     this.events = new EventEmitter();
     document.body.appendChild(this.element);
+    window.addEventListener('keydown', this.onKey, true);
     this.load().catch(console.error);
   }
 
@@ -91,18 +99,12 @@ export default class MainLoader {
     this.progressValue = Math.min(1, Math.max(0, progress));
   }
 
-  public close(): void {
-    if (this.isLeaving) return;
-    this.isLeaving = true;
-    if (!this.isShown) {
-      this.destroy();
-      return;
-    }
-    cancelAnimationFrame(this.frameId);
-    this.element.classList.add('leaving');
-    this.leaveTimer = window.setTimeout(() => {
-      this.destroy();
-    }, MainLoader.LEAVE);
+  public close(): Promise<void> {
+    return new Promise((resolve) => {
+      this.onGone = resolve;
+      this.isLeaving = true;
+      if (!this.isShown) this.destroy();
+    });
   }
 
   public destroy(): void {
@@ -113,6 +115,8 @@ export default class MainLoader {
     this.sound.removeEventListener('click', this.onSound);
     this.events.destroy();
     this.element.remove();
+    this.onGone?.();
+    this.onGone = null;
   }
 
   private async load(): Promise<void> {
@@ -130,7 +134,6 @@ export default class MainLoader {
     this.isReady = true;
     this.bar.hide();
     this.element.classList.add('ready');
-    window.addEventListener('keydown', this.onKey, true);
     window.addEventListener('pointerdown', this.onPointer);
     this.sound.addEventListener('click', this.onSound);
   }
@@ -151,12 +154,26 @@ export default class MainLoader {
     this.events.emit('begin');
   }
 
+  private leaveWhenCalm(delta: number): void {
+    const { frame, frames, longest } = LOADER.calm;
+    this.waited += Math.min(MainLoader.MAX_DELTA, delta);
+    this.calmFrames = delta < frame ? this.calmFrames + 1 : 0;
+    if (this.calmFrames < frames && this.waited < longest) return;
+    cancelAnimationFrame(this.frameId);
+    window.removeEventListener('keydown', this.onKey, true);
+    this.element.classList.add('leaving');
+    this.leaveTimer = window.setTimeout(() => {
+      this.destroy();
+    }, MainLoader.LEAVE);
+  }
+
   private readonly frame = (timestamp: number): void => {
     this.frameId = requestAnimationFrame(this.frame);
     const delta = this.last === 0 ? 0 : (timestamp - this.last) / 1000;
     this.last = timestamp;
     this.tips.update(delta);
     this.updateProgress(delta);
+    if (this.isLeaving) this.leaveWhenCalm(delta);
   };
 
   private updateProgress(delta: number): void {
@@ -169,6 +186,8 @@ export default class MainLoader {
   }
 
   private readonly onKey = (event: KeyboardEvent): void => {
+    if (this.hasBegun) event.stopImmediatePropagation();
+    if (!this.isReady || this.hasBegun) return;
     if ((event.key !== 'Enter' && event.key !== ' ') || event.repeat) return;
     if (event.target === this.sound) return;
     event.preventDefault();

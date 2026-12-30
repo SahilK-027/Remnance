@@ -4,7 +4,7 @@ import type {
   MountFollowConfig,
   MountFollowStep,
 } from '../../../Types/mount';
-import type Player from '../../Entities/Player/Player';
+import type { PetLead } from '../../../Types/pets';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import { lerpAngle } from '../../Utils/angle';
 
@@ -17,7 +17,7 @@ export default class MountFollow {
   private static readonly ARRIVED = 0.5;
 
   private readonly config: MountFollowConfig;
-  private readonly player: Player;
+  private readonly leader: PetLead;
   private readonly grid: NavGrid;
   private readonly lastSpot: THREE.Vector3;
   private readonly slot: { x: number; z: number };
@@ -31,13 +31,17 @@ export default class MountFollow {
 
   public herSpeed: number;
 
-  public constructor(config: MountFollowConfig, player: Player, grid: NavGrid) {
+  public constructor(
+    config: MountFollowConfig,
+    leader: PetLead,
+    grid: NavGrid,
+  ) {
     this.config = config;
-    this.player = player;
+    this.leader = leader;
     this.grid = grid;
-    this.lastSpot = player.position.clone();
+    this.lastSpot = leader.position.clone();
     this.slot = { x: 0, z: 0 };
-    this.heading = player.facing;
+    this.heading = leader.facing;
     this.side = 1;
     this.stillFor = 0;
     this.checkIn = 0;
@@ -56,7 +60,7 @@ export default class MountFollow {
   }
 
   public track(delta: number): void {
-    const { isMoving, position } = this.player;
+    const { isMoving, position } = this.leader;
     this.stillFor = isMoving ? 0 : this.stillFor + delta;
     const x = position.x - this.lastSpot.x;
     const z = position.z - this.lastSpot.z;
@@ -80,7 +84,7 @@ export default class MountFollow {
     const aheadZ = Math.cos(heading);
     const toX = slot.x - x;
     const toZ = slot.z - z;
-    if (!this.player.isMoving) {
+    if (!this.leader.isMoving) {
       course.yaw = Math.atan2(toX, toZ);
       course.distance = Math.hypot(toX, toZ) - MountFollow.ARRIVED;
       return;
@@ -97,8 +101,8 @@ export default class MountFollow {
     speed: number,
     isComing: boolean,
   ): MountFollowStep {
-    const { config, player } = this;
-    const distance = position.distanceTo(player.position);
+    const { config, leader } = this;
+    const distance = position.distanceTo(leader.position);
     this.checkIn -= delta;
     this.warpIn -= delta;
     if (distance <= config.startPast) {
@@ -109,9 +113,9 @@ export default class MountFollow {
     const isLost = speed < config.lost.below || distance > config.lost.past;
     this.lostFor = isLost ? this.lostFor + delta : 0;
     const isApart =
-      Math.abs(position.y - player.position.y) > config.lost.height;
+      Math.abs(position.y - leader.position.y) > config.lost.height;
     this.apartFor = isApart ? this.apartFor + delta : 0;
-    const isLanded = player.isGrounded || player.isSwimming;
+    const isLanded = leader.isGrounded || leader.isSwimming;
     const isWarpDue =
       distance > config.warpPast ||
       this.lostFor > config.lost.after ||
@@ -128,7 +132,7 @@ export default class MountFollow {
   private setSlot(x: number, z: number): void {
     const { grid, heading, slot } = this;
     const { back, side } = this.config.slot;
-    const { x: herX, z: herZ } = this.player.position;
+    const { x: herX, z: herZ } = this.leader.position;
     const acrossX = Math.cos(heading);
     const acrossZ = -Math.sin(heading);
     const across = (x - herX) * acrossX + (z - herZ) * acrossZ;

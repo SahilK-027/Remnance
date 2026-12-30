@@ -40,6 +40,8 @@ export type ShrineSurface =
   | 'poison'
   | 'bone'
   | 'foliage'
+  | 'ivy'
+  | 'mould'
   | 'decor';
 
 export type ShrineFluid = 'water' | 'lava' | 'poison';
@@ -57,12 +59,17 @@ export interface ShrineTextures {
   readonly lightmap: THREE.Texture; // baked hall light on the second UV set, sqrt-encoded
 }
 
+export type ShrineGreen = Extract<ShrineSurface, 'ivy' | 'mould'>;
+
+export type ShrineShapes = ReadonlyMap<THREE.Mesh, THREE.BufferGeometry>; // model mesh to its own copy, already in place
+
 export interface ShrineHallSetup {
   readonly scene: THREE.Scene;
   readonly physics: Physics;
   readonly layout: ShrineHallLayout;
   readonly hall: GLTF;
   readonly props: Readonly<Record<ShrinePropName, GLTF>>;
+  readonly shapes: ShrineShapes; // of the hall and the props, used up by this hall
   readonly textures: ShrineTextures;
   readonly noise: THREE.Texture;
   readonly pool: GLTF | null; // pool surface grids, one per fluid mesh in the hall, in hall order; a water hall needs it
@@ -70,6 +77,7 @@ export interface ShrineHallSetup {
   readonly lightShafts: GLTF | null;
   readonly rewardScreens: Readonly<Record<RewardState, THREE.Texture>>;
   readonly theme: ShrineTheme;
+  readonly greens: Readonly<Record<ShrineGreen, THREE.Texture>> | null; // painted cut-out plants, null in a hall without them
   readonly trial: ShrineTrialFactory | null;
 }
 
@@ -122,6 +130,7 @@ export type ShrineTrialFactory = (host: ShrineTrialHost) => ShrineTrial;
 export interface ShrineTrialSource {
   readonly assets: readonly AssetId[];
   readonly create: ShrineTrialFactory;
+  readonly rehearse?: ShrineTrialFactory; // the same look with nothing in the game tied to it
 }
 
 export interface ShrineHallLayout {
@@ -130,7 +139,7 @@ export interface ShrineHallLayout {
   readonly lightmap: AssetId;
   readonly lightmapScale: number; // irradiance the brightest lightmap texel stands for, printed by the bake (times pi in three)
   readonly fluid: ShrineFluid;
-  readonly canGlide: boolean;
+  readonly isOvergrown: boolean;
   readonly needsBow: boolean; // trial is shot, so the hall stays sealed until the bow is found
   readonly shafts: ShrineShafts | null;
   readonly lights: readonly ShrineLight[];
@@ -173,6 +182,7 @@ export interface ShrineTheme {
 }
 
 export interface ShrineHallConfig {
+  readonly greensAlphaTest: number;
   readonly origin: readonly [number, number, number]; // hall floor centre, far above the island so nothing outside shows
   readonly solidSurfaces: readonly ShrineSurface[];
   readonly normalScale: number;
@@ -512,6 +522,10 @@ export interface ShrinesSetup {
 export interface ShrinesEvents {
   nearChanged: { region: number | null };
   enter: { region: number };
+}
+
+export interface ShrineTravelEvents {
+  entering: undefined;
 }
 
 export type ShrineTravelState = 'outside' | 'entering' | 'inside' | 'exiting';

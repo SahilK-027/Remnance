@@ -58,8 +58,8 @@ export interface ItemTagConfig {
 }
 
 export interface ItemSpot {
-  readonly kind: 'food' | 'stick' | 'bone';
-  readonly id: string; // inventory food id, or the stick's or bone's place on the ground
+  readonly kind: 'food' | 'stick' | 'bone' | 'mask';
+  readonly id: string; // inventory food id, mask id, or the stick's or bone's place on the ground
   readonly x: number;
   readonly y: number;
   readonly z: number;

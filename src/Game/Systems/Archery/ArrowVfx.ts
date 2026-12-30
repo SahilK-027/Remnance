@@ -86,13 +86,6 @@ export default class ArrowVfx {
   private static readonly DUST_GRAVITY = 6;
   private static readonly BUBBLE_SPREAD = 0.5;
   private static readonly BUBBLE_GRAVITY = -1.2; // m/s², bubbles speed up as they rise
-  private static readonly SPLASH_SPREAD = 0.45;
-  private static readonly CROWN_SPREAD = 0.2;
-  private static readonly CROWN_SHARE = 0.4;
-  private static readonly CROWN_SPEED = 1.5;
-  private static readonly CROWN_LIFE = 0.7;
-  private static readonly CROWN_SIZE = 0.7;
-  private static readonly WATER_GRAVITY = 9.8;
   private static readonly SMOKE_COLOR = 0x5a5450;
   private static readonly FIRE_RING_COLOR = 0xff5a12;
   private static readonly LIGHTNING_RING_COLOR = 0x3fc8ff;
@@ -373,36 +366,6 @@ export default class ArrowVfx {
     kind: Exclude<ArrowKind, 'basic'>,
   ): void {
     this.kindImpact(point, ArrowVfx.UP, kind);
-  }
-
-  public spawnSplash(point: THREE.Vector3): void {
-    const config = ARCHERY.vfx;
-    this.burst(point, ArrowVfx.UP, {
-      count: config.splashCount,
-      color: config.splashColor,
-      speed: config.splashSpeed,
-      spread: ArrowVfx.SPLASH_SPREAD,
-      life: config.splashLife,
-      size: config.splashSize,
-      gravity: ArrowVfx.WATER_GRAVITY,
-    });
-    this.burst(point, ArrowVfx.UP, {
-      count: Math.ceil(config.splashCount * ArrowVfx.CROWN_SHARE),
-      color: 0xffffff,
-      speed: config.splashSpeed * ArrowVfx.CROWN_SPEED,
-      spread: ArrowVfx.CROWN_SPREAD,
-      life: config.splashLife * ArrowVfx.CROWN_LIFE,
-      size: config.splashSize * ArrowVfx.CROWN_SIZE,
-      gravity: ArrowVfx.WATER_GRAVITY,
-    });
-    this.ring(
-      point,
-      ArrowVfx.UP,
-      config.splashRingColor,
-      config.splashRingDuration,
-      config.splashRingSize,
-      config.splashRingOpacity,
-    );
   }
 
   public spawnWound(

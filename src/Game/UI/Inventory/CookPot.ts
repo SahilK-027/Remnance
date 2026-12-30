@@ -382,7 +382,7 @@ export default class CookPot {
       new THREE.ShaderMaterial({
         transparent: true,
         vertexShader: brothVertex,
-        fragmentShader: noise + brothFragment,
+        fragmentShader: `${noise}\n${brothFragment}`,
         uniforms: {
           uFlow: this.flow,
           uHeat: this.boil,
@@ -412,7 +412,7 @@ export default class CookPot {
         transparent: true,
         depthWrite: false,
         vertexShader: flameVertex,
-        fragmentShader: noise + flameFragment,
+        fragmentShader: `${noise}\n${flameFragment}`,
         uniforms: {
           uFlow: this.flow,
           uHeat: this.boil,
@@ -484,7 +484,7 @@ export default class CookPot {
         transparent: true,
         depthWrite: false,
         vertexShader: surfaceVertex,
-        fragmentShader: noise + steamFragment,
+        fragmentShader: `${noise}\n${steamFragment}`,
         uniforms: {
           uTime: this.time,
           uAmount: { value: 0 },
@@ -580,7 +580,7 @@ export default class CookPot {
         depthTest: false,
         depthWrite: false,
         vertexShader: surfaceVertex,
-        fragmentShader: noise + leavesFragment,
+        fragmentShader: `${noise}\n${leavesFragment}`,
         uniforms: {
           uTime: { value: 0 },
           uLength: { value: CookPot.LEAVES_TIME },

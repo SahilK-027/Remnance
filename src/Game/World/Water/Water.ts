@@ -82,8 +82,38 @@ export default class Water {
     );
     this.uniforms = this.createUniforms(setup);
     this.applyDefaults();
-    this.material = this.createMaterial();
+    this.material = this.createMaterial({});
     this.mesh = this.createMesh();
+  }
+
+  public createMaterial(
+    own: Record<string, THREE.IUniform>,
+  ): THREE.MeshLambertMaterial {
+    const material = new THREE.MeshLambertMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    material.onBeforeCompile = (shader): void => {
+      Object.assign(shader.uniforms, this.uniforms, own);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${vertexPars}`)
+        .replace('#include <beginnormal_vertex>', beginNormal)
+        .replace('#include <begin_vertex>', begin)
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>\n${worldPosition}`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>\n${color}`,
+        )
+        .replace('#include <opaque_fragment>', output);
+    };
+    material.customProgramCacheKey = (): string => Water.CACHE_KEY;
+    return material;
   }
 
   public prepareRender(
@@ -257,6 +287,7 @@ export default class Water {
           TERRAIN.width * 0.5 * scale + 0.5 / size,
         ),
       },
+      uHeightCentre: { value: new THREE.Vector2() },
       uPerlinNoise: { value: setup.noise },
       uWaterLevel: { value: WATER.level },
       uSeaFloor: { value: WATER.seaFloor },
@@ -322,34 +353,6 @@ export default class Water {
       uIceRimColor: { value: new THREE.Color() },
       uIceShade: { value: new THREE.Vector2() },
     };
-  }
-
-  private createMaterial(): THREE.MeshLambertMaterial {
-    const material = new THREE.MeshLambertMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.FrontSide,
-    });
-    material.onBeforeCompile = (shader): void => {
-      Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexPars}`)
-        .replace('#include <beginnormal_vertex>', beginNormal)
-        .replace('#include <begin_vertex>', begin)
-        .replace(
-          '#include <worldpos_vertex>',
-          `#include <worldpos_vertex>\n${worldPosition}`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentPars}`)
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>\n${color}`,
-        )
-        .replace('#include <opaque_fragment>', output);
-    };
-    material.customProgramCacheKey = (): string => Water.CACHE_KEY;
-    return material;
   }
 
   private createMesh(): THREE.Mesh {

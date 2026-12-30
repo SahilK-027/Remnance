@@ -47,6 +47,7 @@ export default class PickupGlints {
   private sparkle(x: number, y: number, z: number): void {
     const away = (x - this.feet.x) ** 2 + (z - this.feet.z) ** 2;
     if (away > this.radius * this.radius) return;
+    if (Math.abs(y - this.feet.y) > this.radius) return;
     this.point.set(x, y + PICKUP_GLINT.lift, z);
     this.effects.emitSparkles(this.point, PickupGlints.UP, PICKUP_GLINT.count);
   }

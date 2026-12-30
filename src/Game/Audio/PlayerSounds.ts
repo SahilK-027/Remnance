@@ -12,6 +12,7 @@ import type {
   SoundPosition,
 } from '../../Types/audio';
 import EventEmitter from '../Core/EventEmitter';
+import type Physics from '../Core/Physics/Physics';
 import type Player from '../Entities/Player/Player';
 import type World from '../World/World';
 
@@ -24,6 +25,7 @@ interface Foot {
 interface PlayerSoundsSetup {
   readonly sound: SoundPlayer;
   readonly world: World;
+  readonly physics: Physics;
   readonly isInHall: () => boolean;
   readonly hallWaterLevel: () => number | null; // null in a hall without water
   readonly boatSpeed: () => number;
@@ -46,6 +48,7 @@ export default class PlayerSounds {
 
   private readonly sound: SoundPlayer;
   private readonly world: World;
+  private readonly physics: Physics;
   private readonly isInHall: () => boolean;
   private readonly hallWaterLevel: () => number | null;
   private readonly boatSpeed: () => number;
@@ -56,6 +59,7 @@ export default class PlayerSounds {
   private player: Player | null;
   private feet: Foot[];
   private jumps: number;
+  private untilCreak: number; // steps on wood
   private idle: number;
   private untilBeat: number;
   private beatsLeft: number;
@@ -78,6 +82,7 @@ export default class PlayerSounds {
     this.events = new EventEmitter();
     this.sound = setup.sound;
     this.world = setup.world;
+    this.physics = setup.physics;
     this.isInHall = setup.isInHall;
     this.hallWaterLevel = setup.hallWaterLevel;
     this.boatSpeed = setup.boatSpeed;
@@ -88,6 +93,7 @@ export default class PlayerSounds {
     this.player = null;
     this.feet = [];
     this.jumps = 0;
+    this.untilCreak = PLAYER_SOUNDS.creak.every[0];
     this.idle = 0;
     this.untilBeat = 0;
     this.beatsLeft = 0;
@@ -133,9 +139,7 @@ export default class PlayerSounds {
       position: at,
       volume: 0.8,
     });
-    const isHard =
-      surface === 'rock' || surface === 'dirt' || surface === 'sand';
-    this.sound.play(isHard ? 'land_gravel' : 'land', {
+    this.sound.play(PlayerSounds.landing(surface), {
       position: at,
       volume: 0.4 + 0.6 * strength,
     });
@@ -149,6 +153,9 @@ export default class PlayerSounds {
     if (this.isInHall())
       return this.isInHallWater(y) ? 'water' : 'shrine_stone';
     if (player?.isInBoat) return 'wood';
+    if (world.poolWater?.isIn({ x, y, z })) return 'water';
+    const floor = this.physics.surfaceUnder(x, y, z);
+    if (floor) return floor;
     if (y < WATER.level + PLAYER_SOUNDS.waterMargin) return 'water';
     const snow = world.snowCover;
     if (snow?.enabled && snow.opacity > PLAYER_SOUNDS.snowCover) return 'snow';
@@ -193,6 +200,23 @@ export default class PlayerSounds {
     this.events.destroy();
     for (const sound of this.loops.values()) sound.stop(0);
     this.loops.clear();
+  }
+
+  private static landing(surface: FootSurface): SoundName {
+    switch (surface) {
+      case 'wood':
+        return 'land_wood';
+      case 'rock':
+      case 'dirt':
+      case 'sand':
+        return 'land_gravel';
+      case 'grass':
+      case 'mud':
+      case 'shrine_stone':
+      case 'snow':
+      case 'water':
+        return 'land';
+    }
   }
 
   private static footstep(surface: FootSurface): SoundName {
@@ -302,12 +326,22 @@ export default class PlayerSounds {
       foot.isArmed = false;
       if (!isWalking) continue;
       const position = { x: at.x, y: at.y, z: at.z };
-      this.sound.play(PlayerSounds.footstep(this.surfaceAt(at.x, at.y, at.z)), {
+      const surface = this.surfaceAt(at.x, at.y, at.z);
+      this.sound.play(PlayerSounds.footstep(surface), {
         position,
         volume: Math.min(1, base + speed * perSpeed),
       });
+      if (surface === 'wood') this.creak(position);
       this.events.emit('stepped', position);
     }
+  }
+
+  private creak(position: SoundPosition): void {
+    this.untilCreak--;
+    if (this.untilCreak > 0) return;
+    const { every, volume } = PLAYER_SOUNDS.creak;
+    this.untilCreak = THREE.MathUtils.randInt(every[0], every[1]);
+    this.sound.play('creak', { position, volume });
   }
 
   private updateLoops(

@@ -191,6 +191,7 @@ export interface WaterFoamConfig {
     readonly after: Required<RingConfig>;
   };
   readonly dive: {
+    readonly basinShare: number;
     readonly splash: SplashSize;
     readonly column: DropsConfig & { readonly delay: number };
     readonly ring: RingConfig;
@@ -202,7 +203,7 @@ export interface WaterFoamConfig {
   };
   readonly swim: Readonly<
     Record<
-      'inyo' | 'inyoFast' | 'horo' | 'kuma' | 'duck' | 'duckFast',
+      'inyo' | 'inyoFast' | 'inyoWade' | 'horo' | 'kuma' | 'duck' | 'duckFast',
       SwimLook
     >
   >;
@@ -226,6 +227,13 @@ export interface FoamUniforms {
   readonly uFoamTravel: THREE.IUniform<number>;
   readonly uFoamLift: THREE.IUniform<number>;
   readonly uWaterLevel: THREE.IUniform<number>;
+  readonly uFoamPool: THREE.IUniform<THREE.Vector3>;
+}
+
+export interface FoamBasin {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number; // no foam past it
 }
 
 export interface WaterFoamSetup {
@@ -293,4 +301,5 @@ export interface WadeStep {
   readonly yaw: number;
   readonly speed: number;
   readonly isFront: boolean;
+  readonly scale?: number; // times the look's size, 1 when left out
 }

@@ -22,7 +22,7 @@ export function itemBlock(
       return state.isSwimming ? 'swimming' : null;
     case 'glider':
       if (state.isGliding) return null;
-      if (!state.canGlideHere) return 'maze';
+      if (state.isInShrine) return 'shrine';
       if (state.ridden) return 'riding';
       if (state.isInBoat) return 'boat';
       if (state.isSwimming) return 'swimming';

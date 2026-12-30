@@ -233,4 +233,5 @@ export interface BoatSetup {
   readonly regionAt: (x: number, z: number) => number;
   readonly isRegionUnlocked: (region: number) => boolean;
   readonly isBorderOpen: (from: number, to: number) => boolean;
+  readonly isUnderArch: (x: number, z: number) => boolean; // room to pass under the bridge
 }

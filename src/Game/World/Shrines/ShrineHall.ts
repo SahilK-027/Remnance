@@ -28,11 +28,13 @@ import hueFragmentPars from '../../../Shaders/Patches/ShrineHue/fragmentPars.gls
 import hueMap from '../../../Shaders/Patches/ShrineHue/map.glsl';
 import type {
   ShrineFluid,
+  ShrineGreen,
   ShrineHallLayout,
   ShrineHallSetup,
   ShrineHueShift,
   ShrinePropName,
   ShrineShaft,
+  ShrineShapes,
   ShrineSurface,
   ShrineTextures,
   ShrineTheme,
@@ -41,6 +43,7 @@ import type {
 } from '../../../Types/shrines';
 import type Physics from '../../Core/Physics/Physics';
 import { meshesOf } from '../../Utils/gltf';
+import { nextFrame } from '../../Utils/nextFrame';
 import { extendShader } from '../../Utils/shaderPatch';
 import { appendTrimesh } from '../../Utils/trimesh';
 import FluidVeil from '../FluidVeil';
@@ -49,6 +52,7 @@ import RewardTerminal from './Reward/RewardTerminal';
 import ShrineEffects from './ShrineEffects';
 
 export default class ShrineHall implements ShrineTrialHost {
+  private static readonly MIRROR = { wide: 3, high: 4 }; // a filtered mirror's sides, in cube sides
   private static readonly SURFACES: Readonly<Record<string, ShrineSurface>> = {
     m_floor: 'floor',
     m_bay: 'bay',
@@ -63,11 +67,10 @@ export default class ShrineHall implements ShrineTrialHost {
     m_flame: 'flame',
     m_ramp: 'ramp',
     m_dragon_stone: 'bone',
-    m_moss: 'foliage',
     m_grass: 'foliage',
     m_root: 'foliage',
-    m_leaf: 'foliage',
-    m_vine: 'foliage',
+    m_ivy: 'ivy',
+    m_mould: 'mould',
     m_frond: 'foliage',
   };
   private static readonly HIDDEN: ShrineSurface = 'ramp'; // slopes over stairs in the models, never drawn or solid
@@ -130,6 +133,7 @@ export default class ShrineHall implements ShrineTrialHost {
   private reflection: THREE.WebGLRenderTarget | null; // prefiltered capture of the hall the stone reflects
   private readonly flamePoints: THREE.Vector3[]; // hall-local flame bases, where the fire billboards stand
   private elapsed: number;
+  private readonly shapes: ShrineShapes;
   private readonly colliderVertices: number[];
   private readonly colliderIndices: number[];
   private readonly barrierVertices: number[];
@@ -213,6 +217,12 @@ export default class ShrineHall implements ShrineTrialHost {
       null,
       fluid,
     );
+    if (setup.greens)
+      for (const [surface, map] of Object.entries(setup.greens) as [
+        ShrineGreen,
+        THREE.Texture,
+      ][])
+        this.materials.set(surface, ShrineHall.createGreen(map));
     for (const material of this.propMaterials.values())
       material.side = THREE.DoubleSide;
     this.lavaSplash = setup.lavaSplash;
@@ -234,6 +244,7 @@ export default class ShrineHall implements ShrineTrialHost {
     this.geometries = [];
     this.markers = new Map();
     this.hemisphere = new THREE.HemisphereLight();
+    this.shapes = setup.shapes;
     this.colliderVertices = [];
     this.colliderIndices = [];
     this.barrierVertices = [];
@@ -302,14 +313,7 @@ export default class ShrineHall implements ShrineTrialHost {
     const bounds = this.shellBounds();
     this.effects.addMotes(bounds);
     this.setShadow(bounds);
-    if (this.poison) {
-      this.group.add(this.poison.group);
-      this.poisonSpots = this.openSpots(
-        this.poisonSpots,
-        SHRINE_EFFECTS.poisonSurface.moatSpots,
-      );
-      this.placePoison();
-    }
+    if (this.poison) this.group.add(this.poison.group);
     this.group.add(
       ...(this.veil ? [this.veil.mesh] : []),
       this.hemisphere,
@@ -356,6 +360,30 @@ export default class ShrineHall implements ShrineTrialHost {
     return Math.atan2(forward.x, forward.z);
   }
 
+  /** Makes the floor and walls solid. Slow, so it gets a frame of its own. */
+  public setSolid(): void {
+    const world = this.physics.world;
+    if (!world || !this.body || this.shellHandle !== null) return;
+    const shell = world.createCollider(
+      RAPIER.ColliderDesc.trimesh(
+        new Float32Array(this.colliderVertices),
+        new Uint32Array(this.colliderIndices),
+        ShrineHall.WALK_FLAGS,
+      ),
+      this.body,
+    );
+    this.shellHandle = shell.handle;
+    this.physics.cameraBlockers.add(shell.handle);
+    this.colliderVertices.length = 0;
+    this.colliderIndices.length = 0;
+    if (!this.poison) return;
+    this.poisonSpots = this.openSpots(
+      this.poisonSpots,
+      SHRINE_EFFECTS.poisonSurface.moatSpots,
+    );
+    this.placePoison();
+  }
+
   public blankReflection(renderer: THREE.WebGLRenderer): void {
     const { size, near, far } = SHRINE_HALL.reflection;
     const generator = new THREE.PMREMGenerator(renderer);
@@ -366,10 +394,23 @@ export default class ShrineHall implements ShrineTrialHost {
     generator.dispose();
   }
 
-  public captureReflection(
+  /** An empty mirror of the right shape, enough to pick the right shaders. */
+  public pretendReflection(): void {
+    const { size } = SHRINE_HALL.reflection;
+    const target = new THREE.WebGLRenderTarget(
+      ShrineHall.MIRROR.wide * size,
+      ShrineHall.MIRROR.high * size,
+      { type: THREE.HalfFloatType },
+    );
+    target.texture.mapping = THREE.CubeUVReflectionMapping;
+    this.setReflection(target, 0);
+  }
+
+  public async captureReflection(
     renderer: THREE.WebGLRenderer,
     scene: THREE.Scene,
-  ): void {
+    isStopped: () => boolean,
+  ): Promise<void> {
     const { size, height, near, far } = SHRINE_HALL.reflection;
     const cubeTarget = new THREE.WebGLCubeRenderTarget(size, {
       type: THREE.HalfFloatType,
@@ -378,14 +419,19 @@ export default class ShrineHall implements ShrineTrialHost {
     cubeCamera.position.set(0, height, 0);
     this.group.add(cubeCamera);
     cubeCamera.updateMatrixWorld(true);
-    this.effects.group.visible = false;
-    const shadowAuto = renderer.shadowMap.autoUpdate;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
-    cubeCamera.update(renderer, scene);
-    renderer.shadowMap.autoUpdate = shadowAuto;
-    this.effects.group.visible = true;
+    cubeCamera.coordinateSystem = renderer.coordinateSystem;
+    cubeCamera.updateCoordinateSystem();
+    for (const [face, camera] of cubeCamera.children.entries()) {
+      if (!(camera instanceof THREE.Camera)) continue;
+      this.drawFace(renderer, scene, camera, cubeTarget, face);
+      await nextFrame();
+      if (isStopped()) break;
+    }
     cubeCamera.removeFromParent();
+    if (isStopped()) {
+      cubeTarget.dispose();
+      return;
+    }
     const generator = new THREE.PMREMGenerator(renderer);
     this.setReflection(generator.fromCubemap(cubeTarget.texture), 1);
     generator.dispose();
@@ -400,6 +446,11 @@ export default class ShrineHall implements ShrineTrialHost {
     if (!this.isPoolInView(camera)) return;
     this.effects.mirror.render(renderer, scene, camera);
     this.effects.refraction.render(renderer, scene, camera);
+  }
+
+  public keepOffPool(foam: THREE.Object3D): void {
+    this.effects.mirror.hide(foam);
+    this.effects.refraction.hide(foam);
   }
 
   public deflected(point: THREE.Vector3, collider: number): void {
@@ -649,6 +700,25 @@ export default class ShrineHall implements ShrineTrialHost {
     this.reward.setState('active');
   };
 
+  private drawFace(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    target: THREE.WebGLCubeRenderTarget,
+    face: number,
+  ): void {
+    const previous = renderer.getRenderTarget();
+    const shadowAuto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = face === 0;
+    this.effects.group.visible = false;
+    renderer.setRenderTarget(target, face);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(previous);
+    this.effects.group.visible = true;
+    renderer.shadowMap.autoUpdate = shadowAuto;
+  }
+
   private setReflection(
     reflection: THREE.WebGLRenderTarget,
     strength: number,
@@ -866,6 +936,15 @@ export default class ShrineHall implements ShrineTrialHost {
         if (material) ShrineHall.applyHue(material, hue);
       }
     return materials;
+  }
+
+  private static createGreen(map: THREE.Texture): THREE.MeshLambertMaterial {
+    return new THREE.MeshLambertMaterial({
+      map,
+      vertexColors: true,
+      alphaTest: SHRINE_HALL.greensAlphaTest,
+      side: THREE.DoubleSide,
+    });
   }
 
   private static createBone(): THREE.MeshStandardMaterial {
@@ -1247,6 +1326,13 @@ export default class ShrineHall implements ShrineTrialHost {
     this.group.updateMatrixWorld(true);
   }
 
+  private shapeOf(source: THREE.Mesh): THREE.BufferGeometry {
+    return (
+      this.shapes.get(source) ??
+      source.geometry.clone().applyMatrix4(source.matrixWorld)
+    );
+  }
+
   private setShell(hall: GLTF, pool: GLTF | null): void {
     const pools = pool ? meshesOf(pool) : [];
     let poolIndex = 0;
@@ -1264,7 +1350,7 @@ export default class ShrineHall implements ShrineTrialHost {
       const geometry =
         surface === 'water'
           ? ShrineHall.poolGeometry(pools[poolIndex++])
-          : source.geometry.clone().applyMatrix4(source.matrixWorld);
+          : this.shapeOf(source);
       this.geometries.push(geometry);
       if (surface === ShrineHall.HIDDEN) continue;
       if (surface === 'flame') {
@@ -1372,7 +1458,7 @@ export default class ShrineHall implements ShrineTrialHost {
   ): void {
     for (const source of meshesOf(prop)) {
       const surface = ShrineHall.surfaceOf(source, this.layout.fluid, name);
-      const geometry = source.geometry.clone().applyMatrix4(source.matrixWorld);
+      const geometry = this.shapeOf(source);
       this.geometries.push(geometry);
       if (surface === ShrineHall.HIDDEN) continue;
       if (surface === 'flame' && name === ShrineHall.LANTERN_PROP) {
@@ -1484,6 +1570,7 @@ export default class ShrineHall implements ShrineTrialHost {
     this.effects.mirror.level = new THREE.Vector3(0, top, 0).applyMatrix4(
       this.group.matrixWorld,
     ).y;
+    mesh.renderOrder = SHRINE_RENDER_ORDER.pool;
     this.effects.mirror.hide(mesh);
     this.effects.refraction.hide(mesh);
     const box = geometry.boundingBox
@@ -1655,18 +1742,6 @@ export default class ShrineHall implements ShrineTrialHost {
     const world = this.physics.world;
     if (!world) return;
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    const shell = world.createCollider(
-      RAPIER.ColliderDesc.trimesh(
-        new Float32Array(this.colliderVertices),
-        new Uint32Array(this.colliderIndices),
-        ShrineHall.WALK_FLAGS,
-      ),
-      this.body,
-    );
-    this.shellHandle = shell.handle;
-    this.physics.cameraBlockers.add(shell.handle);
-    this.colliderVertices.length = 0;
-    this.colliderIndices.length = 0;
     this.setLeafBody(world);
     this.addBarrier(world, this.barrierVertices, this.barrierIndices);
     if (this.shieldIndices.length > 0)

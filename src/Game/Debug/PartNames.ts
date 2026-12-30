@@ -53,6 +53,7 @@ export default class PartNames {
       ['Bones', world.bones?.group],
       ['Shrines', world.shrines?.group],
       ['Yuta camp', world.yutaCamp?.group],
+      ['Villages', world.villages?.group],
       ['Region borders', world.borders?.group],
       ['Butterflies', world.butterflies?.mesh],
       ['Fireflies', world.fireflies?.mesh],

@@ -7,6 +7,7 @@ import { REGIONS } from '../../Config/regions';
 import { SAVE_DEFAULTS, SAVE_VERSION } from '../../Config/save';
 import { SEASONS } from '../../Config/seasons';
 import { SHRINE_KEYS } from '../../Config/shrineKeys';
+import { VILLAGES } from '../../Config/villages';
 import type { AchievementsSave } from '../../Types/achievements';
 import type { BonkieBeaten, BonkiesSave } from '../../Types/bonkies';
 import type { BuffId, FoodTrait } from '../../Types/buffs';
@@ -37,6 +38,7 @@ import type {
 } from '../../Types/save';
 import type { KeyRoute, ShrineKeysSave } from '../../Types/shrineKeys';
 import type { TravelSave } from '../../Types/travel';
+import type { VillageSave } from '../../Types/villages';
 import type {
   WolfDownedSave,
   WolfFightSave,
@@ -167,6 +169,7 @@ export default class Save {
       lessons: Save.validLessons(data.lessons),
       travel: Save.validTravel(data.travel),
       regionCards: Save.validRegionCards(data.regionCards),
+      villages: Save.validVillages(data.villages),
       shrineKeys: Save.validShrineKeys(data.shrineKeys),
       objective: {
         pinnedKey: Number.isInteger(data.objective?.pinnedKey)
@@ -265,6 +268,15 @@ export default class Save {
       found.push(...kept, ...filled);
     }
     return found;
+  }
+
+  private static validVillages(villages: VillageSave | undefined): VillageSave {
+    const seen: readonly unknown[] = Array.isArray(villages?.seen)
+      ? villages.seen
+      : [];
+    return {
+      seen: VILLAGES.sites.flatMap(({ id }) => (seen.includes(id) ? [id] : [])),
+    };
   }
 
   private static validRegionCards(
@@ -538,6 +550,7 @@ export default class Save {
       Array.isArray(loadout.arrows) &&
       (loadout.gear === undefined || Array.isArray(loadout.gear)) &&
       (loadout.outfits === undefined || Array.isArray(loadout.outfits)) &&
+      (loadout.masks === undefined || Array.isArray(loadout.masks)) &&
       (loadout.sticks === undefined || Array.isArray(loadout.sticks)) &&
       (loadout.fresh === undefined || Array.isArray(loadout.fresh)) &&
       (loadout.untried === undefined || Array.isArray(loadout.untried)) &&

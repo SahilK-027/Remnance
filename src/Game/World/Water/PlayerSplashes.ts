@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { PLAYER_SPLASHES } from '../../../Config/playerSplashes';
-import { WATER } from '../../../Config/water';
 import { WATER_FOAM } from '../../../Config/waterFoam';
 import type {
   PlayerSplashesSetup,
@@ -15,6 +14,10 @@ export default class PlayerSplashes {
 
   private readonly player: PlayerSplashesSetup['player'];
   private readonly foam: PlayerSplashesSetup['foam'];
+  private readonly covers: PlayerSplashesSetup['covers'];
+  private readonly stepScale: PlayerSplashesSetup['stepScale'];
+  private readonly wakeFrom: number;
+  private readonly deepWade: SwimFoam | null;
   private readonly calmSwim: SwimFoam;
   private readonly fastSwim: SwimFoam;
   private readonly wade: WadeFoam;
@@ -27,9 +30,17 @@ export default class PlayerSplashes {
   private wasAirborne: boolean;
   private lastFall: number;
 
-  public constructor({ player, foam }: PlayerSplashesSetup) {
+  public constructor(setup: PlayerSplashesSetup) {
+    const { player, foam } = setup;
     this.player = player;
     this.foam = foam;
+    this.covers = setup.covers;
+    this.stepScale = setup.stepScale;
+    this.wakeFrom = setup.wakeFrom ?? Infinity;
+    this.deepWade =
+      setup.wakeFrom === undefined
+        ? null
+        : new SwimFoam(foam, WATER_FOAM.swim.inyoWade);
     this.calmSwim = new SwimFoam(foam, WATER_FOAM.swim.inyo);
     this.fastSwim = new SwimFoam(foam, WATER_FOAM.swim.inyoFast);
     this.wade = new WadeFoam({
@@ -52,13 +63,15 @@ export default class PlayerSplashes {
 
   public step({ x, y, z }: THREE.Vector3Like): void {
     const { maxAnkle } = PLAYER_SPLASHES.step;
-    if (this.player.isSwimming || y >= WATER.level + maxAnkle) return;
+    if (this.player.isSwimming || y >= this.foam.level + maxAnkle) return;
+    if (!this.covers(x, z) || this.isDeep) return;
     this.wade.plant({
       x,
       z,
       yaw: this.player.facing,
       speed: this.groundSpeed,
       isFront: true,
+      scale: this.stepScale(this.player.position.y),
     });
   }
 
@@ -69,6 +82,7 @@ export default class PlayerSplashes {
   }
 
   public destroy(): void {
+    this.deepWade?.destroy();
     this.calmSwim.destroy();
     this.fastSwim.destroy();
     this.wade.destroy();
@@ -77,6 +91,14 @@ export default class PlayerSplashes {
   private get groundSpeed(): number {
     const { x, z } = this.player.rigidBody.body.linvel();
     return Math.hypot(x, z);
+  }
+
+  private get isDeep(): boolean {
+    return this.foam.level - this.player.position.y > this.wakeFrom;
+  }
+
+  private isUnder(x: number, y: number, z: number): boolean {
+    return y < this.foam.level && this.covers(x, z);
   }
 
   private updateSwim(delta: number): void {
@@ -98,8 +120,13 @@ export default class PlayerSplashes {
     });
     this.fastSwim.update(delta, { ...place, isSwimming: isSwimming && isFast });
     const isWading =
-      isFree && !player.isSwimming && player.isGrounded && y < WATER.level;
-    this.wade.update(delta, speed, isWading);
+      isFree &&
+      !player.isSwimming &&
+      player.isGrounded &&
+      this.isUnder(x, y, z);
+    const { isDeep } = this;
+    this.wade.update(delta, speed, isWading && !isDeep);
+    this.deepWade?.update(delta, { ...place, isSwimming: isWading && isDeep });
   }
 
   private placeArm(bone: THREE.Object3D, point: SwimArmPoint): void {
@@ -116,7 +143,7 @@ export default class PlayerSplashes {
   private updatePlunge(): void {
     const { position, isGrounded, isCarried, rigidBody } = this.player;
     const { speed, size } = PLAYER_SPLASHES.plunge;
-    const isAbove = position.y > WATER.level;
+    const isAbove = !this.isUnder(position.x, position.y, position.z);
     const fall = -rigidBody.body.linvel().y;
     const entry = Math.max(fall, this.lastFall);
     if (

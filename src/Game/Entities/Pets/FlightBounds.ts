@@ -4,6 +4,7 @@ import { WATER } from '../../../Config/water';
 import type { FlightObstacle } from '../../../Types/pets';
 import { steerRound } from '../../Utils/steerRound';
 import type HeightField from '../../World/Terrain/HeightField';
+import type BirdWalls from './BirdWalls';
 
 export default class FlightBounds {
   private static readonly AROUND = 0.8; // extra room when passing the camera
@@ -25,7 +26,10 @@ export default class FlightBounds {
   private readonly right: THREE.Vector3;
   private readonly above: THREE.Vector3;
   private readonly before: THREE.Vector3;
+  private readonly start: THREE.Vector3;
   private eye: THREE.Vector3 | null;
+
+  public walls: BirdWalls | null; // for birds that go round every wall, trunk and rock
 
   public constructor(
     heightField: HeightField,
@@ -41,7 +45,9 @@ export default class FlightBounds {
     this.right = new THREE.Vector3();
     this.above = new THREE.Vector3();
     this.before = new THREE.Vector3();
+    this.start = new THREE.Vector3();
     this.eye = null;
+    this.walls = null;
   }
 
   public get eyePosition(): THREE.Vector3 | null {
@@ -104,6 +110,13 @@ export default class FlightBounds {
       .copy(this.eye)
       .addScaledVector(this.right, Math.sign(side || 1) * FlightBounds.ENTRY);
     position.y = Math.max(position.y, this.floorAt(position.x, position.z));
+  }
+
+  public reach(player: THREE.Vector3, target: THREE.Vector3): void {
+    if (!this.walls) return;
+    this.start.copy(player);
+    this.start.y += CAMERA.lookAtHeight;
+    this.walls.reach(this.start, target);
   }
 
   public goAround(from: THREE.Vector3, target: THREE.Vector3): void {

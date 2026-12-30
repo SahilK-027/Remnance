@@ -7,6 +7,7 @@ import {
 } from '../../../Config/mainMap';
 import { REGIONS } from '../../../Config/regions';
 import { SHRINES } from '../../../Config/shrines';
+import { VILLAGES } from '../../../Config/villages';
 import type {
   MapIconEntry,
   MapIconKind,
@@ -14,6 +15,7 @@ import type {
   MapPoint,
 } from '../../../Types/mainMap';
 import type { RegionPoint } from '../../../Types/regions';
+import type { VillageId } from '../../../Types/villages';
 import { cssHex } from '../../Utils/cssColor';
 import { linkIcons } from '../../Utils/icons';
 import { clonePart, templatePart } from '../../Utils/template';
@@ -43,6 +45,7 @@ export default class MapIcons {
     seeds: readonly RegionPoint[],
     shrines: Float32Array,
     springs: Float32Array | null,
+    isVillageSeen: (id: VillageId) => boolean,
   ) {
     this.root = root;
     this.layer = templatePart(root, '.main-map-icons', HTMLElement, 'MainMap');
@@ -58,6 +61,7 @@ export default class MapIcons {
     this.setWoods();
     this.setTrials();
     this.setNames(seeds);
+    this.setVillages(isVillageSeen);
   }
 
   public update(
@@ -94,6 +98,7 @@ export default class MapIcons {
         (entry.kind !== 'wolf' || wolf !== null) &&
         open[entry.region] === 1 &&
         !(entry.needsWoken && !isAwake) &&
+        (entry.isKnown?.() ?? true) &&
         !(
           entry.name !== null &&
           entry.name !== 'region' &&
@@ -182,6 +187,11 @@ export default class MapIcons {
     }
   }
 
+  private setVillages(isSeen: (id: VillageId) => boolean): void {
+    for (const { id, name, x, z, middle, region } of VILLAGES.sites)
+      this.addName(name, 'place', x + middle, z, region, 0, () => isSeen(id));
+  }
+
   private addIcon(
     kind: MapIconKind,
     x: number,
@@ -206,6 +216,7 @@ export default class MapIcons {
         kind === 'shrine' ? clonePart(this.root, 'reticle', 'MainMap') : null,
       label: kind === 'shrine' ? label : null,
       needsWoken,
+      isKnown: null,
       angle: 0,
       x,
       z,
@@ -226,6 +237,7 @@ export default class MapIcons {
     z: number,
     region: number,
     angle: number,
+    isKnown: (() => boolean) | null = null,
   ): void {
     const element = clonePart(this.root, 'name', 'MainMap');
     element.classList.add(kind);
@@ -237,7 +249,8 @@ export default class MapIcons {
       name: kind,
       reticle: null,
       label: null,
-      needsWoken: true,
+      needsWoken: isKnown === null,
+      isKnown,
       angle,
       x,
       z,

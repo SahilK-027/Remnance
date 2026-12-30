@@ -21,6 +21,8 @@ export const SKY = {
     radius: 12,
     elevation: 0.25,
     rotationShare: 0.3,
+    brightness: 0.85,
+    cloudShare: 0.2, // cloud left over the lit disc, so it stays bright behind them
     fade: { inAfterDusk: 2, inDuration: 2, outBeforeDawn: 1, outDuration: 1.5 },
     phases: [
       {

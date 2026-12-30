@@ -147,6 +147,7 @@ export default class MainMap {
       setup.seeds,
       setup.shrines,
       setup.springs,
+      setup.isVillageSeen,
     );
     this.overlay = new MapOverlay(this.routes, setup.regions, setup.cover);
     this.slate = new MapSlate(

@@ -19,6 +19,7 @@ export default class LandingDust {
 
   private readonly player: DustPlayer;
   private readonly isInHall: () => boolean;
+  private readonly isInPool: (feet: THREE.Vector3) => boolean;
   private readonly root: THREE.Group;
   private readonly bands: Record<string, THREE.IUniform<number>>; // cel lit and shade multipliers shared by every shape
   private readonly puffs: DustPuffs;
@@ -44,6 +45,7 @@ export default class LandingDust {
     this.player = setup.player;
     this.events = new EventEmitter();
     this.isInHall = setup.isInHall;
+    this.isInPool = setup.isInPool;
     this.root = new THREE.Group();
     this.root.name = 'LandingDust';
     this.bands = {
@@ -85,6 +87,7 @@ export default class LandingDust {
     const player = this.player;
     const feet = this.feet.copy(player.position);
     if (feet.y < WATER.level + LANDING_DUST.waterMargin) return;
+    if (this.isInPool(feet)) return;
     this.events.emit('landed', strength);
     this.lastBurst = this.elapsed;
     const config = LANDING_DUST;

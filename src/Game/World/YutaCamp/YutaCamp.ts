@@ -129,8 +129,11 @@ export default class YutaCamp {
   }
 
   public destroy(): void {
-    const { world, cameraBlockers } = this.physics;
-    for (const handle of this.houseBlockers) cameraBlockers.delete(handle);
+    const { world, cameraBlockers, surfaces } = this.physics;
+    for (const handle of this.houseBlockers) {
+      cameraBlockers.delete(handle);
+      surfaces.delete(handle);
+    }
     if (this.houseBody) world?.removeRigidBody(this.houseBody);
     if (this.yutaBody) world?.removeRigidBody(this.yutaBody);
     if (this.kumaBody) world?.removeRigidBody(this.kumaBody);
@@ -202,6 +205,7 @@ export default class YutaCamp {
       );
       this.houseBlockers.push(handle);
       cameraBlockers.add(handle);
+      this.physics.surfaces.set(handle, 'wood');
     });
     this.addPost(body, this.fireSpot, YUTA_CAMP.bodies.fire);
   }

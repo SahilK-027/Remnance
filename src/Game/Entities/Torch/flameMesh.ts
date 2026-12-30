@@ -14,7 +14,7 @@ export function createFlameMesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
       vertexShader,
-      fragmentShader: noise + fragmentShader,
+      fragmentShader: `${noise}\n${fragmentShader}`,
       transparent: true,
       depthWrite: false,
       blending: THREE.CustomBlending,

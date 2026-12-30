@@ -7,6 +7,7 @@ import type { AimSight, HuntHit } from '../../../Types/archery';
 import type { SoundPlayer } from '../../../Types/audio';
 import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
+import type { HeightSource } from '../../../Types/navigation';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
   FoeAim,
@@ -108,6 +109,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private readonly sunset: number;
   private readonly isAiming: () => boolean;
   private readonly prey: WolvesSetup['prey'];
+  private readonly shield: WolvesSetup['shield'];
   private readonly pawSink: WolvesSetup['pawSink'];
   private readonly attachFog: WolvesSetup['attachFog'];
   private readonly wolves: Wolf[];
@@ -125,6 +127,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private waitCheck: number;
   private companion: WolfCompanion | null;
   private lure: PetLure | null;
+  private kiroBrain: WolfBrain | null;
   private readonly isGuarded: (region: number) => boolean;
   private readonly isSentryOut: () => boolean;
   private readonly isPlaying: () => boolean;
@@ -207,17 +210,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       facingX: 0,
       facingZ: 1,
     };
-    this.brain = new WolfBrain(
-      setup.heightField,
-      setup.navGrid,
-      new PathFinder(setup.navGrid),
-      new Steering(setup.navGrid),
-      this.senses,
-      this.kiro,
-      setup.prey,
-      setup.target,
-      setup.shield,
-    );
+    this.shield = setup.shield;
+    this.brain = this.createBrain(setup.navGrid, setup.heightField);
     this.scared = new ScaredWolves(this.brain, this.senses);
     this.events = new EventEmitter();
     this.brain.onBite = () => {
@@ -237,6 +231,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.waitCheck = 0;
     this.companion = null;
     this.lure = null;
+    this.kiroBrain = null;
     this.locked = null;
     this.sight = null;
     this.sightPoint = new THREE.Vector3();
@@ -362,11 +357,21 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   public setCompanion(companion: WolfCompanion | null): void {
     this.companion = companion;
     this.brain.companion = companion;
+    if (this.kiroBrain) this.kiroBrain.companion = companion;
   }
 
   public setLure(lure: PetLure): void {
     this.lure = lure;
     this.brain.lure = lure;
+    if (this.kiroBrain) this.kiroBrain.lure = lure;
+  }
+
+  public createKiroBrain(grid: NavGrid, ground: HeightSource): WolfBrain {
+    const brain = this.createBrain(grid, ground);
+    brain.companion = this.companion;
+    brain.lure = this.lure;
+    this.kiroBrain = brain;
+    return brain;
   }
 
   public endWaiting(): void {
@@ -826,6 +831,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     const step = Math.min(delta, this.config.maxDelta);
     this.frame++;
     this.brain.frame = this.frame;
+    if (this.kiroBrain) this.kiroBrain.frame = this.frame;
     if (this.warm) {
       this.show(this.warm, false);
       this.warm = null;
@@ -903,6 +909,20 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     return (
       Object.entries(WOLF_STATE).find(([, value]) => value === state)?.[0] ??
       '?'
+    );
+  }
+
+  private createBrain(grid: NavGrid, ground: HeightSource): WolfBrain {
+    return new WolfBrain(
+      ground,
+      grid,
+      new PathFinder(grid),
+      new Steering(grid),
+      this.senses,
+      this.kiro,
+      this.prey,
+      this.target,
+      this.shield,
     );
   }
 

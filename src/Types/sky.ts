@@ -36,6 +36,8 @@ export interface FadeConfig {
 }
 
 export interface MoonConfig {
+  readonly brightness: number;
+  readonly cloudShare: number;
   readonly radius: number;
   readonly elevation: number; // y of the unnormalised direction (0, y, 0.866)
   readonly rotationShare: number;
@@ -99,6 +101,8 @@ export interface MoonUniforms {
   readonly uMoonPhase: THREE.IUniform<number>;
   readonly uMoonColor: THREE.IUniform<THREE.Color>;
   readonly uIsBloodMoon: THREE.IUniform<number>;
+  readonly uMoonBrightness: THREE.IUniform<number>;
+  readonly uMoonCloudShare: THREE.IUniform<number>;
 }
 
 export interface StarsUniforms {

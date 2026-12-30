@@ -31,6 +31,7 @@ export const WATER_FOAM = {
     after: { delay: 0.45, radius: 0.42, speed: 0.42, width: 0.022, life: 1.5 },
   },
   dive: {
+    basinShare: 0.4, // of a basin's radius, the largest splash in it
     splash: { crown: 1.25, drops: 1.5 },
     column: {
       delay: 0.16,
@@ -87,6 +88,22 @@ export const WATER_FOAM = {
       },
       bow: null,
     },
+    inyoWade: {
+      speed: 4,
+      half: 0.2,
+      ahead: 0.12,
+      contact: { hull: [0.2, 0.14], width: 0.03, reach: 0.32, count: 3 },
+      contactAhead: 0,
+      width: 0.036,
+      spread: 1.1,
+      life: 1.9,
+      head: 0.7,
+      strength: 1,
+      stroke: 0.34,
+      strokeDrops: 0,
+      churn: null,
+      bow: null,
+    }, // walking with the water at her waist or chest
     horo: {
       speed: 3,
       half: 0.33,

@@ -18,6 +18,19 @@ export interface CameraConfig {
   readonly waterClearance: number;
   readonly blockMargin: number;
   readonly shotReturn: number;
+  readonly room: {
+    readonly distance: number;
+    readonly halfWidth: number;
+    readonly margin: number;
+    readonly near: number;
+    readonly enough: number;
+    readonly lifts: readonly number[];
+    readonly turns: readonly number[];
+    readonly slack: number;
+    readonly easeIn: number;
+    readonly easeOut: number;
+    readonly liftEase: number;
+  };
   readonly playerFade: {
     readonly gone: number;
     readonly solid: number;

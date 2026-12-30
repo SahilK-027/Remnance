@@ -1,4 +1,5 @@
 #include "../../Chunks/burnMap.glsl"
+#include "../../Chunks/villageFloors.glsl"
 
 attribute vec2 instanceOffset;
 attribute vec4 instanceSeed;

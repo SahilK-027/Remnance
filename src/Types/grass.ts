@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type VillageFloors from '../Game/World/Villages/VillageFloors';
 import type { BurnUniforms } from './fire';
 import type { FoliageReachConfig } from './quality';
 
@@ -117,6 +118,7 @@ export interface GrassSetup {
   readonly forestCover: THREE.Texture;
   readonly snowNoise: THREE.Texture;
   readonly burn: BurnUniforms;
+  readonly floors: VillageFloors;
   readonly reach: FoliageReachConfig;
 }
 

@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { ARCHERY } from '../../../Config/archery';
+import { MASKS } from '../../../Config/masks';
 import { SHIO } from '../../../Config/shio';
 import type { ArrowKind, ArrowPreviewKit } from '../../../Types/archery';
 import type { PreviewItem, PreviewPose } from '../../../Types/inventory';
 import type { CompanionId, OutfitAsset } from '../../../Types/loadout';
+import type { MaskShape } from '../../../Types/masks';
 import PlayerFace from '../../Entities/Player/PlayerFace';
 import ArrowTrail from '../../Systems/Archery/ArrowTrail';
 import WindWisps from '../../Systems/Archery/WindWisps';
+import { maskMaterial } from '../../Systems/Masks/readMasks';
 import FoodModels from './FoodModels';
 
 interface BoneTurn {
@@ -38,6 +41,14 @@ export default class PreviewModels {
     0,
   ).normalize();
   private static readonly BOW_LEAN = -0.6; // top to the left
+  private static readonly PLAYER_POSE: PreviewPose = {
+    pose: 0.35,
+    tilt: 0,
+    viewYaw: -0.45,
+    lift: 0,
+    fitScale: 1,
+  };
+  private static readonly BUST_FROM = 0.45; // share of her height a mask preview starts at
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   private static readonly SIDE = new THREE.Vector3(1, 0, 0);
   private static readonly TAIL_BONES = [
@@ -230,33 +241,33 @@ export default class PreviewModels {
     outfitAsset: OutfitAsset | null,
     outfit: THREE.Texture | null,
   ): PreviewItem {
-    const root = PreviewModels.prepare(model.scene, baseMaps);
-    if (outfit) {
-      root.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-        const material = child.material as THREE.MeshStandardMaterial;
-        if (!material.map) return;
-        material.map = outfit;
-        material.needsUpdate = true;
-      });
-    }
-    const face = new PlayerFace(root, faces);
-    face.wear(outfitAsset);
-    const posed = this.animate(root, model.animations, ['idle'], 0);
-    const lively: Posed = {
-      ...posed,
-      update: (delta) => {
-        posed.update(delta);
-        face.update('calm', delta);
-      },
-    };
-    return this.finish(lively, {
-      pose: 0.35,
-      tilt: 0,
-      viewYaw: -0.45,
-      lift: 0,
-      fitScale: 1,
-    });
+    return this.finish(
+      this.standing(model, faces, baseMaps, outfitAsset, outfit),
+      PreviewModels.PLAYER_POSE,
+    );
+  }
+
+  public masked(
+    model: GLTF,
+    faces: THREE.Texture,
+    baseMaps: ReadonlyMap<THREE.Material, THREE.Texture | null>,
+    outfitAsset: OutfitAsset | null,
+    outfit: THREE.Texture | null,
+    shape: MaskShape,
+  ): PreviewItem {
+    const posed = this.standing(model, faces, baseMaps, outfitAsset, outfit);
+    const mask = new THREE.Mesh(shape.geometry, maskMaterial(shape));
+    mask.material.fog = false;
+    mask.frustumCulled = false;
+    posed.root.getObjectByName(MASKS.bone)?.add(mask);
+    const bounds = posed.bounds?.clone() ?? null;
+    if (bounds)
+      bounds.min.y = THREE.MathUtils.lerp(
+        bounds.min.y,
+        bounds.max.y,
+        PreviewModels.BUST_FROM,
+      );
+    return this.finish({ ...posed, bounds }, PreviewModels.PLAYER_POSE);
   }
 
   public dish(model: THREE.Object3D): PreviewItem {
@@ -408,6 +419,35 @@ export default class PreviewModels {
         air?.dispose();
         if (isWind) material.dispose();
         item.dispose();
+      },
+    };
+  }
+
+  private standing(
+    model: GLTF,
+    faces: THREE.Texture,
+    baseMaps: ReadonlyMap<THREE.Material, THREE.Texture | null>,
+    outfitAsset: OutfitAsset | null,
+    outfit: THREE.Texture | null,
+  ): Posed {
+    const root = PreviewModels.prepare(model.scene, baseMaps);
+    if (outfit) {
+      root.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const material = child.material as THREE.MeshStandardMaterial;
+        if (!material.map) return;
+        material.map = outfit;
+        material.needsUpdate = true;
+      });
+    }
+    const face = new PlayerFace(root, faces);
+    face.wear(outfitAsset);
+    const posed = this.animate(root, model.animations, ['idle'], 0);
+    return {
+      ...posed,
+      update: (delta) => {
+        posed.update(delta);
+        face.update('calm', delta);
       },
     };
   }

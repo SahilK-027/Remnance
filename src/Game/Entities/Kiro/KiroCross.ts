@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { KIRO } from '../../../Config/kiro';
 import { WATER } from '../../../Config/water';
+import type { PetSurface } from '../../../Types/pets';
 import type { WolfSenses } from '../../../Types/wolves';
-import type HeightField from '../../World/Terrain/HeightField';
 import type KiroMotion from './KiroMotion';
 
 export default class KiroCross {
   private readonly motion: KiroMotion;
-  private readonly heightField: HeightField;
+  private readonly ground: PetSurface;
   private fromX: number;
   private fromZ: number;
   private toX: number;
@@ -18,9 +18,9 @@ export default class KiroCross {
 
   public isActive: boolean;
 
-  public constructor(motion: KiroMotion, heightField: HeightField) {
+  public constructor(motion: KiroMotion, ground: PetSurface) {
     this.motion = motion;
-    this.heightField = heightField;
+    this.ground = ground;
     this.fromX = 0;
     this.fromZ = 0;
     this.toX = 0;
@@ -34,7 +34,7 @@ export default class KiroCross {
   public start(inyo: Readonly<WolfSenses>): boolean {
     const config = KIRO.cross;
     const { body, grid } = this.motion;
-    const field = this.heightField;
+    const field = this.ground;
     const towardX = inyo.x - body.x;
     const towardZ = inyo.z - body.z;
     const distance = Math.hypot(towardX, towardZ) || 1;

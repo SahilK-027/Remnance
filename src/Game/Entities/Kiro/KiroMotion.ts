@@ -3,10 +3,10 @@ import { KIRO } from '../../../Config/kiro';
 import { WOLF_STATE } from '../../../Config/wolves';
 import type { KiroGait } from '../../../Types/kiro';
 import type { PetFoe } from '../../../Types/petDefence';
+import type { PetSurface } from '../../../Types/pets';
 import type { Wolf, WolfSenses } from '../../../Types/wolves';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
-import type HeightField from '../../World/Terrain/HeightField';
 import type WolfBrain from '../Wolves/WolfBrain';
 import type WolfRig from '../Wolves/WolfRig';
 
@@ -21,7 +21,7 @@ export default class KiroMotion {
   private static readonly MOVING = 0.25;
   private static readonly STALLED = 0.3; // time getting nowhere before he stands instead of running on the spot
 
-  private readonly heightField: HeightField;
+  private readonly ground: PetSurface;
   private readonly point: { x: number; z: number };
   private gaitTime: number;
   private burstTime: number;
@@ -45,13 +45,13 @@ export default class KiroMotion {
     rig: WolfRig,
     brain: WolfBrain,
     grid: NavGrid,
-    heightField: HeightField,
+    ground: PetSurface,
   ) {
     this.body = body;
     this.rig = rig;
     this.brain = brain;
     this.grid = grid;
-    this.heightField = heightField;
+    this.ground = ground;
     this.point = { x: 0, z: 0 };
     this.isMoving = false;
     this.isResting = false;
@@ -131,7 +131,7 @@ export default class KiroMotion {
   }
 
   public isLevel(inyo: Readonly<WolfSenses>, x: number, z: number): boolean {
-    const height = this.heightField.getHeight(x, z);
+    const height = this.ground.getHeight(x, z);
     return Math.abs(height - inyo.y) <= KIRO.apart.height;
   }
 
@@ -365,7 +365,7 @@ export default class KiroMotion {
   public applyTransform(delta: number): void {
     const body = this.body;
     const rig = this.rig;
-    const field = this.heightField;
+    const field = this.ground;
     const yaw = body.agent.yaw;
     body.y = field.getHeight(body.x, body.z);
     const half = rig.length * 0.3;

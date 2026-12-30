@@ -18,7 +18,10 @@ export default class Waterline {
 
   public readonly uniforms: Record<string, THREE.IUniform>;
 
-  public constructor(foamColor: THREE.IUniform<THREE.Color>) {
+  public constructor(
+    foamColor: THREE.IUniform<THREE.Color>,
+    shared: Record<string, THREE.IUniform> | null = null,
+  ) {
     this.patched = new WeakSet();
     this.uniforms = {
       uWaterlineLevel: { value: WATER.level },
@@ -37,7 +40,17 @@ export default class Waterline {
       uUnderwaterDarkness: { value: 0 },
       uUnderwaterTransition: { value: 0 },
     };
-    this.applyDefaults();
+    if (shared)
+      Object.assign(this.uniforms, shared, this.ownUniforms(foamColor));
+    else this.applyDefaults();
+  }
+
+  public set level(level: number) {
+    this.set('uWaterlineLevel', level);
+  }
+
+  public fork(foamColor: THREE.IUniform<THREE.Color>): Waterline {
+    return new Waterline(foamColor, this.uniforms);
   }
 
   public attach(root: THREE.Object3D): void {
@@ -113,6 +126,16 @@ export default class Waterline {
         `#include <dithering_fragment>\nfloat waterlineSurface = uWaterlineLevel;\n${underwater}`,
       );
   };
+
+  private ownUniforms(
+    foamColor: THREE.IUniform<THREE.Color>,
+  ): Record<string, THREE.IUniform> {
+    return {
+      uWaterlineLevel: { value: WATER.level },
+      uOutdoors: { value: 1 },
+      uFoamColor: foamColor,
+    };
+  }
 
   private patchVertex(shader: ShaderSource): void {
     Object.assign(shader.uniforms, this.uniforms);

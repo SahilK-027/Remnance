@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { WOLF_STATE, WOLVES } from '../../../Config/wolves';
-import type { NavAvoid, NavPoint } from '../../../Types/navigation';
+import type {
+  HeightSource,
+  NavAvoid,
+  NavPoint,
+} from '../../../Types/navigation';
 import type {
   PetLure,
   WildWolvesConfig,
@@ -22,7 +26,6 @@ import type PathFinder from '../../Sim/Navigation/PathFinder';
 import type Steering from '../../Sim/Navigation/Steering';
 import { shortestAngle } from '../../Utils/angle';
 import { rollRange } from '../../Utils/random';
-import type HeightField from '../../World/Terrain/HeightField';
 
 export default class WolfBrain {
   private static readonly AWARE_MAX = 1.2;
@@ -45,7 +48,7 @@ export default class WolfBrain {
   private static readonly SIDE_SIGHT = 0.3; // cosine from her facing, past it she does not see a wolf
 
   private readonly config = WOLVES.wild;
-  private readonly heightField: HeightField;
+  private readonly surface: HeightSource;
   private readonly grid: NavGrid;
   private readonly paths: PathFinder;
   private readonly steering: Steering;
@@ -68,7 +71,7 @@ export default class WolfBrain {
   public lure: PetLure | null; // the one enemy a pet holds off Inyo
 
   public constructor(
-    heightField: HeightField,
+    surface: HeightSource,
     grid: NavGrid,
     paths: PathFinder,
     steering: Steering,
@@ -78,7 +81,7 @@ export default class WolfBrain {
     target: WolfTarget,
     shield: () => WolfShield | null,
   ) {
-    this.heightField = heightField;
+    this.surface = surface;
     this.grid = grid;
     this.paths = paths;
     this.steering = steering;
@@ -140,7 +143,7 @@ export default class WolfBrain {
     if (wolf.clock.state === WOLF_STATE.wander) {
       wolf.x = wolf.homeX;
       wolf.z = wolf.homeZ;
-      wolf.y = this.heightField.getHeight(wolf.x, wolf.z);
+      wolf.y = this.surface.getHeight(wolf.x, wolf.z);
     }
     const start = Math.random() * Math.PI * 2;
     const count = this.config.patrolPoints;
@@ -700,7 +703,7 @@ export default class WolfBrain {
       }
     }
     this.grid.slideRoundProps(fromX, fromZ, wolf);
-    wolf.y = this.heightField.getHeight(wolf.x, wolf.z);
+    wolf.y = this.surface.getHeight(wolf.x, wolf.z);
     wolf.agent.x = wolf.x;
     wolf.agent.z = wolf.z;
   }
@@ -874,7 +877,7 @@ export default class WolfBrain {
     if (instant) {
       wolf.x = wolf.homeX;
       wolf.z = wolf.homeZ;
-      wolf.y = this.heightField.getHeight(wolf.x, wolf.z);
+      wolf.y = this.surface.getHeight(wolf.x, wolf.z);
       wolf.agent.x = wolf.x;
       wolf.agent.z = wolf.z;
       wolf.speed = 0;

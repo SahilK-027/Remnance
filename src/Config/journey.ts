@@ -125,6 +125,7 @@ export const COMPLETION: readonly CompletionPart[] = [
     news: 'New arrow found',
   },
   { id: 'outfits', label: 'Outfits unlocked', xp: 40, news: 'New outfit' },
+  { id: 'masks', label: 'Masks found', xp: 40, news: 'New mask found' },
   { id: 'recipes', label: 'Recipes cooked', xp: 15, news: 'New recipe cooked' },
 ];
 

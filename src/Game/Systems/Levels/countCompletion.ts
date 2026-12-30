@@ -7,6 +7,7 @@ import {
 } from '../../../Config/inventoryMenu';
 import { SIDE_QUESTS } from '../../../Config/journey';
 import { LOADOUT } from '../../../Config/loadout';
+import { MASKS } from '../../../Config/masks';
 import { REGIONS } from '../../../Config/regions';
 import { SHRINE_KEYS } from '../../../Config/shrineKeys';
 import { STICK } from '../../../Config/stick';
@@ -65,6 +66,7 @@ export function countCompletion({
       INVENTORY_OUTFITS.filter(({ id }) => !LOADOUT.startOutfits.includes(id)),
       ({ id }) => loadout?.hasOutfit(id) ?? false,
     ),
+    masks: count(MASKS.list, ({ id }) => loadout?.masks.has(id) ?? false),
     recipes: count(RECIPES, ({ id }) => inventory.isKnown(id)),
     explored: { done: exploration.count, total: Exploration.total },
   };

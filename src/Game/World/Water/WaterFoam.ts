@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARCHERY } from '../../../Config/archery';
+import { POOL_WATER } from '../../../Config/poolWater';
 import { WATER } from '../../../Config/water';
 import { WATER_FOAM } from '../../../Config/waterFoam';
 import contactFragment from '../../../Shaders/WaterFoam/contact.frag';
@@ -11,6 +12,7 @@ import type { DayPreset } from '../../../Types/dayNight';
 import type {
   ContactLook,
   DropsThrow,
+  FoamBasin,
   FoamContact,
   FoamPatch,
   FoamRing,
@@ -27,6 +29,7 @@ import type WaterSpray from './WaterSpray';
 export default class WaterFoam {
   private static readonly KIND = { ring: 0, splash: 1, churn: 2 } as const; // matches decal.frag
   private static readonly WHOLE = 4; // an arc wider than any ring
+  private static readonly OPEN = 1e6; // radius of water without a rim
   private static readonly SORT_GAP = 0.5; // nearer than the water, so foam is always drawn right after it
 
   private readonly spray: WaterSpray;
@@ -51,6 +54,7 @@ export default class WaterFoam {
       uFoamTravel: { value: WATER_FOAM.travel },
       uFoamLift: { value: WATER_FOAM.lift },
       uWaterLevel: { value: WATER.level },
+      uFoamPool: { value: new THREE.Vector3(0, 0, WaterFoam.OPEN) },
     };
     const decal = this.createMaterial(decalVertex, decalFragment);
     const contact = this.createMaterial(contactVertex, contactFragment);
@@ -64,6 +68,18 @@ export default class WaterFoam {
 
   public get time(): number {
     return this.uniforms.uFoamTime.value;
+  }
+
+  public get level(): number {
+    return this.uniforms.uWaterLevel.value;
+  }
+
+  public moveTo(level: number, basin: FoamBasin | null): void {
+    this.uniforms.uWaterLevel.value = level;
+    this.spray.level = level;
+    if (basin)
+      this.uniforms.uFoamPool.value.set(basin.x, basin.z, basin.radius);
+    else this.uniforms.uFoamPool.value.set(0, 0, WaterFoam.OPEN);
   }
 
   public createRibbonMaterial(
@@ -172,8 +188,9 @@ export default class WaterFoam {
   }
 
   public dive(x: number, z: number, size: number): void {
-    const { splash, column, ring, rise } = WATER_FOAM.dive;
-    this.splash(x, z, size, splash);
+    const { splash, column, ring, rise, basinShare } = WATER_FOAM.dive;
+    const most = this.uniforms.uFoamPool.value.z * basinShare;
+    this.splash(x, z, Math.min(size, most), splash);
     this.spray.throw({ ...column, x, z });
     this.ring({ ...ring, x, z });
     this.churn({ ...rise.churn, x, z });
@@ -186,11 +203,16 @@ export default class WaterFoam {
       .addScaledVector(forward, -WaterFoam.SORT_GAP);
   }
 
-  public update(delta: number, day: DayPreset): void {
+  public update(delta: number, day: DayPreset | null): void {
     this.uniforms.uFoamTime.value += delta;
-    this.updateLight(day);
+    this.relight(day);
     this.decals.update(this.time);
     this.contacts.update(delta, this.time);
+  }
+
+  public relight(day: DayPreset | null): void {
+    if (day) this.updateLight(day);
+    else this.applyLight(this.light.set(POOL_WATER.hallLight));
   }
 
   public destroy(): void {
@@ -215,6 +237,10 @@ export default class WaterFoam {
       Math.min(brightest, light.g),
       Math.min(brightest, light.b),
     );
+    this.applyLight(light);
+  }
+
+  private applyLight(light: THREE.Color): void {
     this.uniforms.uFoamColor.value.copy(this.baseColor).multiply(light);
     this.spray.setLight(light);
   }

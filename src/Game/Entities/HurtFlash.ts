@@ -16,12 +16,16 @@ export default class HurtFlash {
     this.amount = { value: 0 };
     this.fireLight = { value: 0 };
     this.color = { value: new THREE.Color(PLAYER.health.flashColor) };
-    extendMaterials(root, THREE.Mesh, 'hurt', this.patch);
+    this.cover(root);
   }
 
   public static strength(timeLeft: number): number {
     const share = Math.max(0, timeLeft) / PLAYER.health.flashTime;
     return Math.min(1, share * HurtFlash.ATTACK) * HurtFlash.PEAK;
+  }
+
+  public cover(root: THREE.Object3D): void {
+    extendMaterials(root, THREE.Mesh, 'hurt', this.patch);
   }
 
   public set(flash: number): void {

@@ -11,6 +11,7 @@ import type {
   KiroSetup,
 } from '../../../Types/kiro';
 import type { FoeHolder } from '../../../Types/petDefence';
+import type { PetLead, PetSurface } from '../../../Types/pets';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
   Wolf,
@@ -23,7 +24,7 @@ import EventEmitter from '../../Core/EventEmitter';
 import { enterState } from '../../Sim/Behaviour/stateMachine';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import WarpEffect from '../../Systems/Warp/WarpEffect';
-import type HeightField from '../../World/Terrain/HeightField';
+import { houseAt } from '../../World/Villages/houseAt';
 import DangerSense from '../Animals/DangerSense';
 import HuntMark from '../Animals/HuntMark';
 import type WildWolves from '../Wolves/WildWolves';
@@ -56,10 +57,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   private static readonly SEEN_LIFT = 0.5;
   private static readonly SEEN_EDGE = 1.1; // NDC past the screen edge still counted as seen
 
-  private readonly heightField: HeightField;
+  private readonly ground: PetSurface;
   private readonly grid: NavGrid;
   private readonly wolves: WildWolves;
   private readonly target: WolfTarget;
+  private readonly leader: PetLead;
+  private readonly waited: WolfSenses; // Inyo in a house, as if she stood still outside its door
   private readonly camera: THREE.PerspectiveCamera;
   private readonly root: THREE.Group;
   private readonly rig: WolfRig;
@@ -105,10 +108,12 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   public coat: WolfCoat;
 
   public constructor(setup: KiroSetup) {
-    this.heightField = setup.heightField;
+    this.ground = setup.ground;
     this.grid = setup.navGrid;
     this.wolves = setup.wolves;
     this.target = setup.target;
+    this.leader = setup.leader;
+    this.waited = { ...setup.wolves.inyo };
     this.camera = setup.camera;
     this.isBowOut = setup.isBowOut;
     this.isAiming = setup.isAiming;
@@ -125,7 +130,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.rig,
       setup.brain,
       this.grid,
-      this.heightField,
+      this.ground,
     );
     this.warp = new WarpEffect(this.root, this.camera, setup.pixelHeight);
     this.mark = new HuntMark(
@@ -153,7 +158,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       Kiro.findRabbits(setup.prey),
     );
     this.following = new KiroFollow(this.motion, this.idle);
-    this.crossing = new KiroCross(this.motion, this.heightField);
+    this.crossing = new KiroCross(this.motion, this.ground);
     this.fear = new DangerSense(setup.fire, () => {
       const { x, y, z } = this.body;
       this.events.emit('spooked', { x, y, z });
@@ -320,7 +325,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
 
   public info(): Record<string, unknown> {
     const motion = this.motion;
-    const inyo = this.wolves.inyo;
+    const inyo = this.inyo;
     const fight = this.defence.fight;
     return {
       tamed: this.isTamed,
@@ -386,6 +391,27 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     this.events.destroy();
   }
 
+  private get inyo(): Readonly<WolfSenses> {
+    const { inyo } = this.wolves;
+    const { facing, isIndoors, position } = this.leader;
+    if (!isIndoors) return inyo;
+    const { x, y, z } = position;
+    return Object.assign(this.waited, inyo, {
+      x,
+      y,
+      z,
+      region: this.grid.regionAt(x, z),
+      isReachable: false,
+      speed: 0,
+      velocityX: 0,
+      velocityZ: 0,
+      facing,
+      facingSlow: facing,
+      facingX: Math.sin(facing),
+      facingZ: Math.cos(facing),
+    });
+  }
+
   private withBeach<Result>(run: () => Result): Result {
     const grid = this.grid;
     const mask = grid.regionMask;
@@ -446,10 +472,13 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private startSpot(save: KiroSave | null): { x: number; z: number } {
-    const feet = this.target.position;
-    return this.isTamed && save
-      ? { x: save.x, z: save.z }
-      : { x: feet.x, z: feet.z };
+    const feet = this.leader.position;
+    const isSaved =
+      this.isTamed &&
+      save !== null &&
+      !this.ground.isWall(save.x, save.z) &&
+      !houseAt(save.x, save.z);
+    return isSaved ? { x: save.x, z: save.z } : { x: feet.x, z: feet.z };
   }
 
   private join(): void {
@@ -564,7 +593,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     const motion = this.motion;
     const defence = this.defence;
     const hunter = this.hunter;
-    const inyo = this.wolves.inyo;
+    const inyo = this.inyo;
     const target = this.target;
     this.clock += delta;
     motion.look = 0;
@@ -753,7 +782,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     radius: number,
     island: number,
   ): boolean {
-    const inyo = this.wolves.inyo;
+    const inyo = this.inyo;
     const { grid, point } = this;
     if (
       !grid.nearestWalkable(
@@ -771,7 +800,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private levelLanding(): boolean {
-    const inyo = this.wolves.inyo;
+    const inyo = this.inyo;
     const island = this.grid.islandAt(inyo.x, inyo.z);
     for (const distance of Kiro.LEVEL_RINGS)
       for (const turn of Kiro.LEVEL_TURNS) {
@@ -788,7 +817,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private anyLanding(): boolean {
-    const inyo = this.wolves.inyo;
+    const inyo = this.inyo;
     const island = this.motion.herIsland(inyo);
     const backX = inyo.x - Math.sin(inyo.facingSlow) * Kiro.WARP_BACK;
     const backZ = inyo.z - Math.cos(inyo.facingSlow) * Kiro.WARP_BACK;
@@ -800,8 +829,8 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private isCloserInHeight(): boolean {
-    const { y } = this.wolves.inyo;
-    const landing = this.heightField.getHeight(this.point.x, this.point.z);
+    const { y } = this.inyo;
+    const landing = this.ground.getHeight(this.point.x, this.point.z);
     return Math.abs(landing - y) < Math.abs(this.body.y - y) - Kiro.PROGRESS;
   }
 
@@ -811,7 +840,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
     toX: number,
     toZ: number,
   ): boolean {
-    const field = this.heightField;
+    const field = this.ground;
     const length = Math.hypot(toX - fromX, toZ - fromZ);
     const steps = Math.ceil(length / Kiro.DRY_STEP);
     for (let step = 1; step <= steps; step++) {
@@ -826,7 +855,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
   }
 
   private startWarp(): boolean {
-    const inyo = this.wolves.inyo;
+    const inyo = this.inyo;
     const motion = this.motion;
     const point = this.point;
     if (!this.levelLanding() && !this.anyLanding()) return false;
@@ -848,7 +877,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       this.body,
       x,
       z,
-      this.heightField.getHeight(x, z),
+      this.ground.getHeight(x, z),
       this.isSeen(),
     );
     if (isInstant) this.arrive();
@@ -875,7 +904,7 @@ export default class Kiro implements WolfCompanion, WarmUpTarget {
       !target.isInBoat &&
       !target.isGliding &&
       !target.isSwimming &&
-      inyo.y - this.heightField.getHeight(inyo.x, inyo.z) < Kiro.ON_GROUND
+      inyo.y - this.ground.getHeight(inyo.x, inyo.z) < Kiro.ON_GROUND
     );
   }
 

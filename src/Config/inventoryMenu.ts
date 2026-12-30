@@ -15,6 +15,7 @@ const COMPANION_ICONS = '/assets/textures/icons/companions';
 
 export const INVENTORY_MENU = {
   gridColumns: 4,
+  outfitColumns: 5,
   albumColumns: 3,
   iconSize: 192, // px, baked tile icons
   bakeTimeout: 250,
@@ -55,7 +56,12 @@ export const INVENTORY_CATEGORIES: readonly CategoryInfo[] = [
     icon: 'category-companions',
     verb: 'Equip',
   },
-  { id: 'outfits', label: 'Outfits', icon: 'category-outfits', verb: 'Equip' },
+  {
+    id: 'outfits',
+    label: 'Outfits and masks',
+    icon: 'category-outfits',
+    verb: 'Equip',
+  },
   { id: 'guide', label: 'Guide', icon: 'category-guide', verb: null },
   { id: 'album', label: 'Album', icon: 'category-album', verb: 'View large' },
 ];

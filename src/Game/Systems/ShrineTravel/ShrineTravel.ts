@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { SHRINE_TRAVEL } from '../../../Config/shrines';
-import type { ShrineTravelState } from '../../../Types/shrines';
+import type {
+  ShrineTravelEvents,
+  ShrineTravelState,
+} from '../../../Types/shrines';
+import EventEmitter from '../../Core/EventEmitter';
 import type Player from '../../Entities/Player/Player';
 
 interface TravelTween {
@@ -19,6 +23,7 @@ export default class ShrineTravel {
   private gatherElapsed: number;
   private coverAmount: number;
 
+  public readonly events: EventEmitter<ShrineTravelEvents>;
   public state: ShrineTravelState;
   public returnPoint: THREE.Vector3 | null; // spot beside the shrine base, saved in place of the hall
   public returnYaw: number;
@@ -28,6 +33,7 @@ export default class ShrineTravel {
     this.tweens = [];
     this.gatherElapsed = 0;
     this.coverAmount = 0;
+    this.events = new EventEmitter();
     this.state = 'outside';
     this.returnPoint = null;
     this.returnYaw = 0;
@@ -44,6 +50,7 @@ export default class ShrineTravel {
   public async enter(color: number, build: () => Promise<void>): Promise<void> {
     if (this.state !== 'outside') return;
     this.state = 'entering';
+    this.events.emit('entering');
     this.returnPoint = this.player.position.clone();
     this.returnYaw = this.player.facing;
     try {
@@ -86,6 +93,7 @@ export default class ShrineTravel {
     for (const tween of this.tweens) tween.resolve();
     this.tweens.length = 0;
     this.reset();
+    this.events.destroy();
   }
 
   private async travel(

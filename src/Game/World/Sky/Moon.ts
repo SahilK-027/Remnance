@@ -37,6 +37,8 @@ export default class Moon {
       uMoonPhase: { value: 0 },
       uMoonColor: { value: new THREE.Color(BLOOD_MOON.moon.color) },
       uIsBloodMoon: { value: 0 },
+      uMoonBrightness: { value: SKY.moon.brightness },
+      uMoonCloudShare: { value: SKY.moon.cloudShare },
     };
   }
 
@@ -55,6 +57,12 @@ export default class Moon {
     this.phaseName = phase.name;
     const uniforms = this.uniforms;
     uniforms.uIsBloodMoon.value = bloodMoon ? 1 : 0;
+    uniforms.uMoonBrightness.value = bloodMoon
+      ? BLOOD_MOON.moon.brightness
+      : SKY.moon.brightness;
+    uniforms.uMoonCloudShare.value = bloodMoon
+      ? BLOOD_MOON.clouds.discShare
+      : SKY.moon.cloudShare;
     uniforms.uMoonPhase.value = phase.phase;
     uniforms.uMoonGlowColor.value.setHex(phase.glowColor);
     uniforms.uMoonGlowSize.value = phase.glowSize;

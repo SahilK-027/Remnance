@@ -45,6 +45,7 @@ import PlayerStairs from './PlayerStairs';
 import PlayerStamina from './PlayerStamina';
 import PlayerSwim from './PlayerSwim';
 import type PlayerSword from './PlayerSword';
+import PlayerUntangle from './PlayerUntangle';
 
 export default class Player {
   private static readonly SNAP_ANGLE = 0.01;
@@ -64,6 +65,7 @@ export default class Player {
   private readonly ground: PlayerGround;
   private readonly slide: PlayerSlide;
   private readonly stairs: PlayerStairs;
+  private readonly untangle: PlayerUntangle;
   private moveAngle: number; // the way she last walked
   private readonly swim: PlayerSwim;
   private readonly stamina: PlayerStamina;
@@ -146,6 +148,7 @@ export default class Player {
     this.ground = new PlayerGround(physics, heightField);
     this.slide = new PlayerSlide(heightField);
     this.stairs = new PlayerStairs(physics);
+    this.untangle = new PlayerUntangle(physics);
     this.moveAngle = 0;
     this.swim = new PlayerSwim();
     this.stamina = new PlayerStamina();
@@ -413,6 +416,12 @@ export default class Player {
     }
   }
 
+  public coverWorn(worn: THREE.Object3D): void {
+    this.hurtFlash.cover(worn);
+    this.dissolve.cover(worn);
+    this.fade.cover(worn);
+  }
+
   public setFireLight(strength: number): void {
     this.hurtFlash.setFireLight(strength);
   }
@@ -433,6 +442,7 @@ export default class Player {
     this.body.body.setLinvel(this.velocity, true);
     this.body.snap();
     this.stairs.settle();
+    this.untangle.clear();
     this.position.copy(feet);
   }
 
@@ -690,9 +700,18 @@ export default class Player {
   public afterPhysicsStep(fixedDelta: number): void {
     if (this.isCarried || this.gliding) {
       this.stairs.settle();
+      this.untangle.clear();
       return;
     }
-    const { isOnStairs } = this;
+    const { isOnStairs, velocity } = this;
+    this.untangle.update(
+      this.body.body,
+      this.moveAngle,
+      this.isMoving &&
+        Math.hypot(velocity.x, velocity.z) > PLAYER.untangle.minSpeed,
+      this.ground.isGrounded,
+      fixedDelta,
+    );
     this.stairs.smooth(
       this.body.body,
       Math.sin(this.moveAngle),

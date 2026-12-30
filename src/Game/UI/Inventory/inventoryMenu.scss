@@ -949,6 +949,62 @@ $breath: 0.45; // how far the selected corners move out
   }
 }
 
+.outfit-list {
+  grid-template-columns: repeat(5, fit(9));
+  grid-template-rows: auto repeat(3, fit(9)) auto;
+  grid-auto-rows: fit(9);
+  gap: fit(1) fit(1.25);
+
+  .inventory-tile img {
+    width: fit(7.4);
+    height: fit(7.4);
+    object-fit: contain;
+  }
+
+  .inventory-lock {
+    right: fit(0.5);
+    bottom: fit(0.5);
+    width: fit(1.8);
+    height: fit(1.8);
+  }
+
+  .inventory-equipped {
+    right: fit(0.3);
+    bottom: fit(0.3);
+    padding: fit(0.15) fit(0.5);
+    font-size: fit(1.2);
+  }
+
+  .inventory-new {
+    left: fit(0.6);
+    top: fit(0.4);
+    font-size: fit(1.2);
+  }
+}
+
+.wear-title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: fit(2.6);
+  color: $dim;
+  font-size: fit(1.7);
+
+  &:not(:first-child) {
+    margin-top: fit(0.6);
+  }
+
+  b {
+    color: $cream;
+    font-weight: 700;
+  }
+
+  small {
+    font-size: fit(1.5);
+  }
+}
+
 .weapon-better {
   color: $stamina;
   font-style: normal;

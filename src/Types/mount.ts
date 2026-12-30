@@ -12,10 +12,12 @@ import type PulledFoe from '../Game/Systems/PetDefence/PulledFoe';
 import type LandingDust from '../Game/World/Dust/LandingDust';
 import type WildFire from '../Game/World/Fire/WildFire';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type PoolWater from '../Game/World/Water/PoolWater';
 import type WaterFoam from '../Game/World/Water/WaterFoam';
 import type { FootPrint, TimeRange, TurnBendConfig } from './animals';
 import type { FootSurface } from './audio';
 import type { FoeHolder } from './petDefence';
+import type { PetLead, PetSurface } from './pets';
 import type { MountSave } from './save';
 import type { FoeAim, FoeLock, FoeLook, FoeSpot, WolfBlow } from './wolves';
 
@@ -333,7 +335,7 @@ export interface MountCourse {
 
 export interface MountCallSetup {
   readonly config: MountConfig;
-  readonly player: Player;
+  readonly leader: PetLead;
   readonly path: MountPath;
   readonly navGrid: NavGrid;
   readonly camera: THREE.Camera;
@@ -346,6 +348,7 @@ export interface MountTracksSetup {
   readonly prints: readonly (TrackPrinter | null)[];
   readonly dust: LandingDust | null;
   readonly foam: WaterFoam | null;
+  readonly pool: PoolWater | null; // the ruins basin
   readonly surfaceAt: (x: number, y: number, z: number) => FootSurface;
 }
 
@@ -408,6 +411,7 @@ export interface MountPathSetup {
   readonly config: MountConfig;
   readonly physics: Physics;
   readonly heightField: HeightField;
+  readonly petGround: PetSurface;
   readonly player: Player;
   readonly keepOuts: readonly MountKeepOut[];
 }
@@ -418,9 +422,11 @@ export interface MountSetup {
   readonly physics: Physics;
   readonly input: Input;
   readonly player: Player;
+  readonly leader: PetLead;
   readonly fightView: FightView;
   readonly pulled: PulledFoe;
   readonly heightField: HeightField;
+  readonly petGround: PetSurface;
   readonly keepOuts: readonly MountKeepOut[];
   readonly model: GLTF;
   readonly navGrid: NavGrid;

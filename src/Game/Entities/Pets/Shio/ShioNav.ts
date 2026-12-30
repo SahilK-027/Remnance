@@ -6,6 +6,7 @@ import type {
   NavPoint,
   SteerAgent,
 } from '../../../../Types/navigation';
+import type { PetSurface } from '../../../../Types/pets';
 import type { ShioBody } from '../../../../Types/shio';
 import type NavGrid from '../../../Sim/Navigation/NavGrid';
 import PathFinder from '../../../Sim/Navigation/PathFinder';
@@ -28,6 +29,7 @@ export default class ShioNav {
   private static readonly SLOWEST = 1.4;
 
   private readonly grid: NavGrid;
+  private readonly surface: PetSurface;
   private readonly paths: PathFinder;
   private readonly steering: Steering;
   private readonly agent: SteerAgent;
@@ -42,10 +44,11 @@ export default class ShioNav {
   public readonly point: NavPoint;
   public region: number;
   public isBlocked: boolean;
-  public isOffGrid: boolean; // straight at Inyo, kept only off trunks, rocks and props: crossing a region border or cut off from her
+  public isOffGrid: boolean; // straight at Inyo, kept only off trunks, rocks, props and village walls: crossing a region border or cut off from her
 
-  public constructor(grid: NavGrid) {
+  public constructor(grid: NavGrid, surface: PetSurface) {
     this.grid = grid;
+    this.surface = surface;
     grid.regionMask = NAVIGATION.companionAllowed;
     this.paths = new PathFinder(grid);
     this.steering = new Steering(grid);
@@ -305,7 +308,8 @@ export default class ShioNav {
     toX: number,
     toZ: number,
   ): boolean {
-    const grid = this.grid;
+    const { grid, surface } = this;
+    if (surface.isWall(toX, toZ) && !surface.isWall(fromX, fromZ)) return false;
     const depth = grid.overlap(toX, toZ);
     return depth <= 1e-4 || depth < grid.overlap(fromX, fromZ) - 1e-4;
   }

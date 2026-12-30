@@ -35,6 +35,7 @@ import type {
   ShrineTheme,
 } from '../../../Types/shrines';
 import { meshesOf } from '../../Utils/gltf';
+import { createPoolRings } from './poolRings';
 import ShrineMirror from './ShrineMirror';
 import ShrineRefraction from './ShrineRefraction';
 
@@ -43,6 +44,7 @@ export default class ShrineEffects {
 
   private readonly noise: THREE.Texture;
   private readonly time: THREE.IUniform<number>;
+  private readonly poolRings: Record<string, THREE.IUniform>;
   private readonly waveTime: THREE.IUniform<number>; // slowed so the pool stays calm
   private readonly theme: THREE.Color;
   private readonly shieldColors: ShrineTheme['shield'];
@@ -78,6 +80,7 @@ export default class ShrineEffects {
     );
     this.shieldHitSlot = 0;
     this.waveTime = { value: 0 };
+    this.poolRings = createPoolRings();
     this.theme = new THREE.Color(theme.accent);
     this.shieldColors = theme.shield;
     this.landing = new THREE.Color(theme.landing);
@@ -302,6 +305,7 @@ export default class ShrineEffects {
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.owned) material.dispose();
     this.mirror.destroy();
+    (this.poolRings.uBedMap?.value as THREE.Texture).dispose();
     this.refraction.destroy();
     for (const material of this.materials.values()) material.dispose();
     for (const mesh of this.meshes)
@@ -356,7 +360,7 @@ export default class ShrineEffects {
           uCore: { value: this.flameCore },
         },
         vertexShader: flameVertex,
-        fragmentShader: noise + flameFragment,
+        fragmentShader: `${noise}\n${flameFragment}`,
         transparent: true,
         depthWrite: false,
       }),
@@ -438,7 +442,7 @@ export default class ShrineEffects {
       new THREE.ShaderMaterial({
         uniforms: { uTime: this.time, ...uniforms },
         vertexShader: surfaceVertex,
-        fragmentShader: noise + fragment,
+        fragmentShader: `${noise}\n${fragment}`,
         side,
         ...(additive
           ? {
@@ -494,6 +498,8 @@ export default class ShrineEffects {
             value: water.waves.list.map((wave) => new THREE.Vector4(...wave)),
           },
           uWaveTime: this.waveTime,
+          uRingRate: { value: water.timeRate },
+          ...this.poolRings,
         }),
       ],
       [
@@ -548,6 +554,8 @@ export default class ShrineEffects {
     const pool = surfaces.get('water');
     if (pool) {
       pool.vertexShader = waves + waterVertex;
+      pool.transparent = true;
+      pool.depthWrite = false;
       pool.defines = { WAVE_COUNT: water.waves.list.length };
     }
     const veil = surfaces.get('veil');

@@ -5,9 +5,9 @@ import type WolfBrain from '../Game/Entities/Wolves/WolfBrain';
 import type NavGrid from '../Game/Sim/Navigation/NavGrid';
 import type PulledFoe from '../Game/Systems/PetDefence/PulledFoe';
 import type WildFire from '../Game/World/Fire/WildFire';
-import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange } from './animals';
 import type { PetFoe } from './petDefence';
+import type { PetLead, PetSurface } from './pets';
 import type { WolfCoat, WolfDownedSave, WolfTarget } from './wolves';
 
 export type KiroPreyKind = 'rabbit' | 'crab' | 'turtle' | 'deer';
@@ -206,12 +206,13 @@ export interface KiroSave {
 
 export interface KiroSetup {
   readonly scene: THREE.Scene;
-  readonly heightField: HeightField;
+  readonly ground: PetSurface;
   readonly navGrid: NavGrid;
   readonly wolves: WildWolves;
   readonly brain: WolfBrain;
   readonly fire: WildFire;
   readonly target: WolfTarget;
+  readonly leader: PetLead;
   readonly pulled: PulledFoe;
   readonly band: GLTF;
   readonly bandTexture: THREE.Texture;

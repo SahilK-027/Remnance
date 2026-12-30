@@ -6,4 +6,5 @@ uniform float uMaxHeight;
 uniform float uGeoPrintMix;
 varying float vSnowCover;
 #include "../../Chunks/snowCoverage.glsl"
+#include "../../Chunks/villageFloors.glsl"
 #include "mound.glsl"

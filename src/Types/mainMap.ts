@@ -5,6 +5,7 @@ import type Calendar from '../Game/World/Seasons/Calendar';
 import type ForestCover from '../Game/World/Trees/ForestCover';
 import type { MapBorderStyle } from './minimap';
 import type { RegionPoint } from './regions';
+import type { VillageId } from './villages';
 
 export type MarkerKind = 'blue' | 'orange' | 'red' | 'food';
 
@@ -181,6 +182,7 @@ export interface MapIconEntry {
   readonly reticle: HTMLElement | null;
   readonly label: HTMLElement | null;
   readonly needsWoken: boolean;
+  readonly isKnown: (() => boolean) | null; // a place named only once she has been there
   readonly angle: number;
   x: number;
   z: number;
@@ -211,6 +213,7 @@ export interface MainMapSetup {
   readonly cover: ForestCover;
   readonly unlock: RegionUnlock;
   readonly calendar: Calendar;
+  readonly isVillageSeen: (id: VillageId) => boolean;
 }
 
 export type MapRevealPhase = 'ink' | 'sweep' | 'hold' | 'settle';

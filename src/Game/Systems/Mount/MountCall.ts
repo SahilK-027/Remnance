@@ -5,7 +5,7 @@ import type {
   MountCourse,
 } from '../../../Types/mount';
 import type { NavPoint } from '../../../Types/navigation';
-import type Player from '../../Entities/Player/Player';
+import type { PetLead } from '../../../Types/pets';
 import type NavGrid from '../../Sim/Navigation/NavGrid';
 import type MountFollow from './MountFollow';
 import type MountPath from './MountPath';
@@ -19,7 +19,7 @@ export default class MountCall {
   private static readonly VIEW_HEIGHT = 1.2;
 
   private readonly config: MountConfig;
-  private readonly player: Player;
+  private readonly leader: PetLead;
   private readonly path: MountPath;
   private readonly grid: NavGrid;
   private readonly camera: THREE.Camera;
@@ -45,7 +45,7 @@ export default class MountCall {
 
   public constructor(setup: MountCallSetup) {
     this.config = setup.config;
-    this.player = setup.player;
+    this.leader = setup.leader;
     this.path = setup.path;
     this.grid = setup.navGrid;
     this.camera = setup.camera;
@@ -111,7 +111,7 @@ export default class MountCall {
   public follow(delta: number, position: THREE.Vector3): MountCourse | null {
     const { course, goal } = this;
     const { lostPast, replan, stopAt } = this.config.call;
-    const { isGliding } = this.player;
+    const { isGliding } = this.leader;
     if (!isGliding) this.timeLeft -= delta;
     if (
       !isGliding &&
@@ -144,7 +144,7 @@ export default class MountCall {
     delta: number,
     position: THREE.Vector3,
   ): MountCourse | null {
-    const { course, goal, player } = this;
+    const { course, goal, leader } = this;
     const { stopAt } = this.config.call;
     const toGoal = Math.hypot(goal.x - position.x, goal.z - position.z);
     const isDirect =
@@ -156,15 +156,15 @@ export default class MountCall {
       course.distance = distance - stopAt;
       course.yaw = isDirect
         ? Math.atan2(
-            player.position.x - position.x,
-            player.position.z - position.z,
+            leader.position.x - position.x,
+            leader.position.z - position.z,
           )
         : this.route.heading(position, goal.x, goal.z);
     }
     this.checkIn -= delta;
     if (course.distance <= 0) {
       this.resetProgress(position);
-      if (player.isMoving) return course;
+      if (leader.isMoving) return course;
       this.stop();
       return null;
     }
@@ -183,12 +183,12 @@ export default class MountCall {
   }
 
   private distanceTo(position: THREE.Vector3): number {
-    const { x, z } = this.player.position;
+    const { x, z } = this.leader.position;
     return Math.hypot(x - position.x, z - position.z);
   }
 
   private plan(position: THREE.Vector3): boolean {
-    const { x, z } = this.player.position;
+    const { x, z } = this.leader.position;
     const { grid, goal, route } = this;
     const region = grid.regionAt(x, z);
     if (!grid.nearestWalkable(x, z, region, goal, this.config.call.goalSnap))
@@ -228,7 +228,7 @@ export default class MountCall {
     radii: readonly number[],
     slowest: number,
   ): boolean {
-    const { x, z } = this.player.position;
+    const { x, z } = this.leader.position;
     const { DIRECTIONS } = MountCall;
     const region = this.grid.regionAt(x, z);
     const bearing = Math.atan2(position.x - x, position.z - z);
