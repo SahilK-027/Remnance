@@ -172,9 +172,11 @@ export default class Save {
       villages: Save.validVillages(data.villages),
       shrineKeys: Save.validShrineKeys(data.shrineKeys),
       objective: {
-        pinnedKey: Number.isInteger(data.objective?.pinnedKey)
-          ? (data.objective?.pinnedKey ?? null)
-          : null,
+        pinnedKey:
+          data.shrineKeys?.layout === SHRINE_KEYS.layout &&
+          Number.isInteger(data.objective?.pinnedKey)
+            ? (data.objective?.pinnedKey ?? null)
+            : null,
       },
       markers: Save.validMarkers(data.markers),
       trail: Save.validTrail(data.trail),
@@ -220,10 +222,8 @@ export default class Save {
   private static validShrineKeys(
     keys: ShrineKeysSave | undefined,
   ): ShrineKeysSave {
-    const isLegacy = keys?.layout !== SHRINE_KEYS.layout;
-    const total =
-      (isLegacy ? SHRINE_KEYS.legacyPerRegion : SHRINE_KEYS.perRegion) *
-      REGIONS.names.length;
+    const isCurrent = keys?.layout === SHRINE_KEYS.layout;
+    const total = SHRINE_KEYS.perRegion * REGIONS.names.length;
     const found: readonly unknown[] = Array.isArray(keys?.found)
       ? keys.found
       : [];
@@ -243,31 +243,12 @@ export default class Save {
       ),
     ];
     return {
-      found: isLegacy ? Save.remapLegacyKeys(ids) : ids,
+      found: isCurrent ? ids : [],
       routesSeen: routes.filter((route): route is KeyRoute =>
         known.includes(route),
       ),
       layout: SHRINE_KEYS.layout,
     };
-  }
-
-  private static remapLegacyKeys(legacy: readonly number[]): number[] {
-    const { perRegion, legacyPerRegion, legacyIds } = SHRINE_KEYS;
-    const found: number[] = [];
-    for (let region = 0; region < REGIONS.names.length; region++) {
-      const ids = [...Array(perRegion).keys()].map(
-        (n) => region * perRegion + n,
-      );
-      const kept = ids.filter((id) => legacy.includes(legacyIds[id] ?? -1));
-      const owed =
-        legacy.filter((id) => Math.floor(id / legacyPerRegion) === region)
-          .length - kept.length;
-      const filled = ids
-        .filter((id) => !kept.includes(id))
-        .slice(0, Math.max(0, owed));
-      found.push(...kept, ...filled);
-    }
-    return found;
   }
 
   private static validVillages(villages: VillageSave | undefined): VillageSave {

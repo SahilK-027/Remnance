@@ -10,6 +10,7 @@ import type {
 import { BEAR } from './bear';
 import { BONKIES } from './bonkies';
 import { CALENDAR } from './calendar';
+import { SHRINE_KEYS } from './shrineKeys';
 
 const COMPANION_ICONS = '/assets/textures/icons/companions';
 
@@ -38,7 +39,7 @@ export const INVENTORY_MENU = {
   oneArrowPrey: ['Rabbit', 'Duck', 'Koi'],
   arrowArt: '/assets/textures/icons/arrows/{kind}.webp',
   steps: [
-    'Find 3 keys',
+    `Find ${String(SHRINE_KEYS.perRegion)} keys`,
     'Complete the trial',
     'Activate the shrine',
     'Next region opens',
@@ -379,7 +380,7 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'Complete the three shrines to finish the story.',
         keys: [],
         steps: [
-          'Find the 3 keys in your region.',
+          `Find the ${String(SHRINE_KEYS.perRegion)} keys in your region.`,
           'Go to the shrine and complete its trial.',
           'Activate the shrine. The next region opens.',
           'The Blue Shrine gives Lightning Arrows, the Red Shrine a sword.',

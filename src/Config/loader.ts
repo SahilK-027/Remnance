@@ -1,4 +1,5 @@
 import type { LoaderArt, ShrineLoaderEntries } from '../Types/loader';
+import { SHRINE_KEYS } from './shrineKeys';
 
 export const LOADER = {
   reveal: 0.9,
@@ -16,7 +17,7 @@ export const MAIN_LOADER = {
   soundLabels: { on: 'Sound On', off: 'Sound Off' },
   tips: [
     'Open chests to find gear like the bow and paraglider.',
-    'Find 3 keys in a region to open its shrine.',
+    `Find ${String(SHRINE_KEYS.perRegion)} keys in a region to open its shrine.`,
     'Complete a shrine to unlock the next region.',
     'Eat or cook food in the Inventory to get hearts back.',
     'Jump from high ground and press G to glide.',

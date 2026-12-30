@@ -1,6 +1,7 @@
 import type { LessonsConfig } from '../Types/lessons';
 import { BEAR } from './bear';
 import { HORSE } from './horse';
+import { SHRINE_KEYS } from './shrineKeys';
 
 export const LESSONS: LessonsConfig = {
   lessons: {
@@ -187,7 +188,7 @@ export const LESSONS: LessonsConfig = {
       icon: 'map',
       steps: [
         {
-          text: 'Find 3 shrine keys. Press {key} for the map',
+          text: `Find ${String(SHRINE_KEYS.perRegion)} shrine keys. Press {key} for the map`,
           keys: ['map'],
           doneOn: 'mapOpened',
         },

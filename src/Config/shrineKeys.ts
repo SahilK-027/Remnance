@@ -1,10 +1,8 @@
 import type { ShrineKeysConfig } from '../Types/shrineKeys';
 
 export const SHRINE_KEYS = {
-  perRegion: 3,
-  layout: 2, // raise when key ids move, so older saves remap
-  legacyIds: [1, 3, -1, 6, 9, -1, 11, 12, -1], // old id by new id, -1 for a key that did not exist
-  legacyPerRegion: 5,
+  perRegion: 4,
+  layout: 3, // raise when key ids move, so older saves start with no keys
   pickupRadius: 1.4,
   skyPickupRadius: 3,
   bodyHeight: 1.6,
@@ -29,6 +27,10 @@ export const SHRINE_KEYS = {
       hint: 'By a beehive on the northwest shore',
     },
     {
+      name: 'Hilltop Key',
+      hint: 'On a hilltop northwest of the Blue Shrine',
+    },
+    {
       name: 'Blue Sky Key',
       hint: 'In the sky above a spring pad',
       route: 'sky',
@@ -45,6 +47,10 @@ export const SHRINE_KEYS = {
       hint: "In a flowered hollow near the island's middle",
     },
     {
+      name: 'Foothill Key',
+      hint: 'At the foot of a hill, far east of the Red Shrine',
+    },
+    {
       name: 'Red Sky Key',
       hint: 'In the sky above a spring pad',
       route: 'sky',
@@ -59,6 +65,10 @@ export const SHRINE_KEYS = {
     {
       name: 'Knoll Key',
       hint: 'On a brushy knoll above the south shore',
+    },
+    {
+      name: 'Woodland Key',
+      hint: 'In a small clearing west of the Green Shrine',
     },
     {
       name: 'Green Sky Key',

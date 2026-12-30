@@ -12,8 +12,6 @@ export interface KeyEntry {
 export interface ShrineKeysConfig {
   readonly perRegion: number;
   readonly layout: number;
-  readonly legacyIds: readonly number[];
-  readonly legacyPerRegion: number;
   readonly pickupRadius: number;
   readonly skyPickupRadius: number;
   readonly bodyHeight: number;
@@ -35,7 +33,7 @@ export interface ShrineKeysConfig {
 export interface ShrineKeysSave {
   readonly found: readonly number[];
   readonly routesSeen: readonly KeyRoute[];
-  readonly layout?: number; // absent on saves from the five-key layout
+  readonly layout?: number; // absent on the oldest saves
 }
 
 export interface ShrineKey {

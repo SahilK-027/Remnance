@@ -1,6 +1,7 @@
 import type { LegacySaveConfig } from '../Types/legacySave';
 import type { SaveData } from '../Types/save';
 import { CHESTS } from './chests';
+import { SHRINE_KEYS } from './shrineKeys';
 import { AUDIO_DEFAULTS, LOOK_DEFAULTS } from './systemMenu';
 
 export const SAVE_VERSION = 1; // raise when a section changes shape
@@ -46,7 +47,7 @@ export const SAVE_DEFAULTS = {
   achievements: null,
   regionCards: { seen: [] },
   villages: { seen: [] },
-  shrineKeys: { found: [], routesSeen: [] },
+  shrineKeys: { found: [], routesSeen: [], layout: SHRINE_KEYS.layout },
   objective: { pinnedKey: null },
   markers: { pins: [] },
   trail: { points: [] },
