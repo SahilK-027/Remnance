@@ -116,8 +116,8 @@ export const ENDING: EndingConfig = {
       title: 'Fonts',
       rows: [
         {
-          work: 'Fira Sans',
-          who: 'Carrois Apostrophe',
+          work: 'M PLUS 1p',
+          who: 'The M+ Project Authors',
           licence: 'SIL Open Font Licence',
         },
       ],

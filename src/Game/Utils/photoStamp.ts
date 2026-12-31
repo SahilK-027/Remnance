@@ -12,7 +12,7 @@ interface StampLine {
 }
 
 const DISPLAY = 'Remnant, serif';
-const TEXT = '"Fira Sans", sans-serif';
+const TEXT = '"M PLUS 1p", sans-serif';
 const LINE_GAP = 0.017; // of the picture height, clear space between lines
 const LIGHT = '#fff6e0';
 const DARK = '#3a3029';

@@ -9,7 +9,7 @@ import LoaderTips from '../LoaderTips/LoaderTips';
 import template from './shrineLoader.html?raw';
 
 export default class ShrineLoader {
-  private static readonly FONTS = ['100px Remnant', '600 16px "Fira Sans"'];
+  private static readonly FONTS = ['100px Remnant', '600 16px "M PLUS 1p"'];
 
   private static readonly MAX_DELTA = 0.1; // so one long freeze does not use up the wait or the fade
 

@@ -28,7 +28,7 @@ export const ITEM_TAG = {
   height: 0.04, // of the tag with its pointer, seen 1 m away and kept that size on screen at any distance
   fadeRate: 6,
   pixels: [512, 104],
-  font: '700 54px "Fira Sans", "Segoe UI", sans-serif',
+  font: '700 54px "M PLUS 1p", "Segoe UI", sans-serif',
   padding: 26,
   pointer: 16,
   radius: 12,

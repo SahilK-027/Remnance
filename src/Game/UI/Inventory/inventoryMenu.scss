@@ -1955,7 +1955,7 @@ $breath: 0.45; // how far the selected corners move out
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: fit(0.45) fit(1);
+    padding: fit(0.45) fit(0.85);
     border: fit(0.12) solid $gold;
     box-shadow: 0 fit(0.3) fit(0.6) rgba(0, 0, 0, 0.5);
     font-size: fit(1.5);

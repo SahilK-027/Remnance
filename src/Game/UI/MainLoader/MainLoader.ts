@@ -11,7 +11,7 @@ import LoaderTips from '../LoaderTips/LoaderTips';
 import template from './mainLoader.html?raw';
 
 export default class MainLoader {
-  private static readonly FONTS = ['100px Remnant', '500 16px "Fira Sans"'];
+  private static readonly FONTS = ['100px Remnant', '500 16px "M PLUS 1p"'];
   private static readonly LEAVE = 800; // ms, the fade in mainLoader.scss
   private static readonly MAX_DELTA = 0.1; // so one long freeze does not use up the wait
 
