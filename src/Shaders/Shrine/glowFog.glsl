@@ -3,7 +3,9 @@
 
 uniform float uFogFloor; // fog transmittance floor, keeps a faint waypoint
 
-vec4 glowFog(vec4 glow) {
+#include ../Chunks/glowFloor.glsl;
+
+vec4 fadeGlow(vec4 glow) {
 #ifdef USE_FOG
   vec4 fogA;
   vec4 fogB;
@@ -15,4 +17,9 @@ vec4 glowFog(vec4 glow) {
   glow *= max(transmittance, uFogFloor);
 #endif
   return glow;
+}
+
+vec4 glowFog(vec4 glow) {
+  vec4 faded = fadeGlow(glow);
+  return vec4(liftGlow(faded.rgb), faded.a);
 }

@@ -165,7 +165,6 @@ export default class Villages {
 
   public update(
     focus: THREE.Vector3,
-    camera: THREE.Camera,
     delta: number,
     wind: WindState,
     hour: number,
@@ -180,12 +179,7 @@ export default class Villages {
       if (!root.visible) continue;
       if (id === 'river') this.mill?.update(delta, wind);
       if (id === 'ruins')
-        this.crystal?.update(
-          camera,
-          delta,
-          nightShare(hour, sunrise, sunset),
-          isNear,
-        );
+        this.crystal?.update(delta, nightShare(hour, sunrise, sunset), isNear);
     }
     if (this.wheel?.parent?.visible)
       this.wheel.rotation.x =
@@ -278,6 +272,8 @@ export default class Villages {
     const gem = root.getObjectByName(Villages.GEM);
     if (!gem) throw new Error('The lantern needs its crystal');
     this.crystal = new LanternCrystal(gem);
+    const own = this.materials.get(Villages.CRYSTAL);
+    if (own) this.crystal.paint(own);
     for (const name of VILLAGES.crystal.stone.materials) {
       const material = this.materials.get(name);
       if (material) this.crystal.light(material);

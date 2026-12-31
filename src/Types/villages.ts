@@ -68,10 +68,28 @@ export interface CrystalRibbon extends Range {
 }
 
 export interface VillageCrystalConfig {
+  readonly prism: readonly Rgb[]; // its colours in order, the last blends back into the first
+  readonly gem: {
+    readonly size: number; // share of the size in the model, rings included
+    readonly spin: number;
+    readonly spread: Rgb; // colour turns per metre along each axis
+    readonly facet: number;
+    readonly sheen: number;
+    readonly flow: number; // colour turns per second, upwards
+    readonly edge: readonly [number, number]; // how grey the painted colour is where a pale edge starts and ends
+    readonly rim: Rgb;
+    readonly streaks: {
+      readonly slant: Rgb; // streaks per metre along each axis
+      readonly share: number; // of the bands that are lit
+      readonly gold: Rgb;
+      readonly strength: number;
+    };
+  };
   readonly ribbons: readonly CrystalRibbon[]; // from and to are heights from its middle
   readonly ribbon: {
     readonly radius: number;
     readonly color: Rgb;
+    readonly rainbow: number;
     readonly opacity: number;
     readonly rise: number;
   };
@@ -81,20 +99,33 @@ export interface VillageCrystalConfig {
     readonly height: number;
     readonly size: readonly [number, number];
     readonly color: Rgb;
+    readonly rainbow: number;
     readonly spin: number;
     readonly rise: number;
+    readonly glint: {
+      readonly reach: number; // of the speck's size
+      readonly waist: number; // of its reach, how thick the star is between its points
+      readonly rate: readonly [number, number]; // radians per second, one flash per turn
+      readonly sharpness: number; // higher is a shorter flash
+      readonly glow: number; // brightness added at its peak
+    };
   };
   readonly halo: {
-    readonly halfWidth: number;
-    readonly halfHeight: number;
-    readonly color: Rgb;
-    readonly opacity: number;
+    readonly outline: {
+      readonly halfWidth: number;
+      readonly top: number;
+      readonly bottom: number;
+      readonly belt: number; // height of the widest part
+    }; // a little inside the crystal, so no gap shows
+    readonly reach: number; // from the outline to where the glow ends
+    readonly strength: number;
     readonly breath: number; // share of its strength that comes and goes
     readonly rate: number;
   };
   readonly stone: {
     readonly materials: readonly string[];
     readonly color: Rgb;
+    readonly rainbow: number;
     readonly reach: number;
     readonly strength: number;
   };

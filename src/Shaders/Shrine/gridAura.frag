@@ -7,6 +7,8 @@ uniform vec3 uCyan;
 uniform vec3 uGold;
 varying vec2 vPlane;
 
+#include ../Chunks/glowFloor.glsl;
+
 void main() {
   vec2 outside = abs(vPlane) - uHalf;
   float reach = length(max(outside, 0.0)) + min(max(outside.x, outside.y), 0.0);
@@ -22,6 +24,6 @@ void main() {
   color = mix(color, uGold, far);
   color = mix(color, mix(uCyan, uGold, 0.5), uSolved * 0.45);
   float alpha = (halo * (0.12 + 0.16 * flow) + rim * 0.22) * breathe * (1.0 - 0.4 * uSolved);
-  gl_FragColor = vec4(color * (0.8 + rim * 0.8), alpha);
+  gl_FragColor = liftGlow(vec4(color * (0.8 + rim * 0.8), alpha));
   #include <colorspace_fragment>
 }

@@ -3,18 +3,18 @@ import type { ShrineKeysConfig } from '../Types/shrineKeys';
 export const SHRINE_KEYS = {
   perRegion: 4,
   layout: 3, // raise when key ids move, so older saves start with no keys
-  pickupRadius: 1.4,
-  skyPickupRadius: 3,
+  pickupRadius: 0.7, // where her body meets the ribbons round the crystal
+  skyPickupRadius: 1.5, // from here the crystal flies to her
+  flyTime: 0.2,
+  flyHeight: 1, // above her feet
+  flySize: 0.5, // of its size once it reaches her, so it does not hide her
   bodyHeight: 1.6,
   hoverHeight: 0.95,
   waterLift: 0.6,
-  bob: 0.14,
-  takeTime: 0.6,
-  orbScale: 0.55,
-  sparkles: 36,
+  bob: 0.07,
+  takeTime: 1.2,
   farGlowFrom: 28,
   fogFloor: 0.2,
-  seed: 6143,
   keys: [
     {
       name: 'Mesa Key',

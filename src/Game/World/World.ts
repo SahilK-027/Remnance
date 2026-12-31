@@ -934,13 +934,7 @@ export default class World {
       this.wind,
       this.weather?.fireDamp ?? 0,
     );
-    this.villages?.update(
-      scenery,
-      camera,
-      delta,
-      this.wind,
-      this.dayNight.hour,
-    );
+    this.villages?.update(scenery, delta, this.wind, this.dayNight.hour);
     this.spires?.update();
     this.floatingRocks?.update(delta);
     const wind = this.wind;

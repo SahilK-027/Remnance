@@ -14,16 +14,16 @@ export interface ShrineKeysConfig {
   readonly layout: number;
   readonly pickupRadius: number;
   readonly skyPickupRadius: number;
+  readonly flyTime: number;
+  readonly flyHeight: number;
+  readonly flySize: number;
   readonly bodyHeight: number;
   readonly hoverHeight: number;
-  readonly waterLift: number; // added over water so the orbit rings clear the surface
+  readonly waterLift: number; // added over water so the crystal clears the surface
   readonly bob: number;
   readonly takeTime: number;
-  readonly orbScale: number;
-  readonly sparkles: number;
   readonly farGlowFrom: number;
   readonly fogFloor: number;
-  readonly seed: number;
   readonly keys: readonly KeyEntry[];
   readonly routeToasts: Readonly<Record<KeyRoute, string>>;
   readonly skyNoGlider: string;

@@ -7,6 +7,8 @@ varying vec2 vUv;
 varying float vSeed;
 varying float vCore;
 
+#include ../Chunks/glowFloor.glsl;
+
 void main() {
   float flicker = 0.65 + 0.35 * sin(uTime * (1.4 + vSeed * 2.3) + vSeed * 17.0);
   float across = abs(vUv.x * 2.0 - 1.0);
@@ -16,5 +18,5 @@ void main() {
   float shaft = edge * base * tip * flicker * uBrightness;
   float core = pow(1.0 - clamp(length(vUv * 2.0 - 1.0), 0.0, 1.0), 3.0) * 0.6;
   float alpha = mix(shaft, core, vCore) * uIntensity;
-  gl_FragColor = vec4(uColor, alpha);
+  gl_FragColor = liftGlow(vec4(uColor, alpha));
 }

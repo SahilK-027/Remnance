@@ -25,6 +25,8 @@ float hash21(vec2 p) {
   return fract(p.x * p.y);
 }
 
+#include ../Chunks/glowFloor.glsl;
+
 void main() {
   float d = distance(vWorldPosition, uFocus);
   float reveal = 1.0 - smoothstep(uFadeNear, uFadeFar, d);
@@ -83,5 +85,5 @@ void main() {
     1.0
   );
   vec3 color = mix(uColor, uColorHot, heat) * intensity;
-  gl_FragColor = vec4(color, intensity * reveal);
+  gl_FragColor = liftGlow(vec4(color, intensity * reveal));
 }

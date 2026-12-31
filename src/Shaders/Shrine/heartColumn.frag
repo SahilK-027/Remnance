@@ -5,6 +5,8 @@ varying vec2 vUv; // y 0 at the base, 1 at the top
 varying vec3 vNormal;
 varying vec3 vWorld;
 
+#include ../Chunks/glowFloor.glsl;
+
 void main() {
   float fade = pow(1.0 - vUv.y, 1.6);
   float base = (1.0 - smoothstep(0.0, 0.12, vUv.y)) * 0.22;
@@ -12,6 +14,6 @@ void main() {
   float rise = 0.7 + 0.3 * sin(vUv.y * 9.0 - uTime * 3.0);
   float edge = pow(abs(dot(normalize(vNormal), normalize(cameraPosition - vWorld))), 1.4);
   float alpha = (fade * 0.42 * streak * rise + base) * uOpacity * edge;
-  gl_FragColor = vec4(uColor, alpha);
+  gl_FragColor = liftGlow(vec4(uColor, alpha));
   #include <colorspace_fragment>
 }

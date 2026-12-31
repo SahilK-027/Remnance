@@ -8,6 +8,7 @@ import lookMap from '../../../Shaders/Patches/BatLook/map.glsl';
 import outlineProject from '../../../Shaders/Patches/BatOutline/project.glsl';
 import outlineVertexPars from '../../../Shaders/Patches/BatOutline/vertexPars.glsl';
 import type { BatBody } from '../../../Types/bats';
+import { floorGlow } from '../../Utils/glowFloor';
 
 export default class BatModel {
   private static readonly SPREAD_SAMPLES = 32;
@@ -116,15 +117,17 @@ export default class BatModel {
       this.createSkin(map, variant.body, variant.membrane),
     );
     this.outline = this.createOutline(probe);
-    this.eyeMaterial = new THREE.SpriteMaterial({
-      map: eyeTexture,
-      color: new THREE.Color(look.eyeColor),
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      transparent: true,
-      toneMapped: false,
-      fog: false,
-    });
+    this.eyeMaterial = floorGlow(
+      new THREE.SpriteMaterial({
+        map: eyeTexture,
+        color: new THREE.Color(look.eyeColor),
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        toneMapped: false,
+        fog: false,
+      }),
+    );
   }
 
   public setNight(night: number): void {

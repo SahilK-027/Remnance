@@ -81,6 +81,31 @@ export const VILLAGES = {
   }, // ivy, grass and moss through the year
   greenStain: 0.3, // share of that change for green stain on stone and wood
   crystal: {
+    prism: [
+      [0.42, 0.3, 1],
+      [0.12, 0.45, 1],
+      [0.2, 0.82, 0.5],
+      [1, 0.8, 0.28],
+      [1, 0.48, 0.22],
+      [1, 0.3, 0.36],
+      [0.95, 0.3, 0.8],
+    ],
+    gem: {
+      size: 0.85,
+      spin: 0.15,
+      spread: [0.25, 0.55, 0.2],
+      facet: 0.12,
+      sheen: 0.1,
+      flow: 0.05,
+      edge: [0.06, 0.25],
+      rim: [0.1, 0.8, 0.9],
+      streaks: {
+        slant: [9, 13, 7],
+        share: 0.45,
+        gold: [1, 0.6, 0.32],
+        strength: 0.6,
+      },
+    },
     ribbons: [
       {
         turns: 1.25,
@@ -102,6 +127,7 @@ export const VILLAGES = {
     ribbon: {
       radius: 0.365,
       color: [0.02, 0.42, 0.25],
+      rainbow: 0.85,
       opacity: 0.85,
       rise: 0.015,
     },
@@ -110,25 +136,33 @@ export const VILLAGES = {
       radius: [0.32, 0.37],
       height: 0.42,
       size: [0.011, 0.017],
-      color: [0.25, 0.95, 0.85],
+      color: [0.75, 0.95, 1],
+      rainbow: 0.3,
       spin: 0.12,
       rise: 0.05,
+      glint: {
+        reach: 6.5,
+        waist: 0.09,
+        rate: [1.8, 3],
+        sharpness: 8,
+        glow: 1.5,
+      },
     },
     halo: {
-      halfWidth: 0.62,
-      halfHeight: 0.85,
-      color: [0.05, 0.75, 0.66],
-      opacity: 0.42,
+      outline: { halfWidth: 0.18, top: 0.42, bottom: -0.47, belt: 0.15 },
+      reach: 0.5,
+      strength: 0.34,
       breath: 0.2,
       rate: 0.8,
     }, // night only
     stone: {
       materials: ['ashlar', 'flute', 'carve'],
       color: [0.08, 0.85, 0.72],
+      rainbow: 0.45,
       reach: 2.4,
       strength: 1.1,
     }, // its light on the stone around it, night only
-  }, // in the ruins' lantern, colours are linear
+  }, // in the ruins' lantern, colours are linear, rainbow is the share of prism over them
   mill: {
     wind: { light: 5, strong: 7.4 },
     rock: { angle: 0.07, rate: 0.45, fullAt: 5 },

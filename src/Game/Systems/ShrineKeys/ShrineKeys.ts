@@ -11,14 +11,15 @@ import type {
   ShrineKeysSave,
 } from '../../../Types/shrineKeys';
 import EventEmitter from '../../Core/EventEmitter';
-import KeyOrbs from './KeyOrbs';
+import KeyCrystals from './KeyCrystals';
 
 export default class ShrineKeys {
   private static readonly FIELDS = 4; // x, ground y, z, region
 
   private readonly found: Set<number>;
   private readonly routesSeen: Set<KeyRoute>;
-  private readonly orbs: KeyOrbs;
+  private readonly crystals: KeyCrystals;
+  private readonly flights: Map<number, number>; // time since a sky key set off to her, by index
 
   public readonly keys: readonly ShrineKey[];
   public readonly events: EventEmitter<ShrineKeysEvents>;
@@ -27,12 +28,13 @@ export default class ShrineKeys {
     this.keys = ShrineKeys.readKeys(placement);
     this.found = new Set(save.found);
     this.routesSeen = new Set(save.routesSeen);
-    this.orbs = new KeyOrbs(this.keys, this.found);
+    this.crystals = new KeyCrystals(this.keys, this.found);
+    this.flights = new Map();
     this.events = new EventEmitter();
   }
 
   public get group(): THREE.Group {
-    return this.orbs.group;
+    return this.crystals.group;
   }
 
   public get saveState(): ShrineKeysSave {
@@ -76,32 +78,50 @@ export default class ShrineKeys {
   }
 
   public update(delta: number, feet: THREE.Vector3): void {
-    this.orbs.update(delta, feet);
-    const { pickupRadius, skyPickupRadius, bodyHeight, hoverHeight } =
-      SHRINE_KEYS;
     for (const [index, key] of this.keys.entries()) {
       if (this.found.has(key.id)) continue;
-      const centre = key.y + hoverHeight;
-      const nearestBodyY = THREE.MathUtils.clamp(
-        centre,
-        feet.y,
-        feet.y + bodyHeight,
-      );
-      const reach = Math.hypot(
-        feet.x - key.x,
-        nearestBodyY - centre,
-        feet.z - key.z,
-      );
-      if (reach >= (key.isSky ? skyPickupRadius : pickupRadius)) continue;
-      this.found.add(key.id);
-      this.orbs.take(index);
-      this.events.emit('collected', { key, count: this.count(key.region) });
+      const flown = this.flights.get(index);
+      if (flown !== undefined) this.fly(index, key, flown + delta);
+      else if (!ShrineKeys.isInReach(key, feet)) continue;
+      else if (key.isSky) this.flights.set(index, 0);
+      else this.collect(index, key);
     }
+    this.crystals.update(delta, feet);
   }
 
   public destroy(): void {
     this.events.destroy();
-    this.orbs.destroy();
+    this.crystals.destroy();
+  }
+
+  private fly(index: number, key: ShrineKey, flown: number): void {
+    const share = Math.min(1, flown / SHRINE_KEYS.flyTime);
+    this.flights.set(index, flown);
+    this.crystals.fly(index, share);
+    if (share === 1) this.collect(index, key);
+  }
+
+  private collect(index: number, key: ShrineKey): void {
+    this.found.add(key.id);
+    this.crystals.take(index);
+    this.events.emit('collected', { key, count: this.count(key.region) });
+  }
+
+  private static isInReach(key: ShrineKey, feet: THREE.Vector3): boolean {
+    const { pickupRadius, skyPickupRadius, bodyHeight, hoverHeight } =
+      SHRINE_KEYS;
+    const centre = key.y + hoverHeight;
+    const nearestBodyY = THREE.MathUtils.clamp(
+      centre,
+      feet.y,
+      feet.y + bodyHeight,
+    );
+    const distance = Math.hypot(
+      feet.x - key.x,
+      nearestBodyY - centre,
+      feet.z - key.z,
+    );
+    return distance < (key.isSky ? skyPickupRadius : pickupRadius);
   }
 
   private static readKeys(placement: PlacementSet): ShrineKey[] {

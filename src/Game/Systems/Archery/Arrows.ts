@@ -31,6 +31,7 @@ import type { RayHit } from '../../../Types/physics';
 import EventEmitter from '../../Core/EventEmitter';
 import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import Physics from '../../Core/Physics/Physics';
+import { floorGlow } from '../../Utils/glowFloor';
 import type HeightField from '../../World/Terrain/HeightField';
 import ArrowTrail from './ArrowTrail';
 import type ArrowVfx from './ArrowVfx';
@@ -714,14 +715,16 @@ export default class Arrows {
       map: THREE.Texture | null,
     ): THREE.SpriteMaterial => {
       const style = ARCHERY.glows[kind];
-      return new THREE.SpriteMaterial({
-        map,
-        color: style.color,
-        opacity: style.opacity,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-      });
+      return floorGlow(
+        new THREE.SpriteMaterial({
+          map,
+          color: style.color,
+          opacity: style.opacity,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          depthWrite: false,
+        }),
+      );
     };
     const fire = create('fire', null);
     const uniforms = {
