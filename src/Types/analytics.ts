@@ -15,6 +15,12 @@ export interface AnalyticsConfig {
   readonly minSessionMs: number;
 }
 
+export interface GoogleAnalyticsConfig {
+  readonly measurementId: string;
+  readonly scriptUrl: string;
+  readonly renames: Readonly<Record<string, string>>;
+}
+
 export interface PerfSampleConfig {
   readonly windowMs: number;
   readonly minFrames: number;

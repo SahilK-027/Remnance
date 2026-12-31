@@ -1,8 +1,10 @@
 import type { Mixpanel } from 'mixpanel-browser';
 import { ANALYTICS } from '../../Config/analytics';
 import type { AnalyticsProps, AnalyticsValue } from '../../Types/analytics';
+import GoogleAnalytics from './GoogleAnalytics';
 
 export default class Analytics {
+  private readonly google: GoogleAnalytics;
   private mixpanel: Mixpanel | null;
   private readonly queue: [string, Record<string, AnalyticsValue>][];
   private readonly sent: Set<string>;
@@ -17,6 +19,7 @@ export default class Analytics {
     this.isLive =
       import.meta.env.PROD &&
       ANALYTICS.liveHosts.includes(window.location.hostname);
+    this.google = new GoogleAnalytics();
     this.mixpanel = null;
     this.queue = [];
     this.sent = new Set();
@@ -28,6 +31,7 @@ export default class Analytics {
 
   public async start(): Promise<void> {
     if (!this.isLive) return;
+    this.google.start();
     window.addEventListener('error', this.onError);
     window.addEventListener('unhandledrejection', this.onRejection);
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -70,6 +74,7 @@ export default class Analytics {
       this.sent.add(onceKey);
     }
     const flat = Analytics.flatten(props);
+    this.google.track(name, flat);
     try {
       if (this.mixpanel) this.mixpanel.track(name, flat);
       else if (this.queue.length < ANALYTICS.queueLimit)
@@ -80,6 +85,7 @@ export default class Analytics {
   }
 
   public destroy(): void {
+    this.google.destroy();
     window.removeEventListener('error', this.onError);
     window.removeEventListener('unhandledrejection', this.onRejection);
     document.removeEventListener('visibilitychange', this.onVisibility);
@@ -143,10 +149,12 @@ export default class Analytics {
     if (!mixpanel || this.isEnded || this.playedMs < ANALYTICS.minSessionMs)
       return;
     this.isEnded = true;
+    const seconds = Math.round(this.playedMs / 1000);
+    this.google.track('session_end', { seconds });
     try {
       mixpanel.track(
         'session_end',
-        { seconds: Math.round(this.playedMs / 1000) },
+        { seconds },
         { transport: 'sendBeacon', send_immediately: true },
       );
     } catch {

@@ -1,4 +1,3 @@
-import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import Analytics from './Game/Analytics/Analytics';
 import { isGatedDevice, showMobileGate } from './Game/UI/MobileGate/MobileGate';
@@ -9,7 +8,6 @@ consoleBanner();
 document.addEventListener('dragstart', (e) => {
   e.preventDefault();
 });
-inject();
 injectSpeedInsights();
 const analytics = new Analytics();
 analytics.start().catch(console.error);
