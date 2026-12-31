@@ -42,6 +42,7 @@ export const SHRINE_COACH = {
     longer: 'You get more time to see the path.',
     changed: 'The path changed. Use the terminal to see it.',
     showsAgain: 'Path shown again. Start from the light beam.',
+    paidLook: 'Path shown again',
     abandoned: 'You left the path. Go back to the start tile.',
     early: 'Wait until the path disappears, then start.',
     casual: 'Use the terminal first to see the safe path.',

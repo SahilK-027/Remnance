@@ -31,7 +31,7 @@ export interface TileGridEvents {
 export type RevealPhase = 'trail' | 'hold' | 'fade';
 
 export interface RememberedPathEvents {
-  reveal: undefined;
+  reveal: { readonly triesLeft: number | null }; // null when the look was free
   hide: undefined;
   begin: undefined;
   step: PathCell;
@@ -139,6 +139,8 @@ export interface RememberedPathConfig {
   readonly terminal: {
     readonly reach: number;
     readonly prompt: string;
+    readonly promptAgain: string;
+    readonly promptLast: string;
     readonly light: {
       readonly offset: readonly [number, number, number];
       readonly intensity: number;

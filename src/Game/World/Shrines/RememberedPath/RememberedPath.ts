@@ -26,12 +26,13 @@ export default class RememberedPath {
   private blinkTimer: number;
   private offFloorTime: number;
   private revealTime: number;
-  private fails: number;
+  private fails: number; // tries used, by wrong tiles and extra looks
 
   public readonly events: EventEmitter<RememberedPathEvents>;
   public path: PathCell[];
   public start: PathCell;
   public isRevealing: boolean;
+  public isLookFree: boolean; // one look per try, a wrong tile gives the next
   public extraHold: number;
 
   public constructor(grid: TileGrid) {
@@ -50,6 +51,7 @@ export default class RememberedPath {
     this.revealTime = 0;
     this.fails = 0;
     this.isRevealing = false;
+    this.isLookFree = true;
     this.extraHold = 0;
     this.setPath(RememberedPath.freshPath(grid));
     grid.events.on('step', this.handleStep);
@@ -97,19 +99,23 @@ export default class RememberedPath {
   }
 
   public reveal(): void {
-    if (this.grid.isLocked) return;
-    if (this.isRevealing) {
-      this.revealTime = Math.min(this.revealTime, this.trailEnd);
+    if (this.grid.isLocked || this.isRevealing) return;
+    const isPaid = !this.isLookFree;
+    if (isPaid) this.fails++;
+    if (this.triesLeft === 0) {
+      this.regenerate();
       return;
     }
     if (this.last) this.abandon();
+    this.isLookFree = false;
     this.isRevealing = true;
     this.revealTime = 0;
-    this.events.emit('reveal');
+    this.events.emit('reveal', { triesLeft: isPaid ? this.triesLeft : null });
   }
 
   public regenerate(): void {
     this.fails = 0;
+    this.isLookFree = true;
     this.extraHold = 0;
     this.ghost = null;
     this.last = null;
@@ -285,6 +291,7 @@ export default class RememberedPath {
       this.stopReveal();
       this.cancelGhost();
       this.fails++;
+      this.isLookFree = true;
       this.events.emit('wrong', {
         steps: this.trail.length,
         triesLeft: this.triesLeft,

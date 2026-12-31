@@ -140,10 +140,12 @@ export default class PathTrial implements ShrineTrial {
   }
 
   public prompt(feet: THREE.Vector3): string | null {
-    const { reach, prompt } = REMEMBERED_PATH.terminal;
+    const { reach, prompt, promptAgain, promptLast } = REMEMBERED_PATH.terminal;
     const isNear =
       feet.distanceToSquared(this.terminalPosition) < reach * reach;
-    return !this.grid.isSolved && isNear ? prompt : null;
+    if (this.grid.isSolved || this.path.isRevealing || !isNear) return null;
+    if (this.path.isLookFree) return prompt;
+    return this.path.triesLeft > 1 ? promptAgain : promptLast;
   }
 
   public interact(): void {
@@ -314,12 +316,19 @@ export default class PathTrial implements ShrineTrial {
     grid.events.on('solve', this.handleSolve);
   }
 
-  private readonly handleReveal = (): void => {
+  private readonly handleReveal = ({
+    triesLeft,
+  }: {
+    readonly triesLeft: number | null;
+  }): void => {
     const { path } = SHRINE_COACH;
-    if (this.hasBegun) {
-      this.endAttempt();
+    if (triesLeft !== null) {
+      this.terminal.setTries(triesLeft);
+      const text = `${path.paidLook} · ${PathTrial.triesText(triesLeft)}`;
+      this.say({ text, icon: 'eye', hold: 3.6 });
+    } else if (this.hasBegun)
       this.say({ text: path.showsAgain, icon: 'steps', hold: 3.6 });
-    }
+    if (this.hasBegun) this.endAttempt();
     if (this.isLongerLook) {
       this.isLongerLook = false;
       this.say({ text: path.longer, icon: 'eye', hold: 3.2 });
@@ -408,7 +417,9 @@ export default class PathTrial implements ShrineTrial {
     this.hasRecalled = false;
     this.hasBegun = false;
     this.misses = 0;
+    this.isLongerLook = false;
     this.hasToldCasual = false;
+    this.hud.ladder = null;
     this.line = SHRINE_COACH.path.recallNew;
     this.say({ text: SHRINE_COACH.path.changed, icon: 'shrine', hold: 4.8 });
     this.placeStart();

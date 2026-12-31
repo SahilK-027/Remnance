@@ -19,9 +19,9 @@ import GroundColor from './GroundColor';
 export default class LandingDust {
   private static readonly WISP = 1;
   private static readonly PUFF = 0;
-  private static readonly GROUND_REACH = 0.5; // m under the feet the ground may lie, past it she stands on an edge
+  private static readonly GROUND_REACH = 0.5; // from the feet to the ground, past it she stands on an edge
   private static readonly MIN_UPRIGHT = 0.5; // ground normal height under which the ray met a side, not a top
-  private static readonly SINKING = 0.5; // m/s down, a closed glider still dropping to the ground
+  private static readonly SINKING = 0.5; // fall speed that means a closed glider is still dropping to the ground
 
   private readonly player: DustPlayer;
   private readonly heightField: HeightField;

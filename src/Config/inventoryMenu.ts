@@ -797,8 +797,9 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         keys: [],
         steps: [
           'Use the terminal to see the safe tiles.',
+          'You see them once for each try. Looking again uses one try.',
           'When they disappear, start at the light beam.',
-          'A wrong tile sends you back. After too many misses the path changes.',
+          'A wrong tile sends you back. When no tries are left, the path changes.',
         ],
       },
       {
