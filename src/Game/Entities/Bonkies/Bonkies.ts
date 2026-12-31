@@ -84,8 +84,12 @@ export default class Bonkies implements Huntable {
     this.rigs = Array.from(
       { length: Bonkies.RIGS },
       () =>
-        new BonkieRig(scene, this.template, this.dust, (x, z) =>
-          heightField.getHeight(x, z),
+        new BonkieRig(
+          scene,
+          this.template,
+          this.dust,
+          (x, z) => heightField.getHeight(x, z),
+          setup.snowLift,
         ),
     );
     this.drops = new BoneDrops({

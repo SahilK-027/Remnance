@@ -8,6 +8,7 @@ import type {
   MaskShapes,
 } from '../../../Types/masks';
 import type { GlintSource, ItemSpot } from '../../../Types/pickups';
+import type { SnowLift } from '../../../Types/trails';
 import type HeightField from '../../World/Terrain/HeightField';
 import { maskMaterial, readMasks } from './readMasks';
 
@@ -15,16 +16,15 @@ interface LyingMask {
   readonly info: MaskInfo;
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   readonly point: THREE.Vector3; // in the world, kept up to date by update
+  readonly bareY: number; // without snow
 }
 
 export default class GroundMasks implements GlintSource {
   private static readonly SLOPE_STEP = 0.4;
 
   private readonly heightField: HeightField;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly masks: readonly LyingMask[];
-  private readonly land: THREE.Group; // rises with the snow
-  private readonly floors: THREE.Group;
 
   public readonly shapes: MaskShapes;
   public readonly group: THREE.Group;
@@ -40,9 +40,6 @@ export default class GroundMasks implements GlintSource {
     this.shapes = readMasks(model);
     this.group = new THREE.Group();
     this.group.name = 'Masks';
-    this.land = new THREE.Group();
-    this.floors = new THREE.Group();
-    this.group.add(this.land, this.floors);
     this.masks = MASKS.list.map((info) => this.lay(info));
     scene.add(this.group);
   }
@@ -97,10 +94,14 @@ export default class GroundMasks implements GlintSource {
   }
 
   public update(): void {
-    const lift = this.snowLift();
-    if (lift === this.land.position.y) return;
-    this.land.position.y = lift;
-    this.locate();
+    let hasMoved = false;
+    for (const { info, mesh, bareY } of this.masks) {
+      if (info.spot.place !== 'ground') continue;
+      const y = bareY + this.snowLift(info.spot.x, info.spot.z);
+      hasMoved ||= mesh.position.y !== y;
+      mesh.position.y = y;
+    }
+    if (hasMoved) this.locate();
   }
 
   public destroy(): void {
@@ -161,10 +162,10 @@ export default class GroundMasks implements GlintSource {
       .sub(point.multiplyScalar(MASKS.scale).applyQuaternion(mesh.quaternion));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    if (place !== 'hall') (isOnLand ? this.land : this.floors).add(mesh);
+    if (place !== 'hall') this.group.add(mesh);
     mesh.updateWorldMatrix(true, false);
     mesh.localToWorld(GroundMasks.middle(geometry, point));
-    return { info, mesh, point };
+    return { info, mesh, point, bareY: mesh.position.y };
   }
 
   private static middle(

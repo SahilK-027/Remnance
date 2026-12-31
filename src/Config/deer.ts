@@ -19,16 +19,18 @@ export const DEER = {
   breeds: {
     stag: {
       length: 1.569, // nose to tail as modelled, so the body keeps its own size
+      scale: 1.2,
       hitRadius: 0.6,
-      speeds: { walk: 1.04, trot: 3.23, sprint: 9.59 }, // speed the hooves cover in each clip
+      speeds: { walk: 1.04, trot: 3.23, sprint: 9.59 }, // speed the hooves cover in each clip, before the scale
     },
     doe: {
       length: 1.394,
+      scale: 1.1,
       hitRadius: 0.5,
       speeds: { walk: 0.87, trot: 2.69, sprint: 7.99 },
     },
   },
-  fawnScale: 0.6,
+  fawnScale: 0.6, // times the doe's
   bones: {
     pelvis: /^RigPelvis$/,
     chest: /^RigChest$/,
@@ -125,9 +127,9 @@ export const DEER = {
     bankReach: 14, // from there to the water's edge
     edge: 0.09, // above the water its feet stop
     dip: 0.06, // under water the ground is at its mouth
-    muzzle: 0.75, // distance its mouth reaches ahead of its middle
+    muzzle: 0.85, // distance its mouth reaches ahead of its middle
     runUp: 2.5, // distance it walks straight at the water
-    gap: 1.9, // between two drinking deer
+    gap: 2.1, // between two drinking deer
     arrive: 0.25,
     sips: { min: 1, range: 1.99 }, // times the graze clip plays
   },

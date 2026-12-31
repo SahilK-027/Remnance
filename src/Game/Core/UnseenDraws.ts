@@ -21,8 +21,10 @@ export default class UnseenDraws {
     this.setup.scene.traverse((object) => {
       if (!isDrawable(object)) return;
       const isShown = UnseenDraws.isShown(object) && !isBare(object);
+      // a shown one can still be too far away to have cast its shadow yet
+      const isDrawn = isShown && !object.castShadow;
       const kind = UnseenDraws.kindOf(object);
-      if (!isShown && !kinds.has(kind)) kinds.set(kind, object);
+      if (!isDrawn && !kinds.has(kind)) kinds.set(kind, object);
     });
     this.draw([...kinds.values()]);
     this.learn();

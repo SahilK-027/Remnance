@@ -101,9 +101,11 @@ export default class Notices {
 
   public showTitle(request: TitleRequest): void {
     this.titles.push(request);
+    if (request.region !== undefined) this.announced = request.region;
   }
 
   public showToast(request: ToastRequest): void {
+    if (request.isTakingOver) this.dropOld();
     const duplicate = this.toasts.findIndex(
       (waiting) => waiting.request.text === request.text,
     );
@@ -137,6 +139,17 @@ export default class Notices {
     this.itemGet.destroy();
   }
 
+  private dropOld(): void {
+    this.titles.length = 0;
+    this.toasts.length = 0;
+    if (this.showing === 'title')
+      this.holdLeft = Math.min(this.holdLeft, NOTICES.titleFade);
+    if (this.toastLeft <= 0) return;
+    this.toastLeft = 0;
+    this.stack.setVisible(this.toast.element, false);
+    this.quietLeft = Math.max(this.quietLeft, HUD_MOTION.exit);
+  }
+
   private updateCentre(delta: number): void {
     this.quietLeft = Math.max(0, this.quietLeft - delta);
     if (this.showing !== 'title') return;
@@ -166,7 +179,14 @@ export default class Notices {
     if (
       region < 0 ||
       region === this.announced ||
-      this.settled < REGION_CARD.settle ||
+      this.settled < REGION_CARD.settle
+    )
+      return;
+    if (state.isInVillage) {
+      this.announced = region;
+      return;
+    }
+    if (
       state.isBlocked ||
       state.isHeld ||
       this.showing ||

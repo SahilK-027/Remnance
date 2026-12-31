@@ -40,6 +40,7 @@ export default class TorchFlame {
     this.mesh.visible = false;
     const { color, distance, decay } = TORCH.light;
     this.light = new THREE.PointLight(color, 0, distance, decay);
+    this.light.layers.enableAll();
     this.previous = new THREE.Vector3();
     this.speed = new THREE.Vector3();
     this.pull = new THREE.Vector3();

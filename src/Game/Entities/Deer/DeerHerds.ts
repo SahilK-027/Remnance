@@ -18,6 +18,7 @@ import type {
 import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
 import type { SwordBlow } from '../../../Types/sword';
+import type { SnowLift } from '../../../Types/trails';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
@@ -67,16 +68,18 @@ export default class DeerHerds
   private readonly cooldownUntil: Map<number, number>; // animal → epoch ms it respawns
   private readonly fear: PlayerFear;
   private readonly dissolve: CorpseDissolve<Deer>;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly hour: () => number;
   private readonly bloodPools: BloodPoolSpawner;
   private readonly healthBars: HealthBars;
   private readonly drips: BloodDrips;
   private readonly heads: THREE.Object3D[];
   private readonly flanks: [THREE.Object3D, THREE.Object3D][];
+  private readonly hitBones: THREE.Object3D[][]; // per animal, hits follow these so a lying or grazing body is found where it shows
   private readonly side: THREE.Vector3;
   private readonly bodyRay: THREE.Raycaster; // an arrow that clips a hit sphere must still meet the hide
   private readonly bodyHits: THREE.Intersection[];
+  private readonly lastBounds: THREE.Sphere;
   private readonly pelvises: THREE.Object3D[]; // pelvis bone per animal, the arrows in it ride this so they fall with the body
   private readonly centre: THREE.Vector3;
   private readonly feet: THREE.Vector3; // Inyo's last position, the threat an arrow alarms a herd about
@@ -125,9 +128,11 @@ export default class DeerHerds
     this.heads = [];
     this.pelvises = [];
     this.flanks = [];
+    this.hitBones = [];
     this.side = new THREE.Vector3();
     this.bodyRay = new THREE.Raycaster();
     this.bodyHits = [];
+    this.lastBounds = new THREE.Sphere();
     this.centre = new THREE.Vector3();
     this.feet = new THREE.Vector3();
     this.scareSpot = new Scare();
@@ -246,12 +251,12 @@ export default class DeerHerds
       if (!herd.isActive) continue;
       for (const animal of herd.members) {
         if (animal.clock.state > DEER_STATE.flee) continue;
-        const { size, hitPoints } = animal.breed;
+        const { size } = animal.breed;
         const lift = animal.leapTime > 0 ? DEER.leap.height : 0;
         const radius = (size.hitRadius + lift) * animal.scale;
         let near = Infinity;
-        for (const point of hitPoints) {
-          this.worldPoint(animal, point, this.centre);
+        for (const bone of this.hitBones[animal.index] ?? []) {
+          this.centre.setFromMatrixPosition(bone.matrixWorld);
           const distance = raySphere(
             origin,
             direction,
@@ -291,8 +296,12 @@ export default class DeerHerds
         if (animal.clock.state > DEER_STATE.flee || animal.lastBlow === blow.id)
           continue;
         const radius = DEER.bladeRadius * animal.scale;
-        const isCut = animal.breed.hitPoints.some((point) =>
-          bladeTouches(blow, this.worldPoint(animal, point, out), radius),
+        const isCut = this.hitBones[animal.index]?.some((bone) =>
+          bladeTouches(
+            blow,
+            out.setFromMatrixPosition(bone.matrixWorld),
+            radius,
+          ),
         );
         if (!isCut) continue;
         animal.lastBlow = blow.id;
@@ -652,7 +661,8 @@ export default class DeerHerds
 
   private place(animal: Deer): void {
     const { state } = animal.clock;
-    animal.holder.position.set(animal.x, animal.y + this.snowLift(), animal.z);
+    const { x, y, z } = animal;
+    animal.holder.position.set(x, y + this.snowLift(x, z), z);
     const limping =
       animal.hits > 0 && state <= DEER_STATE.flee && animal.speed > 0.1;
     animal.holder.rotation.set(
@@ -673,6 +683,8 @@ export default class DeerHerds
     let nearest = -1;
     for (const mesh of animal.meshes) {
       this.bodyHits.length = 0;
+      if (mesh instanceof THREE.SkinnedMesh)
+        this.widenBounds(mesh as THREE.SkinnedMesh, mesh.boundingSphere);
       this.bodyRay.intersectObject(mesh, false, this.bodyHits);
       const distance = this.bodyHits[0]?.distance;
       if (distance !== undefined && (nearest < 0 || distance < nearest)) {
@@ -680,6 +692,16 @@ export default class DeerHerds
       }
     }
     return nearest;
+  }
+
+  private widenBounds(
+    mesh: THREE.SkinnedMesh,
+    bounds: THREE.Sphere | null,
+  ): void {
+    if (!bounds) return;
+    this.lastBounds.copy(bounds);
+    mesh.computeBoundingSphere();
+    bounds.union(this.lastBounds);
   }
 
   private shotFromLeft(animal: Deer): boolean {
@@ -925,7 +947,8 @@ export default class DeerHerds
   ): Deer {
     const breed = role === DEER_ROLE.stag ? this.breeds.stag : this.breeds.doe;
     const body = breed.createBody();
-    const scale = role === DEER_ROLE.fawn ? DEER.fawnScale : 1;
+    const scale =
+      breed.size.scale * (role === DEER_ROLE.fawn ? DEER.fawnScale : 1);
     body.holder.scale.setScalar(scale);
     const actions = {} as Record<DeerClipName, THREE.AnimationAction>;
     for (const name of Object.keys(breed.clips) as DeerClipName[]) {
@@ -1000,6 +1023,13 @@ export default class DeerHerds
       if (DEER.bones.rightSide.test(child.name)) rightLeg = child;
     });
     this.flanks.push([leftLeg, rightLeg]);
+    const { pelvis, chest, head: headBone } = DEER.bones;
+    const hitBones: THREE.Object3D[] = [];
+    animal.model.traverse((child) => {
+      if ([pelvis, chest, headBone].some((bone) => bone.test(child.name)))
+        hitBones.push(child);
+    });
+    this.hitBones.push(hitBones);
     this.pelvises.push(
       animal.model.getObjectByName('RigPelvis') ?? animal.holder,
     );

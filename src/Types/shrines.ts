@@ -7,6 +7,7 @@ import type HeightField from '../Game/World/Terrain/HeightField';
 import type { AssetId } from './assets';
 import type { RewardId } from './chests';
 import type { ToastRequest } from './hud';
+import type { MazeWallMove } from './maze';
 import type { TrialHit, TrialHudView } from './shrineHud';
 
 export type ShrineName = 'blue' | 'red' | 'green';
@@ -86,6 +87,7 @@ export interface ShrineTrialEvents {
   toast: ToastRequest;
   failed: undefined;
   hit: TrialHit;
+  wallsMoved: MazeWallMove;
 }
 
 export interface ShrineTrial {
@@ -100,6 +102,7 @@ export interface ShrineTrial {
   solve(): void;
   settle(): void;
   restart(): void;
+  onReflected?(): void; // the hall's mirror image was just taken
   update(feet: THREE.Vector3 | null, delta: number): void; // hall-local feet
   destroy(): void;
 }
@@ -111,6 +114,8 @@ export interface ShrineTrialHost {
   marker(name: string, position: THREE.Vector3): number;
   shell(surface: ShrineSurface): THREE.Mesh | null;
   part(name: string): THREE.Group | null;
+  placeTerminal(foot: THREE.Vector3, yaw: number): THREE.ShaderMaterial; // stands one more terminal at a hall-local spot, returns its own screen
+  isInHazard(feet: THREE.Vector3): boolean; // world feet
   separateMaterials(parts: readonly THREE.Group[]): readonly THREE.Material[]; // gives the parts their own copies, so patching them leaves the rest of the hall alone
   addCollider(collider: ColliderDesc, isCameraBlocker?: boolean): number;
   removeCollider(handle: number): void;

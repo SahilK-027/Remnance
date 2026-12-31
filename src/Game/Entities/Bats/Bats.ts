@@ -14,6 +14,7 @@ import type {
 } from '../../../Types/bats';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { SwordBlow } from '../../../Types/sword';
+import type { SnowLift } from '../../../Types/trails';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type { FoeSpot } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
@@ -92,7 +93,7 @@ export default class Bats implements Burnable, WarmUpTarget {
   private readonly hour: () => number;
   private readonly sunrise: number; // h
   private readonly sunset: number; // h
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly canBite: () => boolean;
   private readonly bite: (damage: number, x: number, z: number) => boolean;
   private readonly maxHearts: number;
@@ -995,7 +996,7 @@ export default class Bats implements Burnable, WarmUpTarget {
     }
     const ground = this.heightField.getHeight(bat.position.x, bat.position.z);
     const floor =
-      Math.max(ground, WATER.level) + this.model.thickness + this.snowLift();
+      this.surfaceAt(bat.position.x, bat.position.z) + this.model.thickness;
     if (bat.position.y <= floor) {
       if (ground >= WATER.level && this.slide(bat, delta)) {
         if (swarm.isActive) this.place(bat);
@@ -1075,28 +1076,28 @@ export default class Bats implements Burnable, WarmUpTarget {
     bat.position.x -= (slopeX / slope) * speed * delta;
     bat.position.z -= (slopeZ / slope) * speed * delta;
     bat.position.y =
-      Math.max(field.getHeight(bat.position.x, bat.position.z), WATER.level) +
-      this.model.thickness +
-      this.snowLift();
+      this.surfaceAt(bat.position.x, bat.position.z) + this.model.thickness;
     bat.velocity.set(0, 0, 0);
     return true;
   }
 
+  private surfaceAt(x: number, z: number): number {
+    const ground = this.heightField.getHeight(x, z);
+    return Math.max(ground + this.snowLift(x, z), WATER.level);
+  }
+
   private restPose(bat: Bat): void {
-    const field = this.heightField;
     const size = bat.holder.scale.x;
     const halfWidth = this.model.restHalfWidth * size;
     const halfLength = this.model.restHalfLength * size;
     const cos = Math.cos(bat.yaw);
     const sin = Math.sin(bat.yaw);
     const { x, z } = bat.position;
-    const surfaceAt = (atX: number, atZ: number): number =>
-      Math.max(field.getHeight(atX, atZ), WATER.level);
-    const nose = surfaceAt(x + sin * halfLength, z + cos * halfLength);
-    const tail = surfaceAt(x - sin * halfLength, z - cos * halfLength);
-    const right = surfaceAt(x + cos * halfWidth, z - sin * halfWidth);
-    const left = surfaceAt(x - cos * halfWidth, z + sin * halfWidth);
-    const centre = surfaceAt(x, z);
+    const nose = this.surfaceAt(x + sin * halfLength, z + cos * halfLength);
+    const tail = this.surfaceAt(x - sin * halfLength, z - cos * halfLength);
+    const right = this.surfaceAt(x + cos * halfWidth, z - sin * halfWidth);
+    const left = this.surfaceAt(x - cos * halfWidth, z + sin * halfWidth);
+    const centre = this.surfaceAt(x, z);
     const limit = BATS.corpseRestPitch;
     bat.pitch = THREE.MathUtils.clamp(
       -Math.atan2(nose - tail, 2 * halfLength),
@@ -1109,11 +1110,7 @@ export default class Bats implements Burnable, WarmUpTarget {
       limit,
     );
     const ground = Math.max(centre, (nose + tail) / 2, (right + left) / 2);
-    bat.position.y =
-      ground +
-      this.model.restDrop * size +
-      BATS.corpseClearance +
-      this.snowLift();
+    bat.position.y = ground + this.model.restDrop * size + BATS.corpseClearance;
   }
 
   private hide(bat: Bat): void {

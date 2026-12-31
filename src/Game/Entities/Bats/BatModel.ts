@@ -112,8 +112,8 @@ export default class BatModel {
       uVeinColor: { value: new THREE.Color(look.veinColor) },
     };
     const map = this.sourceMap();
-    this.skins = look.variants.map((variant, index) =>
-      this.createSkin(map, variant.body, variant.membrane, index),
+    this.skins = look.variants.map((variant) =>
+      this.createSkin(map, variant.body, variant.membrane),
     );
     this.outline = this.createOutline(probe);
     this.eyeMaterial = new THREE.SpriteMaterial({
@@ -211,7 +211,6 @@ export default class BatModel {
     map: THREE.Texture | null,
     body: number,
     membrane: number,
-    index: number,
   ): THREE.MeshLambertMaterial {
     const own = {
       uBody: { value: new THREE.Color(body) },
@@ -231,7 +230,7 @@ export default class BatModel {
           `#include <emissivemap_fragment>\n${lookEmissive}`,
         );
     };
-    skin.customProgramCacheKey = () => `bat-look-${String(index)}`;
+    skin.customProgramCacheKey = () => 'bat-look';
     return skin;
   }
 

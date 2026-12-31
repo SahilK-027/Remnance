@@ -3,6 +3,7 @@ import { BONE } from '../../../Config/bone';
 import { BONKIES } from '../../../Config/bonkies';
 import type { BoneDropsSetup } from '../../../Types/bonkies';
 import type { GlintSource, ItemSpot } from '../../../Types/pickups';
+import type { SnowLift } from '../../../Types/trails';
 import type HeightField from '../../World/Terrain/HeightField';
 import type BonkieDust from './BonkieDust';
 import LoosePiece from './LoosePiece';
@@ -12,6 +13,7 @@ interface Drop {
   readonly mesh: THREE.Mesh;
   readonly piece: LoosePiece;
   isLying: boolean;
+  snow: number; // under it when it came to rest
 }
 
 export default class BoneDrops implements GlintSource {
@@ -21,7 +23,7 @@ export default class BoneDrops implements GlintSource {
 
   private readonly heightField: HeightField;
   private readonly isOwned: () => boolean;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly geometry: THREE.BufferGeometry; // turned about its middle, not its grip
   private readonly material: THREE.MeshStandardMaterial; // its own, the bone in her hand changes the model's
   private readonly corners: readonly THREE.Vector3[];
@@ -115,19 +117,21 @@ export default class BoneDrops implements GlintSource {
   }
 
   public update(delta: number, dust: BonkieDust): void {
-    this.group.position.y = this.snowLift();
     for (const drop of this.drops) {
       const { mesh, piece } = drop;
       if (!mesh.visible) continue;
       const { position, quaternion } = piece;
-      const ground = this.heightField.getHeight(position.x, position.z);
+      const snow = this.snowLift(position.x, position.z);
+      const ground = this.heightField.getHeight(position.x, position.z) + snow;
       if (!drop.isLying) {
         const landing = piece.update(delta, ground);
         if (landing > 0) dust.thud(position, ground, 0.2 + landing * 0.04);
         drop.isLying = piece.isStill;
-        mesh.position.copy(position);
+        drop.snow = snow;
         mesh.quaternion.copy(quaternion);
       }
+      mesh.position.copy(position);
+      mesh.position.y += snow - drop.snow;
       if (!this.isOwned() || !piece.hasLanded) continue;
       mesh.visible = false;
       dust.burstBone(
@@ -165,7 +169,7 @@ export default class BoneDrops implements GlintSource {
       const corner = this.corners[i];
       if (corner) point.copy(corner);
     });
-    return { mesh, piece, isLying: false };
+    return { mesh, piece, isLying: false, snow: 0 };
   }
 
   private nearest(feet: THREE.Vector3, within: number): Drop | null {

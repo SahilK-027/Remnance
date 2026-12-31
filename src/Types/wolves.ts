@@ -10,6 +10,7 @@ import type { BloodPool, BloodPoolSpawner } from './blood';
 import type { NavPath, SteerAgent } from './navigation';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
+import type { SnowLift } from './trails';
 
 export type WolfState = (typeof WOLF_STATE)[keyof typeof WOLF_STATE];
 export type WolfCoat = 'brown' | 'grey';
@@ -632,6 +633,7 @@ export interface WolvesSetup {
   readonly target: WolfTarget;
   readonly shield: () => WolfShield | null; // the pet Inyo rides, when it fights
   readonly prey: WolfPreySource;
+  readonly snowLift: SnowLift;
   readonly bloodPools: BloodPoolSpawner;
   readonly sound: SoundPlayer;
   readonly camera: THREE.Camera;

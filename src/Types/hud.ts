@@ -59,6 +59,7 @@ export interface ToastRequest {
   readonly kind?: ToastKind;
   readonly icon?: HudIcon;
   readonly hold?: number;
+  readonly isTakingOver?: boolean; // ends the title and hints before it, they are out of date
 }
 
 export interface TitleRequest {
@@ -66,6 +67,7 @@ export interface TitleRequest {
   readonly sub?: string;
   readonly isMessage?: boolean; // news such as a finished trial, smaller than the name of a place
   readonly hold?: number;
+  readonly region?: number; // the region it names, which then gets no title of its own
 }
 
 export interface FieldNoticesConfig {
@@ -163,6 +165,7 @@ export interface RegionCardSave {
 
 export interface NoticesState {
   readonly region: number;
+  readonly isInVillage: boolean; // its own title stands in for the region's
   readonly isBlocked: boolean;
   readonly isHeld: boolean; // a level-up has the top of the screen, so nothing new starts
 }

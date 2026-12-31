@@ -567,6 +567,19 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
     maxDist: 50,
     maxVoices: 4,
   },
+  maze_walls_rebuild: {
+    group: 'world',
+    level: -18,
+    pitchJitter: 0,
+    maxVoices: 1,
+  }, // pitch stays, so the thud lands with the last wall
+  maze_walls_rise: { group: 'world', level: -18, pitchJitter: 0, maxVoices: 1 },
+  maze_walls_solved: {
+    group: 'world',
+    level: -18,
+    pitchJitter: 0,
+    maxVoices: 1,
+  },
   pebbles_tumble: { group: 'world', takes: 2, level: -24 },
   pluck: { group: 'world', level: -25 },
   pot_boil: {
@@ -857,6 +870,9 @@ export const SOUND_TAKE_LEVELS: Readonly<Record<string, number>> = {
   pet_flap_2: -16.1,
   pet_flap_3: -12.7,
   pet_flap_4: -14.0,
+  maze_walls_rebuild: -11.7,
+  maze_walls_rise: -12.5,
+  maze_walls_solved: -11.6,
   pebbles_tumble_1: -27.9,
   pebbles_tumble_2: -22.8,
   pluck: -22.9,
@@ -1076,6 +1092,9 @@ export const SOUND_PRELOAD: Readonly<
     'wall_dissolve',
     'footstep_shrine_stone',
     'stone_grind',
+    'maze_walls_rebuild',
+    'maze_walls_rise',
+    'maze_walls_solved',
     'torch',
   ],
   wolves: [

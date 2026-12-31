@@ -8,6 +8,7 @@ import type { SoundPlayer } from '../../../Types/audio';
 import type { BloodPoolSpawner } from '../../../Types/blood';
 import type { Burnable, BurnSpot } from '../../../Types/fire';
 import type { HeightSource } from '../../../Types/navigation';
+import type { SnowLift } from '../../../Types/trails';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type {
   FoeAim,
@@ -99,6 +100,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
   private readonly senses: WolfSenses;
   private readonly kiro: WolfQuarry;
   private readonly bloodPools: BloodPoolSpawner;
+  private readonly snowLift: SnowLift;
   private readonly camera: THREE.Camera;
   private readonly brown: THREE.Texture;
   private readonly grey: THREE.Texture;
@@ -152,6 +154,7 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     this.grid = setup.navGrid;
     this.target = setup.target;
     this.bloodPools = setup.bloodPools;
+    this.snowLift = setup.snowLift;
     this.camera = setup.camera;
     this.brown = setup.brown;
     this.grey = setup.grey;
@@ -1877,7 +1880,8 @@ export default class WildWolves implements Burnable, WarmUpTarget {
     wolf.pitch += (pitch - wolf.pitch) * WildWolves.EASE;
     wolf.roll += (roll - wolf.roll) * WildWolves.EASE;
     if (wolf.isLying) {
-      wolf.lift *= 1 - WildWolves.EASE;
+      const snow = this.snowLift(wolf.x, wolf.z);
+      wolf.lift += (snow - wolf.lift) * WildWolves.EASE;
       return;
     }
     const torso = this.restNeed(rig, rig.restTorso);
@@ -1897,7 +1901,10 @@ export default class WildWolves implements Burnable, WarmUpTarget {
       const z = elements[14];
       need = Math.max(
         need,
-        this.heightField.getHeight(x, z) + depth * rig.sizeScale - y,
+        this.heightField.getHeight(x, z) +
+          this.snowLift(x, z) +
+          depth * rig.sizeScale -
+          y,
       );
     }
     return need > -Infinity ? need : 0;

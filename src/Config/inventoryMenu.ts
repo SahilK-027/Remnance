@@ -821,8 +821,9 @@ export const INVENTORY_GUIDE: readonly GuideSection[] = [
         rule: 'Green Shrine. Find the button in the middle of the maze.',
         keys: [['Z', 'Look at the map']],
         steps: [
-          'Study the map. It closes after 10 seconds.',
-          'You can look at it 3 more times.',
+          'Use the terminal. The map shows for 8 seconds, then the gates open.',
+          'You can look at the map once more inside.',
+          'If you leave the maze or fall into poison, the gates close. Use the terminal for a new maze.',
           'Press the button, then activate the shrine.',
         ],
       },

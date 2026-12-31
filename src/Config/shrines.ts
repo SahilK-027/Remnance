@@ -587,10 +587,13 @@ export const SHRINE_TRAVEL = {
 
 export const SHRINE_RENDER_ORDER = {
   pool: -1, // before everything see-through, it leaves no depth so foam can lie on its waves
+  mazeFloor: 1, // slots the maze walls travel through and the light running to the gate
   gridSeams: 1, // the dark sheet between the tiles, before them so it can never cover a sunk one
   gridTiles: 2,
   glow: 2, // flame cards, halos, glow pools and light shafts, after the opaque hall
   particles: 3, // embers, smoke and the grid aura, over the glow cards
+  mazeBarrier: 3, // over the light on the floor before it
+  mazeDust: 4,
   outdoorEmbers: 4,
   floorMarker: 6, // rune circles over the floor glow
   gridMotes: 7, // grid frame motes over the rune circles

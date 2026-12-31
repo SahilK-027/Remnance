@@ -11,6 +11,7 @@ import type {
   BloodPoolOptions,
   BloodPoolSpawner,
 } from '../../../Types/blood';
+import type { SnowLift } from '../../../Types/trails';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class BloodPools implements BloodPoolSpawner {
@@ -19,7 +20,7 @@ export default class BloodPools implements BloodPoolSpawner {
   private static readonly SEED_RANGE = 100;
 
   private readonly heightField: HeightField;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly root: THREE.Group;
   private readonly shared: {
     readonly uTime: THREE.IUniform<number>;
@@ -32,7 +33,7 @@ export default class BloodPools implements BloodPoolSpawner {
   public constructor(
     root: THREE.Group,
     heightField: HeightField,
-    snowLift: () => number,
+    snowLift: SnowLift,
   ) {
     this.root = root;
     this.heightField = heightField;
@@ -140,7 +141,7 @@ export default class BloodPools implements BloodPoolSpawner {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const span = pool.size * BLOOD.poolPad;
-    const lift = BLOOD.poolLift + this.snowLift();
+    const lift = BLOOD.poolLift;
     const reach = Math.max(0.4, pool.size * 0.4);
     const height = this.heightField;
     const gradientX =
@@ -169,7 +170,7 @@ export default class BloodPools implements BloodPoolSpawner {
       position.setXYZ(
         i,
         worldX,
-        height.getHeight(worldX, worldZ) + lift,
+        height.getHeight(worldX, worldZ) + this.snowLift(worldX, worldZ) + lift,
         worldZ,
       );
     }

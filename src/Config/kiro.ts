@@ -86,7 +86,7 @@ export const KIRO = {
     after: 1.6,
     mark: {
       markSize: 0.045,
-      markLift: { rabbit: 0.55, crab: 0.4, turtle: 0.6, deer: 2.1 },
+      markLift: { rabbit: 0.55, crab: 0.4, turtle: 0.6, deer: 2.4 },
       bob: { height: 0.08, speed: 0.7 },
       pulse: { size: 0.12, speed: 1.25 },
     },

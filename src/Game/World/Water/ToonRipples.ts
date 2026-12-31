@@ -111,20 +111,11 @@ export default class ToonRipples {
     if (!this.started) return;
     const isIdle = this.quietTime > this.params.rippleLife;
     if (isIdle && this.cleared && this.region.w === 0) return;
-    const previousTarget = renderer.getRenderTarget();
-    const previousAlpha = renderer.getClearAlpha();
-    renderer.getClearColor(this.savedClearColor);
-    const previousShadowAuto = renderer.shadowMap.autoUpdate;
-    const previousAutoClear = renderer.autoClear;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.autoClear = false;
-    if (isIdle || !this.cleared) this.clearField(renderer);
-    if (!isIdle) this.drawField(renderer);
+    this.paint(renderer, isIdle);
+  }
 
-    renderer.shadowMap.autoUpdate = previousShadowAuto;
-    renderer.autoClear = previousAutoClear;
-    renderer.setClearColor(this.savedClearColor, previousAlpha);
-    renderer.setRenderTarget(previousTarget);
+  public warmUp(renderer: THREE.WebGLRenderer): void {
+    this.paint(renderer, false);
   }
 
   public applyDefaults(): void {
@@ -227,6 +218,23 @@ export default class ToonRipples {
         this.include(x, z, radius * size);
       }
     }
+  }
+
+  private paint(renderer: THREE.WebGLRenderer, isIdle: boolean): void {
+    const previousTarget = renderer.getRenderTarget();
+    const previousAlpha = renderer.getClearAlpha();
+    renderer.getClearColor(this.savedClearColor);
+    const previousShadowAuto = renderer.shadowMap.autoUpdate;
+    const previousAutoClear = renderer.autoClear;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.autoClear = false;
+    if (isIdle || !this.cleared) this.clearField(renderer);
+    if (!isIdle) this.drawField(renderer);
+
+    renderer.shadowMap.autoUpdate = previousShadowAuto;
+    renderer.autoClear = previousAutoClear;
+    renderer.setClearColor(this.savedClearColor, previousAlpha);
+    renderer.setRenderTarget(previousTarget);
   }
 
   private drawField(renderer: THREE.WebGLRenderer): void {

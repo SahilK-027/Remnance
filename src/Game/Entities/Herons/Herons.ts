@@ -21,6 +21,7 @@ import type {
 } from '../../../Types/herons';
 import type { GlintSource } from '../../../Types/pickups';
 import type { SwordBlow } from '../../../Types/sword';
+import type { SnowLift } from '../../../Types/trails';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import EventEmitter from '../../Core/EventEmitter';
 import {
@@ -33,6 +34,7 @@ import { raySphere } from '../../Systems/Archery/raySphere';
 import { bladeTouches } from '../../Systems/Sword/bladeTouches';
 import { pickWeighted, rollRange, seededRandom } from '../../Utils/random';
 import type HeightField from '../../World/Terrain/HeightField';
+import type WaterFoam from '../../World/Water/WaterFoam';
 import AnimalRig from '../Animals/AnimalRig';
 import { showBody, tickMixer, wantsActive } from '../Animals/animalStreaming';
 import CorpseDissolve from '../Animals/CorpseDissolve';
@@ -63,6 +65,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
   private static readonly ACCELERATION = 2;
   private static readonly GROUND_CLEARANCE = 1.5;
   private static readonly SHORT_FADE = 0.15;
+  private static readonly NECK_BONES = /^(neck\d|head)$/;
 
   private readonly heightField: HeightField;
   private readonly regions: Regions;
@@ -81,6 +84,9 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
   private readonly cooldownUntil: Map<number, number>; // heron → epoch ms it respawns
   private readonly dissolve: CorpseDissolve<Heron>;
   private readonly bloodPools: BloodPoolSpawner;
+  private readonly snowLift: SnowLift;
+  private readonly foam: WaterFoam | null;
+  private readonly splashPoint: THREE.Vector3;
   private frame: number;
 
   public readonly burnLook = FIRE.animals.looks.heron;
@@ -109,6 +115,9 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     this.cooldownUntil = new Map();
     this.dissolve = new CorpseDissolve();
     this.bloodPools = setup.bloodPools;
+    this.snowLift = setup.snowLift;
+    this.foam = setup.foam;
+    this.splashPoint = new THREE.Vector3();
     this.events = new EventEmitter();
     this.regions = setup.regions;
     this.sites = findHeronSites(
@@ -224,19 +233,11 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     hit: HuntHit,
   ): boolean {
     let found = false;
-    const centre = this.rayCentre;
     for (const flock of this.flocks) {
       if (!flock.isActive) continue;
       for (const heron of flock.members) {
         if (!Herons.isAlive(heron)) continue;
-        this.centreOf(heron, centre);
-        const distance = raySphere(
-          origin,
-          direction,
-          length,
-          centre,
-          HERONS.hitRadius,
-        );
+        const distance = this.hitDistance(heron, origin, direction, length);
         if (distance < 0 || (found && distance >= hit.distance)) continue;
         found = true;
         hit.index = heron.index;
@@ -287,7 +288,8 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     if (
       !heron ||
       heron.clock.state === HERON_STATE.gone ||
-      !heron.flock.isActive
+      !heron.flock.isActive ||
+      (heron.floatTime >= 0 && this.isOverDeep(heron))
     )
       return false;
     this.centreOf(heron, out.centre);
@@ -408,6 +410,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     enterState(heron.clock, HERON_STATE.dying);
     heron.fall = 0;
     heron.bled = false;
+    heron.floatTime = -1;
     heron.solo = false;
     heron.react = -1;
     heron.wantsDrink = false;
@@ -466,6 +469,10 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       actions[name].timeScale = 1 + (this.random() * 2 - 1) * HERONS.rateSpread;
     }
     actions.fly.timeScale = 0.92 + this.random() * 0.16;
+    const neckBones: THREE.Object3D[] = [];
+    body.model.traverse((child) => {
+      if (Herons.NECK_BONES.test(child.name)) neckBones.push(child);
+    });
     const site = this.siteOf(flock);
     const heron: Heron = {
       index: this.herons.length,
@@ -476,6 +483,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       actions,
       material,
       bodyBone: body.model.getObjectByName('body') ?? null,
+      neckBones,
       clock: createStateClock<HeronState>(HERON_STATE.idle),
       current: 'idle',
       x: site.x,
@@ -498,6 +506,8 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       wantsDrink: false,
       fall: 0,
       bled: false,
+      floatTime: -1,
+      impact: 0,
       hits: 0,
       react: -1,
       wariness: rollRange(HERONS.wariness, this.random),
@@ -685,7 +695,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
 
   private sound(
     heron: Heron,
-    event: 'called' | 'tookOff' | 'landed' | 'shot',
+    event: 'called' | 'tookOff' | 'landed' | 'shot' | 'fellIn',
   ): void {
     if (heron.flock.isActive) this.events.emit(event, heron);
   }
@@ -963,23 +973,11 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       switch (heron.clock.state) {
         case HERON_STATE.dying: {
           tickState(heron.clock, delta);
-          const rest = this.restY(heron.x, heron.z);
-          if (heron.y > rest) {
-            heron.fall += HERONS.gravity * delta;
-            heron.y = Math.max(rest, heron.y - heron.fall * delta);
-            heron.x += Math.sin(heron.yaw) * heron.speed * delta;
-            heron.z += Math.cos(heron.yaw) * heron.speed * delta;
-          } else {
-            heron.y = rest;
-            if (!heron.bled) this.bleed(heron);
-          }
+          const isDown = this.drop(heron, delta);
           heron.speed *= Math.max(0, 1 - delta * 1.5);
           heron.pitch *= Math.max(0, 1 - delta * 4);
           heron.bank *= Math.max(0, 1 - delta * 4);
-          if (
-            heron.clock.elapsed >= this.clips.death.duration &&
-            heron.y <= rest
-          ) {
+          if (isDown && heron.clock.elapsed >= this.clips.death.duration) {
             heron.speed = 0;
             heron.timer = HERONS.corpseTime;
             enterState(heron.clock, HERON_STATE.dead);
@@ -992,6 +990,8 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
           break;
         }
         case HERON_STATE.dead:
+          this.drop(heron, delta);
+          if (flock.isActive) this.place(heron);
           heron.timer -= delta;
           if (heron.timer <= 0 && heron !== this.dissolve.body)
             this.hide(heron);
@@ -1019,12 +1019,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
 
   private bleed(heron: Heron): void {
     heron.bled = true;
-    const surface = WATER.level - HERONS.floatDepth;
-    if (
-      heron.y >= surface &&
-      this.heightField.getHeight(heron.x, heron.z) < surface
-    )
-      return;
+    if (this.isOverDeep(heron)) return;
     const blood = BLOOD.heron;
     this.bloodPools.spawn({
       x: heron.x,
@@ -1040,9 +1035,66 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
   }
 
   private restY(x: number, z: number): number {
-    const ground = this.heightField.getHeight(x, z);
-    const surface = WATER.level - HERONS.floatDepth;
-    return ground < surface - HERONS.ground.wadeDepth ? surface : ground;
+    const ground = this.groundAt(x, z) + this.snowLift(x, z);
+    return Math.max(ground, WATER.level - HERONS.floatDepth);
+  }
+
+  private isOverDeep({ x, z }: Heron): boolean {
+    return this.groundAt(x, z) < WATER.level - HERONS.floatDepth;
+  }
+
+  private drop(heron: Heron, delta: number): boolean {
+    const rest = this.restY(heron.x, heron.z);
+    if (heron.floatTime >= 0) {
+      this.float(heron, rest, delta);
+      return true;
+    }
+    if (heron.y > rest) {
+      heron.fall += HERONS.gravity * delta;
+      heron.y = Math.max(rest, heron.y - heron.fall * delta);
+      heron.x += Math.sin(heron.yaw) * heron.speed * delta;
+      heron.z += Math.cos(heron.yaw) * heron.speed * delta;
+      return heron.y <= rest;
+    }
+    heron.y = Math.min(rest, heron.y + HERONS.snowRise * delta);
+    if (!heron.bled) this.bleed(heron);
+    const isInWater = this.groundAt(heron.x, heron.z) < WATER.level;
+    if (isInWater && heron.clock.elapsed >= HERONS.plunge.after)
+      this.fallIn(heron);
+    return true;
+  }
+
+  private fallIn(heron: Heron): void {
+    const { plunge, splash } = HERONS;
+    heron.floatTime = 0;
+    heron.impact = Math.min(1, heron.fall / plunge.speed);
+    if (!heron.flock.isActive) return;
+    const { x, z } = this.splashPoint.setFromMatrixPosition(
+      (heron.bodyBone ?? heron.holder).matrixWorld,
+    );
+    const [calm, full] = splash.size;
+    const size = THREE.MathUtils.lerp(calm, full, heron.impact);
+    this.foam?.splash(x, z, size, splash.look);
+    for (const delay of splash.rings)
+      this.foam?.ring({ ...splash.ring, x, z, delay });
+    this.sound(heron, 'fellIn');
+  }
+
+  private float(heron: Heron, rest: number, delta: number): void {
+    heron.floatTime += delta;
+    if (!this.isOverDeep(heron)) {
+      heron.y = rest;
+      return;
+    }
+    const { plunge, bob } = HERONS;
+    const { floatTime, impact, index } = heron;
+    const depth = plunge.depth * impact * Math.exp(-plunge.sink * floatTime);
+    const sway = THREE.MathUtils.smoothstep(floatTime, 0.4, 2);
+    const y =
+      rest -
+      depth * Math.sin(plunge.rate * floatTime) +
+      bob.height * Math.sin(bob.rate * floatTime + index) * sway;
+    heron.y = Math.max(y, this.groundAt(heron.x, heron.z));
   }
 
   private hide(heron: Heron): void {
@@ -1064,6 +1116,7 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
     heron.pitch = 0;
     heron.bank = 0;
     heron.fall = 0;
+    heron.floatTime = -1;
     heron.hits = 0;
     this.toIdle(heron);
     this.place(heron);
@@ -1109,6 +1162,24 @@ export default class Herons implements Burnable, GlintSource, WarmUpTarget {
       heron.timer = (until - now) / 1000;
       this.dead.add(heron);
     }
+  }
+
+  private hitDistance(
+    heron: Heron,
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+  ): number {
+    const centre = this.centreOf(heron, this.rayCentre);
+    const { hitRadius, neckRadius } = HERONS;
+    let nearest = raySphere(origin, direction, length, centre, hitRadius);
+    for (const bone of heron.neckBones) {
+      centre.setFromMatrixPosition(bone.matrixWorld);
+      const distance = raySphere(origin, direction, length, centre, neckRadius);
+      if (distance >= 0 && (nearest < 0 || distance < nearest))
+        nearest = distance;
+    }
+    return nearest;
   }
 
   private centreOf(heron: Heron, out: THREE.Vector3): THREE.Vector3 {

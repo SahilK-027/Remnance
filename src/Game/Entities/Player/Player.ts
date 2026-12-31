@@ -11,6 +11,7 @@ import type { Action } from '../../../Types/input';
 import type { FoodEffect } from '../../../Types/inventory';
 import type { OutfitAsset } from '../../../Types/loadout';
 import type { RiderPoseConfig } from '../../../Types/mount';
+import type { RayHit } from '../../../Types/physics';
 import type {
   FaceName,
   PlayerClip,
@@ -118,6 +119,7 @@ export default class Player {
   public readonly buffs: PlayerBuffs;
   public isSwordOut: boolean;
   public isControlLocked: boolean;
+  public isHeldStill: boolean; // cannot walk or jump, while she studies the maze map
   public talkFace: FaceName | null; // her face while she talks to Yuta, and in the boat opening
   public isCollapsing: boolean; // plays the fall of a death without being one
   public steering: number | null; // where the player steers her, null with no key held
@@ -164,6 +166,7 @@ export default class Player {
     this.fade = new PlayerFade(this.root);
     this.isSwordOut = false;
     this.isControlLocked = false;
+    this.isHeldStill = false;
     this.talkFace = null;
     this.isCollapsing = false;
     this.colliderView = new PlayerColliderView(scene);
@@ -352,6 +355,14 @@ export default class Player {
 
   public get isAirborne(): boolean {
     return this.ground.isAirborne;
+  }
+
+  public get isOnTerrain(): boolean {
+    return this.ground.isOnTerrain;
+  }
+
+  public get groundHit(): RayHit {
+    return this.ground.hit;
   }
 
   public get isLaunched(): boolean {
@@ -1233,6 +1244,7 @@ export default class Player {
     return (
       !this.health.isDowned &&
       !this.isControlLocked &&
+      !this.isHeldStill &&
       this.input.isHeld(action)
     );
   }

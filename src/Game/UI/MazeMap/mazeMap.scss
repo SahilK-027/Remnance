@@ -35,8 +35,11 @@ $lamp: #ffd682;
 
 .maze-map-drawing {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   aspect-ratio: 1;
+  padding: unit(1.8); // room for the arrow outside the walls
+  overflow: visible;
   margin-top: unit(0.8);
 }
 

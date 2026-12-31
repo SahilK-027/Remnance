@@ -13,6 +13,7 @@ export default class VillageTitles {
   private readonly seen: Set<VillageId>;
   private announced: VillageId | null; // the village of the last title, until she is well away from it
   private settled: number; // time in a village not announced yet
+  private isInsideValue: boolean;
 
   public readonly events: EventEmitter<VillageTitlesEvents>;
 
@@ -20,11 +21,16 @@ export default class VillageTitles {
     this.seen = new Set(save.seen);
     this.announced = null;
     this.settled = 0;
+    this.isInsideValue = false;
     this.events = new EventEmitter();
   }
 
   public get saveState(): Pick<VillageSave, 'seen'> {
     return { seen: [...this.seen] };
+  }
+
+  public get isInside(): boolean {
+    return this.isInsideValue;
   }
 
   public hasSeen(id: VillageId): boolean {
@@ -38,11 +44,13 @@ export default class VillageTitles {
   ): void {
     if (!at) {
       this.settled = 0;
+      this.isInsideValue = false;
       return;
     }
     const { within, leaveAt } = VILLAGES.title;
     if (!nearestVillage(at.x, at.z, leaveAt)) this.announced = null;
     const village = nearestVillage(at.x, at.z, within);
+    this.isInsideValue = village !== null;
     if (!village || village.id === this.announced) {
       this.settled = 0;
       return;

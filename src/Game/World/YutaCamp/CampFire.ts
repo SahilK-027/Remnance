@@ -29,6 +29,7 @@ export default class CampFire {
     this.mesh.name = 'CampFire';
     const { color, intensity, distance, decay } = TORCH.light;
     this.light = new THREE.PointLight(color, intensity, distance, decay);
+    this.light.layers.enableAll();
     scene.add(this.light);
   }
 

@@ -5,6 +5,7 @@ import type {
   BonkieClip,
   BonkieHitShape,
 } from '../../../Types/bonkies';
+import type { SnowLift } from '../../../Types/trails';
 import type BonkieDust from './BonkieDust';
 import BonkieEyes from './BonkieEyes';
 import BonkieShards from './BonkieShards';
@@ -47,6 +48,7 @@ export default class BonkieRig {
 
   private readonly dust: BonkieDust;
   private readonly groundAt: (x: number, z: number) => number;
+  private readonly snowLift: SnowLift;
   private readonly body: THREE.SkinnedMesh;
   private readonly material: THREE.MeshStandardMaterial;
   private readonly mixer: THREE.AnimationMixer;
@@ -78,9 +80,11 @@ export default class BonkieRig {
     template: BonkieTemplate,
     dust: BonkieDust,
     groundAt: (x: number, z: number) => number,
+    snowLift: SnowLift,
   ) {
     this.dust = dust;
     this.groundAt = groundAt;
+    this.snowLift = snowLift;
     const model = template.createModel();
     this.holder = new THREE.Group();
     this.holder.add(model);
@@ -301,7 +305,11 @@ export default class BonkieRig {
     if (this.breakTime !== null) {
       this.breakTime += delta;
       this.flicker(this.breakTime);
-      this.shards.update(delta, this.groundAt, this.dust);
+      this.shards.update(
+        delta,
+        (x, z) => this.groundAt(x, z) + this.snowLift(x, z),
+        this.dust,
+      );
       const head = this.shards.headMatrix(this.headBone, headMatrix);
       eyes.update(
         head?.multiply(body.bindMatrix) ?? null,

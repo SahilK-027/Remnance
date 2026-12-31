@@ -10,6 +10,7 @@ import roughness from '../../../Shaders/Patches/BloodPool/roughness.glsl';
 import uv from '../../../Shaders/Patches/BloodPool/uv.glsl';
 import vertexPars from '../../../Shaders/Patches/BloodPool/vertexPars.glsl';
 import type { BloodDripConfig } from '../../../Types/blood';
+import type { SnowLift } from '../../../Types/trails';
 import type HeightField from '../../World/Terrain/HeightField';
 
 export default class BloodDrips {
@@ -20,7 +21,7 @@ export default class BloodDrips {
 
   private readonly config: BloodDripConfig;
   private readonly heightField: HeightField;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly mesh: THREE.InstancedMesh;
   private readonly drops: THREE.InstancedBufferAttribute;
   private readonly ages: Float32Array;
@@ -39,7 +40,7 @@ export default class BloodDrips {
     scene: THREE.Scene,
     config: BloodDripConfig,
     heightField: HeightField,
-    snowLift: () => number,
+    snowLift: SnowLift,
   ) {
     this.config = config;
     this.heightField = heightField;
@@ -101,7 +102,6 @@ export default class BloodDrips {
     this.time.value += delta;
     if (this.live === 0) return;
     const { config } = this;
-    const lift = this.snowLift();
     for (let i = 0; i < this.live; i++) {
       const age = (this.ages[i] ?? Infinity) + delta;
       this.ages[i] = age;
@@ -115,11 +115,10 @@ export default class BloodDrips {
       this.drops.setZ(i, Math.min(1, age / BLOOD.ground.dryTime));
       this.drops.setW(i, alpha);
       const size = alpha > 0 ? (this.sizes[i] ?? 0) * BLOOD.poolPad : 0;
-      this.position.set(
-        this.positions[i * 3] ?? 0,
-        (this.positions[i * 3 + 1] ?? 0) + lift,
-        this.positions[i * 3 + 2] ?? 0,
-      );
+      const x = this.positions[i * 3] ?? 0;
+      const y = this.positions[i * 3 + 1] ?? 0;
+      const z = this.positions[i * 3 + 2] ?? 0;
+      this.position.set(x, y + (size > 0 ? this.snowLift(x, z) : 0), z);
       this.rotation.setFromAxisAngle(
         this.up,
         (this.drops.getX(i) % 1) * BloodDrips.FULL_TURN,

@@ -86,16 +86,22 @@ export interface SandPrintsSetup {
   readonly terrainUniforms: Record<string, THREE.IUniform>;
 }
 
-export interface SnowCoverSetup {
+export type SnowLift = (x: number, z: number) => number; // how far the snow raises what lies there
+
+export interface SnowFieldSetup {
   readonly heightField: HeightSampler;
+  readonly noise: THREE.Texture;
+  readonly snowMask: THREE.IUniform<THREE.Vector2>; // shared with the grass so both see one coverage
+  readonly isFloor: (x: number, z: number) => boolean;
+}
+
+export interface SnowCoverSetup extends SnowFieldSetup {
   readonly heights: THREE.Texture;
   readonly heightSize: number;
   readonly terrainSize: number;
-  readonly noise: THREE.Texture;
   readonly albedo: THREE.Texture;
   readonly normal: THREE.Texture;
   readonly ao: THREE.Texture;
-  readonly snowMask: THREE.IUniform<THREE.Vector2>; // shared with the grass so both see one coverage
   readonly floors: VillageFloorUniforms;
 }
 

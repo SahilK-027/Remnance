@@ -18,6 +18,7 @@ import type { SoundPosition } from './audio';
 import type { BloodPoolSpawner } from './blood';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
+import type { SnowLift } from './trails';
 import type { TurnConfig, TurnState } from './turning';
 
 export type DeerState = (typeof DEER_STATE)[keyof typeof DEER_STATE];
@@ -54,6 +55,7 @@ export interface DeerPlay {
 
 export interface DeerBreedConfig {
   readonly length: number;
+  readonly scale: number;
   readonly hitRadius: number;
   readonly speeds: Readonly<Record<DeerGait, number>>;
 }
@@ -342,6 +344,6 @@ export interface DeerSetup {
   readonly doe: GLTF;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the slot respawns
   readonly hour: () => number;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
   readonly bloodPools: BloodPoolSpawner;
 }

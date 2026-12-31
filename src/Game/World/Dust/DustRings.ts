@@ -4,8 +4,7 @@ import decalVertex from '../../../Shaders/Patches/LandingDust/decalVertex.glsl';
 import decalVertexPars from '../../../Shaders/Patches/LandingDust/decalVertexPars.glsl';
 import ringColor from '../../../Shaders/Patches/LandingDust/ringColor.glsl';
 import ringFragmentPars from '../../../Shaders/Patches/LandingDust/ringFragmentPars.glsl';
-import type { DustDecal } from '../../../Types/dust';
-import type HeightField from '../Terrain/HeightField';
+import type { DustDecal, DustRelief } from '../../../Types/dust';
 import { advanceDecals, destroyDecals, startDecal } from './decalPool';
 
 interface Ring extends DustDecal {
@@ -17,16 +16,13 @@ interface Ring extends DustDecal {
 export default class DustRings {
   private static readonly OUTLINE_PAD = 1.12; // quad over diameter, the lopsided outline peaks near the quad edge
 
-  private readonly heightField: HeightField;
   private readonly rings: Ring[];
   private head: number;
 
   public constructor(
     root: THREE.Object3D,
-    heightField: HeightField,
     bands: Record<string, THREE.IUniform<number>>,
   ) {
-    this.heightField = heightField;
     this.head = 0;
     this.rings = [];
     for (let i = 0; i < LANDING_DUST.ringPool; i++) {
@@ -41,25 +37,18 @@ export default class DustRings {
     diameter: number,
     duration: number,
     color: THREE.Color,
-    drape: boolean,
+    relief: DustRelief,
   ): void {
     const ring = this.rings[this.head];
     if (!ring) return;
     this.head = (this.head + 1) % this.rings.length;
     const { geometry } = ring.mesh;
     const vertices = geometry.getAttribute('position');
-    const ground = drape
-      ? this.heightField.getHeight(position.x, position.z)
-      : 0;
     const span = diameter * DustRings.OUTLINE_PAD;
     for (let i = 0; i < vertices.count; i++) {
       const localX = (ring.flat[i * 3] ?? 0) * span;
       const localZ = (ring.flat[i * 3 + 2] ?? 0) * span;
-      const height = drape
-        ? this.heightField.getHeight(position.x + localX, position.z + localZ) -
-          ground
-        : 0;
-      vertices.setXYZ(i, localX, height, localZ);
+      vertices.setXYZ(i, localX, relief(localX, localZ), localZ);
     }
     vertices.needsUpdate = true;
     geometry.computeVertexNormals();

@@ -6,6 +6,7 @@ import type { TimeRange } from './animals';
 import type { ArrowKind } from './archery';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
+import type { SnowLift } from './trails';
 
 export type BatState = (typeof BAT_STATE)[keyof typeof BAT_STATE];
 export type SwarmState = (typeof SWARM_STATE)[keyof typeof SWARM_STATE];
@@ -211,7 +212,7 @@ export interface BatsSetup {
   readonly hour: () => number;
   readonly sunrise: number; // h
   readonly sunset: number; // h
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
   readonly canBite: () => boolean;
   readonly bite: (damage: number, x: number, z: number) => boolean;
 }

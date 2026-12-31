@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { SnowLift } from './trails';
 
 export type HitEffect = 'none' | 'blood' | 'bloodSparkle' | 'burst';
 
@@ -148,5 +149,5 @@ export interface BloodPoolSpawner {
 export interface BloodSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
 }

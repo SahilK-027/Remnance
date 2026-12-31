@@ -14,6 +14,7 @@ import type {
 } from '../../../Types/forage';
 import type { ItemSpot } from '../../../Types/pickups';
 import type { PlacementSet } from '../../../Types/placement';
+import type { SnowLift } from '../../../Types/trails';
 import EventEmitter from '../../Core/EventEmitter';
 import { raySphere } from '../../Systems/Archery/raySphere';
 import PickupDissolve from '../../Systems/Pickups/PickupDissolve';
@@ -54,7 +55,7 @@ export default class Forage implements Huntable {
   private static readonly HOLD = { palm: 0, x: 1, y: 2, z: 3 };
   private static readonly SAVE_PREFIX = 'forage:';
   private static readonly GOLDCAP_MODEL = 'mushroom_goldcap_0';
-  private static readonly SNOW_STEP = 0.01;
+  private static readonly SNOW_STEP = 0.05; // of its opacity
   private static readonly DISSOLVE_MARGIN = 0.05;
   private static readonly MAX_FLOAT_STEP = 1 / 30;
 
@@ -77,9 +78,10 @@ export default class Forage implements Huntable {
   private dissolving: number;
   private scanTime: number;
   private floatTime: number;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly carryPalm: ForageSetup['carryPalm'];
-  private snowShown: number;
+  private readonly snowOpacity: () => number;
+  private snowShown: number; // opacity the drawn food was last lifted for
 
   public readonly hitEffect = 'none';
   public readonly seatAtHitPoint = true;
@@ -100,6 +102,7 @@ export default class Forage implements Huntable {
     this.dissolve = new PickupDissolve();
     this.dissolving = -1;
     this.snowLift = setup.snowLift;
+    this.snowOpacity = setup.snowOpacity;
     this.carryPalm = setup.carryPalm;
     this.snowShown = 0;
     this.bounds = new THREE.Box3();
@@ -692,7 +695,7 @@ export default class Forage implements Huntable {
     const reach =
       Math.max(this.size.x, this.size.y, this.size.z) * spot.scale +
       Forage.DISSOLVE_MARGIN;
-    const base = spot.y + FORAGE.lift[spot.item] + this.snowShown;
+    const base = spot.y + FORAGE.lift[spot.item] + this.snowUnder(spot);
     this.dissolving = index;
     this.dissolve.instance = spot.instance;
     this.dissolve.start(base - reach, base + reach);
@@ -729,7 +732,7 @@ export default class Forage implements Huntable {
       this.splash(index, spot);
       return;
     }
-    if (spot.y <= spot.groundY + this.snowShown) {
+    if (spot.y <= spot.groundY + this.snowLift(spot.x, spot.z)) {
       spot.y = spot.groundY;
       spot.state = FORAGE_STATE.ready;
       spot.isHanging = false;
@@ -788,9 +791,11 @@ export default class Forage implements Huntable {
   }
 
   private followSnow(): void {
-    const lift = this.snowLift();
-    if (Math.abs(lift - this.snowShown) < Forage.SNOW_STEP) return;
-    this.snowShown = lift;
+    const opacity = this.snowOpacity();
+    const isSettled = opacity === 0 || opacity === 1;
+    const change = Math.abs(opacity - this.snowShown);
+    if (change < (isSettled ? Number.EPSILON : Forage.SNOW_STEP)) return;
+    this.snowShown = opacity;
     for (const index of this.drawn) {
       const spot = this.spots[index];
       if (spot && !spot.isHanging && spot.state !== FORAGE_STATE.falling)
@@ -798,14 +803,16 @@ export default class Forage implements Huntable {
     }
   }
 
+  private snowUnder({ x, z, state, isHanging, isAfloat }: ForageSpot): number {
+    const isLying = !isHanging && !isAfloat && state !== FORAGE_STATE.falling;
+    return isLying ? this.snowLift(x, z) : 0;
+  }
+
   private write(spot: ForageSpot): void {
     if (spot.instance < 0) return;
     const lift = spot.isHanging
       ? 0
-      : FORAGE.lift[spot.item] +
-        (spot.state === FORAGE_STATE.falling || spot.isAfloat
-          ? 0
-          : this.snowShown);
+      : FORAGE.lift[spot.item] + this.snowUnder(spot);
     this.position.set(spot.x, spot.y + lift, spot.z);
     const lying =
       spot.item === 'coconut' &&

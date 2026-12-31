@@ -2,13 +2,21 @@ import * as THREE from 'three';
 import { STICK } from '../../../Config/stick';
 import type { GlintSource, ItemSpot } from '../../../Types/pickups';
 import type { GroundSticksSetup, StickSpot } from '../../../Types/stick';
+import type { SnowLift } from '../../../Types/trails';
 import type HeightField from '../../World/Terrain/HeightField';
+
+interface LyingStick {
+  readonly spot: StickSpot;
+  readonly model: THREE.Object3D;
+  readonly bareY: number; // without snow
+}
 
 export default class GroundSticks implements GlintSource {
   private static readonly SLOPE_STEP = 0.4;
 
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly glint: THREE.Vector3;
+  private readonly sticks: readonly LyingStick[];
 
   public readonly group: THREE.Group;
 
@@ -21,8 +29,11 @@ export default class GroundSticks implements GlintSource {
     this.snowLift = snowLift;
     this.glint = new THREE.Vector3();
     this.group = new THREE.Group();
-    for (const spot of STICK.ground.spots)
-      this.group.add(GroundSticks.lay(model, spot, heightField));
+    this.sticks = STICK.ground.spots.map((spot) => {
+      const stick = GroundSticks.lay(model, spot, heightField);
+      this.group.add(stick);
+      return { spot, model: stick, bareY: stick.position.y };
+    });
     scene.add(this.group);
   }
 
@@ -88,7 +99,8 @@ export default class GroundSticks implements GlintSource {
   }
 
   public update(): void {
-    this.group.position.y = this.snowLift();
+    for (const { spot, model, bareY } of this.sticks)
+      model.position.y = bareY + this.snowLift(spot.x, spot.z);
   }
 
   public destroy(): void {

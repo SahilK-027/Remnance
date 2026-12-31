@@ -40,7 +40,6 @@ export default class DeerBreed {
 
   public readonly size: DeerBreedConfig;
   public readonly clips: DeerClips;
-  public readonly hitPoints: readonly THREE.Vector3[];
   public readonly torso: THREE.Vector3;
   public readonly isDeathLeftUp: boolean; // the death clip leaves the left flank facing up
 
@@ -64,10 +63,7 @@ export default class DeerBreed {
       isPivotKept: true,
     });
     const middle = new THREE.Vector3(0, this.rig.height / 2, 0);
-    const { pelvis, chest, head } = DEER.bones;
-    this.hitPoints = [pelvis, chest, head].map(
-      (bone) => this.rig.bodyPoint([bone]) ?? middle,
-    );
+    const { pelvis, chest } = DEER.bones;
     this.torso = this.rig.bodyPoint([pelvis, chest]) ?? middle;
   }
 

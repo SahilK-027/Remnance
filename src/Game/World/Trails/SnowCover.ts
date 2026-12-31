@@ -9,14 +9,17 @@ import sparkle from '../../../Shaders/Patches/SnowCover/sparkle.glsl';
 import vertexPars from '../../../Shaders/Patches/SnowCover/vertexPars.glsl';
 import vertex from '../../../Shaders/Patches/Trail/vertex.glsl';
 import type { SnowCoverSetup } from '../../../Types/trails';
+import SnowField from './SnowField';
 import TrailPatch from './TrailPatch';
 
 export default class SnowCover {
   private static readonly EDGE_FADE_START = 0.78; // share of half the patch where the edge fade starts
+  private static readonly HIDDEN_BELOW = 0.01; // opacity
   private static readonly BIAS_HEADROOM = 0.6; // share of the edge fade start the forward bias may use
-  private static readonly LYING_CLEARANCE = 0.02;
+  private static readonly LYING_CLEARANCE = 0.02; // on top of the snow, less where it is thinner
 
   private readonly heightField: SnowCoverSetup['heightField'];
+  private readonly field: SnowField;
   private readonly forwardBias: number;
   private readonly forwardOffset: THREE.Vector2;
   private readonly viewForward: THREE.Vector3;
@@ -30,6 +33,7 @@ export default class SnowCover {
 
   public constructor(setup: SnowCoverSetup) {
     this.heightField = setup.heightField;
+    this.field = new SnowField(setup);
     this.forwardBias = Math.min(
       SNOW_COVER.forwardBias,
       SNOW_COVER.patchSize *
@@ -63,8 +67,15 @@ export default class SnowCover {
     return this.enabled && this.opacity >= SNOW_COVER.minPrintOpacity;
   }
 
-  public get lyingLift(): number {
-    return (SNOW_COVER.maxHeight + SnowCover.LYING_CLEARANCE) * this.opacity;
+  public coverAt(x: number, z: number): number {
+    if (!this.enabled || this.opacity <= SnowCover.HIDDEN_BELOW) return 0;
+    return this.field.coverAt(x, z) * this.opacity;
+  }
+
+  public liftAt(x: number, z: number): number {
+    if (this.opacity <= 0) return 0;
+    const depth = this.field.depthAt(x, z);
+    return (depth + Math.min(depth, SnowCover.LYING_CLEARANCE)) * this.opacity;
   }
 
   public addPaw(
@@ -149,7 +160,7 @@ export default class SnowCover {
   ): void {
     this.updateOpacity(delta);
     const debug = (this.uniforms.uDebugPatch?.value as number) > 0.5;
-    const visible = this.opacity > 0.01 || debug;
+    const visible = this.opacity > SnowCover.HIDDEN_BELOW || debug;
     this.trail.setVisible(visible);
     if (!visible) return;
     this.viewFrom(position, camera, delta);

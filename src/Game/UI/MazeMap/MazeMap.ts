@@ -92,13 +92,17 @@ export default class MazeMap {
     stack.add(this.element);
   }
 
-  public show(view: MazeMapView | null, heading: number): void {
-    const isShown = view !== null && view.isInside && view.isOpen;
+  public show(view: MazeMapView | null, playerHeading: number): void {
+    const isShown = view?.isOpen ?? false;
     this.stack.setVisible(this.element, isShown);
-    if (!view || !isShown) return;
+    if (!view?.isOpen) return;
     if (view.version !== this.version) this.build(view.layout, view.version);
     if (this.note.textContent !== view.note) this.note.textContent = view.note;
-    this.place(view.column, view.layout.cells - view.row, heading);
+    this.place(
+      view.column,
+      view.layout.cells - view.row,
+      view.heading ?? playerHeading,
+    );
   }
 
   public destroy(): void {

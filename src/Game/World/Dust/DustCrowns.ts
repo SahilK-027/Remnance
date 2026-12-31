@@ -5,8 +5,7 @@ import crownFragmentPars from '../../../Shaders/Patches/LandingDust/crownFragmen
 import crownNormal from '../../../Shaders/Patches/LandingDust/crownNormal.glsl';
 import crownVertex from '../../../Shaders/Patches/LandingDust/crownVertex.glsl';
 import crownVertexPars from '../../../Shaders/Patches/LandingDust/crownVertexPars.glsl';
-import type { DustDecal } from '../../../Types/dust';
-import type HeightField from '../Terrain/HeightField';
+import type { DustDecal, DustRelief } from '../../../Types/dust';
 import { advanceDecals, destroyDecals, startDecal } from './decalPool';
 
 interface Crown extends DustDecal {
@@ -25,16 +24,13 @@ export default class DustCrowns {
   private static readonly DRAPE_REACH = 0.7; // share of the final radius each column is draped at
   private static readonly MIN_LUMPS = 8;
 
-  private readonly heightField: HeightField;
   private readonly crowns: Crown[];
   private head: number;
 
   public constructor(
     root: THREE.Object3D,
-    heightField: HeightField,
     bands: Record<string, THREE.IUniform<number>>,
   ) {
-    this.heightField = heightField;
     this.head = 0;
     this.crowns = [];
     for (let i = 0; i < LANDING_DUST.crownPool; i++) {
@@ -50,23 +46,17 @@ export default class DustCrowns {
     height: number,
     duration: number,
     color: THREE.Color,
-    drape: boolean,
+    relief: DustRelief,
   ): void {
     const crown = this.crowns[this.head];
     if (!crown) return;
     this.head = (this.head + 1) % this.crowns.length;
     const vertices = crown.mesh.geometry.getAttribute('position');
-    const base = drape ? this.heightField.getHeight(position.x, position.z) : 0;
     const reach = radius * DustCrowns.DRAPE_REACH;
     for (let i = 0; i < crown.ground.count; i++) {
       crown.ground.setX(
         i,
-        drape
-          ? this.heightField.getHeight(
-              position.x + vertices.getX(i) * reach,
-              position.z + vertices.getZ(i) * reach,
-            ) - base
-          : 0,
+        relief(vertices.getX(i) * reach, vertices.getZ(i) * reach),
       );
     }
     crown.ground.needsUpdate = true;

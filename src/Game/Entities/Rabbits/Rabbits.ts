@@ -14,6 +14,7 @@ import type {
   RabbitState,
   RabbitsSetup,
 } from '../../../Types/rabbits';
+import type { SnowLift } from '../../../Types/trails';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type { WolfPrey, WolfPreySource } from '../../../Types/wolves';
 import EventEmitter from '../../Core/EventEmitter';
@@ -66,7 +67,7 @@ export default class Rabbits
   private readonly predator: { x: number; z: number; radius: number }; // a hunting wolf, radius 0 when none
   private readonly dissolve: CorpseDissolve<Rabbit>;
   private readonly isWinter: () => boolean;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly bloodPools: BloodPoolSpawner;
   private frame: number;
 
@@ -333,8 +334,8 @@ export default class Rabbits
     if (!rabbit) return;
     rabbit.x = x;
     rabbit.z = z;
-    rabbit.y = y;
-    rabbit.restY = y;
+    rabbit.y = y - this.snowLift(x, z);
+    rabbit.restY = rabbit.y;
     rabbit.restPitch = 0;
     rabbit.yaw = yaw;
     this.place(rabbit);
@@ -581,7 +582,9 @@ export default class Rabbits
       : rabbit.y;
     rabbit.holder.position.set(
       rabbit.x,
-      ground + this.snowLift() + (this.rig.width / 2) * Math.sin(rabbit.roll),
+      ground +
+        this.snowLift(rabbit.x, rabbit.z) +
+        (this.rig.width / 2) * Math.sin(rabbit.roll),
       rabbit.z,
     );
     rabbit.holder.rotation.set(
@@ -704,7 +707,7 @@ export default class Rabbits
     const sin = Math.sin(rabbit.yaw);
     return out.set(
       rabbit.x + bodyCentre.x * cos + bodyCentre.z * sin,
-      rabbit.y + bodyCentre.y,
+      rabbit.y + bodyCentre.y + this.snowLift(rabbit.x, rabbit.z),
       rabbit.z - bodyCentre.x * sin + bodyCentre.z * cos,
     );
   }

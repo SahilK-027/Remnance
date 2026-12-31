@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type HeightField from '../Game/World/Terrain/HeightField';
+import type { SnowLift } from './trails';
 
 export type MaskId =
   | 'macaw'
@@ -58,5 +59,5 @@ export interface GroundMasksSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
   readonly model: GLTF;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
 }

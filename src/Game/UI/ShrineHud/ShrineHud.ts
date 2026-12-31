@@ -10,6 +10,7 @@ import HitPops from '../HitPops/HitPops';
 import type Hud from '../Hud/Hud';
 import MazeChip from '../MazeChip/MazeChip';
 import MazeMap from '../MazeMap/MazeMap';
+import MazeTimer from '../MazeTimer/MazeTimer';
 import PathMap from '../PathMap/PathMap';
 import TrialLadder from '../TrialLadder/TrialLadder';
 import TrialTimer from '../TrialTimer/TrialTimer';
@@ -23,6 +24,7 @@ export default class ShrineHud {
   private readonly windScore: WindScore;
   private readonly windGauge: WindGauge;
   private readonly mazeMap: MazeMap;
+  private readonly mazeTimer: MazeTimer;
   private readonly pathMap: PathMap;
   private readonly mazeChip: MazeChip;
   private readonly windHint: WindHint;
@@ -38,6 +40,7 @@ export default class ShrineHud {
     this.windScore = new WindScore(status);
     this.windGauge = new WindGauge(map);
     this.mazeMap = new MazeMap(map);
+    this.mazeTimer = new MazeTimer(hud);
     this.pathMap = new PathMap(map);
     this.mazeChip = new MazeChip(hud.stack('actions'));
     this.windHint = new WindHint(hud.stack('gear'));
@@ -61,6 +64,7 @@ export default class ShrineHud {
   public update(
     view: TrialHudView | null,
     camera: THREE.Camera,
+    playerFacing: number, // yaw
     delta: number,
   ): void {
     camera.getWorldDirection(this.facing);
@@ -70,7 +74,8 @@ export default class ShrineHud {
     this.windScore.show(view?.wind ?? null);
     this.windGauge.show(view?.wind ?? null, heading, delta);
     this.windHint.show(view?.wind?.isShown ?? false);
-    this.mazeMap.show(view?.mazeMap ?? null, heading);
+    this.mazeMap.show(view?.mazeMap ?? null, Math.PI - playerFacing);
+    this.mazeTimer.show(view?.mazeMap ?? null);
     this.mazeChip.show(view?.mazeMap ?? null);
     this.pathMap.show(view?.pathMap ?? null, delta);
   }
@@ -81,6 +86,7 @@ export default class ShrineHud {
     this.windScore.destroy();
     this.windGauge.destroy();
     this.mazeMap.destroy();
+    this.mazeTimer.destroy();
     this.pathMap.destroy();
     this.mazeChip.destroy();
     this.windHint.destroy();

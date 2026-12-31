@@ -85,11 +85,27 @@ export const HERONS = {
   landing: { touchdown: 1.23 }, // time into fly_to_land the feet are down
   fade: 0.3,
   hitRadius: 0.3,
+  neckRadius: 0.09, // around each neck bone and the head, the beak and crest stay a miss
   bladeRadius: 0.2, // the sword has to come closer than an arrow
   hitsToKill: 2, // Wind arrows, anything else kills with one
   arrowSeatDepth: 0.02,
   gravity: 9.8,
-  floatDepth: 0.05,
+  floatDepth: 0.32, // the dead pose holds its body 0.2 to 0.54 over its feet, this sets it half in the water
+  snowRise: 0.3, // speed a bird shot standing in snow comes up to lie on it
+  plunge: {
+    after: 0.7, // time into the death clip a standing bird's body is down
+    depth: 0.2,
+    sink: 2.4,
+    rate: 6,
+    speed: 7, // fall that plunges it in full
+  },
+  bob: { height: 0.012, rate: 1.9 },
+  splash: {
+    size: [0.9, 2], // from a standing bird to a full plunge
+    look: { crown: 1, drops: 1.1 },
+    rings: [0.5, 1],
+    ring: { radius: 0.4, speed: 0.5, width: 0.022, life: 1.4 },
+  },
   corpseTime: 120,
   respawnTime: 90,
   respawnMinDistance: 60,

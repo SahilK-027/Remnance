@@ -577,6 +577,7 @@ export default class World {
         ...this.terrainMaterial.uniforms,
       },
     });
+    const { floors } = this;
     this.snowCover = new SnowCover({
       heightField: this.heightField,
       heights: this.grass.uniforms.uBakedHeightMap?.value as THREE.Texture,
@@ -588,6 +589,7 @@ export default class World {
       ao: assets.get('snowAo'),
       snowMask: this.grass.uniforms.uSnowMask as THREE.IUniform<THREE.Vector2>,
       floors: this.floors.uniforms,
+      isFloor: (x, z) => floors.covers(x, z),
     });
     this.addOutside(this.sandPrints.mesh, this.snowCover.mesh);
 

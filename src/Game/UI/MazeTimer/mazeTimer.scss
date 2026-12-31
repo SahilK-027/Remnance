@@ -1,0 +1,74 @@
+@use "../tokens" as *;
+
+.maze-timer {
+  position: absolute;
+  left: 50%;
+  top: 24%; // middle of the top half, clear of her hat
+  display: grid;
+  justify-items: center;
+  width: unit(46);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.25s;
+  pointer-events: none;
+  color: $gold;
+  font-family: $display;
+  line-height: 1;
+  text-shadow:
+    0 0 unit(0.4) rgba(0, 0, 0, 0.9),
+    0 unit(0.2) unit(1.6) rgba(0, 0, 0, 0.75);
+}
+
+// soft shade so the text reads over bright walls, with no box edge
+.maze-timer::before {
+  content: "";
+  position: absolute;
+  inset: unit(-6) unit(-4);
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    rgba(8, 9, 13, 0.62),
+    rgba(8, 9, 13, 0)
+  );
+}
+
+.maze-timer-label {
+  color: $cream;
+  font-size: unit(4.2);
+}
+
+.maze-timer-count {
+  margin-top: unit(0.6);
+  font-size: unit(15);
+}
+
+.maze-timer-line {
+  display: block;
+  width: unit(28);
+  height: unit(0.35);
+  margin-top: unit(1);
+  background: rgba(216, 189, 138, 0.22);
+}
+
+.maze-timer-fill {
+  display: block;
+  height: 100%;
+  background: $gold;
+}
+
+.maze-timer.is-last .maze-timer-count {
+  color: $danger;
+}
+
+.maze-timer.is-last .maze-timer-fill {
+  background: $danger;
+}
+
+.maze-timer.is-on {
+  opacity: 1;
+}
+
+// the countdown has the middle to itself, earlier hints are out of date
+.hud:has(.maze-timer.is-on) .hud-notice {
+  opacity: 0;
+}

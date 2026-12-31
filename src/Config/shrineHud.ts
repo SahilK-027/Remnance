@@ -51,21 +51,25 @@ export const SHRINE_COACH = {
   maze: {
     title: 'Maze Trial',
     intro: 'Find your way to the glowing button in the middle.',
-    find: 'Reach the middle of the maze and press the button',
+    use: 'Use the terminal in front of the gate',
+    remember: 'Remember the way to the middle',
+    enter: 'The gates are open. Go in',
+    find: 'Reach the middle and press the button',
     sunk: 'The walls are down. Activate the shrine.',
-    preview: 10, // time the map stays open from the first step in
-    peeks: 3,
-    peekTime: 6, // time each later look lasts
-    memorise: 'Remember the map. It closes in',
-    closes: 'Closes in',
-    faded: 'Map closed. Press [Z] to look again:',
-    noLooks: 'No looks left. Follow the lamps.',
-    chip: {
-      view: 'View map',
-      hide: 'Hide map',
-      look: 'Look at map',
-      none: 'No looks left',
-    },
+    changing: 'The walls are changing. Get ready to remember the map.',
+    left: 'You left the maze. The gates closed. Use the terminal for a new maze.',
+    poisoned:
+      'You fell into the poison. The gates closed. Use the terminal for a new maze.',
+    fell: 'You fell into the poison.',
+    closed: 'Use the terminal to open the gates.',
+    closedEvery: 5, // time between two of those
+    start: 'You start at the arrow. Remember the way to the centre',
+    you: 'The arrow is you',
+    closes: 'Map closes in',
+    lastSeconds: 3, // the countdown turns red
+    noLooks:
+      'No looks left. Leave the maze and use the terminal for a new one.',
+    chip: { look: 'Look at map (1 left)', none: 'No looks left' },
   },
   wind: {
     title: 'Archery Trial',

@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { LANDING_DUST } from '../../../Config/landingDust';
 import { WATER } from '../../../Config/water';
+import type { FootSurface } from '../../../Types/audio';
 import type {
   DustKick,
   DustPlayer,
+  DustRelief,
   LandingDustEvents,
   LandingDustSetup,
 } from '../../../Types/dust';
 import EventEmitter from '../../Core/EventEmitter';
+import type HeightField from '../Terrain/HeightField';
 import DustCrowns from './DustCrowns';
 import DustPuffs from './DustPuffs';
 import DustRings from './DustRings';
@@ -16,8 +19,13 @@ import GroundColor from './GroundColor';
 export default class LandingDust {
   private static readonly WISP = 1;
   private static readonly PUFF = 0;
+  private static readonly GROUND_REACH = 0.5; // m under the feet the ground may lie, past it she stands on an edge
+  private static readonly MIN_UPRIGHT = 0.5; // ground normal height under which the ray met a side, not a top
+  private static readonly SINKING = 0.5; // m/s down, a closed glider still dropping to the ground
 
   private readonly player: DustPlayer;
+  private readonly heightField: HeightField;
+  private readonly surfaces: LandingDustSetup['surfaces'];
   private readonly isInHall: () => boolean;
   private readonly isInPool: (feet: THREE.Vector3) => boolean;
   private readonly root: THREE.Group;
@@ -43,6 +51,8 @@ export default class LandingDust {
 
   public constructor(setup: LandingDustSetup) {
     this.player = setup.player;
+    this.heightField = setup.heightField;
+    this.surfaces = setup.surfaces;
     this.events = new EventEmitter();
     this.isInHall = setup.isInHall;
     this.isInPool = setup.isInPool;
@@ -54,8 +64,8 @@ export default class LandingDust {
     };
     this.puffs = new DustPuffs(this.bands);
     this.setPuffs();
-    this.rings = new DustRings(this.root, setup.heightField, this.bands);
-    this.crowns = new DustCrowns(this.root, setup.heightField, this.bands);
+    this.rings = new DustRings(this.root, this.bands);
+    this.crowns = new DustCrowns(this.root, this.bands);
     this.groundColor = new GroundColor(setup);
     this.dustColor = new THREE.Color();
     this.crestColor = new THREE.Color();
@@ -86,15 +96,23 @@ export default class LandingDust {
   public burst(strength: number): void {
     const player = this.player;
     const feet = this.feet.copy(player.position);
+    const { hit, point } = player.groundHit;
+    const isOverGround =
+      hit && Math.abs(feet.y - point.y) < LandingDust.GROUND_REACH;
+    if (isOverGround) feet.y = point.y;
     if (feet.y < WATER.level + LANDING_DUST.waterMargin) return;
     if (this.isInPool(feet)) return;
     this.events.emit('landed', strength);
     this.lastBurst = this.elapsed;
     const config = LANDING_DUST;
     const color = this.dustColor;
-    const grass = this.groundColor.sample(feet.x, feet.z, color);
+    const isOnTerrain = isOverGround && player.isOnTerrain;
+    const floor = this.floorUnder(isOnTerrain);
+    const grass = floor
+      ? this.groundColor.paint(config.kick.colors[floor], color)
+      : this.groundColor.sample(feet.x, feet.z, color);
     const onTurf = grass > config.turf;
-    const drape = !this.isInHall();
+    const relief: DustRelief = isOverGround ? this.reliefAt(feet) : () => 0;
     const crest = this.crestColor
       .copy(color)
       .lerp(this.white, config.ringLighten);
@@ -110,7 +128,7 @@ export default class LandingDust {
         pick(config.ringDiameter),
         pick(config.ringDuration),
         crest,
-        drape,
+        relief,
       );
     this.crowns.spawn(
       feet,
@@ -118,7 +136,7 @@ export default class LandingDust {
       pick(config.crownHeight) * (1 - 0.6 * grass),
       pick(config.crownDuration),
       crest,
-      drape,
+      relief,
     );
 
     const count = Math.round(
@@ -126,7 +144,7 @@ export default class LandingDust {
     );
     const speed = pick(config.puffSpeed) * (1 - 0.4 * grass);
     const size = pick(config.puffSize) * (1 - config.grassShrink * grass);
-    const lift = config.grassLift * grass;
+    const lift = isOnTerrain ? config.grassLift * grass : 0;
     const life = pick(config.puffLife);
     const startAngle = Math.random() * Math.PI * 2;
     const clumps =
@@ -300,6 +318,29 @@ export default class LandingDust {
     scene.add(this.root);
   }
 
+  private floorUnder(isOnTerrain: boolean): FootSurface | null {
+    if (this.isInHall()) return null;
+    const { colliderHandle } = this.player.groundHit;
+    const surface =
+      colliderHandle === null ? undefined : this.surfaces.get(colliderHandle);
+    return surface ?? (isOnTerrain ? null : 'rock');
+  }
+
+  private reliefAt({ x, z }: THREE.Vector3): DustRelief {
+    const { heightField, player } = this;
+    if (this.isInHall()) return () => 0;
+    if (player.isOnTerrain) {
+      const base = heightField.getHeight(x, z);
+      return (offsetX, offsetZ) =>
+        heightField.getHeight(x + offsetX, z + offsetZ) - base;
+    }
+    const { normal } = player.groundHit;
+    if (normal.y < LandingDust.MIN_UPRIGHT) return () => 0;
+    const slopeX = -normal.x / normal.y;
+    const slopeZ = -normal.z / normal.y;
+    return (offsetX, offsetZ) => offsetX * slopeX + offsetZ * slopeZ;
+  }
+
   private updateFlight(delta: number): void {
     const player = this.player;
     const config = LANDING_DUST;
@@ -317,6 +358,12 @@ export default class LandingDust {
       return;
     }
     if (this.airTime <= 0) return;
+    if (
+      this.airGlide &&
+      player.isAirborne &&
+      player.rigidBody.body.linvel().y < -LandingDust.SINKING
+    )
+      return;
     if (this.airTime >= config.minAirTime) {
       if (this.peakFall >= config.fallSpeed.min) {
         const share =

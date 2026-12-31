@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { FootSurface } from './audio';
+import type { RayHit } from './physics';
 
 interface Range {
   readonly min: number;
@@ -70,12 +71,16 @@ export interface DustPlayer {
   readonly isSwimming: boolean;
   readonly isCarried: boolean;
   readonly isGliding: boolean;
+  readonly isAirborne: boolean;
+  readonly isOnTerrain: boolean;
+  readonly groundHit: RayHit;
   readonly rigidBody: { readonly body: { linvel(): THREE.Vector3Like } };
 }
 
+export type DustRelief = (offsetX: number, offsetZ: number) => number; // ground height at an offset from the landing spot, relative to it
+
 export interface DustSnow {
-  readonly enabled: boolean;
-  readonly opacity: number;
+  coverAt(x: number, z: number): number;
 }
 
 export interface LandingDustSetup {
@@ -83,10 +88,9 @@ export interface LandingDustSetup {
   readonly renderer: THREE.WebGLRenderer;
   readonly heightField: HeightField;
   readonly terrainProbe: THREE.IUniform<number>;
+  readonly surfaces: ReadonlyMap<number, FootSurface>; // by collider handle, floors that are not land
   readonly player: DustPlayer;
   readonly snow: () => DustSnow | null;
-  readonly snowMask: THREE.IUniform<THREE.Vector2>;
-  readonly noise: THREE.Texture;
   readonly isInHall: () => boolean;
   readonly isInPool: (feet: THREE.Vector3) => boolean; // in the ruins basin, water throws no dust
 }

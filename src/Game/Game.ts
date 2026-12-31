@@ -1011,6 +1011,9 @@ export default class Game {
     this.renderer.destroy();
   }
 
+  private readonly snowLift = (x: number, z: number): number =>
+    this.world.snowCover?.liftAt(x, z) ?? 0;
+
   private readonly rustleTree = (point: THREE.Vector3): void => {
     const now = performance.now() / 1000;
     const { repeatGap, repeatReach } = TREE_CROWNS.shake;
@@ -1127,6 +1130,8 @@ export default class Game {
     if (this.shrineHall) {
       this.world.fog.followCamera(this.camera.instance);
       this.shrineHall.update(delta, this.player?.position ?? null);
+      if (this.player)
+        this.player.isHeldStill = this.mazeTrial?.isLooking ?? false;
       this.shrineHall.viewFrom(this.camera.instance.position, delta);
       this.updateHazard(this.shrineHall, delta);
       this.restartOnWake(this.shrineHall);
@@ -2425,6 +2430,7 @@ export default class Game {
     this.shrineHud.update(
       hall?.trial?.hud ?? null,
       this.camera.instance,
+      player?.facing ?? 0,
       delta,
     );
     if (hall && !this.shrineTravel?.isBusy) this.introduceHall();
@@ -2527,6 +2533,7 @@ export default class Game {
         player && navGrid && !isAway
           ? navGrid.regionAt(player.position.x, player.position.z)
           : -1,
+      isInVillage: this.villageTitles.isInside,
       isBlocked,
       isHeld: isTopClear && this.levelUp.isPlaying,
     });
@@ -4348,7 +4355,7 @@ export default class Game {
       scene: this.world.scene,
       heightField,
       model: this.assets.get(first.model).scene,
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
     });
     this.stick = stick;
     this.groundSticks = groundSticks;
@@ -4380,7 +4387,7 @@ export default class Game {
       scene: this.world.scene,
       heightField,
       model: this.assets.get('masksModel'),
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
     });
     const worn = new PlayerMask(player, masks.shapes);
     this.groundMasks = masks;
@@ -4433,7 +4440,7 @@ export default class Game {
       gameHours: () => world.dayNight.gameHours,
       mayRise: () => this.mayBonkiesRise,
       hasBone: () => loadout.gear.has('bone'),
-      snowLift: () => world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
       save: save.get('bonkies'),
     });
     bonkies.events.on('changed', () => {
@@ -5056,6 +5063,7 @@ export default class Game {
     this.archery?.setWaterLevel(WATER.level);
     if (!this.player || !point) return;
     this.player.isIndoors = false;
+    this.player.isHeldStill = false;
     this.player.setHallSpawn(null);
     this.player.teleport(point, yaw);
     this.camera.restore({ ...this.camera.orientation, azimuth: yaw });
@@ -5412,6 +5420,7 @@ export default class Game {
       });
       this.unseenDraws.drawAll();
       this.postFx.warmUp();
+      this.world.water?.toonRipples.warmUp(this.renderer.instance);
       this.landingDust?.warmUp();
     } finally {
       this.isWarming = false;
@@ -5953,7 +5962,11 @@ export default class Game {
   private introduceTrial(title: string, region: number): void {
     if (this.introducedTrials.has(title)) return;
     this.introducedTrials.add(title);
-    this.notices.showTitle({ title, sub: REGIONS.titles[region] ?? '' });
+    this.notices.showTitle({
+      title,
+      sub: REGIONS.titles[region] ?? '',
+      region,
+    });
   }
 
   private createHurdleTrial(player: Player, horse: Mount): HurdleTrial {
@@ -6153,7 +6166,7 @@ export default class Game {
   }
 
   private createHerons(archery: Archery, blood: Blood): Herons {
-    const { heightField, regions } = this.world;
+    const { heightField, regions, water } = this.world;
     if (!heightField || !regions)
       throw new Error('Herons need the loaded terrain');
     const herons = new Herons({
@@ -6162,6 +6175,8 @@ export default class Game {
       regions,
       model: this.assets.get('heronModel'),
       koiPlacement: parsePlacement(this.assets.get('koiPlacement')),
+      snowLift: this.snowLift,
+      foam: water?.foam ?? null,
       cooldowns: this.save.get('hunts'),
       bloodPools: blood.pools,
     });
@@ -6228,7 +6243,8 @@ export default class Game {
       saved: this.save.get('forage'),
       day: () => this.world.dayNight.dayCount,
       groundHeight: (x, z) => heightField.getHeight(x, z),
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
+      snowOpacity: () => this.world.snowCover?.opacity ?? 0,
       foam: this.world.water?.foam ?? null,
     });
     forage.fill(player.position);
@@ -6247,7 +6263,7 @@ export default class Game {
     const blood = new Blood({
       scene: this.world.scene,
       heightField,
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
     });
     archery.events.on('bled', ({ point, direction }) => {
       blood.spray.spawn(point, direction);
@@ -6290,10 +6306,9 @@ export default class Game {
   }
 
   private createLandingDust(player: Player): LandingDust {
-    const { heightField, terrainMaterial, grass } = this.world;
+    const { heightField, terrainMaterial } = this.world;
     const terrainProbe = terrainMaterial?.uniforms.uAlbedoProbe;
-    const snowMask = grass?.uniforms.uSnowMask;
-    if (!heightField || !terrainProbe || !snowMask)
+    if (!heightField || !terrainProbe)
       throw new Error('Landing dust needs the loaded terrain');
 
     const dust = new LandingDust({
@@ -6301,10 +6316,9 @@ export default class Game {
       renderer: this.renderer.instance,
       heightField,
       terrainProbe: terrainProbe as THREE.IUniform<number>,
+      surfaces: this.physics.surfaces,
       player,
       snow: () => this.world.snowCover,
-      snowMask: snowMask as THREE.IUniform<THREE.Vector2>,
-      noise: this.assets.get('perlinNoise'),
       isInHall: () => this.shrineHall !== null,
       isInPool: (feet) => this.world.poolWater?.isIn(feet) ?? false,
     });
@@ -6330,7 +6344,7 @@ export default class Game {
       white: this.assets.get('rabbitWhiteTexture'),
       cooldowns: this.save.get('hunts'),
       isWinter: () => this.world.calendar.season === 'winter',
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
       bloodPools: blood.pools,
     });
     archery.addHuntable(rabbits);
@@ -6356,7 +6370,7 @@ export default class Game {
       doe: this.assets.get('doeModel'),
       cooldowns: this.save.get('hunts'),
       hour: () => this.world.dayNight.hour,
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
       bloodPools: blood.pools,
     });
     archery.addHuntable(deer);
@@ -6432,6 +6446,7 @@ export default class Game {
       target: player,
       shield: () => this.mount?.shield ?? null,
       prey: rabbits,
+      snowLift: this.snowLift,
       bloodPools: blood.pools,
       camera: this.camera.instance,
       cooldowns: this.save.get('hunts'),
@@ -6528,7 +6543,7 @@ export default class Game {
       crab: this.assets.get('crabModel'),
       turtle: this.assets.get('turtleModel'),
       cooldowns: this.save.get('hunts'),
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
     });
     for (const kind of critters.kinds) {
       archery.addHuntable(kind);
@@ -7027,7 +7042,7 @@ export default class Game {
       hour: () => this.world.dayNight.hour,
       sunrise: DAY_NIGHT.dawnStart + DAY_NIGHT.sunriseOffset,
       sunset: DAY_NIGHT.duskEnd + DAY_NIGHT.sunsetOffset,
-      snowLift: () => this.world.snowCover?.lyingLift ?? 0,
+      snowLift: this.snowLift,
       canBite: () => player.hearts > 0,
       bite: (damage, x, z) => player.takeHit(damage, x, z),
     });

@@ -26,8 +26,11 @@ export interface MazeMapView {
   version: number; // grows with every new layout, so the drawing rebuilds once
   column: number;
   row: number;
+  heading: number | null; // way the arrow points, null follows Inyo
   isInside: boolean;
   isOpen: boolean;
+  left: number; // time until the map closes
+  whole: number; // time it shows in all
   note: string;
   chip: string;
 }

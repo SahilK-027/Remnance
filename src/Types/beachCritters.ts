@@ -12,6 +12,7 @@ import type {
 import type { SoundPosition } from './audio';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
+import type { SnowLift } from './trails';
 
 export type CritterState = (typeof CRITTER_STATE)[keyof typeof CRITTER_STATE];
 
@@ -99,7 +100,7 @@ export interface CritterKindSetup {
   readonly model: GLTF;
   readonly config: CrabConfig | TurtleConfig;
   readonly events: EventEmitter<CritterEvents>;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
 }
 
 export interface BeachCrittersSetup {
@@ -109,5 +110,5 @@ export interface BeachCrittersSetup {
   readonly crab: GLTF;
   readonly turtle: GLTF;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the slot respawns
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
 }

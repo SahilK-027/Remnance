@@ -184,6 +184,9 @@ export default class EventSounds {
     sources.herons?.on('shot', (at) => {
       sound.play('heron_death', { position: at });
     });
+    sources.herons?.on('fellIn', (at) => {
+      sound.play('hit_water', { position: at });
+    });
     sources.ducks?.on('caught', pluck);
     sources.ducks?.on('called', (at) => {
       this.quack(at);
@@ -434,6 +437,9 @@ export default class EventSounds {
     });
     events.on('hit', () => {
       sound.play('tile_chime', { pitch: 1.2, volume: 0.7 });
+    });
+    events.on('wallsMoved', (move) => {
+      sound.play(`maze_walls_${move}`);
     });
   }
 

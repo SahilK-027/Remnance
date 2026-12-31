@@ -145,7 +145,9 @@ export default class ShrineHall implements ShrineTrialHost {
   private shieldMesh: THREE.InstancedMesh | null;
   private shieldBreak: number;
   private isShieldBreaking: boolean;
+  private readonly terminalModel: GLTF;
   private readonly rewardScreen: THREE.ShaderMaterial;
+  private readonly extraScreens: THREE.ShaderMaterial[]; // of terminals the trial placed
   private readonly rewardFoot: THREE.Vector3;
   private readonly exitPoint: THREE.Vector3;
   private readonly barrierHandles: number[];
@@ -296,7 +298,9 @@ export default class ShrineHall implements ShrineTrialHost {
     this.setGroup();
     this.setShell(setup.hall, setup.pool);
     this.setProps(setup.hall, setup.props);
-    this.rewardScreen = this.setRewardTerminal(setup.props.terminal);
+    this.terminalModel = setup.props.terminal;
+    this.extraScreens = [];
+    this.rewardScreen = this.setRewardTerminal();
     this.setColliders();
     this.setLight();
     this.trial = setup.trial ? setup.trial(this) : null;
@@ -360,7 +364,6 @@ export default class ShrineHall implements ShrineTrialHost {
     return Math.atan2(forward.x, forward.z);
   }
 
-  /** Makes the floor and walls solid. Slow, so it gets a frame of its own. */
   public setSolid(): void {
     const world = this.physics.world;
     if (!world || !this.body || this.shellHandle !== null) return;
@@ -394,7 +397,6 @@ export default class ShrineHall implements ShrineTrialHost {
     generator.dispose();
   }
 
-  /** An empty mirror of the right shape, enough to pick the right shaders. */
   public pretendReflection(): void {
     const { size } = SHRINE_HALL.reflection;
     const target = new THREE.WebGLRenderTarget(
@@ -427,6 +429,7 @@ export default class ShrineHall implements ShrineTrialHost {
       await nextFrame();
       if (isStopped()) break;
     }
+    this.trial?.onReflected?.();
     cubeCamera.removeFromParent();
     if (isStopped()) {
       cubeTarget.dispose();
@@ -545,6 +548,16 @@ export default class ShrineHall implements ShrineTrialHost {
     return this.parts.get(name) ?? null;
   }
 
+  public placeTerminal(foot: THREE.Vector3, yaw: number): THREE.ShaderMaterial {
+    const world = new THREE.Matrix4()
+      .makeRotationY(yaw)
+      .setPosition(foot)
+      .premultiply(this.group.matrixWorld);
+    const screen = this.addTerminal(world);
+    this.extraScreens.push(screen);
+    return screen;
+  }
+
   public separateMaterials(
     parts: readonly THREE.Group[],
   ): readonly THREE.Material[] {
@@ -658,6 +671,7 @@ export default class ShrineHall implements ShrineTrialHost {
     this.group.removeFromParent();
     this.reward.destroy();
     this.rewardScreen.dispose();
+    for (const screen of this.extraScreens) screen.dispose();
     this.effects.destroy();
     this.poison?.destroy();
     this.veil?.destroy();
@@ -757,21 +771,25 @@ export default class ShrineHall implements ShrineTrialHost {
     }
   }
 
-  private setRewardTerminal(model: GLTF): THREE.ShaderMaterial {
-    const source = this.effects.materials.get('screen');
+  private setRewardTerminal(): THREE.ShaderMaterial {
     const sanctum = this.markers.get(ShrineHall.REWARD_MARKER);
-    if (!source || !sanctum)
-      throw new Error('The shrine hall needs a reward sanctum and a screen');
-    const screen = source.clone();
-    screen.uniforms.uTime = source.uniforms.uTime ?? { value: 0 };
+    if (!sanctum) throw new Error('The shrine hall needs a reward sanctum');
     const world = sanctum
       .clone()
       .multiply(
         new THREE.Matrix4().makeTranslation(0, SHRINE_HALL.reward.lift, 0),
       );
+    this.rewardFoot
+      .setFromMatrixPosition(world)
+      .applyMatrix4(this.group.matrixWorld.clone().invert());
+    return this.addTerminal(world);
+  }
+
+  private addTerminal(world: THREE.Matrix4): THREE.ShaderMaterial {
+    const screen = this.screen.clone();
+    screen.uniforms.uTime = this.screen.uniforms.uTime ?? { value: 0 };
     const local = this.group.matrixWorld.clone().invert().multiply(world);
-    this.rewardFoot.setFromMatrixPosition(local);
-    for (const part of meshesOf(model)) {
+    for (const part of meshesOf(this.terminalModel)) {
       const surface = ShrineHall.surfaceOf(part, this.layout.fluid, 'terminal');
       const geometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
       this.geometries.push(geometry);

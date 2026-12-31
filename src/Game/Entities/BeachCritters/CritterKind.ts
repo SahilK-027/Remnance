@@ -14,6 +14,7 @@ import type {
 } from '../../../Types/beachCritters';
 import type { Burnable, BurnLook, BurnSpot } from '../../../Types/fire';
 import type { KiroPrey, KiroPreySource } from '../../../Types/kiro';
+import type { SnowLift } from '../../../Types/trails';
 import type { WarmUpStage, WarmUpTarget } from '../../../Types/warmUp';
 import type EventEmitter from '../../Core/EventEmitter';
 import { createStateClock, enterState } from '../../Sim/Behaviour/stateMachine';
@@ -52,7 +53,7 @@ export default class CritterKind
   private readonly cooldownUntil: Map<number, number>; // critter → epoch ms it respawns
   private readonly dissolve: CorpseDissolve<Critter>;
   private readonly events: EventEmitter<CritterEvents>;
-  private readonly snowLift: () => number;
+  private readonly snowLift: SnowLift;
   private readonly bodyCentre: THREE.Vector3;
   private readonly scareSpot: Scare;
   private readonly predator: { x: number; z: number; radius: number }; // Kiro on a hunt, radius 0 when none
@@ -210,11 +211,7 @@ export default class CritterKind
       if (!critter.isActive || critter.clock.state > CRITTER_STATE.hide) {
         continue;
       }
-      centre.set(
-        critter.x,
-        critter.y - critter.sink + this.bodyCentre.y,
-        critter.z,
-      );
+      this.centreOf(critter, centre);
       const distance = raySphere(
         origin,
         direction,
@@ -333,7 +330,7 @@ export default class CritterKind
     const critter = this.critters[prey.index];
     if (!critter) return;
     critter.x = x;
-    critter.y = y;
+    critter.y = y - this.snowLift(x, z);
     critter.z = z;
     critter.yaw = yaw;
     critter.sink = 0;
@@ -368,11 +365,7 @@ export default class CritterKind
       !critter.isActive
     )
       return false;
-    out.centre.set(
-      critter.x,
-      critter.y - critter.sink + this.bodyCentre.y,
-      critter.z,
-    );
+    this.centreOf(critter, out.centre);
     out.yaw = critter.yaw;
     out.scale = 1;
     out.isAlive = critter.clock.state <= CRITTER_STATE.hide;
@@ -577,13 +570,17 @@ export default class CritterKind
     critter.action.timeScale = 0;
   }
 
+  private centreOf({ x, y, z, sink }: Critter, out: THREE.Vector3): void {
+    out.set(x, y - sink + this.bodyCentre.y + this.snowLift(x, z), z);
+  }
+
   private place(critter: Critter): void {
     const lift = critter.roll
       ? this.rig.height * 0.5 * (1 - Math.cos(critter.roll))
       : 0;
     critter.holder.position.set(
       critter.x,
-      critter.y - critter.sink + lift + this.snowLift(),
+      critter.y - critter.sink + lift + this.snowLift(critter.x, critter.z),
       critter.z,
     );
     critter.holder.rotation.set(0, critter.yaw, critter.roll);

@@ -14,6 +14,7 @@ import type { SoundPosition } from './audio';
 import type { BloodPoolSpawner } from './blood';
 import type { PlacementSet } from './placement';
 import type { StateClock } from './stateMachine';
+import type { SnowLift } from './trails';
 
 export type RabbitState = (typeof RABBIT_STATE)[keyof typeof RABBIT_STATE];
 
@@ -103,6 +104,6 @@ export interface RabbitsSetup {
   readonly white: THREE.Texture;
   readonly cooldowns: Readonly<Record<string, number>>; // save key → epoch ms the slot respawns
   readonly isWinter: () => boolean;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
   readonly bloodPools: BloodPoolSpawner;
 }

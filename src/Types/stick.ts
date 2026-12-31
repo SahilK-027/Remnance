@@ -6,6 +6,7 @@ import type HeightField from '../Game/World/Terrain/HeightField';
 import type { HealthBarConfig } from './animals';
 import type { RewardCard } from './chests';
 import type { SwordWield } from './sword';
+import type { SnowLift } from './trails';
 
 export type StickModelId =
   | 'stickModel'
@@ -71,7 +72,7 @@ export interface GroundSticksSetup {
   readonly scene: THREE.Scene;
   readonly heightField: HeightField;
   readonly model: THREE.Object3D;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
 }
 
 export interface StickGuideSetup {

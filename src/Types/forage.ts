@@ -3,6 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { FORAGE_KIND, FORAGE_STATE } from '../Config/forage';
 import type WaterFoam from '../Game/World/Water/WaterFoam';
 import type { PlacementSet } from './placement';
+import type { SnowLift } from './trails';
 
 export type ForageKind = (typeof FORAGE_KIND)[keyof typeof FORAGE_KIND];
 export type ForageState = (typeof FORAGE_STATE)[keyof typeof FORAGE_STATE];
@@ -136,6 +137,7 @@ export interface ForageSetup {
   readonly saved: ForageSave | null;
   readonly day: () => number;
   readonly groundHeight: (x: number, z: number) => number;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
+  readonly snowOpacity: () => number;
   readonly foam: WaterFoam | null;
 }

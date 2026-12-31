@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { MAZE } from '../../../../Config/maze';
 import { SHRINE_COACH } from '../../../../Config/shrineHud';
-import type { MazeLook } from '../../../../Types/maze';
+import type {
+  MazeLayout,
+  MazeLook,
+  MazePhase,
+  MazePlan,
+} from '../../../../Types/maze';
 import type { MazeMapView, TrialHudView } from '../../../../Types/shrineHud';
 import type {
   ShrineTrial,
@@ -12,24 +17,52 @@ import EventEmitter from '../../../Core/EventEmitter';
 import FloorMarker from '../RememberedPath/FloorMarker';
 import { generateMaze } from './generateMaze';
 import HeartColumn from './HeartColumn';
+import MazeBarriers from './MazeBarriers';
+import MazeDust from './MazeDust';
+import MazeFloor from './MazeFloor';
+import MazeSequence from './MazeSequence';
+import MazeSignal from './MazeSignal';
 import MazeTerminal from './MazeTerminal';
 import MazeWalls from './MazeWalls';
+import { SINK_TOTAL } from './mazeMotion';
+import { planMaze } from './planMaze';
+import StartTerminal from './StartTerminal';
+
+interface PlannedMaze {
+  readonly layout: MazeLayout;
+  readonly plan: MazePlan;
+}
 
 export default class MazeTrial implements ShrineTrial {
-  private static readonly INSIDE_MARGIN = 0.4;
+  private static readonly HALF = (MAZE.cells * MAZE.cell) / 2;
 
+  private readonly host: ShrineTrialHost;
+  private readonly sequence: MazeSequence;
   private readonly walls: MazeWalls;
+  private readonly floor: MazeFloor;
+  private readonly dust: MazeDust;
+  private readonly signal: MazeSignal;
+  private readonly barriers: MazeBarriers;
   private readonly heart: HeartColumn;
   private readonly terminal: MazeTerminal;
+  private readonly startTerminal: StartTerminal;
   private readonly ring: FloorMarker;
+  private readonly startRing: FloorMarker;
   private readonly heartFoot: THREE.Vector3; // hall-local
+  private readonly startFoot: THREE.Vector3; // hall-local
   private readonly centre: THREE.Vector3; // hall-local, maze centre at floor level
   private readonly map: MazeMapView;
-  private previewLeft: number;
-  private peeksLeft: number;
-  private peekLeft: number;
-  private isSolved: boolean;
-  private sinking: number; // time the walls have been sinking, -1 when still or settled
+  private readonly feet: THREE.Vector3; // from the maze centre
+  private readonly worldFeet: THREE.Vector3;
+  private phase: MazePhase;
+  private current: PlannedMaze; // the maze that stands
+  private next: PlannedMaze;
+  private isFirst: boolean; // the start terminal was not used yet
+  private hasEntered: boolean;
+  private wasInPoison: boolean;
+  private looksLeft: number;
+  private lookLeft: number;
+  private hintLeft: number; // time until the closed gates may show their hint again
 
   public readonly events: EventEmitter<ShrineTrialEvents>;
   public readonly reflective: readonly THREE.MeshStandardMaterial[];
@@ -37,21 +70,34 @@ export default class MazeTrial implements ShrineTrial {
   public readonly hud: TrialHudView;
 
   public constructor(host: ShrineTrialHost, look: MazeLook) {
-    const centre = new THREE.Vector3();
-    host.marker(MAZE.marker, centre);
-    centre.sub(host.group.position);
-    this.centre = centre;
+    const { ring, colors } = MAZE.terminal;
+    const { start } = MAZE;
+    this.host = host;
+    this.centre = MazeTrial.spotOf(host, MAZE.marker);
+    this.heartFoot = MazeTrial.spotOf(host, MAZE.heartMarker);
+    this.startFoot = new THREE.Vector3(start.x, 0, start.z);
     this.title = SHRINE_COACH.maze.title;
-    this.previewLeft = 0;
-    this.peeksLeft = 0;
-    this.peekLeft = 0;
+    this.feet = new THREE.Vector3();
+    this.worldFeet = new THREE.Vector3();
+    this.phase = 'ready';
+    this.isFirst = true;
+    this.hasEntered = false;
+    this.wasInPoison = false;
+    this.looksLeft = 0;
+    this.lookLeft = 0;
+    this.hintLeft = 0;
+    this.current = MazeTrial.createMaze();
+    this.next = this.current;
     this.map = {
-      layout: { cells: 0, east: [], north: [], pools: [], lamps: [] },
+      layout: this.current.layout,
       version: 0,
       column: 0,
       row: 0,
+      heading: null,
       isInside: false,
       isOpen: false,
+      left: 0,
+      whole: MAZE.motion.map,
       note: '',
       chip: '',
     };
@@ -64,184 +110,367 @@ export default class MazeTrial implements ShrineTrial {
     };
     this.events = new EventEmitter();
     this.reflective = [];
+    this.sequence = new MazeSequence();
+    const { uniforms } = this.sequence;
+    const { group } = host;
     this.walls = new MazeWalls({
       host,
-      centre,
+      parent: group,
+      centre: this.centre,
       pieces: look.pieces,
       lightmap: look.lightmap,
+      uniforms,
     });
-    this.heartFoot = new THREE.Vector3();
-    host.marker(MAZE.heartMarker, this.heartFoot);
-    this.heartFoot.sub(host.group.position);
-    this.heart = new HeartColumn(host.group, this.heartFoot);
+    this.floor = new MazeFloor(group, this.centre, uniforms);
+    this.dust = new MazeDust(group, this.centre, uniforms);
+    this.signal = new MazeSignal(group, this.centre, uniforms);
+    this.barriers = new MazeBarriers(group, this.centre, uniforms);
+    this.heart = new HeartColumn(group, this.heartFoot);
     this.terminal = new MazeTerminal(host.screen, look.screens);
-    const { ring } = MAZE.terminal;
-    this.ring = new FloorMarker(host.group, ring.radius, ring.color);
+    this.ring = new FloorMarker(group, ring.radius, colors.ready);
     this.ring.moveTo(this.heartFoot, ring.lift);
     this.ring.setTarget(1);
-    this.isSolved = false;
-    this.sinking = -1;
-    this.reroll();
+    const faced = MazeTrial.spotOf(host, start.faces).sub(this.startFoot);
+    this.startTerminal = new StartTerminal(
+      host.placeTerminal(this.startFoot, Math.atan2(faced.x, faced.z)),
+    );
+    this.startRing = new FloorMarker(
+      group,
+      start.ring.radius,
+      start.ring.color,
+    );
+    this.startRing.moveTo(this.startFoot, start.ring.lift);
+    this.startRing.setTarget(1);
+    this.setSequence();
+    this.walls.colliders.setGates(true);
+    this.place();
+  }
+
+  public get isLooking(): boolean {
+    return this.lookLeft > 0;
   }
 
   public get objective(): string | null {
-    return this.isSolved ? null : SHRINE_COACH.maze.find;
+    const { maze } = SHRINE_COACH;
+    switch (this.phase) {
+      case 'ready':
+        return maze.use;
+      case 'changing':
+        return maze.remember;
+      case 'open':
+        return this.hasEntered ? maze.find : maze.enter;
+      case 'solved':
+        return null;
+    }
   }
 
   public get progress(): number {
-    return this.isSolved ? 1 : 0;
+    return this.phase === 'solved' ? 1 : 0;
   }
 
   public prompt(feet: THREE.Vector3): string | null {
-    const reach = MAZE.heartReach;
-    if (this.isSolved || feet.distanceToSquared(this.heartFoot) > reach * reach)
-      return null;
-    return MAZE.terminal.prompt;
+    const { start, heartReach, terminal } = MAZE;
+    if (this.canStart && MazeTrial.isNear(feet, this.startFoot, start.reach))
+      return this.isFirst ? start.prompt.first : start.prompt.again;
+    if (
+      this.isInMaze &&
+      !this.isLooking &&
+      MazeTrial.isNear(feet, this.heartFoot, heartReach)
+    )
+      return terminal.prompt;
+    return null;
   }
 
   public interact(): void {
-    this.reach();
+    if (this.canStart) this.begin();
+    else if (this.isInMaze) this.solve();
   }
 
   public solve(): void {
-    this.reach();
-  }
-
-  public settle(): void {
-    if (this.isSolved) return;
-    this.finish();
-    this.sinking = -1;
-    this.walls.setSunk(MAZE.sink.depth);
-    this.walls.dropColliders();
-  }
-
-  public restart(): void {
-    if (!this.isSolved) this.reroll();
-  }
-
-  public reroll(): void {
-    const layout = generateMaze(MAZE);
-    this.walls.build(layout);
-    const { maze } = SHRINE_COACH;
-    this.map.layout = layout;
-    this.map.version++;
-    this.map.isOpen = true;
-    this.previewLeft = maze.preview;
-    this.peeksLeft = maze.peeks;
-    this.peekLeft = 0;
-  }
-
-  public toggleMap(): void {
-    const { map } = this;
-    if (!map.isInside) return;
-    if (this.previewLeft > 0 || map.isOpen) {
-      map.isOpen = !map.isOpen;
-      this.peekLeft = 0;
-      return;
-    }
-    if (this.peeksLeft <= 0) {
-      this.events.emit('toast', {
-        text: SHRINE_COACH.maze.noLooks,
-        kind: 'warn',
-        icon: 'eye',
-        hold: 3.2,
-      });
-      return;
-    }
-    this.peeksLeft--;
-    map.isOpen = true;
-    this.peekLeft = SHRINE_COACH.maze.peekTime;
-  }
-
-  public update(feet: THREE.Vector3 | null, delta: number): void {
-    this.heart.update(delta);
-    this.ring.update(delta);
-    this.walls.update(delta);
-    this.sink(delta);
-    this.updateMap(feet, delta);
-  }
-
-  public destroy(): void {
-    this.walls.destroy();
-    this.heart.destroy();
-    this.terminal.destroy();
-    this.ring.destroy();
-    this.events.destroy();
-  }
-
-  private reach(): void {
-    if (this.isSolved) return;
-    this.finish();
-    this.sinking = 0;
+    if (this.phase === 'solved') return;
+    const isStanding =
+      this.phase === 'open' || (this.phase === 'ready' && !this.isFirst);
+    this.complete(isStanding);
     this.events.emit('toast', {
       text: SHRINE_COACH.maze.sunk,
       kind: 'good',
       icon: 'check',
-      hold: 5.2,
+      hold: SINK_TOTAL + 5,
     });
   }
 
-  private updateMap(feet: THREE.Vector3 | null, delta: number): void {
-    const { map } = this;
-    const { cells, cell } = MAZE;
+  public settle(): void {
+    if (this.phase !== 'solved') this.complete(false);
+  }
+
+  public restart(): void {
+    if (this.phase === 'solved' || this.phase === 'ready') return;
+    this.sequence.halt();
+    this.endMaze();
+  }
+
+  public onReflected(): void {
+    if (this.phase === 'ready' && this.isFirst) this.sequence.hideWalls();
+  }
+
+  public toggleMap(): void {
+    if (!this.isInMaze || this.isLooking) return;
+    if (this.looksLeft <= 0) {
+      this.events.emit('toast', {
+        text: SHRINE_COACH.maze.noLooks,
+        kind: 'warn',
+        icon: 'eye',
+        hold: 4,
+      });
+      return;
+    }
+    this.looksLeft--;
+    this.lookLeft = MAZE.look;
+    this.openMap(SHRINE_COACH.maze.you, MAZE.look);
+  }
+
+  public update(feet: THREE.Vector3 | null, delta: number): void {
+    this.sequence.update(delta);
+    this.walls.update(delta);
+    this.floor.update();
+    this.dust.update();
+    this.signal.update();
+    this.barriers.update();
+    this.heart.update(delta);
+    this.ring.update(delta);
+    this.startRing.update(delta);
+    this.hintLeft -= delta;
     if (feet) {
-      map.column = (feet.x - this.centre.x) / cell + cells / 2;
-      map.row = (this.centre.z - feet.z) / cell + cells / 2;
+      this.worldFeet.copy(feet).add(this.host.group.position);
+      this.feet.copy(feet).sub(this.centre);
+      this.follow();
     }
-    const margin = MazeTrial.INSIDE_MARGIN / cell;
-    map.isInside =
-      feet !== null &&
-      !this.isSolved &&
-      map.column > -margin &&
-      map.column < cells + margin &&
-      map.row > -margin &&
-      map.row < cells + margin;
-    if (!map.isInside) return;
-    const { maze } = SHRINE_COACH;
-    if (this.previewLeft > 0) {
-      this.previewLeft -= delta;
-      map.note = `${maze.memorise} ${String(Math.max(1, Math.ceil(this.previewLeft)))} s`;
-      if (this.previewLeft <= 0) {
-        map.isOpen = false;
-        this.events.emit('toast', {
-          text: `${maze.faded} ${String(this.peeksLeft)} left.`,
-          icon: 'eye',
-          hold: 5.2,
-        });
-      }
-    } else if (map.isOpen && this.peekLeft > 0) {
-      this.peekLeft -= delta;
-      map.note = `${maze.closes} ${String(Math.max(1, Math.ceil(this.peekLeft)))} s`;
-      if (this.peekLeft <= 0) map.isOpen = false;
-    }
-    map.chip = this.chipLabel();
+    this.updateMap(delta);
   }
 
-  private chipLabel(): string {
-    const { chip } = SHRINE_COACH.maze;
-    if (this.map.isOpen) return chip.hide;
-    if (this.previewLeft > 0) return chip.view;
-    return this.peeksLeft > 0
-      ? `${chip.look} (${String(this.peeksLeft)} left)`
-      : chip.none;
+  public destroy(): void {
+    this.sequence.destroy();
+    this.walls.destroy();
+    this.floor.destroy();
+    this.dust.destroy();
+    this.signal.destroy();
+    this.barriers.destroy();
+    this.heart.destroy();
+    this.terminal.destroy();
+    this.startTerminal.destroy();
+    this.ring.destroy();
+    this.startRing.destroy();
+    this.events.destroy();
   }
 
-  private finish(): void {
-    this.isSolved = true;
+  private get isInMaze(): boolean {
+    return this.phase === 'open' && this.hasEntered;
+  }
+
+  private get canStart(): boolean {
+    return (
+      this.phase === 'ready' || (this.phase === 'open' && !this.hasEntered)
+    );
+  }
+
+  private get distance(): number {
+    return Math.max(Math.abs(this.feet.x), Math.abs(this.feet.z));
+  }
+
+  private get isAtGate(): boolean {
+    const { distance } = this;
+    const aside = Math.min(Math.abs(this.feet.x), Math.abs(this.feet.z));
+    return (
+      distance > MazeTrial.HALF &&
+      distance < MazeTrial.HALF + MAZE.gate.reach &&
+      aside < MAZE.cell / 2
+    );
+  }
+
+  private static spotOf(host: ShrineTrialHost, name: string): THREE.Vector3 {
+    const spot = new THREE.Vector3();
+    host.marker(name, spot);
+    return spot.sub(host.group.position);
+  }
+
+  private static createMaze(): PlannedMaze {
+    const layout = generateMaze(MAZE);
+    return { layout, plan: planMaze(layout) };
+  }
+
+  private static isNear(
+    feet: THREE.Vector3,
+    spot: THREE.Vector3,
+    reach: number,
+  ): boolean {
+    return feet.distanceToSquared(spot) < reach * reach;
+  }
+
+  private setSequence(): void {
+    const { events } = this.sequence;
+    events.on('wallsMoved', (move) => {
+      this.events.emit('wallsMoved', move);
+    });
+    events.on('swapped', () => {
+      this.current = this.next;
+      this.place();
+    });
+    events.on('mapShown', () => {
+      this.walls.pools.setHarmful(true);
+      this.openMap(SHRINE_COACH.maze.start, MAZE.motion.map);
+    });
+    events.on('mapClosed', () => {
+      this.map.isOpen = false;
+    });
+    events.on('opened', () => {
+      this.looksLeft = 1;
+      this.walls.colliders.setGates(false);
+      this.setPhase('open');
+    });
+    events.on('sunk', () => {
+      this.walls.colliders.lieDown(this.current.plan);
+    });
+  }
+
+  private place(): void {
+    const { layout, plan } = this.current;
+    this.walls.place(plan, layout);
+    this.dust.scatter(plan.segments);
+    this.map.layout = layout;
+    this.map.version++;
+  }
+
+  private setPhase(phase: MazePhase): void {
+    this.phase = phase;
+    this.startTerminal.show(phase);
+  }
+
+  private begin(): void {
+    const old = this.isFirst ? null : this.current;
+    this.next = this.isFirst ? this.current : MazeTrial.createMaze();
+    const { layout, plan } = this.next;
+    this.setPhase('changing');
+    this.walls.pools.setHarmful(false);
+    this.walls.colliders.setGates(true);
+    this.walls.colliders.stand(plan, layout);
+    this.floor.setSinking(old?.plan ?? null, old?.layout ?? null);
+    this.floor.setRising(plan, layout);
+    this.sequence.change(this.isFirst);
+    this.isFirst = false;
+    this.events.emit('toast', {
+      text: SHRINE_COACH.maze.changing,
+      icon: 'eye',
+      hold: 3.4,
+      isTakingOver: true,
+    });
+  }
+
+  private fail(text: string): void {
+    this.sequence.close();
+    this.endMaze();
+    this.events.emit('toast', { text, kind: 'warn', icon: 'eye', hold: 6 });
+  }
+
+  private endMaze(): void {
+    this.hasEntered = false;
+    this.looksLeft = 0;
+    this.lookLeft = 0;
+    this.map.isOpen = false;
+    this.walls.colliders.setGates(true);
+    this.setPhase('ready');
+  }
+
+  private complete(isStanding: boolean): void {
+    if (!isStanding) this.sequence.halt();
+    const { layout, plan } = this.current;
+    this.lookLeft = 0;
+    this.map.isOpen = false;
+    this.walls.pools.setHarmful(false);
+    this.walls.colliders.setGates(false);
+    this.floor.setSinking(plan, layout);
+    this.floor.setRising(null, null);
+    if (isStanding) this.sequence.finish();
+    else this.sequence.settle();
     this.heart.setTarget(0);
     this.ring.setTarget(0);
+    this.startRing.setTarget(0);
     this.terminal.show(true);
+    this.setPhase('solved');
     this.events.emit('solved');
   }
 
-  private sink(delta: number): void {
-    if (this.sinking < 0) return;
-    const { time, depth } = MAZE.sink;
-    this.sinking = Math.min(time, this.sinking + delta);
-    const progress = THREE.MathUtils.smoothstep(this.sinking, 0, time);
-    this.walls.setSunk(depth * progress);
-    if (this.sinking < time) return;
-    this.sinking = -1;
-    this.walls.dropColliders();
+  private follow(): void {
+    const { maze } = SHRINE_COACH;
+    const { gate } = MAZE;
+    const { distance } = this;
+    if (this.phase === 'open' && distance < MazeTrial.HALF - gate.margin)
+      this.hasEntered = true;
+    const isInPoison = this.host.isInHazard(this.worldFeet);
+    const hasFallen = isInPoison && !this.wasInPoison;
+    this.wasInPoison = isInPoison;
+    if (hasFallen) {
+      if (this.phase === 'open') this.fail(maze.poisoned);
+      else
+        this.events.emit('toast', {
+          text: maze.fell,
+          kind: 'warn',
+          icon: 'eye',
+          hold: 4,
+        });
+      return;
+    }
+    if (this.isInMaze && distance > MazeTrial.HALF + gate.leave)
+      this.fail(maze.left);
+    if (this.phase !== 'ready' || this.hintLeft > 0 || !this.isAtGate) return;
+    this.hintLeft = maze.closedEvery;
+    this.events.emit('toast', {
+      text: maze.closed,
+      kind: 'warn',
+      icon: 'eye',
+      hold: 4,
+    });
+  }
+
+  private openMap(note: string, whole: number): void {
+    this.map.note = note;
+    this.map.whole = whole;
+    this.map.left = whole;
+    this.map.isOpen = true;
+  }
+
+  private updateMap(delta: number): void {
+    const { map } = this;
+    const { chip } = SHRINE_COACH.maze;
+    map.isInside = this.isInMaze;
+    map.chip = this.looksLeft > 0 ? chip.look : chip.none;
+    this.placeArrow();
+    if (this.phase === 'changing') map.left = this.sequence.mapLeft;
+    if (!this.isLooking) return;
+    this.lookLeft -= delta;
+    map.left = Math.max(0, this.lookLeft);
+    if (this.lookLeft <= 0) map.isOpen = false;
+  }
+
+  private placeArrow(): void {
+    const { map } = this;
+    const { x, z } = this.feet;
+    const { cells, cell, gate } = MAZE;
+    if (this.distance <= MazeTrial.HALF) {
+      map.column = x / cell + cells / 2;
+      map.row = cells / 2 - z / cell;
+      map.heading = null;
+      return;
+    }
+    const isSide = Math.abs(x) > Math.abs(z);
+    const far = cells + gate.mapGap;
+    if (isSide) {
+      map.column = x > 0 ? far : -gate.mapGap;
+      map.row = cells / 2;
+      map.heading = (-Math.sign(x) * Math.PI) / 2;
+    } else {
+      map.column = cells / 2;
+      map.row = z > 0 ? -gate.mapGap : far;
+      map.heading = z > 0 ? 0 : Math.PI;
+    }
   }
 }

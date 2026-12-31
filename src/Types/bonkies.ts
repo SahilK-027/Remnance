@@ -4,6 +4,7 @@ import type NavGrid from '../Game/Sim/Navigation/NavGrid';
 import type HeightField from '../Game/World/Terrain/HeightField';
 import type { TimeRange } from './animals';
 import type { SoundPlayer } from './audio';
+import type { SnowLift } from './trails';
 import type { WolfShield, WolfTarget } from './wolves';
 
 export type BonkieClip =
@@ -243,7 +244,7 @@ export interface BoneDropsSetup {
   readonly heightField: HeightField;
   readonly model: GLTF;
   readonly isOwned: () => boolean;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
 }
 
 export interface BonkieQuarry {
@@ -268,7 +269,7 @@ export interface BonkiesSetup extends BonkieStage {
   readonly gameHours: () => number; // days times 24 plus the hour
   readonly mayRise: () => boolean;
   readonly hasBone: () => boolean;
-  readonly snowLift: () => number;
+  readonly snowLift: SnowLift;
   readonly save: BonkiesSave;
 }
 
