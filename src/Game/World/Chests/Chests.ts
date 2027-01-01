@@ -104,6 +104,10 @@ export default class Chests {
     this.unsealed.add(id);
   }
 
+  public seal(id: string): void {
+    this.unsealed.delete(id);
+  }
+
   public isOpened(id: string): boolean {
     return this.chests.some((chest) => chest.spot.id === id && chest.isOpen);
   }

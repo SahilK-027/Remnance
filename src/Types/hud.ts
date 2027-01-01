@@ -116,6 +116,7 @@ export interface FieldNoticesConfig {
   readonly ringsTitle: string;
   readonly ringsDone: string;
   readonly ringsMissed: string;
+  readonly ringsAbandoned: string;
   readonly ringsShort: string; // landed on the spire without every ring
   readonly hurdlesTitle: string;
   readonly hurdlesGuide: Readonly<Record<HurdleGuide, string>>; // {limit}: s, {sprint} and {jump}: key labels

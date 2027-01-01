@@ -84,6 +84,8 @@ export const FIELD_NOTICES = {
   ringsTitle: 'Ring Trial',
   ringsDone: 'Open the chest here.',
   ringsMissed: 'Go back to the hill to retry.',
+  ringsAbandoned:
+    'You left the tower without opening the chest. Go back to the hill to retry.',
   ringsShort: 'You need all of them. Go back to the hill.',
   hurdlesTitle: 'Hurdle Trial',
   hurdlesGuide: {

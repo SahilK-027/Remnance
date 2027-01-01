@@ -47,7 +47,11 @@ export interface RingTrialConfig {
   readonly areaMargin: number;
   readonly chest: string;
   readonly callLessonDelay: number;
-  readonly goal: { readonly radius: number; readonly below: number };
+  readonly goal: {
+    readonly radius: number;
+    readonly below: number;
+    readonly fallenBelow: number;
+  };
 }
 
 export interface RingTrialSetup {
@@ -56,6 +60,7 @@ export interface RingTrialSetup {
   readonly heightField: HeightField;
   readonly model: GLTF;
   readonly goal: THREE.Vector3;
+  readonly isRewardTaken: () => boolean;
 }
 
 export interface RingTrialReset extends TrialTally {
@@ -67,5 +72,6 @@ export interface RingTrialEvents {
   taken: TrialTally;
   completed: null;
   reset: RingTrialReset;
+  abandoned: null;
   visit: { readonly spot: THREE.Vector3; readonly yaw: number };
 }

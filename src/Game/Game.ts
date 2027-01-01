@@ -5913,6 +5913,7 @@ export default class Game {
       heightField,
       model: this.assets.get('trialRingModel'),
       goal,
+      isRewardTaken: () => this.chests?.isOpened(RING_TRIAL.chest) ?? false,
     });
     trial.events.on('visit', ({ spot, yaw }) => {
       this.jumpTo(player, spot, yaw);
@@ -5943,6 +5944,14 @@ export default class Game {
       });
       this.notices.showToast({
         text: FIELD_NOTICES.ringsDone,
+        icon: 'trial-ring',
+      });
+    });
+    trial.events.on('abandoned', () => {
+      this.chests?.seal(RING_TRIAL.chest);
+      if (this.chests) this.save.set('chests', this.chests.saveState);
+      this.notices.showToast({
+        text: FIELD_NOTICES.ringsAbandoned,
         icon: 'trial-ring',
       });
     });

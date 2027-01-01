@@ -38,7 +38,11 @@ export const RING_TRIAL = {
   glowColor: 0xffc36a,
   cullDistance: 420,
   greet: { near: 9, rearm: 45 }, // from the start where the rules show, and how far away they may show again
-  goal: { radius: 5, below: 1.5 }, // round the spire's top, and under it, that count as landing on it
+  goal: {
+    radius: 5,
+    below: 1.5, // under the spire's top that still counts as landing on it
+    fallenBelow: 4, // more than a jump can climb back
+  },
   chest: 'redHoro',
   callLessonDelay: 4, // time after the chest, so the reward cards show first
   areaMargin: 30, // round the course where the glider needs no repacking

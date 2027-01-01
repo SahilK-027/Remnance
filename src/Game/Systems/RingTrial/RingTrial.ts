@@ -17,6 +17,7 @@ export default class RingTrial {
   private readonly player: Player;
   private readonly heightField: HeightField;
   private readonly goal: THREE.Vector3;
+  private readonly isRewardTaken: () => boolean;
   private readonly rings: TrialRing[];
   private readonly ringMesh: RingMesh;
   private readonly updraft: RingUpdraft;
@@ -32,7 +33,7 @@ export default class RingTrial {
 
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<RingTrialEvents>;
-  public isDone: boolean; // every ring taken in one flight, at least once
+  public isDone: boolean; // every ring taken in one flight, until she leaves the spire without the reward
 
   public constructor({
     scene,
@@ -40,9 +41,11 @@ export default class RingTrial {
     heightField,
     model,
     goal,
+    isRewardTaken,
   }: RingTrialSetup) {
     this.player = player;
     this.goal = goal;
+    this.isRewardTaken = isRewardTaken;
     this.heightField = heightField;
     this.group = new THREE.Group();
     this.group.name = 'ringTrial';
@@ -71,7 +74,7 @@ export default class RingTrial {
   }
 
   public get isRunning(): boolean {
-    return this.taken > 0;
+    return this.taken > 0 && !this.isDone;
   }
 
   public get isPlayerInArea(): boolean {
@@ -109,7 +112,8 @@ export default class RingTrial {
     this.updraft.update(this.time, this.presences, preset, wetness);
     const { x, y, z } = player.position;
     this.to.set(x, y + RING_TRIAL.bodyLift, z);
-    if (!this.isDone) {
+    if (this.isDone) this.tryAbandon();
+    else {
       if (player.isGliding && this.wasGliding) this.takePassed();
       if (this.isRunning && !player.isGliding) this.tryLand();
     }
@@ -161,7 +165,10 @@ export default class RingTrial {
     const { player } = this;
     if (!player.isGrounded && !player.isSwimming && !player.isDowned) return;
     const count = this.count;
-    const isOnGoal = this.isOnGoal();
+    const isOnGoal =
+      player.isGrounded &&
+      !player.isDowned &&
+      this.isAtGoal(RING_TRIAL.goal.below);
     if (count.taken === count.total && isOnGoal) {
       this.isDone = true;
       this.events.emit('completed', null);
@@ -171,12 +178,22 @@ export default class RingTrial {
     this.events.emit('reset', { ...count, isOnGoal });
   }
 
-  private isOnGoal(): boolean {
-    const { player, goal } = this;
-    if (!player.isGrounded || player.isDowned) return false;
-    const { x, y, z } = player.position;
-    const { radius, below } = RING_TRIAL.goal;
-    return Math.hypot(x - goal.x, z - goal.z) <= radius && y >= goal.y - below;
+  private tryAbandon(): void {
+    const { player } = this;
+    if (!player.isGrounded && !player.isSwimming) return;
+    if (player.isDowned || this.isRewardTaken()) return;
+    if (this.isAtGoal(RING_TRIAL.goal.fallenBelow)) return;
+    this.restart();
+    this.events.emit('abandoned', null);
+  }
+
+  private isAtGoal(below: number): boolean {
+    const { goal } = this;
+    const { x, y, z } = this.player.position;
+    return (
+      Math.hypot(x - goal.x, z - goal.z) <= RING_TRIAL.goal.radius &&
+      y >= goal.y - below
+    );
   }
 
   private clear(): void {
