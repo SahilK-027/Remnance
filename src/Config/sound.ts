@@ -591,7 +591,6 @@ export const SOUNDS: Readonly<Record<SoundName, SoundEntry>> = {
     maxVoices: 1,
   },
   stick_pickup: { group: 'world', level: -19 },
-  stone_grind: { group: 'world', level: -16 },
   thud: { group: 'world', takes: 3, level: -15 },
   torch: { group: 'world', level: -27, refDist: 2, maxDist: 20, maxVoices: 6 },
   lava_bubble: {
@@ -917,7 +916,6 @@ export const SOUND_TAKE_LEVELS: Readonly<Record<string, number>> = {
   sting_region_unlocked: -7.6,
   sting_solved: -8.1,
   stick_pickup: -21.6,
-  stone_grind: -12.1,
   swim: -20.6,
   teleport: -11.5,
   thud_1: -7.9,
@@ -1091,7 +1089,6 @@ export const SOUND_PRELOAD: Readonly<
     'tile_chime',
     'wall_dissolve',
     'footstep_shrine_stone',
-    'stone_grind',
     'maze_walls_rebuild',
     'maze_walls_rise',
     'maze_walls_solved',

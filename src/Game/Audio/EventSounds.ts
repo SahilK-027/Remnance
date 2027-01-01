@@ -454,9 +454,6 @@ export default class EventSounds {
     events.on('fail', () => {
       sound.play('ui_denied');
     });
-    events.on('reset', () => {
-      sound.play('stone_grind', { volume: 0.6 });
-    });
   }
 
   public photo({ mode, view }: PhotoSounds): void {

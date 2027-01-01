@@ -144,9 +144,9 @@ export const BEAR_SOUNDS: MountSoundsConfig = {
 };
 
 export const ANIMAL_BREATHS: AnimalBreathsConfig = {
-  horo: { gap: { min: 4, range: 2 }, volume: 0.8, pitch: 1.1 }, // gap from the start of one breath to the next
-  kuma: { gap: { min: 4, range: 2 }, volume: 1, pitch: 0.85 },
-  kiro: { gap: { min: 3, range: 2 }, volume: 0.7, pitch: 1.5 },
+  horo: { gap: { min: 6, range: 4 }, volume: 0.5, pitch: 1.1 }, // gap from the start of one breath to the next
+  kuma: { gap: { min: 6, range: 4 }, volume: 0.65, pitch: 0.85 },
+  kiro: { gap: { min: 7, range: 5 }, volume: 0.35, pitch: 1.5 },
 };
 
 export const PET_SOUNDS: PetSoundsConfig = {
@@ -154,10 +154,10 @@ export const PET_SOUNDS: PetSoundsConfig = {
   calls: {
     mavi: {
       name: 'macaw_call',
-      gap: { min: 5, range: 7 },
+      gap: { min: 9, range: 9 },
       volume: 0.8,
       pitch: 1,
-      again: 0.45, // chance that another call follows at once
+      again: 0.3, // chance that another call follows at once
     },
     reva: {
       name: 'owl_hoot',
