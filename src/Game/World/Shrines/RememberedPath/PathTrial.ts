@@ -216,9 +216,9 @@ export default class PathTrial implements ShrineTrial {
     let low = 0;
     let high = 0;
     for (let i = 1; i < position.count; i++) {
-      const sum = position.getX(i) + position.getZ(i);
-      if (sum < position.getX(low) + position.getZ(low)) low = i;
-      if (sum > position.getX(high) + position.getZ(high)) high = i;
+      const sum = light.getX(i) + light.getY(i);
+      if (sum < light.getX(low) + light.getY(low)) low = i;
+      if (sum > light.getX(high) + light.getY(high)) high = i;
     }
     const lightScale = new THREE.Vector2(
       (light.getX(high) - light.getX(low)) /

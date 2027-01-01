@@ -7,6 +7,7 @@ import type HeightField from './HeightField';
 export default class TerrainTile {
   private readonly heightField: HeightField;
   private readonly bounds: TileBounds;
+  private readonly skirtDepth: number; // 0 leaves the skirts out
 
   public readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   public step: number;
@@ -16,9 +17,11 @@ export default class TerrainTile {
     bounds: TileBounds,
     material: THREE.Material,
     step: number,
+    skirtDepth: number,
   ) {
     this.heightField = heightField;
     this.bounds = bounds;
+    this.skirtDepth = skirtDepth;
     this.step = step;
     this.mesh = new THREE.Mesh(this.build(step), material);
     this.mesh.receiveShadow = true;
@@ -58,7 +61,8 @@ export default class TerrainTile {
     const colOffset = (col0 - apronCol) / step;
     const rowOffset = (row0 - apronRow) / step;
     const surfaceCount = side * side;
-    const vertexCount = surfaceCount + 4 * side;
+    const skirtCount = this.skirtDepth > 0 ? 4 : 0;
+    const vertexCount = surfaceCount + skirtCount * side;
     const positions = new Float32Array(vertexCount * 3);
     const normals = new Float32Array(vertexCount * 3);
     const uvs = new Float32Array(vertexCount * 2);
@@ -82,7 +86,7 @@ export default class TerrainTile {
     }
 
     const indices = new Uint32Array(
-      (side - 1) * (side - 1) * 6 + 4 * (side - 1) * 12,
+      (side - 1) * (side - 1) * 6 + skirtCount * (side - 1) * 12,
     );
     let indexCount = this.writeGrid(indices, side, side);
     const edges = [
@@ -92,13 +96,13 @@ export default class TerrainTile {
       (along: number) => along * side + side - 1,
     ];
     let skirtStart = surfaceCount;
-    for (const edgeVertex of edges) {
+    for (const edgeVertex of edges.slice(0, skirtCount)) {
       for (let along = 0; along < side; along++) {
         const top = edgeVertex(along);
         const bottom = skirtStart + along;
         positions[bottom * 3] = positions[top * 3] ?? 0;
         positions[bottom * 3 + 1] =
-          (positions[top * 3 + 1] ?? 0) - TERRAIN.lod.skirtDepth;
+          (positions[top * 3 + 1] ?? 0) - this.skirtDepth;
         positions[bottom * 3 + 2] = positions[top * 3 + 2] ?? 0;
         normals.copyWithin(bottom * 3, top * 3, top * 3 + 3);
         uvs.copyWithin(bottom * 2, top * 2, top * 2 + 2);

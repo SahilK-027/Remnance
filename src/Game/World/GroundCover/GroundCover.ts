@@ -23,7 +23,7 @@ interface GroundCoverKind {
   readonly material: THREE.MeshLambertMaterial;
   readonly uniforms: GrassUniforms;
   readonly meshes: THREE.Mesh<THREE.InstancedBufferGeometry>[];
-  readonly seeds: Float32Array[]; // placement rows per shape, seed x at field 2
+  readonly rows: Float32Array[]; // placement rows per shape, seed x at field 2
   readonly needsForest: boolean;
   readonly deepOnly: boolean;
 }
@@ -39,6 +39,7 @@ export default class GroundCover {
   private readonly sharedUniforms: GrassUniforms;
   private readonly kinds: GroundCoverKind[];
   private readonly deepGate: DeepForestGate;
+  private readonly rowsCenter: THREE.Vector2; // grass centre the drawn rows were picked around
   private coverTime: number;
   private forestOn: boolean;
   private deepNear: boolean;
@@ -64,6 +65,7 @@ export default class GroundCover {
       GROUND_COVER.fadeRadius,
       GROUND_COVER.deepForestThreshold,
     );
+    this.rowsCenter = new THREE.Vector2();
     this.coverTime = 0;
     this.forestOn = true;
     this.deepNear = true;
@@ -101,12 +103,6 @@ export default class GroundCover {
       (uniforms.uPetalC?.value as THREE.Color).copy(colors.petalC);
       (uniforms.uPetalD?.value as THREE.Color).copy(colors.petalD);
       (uniforms.uCenterColor?.value as THREE.Color).copy(colors.center);
-      kind.meshes.forEach((mesh, shape) => {
-        mesh.geometry.instanceCount = GroundCover.countBelow(
-          kind.seeds[shape] ?? new Float32Array(),
-          kindParams.show,
-        );
-      });
     }
     this.applyVisibility();
   }
@@ -166,10 +162,14 @@ export default class GroundCover {
 
     const center = this.grassUniforms.uGrassCenter?.value as THREE.Vector2;
     const deepNear = this.deepGate.isNear(center.x, center.y);
-    if (forestOn === this.forestOn && deepNear === this.deepNear) return;
-    this.forestOn = forestOn;
-    this.deepNear = deepNear;
-    this.applyVisibility();
+    if (forestOn !== this.forestOn || deepNear !== this.deepNear) {
+      this.forestOn = forestOn;
+      this.deepNear = deepNear;
+      this.applyVisibility();
+      return;
+    }
+    const moved = center.distanceTo(this.rowsCenter);
+    if (moved > GROUND_COVER.reachMargin) this.pickRows();
   }
 
   public destroy(): void {
@@ -192,7 +192,7 @@ export default class GroundCover {
       );
       let topHeight = 0;
       const meshes: THREE.Mesh<THREE.InstancedBufferGeometry>[] = [];
-      const seeds: Float32Array[] = [];
+      const placed: Float32Array[] = [];
       for (const shape of shapes) {
         const rows = setup.placement.types[set++] ?? new Float32Array();
         const geometry = GroundCover.createGeometry(shape.geometry, rows);
@@ -204,7 +204,7 @@ export default class GroundCover {
         mesh.receiveShadow = true;
         this.group.add(mesh);
         meshes.push(mesh);
-        seeds.push(rows);
+        placed.push(rows);
       }
       if (config.fitGrass > 0) {
         (uniforms.uFit?.value as THREE.Vector3).z = topHeight;
@@ -214,7 +214,7 @@ export default class GroundCover {
         material,
         uniforms,
         meshes,
-        seeds,
+        rows: placed,
         needsForest: config.needsForest,
         deepOnly: config.deepOnly,
       });
@@ -258,6 +258,55 @@ export default class GroundCover {
       const deep = !kind.deepOnly || this.deepNear;
       for (const mesh of kind.meshes) mesh.visible = shown && forest && deep;
     }
+    this.pickRows();
+  }
+
+  private pickRows(): void {
+    const center = this.grassUniforms.uGrassCenter?.value as THREE.Vector2;
+    const reach = this.params.fadeRadius + GROUND_COVER.reachMargin;
+    this.rowsCenter.copy(center);
+    for (const kind of this.kinds) {
+      const { show } = this.params.kinds[kind.name];
+      kind.meshes.forEach((mesh, shape) => {
+        const rows = kind.rows[shape];
+        if (!rows || !mesh.visible) return;
+        GroundCover.writeNearRows(mesh.geometry, rows, show, center, reach);
+      });
+    }
+  }
+
+  private static writeNearRows(
+    geometry: THREE.InstancedBufferGeometry,
+    rows: Float32Array,
+    show: number,
+    center: THREE.Vector2,
+    reach: number,
+  ): void {
+    const { data } = geometry.getAttribute(
+      'instanceOffset',
+    ) as THREE.InterleavedBufferAttribute;
+    const fields = GroundCover.FIELD_COUNT;
+    const end = GroundCover.countBelow(rows, show) * fields;
+    const reachSq = reach * reach;
+    let written = 0;
+    for (let start = 0; start < end; start += fields) {
+      const x = GroundCover.wrap((rows[start] ?? 0) - center.x);
+      const z = GroundCover.wrap((rows[start + 1] ?? 0) - center.y);
+      if (x * x + z * z > reachSq) continue;
+      for (let i = 0; i < fields; i++)
+        data.array[written + i] = rows[start + i] ?? 0;
+      written += fields;
+    }
+    geometry.instanceCount = written / fields;
+    if (written === 0) return;
+    data.clearUpdateRanges();
+    data.addUpdateRange(0, written);
+    data.needsUpdate = true;
+  }
+
+  private static wrap(offset: number): number {
+    const tile = GROUND_COVER.tileSize;
+    return THREE.MathUtils.euclideanModulo(offset + tile / 2, tile) - tile / 2;
   }
 
   private static createGeometry(
@@ -279,9 +328,10 @@ export default class GroundCover {
     geometry.setAttribute('plant', new THREE.BufferAttribute(plant, 3));
 
     const instances = new THREE.InstancedInterleavedBuffer(
-      rows,
+      rows.slice(),
       GroundCover.FIELD_COUNT,
     );
+    instances.setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute(
       'instanceOffset',
       new THREE.InterleavedBufferAttribute(instances, 2, 0),
@@ -290,7 +340,7 @@ export default class GroundCover {
       'instanceSeed',
       new THREE.InterleavedBufferAttribute(instances, 4, 2),
     );
-    geometry.instanceCount = rows.length / GroundCover.FIELD_COUNT;
+    geometry.instanceCount = 0;
     return geometry;
   }
 

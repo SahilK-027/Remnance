@@ -33,7 +33,7 @@ export default class PartNames {
     const parts: readonly (readonly [string, THREE.Object3D | undefined])[] = [
       ['Sky', world.sky?.group],
       ['Land', world.terrain?.group],
-      ['Land', world.terrain?.mirrorMesh],
+      ['Land', world.terrain?.mirrorGroup],
       ['Water', water?.mesh],
       ['Water', water?.toonRipples.mesh],
       ['Water', water?.veil.mesh],

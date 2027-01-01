@@ -12,7 +12,8 @@ export const TERRAIN = {
     edgeBand: 40, // from a neighbour tile before it turns full-res
     edgeHysteresis: 12, // extra metres before it drops back
     skirtDepth: 2, // distance the edge curtain hangs down to hide LOD cracks
-    reflectionStep: 4, // vertex step of the single whole-map mesh the water mirror draws
+    reflectionStep: 4, // vertex step of every tile the water mirror draws
+    reflectionTilesPerAxis: 4,
   },
   rockSlopeStart: 0.16, // 1 - normal.y
   rockSlopeEnd: 0.26, // 1 - normal.y

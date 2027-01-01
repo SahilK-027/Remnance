@@ -3,6 +3,7 @@ import type { GroundCoverConfig } from '../Types/groundCover';
 export const GROUND_COVER = {
   tileSize: 56,
   fadeRadius: 26,
+  reachMargin: 1, // drawn past the fade, and how far the centre moves before plants are picked again
   pushRadius: 1.1,
   deepForestThreshold: 0.15, // forest cover blue under which ferns can't grow
   kinds: {

@@ -391,8 +391,8 @@ export default class World {
     );
     this.water.reflection.tag(this.sky.mesh);
     this.water.reflection.tag(this.sky.clouds.mesh);
-    this.water.reflection.tagOnly(this.terrain.mirrorMesh);
-    this.addOutside(this.terrain.mirrorMesh);
+    this.water.reflection.tagOnly(this.terrain.mirrorGroup);
+    this.addOutside(this.terrain.mirrorGroup);
 
     this.spires = new Spires({
       model: assets.get('spireModel'),

@@ -40,6 +40,7 @@ export interface GroundCoverKindConfig {
 export interface GroundCoverConfig {
   readonly tileSize: number;
   readonly fadeRadius: number;
+  readonly reachMargin: number;
   readonly pushRadius: number;
   readonly deepForestThreshold: number;
   readonly kinds: Readonly<Record<GroundCoverKindName, GroundCoverKindConfig>>;

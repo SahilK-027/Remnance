@@ -7,7 +7,7 @@ export default class Terrain {
   private static readonly REBUILDS_PER_FRAME = 2; // finest first, so the player's tile is never late
 
   private readonly tiles: TerrainTile[];
-  private readonly mirrorTile: TerrainTile; // whole map in one mesh for the water mirror
+  private readonly mirrorTiles: TerrainTile[]; // whole map at one step for the water mirror
   private readonly material: THREE.Material;
   private readonly tints: Map<number, THREE.MeshBasicMaterial>;
   private readonly fullTiles: Set<number>; // tile ids (row * tilesPerAxis + col) at step 1
@@ -17,7 +17,7 @@ export default class Terrain {
   private lodRow: number;
 
   public readonly group: THREE.Group;
-  public readonly mirrorMesh: THREE.Mesh;
+  public readonly mirrorGroup: THREE.Group;
 
   public constructor(heightField: HeightField, material: THREE.Material) {
     const { tilesPerAxis, segments, lod } = TERRAIN;
@@ -33,6 +33,8 @@ export default class Terrain {
     this.lodRow = -1;
     this.group = new THREE.Group();
     this.tiles = [];
+    this.mirrorTiles = [];
+    this.mirrorGroup = new THREE.Group();
 
     for (let row = 0; row < tilesPerAxis; row++) {
       for (let col = 0; col < tilesPerAxis; col++) {
@@ -42,19 +44,13 @@ export default class Terrain {
           bounds,
           this.material,
           coarsest,
+          lod.skirtDepth,
         );
         this.tiles.push(tile);
         this.group.add(tile.mesh);
       }
     }
-    this.mirrorTile = new TerrainTile(
-      heightField,
-      { col0: 0, row0: 0, span: segments },
-      this.material,
-      lod.reflectionStep,
-    );
-    this.mirrorMesh = this.mirrorTile.mesh;
-    this.mirrorMesh.receiveShadow = false;
+    this.setMirrorTiles(heightField);
   }
 
   public setDebugTint(enabled: boolean): void {
@@ -77,8 +73,27 @@ export default class Terrain {
 
   public destroy(): void {
     for (const tile of this.tiles) tile.destroy();
-    this.mirrorTile.destroy();
+    for (const tile of this.mirrorTiles) tile.destroy();
     for (const tint of this.tints.values()) tint.dispose();
+  }
+
+  private setMirrorTiles(heightField: HeightField): void {
+    const { segments, lod } = TERRAIN;
+    const span = segments / lod.reflectionTilesPerAxis;
+    for (let row0 = 0; row0 < segments; row0 += span) {
+      for (let col0 = 0; col0 < segments; col0 += span) {
+        const tile = new TerrainTile(
+          heightField,
+          { col0, row0, span },
+          this.material,
+          lod.reflectionStep,
+          0,
+        );
+        tile.mesh.receiveShadow = false;
+        this.mirrorTiles.push(tile);
+        this.mirrorGroup.add(tile.mesh);
+      }
+    }
   }
 
   private tintFor(step: number): THREE.MeshBasicMaterial {
