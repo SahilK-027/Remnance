@@ -22,7 +22,7 @@ void main() {
   place.xz *= 1.0 - 0.45 * gone;
 
   if (aGlint.w < 0.0) {
-    float age = clamp((take - 0.41 - 0.25 * position.y) / 0.34, 0.0, 1.0);
+    float age = clamp((take - 0.26 - 0.23 * position.y) / 0.34, 0.0, 1.0);
     turn = phase + age * 1.8;
     place = vec3(position.x, 0.0, position.z) * (0.13 + 0.12 * age);
     place.y = position.y * 0.42 + 0.3 * age;

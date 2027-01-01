@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { KEY_CRYSTALS } from '../../../Config/keyCrystals';
 import { REGIONS } from '../../../Config/regions';
 import { SHRINE_KEYS } from '../../../Config/shrineKeys';
-import { SHRINES } from '../../../Config/shrines';
 import outlineGlow from '../../../Shaders/Chunks/outlineGlow.glsl';
 import planeNoise from '../../../Shaders/Chunks/planeNoise.glsl';
 import glowFog from '../../../Shaders/Shrine/glowFog.glsl';
@@ -10,8 +9,6 @@ import driftFragment from '../../../Shaders/ShrineKeys/drift.frag';
 import driftVertex from '../../../Shaders/ShrineKeys/drift.vert';
 import gemFragment from '../../../Shaders/ShrineKeys/gem.frag';
 import gemVertex from '../../../Shaders/ShrineKeys/gem.vert';
-import glowFragment from '../../../Shaders/ShrineKeys/glow.frag';
-import glowVertex from '../../../Shaders/ShrineKeys/glow.vert';
 import haloFragment from '../../../Shaders/ShrineKeys/halo.frag';
 import haloVertex from '../../../Shaders/ShrineKeys/halo.vert';
 import melt from '../../../Shaders/ShrineKeys/melt.glsl';
@@ -38,7 +35,6 @@ export default class KeyCrystals {
     readonly uTakes: THREE.IUniform<number[]>;
     readonly uPalette: THREE.IUniform<THREE.Color[]>;
   };
-  private readonly far: number[]; // brightness of each distant glow
   private readonly takes: Float32Array; // per key: WAITING, 0 to 1 while taken, GONE
   private readonly flights: Float32Array; // per key: 0 at its place, 1 at Inyo
   private readonly place: THREE.Vector3;
@@ -51,7 +47,6 @@ export default class KeyCrystals {
     this.meshes = [];
     this.place = new THREE.Vector3();
     this.held = new THREE.Vector3();
-    this.far = keys.map(() => 0);
     this.flights = new Float32Array(keys.length);
     this.takes = Float32Array.from(keys, (key) =>
       found.has(key.id) ? KeyCrystals.GONE : KeyCrystals.WAITING,
@@ -72,7 +67,6 @@ export default class KeyCrystals {
     };
     this.group = new THREE.Group();
     this.group.name = 'Shrine keys';
-    this.setFarGlow();
     this.setCrystals();
     this.setDrift();
     this.update(0, this.held);
@@ -98,7 +92,6 @@ export default class KeyCrystals {
         this.takes[index] = take;
       }
       this.setSpot(index, key, take);
-      this.setFar(index, key, take, feet);
     }
   }
 
@@ -126,31 +119,6 @@ export default class KeyCrystals {
     const { x, y, z } = this.place;
     uSpots.value[index]?.set(x, y, z, scale);
     uTakes.value[index] = THREE.MathUtils.clamp(take, 0, 1);
-  }
-
-  private setFar(
-    index: number,
-    key: ShrineKey,
-    take: number,
-    feet: THREE.Vector3,
-  ): void {
-    const distance = Math.hypot(feet.x - key.x, feet.z - key.z);
-    const isFar =
-      take === KeyCrystals.WAITING && distance > SHRINE_KEYS.farGlowFrom;
-    this.far[index] = isFar ? KEY_CRYSTALS.farGlow.opacity : 0;
-  }
-
-  private setFarGlow(): void {
-    const geometry = this.createCard(1, 1);
-    const colors = SHRINES.sites.map(({ color }) => new THREE.Color(color));
-    this.add(
-      geometry,
-      this.createGlowMaterial(glowVertex, glowFragment, {
-        uFar: { value: this.far },
-        uSize: { value: KEY_CRYSTALS.farGlow.size },
-        uRegionColors: { value: colors },
-      }),
-    );
   }
 
   private setCrystals(): void {

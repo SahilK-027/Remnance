@@ -173,5 +173,4 @@ export const KEY_CRYSTALS = {
   },
   burst: { count: 18, size: [0.035, 0.08], waist: 0.12 }, // stars let out as a crystal melts
   halo: { reach: 0.5, strength: 0.16 },
-  farGlow: { size: 4.4, opacity: 0.14 },
 } as const satisfies KeyCrystalsConfig;

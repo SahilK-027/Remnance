@@ -53,5 +53,4 @@ export interface KeyCrystalsConfig {
     readonly waist: number;
   };
   readonly halo: { readonly reach: number; readonly strength: number };
-  readonly farGlow: { readonly size: number; readonly opacity: number };
 }

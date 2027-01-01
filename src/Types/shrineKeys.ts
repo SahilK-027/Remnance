@@ -22,7 +22,6 @@ export interface ShrineKeysConfig {
   readonly waterLift: number; // added over water so the crystal clears the surface
   readonly bob: number;
   readonly takeTime: number;
-  readonly farGlowFrom: number;
   readonly fogFloor: number;
   readonly keys: readonly KeyEntry[];
   readonly routeToasts: Readonly<Record<KeyRoute, string>>;

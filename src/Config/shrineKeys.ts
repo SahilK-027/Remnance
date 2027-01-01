@@ -12,8 +12,7 @@ export const SHRINE_KEYS = {
   hoverHeight: 0.95,
   waterLift: 0.6,
   bob: 0.07,
-  takeTime: 1.2,
-  farGlowFrom: 28,
+  takeTime: 0.8,
   fogFloor: 0.2,
   keys: [
     {
