@@ -4767,6 +4767,7 @@ export default class Game {
         this.loadout = this.createLoadout(this.archery, this.kiro);
         this.dressInyo(this.player, this.loadout);
         this.chests = this.createChests();
+        this.archery.setChests(this.chests);
         this.restoreRewards(this.chests, this.loadout);
         for (const milestone of this.travel.passed())
           this.grantMilestone(milestone);
@@ -5538,6 +5539,9 @@ export default class Game {
     archery.events.on('landed', this.scareNear);
     archery.events.on('struck', ({ huntable, index }) => {
       if (!this.shrineHall) this.animalFires?.strike(huntable, index);
+    });
+    archery.events.on('trunkStruck', ({ treeX, treeZ, kind }) => {
+      if (kind === 'fire') this.world.wildFire?.igniteTree(treeX, treeZ);
     });
     archery.events.on('flown', (path) => {
       if (this.shrineHall) return;

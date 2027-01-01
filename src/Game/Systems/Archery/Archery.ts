@@ -15,9 +15,13 @@ import type {
   ArrowSplash,
   ArrowStrike,
   BloodHit,
+  ChestHit,
+  ChestRaycaster,
   ElementBurst,
   Huntable,
+  TrunkHit,
   TrunkRaycaster,
+  TrunkStrike,
 } from '../../../Types/archery';
 import type { BatEffects } from '../../../Types/bats';
 import type { DayPreset } from '../../../Types/dayNight';
@@ -27,6 +31,7 @@ import Physics from '../../Core/Physics/Physics';
 import type Player from '../../Entities/Player/Player';
 import { solveLaunchVelocity } from '../../Utils/ballistics';
 import type HeightField from '../../World/Terrain/HeightField';
+import TreeTrunks from '../../World/Trees/TreeTrunks';
 import AirTint from '../../World/WindLines/AirTint';
 import ArcheryProps from './ArcheryProps';
 import Arrows from './Arrows';
@@ -50,7 +55,8 @@ export default class Archery {
   private readonly airTint: AirTint;
   private readonly rayHit: RayHit;
   private readonly terrainHit: RayHit;
-  private readonly trunkHit: RayHit;
+  private readonly trunkHit: TrunkHit;
+  private readonly chestHit: ChestHit;
   private readonly trunks: TrunkRaycaster | null;
   private readonly rayOrigin: THREE.Vector3;
   private readonly rayDirection: THREE.Vector3;
@@ -125,7 +131,8 @@ export default class Archery {
     this.airTint = new AirTint();
     this.rayHit = Physics.createRayHit();
     this.terrainHit = Physics.createRayHit();
-    this.trunkHit = Physics.createRayHit();
+    this.trunkHit = TreeTrunks.createHit();
+    this.chestHit = { ...Physics.createRayHit(), part: null };
     this.trunks = setup.trunks;
     this.rayOrigin = new THREE.Vector3();
     this.rayDirection = new THREE.Vector3();
@@ -168,6 +175,7 @@ export default class Archery {
     this.arrows.events.on('brushed', this.forwardBrushed);
     this.arrows.events.on('flown', this.forwardFlown);
     this.arrows.events.on('struck', this.forwardStruck);
+    this.arrows.events.on('trunkStruck', this.forwardTrunkStruck);
     this.arrows.events.on('splashed', this.forwardSplashed);
   }
 
@@ -213,6 +221,10 @@ export default class Archery {
 
   public setBasin(basin: ArrowBasin): void {
     this.arrows.basin = basin;
+  }
+
+  public setChests(chests: ChestRaycaster): void {
+    this.arrows.chests = chests;
   }
 
   public setKind(kind: ArrowKind): void {
@@ -415,6 +427,7 @@ export default class Archery {
     this.arrows.events.off('brushed', this.forwardBrushed);
     this.arrows.events.off('flown', this.forwardFlown);
     this.arrows.events.off('struck', this.forwardStruck);
+    this.arrows.events.off('trunkStruck', this.forwardTrunkStruck);
     this.arrows.events.off('splashed', this.forwardSplashed);
     this.nockEffect.destroy();
     this.arrows.destroy();
@@ -589,6 +602,20 @@ export default class Archery {
       hitDistance = trunk.distance;
       this.aimPoint.copy(trunk.point);
     }
+    const chest = this.arrows.chests?.raycast(
+      origin,
+      direction,
+      range,
+      this.chestHit,
+    );
+    if (
+      chest?.hit &&
+      chest.distance > minDistance &&
+      chest.distance < hitDistance
+    ) {
+      hitDistance = chest.distance;
+      this.aimPoint.copy(chest.point);
+    }
     const hunt = this.huntables.hit;
     if (
       this.huntables.raycast(origin, direction, range) &&
@@ -682,5 +709,9 @@ export default class Archery {
 
   private readonly forwardStruck = (strike: ArrowStrike): void => {
     this.events.emit('struck', strike);
+  };
+
+  private readonly forwardTrunkStruck = (strike: TrunkStrike): void => {
+    this.events.emit('trunkStruck', strike);
   };
 }

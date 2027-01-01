@@ -12,6 +12,7 @@ export default class TreeClusters {
   public readonly sphereY: Float32Array; // bounding sphere centre height
   public readonly sphereRadius: Float32Array;
   public readonly loaded: Uint8Array;
+  public readonly spread: number; // furthest a tree stands from its cluster's centre
   public readonly target: Int8Array; // detail level by distance
   public readonly shown: Int8Array; // detail level drawn, -1 when hidden
   public readonly fadeFrom: Int8Array; // level fading out, -1 when none
@@ -37,6 +38,7 @@ export default class TreeClusters {
     this.fadeFrom = new Int8Array(count).fill(-1);
     this.fadeEnd = new Float32Array(count);
 
+    this.spread = this.findSpread(placement);
     this.setSpheres(placement, models);
   }
 
@@ -49,6 +51,23 @@ export default class TreeClusters {
     visit: (type: number, instance: number) => void,
   ): void {
     this.members.forEach(cluster, visit);
+  }
+
+  private findSpread({ types, fieldCount }: PlacementSet): number {
+    let spread = 0;
+    for (let cluster = 0; cluster < this.loaded.length; cluster++) {
+      const centerX = this.positions[cluster * 2] ?? 0;
+      const centerZ = this.positions[cluster * 2 + 1] ?? 0;
+      this.forEachMember(cluster, (type, instance) => {
+        const rows = types[type];
+        if (!rows) return;
+        const row = instance * fieldCount;
+        const dx = (rows[row + PLACEMENT_FIELD.x] ?? 0) - centerX;
+        const dz = (rows[row + PLACEMENT_FIELD.z] ?? 0) - centerZ;
+        spread = Math.max(spread, Math.hypot(dx, dz));
+      });
+    }
+    return spread;
   }
 
   private setSpheres(

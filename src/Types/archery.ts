@@ -241,6 +241,7 @@ export interface ArcheryEvents {
   bled: BloodHit;
   brushed: ArrowBrush;
   struck: ArrowStrike; // a fire arrow's hit on an animal
+  trunkStruck: TrunkStrike; // above water only
   flown: ArrowPath; // an arrow's way this frame
   splashed: ArrowSplash;
   burst: ElementBurst;
@@ -261,6 +262,12 @@ export interface ArrowSplash {
 export interface ArrowStrike {
   readonly huntable: Huntable;
   readonly index: number;
+}
+
+export interface TrunkStrike {
+  readonly treeX: number;
+  readonly treeZ: number;
+  readonly kind: ArrowKind;
 }
 
 export interface ArrowPath {
@@ -295,19 +302,45 @@ export interface CrownHit {
   crownZ: number;
 }
 
+export interface TrunkHit extends RayHit {
+  type: number; // in TREES.types
+  instance: number;
+  treeX: number;
+  treeZ: number;
+  readonly rest: THREE.Vector3; // the hit spot in still air, from the tree's foot at scale 1
+}
+
 export interface TrunkRaycaster {
   raycastTrunks(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
     length: number,
-    result: RayHit,
-  ): RayHit;
+    result: TrunkHit,
+  ): TrunkHit;
+  carryTree(
+    type: number,
+    instance: number,
+    point: THREE.Vector3,
+  ): THREE.Vector3;
   crossCrown(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
     length: number,
     result: CrownHit,
   ): boolean;
+}
+
+export interface ChestHit extends RayHit {
+  part: THREE.Object3D | null; // the body, the lid or a handle
+}
+
+export interface ChestRaycaster {
+  raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    result: ChestHit,
+  ): ChestHit;
 }
 
 export interface ArcherySetup {

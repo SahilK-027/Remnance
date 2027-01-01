@@ -11,6 +11,8 @@ import type FlameCards from './FlameCards';
 export default class BurningPlants {
   private static readonly CONE_FLAME = 0.68; // share of the flame size, a pine is too slim for full flames
   private static readonly GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // spaces points evenly round a crown
+  private static readonly TRUNK_RING = 0.12; // m from the middle of the trunk to its flames
+  private static readonly PALM_RING = 0.24; // a palm's trunk is thick all the way up and would hide them
 
   private readonly config: PlantFireConfig;
   private readonly plants: BurningPlant[];
@@ -111,16 +113,26 @@ export default class BurningPlants {
 
   private addTrunk(flames: FlameCards, plant: BurningPlant): void {
     const { climbTime, trunkFlames, trunkFlameSize } = this.config;
-    const { x, z, leanX, leanZ, ground, height } = plant.spot;
+    const { carry, crown, height } = plant.spot;
+    if (!carry) return;
+    const ring =
+      crown === 'tuft' ? BurningPlants.PALM_RING : BurningPlants.TRUNK_RING;
     const heat = this.heatOf(plant);
     const front = Math.min(1, plant.age / climbTime);
     for (let index = 0; index < trunkFlames; index++) {
       const share = (index + 0.3) / trunkFlames;
       const seed = (plant.seed + index * 0.37) % 1;
+      const { x, y, z } = carry(
+        this.flamePoint.set(
+          Math.sin(index * 2.4) * ring,
+          height * 0.6 * share,
+          Math.cos(index * 2.4) * ring,
+        ),
+      );
       flames.addFlame(
-        x + leanX * 0.6 * share + Math.sin(index * 2.4) * 0.12,
-        ground + height * 0.6 * share,
-        z + leanZ * 0.6 * share + Math.cos(index * 2.4) * 0.12,
+        x,
+        y,
+        z,
         trunkFlameSize * (1.15 - share * 0.4) * (0.8 + seed * 0.4),
         seed,
         heat * THREE.MathUtils.smoothstep(front, share * 0.6, share),

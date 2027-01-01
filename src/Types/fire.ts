@@ -230,7 +230,10 @@ export interface PlantSpot {
   readonly ground: number;
   readonly height: number;
   readonly radius: number;
+  readonly carry: PlantCarry | null; // null for a bush, which has no trunk
 }
+
+export type PlantCarry = (point: THREE.Vector3) => THREE.Vector3; // from a place on the plant standing upright, measured from its foot, to where the bent and swaying plant has it in the world
 
 export interface BurningPlant {
   readonly spot: PlantSpot;

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { BEES } from '../../../Config/bees';
-import type { RayHit } from '../../../Types/physics';
-import Physics from '../../Core/Physics/Physics';
+import type { TrunkHit } from '../../../Types/archery';
 import type HeightField from '../../World/Terrain/HeightField';
 import type Trees from '../../World/Trees/Trees';
+import TreeTrunks from '../../World/Trees/TreeTrunks';
 
 export default class HiveLanding {
   private static readonly REACH = 3.5; // from the middle of the trunk
@@ -16,14 +16,14 @@ export default class HiveLanding {
   private readonly trees: Trees;
   private readonly origin: THREE.Vector3;
   private readonly inward: THREE.Vector3;
-  private readonly hit: RayHit;
+  private readonly hit: TrunkHit;
 
   public constructor(heightField: HeightField, trees: Trees) {
     this.heightField = heightField;
     this.trees = trees;
     this.origin = new THREE.Vector3();
     this.inward = new THREE.Vector3();
-    this.hit = Physics.createRayHit();
+    this.hit = TreeTrunks.createHit();
   }
 
   public find({ x, z }: THREE.Vector3, out: THREE.Vector3): void {

@@ -1,7 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CHESTS } from '../../../Config/chests';
+import { PHYSICS } from '../../../Config/physics';
 import { PLAYER } from '../../../Config/player';
+import type { ChestHit } from '../../../Types/archery';
 import type {
   ChestSpot,
   ChestsEvents,
@@ -31,6 +33,7 @@ interface Opening {
 
 export default class Chests {
   private static readonly GAP = 0.01; // between her and the lid once she is clear
+  private static readonly REACH = 1.8; // from a chest's foot to past its raised lid
 
   private readonly physics: Physics;
   private readonly chests: Chest[];
@@ -39,6 +42,9 @@ export default class Chests {
   private lidDue: Chest | null; // open, its lid not solid until she is out of the way
   private readonly shove: THREE.Vector2; // x, z
   private readonly unsealed: Set<string>; // sealed spots whose trial is won
+  private readonly raycaster: THREE.Raycaster;
+  private readonly way: THREE.Line3;
+  private readonly nearPoint: THREE.Vector3;
 
   public readonly group: THREE.Group;
   public readonly events: EventEmitter<ChestsEvents>;
@@ -57,6 +63,9 @@ export default class Chests {
     this.opening = null;
     this.lidDue = null;
     this.shove = new THREE.Vector2();
+    this.raycaster = new THREE.Raycaster();
+    this.way = new THREE.Line3();
+    this.nearPoint = new THREE.Vector3();
     const clip = Chests.findClip(model);
     const opened = new Set(save?.opened ?? []);
     this.unsealed = new Set(save?.unsealed ?? []);
@@ -142,6 +151,38 @@ export default class Chests {
   public openById(id: string): void {
     const chest = this.chests.find((one) => one.spot.id === id);
     if (chest && !chest.isOpen && !this.opening) this.start(chest);
+  }
+
+  public raycast(
+    origin: THREE.Vector3,
+    direction: THREE.Vector3,
+    length: number,
+    result: ChestHit,
+  ): ChestHit {
+    const { raycaster, way, nearPoint } = this;
+    result.hit = false;
+    result.distance = length;
+    result.colliderHandle = null;
+    result.part = null;
+    way.start.copy(origin);
+    way.end.copy(origin).addScaledVector(direction, length);
+    raycaster.set(origin, direction);
+    for (const { root } of this.chests) {
+      way.closestPointToPoint(root.position, true, nearPoint);
+      if (nearPoint.distanceTo(root.position) > Chests.REACH) continue;
+      root.updateWorldMatrix(true, true);
+      raycaster.far = result.distance;
+      const [hit] = raycaster.intersectObject(root, true);
+      if (!hit?.face) continue;
+      result.hit = true;
+      result.distance = hit.distance;
+      result.point.copy(hit.point);
+      result.normal
+        .copy(hit.face.normal)
+        .transformDirection(hit.object.matrixWorld);
+      result.part = hit.object;
+    }
+    return result;
   }
 
   public releaseGlow(): void {
@@ -246,7 +287,11 @@ export default class Chests {
         .setRotation(rotation),
     );
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(halfWidth, halfHeight, halfDepth),
+      RAPIER.ColliderDesc.cuboid(
+        halfWidth,
+        halfHeight,
+        halfDepth,
+      ).setCollisionGroups(PHYSICS.groups.noArrows),
       body,
     );
     return body;
@@ -257,11 +302,9 @@ export default class Chests {
     if (!world || !chest.body || chest.lid) return;
     const { halfWidth, halfHeight, halfDepth, behind } = CHESTS.openLid;
     chest.lid = world.createCollider(
-      RAPIER.ColliderDesc.cuboid(
-        halfWidth,
-        halfHeight,
-        halfDepth,
-      ).setTranslation(0, halfHeight - CHESTS.collider.halfHeight, -behind),
+      RAPIER.ColliderDesc.cuboid(halfWidth, halfHeight, halfDepth)
+        .setTranslation(0, halfHeight - CHESTS.collider.halfHeight, -behind)
+        .setCollisionGroups(PHYSICS.groups.noArrows),
       chest.body,
     );
   }

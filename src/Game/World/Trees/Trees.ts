@@ -3,9 +3,8 @@ import { PHYSICS } from '../../../Config/physics';
 import { PLACEMENT_FIELD } from '../../../Config/placement';
 import { TREES } from '../../../Config/trees';
 import { WIND } from '../../../Config/wind';
-import type { CrownHit } from '../../../Types/archery';
+import type { CrownHit, TrunkHit } from '../../../Types/archery';
 import type { BurnUniforms, PlantSpot } from '../../../Types/fire';
-import type { RayHit } from '../../../Types/physics';
 import type { PlacementSet } from '../../../Types/placement';
 import type { Season } from '../../../Types/seasons';
 import type {
@@ -58,7 +57,7 @@ export default class Trees {
   private readonly trunks: TreeTrunks;
   private readonly levelRings: TreeLevelRings;
   private readonly crowns: TreeCrowns;
-  private readonly palmSway: TreeSway;
+  private readonly sways: readonly TreeSway[]; // per tree type
   private readonly grid: PointGrid;
   private readonly loadedClusters: number[];
   private readonly spawnTimes: Float32Array[];
@@ -117,6 +116,7 @@ export default class Trees {
       placement,
       this.models.map((levels) => Trees.firstLevel(levels)),
     );
+    this.sways = this.createSways(types, placement);
     this.trunks = new TreeTrunks(
       types.map((type) => {
         const first = type.levels[0];
@@ -127,6 +127,7 @@ export default class Trees {
       placement,
       this.clusters,
       this.bends,
+      this.sways,
     );
     this.colliders = new TreeColliders({
       physics,
@@ -135,7 +136,6 @@ export default class Trees {
       trunks: this.trunks,
       bends: this.bends,
     });
-    this.palmSway = this.createPalmSway(types, placement);
     this.levelRings = new TreeLevelRings();
     this.crowns = crowns;
     this.grid = new PointGrid(
@@ -213,7 +213,15 @@ export default class Trees {
   }
 
   public carryPalm(palm: number, point: THREE.Vector3): THREE.Vector3 {
-    return this.palmSway.carry(palm, point);
+    return this.carryTree(Trees.PALM, palm, point);
+  }
+
+  public carryTree(
+    type: number,
+    instance: number,
+    point: THREE.Vector3,
+  ): THREE.Vector3 {
+    return this.sways[type]?.carry(instance, point) ?? point;
   }
 
   public writeCrownRamp(
@@ -228,8 +236,8 @@ export default class Trees {
     origin: THREE.Vector3,
     direction: THREE.Vector3,
     length: number,
-    result: RayHit,
-  ): RayHit {
+    result: TrunkHit,
+  ): TrunkHit {
     return this.trunks.raycast(origin, direction, length, result);
   }
 
@@ -347,7 +355,12 @@ export default class Trees {
     search.reachSq = reach * reach;
     search.out = out;
     search.count = 0;
-    this.grid.forEachNear(x, z, reach, this.visitEmitterCluster);
+    this.grid.forEachNear(
+      x,
+      z,
+      reach + this.clusters.spread,
+      this.visitEmitterCluster,
+    );
     return search.count;
   }
 
@@ -358,7 +371,7 @@ export default class Trees {
     visit: (tree: PlantSpot) => void,
   ): void {
     const { fieldCount } = this.placement;
-    this.grid.forEachNear(x, z, reach + TREES.crownReach, (cluster) => {
+    this.grid.forEachNear(x, z, reach + this.clusters.spread, (cluster) => {
       this.clusters.forEachMember(cluster, (type, instance) => {
         const rows = this.placement.types[type];
         const model = this.models[type]?.[0];
@@ -379,6 +392,8 @@ export default class Trees {
           ground: rows[row + PLACEMENT_FIELD.groundY] ?? 0,
           height: model.halfHeight * scale * 2,
           radius: model.radius * scale,
+          carry: (point) =>
+            this.carryTree(type, instance, point.divideScalar(scale)),
         });
       });
     });
@@ -513,18 +528,21 @@ export default class Trees {
     );
   }
 
-  private createPalmSway(
+  private createSways(
     types: TreesSetup['types'],
     { types: placed, fieldCount }: PlacementSet,
-  ): TreeSway {
-    return new TreeSway({
-      rows: placed[Trees.PALM] ?? new Float32Array(),
-      fieldCount,
-      bends: this.bends[Trees.PALM] ?? null,
-      height: Trees.firstLevel(this.models[Trees.PALM] ?? []).halfHeight * 2,
-      strength: types[Trees.PALM]?.windStrengthMult ?? 0,
-      uniforms: this.uniforms,
-    });
+  ): TreeSway[] {
+    return types.map(
+      ({ windStrengthMult }, type) =>
+        new TreeSway({
+          rows: placed[type] ?? new Float32Array(),
+          fieldCount,
+          bends: this.bends[type] ?? null,
+          height: Trees.firstLevel(this.models[type] ?? []).halfHeight * 2,
+          strength: windStrengthMult,
+          uniforms: this.uniforms,
+        }),
+    );
   }
 
   private updateClocks(delta: number, wind: WindState): void {

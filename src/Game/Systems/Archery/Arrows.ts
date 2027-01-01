@@ -20,10 +20,13 @@ import type {
   ArrowPreviewKit,
   ArrowsSetup,
   BloodHit,
+  ChestHit,
+  ChestRaycaster,
   CrownHit,
   GlowingArrowKind,
   Huntable,
   LandingSurface,
+  TrunkHit,
   TrunkRaycaster,
 } from '../../../Types/archery';
 import type { SoundHandle, SoundPlayer } from '../../../Types/audio';
@@ -33,6 +36,7 @@ import type InterpolatedBody from '../../Core/Physics/InterpolatedBody';
 import Physics from '../../Core/Physics/Physics';
 import { floorGlow } from '../../Utils/glowFloor';
 import type HeightField from '../../World/Terrain/HeightField';
+import TreeTrunks from '../../World/Trees/TreeTrunks';
 import ArrowTrail from './ArrowTrail';
 import type ArrowVfx from './ArrowVfx';
 import type Huntables from './Huntables';
@@ -42,8 +46,12 @@ interface Arrow {
   readonly trail: ArrowTrail;
   readonly glow: THREE.Sprite;
   readonly velocity: THREE.Vector3;
-  readonly localPosition: THREE.Vector3; // in the hit body's frame, unscaled
+  readonly localPosition: THREE.Vector3; // in the hit body's frame, unscaled; in a tree, the hit spot in still air
   readonly localQuaternion: THREE.Quaternion;
+  readonly treeOffset: THREE.Vector3; // from the hit spot on the tree
+  treeType: number; // tree the arrow sways with, -1 for none
+  treeInstance: number;
+  part: THREE.Object3D | null; // of the chest it is stuck in
   alive: boolean;
   stuck: boolean;
   launchIndex: number; // order of launch, lowest is recycled first
@@ -66,7 +74,8 @@ export default class Arrows {
   private readonly heightField: HeightField;
   private readonly playerBody: InterpolatedBody;
   private readonly trunks: TrunkRaycaster | null;
-  private readonly trunkHit: RayHit;
+  private readonly trunkHit: TrunkHit;
+  private readonly chestHit: ChestHit;
   private readonly crownHit: CrownHit;
   private readonly vfx: ArrowVfx;
   private readonly huntables: Huntables;
@@ -102,6 +111,8 @@ export default class Arrows {
   public waterLevel: number; // y where arrows splash, the sea outside or a shrine pool
   public basin: ArrowBasin | null; // water that lies above the sea, the ruins pool
 
+  public chests: ChestRaycaster | null;
+
   public readonly drawn: THREE.InstancedMesh; // every live arrow in one draw
   public readonly events: EventEmitter<
     Pick<
@@ -113,6 +124,7 @@ export default class Arrows {
       | 'brushed'
       | 'flown'
       | 'struck'
+      | 'trunkStruck'
       | 'splashed'
     >
   >;
@@ -124,7 +136,8 @@ export default class Arrows {
     this.heightField = setup.heightField;
     this.playerBody = setup.playerBody;
     this.trunks = setup.trunks;
-    this.trunkHit = Physics.createRayHit();
+    this.trunkHit = TreeTrunks.createHit();
+    this.chestHit = { ...Physics.createRayHit(), part: null };
     this.crownHit = { point: new THREE.Vector3(), crownX: NaN, crownZ: NaN };
     this.vfx = setup.vfx;
     this.huntables = setup.huntables;
@@ -132,6 +145,7 @@ export default class Arrows {
     this.model = setup.model;
     this.waterLevel = WATER.level;
     this.basin = null;
+    this.chests = null;
     this.tipDistance =
       Arrows.measureTip(setup.model, this.axis) * ARCHERY.arrowScale;
     this.materials = Arrows.createMaterials();
@@ -203,8 +217,7 @@ export default class Arrows {
     arrow.launchIndex = ++this.launchCount;
     arrow.kind = kind;
     arrow.wakeCarry = 0;
-    arrow.huntable = null;
-    arrow.huntIndex = -1;
+    this.release(arrow);
     arrow.crownX = NaN;
     arrow.crownZ = NaN;
     arrow.trail.mesh.material = this.materials[kind];
@@ -293,6 +306,10 @@ export default class Arrows {
         velocity: new THREE.Vector3(),
         localPosition: new THREE.Vector3(),
         localQuaternion: new THREE.Quaternion(),
+        treeOffset: new THREE.Vector3(),
+        treeType: -1,
+        treeInstance: -1,
+        part: null,
         alive: false,
         stuck: false,
         launchIndex: 0,
@@ -371,11 +388,18 @@ export default class Arrows {
     this.endFlight(arrow);
     arrow.alive = false;
     arrow.stuck = false;
-    arrow.huntable = null;
-    arrow.huntIndex = -1;
+    this.release(arrow);
     arrow.mesh.visible = false;
     arrow.glow.visible = false;
     arrow.trail.reset();
+  }
+
+  private release(arrow: Arrow): void {
+    arrow.huntable = null;
+    arrow.huntIndex = -1;
+    arrow.treeType = -1;
+    arrow.treeInstance = -1;
+    arrow.part = null;
   }
 
   private showGlow(arrow: Arrow, kind: ArrowKind): void {
@@ -389,6 +413,14 @@ export default class Arrows {
   }
 
   private ride(arrow: Arrow): void {
+    if (arrow.treeType >= 0) {
+      this.rideTree(arrow);
+      return;
+    }
+    if (arrow.part) {
+      this.ridePart(arrow, arrow.part);
+      return;
+    }
     if (!arrow.huntable) return;
     const scale = arrow.huntable.getPose(
       arrow.huntIndex,
@@ -404,6 +436,24 @@ export default class Arrows {
       .multiplyScalar(scale)
       .applyQuaternion(this.bodyQuaternion)
       .add(this.bodyPosition);
+    arrow.mesh.quaternion
+      .copy(this.bodyQuaternion)
+      .multiply(arrow.localQuaternion);
+  }
+
+  private rideTree(arrow: Arrow): void {
+    arrow.mesh.position.copy(arrow.localPosition);
+    this.trunks?.carryTree(
+      arrow.treeType,
+      arrow.treeInstance,
+      arrow.mesh.position,
+    );
+    arrow.mesh.position.add(arrow.treeOffset);
+  }
+
+  private ridePart(arrow: Arrow, part: THREE.Object3D): void {
+    part.localToWorld(arrow.mesh.position.copy(arrow.localPosition));
+    part.getWorldQuaternion(this.bodyQuaternion);
     arrow.mesh.quaternion
       .copy(this.bodyQuaternion)
       .multiply(arrow.localQuaternion);
@@ -487,6 +537,19 @@ export default class Arrows {
       surface = 'wood';
       collider = null;
     }
+    const chest = this.chests?.raycast(
+      previous,
+      segment,
+      length,
+      this.chestHit,
+    );
+    if (chest?.hit && chest.distance < hitDistance) {
+      hitDistance = chest.distance;
+      this.hitPoint.copy(chest.point);
+      this.hitNormal.copy(chest.normal);
+      surface = 'stone';
+      collider = null;
+    }
     let huntable: Huntable | null = null;
     let huntIndex = -1;
     if (
@@ -548,7 +611,13 @@ export default class Arrows {
       this.seat(arrow, huntable, huntIndex, segment);
       if (arrow.kind === 'fire')
         this.events.emit('struck', { huntable, index: huntIndex });
-    } else this.events.emit('impact', { point: this.hitPoint, surface });
+      return;
+    }
+    if (chest?.part && chest.distance === hitDistance)
+      this.seatInPart(arrow, chest.part);
+    else if (trunk?.hit && trunk.distance === hitDistance)
+      this.seatInTree(arrow, trunk);
+    this.events.emit('impact', { point: this.hitPoint, surface });
   }
 
   private brushCrown(
@@ -651,6 +720,29 @@ export default class Arrows {
       .sub(this.bodyPosition)
       .applyQuaternion(this.inverseQuaternion)
       .divideScalar(scale);
+    arrow.localQuaternion
+      .copy(this.inverseQuaternion)
+      .multiply(arrow.mesh.quaternion);
+  }
+
+  private seatInTree(
+    arrow: Arrow,
+    { type, instance, treeX, treeZ, rest }: TrunkHit,
+  ): void {
+    arrow.treeType = type;
+    arrow.treeInstance = instance;
+    arrow.localPosition.copy(rest);
+    arrow.treeOffset.copy(rest);
+    this.trunks?.carryTree(type, instance, arrow.treeOffset);
+    arrow.treeOffset.subVectors(arrow.mesh.position, arrow.treeOffset);
+    if (this.hitPoint.y < this.levelAt(this.hitPoint)) return;
+    this.events.emit('trunkStruck', { treeX, treeZ, kind: arrow.kind });
+  }
+
+  private seatInPart(arrow: Arrow, part: THREE.Object3D): void {
+    arrow.part = part;
+    part.worldToLocal(arrow.localPosition.copy(arrow.mesh.position));
+    part.getWorldQuaternion(this.inverseQuaternion).invert();
     arrow.localQuaternion
       .copy(this.inverseQuaternion)
       .multiply(arrow.mesh.quaternion);

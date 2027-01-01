@@ -16,6 +16,7 @@ import type Scorches from './Scorches';
 export default class WildFire {
   private static readonly WIDEST_CROWN = 8; // past any leaves an arrow could fly through
   private static readonly DANGER_HEIGHT = 4; // above or below, a fire past this frightens no one
+  private static readonly SAME_TREE = 0.01; // no two trees stand this close
   private static readonly TOUCHING = 0.1; // a thing this near took the arrow, not the building behind it
 
   private readonly setup: WildFireSetup;
@@ -86,6 +87,12 @@ export default class WildFire {
       if (WildFire.isLevelWith(bush, y)) this.catchBush(bush, x, z);
     if (Math.abs(y - ground.height(x, z)) > heightReach) return;
     this.map.ignite(x, z, this.isDamp ? wetReach : reach, ground, 1);
+  }
+
+  public igniteTree(x: number, z: number): void {
+    this.setup.forEachTree(x, z, WildFire.SAME_TREE, (tree) => {
+      this.lightTree(tree);
+    });
   }
 
   public igniteCrown(point: THREE.Vector3): void {

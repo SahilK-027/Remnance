@@ -137,6 +137,7 @@ export default class Bushes {
           ground: rows[row + BUSH_FIELD.groundY] ?? 0,
           height: BUSHES.lift + scaleY + leaf,
           radius: Math.max(scaleX, scaleZ) + leaf,
+          carry: null,
         });
       }
     }
