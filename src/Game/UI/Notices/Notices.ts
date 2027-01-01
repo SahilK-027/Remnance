@@ -10,6 +10,7 @@ import type {
 import EventEmitter from '../../Core/EventEmitter';
 import { shrineName } from '../../Utils/shrineName';
 import type HudStack from '../Hud/HudStack';
+import CardPictures from '../ItemGet/CardPictures';
 import ItemGet from '../ItemGet/ItemGet';
 import PlaceTitle from '../PlaceTitle/PlaceTitle';
 import Toast from '../Toast/Toast';
@@ -25,11 +26,13 @@ export default class Notices {
   private readonly stack: HudStack;
   private readonly title: PlaceTitle;
   private readonly toast: Toast;
+  private readonly pictures: CardPictures;
   private readonly cards: RewardCard[];
   private readonly titles: TitleRequest[];
   private readonly toasts: WaitingToast[];
   private readonly seen: Set<number>;
   private loadingCards: number; // cards promised but still waiting for their picture
+  private pictureWait: number; // time the next card has waited for its picture
   private showing: CentrePiece | null;
   private holdLeft: number;
   private quietLeft: number;
@@ -48,11 +51,13 @@ export default class Notices {
     this.toast = new Toast();
     stack.add(this.title.element);
     stack.add(this.toast.element);
+    this.pictures = new CardPictures();
     this.cards = [];
     this.titles = [];
     this.toasts = [];
     this.seen = new Set(seenRegions);
     this.loadingCards = 0;
+    this.pictureWait = 0;
     this.showing = null;
     this.holdLeft = 0;
     this.quietLeft = 0;
@@ -83,7 +88,12 @@ export default class Notices {
     );
   }
 
+  public loadPictures(paths: readonly string[]): void {
+    for (const path of paths) this.pictures.load(path);
+  }
+
   public showCard(card: RewardCard): void {
+    this.pictures.load(card.art);
     this.cards.push(card);
   }
 
@@ -120,8 +130,16 @@ export default class Notices {
     this.updateToasts(delta);
     this.updateRegion(delta, state);
     if (this.showing || this.quietLeft > 0 || state.isHeld) return;
-    const card = this.cards.shift();
+    const [card] = this.cards;
     if (card) {
+      this.pictureWait += delta;
+      if (
+        this.pictures.isLoading(card.art) &&
+        this.pictureWait < NOTICES.pictureWait
+      )
+        return;
+      this.pictureWait = 0;
+      this.cards.shift();
       this.takeCentre('card');
       this.itemGet.show(card);
       return;
@@ -137,6 +155,7 @@ export default class Notices {
   public destroy(): void {
     this.events.destroy();
     this.itemGet.destroy();
+    this.pictures.destroy();
   }
 
   private dropOld(): void {

@@ -149,6 +149,7 @@ export interface NoticesConfig {
   readonly readBase: number;
   readonly readRate: number;
   readonly toastWaitMax: number;
+  readonly pictureWait: number;
   readonly toastStale: number;
   readonly titleHold: number;
   readonly titleFade: number;

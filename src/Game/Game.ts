@@ -15,6 +15,7 @@ import { BEAR } from '../Config/bear';
 import { BONE } from '../Config/bone';
 import { BONKIES } from '../Config/bonkies';
 import { BUFFS } from '../Config/buffs';
+import { CARD_PICTURES } from '../Config/cardPictures';
 import { CHESTS } from '../Config/chests';
 import { DAY_NIGHT } from '../Config/dayNight';
 import { DEER_ROLE } from '../Config/deer';
@@ -4229,6 +4230,7 @@ export default class Game {
     );
     this.minimap.show(true);
     if (this.mainLoader) this.mainLoader.progress = 1;
+    this.notices.loadPictures(CARD_PICTURES);
     this.loadLate(this.lateGroups()).catch(console.error);
   }
 

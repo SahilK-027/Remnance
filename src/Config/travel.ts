@@ -1,6 +1,7 @@
 import type { TravelConfig } from '../Types/travel';
 
 const ART = '/assets/textures/rewards';
+const COMPANION_ICONS = '/assets/textures/icons/companions';
 
 export const TRAVEL: TravelConfig = {
   milestones: [
@@ -15,7 +16,7 @@ export const TRAVEL: TravelConfig = {
         name: 'Mavi the Macaw',
         stat: 'Finds food',
         text: 'Finds food near you and marks it on your map.',
-        art: `${ART}/reward_mavi.webp`,
+        art: `${COMPANION_ICONS}/mavi.webp`,
       },
     },
     {
@@ -29,7 +30,7 @@ export const TRAVEL: TravelConfig = {
         name: 'Shio the Otter',
         stat: 'Catches koi',
         text: 'When koi are near, press R to send him.',
-        art: `${ART}/reward_shio.webp`,
+        art: `${COMPANION_ICONS}/shio.webp`,
       },
     },
     {
@@ -43,7 +44,7 @@ export const TRAVEL: TravelConfig = {
         name: 'Reva the Owl',
         stat: 'Keeps bats busy',
         text: 'When bats attack, they chase her for 20 seconds.',
-        art: `${ART}/reward_reva.webp`,
+        art: `${COMPANION_ICONS}/reva.webp`,
       },
     },
     {

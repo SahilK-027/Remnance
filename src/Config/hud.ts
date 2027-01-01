@@ -31,6 +31,7 @@ export const NOTICES = {
   readBase: 1,
   readRate: 15,
   toastWaitMax: 3,
+  pictureWait: 4, // longest a card waits for its picture before it shows without it
   toastStale: 9,
   titleHold: 3.8,
   titleFade: 0.6, // the end of the hold, spent fading, as long as placeTitle.scss takes
