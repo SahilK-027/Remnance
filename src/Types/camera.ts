@@ -9,6 +9,13 @@ export interface CameraConfig {
   readonly maxDistance: number;
   readonly minPolar: number;
   readonly maxPolar: number;
+  readonly lookUp: {
+    readonly from: number;
+    readonly full: number;
+    readonly floorReach: number;
+    readonly floorRise: number;
+    readonly floorFall: number;
+  };
   readonly rotateSpeed: number;
   readonly zoomSpeed: number;
   readonly orbitDamping: number;

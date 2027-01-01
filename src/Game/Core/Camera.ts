@@ -3,11 +3,12 @@ import { ARCHERY } from '../../Config/archery';
 import { CAMERA } from '../../Config/camera';
 import { SCOPE } from '../../Config/scope';
 import { WATER } from '../../Config/water';
+import type { RayHit } from '../../Types/physics';
 import type { CameraSave } from '../../Types/save';
 import type { LookSave } from '../../Types/systemMenu';
 import { frameShare } from '../Utils/smoothing';
 import type HeightField from '../World/Terrain/HeightField';
-import type Physics from './Physics/Physics';
+import Physics from './Physics/Physics';
 import type Pointer from './Pointer';
 import RoomView from './RoomView';
 
@@ -30,7 +31,10 @@ export default class Camera {
   private readonly aimLook: THREE.Vector3;
   private readonly viewDirection: THREE.Vector3;
   private readonly blockDirection: THREE.Vector3;
+  private readonly upLook: THREE.Vector3;
+  private readonly floorHit: RayHit;
   private readonly roomView: RoomView;
+  private floorY: number | null; // surface under her, eased, null unless looking up
   private viewportHeight: number; // px
   private hasTarget: boolean;
   private aimTarget: number; // 1 while aiming, else 0
@@ -67,7 +71,10 @@ export default class Camera {
     this.aimLook = new THREE.Vector3();
     this.viewDirection = new THREE.Vector3();
     this.blockDirection = new THREE.Vector3();
+    this.upLook = new THREE.Vector3();
+    this.floorHit = Physics.createRayHit();
     this.roomView = new RoomView();
+    this.floorY = null;
     this.viewportHeight = 1;
     this.hasTarget = false;
     this.aimTarget = 0;
@@ -104,10 +111,10 @@ export default class Camera {
   }
 
   public restore(orientation: CameraSave): void {
-    const { minPolar, maxPolar, minDistance, maxDistance } = CAMERA;
+    const { minPolar, lookUp, minDistance, maxDistance } = CAMERA;
     this.offset.set(
       THREE.MathUtils.clamp(orientation.distance, minDistance, maxDistance),
-      THREE.MathUtils.clamp(orientation.polar, minPolar, maxPolar),
+      THREE.MathUtils.clamp(orientation.polar, minPolar, lookUp.from),
       orientation.azimuth,
     );
     this.pendingAzimuth = 0;
@@ -116,6 +123,7 @@ export default class Camera {
 
   public snap(): void {
     this.hasTarget = false;
+    this.floorY = null;
     this.roomView.snap();
   }
 
@@ -189,9 +197,12 @@ export default class Camera {
 
     this.instance.position.setFromSpherical(this.offset).add(this.target);
     const look = this.aimOverShoulder(focus);
-    if (physics) this.keepInView(delta, physics);
+    if (physics) {
+      this.stayAboveFloor(delta, focus, physics);
+      this.keepInView(delta, physics);
+    }
     if (heightField) this.liftAboveGround(heightField);
-    this.instance.lookAt(this.blendShot(delta, look));
+    this.instance.lookAt(this.blendShot(delta, this.lookUp(look)));
     this.instance.updateMatrixWorld();
   }
 
@@ -329,6 +340,46 @@ export default class Camera {
     position
       .copy(this.target)
       .addScaledVector(direction, Math.max(0, reach - CAMERA.blockMargin));
+  }
+
+  private get lookUpShare(): number {
+    const { from, full } = CAMERA.lookUp;
+    const share = THREE.MathUtils.smoothstep(this.offset.phi, from, full);
+    return share * (1 - this.aimAmount);
+  }
+
+  private lookUp(look: THREE.Vector3): THREE.Vector3 {
+    const share = this.lookUpShare;
+    if (share <= 0) return look;
+    const { position } = this.instance;
+    const ahead = this.upLook.setFromSpherical(this.offset).negate();
+    return ahead
+      .setLength(position.distanceTo(look))
+      .add(position)
+      .lerp(look, 1 - share);
+  }
+
+  private stayAboveFloor(
+    delta: number,
+    focus: THREE.Vector3,
+    physics: Physics,
+  ): void {
+    const { groundClearance, lookUp } = CAMERA;
+    if (this.offset.phi <= lookUp.from) {
+      this.floorY = null;
+      return;
+    }
+    const { floorHit } = this;
+    physics.castGround(focus, lookUp.floorReach, floorHit, groundClearance);
+    const under = floorHit.hit
+      ? Math.min(floorHit.point.y, focus.y)
+      : focus.y - lookUp.floorReach;
+    this.floorY ??= under;
+    const ease = under > this.floorY ? lookUp.floorRise : lookUp.floorFall;
+    this.floorY += (under - this.floorY) * (1 - Math.exp(-ease * delta));
+    const { position } = this.instance;
+    const lift = Math.max(0, this.floorY + groundClearance - position.y);
+    position.y += lift * (1 - this.aimAmount);
   }
 
   private liftAboveGround(heightField: HeightField): void {

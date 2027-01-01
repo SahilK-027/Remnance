@@ -330,6 +330,7 @@ import ShrineWarmUp from './World/Shrines/ShrineWarmUp';
 import WindTrial from './World/Shrines/WindTrial/WindTrial';
 import type HeightField from './World/Terrain/HeightField';
 import PlayerSplashes from './World/Water/PlayerSplashes';
+import Waterline from './World/Water/Waterline';
 import World from './World/World';
 
 export default class Game {
@@ -338,7 +339,6 @@ export default class Game {
   private static readonly HALL_NAMES: readonly ShrineHallName[] =
     Object.keys(SHRINE_HALLS).filter(isHallName);
   private static readonly WOLF_SEEN_LIFT = 0.6;
-  private static readonly DRY_LEVEL = -1e5; // waterline and arrow splash level in a hall without water
 
   private readonly time: Time;
   private readonly save: Save;
@@ -5282,7 +5282,7 @@ export default class Game {
     this.world.setIndoors({ ...SHRINE_HALL.haze, color: theme.haze });
     this.postFx.isIndoors = true;
     this.shrineHall.blankReflection(this.renderer.instance);
-    const level = this.shrineHall.waterLevel ?? Game.DRY_LEVEL;
+    const level = this.shrineHall.waterLevel ?? Waterline.DRY_LEVEL;
     this.world.water?.waterline.enterHall(level);
     this.enterHallPool(name, this.shrineHall);
     this.archery?.setWaterLevel(level);
@@ -5300,7 +5300,7 @@ export default class Game {
     const { poolWater } = this.world;
     if (!poolWater) return;
     poolWater.enterHall(name, hall.waterLevel);
-    poolWater.waterline.level = hall.waterLevel ?? Game.DRY_LEVEL;
+    poolWater.waterline.level = hall.waterLevel ?? Waterline.DRY_LEVEL;
     hall.keepOffPool(poolWater.foam.group);
   }
 
@@ -6313,6 +6313,7 @@ export default class Game {
       this.camera.instance,
       this.world.dayNight.current,
       delta,
+      this.player.isInBoat,
     );
   }
 

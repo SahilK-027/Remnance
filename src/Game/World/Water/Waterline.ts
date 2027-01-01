@@ -12,6 +12,8 @@ import worldPosition from '../../../Shaders/Patches/Waterline/worldPosition.glsl
 import { extendShader, type ShaderSource } from '../../Utils/shaderPatch';
 
 export default class Waterline {
+  public static readonly DRY_LEVEL = -1e5; // far below everything, so nothing looks wet
+
   private static readonly CLOCK_WRAP = 1000; // keeps the wobble clock precise
 
   private readonly patched: WeakSet<THREE.Material>;

@@ -13,7 +13,7 @@ import type { ShrineHallName } from '../../../Types/shrines';
 import { createPoolBed, isInPool } from './poolBed';
 import type Water from './Water';
 import WaterFoam from './WaterFoam';
-import type Waterline from './Waterline';
+import Waterline from './Waterline';
 import WaterSpray from './WaterSpray';
 
 export default class PoolWater {
@@ -87,6 +87,7 @@ export default class PoolWater {
     camera: THREE.Camera,
     day: DayPreset,
     delta: number,
+    isInBoat: boolean,
   ): void {
     const { outline, nearWithin } = POOL_WATER.ruins;
     const isNear = this.isIndoors
@@ -94,11 +95,11 @@ export default class PoolWater {
       : Math.hypot(feet.x - outline.x, feet.z - outline.z) < nearWithin;
     this.show(isNear);
     this.foam.relight(this.isIndoors ? null : day);
-    if (!isNear) return;
     if (!this.isIndoors)
-      this.waterline.level = this.covers(feet.x, feet.z)
-        ? this.foam.level
-        : WATER.level;
+      this.waterline.level = isInBoat
+        ? Waterline.DRY_LEVEL
+        : this.outdoorLevel(feet);
+    if (!isNear) return;
     if (this.isIndoors) this.waterline.update(delta);
     this.foam.follow(
       this.mesh.position,
@@ -115,6 +116,10 @@ export default class PoolWater {
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
     this.mesh.removeFromParent();
+  }
+
+  private outdoorLevel({ x, z }: THREE.Vector3): number {
+    return this.covers(x, z) ? this.foam.level : WATER.level;
   }
 
   private show(isShown: boolean): void {

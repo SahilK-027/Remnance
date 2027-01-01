@@ -10,7 +10,14 @@ export const CAMERA = {
   minDistance: 2.5,
   maxDistance: 6.5,
   minPolar: 0.3,
-  maxPolar: 1.62,
+  maxPolar: 2.4,
+  lookUp: {
+    from: 1.62, // polar angle where the view starts to keep its own direction over the ground, also the most a respawn or a save starts with
+    full: 2,
+    floorReach: 5, // below her feet, deeper than the camera can sink
+    floorRise: 10,
+    floorFall: 3, // slow, so the view does not plunge when she drops off a ledge
+  },
   rotateSpeed: 1,
   zoomSpeed: 0.9,
   orbitDamping: 0.085,
